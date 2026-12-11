@@ -347,6 +347,15 @@ flowchart TD
 Tenancy is checked before anything else, and a context with no subject is refused
 whatever its role says.
 
+### Work that runs after the request
+
+A knowledge-gap check is admitted as a signed-in session, then executed as a job
+for the same member. `AuthorizationService` decides both questions from facts
+built by `PrincipalService` (`request_facts` / `direct_job_facts`). The account's
+app-admin flag is recorded either way; only a live request credential can turn it
+into a bypass. The request therefore preflights the job's authority before it
+queues anything, and each worker batch asks again with current membership.
+
 ### A surface with nobody in front of it
 
 `PrincipalService.for_public_surface` (`app/services/authz/`) answers a different question: **which role

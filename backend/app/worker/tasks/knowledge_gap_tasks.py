@@ -121,13 +121,12 @@ async def _classify(job: ClassifyGaps, kb_id: UUID) -> int:
     for _ in range(CLASSIFY_PER_REQUEST // CLASSIFY_BATCH):
         try:
             async with get_worker_db_context() as db:
-                service = KnowledgeGapService(db)
-                ctx = await service.acting_as(
-                    organization_id=job.organization_id, user_id=job.user_id
+                read, found = await KnowledgeGapService(db).classify_direct_batch(
+                    organization_id=job.organization_id,
+                    user_id=job.user_id,
+                    knowledge_base_id=kb_id,
+                    message_ids=job.message_ids,
                 )
-                if ctx is None:
-                    break
-                read, found = await service.classify_batch(ctx, kb_id, message_ids=job.message_ids)
         except Exception:
             logger.exception(
                 "knowledge_gaps_check_stopped", extra={"knowledge_base_id": str(kb_id)}

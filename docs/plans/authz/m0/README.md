@@ -202,6 +202,9 @@ The validator checks:
 - that each `location` line matches its search, and its `anchor` equals that line
 - that each `evidence.ref` points to an existing line
 - that each entry's `area` is the one calculated from its path
+- that the direct classifier's route, admission, execution access check and worker
+  batch entry points do not construct raw principals or read/set the admin bypass
+  themselves (the separate improvement-session path is not part of this guard)
 - the conditional rules: a `suspicious` verdict needs a finding, `monotonic: false`
   needs a `forbid_condition`, `verified` needs a different `verified_by`, no open
   disagreements, and no `unknown`/`unclear` values
@@ -240,6 +243,42 @@ mutation tested nothing). The run refuses to start unless the unmutated suite
 passes and the mutated files have no uncommitted changes. Two mutations survive by
 design at M0, `agent_context.no_grants` and `_principal_context.stale`; the plan's
 M1 section says why.
+
+### M2: direct knowledge-gap classification
+
+`scripts/authz_gap_mutation_sweep.py` runs only the two platform matrix cases and
+the direct worker's post-enqueue authority tests. It starts with a green baseline,
+then injects each fault in a fresh pytest process without writing application code:
+
+- Give a job its starter's app-admin bypass. `M-PLT-073` and the demoted starter's
+  real worker test must fail.
+- Reuse a previous successful classification decision for the same starter and KB
+  instead of rechecking at execution. The worker test that revokes the KB edit grant
+  after admission must fail.
+
+The runner rejects skips, setup/collection errors, different test selections and
+missing expected catches. It records all observed failures in a new report. It
+does not run, update or compare the historical 18 M1 mutations. After the F-102
+fix both `M-PLT-072` and `M-PLT-073` refuse for insufficient scope; the job-admin
+bypass mutation must break both, and skipping the worker recheck must still break
+the revoked-grant case.
+
+From the repository root, use a free port and a dedicated throwaway Compose project.
+Run after any other DB suite has finished, on the code revision to be recorded:
+
+```bash
+export TEST_DB_PORT=55433
+docker compose -p agenticos-authz-m2-test -f docker-compose.test.yml up -d --wait
+POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$TEST_DB_PORT" POSTGRES_DB=authz_m2_test \
+  POSTGRES_USER=postgres POSTGRES_PASSWORD=postgres \
+  uv run --directory backend python ../scripts/authz_gap_mutation_sweep.py \
+    --out docs/plans/authz/m0/mutation_sweep/after-m2-gap.json
+docker compose -p agenticos-authz-m2-test -f docker-compose.test.yml down
+```
+
+For an extraction-stage run use a separate `extracted-m2-gap.json`. The fixture
+creates and drops a PID-suffixed test database inside that project. Keep the two
+stages separate; a report made with uncommitted inputs lists those changes.
 
 ## Workflow
 

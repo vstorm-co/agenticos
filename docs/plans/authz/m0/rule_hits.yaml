@@ -437,7 +437,7 @@ entries:
         shows: "scope_for is imported from app.services.rag.filters, not from the permission core."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 250
+    line: 251
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -448,11 +448,11 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:276"
+      - ref: "backend/app/services/authz/principals.py:277"
         shows: "The context the docstring describes is built after a fresh get_active read."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 285
+    line: 286
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -463,7 +463,7 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:273"
+      - ref: "backend/app/services/authz/principals.py:274"
         shows: "The flag comes from the user row read at this dispatch."
   - search: S-12
     file: backend/app/services/workflow_execution/failure.py
@@ -2156,7 +2156,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 52
+    line: 53
     disposition: rule
     rule_id: R-061
     note: null
@@ -2164,11 +2164,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:53"
+      - ref: "backend/app/services/authz/principals.py:54"
         shows: "The refusal is NotFoundError."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 61
+    line: 62
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2187,7 +2187,7 @@ entries:
     status: draft
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 421
+    line: 422
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2196,7 +2196,7 @@ entries:
     status: draft
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 429
+    line: 430
     disposition: not_a_check
     rule_id: null
     note: >-
@@ -2371,7 +2371,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 113
+    line: 114
     disposition: core
     rule_id: null
     note: >-
@@ -2381,7 +2381,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 375
+    line: 376
     disposition: core
     rule_id: null
     note: >-
@@ -2391,7 +2391,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 381
+    line: 382
     disposition: core
     rule_id: null
     note: >-
@@ -2401,7 +2401,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 84
+    line: 85
     disposition: rule
     rule_id: R-072
     note: null
@@ -5097,7 +5097,7 @@ entries:
         shows: "The refusal is refused_field on user_id, not an authorization error."
   - search: S-11
     file: backend/app/services/knowledge_gaps.py
-    line: 268
+    line: 282
     disposition: rule
     rule_id: R-230
     note: null
@@ -5105,11 +5105,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/knowledge_gaps.py:29"
+      - ref: "backend/app/api/routes/v1/knowledge_gaps.py:35"
         shows: "The router requires runs:view at any scope; ALL is added here."
   - search: S-14
     file: backend/app/services/knowledge_gaps.py
-    line: 1082
+    line: 1121
     disposition: rule
     rule_id: R-231
     note: null
@@ -5117,20 +5117,44 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_gaps.py:1082"
+      - ref: "backend/app/services/knowledge_gaps.py:1121"
         shows: "A draft refuses an impersonated caller."
   - search: S-14
-    file: backend/app/services/knowledge_gaps.py
-    line: 1722
+    file: backend/app/api/deps.py
+    line: 2999
+    disposition: not_a_check
+    note: "Copies the authenticated impersonator into request facts; AuthorizationService.authorize makes the R-231 refusal."
+    filled_by: agent:m2-inventory
+    status: draft
+  - search: S-12
+    file: backend/app/services/authz/engine.py
+    line: 23
     disposition: rule
-    rule_id: R-231
-    note: null
-    filled_by: agent:knowledge-filler
-    status: verified
-    verified_by: agent:knowledge-verifier
-    evidence:
-      - ref: "backend/app/services/knowledge_gaps.py:1722"
-        shows: "A check refuses a key or an impersonated caller."
+    rule_id: R-230
+    note: "The account flag supplies the direct classifier's scope bypass only with a qualifying request credential; job execution never qualifies."
+    filled_by: agent:m2-inventory
+    status: draft
+  - search: S-12
+    file: backend/app/services/authz/principals.py
+    line: 448
+    disposition: not_a_check
+    note: "Records the authenticated user's account flag separately from the request's credential and key ceiling."
+    filled_by: agent:m2-inventory
+    status: draft
+  - search: S-12
+    file: backend/app/services/authz/principals.py
+    line: 472
+    disposition: not_a_check
+    note: "Records the starter's current account flag, not an effective bypass."
+    filled_by: agent:m2-inventory
+    status: draft
+  - search: S-12
+    file: backend/app/services/authz/types.py
+    line: 29
+    disposition: not_a_check
+    note: "Typed principal fact declaration."
+    filled_by: agent:m2-inventory
+    status: draft
   - search: S-11
     file: backend/app/services/rag/filters.py
     line: 268

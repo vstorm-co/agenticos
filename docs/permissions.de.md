@@ -1,5 +1,5 @@
 ---
-source_sha: "6396f7628bf8"
+source_sha: "c90536c365da"
 ---
 
 # Berechtigungen { #permissions }
@@ -385,6 +385,16 @@ flowchart TD
 
 Die Mandantenzugehörigkeit wird vor allem anderen geprüft, und ein Kontext ohne
 Subjekt wird abgelehnt, was seine Rolle auch sagt.
+
+### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
+
+Eine Knowledge-Gap-Prüfung wird als angemeldete Sitzung zugelassen und danach
+als Job für dasselbe Mitglied ausgeführt. `AuthorizationService` entscheidet
+beide Fragen anhand von Fakten, die `PrincipalService` baut (`request_facts` /
+`direct_job_facts`). Das App-Admin-Flag des Kontos wird in beiden Fällen
+erfasst; nur ein lebendiges Anfrage-Credential kann daraus einen Bypass machen.
+Die Anfrage prüft daher die Job-Befugnis vor dem Einreihen, und jeder
+Worker-Batch fragt erneut mit der aktuellen Mitgliedschaft.
 
 ### Eine Oberfläche, vor der niemand steht { #a-surface-with-nobody-in-front-of-it }
 

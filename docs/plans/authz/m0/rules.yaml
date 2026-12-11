@@ -36,7 +36,7 @@ entries:
         shows: "Only ctx.is_app_admin is read; every other caller gets AuthorizationError."
       - ref: "backend/app/api/routes/v1/memory.py:155"
         shows: "GET /memory/person/{user_id} has no require(...) gate, so this service check is the whole rule."
-      - ref: "backend/app/services/authz/principals.py:84"
+      - ref: "backend/app/services/authz/principals.py:85"
         shows: "A key context carries is_app_admin only when the issuer is an app admin and the key holds the deployment-admin scope, so a plain key cannot pass."
   - id: R-002
     name: MemoryService.forget_person
@@ -113,7 +113,7 @@ entries:
     evidence:
       - ref: "backend/app/services/memory/_runtime.py:169"
         shows: "The deciding context is acting_member(run_person): a fresh active-member read, None refuses."
-      - ref: "backend/app/services/authz/principals.py:103"
+      - ref: "backend/app/services/authz/principals.py:104"
         shows: "acting_member reads member_repo.get_active and builds a context with no key_scopes and no app-admin stand-in for non-members."
       - ref: "backend/app/services/memory/_runtime.py:174"
         shows: "The organization scope needs context:edit at Scope.ALL, not merely held."
@@ -352,7 +352,7 @@ entries:
         note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:375 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:790 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:375"
+      - ref: "backend/app/services/authz/principals.py:376"
         shows: "decider_context accepts an app admin who is not a member."
       - ref: "backend/app/services/mcp_app_approval.py:78"
         shows: "A context without a user is refused."
@@ -362,7 +362,7 @@ entries:
         shows: "An expired approval is refused."
       - ref: "backend/app/services/mcp_app_approval.py:136"
         shows: "The decider's authority is rebuilt now from the user and membership rows."
-      - ref: "backend/app/services/authz/principals.py:370"
+      - ref: "backend/app/services/authz/principals.py:371"
         shows: "decider_context returns None for a missing or inactive user, and (line 371) for a non-member who is not app admin."
       - ref: "backend/app/services/mcp_app_approval.py:140"
         shows: "Refusal is an AuthorizationError."
@@ -418,7 +418,7 @@ entries:
         note: 'Added grant and resource_state: the reconnect branch calls resolve_access on the connection (mcp_connection.py:3325), and MCP_CONNECTION rows can be narrowed to groups (access.py:85-87), so a grant and the row state are read.'
         resolved: true
     evidence:
-      - ref: backend/app/services/authz/principals.py:375
+      - ref: backend/app/services/authz/principals.py:376
         shows: decider_context accepts an app admin who is not a member.
       - ref: backend/app/services/mcp_connection.py:3310
         shows: The acting user must equal the consent's initiator, after the browser nonce digest matched.
@@ -1198,7 +1198,7 @@ entries:
         shows: "The person is rebuilt with member_context, a fresh get_active read that returns None for a departed member."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "Without tables:create the TaskService.finding call is skipped."
-      - ref: "backend/app/services/authz/principals.py:103"
+      - ref: "backend/app/services/authz/principals.py:104"
         shows: "member_context reads get_active and carries is_app_admin from the user row."
     disagreements:
       - by: agent:routines-verifier
@@ -1486,7 +1486,7 @@ entries:
         shows: "Without approvals:decide and not past their own platform call, the reason decider_cannot_decide is returned."
       - ref: "backend/app/services/channels/continuation.py:137"
         shows: "The decider is rebuilt with decider_context at the time of the continuation."
-      - ref: "backend/app/services/authz/principals.py:372"
+      - ref: "backend/app/services/authz/principals.py:373"
         shows: "decider_context reads the membership with member_repo.get and carries is_app_admin."
       - ref: "backend/app/services/channels/continuation.py:151"
         shows: "A refusal reason makes the continuation post the refusal and not resume."
@@ -1570,7 +1570,7 @@ entries:
         shows: "The execution account's membership is read fresh with get_active."
       - ref: "backend/app/services/channels/observation.py:240"
         shows: "The context comes from publisher_context, not the original request."
-      - ref: "backend/app/services/authz/principals.py:356"
+      - ref: "backend/app/services/authz/principals.py:357"
         shows: "publisher_context builds a publisher-fallback context with the member's role and no is_app_admin."
   - id: R-036
     name: "ChannelPrompts._may_decide"
@@ -2432,7 +2432,7 @@ entries:
     name: get_auth_context (organization entry)
     location:
       file: backend/app/services/authz/principals.py
-      line: 52
+      line: 53
       symbol: PrincipalService.from_request
       anchor: "if membership is None and not user.is_app_admin:"
     area: request
@@ -2455,13 +2455,13 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:52"
+      - ref: "backend/app/services/authz/principals.py:53"
         shows: "No membership and no app admin flag raises NotFoundError for the active organization."
-      - ref: "backend/app/services/authz/principals.py:52"
+      - ref: "backend/app/services/authz/principals.py:53"
         shows: "get_path_org_context applies the same check for the organization in the path."
       - ref: "backend/app/api/deps.py:1650"
         shows: "A key whose organization is not the path's is answered as not found."
-      - ref: "backend/app/services/authz/principals.py:61"
+      - ref: "backend/app/services/authz/principals.py:62"
         shows: "An app admin without a membership gets role \"\" and is_app_admin=True, which holds every permission."
   - id: R-062
     name: list_members (MFA columns)
@@ -2579,7 +2579,7 @@ entries:
         shows: "Otherwise only the group's lead passes."
       - ref: "backend/app/services/group.py:479"
         shows: "Removing a lead needs members:manage, whoever leads the group."
-      - ref: "backend/app/services/authz/principals.py:52"
+      - ref: "backend/app/services/authz/principals.py:53"
         shows: "The path context admits an app admin who is not a member, so the refusal comes from the service."
   - id: R-065
     name: GroupService.delete (mapping guard)
@@ -2835,7 +2835,7 @@ entries:
     name: ApiKeyService._caller (deployment admin on a key)
     location:
       file: backend/app/services/authz/principals.py
-      line: 84
+      line: 85
       symbol: PrincipalService.for_api_key
       anchor: "app_admin=bool(issuer.is_app_admin and deployment_admin_granted),"
     area: request
@@ -2864,7 +2864,7 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:470"
         shows: "deployment_admin_granted needs an OAuth grant, a non-internal key and deployment:admin in the scopes."
-      - ref: "backend/app/services/authz/principals.py:84"
+      - ref: "backend/app/services/authz/principals.py:85"
         shows: "The context's is_app_admin is the issuer's current flag AND that grant."
       - ref: "backend/app/services/api_key.py:461"
         shows: "The issuer's active membership is read at the time of the call."
@@ -3309,7 +3309,7 @@ entries:
         shows: A departed member is refused (member_context is None).
       - ref: backend/app/services/agent_runner.py:3679
         shows: A changed role refuses in either direction; a lost app-admin flag refuses; a gained one does not.
-      - ref: backend/app/services/authz/principals.py:113
+      - ref: backend/app/services/authz/principals.py:114
         shows: member_context sets is_app_admin from the user row, not from the key.
       - ref: backend/app/services/agent_runner.py:3688
         shows: Then agents:run on the delegate is resolved and an unpublished delegate is refused.
@@ -4129,7 +4129,7 @@ entries:
     evidence:
       - ref: "backend/app/services/approvals.py:652"
         shows: "The context is rebuilt with member_context, a fresh get_active read."
-      - ref: "backend/app/services/authz/principals.py:103"
+      - ref: "backend/app/services/authz/principals.py:104"
         shows: "member_context returns None for anyone who is not an active member, app admin included."
       - ref: "backend/app/services/approvals.py:632"
         shows: "can_remember_in_run requires the caller's own web run, a session and no impersonation."
@@ -4972,7 +4972,7 @@ entries:
         shows: "A starter without runs:view now stops the request."
       - ref: "backend/app/services/authoring_worker.py:1707"
         shows: "The context is job_context, rebuilt when the job starts."
-      - ref: "backend/app/services/authz/principals.py:177"
+      - ref: "backend/app/services/authz/principals.py:178"
         shows: "job_context reads the membership with get_active."
   - id: R-102
     name: chat cost visibility
@@ -5346,9 +5346,9 @@ entries:
         shows: "The key branch sets is_app_admin from the re-read key context."
       - ref: "backend/app/services/run_project_workspace.py:109"
         shows: "It is then intersected with member.is_app_admin, never widened by the user row."
-      - ref: "backend/app/services/authz/principals.py:113"
+      - ref: "backend/app/services/authz/principals.py:114"
         shows: "member_context's is_app_admin is the user row's flag."
-      - ref: "backend/app/services/authz/principals.py:84"
+      - ref: "backend/app/services/authz/principals.py:85"
         shows: "A key context is app admin only with the deployment-admin scope."
       - ref: "backend/app/core/permissions.py:790"
         shows: "An app admin context holds every permission at Scope.ALL, still filtered by key_scopes."
@@ -7188,7 +7188,7 @@ entries:
     name: knowledge gaps need runs:view at scope ALL
     location:
       file: backend/app/services/knowledge_gaps.py
-      line: 268
+      line: 282
       symbol: _require_runs_view
       anchor: "if ctx.scope_for(Perm.RUNS_VIEW) < Scope.ALL:"
     area: knowledge
@@ -7208,18 +7208,20 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_gaps.py:268"
-        shows: "A runs:view scope below ALL refuses."
-      - ref: "backend/app/api/routes/v1/knowledge_gaps.py:29"
+      - ref: "backend/app/services/knowledge_gaps.py:282"
+        shows: "The legacy knowledge-gap paths refuse runs:view below ALL."
+      - ref: "backend/app/services/authz/engine.py:66"
+        shows: "Direct classification requests and their batches enforce the same scope in the decision engine."
+      - ref: "backend/app/api/routes/v1/knowledge_gaps.py:35"
         shows: "The router requires runs:view, which a scope below ALL passes."
   - id: R-231
     name: knowledge gap work in person
     location:
-      file: backend/app/services/knowledge_gaps.py
-      line: 1722
-      symbol: KnowledgeGapService.classify
-      anchor: "if ctx.api_key_id is not None or current_impersonator() is not None:"
-    area: knowledge
+      file: backend/app/services/authz/engine.py
+      line: 72
+      symbol: AuthorizationService.authorize
+      anchor: "or principal.impersonator_id is not None"
+    area: request
     kind: auth_fact_check
     resource: knowledge_gap_topic
     action: run_model
@@ -7239,11 +7241,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_gaps.py:1082"
+      - ref: "backend/app/services/knowledge_gaps.py:1121"
         shows: "A draft request refuses an impersonated caller."
-      - ref: "backend/app/services/knowledge_gaps.py:1722"
+      - ref: "backend/app/services/authz/engine.py:71"
         shows: "A check refuses a key or an impersonated caller."
-      - ref: "backend/app/services/knowledge_gaps.py:1068"
+      - ref: "backend/app/services/knowledge_gaps.py:1107"
         shows: "The docstring says the draft job rebuilds a key's scopes when it runs."
   - id: R-232
     name: consent_for (consent at publish)
@@ -9313,7 +9315,7 @@ entries:
         shows: "Without approvals:decide the decider must also be past their own platform call."
       - ref: backend/app/services/web_chat_continuation.py:117
         shows: "A refusal is logged and the job returns without resuming; nothing is raised."
-      - ref: backend/app/services/authz/principals.py:370
+      - ref: backend/app/services/authz/principals.py:371
         shows: "decider_context returns None for an inactive account, and for a non-member who is not an app admin."
       - ref: backend/app/services/approvals.py:185
         shows: "past_own_platform_call needs answers_for, so the run's person, not impersonated, not a publisher fallback."
@@ -9435,7 +9437,7 @@ entries:
         shows: "resolve_access answers a subject-less context from _agent_allows."
       - ref: backend/app/services/access.py:308
         shows: "accessible_ids answers a subject-less context row by row from _agent_allows."
-      - ref: backend/app/services/authz/principals.py:404
+      - ref: backend/app/services/authz/principals.py:405
         shows: "agent_context grants use on the agent's own id."
       - ref: backend/app/core/permissions.py:641
         shows: "principal_agent_id is set only by agent_context; the context holds no role."
@@ -9878,7 +9880,7 @@ entries:
         shows: A stranger line is a private chat on a bot that answers unlinked direct messages.
       - ref: backend/app/services/channels/public_line.py:89
         shows: The platform must be whatsapp and the policy must open the line.
-      - ref: backend/app/services/authz/principals.py:404
+      - ref: backend/app/services/authz/principals.py:405
         shows: The agent's own grants are one use grant on itself plus what the caller names.
   - id: R-261
     name: ChannelMessageRouter._sender_is_active_member (members keep their standing on a public line)

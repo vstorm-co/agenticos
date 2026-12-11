@@ -1969,7 +1969,7 @@ entries:
     evidence:
       - ref: backend/app/services/conversation_tasks.py:262
         shows: "authority rebuilds the starter through acting_member."
-      - ref: backend/app/services/authz/principals.py:134
+      - ref: backend/app/services/authz/principals.py:135
         shows: "acting_member parses the run's text identifier and delegates to member_context."
       - ref: backend/app/services/conversation_tasks.py:271
         shows: "The rebuilt context must still run the topic's agent, which a Member's agents:run at SHARED reaches on an org-visible agent."
@@ -1988,7 +1988,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:103
+      - ref: backend/app/services/authz/principals.py:104
         shows: "member_context reads the membership with get_active and has none for a removed member."
       - ref: backend/app/services/conversation_tasks.py:264
         shows: "No context refuses with AuthorizationError: the starter can no longer run it."
@@ -2007,7 +2007,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:103
+      - ref: backend/app/services/authz/principals.py:104
         shows: "member_context takes the role from the membership as it is now."
       - ref: backend/app/core/permissions.py:458
         shows: "Viewer holds no agents:run."
@@ -2032,7 +2032,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:113
+      - ref: backend/app/services/authz/principals.py:114
         shows: "member_context carries the user's is_app_admin."
       - ref: backend/app/core/permissions.py:791
         shows: "An app admin context holds every permission at ALL, agents:run included."

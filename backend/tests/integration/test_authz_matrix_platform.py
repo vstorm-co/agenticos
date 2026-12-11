@@ -36,12 +36,13 @@ from pydantic import SecretStr
 from sqlalchemy import delete, select, update
 
 from app.clients.redis import RedisClient
-from app.core.audit import record_audit
+from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.core.security import create_access_token, create_refresh_token, verify_token
 from app.db.models.agent import Agent
 from app.db.models.agent_workspace import AgentWorkspace
+from app.db.models.background_job import BackgroundJob
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Conversation
 from app.db.models.directory_mapping import DirectoryGroupMapping
@@ -67,6 +68,7 @@ from app.schemas.token_pricing import TokenPricing
 from app.services import change_feed
 from app.services.access import AGENT
 from app.services.agent_presence import AgentPresenceService
+from app.services.authz import PrincipalService
 from app.services.dropbox_authorization import DropboxAuthorizationService
 from app.services.dropbox_oauth import DropboxOAuth
 from app.services.impersonation import ImpersonationService
@@ -93,6 +95,7 @@ from tests.integration.authz_world import (
     Outcome,
     World,
     outcome,
+    refused_with,
     session_context,
 )
 
@@ -936,20 +939,36 @@ async def _(w: World) -> Outcome:
     w.db.add(kb)
     await w.db.flush()
     ctx = await w.ctx("P-APP-ADMIN-MEMBER")
-    return await outcome(lambda: KnowledgeGapService(w.db).classify(ctx, kb.id))
+    principal = PrincipalService(w.db).request_facts(
+        user=w.users["P-APP-ADMIN-MEMBER"],
+        admitted=ctx,
+        impersonator_id=current_impersonator(),
+        deployment_admin_granted=False,
+    )
+    result = await refused_with(
+        lambda: KnowledgeGapService(w.db).classify(principal, kb.id),
+        "runs:view",
+    )
+    queued = await w.db.scalars(
+        select(BackgroundJob.id).where(
+            BackgroundJob.organization_id == w.org_a.id,
+            BackgroundJob.kind == "classify-gaps",
+            BackgroundJob.dedupe_key == f"classify-knowledge-gaps:{kb.id}",
+        )
+    )
+    assert queued.all() == []
+    return result
 
 
 @case("M-PLT-073")
 async def _(w: World) -> Outcome:
     person = w.as_user("P-APP-ADMIN-MEMBER")
-    service = KnowledgeGapService(w.db)
-
-    async def queued_check() -> object:
-        ctx = await service.acting_as(organization_id=w.org_a.id, user_id=person.id)
-        assert ctx is not None
-        return await service.classify_batch(ctx, uuid.uuid4(), message_ids=None)
-
-    return await outcome(queued_check)
+    return await refused_with(
+        lambda: KnowledgeGapService(w.db).classify_direct_batch(
+            organization_id=w.org_a.id, user_id=person.id, knowledge_base_id=uuid.uuid4()
+        ),
+        "runs:view",
+    )
 
 
 @case("M-PLT-074")

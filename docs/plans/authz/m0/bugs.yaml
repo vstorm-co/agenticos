@@ -31,7 +31,7 @@ entries:
         note: "Re-pinned: the docstring phrase is at access.py:471-472 (two copies of an authorization decision); publisher_context is no longer the only constructor of a stand-in context, agent_context builds the agent's own, so the evidence says so. The bug and its fix are unchanged."
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:324"
+      - ref: "backend/app/services/authz/principals.py:325"
         shows: "publisher_context's docstring records that the two copies of an authorization decision were merged into one constructor (#640); agent_context (access.py:504) is a second, separate constructor, for a run that is the agent."
   - id: B-002
     ref: "#788"
@@ -592,7 +592,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:136"
+      - ref: "backend/app/services/authz/principals.py:137"
         shows: "job_context is now the one way a worker rebuilds the starter's context, with the key's scopes when a key started it."
   - id: B-033
     ref: "#3377"
@@ -1297,7 +1297,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_gaps.py:1144"
+      - ref: "backend/app/services/knowledge_gaps.py:1183"
         shows: "The gap search now passes the base's own vector scope."
   - id: B-069
     ref: "#2773"

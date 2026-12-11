@@ -1,0 +1,96 @@
+"""The direct classifier's two decisions, independent of the queue and model."""
+
+from dataclasses import replace
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+import pytest
+
+from app.core.exceptions import AuthenticationError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.user import User
+from app.services.authz import Action, AuthorizationService, KnowledgeBaseTarget, PrincipalService
+from app.services.authz.types import Credential, Execution, Reason
+
+pytestmark = pytest.mark.anyio
+
+
+def _session() -> tuple[User, AuthContext]:
+    user = User(id=uuid4(), is_app_admin=True)
+    admitted = AuthContext(user_id=user.id, organization_id=uuid4(), role="viewer")
+    return user, admitted
+
+
+@pytest.mark.parametrize(
+    ("grant", "scopes", "expected"),
+    [
+        (False, frozenset({Perm.RUNS_VIEW}), Reason.RUNS_VIEW),
+        (True, frozenset(), Reason.RUNS_VIEW),
+        (True, frozenset({Perm.RUNS_VIEW}), Reason.SESSION_REQUIRED),
+    ],
+)
+async def test_key_scope_and_oauth_grant_are_distinct_from_the_account_flag(
+    grant: bool, scopes: frozenset[Perm], expected: Reason
+) -> None:
+    user, admitted = _session()
+    facts = PrincipalService.request_facts(
+        user=user,
+        admitted=replace(admitted, api_key_id=uuid4(), key_scopes=scopes),
+        deployment_admin_granted=grant,
+        impersonator_id=None,
+    )
+    assert facts.account_is_app_admin and facts.credential is Credential.API_KEY
+    result = await AuthorizationService(MagicMock()).authorize(
+        facts, Action.REQUEST_GAP_CLASSIFICATION, KnowledgeBaseTarget(uuid4(), None)
+    )
+    assert not result.allowed and result.reason is expected
+
+
+def test_request_cannot_mix_one_accounts_membership_and_anothers_admin_flag() -> None:
+    user, admitted = _session()
+    with pytest.raises(AuthenticationError):
+        PrincipalService.request_facts(
+            user=user,
+            admitted=replace(admitted, user_id=uuid4()),
+            deployment_admin_granted=False,
+            impersonator_id=None,
+        )
+
+
+async def test_job_cannot_authorize_submission_even_when_role_reaches_all_runs() -> None:
+    user, admitted = _session()
+    facts = PrincipalService.request_facts(
+        user=user,
+        admitted=replace(admitted, role="owner"),
+        deployment_admin_granted=False,
+        impersonator_id=None,
+    )
+    job = replace(facts, execution=Execution.JOB, credential=Credential.NONE)
+    result = await AuthorizationService(MagicMock()).authorize(
+        job, Action.REQUEST_GAP_CLASSIFICATION, KnowledgeBaseTarget(uuid4(), None)
+    )
+    assert result.reason is Reason.SESSION_REQUIRED
+
+
+async def test_a_target_must_be_the_named_row_in_the_subjects_organization() -> None:
+    user, admitted = _session()
+    principal = PrincipalService.request_facts(
+        user=user,
+        admitted=replace(admitted, role="owner"),
+        deployment_admin_granted=False,
+        impersonator_id=None,
+    )
+    job = replace(principal, execution=Execution.JOB, credential=Credential.NONE)
+    org_id = admitted.organization_id
+    kb = KnowledgeBase(id=uuid4(), organization_id=org_id)
+    foreign = KnowledgeBase(id=uuid4(), organization_id=uuid4())
+    engine = AuthorizationService(MagicMock())
+    for target in (
+        KnowledgeBaseTarget(uuid4(), kb),
+        KnowledgeBaseTarget(foreign.id, foreign),
+        KnowledgeBaseTarget(uuid4(), None),
+    ):
+        assert (
+            await engine.authorize(job, Action.CLASSIFY_GAPS, target)
+        ).reason is Reason.KB_NOT_FOUND

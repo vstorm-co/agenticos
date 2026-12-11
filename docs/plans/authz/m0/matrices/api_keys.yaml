@@ -709,7 +709,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:167
+      - ref: backend/app/services/authz/principals.py:168
         shows: job_context turns a key that no longer stands into AuthenticationError (KEY_GONE).
       - ref: backend/app/services/api_key.py:434
         shows: context_for_key rebuilds the context through _caller with started_earlier true.
@@ -831,7 +831,7 @@ entries:
         shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
       - ref: backend/app/services/agent_runner.py:3688
         shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
-      - ref: backend/app/services/authz/principals.py:84
+      - ref: backend/app/services/authz/principals.py:85
         shows: The key context is app admin only with an OAuth deployment:admin grant.
   - id: M-KEY-042
     principal: P-KEY-READONLY
@@ -967,7 +967,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:74
         shows: A publisher-fallback subject is refused whatever its role.
-      - ref: backend/app/services/authz/principals.py:305
+      - ref: backend/app/services/authz/principals.py:306
         shows: publisher_context marks the subject as the publisher fallback.
   - id: M-KEY-049
     principal: P-MEMBER

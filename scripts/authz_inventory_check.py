@@ -642,8 +642,52 @@ def tally(label: str, entries: Iterable[Reviewed]) -> str:
     return f"{label}: {len(items)} entries, {verified} verified"
 
 
+def check_classification_boundary(report: Report) -> None:
+    """A migrated slice must not quietly acquire another inline principal or admin bypass."""
+    direct = {
+        "backend/app/api/routes/v1/knowledge_gaps.py": {"classify_collection_answers"},
+        "backend/app/services/knowledge_gaps.py": {
+            "classify",
+            "classify_direct_batch",
+            "_classification_access",
+        },
+        "backend/app/worker/tasks/knowledge_gap_tasks.py": {"_classify"},
+    }
+    for relative, names in direct.items():
+        tree = ast.parse((REPO_ROOT / relative).read_text())
+        methods = {
+            n.name: n
+            for n in ast.walk(tree)
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        for missing in sorted(names - methods.keys()):
+            report.error(relative, f"classification boundary {missing} moved; re-pin the guard")
+        for name in sorted(names & methods.keys()):
+            for node in ast.walk(methods[name]):
+                if isinstance(node, ast.Call):
+                    target = node.func
+                    callee = (
+                        target.attr
+                        if isinstance(target, ast.Attribute)
+                        else getattr(target, "id", None)
+                    )
+                    if callee in {"AuthContext", "Principal", "acting_as"}:
+                        report.error(
+                            f"{relative}:{node.lineno}",
+                            f"{name} must not assemble a principal using {callee}",
+                        )
+                elif isinstance(node, (ast.Attribute, ast.keyword)):
+                    field_name = node.attr if isinstance(node, ast.Attribute) else node.arg
+                    if field_name in {"account_is_app_admin", "is_app_admin"}:
+                        report.error(
+                            f"{relative}:{node.lineno}",
+                            f"{name} must not decide the app-admin bypass",
+                        )
+
+
 def run(only_area: str | None, complete: bool, final: bool) -> Report:
     report = Report()
+    check_classification_boundary(report)
     source = SourceCache()
     searches_file = load_searches(INVENTORY / "searches.yaml", report)
     if searches_file is None:

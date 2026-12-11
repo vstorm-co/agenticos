@@ -1249,29 +1249,31 @@ entries:
     resource: knowledge base of P-OWNER, check requested by the app admin member (viewer role)
     action: request a knowledge gap check
     entry_point: KnowledgeGapService.classify
-    expected: allowed
+    expected: authorization_error
     source:
       - CS-061
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-102
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-072]
-    note: The request queues the job and answers allowed (no model call); M-PLT-073 is what the job does.
+    note: Direct classification now preflights as the prospective job; the coding-revert half of F-102 remains open.
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:1721
-        shows: The request check reads the context, where the app admin flag holds runs:view.
+      - ref: backend/app/services/knowledge_gaps.py:1768
+        shows: After admission, classify resolves direct_job_facts and checks CLASSIFY_GAPS before enqueue.
+      - ref: backend/app/services/authz/engine.py:21
+        shows: A job never receives the deployment-admin bypass, so this viewer's missing runs:view refuses.
   - id: M-PLT-073
     principal: P-APP-ADMIN-MEMBER
     resource: the queued classification, run as the member context the worker builds
     action: classify queued answers
-    entry_point: KnowledgeGapService.classify_batch
+    entry_point: KnowledgeGapService.classify_direct_batch
     expected: authorization_error
     source:
       - CS-061
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-102
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-073]
@@ -1279,10 +1281,10 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:1755
-        shows: acting_as rebuilds a context from the membership role alone.
-      - ref: backend/app/services/knowledge_gaps.py:1887
-        shows: The viewer role lacks runs:view, so the job is refused; the worker only logs it.
+      - ref: backend/app/services/knowledge_gaps.py:1907
+        shows: Each direct batch resolves the starter's current job principal.
+      - ref: backend/app/services/authz/engine.py:66
+        shows: The job has no request bypass; the viewer's missing runs:view is the refusal, before KB access.
   - id: M-PLT-074
     principal: P-MEMBER
     resource: own memory

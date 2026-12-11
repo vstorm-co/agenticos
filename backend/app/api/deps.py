@@ -547,7 +547,7 @@ from app.core.exceptions import (
 )
 from app.services import rate_limit
 from app.api.embed_cors import allow_embed_origin
-from app.core.audit import set_api_key
+from app.core.audit import current_impersonator, set_api_key
 from app.core.security import encode_untrusted, verify_token, read_mcp_app_page_identity
 from app.db.models.user import User
 from app.api.public_api import ASSISTANT_SURFACES, is_assistant_route, is_public_route
@@ -1564,7 +1564,7 @@ WorkflowWebhookTestSvc = Annotated[
 ]
 
 from app.core.permissions import AuthContext, Perm
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.sharing import SharingService
 
 
@@ -2986,3 +2986,19 @@ ProjectFilesystemGatewaySvc = Annotated[
     ProjectFilesystemGateway, Depends(get_project_filesystem_gateway)
 ]
 ProjectFilesystemToken = Annotated[SecretStr | None, Depends(get_project_filesystem_token)]
+
+
+def get_classification_request_principal(
+    request: Request, admitted: Auth, user: CurrentUser
+) -> Principal:
+    """Use the authenticated actor and admission already resolved for this request."""
+    key = _key_caller(request)
+    return PrincipalService.request_facts(
+        user=user,
+        admitted=admitted,
+        impersonator_id=current_impersonator(),
+        deployment_admin_granted=key is not None and key.deployment_admin_granted,
+    )
+
+
+ClassificationRequestPrincipal = Annotated[Principal, Depends(get_classification_request_principal)]

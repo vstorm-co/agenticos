@@ -673,7 +673,7 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1075
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:272
+      - ref: backend/app/services/authz/principals.py:273
         shows: _principal_context raises PrincipalRevokedError when the starter has no active membership.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1087
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
@@ -729,7 +729,7 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1075
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:285
+      - ref: backend/app/services/authz/principals.py:286
         shows: The step's context carries the starter's is_app_admin.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
@@ -1420,13 +1420,13 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:84
+      - ref: backend/app/services/authz/principals.py:85
         shows: "_caller carries is_app_admin when the token's grant holds deployment:admin."
       - ref: backend/app/services/workflow_execution/facade.py:770
         shows: "Admission records the key the run was started with."
       - ref: backend/app/services/workflow_execution/dispatcher.py:1075
         shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
-      - ref: backend/app/services/authz/principals.py:289
+      - ref: backend/app/services/authz/principals.py:290
         shows: "A key-started run takes the key's context, rebuilt through context_for_key."
       - ref: backend/app/services/api_key.py:437
         shows: "context_for_key goes through _caller; started_earlier only relaxes expiry."
@@ -1451,9 +1451,9 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1075
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:274
+      - ref: backend/app/services/authz/principals.py:275
         shows: _principal_context raises PrincipalRevokedError when the starter's account is no longer active.
-      - ref: backend/app/services/authz/principals.py:276
+      - ref: backend/app/services/authz/principals.py:277
         shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:94).
       - ref: backend/app/services/workflow_execution/dispatcher.py:1087
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).

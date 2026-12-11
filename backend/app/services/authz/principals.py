@@ -28,6 +28,7 @@ from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import member_repo, user_repo
 from app.services.access import AGENT, ResourceType
+from app.services.authz.types import Credential, Execution, Principal
 
 
 class PrincipalService:
@@ -427,4 +428,51 @@ class PrincipalService:
             organization_id=organization_id,
             role=role,
             is_app_admin=app_admin,
+        )
+
+    @staticmethod
+    def request_facts(
+        *,
+        user: User,
+        admitted: AuthContext,
+        impersonator_id: UUID | None,
+        deployment_admin_granted: bool,
+    ) -> Principal:
+        """Facts from this authenticated request; admission, MFA and attribution already ran."""
+        if admitted.subject_id != user.id:
+            raise AuthenticationError(message="The authenticated user does not match the subject")
+        return Principal(
+            subject_id=user.id,
+            organization_id=admitted.organization_id,
+            active_member_role=admitted.role or None,
+            account_is_app_admin=user.is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION if admitted.api_key_id is None else Credential.API_KEY,
+            impersonator_id=impersonator_id,
+            key_scopes=admitted.key_scopes,
+            deployment_admin_granted=deployment_admin_granted,
+        )
+
+    async def direct_job_facts(self, *, organization_id: UUID, user_id: UUID) -> Principal:
+        """Current standing for work started by a session, without a presented credential.
+
+        For the direct classification job only. Improvement jobs can have an issuer key
+        and resolve it separately; treating those jobs as session-started would lose its ceiling.
+        """
+        membership = await member_repo.get_active(
+            self.db, organization_id=organization_id, user_id=user_id
+        )
+        user = await user_repo.get_by_id(self.db, user_id)
+        return Principal(
+            subject_id=user_id,
+            organization_id=organization_id,
+            active_member_role=membership.role
+            if membership is not None and user is not None
+            else None,
+            account_is_app_admin=user is not None and user.is_app_admin,
+            execution=Execution.JOB,
+            credential=Credential.NONE,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )

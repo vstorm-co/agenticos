@@ -918,9 +918,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:837
+      - ref: backend/app/services/knowledge_gaps.py:876
         shows: The listing calls _require_runs_view first.
-      - ref: backend/app/services/knowledge_gaps.py:268
+      - ref: backend/app/services/knowledge_gaps.py:282
         shows: A runs:view scope below ALL, here none, refuses.
   - id: M-EVL-054
     principal: P-BUILDER
@@ -936,7 +936,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:268
+      - ref: backend/app/services/knowledge_gaps.py:282
         shows: Builder holds runs:view at ALL.
   - id: M-EVL-055
     principal: P-BUILDER
@@ -953,7 +953,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:1722
+      - ref: backend/app/services/authz/engine.py:79
         shows: A signed-in person who is not impersonated passes.
   - id: M-EVL-056
     principal: P-IMPERSONATED
@@ -970,7 +970,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:1722
+      - ref: backend/app/services/authz/engine.py:72
         shows: An impersonated request is refused for a check, whatever the role.
   - id: M-EVL-057
     principal: P-MEMBER
@@ -1188,7 +1188,7 @@ entries:
         shows: "start records the key the run was started with."
       - ref: backend/app/services/eval_run_worker.py:412
         shows: "The worker rebuilds the run's context through job_context with the recorded key."
-      - ref: backend/app/services/authz/principals.py:168
+      - ref: backend/app/services/authz/principals.py:169
         shows: "A job started with a key takes the key's context as it is now, through context_for_key."
       - ref: backend/app/services/eval_run_worker.py:420
         shows: "The rebuilt context must still hold runs:view, agents:run and datasets:run, which a Builder's full-access key keeps."

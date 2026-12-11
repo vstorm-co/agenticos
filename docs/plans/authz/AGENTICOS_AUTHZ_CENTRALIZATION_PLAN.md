@@ -1,7 +1,13 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: proposal · Date: 2026-12-03 · Updated: 2026-12-09 (facts-only principal, every
-rule in the decision engine) · Target repo: `agenticos` (backend: `backend/app`)
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-11 (M2 done; M3–M6
+migrate by decision, not by constructor backlog) · Target repo: `agenticos`
+(backend: `backend/app`)
+
+M0 and M1 are done. M2 proved the target boundary on one live-to-worker path:
+facts on the principal, decisions in `AuthorizationService`. Later milestones
+extend that pattern by action or resource. The original area-by-area constructor
+rollout is absorbed into M4; it is not a prerequisite for M3.
 
 All numbers below are approximate `grep` counts over `backend/app` (tests excluded),
 taken on 2026-12-03. They indicate scale, not exact totals. Re-check them before
@@ -30,9 +36,10 @@ out of helper functions.
   organization, turning a role into permissions, the app admin bypass, the in-person
   rules, and every per-resource rule.
 
-Today decisions live in three places (§3.4). The milestones move them into the engine
-step by step; M1 and M2 first gather principal construction into one service, so the
-rules it still holds can leave it from one place.
+Today decisions live in three places (§3.4). M1 gathered the named principal
+constructors. From M2 the engine owns each migrated rule; the principal reports
+facts. Remaining `AuthContext` construction and remaining policies leave on that
+same pattern, not by finishing every constructor before any further policy.
 
 ---
 
@@ -168,10 +175,11 @@ History shows that scattered rules caused real bugs (cited in repo docs/docstrin
 | 3. **The services** | access to one resource or one action | `resolve_access`, `accessible_ids`, `visible_resource_ids`, `may_approve`, `writable_kb`, ≈187 direct `ctx.has(...)` |
 
 The end state (§1) moves all three into the decision engine:
-- place 1: the refusals in M3; the `is_app_admin` flag is gathered into one rule
-  (`_bypass`) in M2 and moves to the engine in M5;
-- place 3: M3–M5;
-- place 2: moved in M5, its thin leftover methods removed in M6.
+- place 1: origin refusals move with each migrated path (M2 started; M4 finishes
+  admission / deferred origins); the bypass rule lives in the engine from the
+  first migrated path (M2), not as an effective flag set at construction;
+- place 3: M3–M5, by action or resource;
+- place 2: moved as readers migrate (M5), thin leftovers removed in M6.
 
 ---
 
@@ -274,7 +282,7 @@ function. Existing differences between origins are often intentional. For exampl
 | `for_public_surface` | `publisher_context` | publisher + chat identity | publisher | missing, departed or deactivated publisher → `viewer` |
 | `for_continuation` | `decider_context` | decider of an approval | decider | as their own request would be |
 | `for_agent_identity` | `agent_context` | agent + chat identity + explicit grants | the agent itself, no member, no role | reaches only its `agent_grants` plus `use` on its own agent; reads nothing (a stranger on a line that answers as the agent) |
-| `system` | – (added in M2 with its first caller) | – | explicit system principal, built on `AuthContext.anonymous` | bootstrap, seed commands |
+| `system` / provisioning | – (added with its first M4 caller) | – | explicit system or first-owner setup principal | bootstrap, seed commands |
 
 The origins share building blocks, which become private methods of the class:
 load the user and check it is active, read the membership (`get_active` or `get`),
@@ -294,13 +302,13 @@ Two rules keep the shared helpers from erasing intentional differences:
 
 The "Rule kept" column above holds decisions: refusing a non-member, returning `None`,
 falling back to `viewer`, refusing a revoked key, carrying the bypass. In M1 they move
-word for word, so M1 changes no behaviour. In M2 they stay in the principal service;
-M2's one change to them is the bypass, which it gathers into one rule (`_bypass`) and
-fixes (F-102, F-106, F-107, F-646; see "The app admin bypass"). They are not its final
-home (§1): from M3 each refusal becomes a named policy in the decision engine, and the
-bypass follows in M5. The principal service then only reports the facts the policies
-read (member or not, account active or not, publisher departed, key revoked, app
-admin, presence). Apart from `_bypass`, M2 adds no rule logic to the principal service.
+word for word, so M1 changes no behaviour. Unmigrated origins keep those refusals
+until their path moves. From M2, each migrated path reports facts from the
+principal service and lets the engine decide (direct classification owns
+submission and execution there; the knowledge-gap half of F-102 is fixed).
+Remaining origin refusals become engine policies as M3–M5 migrate their paths.
+The principal service then only reports facts (member or not, account active or
+not, publisher departed, key revoked, app admin, execution, credential).
 
 **Admission** is the first such rule: may this principal act inside organization X at
 all, before any question about a particular resource? It becomes the policy
@@ -364,74 +372,46 @@ Whether the bypass applies depends on two **facts** and one **rule**:
 | | What it is | Who knows it |
 |---|---|---|
 | Fact 1 | The account is an app admin (`users.is_app_admin`, read now) | the principal service, which reads the user row |
-| Fact 2 | **Presence**: is the person acting right now through a deployment credential (a session, or a key carrying the deployment-admin scope)? Or is this work nobody is at the keyboard for? | **only the caller**: the request, the socket, the job, the run |
-| Rule | The bypass applies only if both hold: app admin **and** present (maintainer decision, 2026-12-04) | should live in **one** place |
+| Fact 2 | **Execution and credential**: is this a live request with a presented deployment credential (session, or a key carrying `deployment:admin`), or deferred work with none? | **only the caller**: the request, the socket, the job, the run |
+| Rule | The bypass applies only if the account is an app admin **and** this check is a live request with a qualifying credential (maintainer decision, 2026-12-04) | should live in **one** place (the engine, from M2 on migrated paths) |
 
 Today the rule is scattered: each construction site applies its own version of it,
 which is how F-106, F-107 and F-646 arose.
 
-**The fact comes in from outside, and the rule lives inside the principal service
-until M5, then in the decision engine** (see "Inside the principal service for now"
-below).
+**The facts come in from outside; the rule lives in the decision engine for every
+migrated path.** M2 already does this for direct knowledge-gap classification:
+`Principal.account_is_app_admin` is a fact; `_admin_bypass` in
+`AuthorizationService` combines that fact with `execution` and credential facts.
+Do not collapse those into a single `Presence` derived from token-expiry handling
+(`started_earlier` only relaxes expiry for work already started; presentation and
+expiry are separate).
 
-1. **A typed presence fact, never an `app_admin` boolean at the call site.** A caller
-   states what is true ("I am an unattended job"), not the outcome it wants ("give me
-   the bypass"); a boolean would let every caller decide the rule again.
-   ```python
-   class Presence(StrEnum):
-       IN_PERSON = "in_person"    # a request, a socket checking each message, a key with the admin scope
-       UNATTENDED = "unattended"  # jobs, fires, workflow steps, resumed runs, phone calls, channel turns
-   ```
-2. **One private rule in `PrincipalService`.** The API-key rule (the bypass only with
-   the deployment-admin OAuth scope) is the same rule: a key is in person only when it
-   carries that scope.
-   ```python
-   def _bypass(self, user: User, presence: Presence) -> bool:
-       return user.is_app_admin and presence is Presence.IN_PERSON
-   ```
-3. **Most origins fix presence themselves, so their callers pass nothing.** A
-   parameter exists only where the caller really is the only one who knows.
-
-   | Method | Presence | Today (M0) |
-   |---|---|---|
-   | `from_request` | in person (always) | carries the flag |
-   | `for_api_key` | in person from `authenticate`; unattended from `context_for_key` (`started_earlier=True`, work the key queued earlier) | carries the flag with `deployment:admin` on both paths; the deferred path is F-108 (#3973), pinned by M-WF-064 |
-   | `for_job` | unattended (always) | no flag |
-   | `for_trigger_fire` | unattended (always) | no flag |
-   | `for_workflow_dispatch` | unattended (always) | carries the flag (F-107) |
-   | `for_continuation` | unattended (a resumed run) | carries the flag (F-107); also serves a live decision |
-   | `for_public_surface` | unattended (always) | no flag |
-   | `for_agent_identity` | unattended (no person at all) | no flag |
-   | `for_member` | **required argument**: it serves both kinds of caller | carries the flag (F-107 on deferred callers) |
-   | `for_agent_tool` | **taken from the run** (point 4) | carries the flag (F-107 on unattended runs) |
-
-4. **A run records its presence when it is admitted.** An agent tool cannot tell
-   whether its run is a live chat turn or a trigger fire. The run's context hints at
-   it (`fired_as_creator`, `routine_id`, `subject_is_publisher_fallback`), but nothing
-   covers an API run or a resumed run cleanly. So the run records presence explicitly
-   at admission, as a field on the context carried into `AgentDeps`, and
-   `for_agent_tool` reads it. If agent tools are ruled always unattended (§9, question
-   7), this field is not needed and `for_agent_tool` fixes presence like the others.
-
-**Inside the principal service for now, the decision engine later.** While the bypass
-takes effect in `AuthContext.permissions` from a flag set at construction, whoever
-builds the context decides it, and the principal service is the one place that builds
-contexts; anywhere else the rule would be decided twice. Once M3–M5 exist, the bypass
-becomes a named policy (`app_admin_bypass`, §9 question 6): the principal then only
-records facts (`is_app_admin`, presence, the credential), the engine decides where the
-bypass applies (for example never for personal data), and `Decision.reason` shows when
-it was used. Keeping the fact and the rule apart from M2 onwards is what makes that
-move cheap.
+1. **Record facts the caller knows, never an `app_admin` outcome.** A request
+   reports session or key, impersonation, and whether a key's OAuth grant carries
+   `deployment:admin`. A job reports that no deployment credential is presented.
+2. **One private rule in the engine** decides whether the bypass applies for this
+   check. A job never gets it. A presented key gets it only with
+   `deployment:admin`. Legacy `AuthContext.is_app_admin` remains an effective
+   bypass flag for unmigrated callers until those paths move.
+3. **Per-origin constructors keep reporting today's flags until their path
+   migrates.** `for_member`, `for_job`, `for_api_key` and the rest stay as M1 left
+   them for unmigrated callers. When a path migrates, it gains an explicit facts
+   method (as `request_facts` / `direct_job_facts` did) and the engine decides.
+4. **A run that must later rebuild authority records what must survive the
+   handoff** (subject, credential reference, scope ceiling, delegation markers),
+   not yesterday's role or a permanent "present" flag. Re-read mutable authority
+   at execution. Settle §9 question 7 before migrating live agent tools.
 
 How this lands per milestone:
 
 | Milestone | Bypass work |
 |---|---|
-| M1 | No behaviour change: each method carries the flag exactly as today. All construction goes through one private helper, `_context(..., app_admin=...)`, so M2 changes one place. No `Presence` yet: it would be an unused parameter. |
-| M2 | Add `Presence` and `_bypass`; fix presence in each origin as in the table above; give `for_member` the required argument; `_caller` passes presence to `for_api_key` from `started_earlier`, so a worker rebuilding key-started work stops getting the bypass; record presence on the run for `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Fixes F-102, F-106, F-107 and F-646. |
-| M3 | `Decision.reason` names the bypass when it was the reason a check passed. |
-| M5 | Move the bypass into a named policy (`app_admin_bypass`); `AuthContext.permissions` stops applying it, and the principal keeps only the facts. |
-| M6 | `presence` and the credential become explicit `AuthContext` fields if they are not already. |
+| M1 | Done. No behaviour change: each method carries `is_app_admin` exactly as today through `_context(..., app_admin=...)`. |
+| M2 | Done for direct classification. Engine owns `_admin_bypass` from `execution` + credential facts; jobs never get it. Fixes the knowledge-gap half of F-102. |
+| M3 | KB read/write policies use the same engine helpers; reasons name the bypass when it was why a check passed. |
+| M4 | Migrating origins stop setting an effective bypass on deferred work (F-106, F-107, F-108). Facts stay on the principal; the rule stays in the engine. |
+| M5 | Remaining actions use the same rule; `AuthContext.permissions` stops applying the bypass for migrated readers. |
+| M6 | Remove the effective-admin compatibility flag once nothing reads it. |
 
 Boundaries: `from_request` takes the already-resolved user and membership, so request
 state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free.
@@ -441,9 +421,10 @@ What stays in `get_auth_context` / `get_path_org_context`: the API-key early ret
 `from_request` so a non-member still gets 404 before any MFA question, and
 `_attributed`. `get_path_org_context`'s 404 for a key whose organization is not the
 path's is also a rule ("a key acts only in its own organization"); it stays in
-`deps.py` in M1 and is an M2 candidate. The
-workflow dispatcher keeps its `workflows:run` / `workflows:edit` re-check; only "who is
-acting" moves, "what may they do" is M3 onwards.
+`deps.py` in M1 and moves with org admission in M4 (or waits for
+`org:act`). The workflow dispatcher keeps its `workflows:run` / `workflows:edit`
+re-check; only "who is acting" moved in M1, "what may they do" is M3 onwards for
+migrated actions.
 
 The API-key principal is split along the same line as `from_request`.
 `ApiKeyService._caller` does two jobs today; only the second moves:
@@ -629,21 +610,23 @@ that prevents regression.
   `_principal_context`, the construction core of `get_auth_context` /
   `get_path_org_context`, `agent_context`, and the `AuthContext` part of
   `ApiKeyService._caller` (as `for_api_key`; authentication stays, see [A]). Moved word for word, current
-  differences included (F-102, F-106, F-107 and F-646 stay as they are; they are
-  fixed in M2).
+  differences included (F-102, F-106, F-107 and F-646 stayed as they were; the
+  knowledge-gap half of F-102 is fixed in M2, the rest in M4/M5).
 - Today's refusals move with their constructors and stay in the principal service
   for now, including `from_request`'s non-member 404 (see [A], "Today's refusals, and
   where they go"). They leave it from M3.
 - App admin bypass: no behaviour change. Every method carries `is_app_admin` exactly
   as its old constructor did, through one private helper `_context(..., app_admin=...)`
-  so M2 changes one place. No `Presence` yet (see [A], "The app admin bypass").
+  so later milestones change one place for legacy contexts. Migrated paths use
+  engine `_admin_bypass` instead (see [A], "The app admin bypass").
 - Delete the old functions and switch their callers (≈90 calls) to the service. No
   aliases: two names for one rule is how #640 happened. A delegating facade with no
   callers would be the speculative abstraction §7 rules out.
-- Not moved in M1, all M2: the 71 raw `AuthContext(` sites, the per-service private
-  wrappers that build or forward a principal (`ConversationService._member_ctx`,
-  `KnowledgeGapService.acting_as`, `conversation_environment_policy.current_actor`,
-  `channels/prompts.linked_member` and similar).
+- Not moved in M1: the 71 raw `AuthContext(` sites and per-service private
+  wrappers. M2 migrated direct knowledge-gap classification; the rest move with
+  their flows in M4 (`ConversationService._member_ctx`,
+  `conversation_environment_policy.current_actor`, `channels/prompts.linked_member`
+  and similar).
 - Before the move, confirm each moved constructor is pinned by the M0 matrices by
   mutation, as M0 did for its cases: break it, run the matrices, expect a failure.
   A sweep on 2026-12-09 (18 mutations over the constructors above) found three
@@ -680,7 +663,7 @@ that prevents regression.
   departed publisher, revoked key, missing user, an app admin's key with and without
   `deployment:admin`), the module in the coverage and `ty`
   include lists, and a guard test that the moved constructors are defined only in
-  `services/authz/` (the `AuthContext(` allowlist stays M2's).
+  `services/authz/` (the `AuthContext(` allowlist shrinks in M4).
 - Update the constructor names in `docs/permissions.md` (and its translations), the
   `permissions-rbac` skill and `equivalent_constructor` in the M0
   `construction_sites.yaml`.
@@ -689,132 +672,191 @@ that prevents regression.
   zero behavior diffs, and every caller of the moved constructors goes through
   `PrincipalService`.
 
-### M2: Migrate construction sites
-- One PR per area: routines/triggers → channels/voice → workflows → proactive → commands.
-- For each site: document an intentional difference, or open an issue with a regression
-  test for a suspicious one.
-- Add a grep guard test with an **allowlist** of files allowed to call `AuthContext(`.
-  The allowlist shrinks with every PR. Precedent: `test_publisher_standing.py` already
-  pins `subject_is_publisher_fallback` assignment sites by grep.
-- Sites take their principal, they do not assemble it (maintainer decision, 2026-12-04):
-  - A live surface (an HTTP request, or a socket re-checking on each message) re-resolves
-    the authenticated principal from its own credential and carries what it holds,
-    `is_app_admin` included, exactly as `get_auth_context` does.
-  - Work with no person acting at that moment (jobs, trigger and exposure fires,
-    workflow steps, resumed runs, scheduled checks, telephone calls) re-reads the stored
-    person's current membership and runs with their member role, never the app admin
-    bypass. A request that would queue such work checks the permission without the
-    bypass and refuses at once rather than failing later.
-  - A channel turn (a linked chat sender, a chat approval button) counts as such work:
-    its person is identified by a linked chat account, not a deployment session or key,
-    and the bypass is held to account through a signed-in admin.
-  - M0 records the sites that break either rule: F-106 (a live socket without the
-    flag), F-107 (deferred work with it), F-646 (deferred work without it and no
-    comment) and F-102 (accepted, then refused).
-- Implement the rule above once, in the principal service (see [A], "The app admin
-  bypass"): add `Presence` and `_bypass`, fix presence in each origin, make it a
-  required argument of `for_member`, pass it from `_caller` to `for_api_key`
-  (`started_earlier=True` is unattended), and record it on the run at admission for
-  `for_agent_tool` (unless §9 question 7 rules agent tools unattended). Each change
-  flips the matching `suspicious` matrix cases in the same PR.
-- No new refusal logic goes into the principal service. Where a site needs a new
-  rule, write it so it can become a policy in M3 (a fact on the context, the refusal
-  beside it), not a new branch inside a constructor.
-- Decide whether `get_path_org_context`'s key/path organization mismatch moves into
-  `for_api_key` or waits for `org:act` in M3.
-- **Done when:** only `services/authz/principals.py` (plus explicitly justified exceptions) constructs
-  `AuthContext`, and M0 is green.
+### M2: Direct knowledge-gap classification, request through worker — **done**
 
-### M3: `Decision` alongside `bool`
-- Implement `authorize()` returning `Decision`; `resolve_access` becomes
-  `authorize(...).allowed`.
-- Add an enforcement helper (e.g. `ensure_access`) that maps `Decision` to
-  `AuthorizationError` / `NotFoundError`.
-- Optionally log denials with `reason`.
-- `Decision.reason` names the app admin bypass when it was why a check passed.
-- Admission becomes the first named policy, `org:act` (see [A], "Today's refusals,
-  and where they go"). The principal service collects the facts, then calls
-  `authorize(principal, "org:act", org)` before it returns a context, and refuses
-  there. The policy sets `hide_existence`, so a refused non-member still gets 404.
-  Today's other principal refusals (`None` for a departed member, a revoked key, the
-  publisher fallback) follow as policies over facts the principal reports. Decide
-  here whether the API-key issuer check in `_caller` becomes part of `org:act`. This
-  moves §3.4 place 1's refusals; the bypass flag leaves place 1 in M5.
-- **Done when:** an equivalence test shows `resolve_access` and `authorize().allowed`
-  agree across the whole M0 matrix.
+Shipped on this branch. One complete live-to-worker path owns its rule in the
+engine; other callers stay on `AuthContext`.
 
-### M4: Named policies for shareable resources
-- Introduce the policy registry. Shareable resource types get the default
-  `max(role scope, grant)` policy.
-- Move the type-specific `if` branches out of `resolve_access` into named policies,
-  with forbid support.
-- Migrate manual ownership checks (e.g. `writable_kb`) service by service.
-- **Shadow mode:** compute old and new decisions side by side, log mismatches, switch
-  over only when there are none.
-- **Done when:** M0 is unchanged, there are no shadow mismatches, and the grep metric
-  of manual checks is going down.
+What landed:
 
-### M5: Other resource types and their named policies
-- Add the non-shareable resource types to the registry: parked call, membership,
-  API key, consent, organization.
-- Move their rules into named policies: approvals (`may_approve`, `may_decide` →
-  `approval:approve` / `approval:reject`), consents (`acts_in_person`,
-  `personal:consent`, `may_delegate_personal_mcp`), page data consent,
-  `assignable_roles` (→ `member:change_role`).
-- Make authentication context (credential type, impersonator) an explicit decision
-  input instead of a side read of `current_impersonator()`.
-- Move the app admin bypass into a named policy (`app_admin_bypass`, §9 question 6);
-  the principal keeps only the facts (`is_app_admin`, presence).
-- Move the decisions on `AuthContext` (§3.4 place 2) into the engine, as in §5 [B]
-  "What the engine takes over from `AuthContext`": `permissions`, `has`, `scope_for`,
-  `key_allows`, `acts_in_person`, `may_delegate_personal_mcp`. Each stays as a thin
-  method calling the engine until M6.
-- Matrix harness spots that read a decision off the context rather than ask the
-  engine change here, without changing the YAML: `ctx.has(Perm.AGENTS_RUN)` as a
-  setup check (`test_authz_matrix_api_keys.py`), and assertions that the publisher
-  fallback gives `role == viewer` or that a key context carries `is_app_admin`
-  (`test_authz_matrix_routines.py`, `test_authz_matrix_channels_widgets.py`,
-  `test_authz_matrix_workflows.py`). They assert the fact on the context and the
-  outcome through the engine.
-- **Done when:** matrices for these flows pass (e.g. the table in §4.2).
+- `services/authz/types.py`: `Principal`, `Execution`, `Credential`, `Action`,
+  `KnowledgeBaseTarget`, `Decision` / `Reason` for this slice only.
+- `PrincipalService.request_facts` and `direct_job_facts`: facts for an admitted
+  request and for the direct classification job. Account admin status is a fact
+  on both; the engine decides whether to honor it.
+- `AuthorizationService` in `engine.py`: `_admin_bypass`, `_scope`, and
+  `authorize` for `REQUEST_GAP_CLASSIFICATION` and `CLASSIFY_GAPS`. A job never
+  gets the bypass. `classification_context` projects a checked principal into the
+  legacy `AuthContext` shape for `writable_kb` / `SystemAgentRunner` without
+  inventing a key, impersonator or publisher-fallback marker.
+- `KnowledgeGapService.classify`: authorize submission, resolve job facts,
+  authorize execution and classifier readiness under that job authority, then
+  enqueue. `classify_direct_batch` re-resolves the same job facts each worker
+  batch. `classify_batch` remains for the key-aware improvement path.
+- No job-payload or schema change. Improvement-session classification is
+  unchanged.
 
-### M6: reshape `AuthContext` into facts only
-- Required: it completes the end state in §1. `AuthContext` keeps only facts.
-- Reshape in place, not a new type: explicit fields `subject`, `actor`, `credential`,
-  `presence`, `constraints`, `impersonator`, membership and role, `is_app_admin`. Keep
-  the old flags as compatibility properties, so the ~279 readers can migrate
-  gradually; a new type would make every reader change at once.
-- Remove the thin decision methods M5 left on `AuthContext` once nothing reads them.
-  `subject_id` is not one of them: it stays (see §5 [B], "What the engine takes over
-  from `AuthContext`").
-- It affects attribution, audit, budgets and data routing, not only authorization:
-  the facts they read stay, only their names may change.
-- Matrix harness: only the spots that build variant contexts with
-  `dataclasses.replace(ctx, ...)` (`test_authz_matrix_agents.py`,
-  `test_authz_matrix_routines.py`) or read a renamed field change. They build the
-  context through the principal service instead.
-- **Done when:** `AuthContext` has no decision methods and M0 is green.
+Matrix and findings:
 
-### The M0 matrices across milestones
+- `M-PLT-072` → `authorization_error` (no job queued for a viewer-role app admin).
+- `M-PLT-073` stays `authorization_error` for insufficient `runs:view` scope.
+- F-102's knowledge-gap half is fixed; the coding-revert half remains open (M5).
 
-The matrices check that a decision stays the same, whichever component makes it:
-- Every case stores principal, action and an outcome word (`allowed`, `not_found`,
-  `authorization_error`, …). No case's `principal` or `expected` names a constructor
-  or an `AuthContext` field, so those change only when a fix changes behaviour. The
-  refs that point at code (`entry_point`, `evidence`, `meta.commit`) are re-pointed
-  whenever a milestone moves the code they name, as M1 does.
-- The harness builds principals through production code (`get_auth_context`, real
-  key authentication, real HTTP calls), never as a hand-assembled `AuthContext`, so
-  it follows the code when construction moves.
-- The harness changes in three places: M1 (imports and one patch of moved
-  constructors), M5 (spots that read a decision off the context), M6 (variant
-  contexts and renamed fields). The steps above list them.
-- The mutation sweep follows each rule as it moves: once a rule is a policy, the
-  sweep breaks the policy, not the constructor, to show the matrices still pin it.
-- New outcome words may be needed when `Decision.requires` (approval, step-up,
-  consent) reaches a case in M5.
-- Facts need their own tests: M1's unit test per origin becomes a test that each
-  origin reports the right facts.
+The original area-by-area construction backlog is not this milestone's exit
+criterion. It moves into M4 below.
+
+### M3: One policy for knowledge-base rows and lists
+
+Prove that a single engine policy governs both individual decisions and list
+filtering before migrating more origins.
+
+- Add KB actions the engine owns end to end, for example `collections:view` /
+  `collections:edit` (or named equivalents) covering org, personal and app-scoped
+  bases. Keep today's contracts: personal ownership is non-monotonic; a personal
+  owner may still **read** after leaving the organization but must not **write**
+  with that organization's credential; app-scoped write stays deployment-admin.
+- Move the single-row check, SQL list filter and batch/UI access helpers together.
+  Reuse existing repository predicates where they already match the rule; do not
+  invent a second sharing model.
+- Keep `writable_kb` / `readable_kb` as thin adapters that call the engine until
+  every caller migrates. Shadow-compare old and new answers while both exist;
+  switch only when they agree.
+- Extend `Principal` / `Action` / targets only as far as KB access needs. Do not
+  build a full policy registry yet.
+
+**Tests and sweep:**
+
+- M0 knowledge-base matrix green; no unexpected `expected` flips.
+- Equivalence: for the same principal, action and candidate set, SQL-visible IDs
+  and batch IDs equal the individually allowed IDs. Apply the predicate before
+  pagination.
+- Mutation sweep targets: drop personal-owner forbid, ignore key ceiling, skip a
+  grant, widen app-scoped write. Each must fail the intended matrix case.
+- Inventory: re-point `rules.yaml` / evidence for moved KB rules; keep
+  `authz_inventory_check` green.
+
+**Done when:** one KB policy answers row, list and batch questions; M0 KB cases
+pass; shadow mismatches are zero.
+
+### M4: Execution identities and organization admission
+
+Migrate complete flows onto the facts contract, one path at a time. Absorb the
+old constructor backlog here, ordered by flow rather than by file area.
+
+- Add facts methods for the origins each flow needs (session/socket refresh, job
+  with optional key, workflow dispatch, trigger/watch fire, linked sender,
+  resumed run, public surface, agent identity, provisioning owner). Keep
+  authentication and MFA at the request boundary.
+- Centralize `org:act` in the engine. Until every data access goes through the
+  engine (§9 question 5), keep enforcing admission before handing an organization
+  to legacy code that assumes it.
+- For deferred work, persist what must survive the handoff (subject, credential
+  reference, scope ceiling, delegation markers), not yesterday's role. Re-read
+  mutable authority at execution. Cover already-stored runs as well as new ones.
+- Settle §9 question 7 before migrating live agent tools. Do not derive
+  credential presentation from key-expiry handling.
+- Land F-106, F-107 and F-108 as explicit behaviour fixes in the same PR as the
+  matching matrix flips. F-646 documents already-correct deferred behaviour; it
+  needs a facts method and comments, not an outcome flip.
+- Shrink the `AuthContext(` allowlist as each flow stops building contexts by
+  hand. Do not manufacture principals for tenant-only cleanup: those call sites
+  take a tenant id (or `AuthContext.anonymous`) once the callee no longer
+  requires a role. Notification recipient checks are visibility decisions, not
+  permission for the delivery worker to act as the recipient.
+- Hard-coded owner / first-owner setup paths get one provisioning facts method
+  (or keep a justified allowlist entry); do not expose
+  `for_provisioning(org_id, arbitrary_user_id)` that grants `OWNER`.
+
+Suggested flow order: routines/triggers → channels/voice → workflows/API runs →
+proactive/jobs → console sockets → commands/provisioning. One PR per flow.
+
+**Tests and sweep:**
+
+- Affected matrix files green each PR; full M0 matrix at milestone exit.
+- Pure moves: preserve `expected`; compare mutation before/after with the same
+  catching cases.
+- Intentional fixes: change only the named cases; keep a positive control;
+  record a new mutation baseline for the moved rule.
+- Cases that must exist before flipping F-106/F-107/F-108: live socket with
+  admin bypass, deferred work without it, key-started deferred work without
+  `deployment:admin` bypass, demotion/revocation after enqueue.
+
+**Done when:** migrated flows resolve facts through `PrincipalService` and ask
+the engine; remaining hand-built contexts are an explicit allowlist; M0 green.
+
+### M5: Remaining decisions by domain
+
+Use `docs/plans/authz/m0/rules.yaml` as the backlog. Migrate by action, moving
+every enforcement point that answers the same question.
+
+- Start with approve versus reject (`approval:approve` / `approval:reject`) to
+  prove a rule roles and grants alone cannot express. Then remaining shareable
+  resources, consents / in-person personal data, membership changes, API-key
+  issuance, disclosure / notification gates, and the coding-revert half of F-102.
+- Introduce a light policy registry only when a second domain needs the same
+  dispatch shape M2/M3 already use. Forbid wins over permit. List policies must
+  stay expressible as SQL predicates where listings use them.
+- Move decisions still computed on `AuthContext` (`permissions`, `has`,
+  `scope_for`, `key_allows`, `acts_in_person`, `may_delegate_personal_mcp`) into
+  engine helpers used by those policies. Leave thin compatibility methods for
+  unmigrated readers until M6.
+- Make credential type and impersonator explicit decision inputs on migrated
+  paths instead of a side read of `current_impersonator()` alone.
+
+**Tests and sweep:**
+
+- Domain matrix green (approvals table in §4.2 is the template).
+- Mutation sweep breaks the named policy, not a service `if`.
+- Inventory: every M4/M5-targeted rule is pinned, tested or listed in
+  `meta.not_pinned`; update the inventory validator's milestone labels if they
+  still say the old M4/M5 split.
+- Grep of manual checks declining is progress, not the exit criterion.
+
+**Done when:** each migrated action has one named policy; callers only enforce
+`Decision`; M0 green for those domains.
+
+### M6: Remove the compatibility layer
+
+Complete the end state in §1. Cleanup only; the architecture is already true for
+migrated paths.
+
+- Reshape `AuthContext` in place into facts (subject, actor, credential,
+  execution/delegation markers, membership/role, account admin). Keep
+  compatibility properties only while readers remain.
+- Remove thin decision methods once nothing reads them. Keep `subject_id` as a
+  fact accessor with a guard (attribution / audit), not as a policy.
+- Delete remaining hand-built authorization contexts outside
+  `services/authz/` (plus the explicit allowlist of non-principal sites).
+- Guard tests: no new policy decisions outside `services/authz`; no new
+  effective-admin flag set at construction. Repository `organization_id`
+  filters stay; they enforce tenant isolation and are not a second engine.
+- Matrix harness: rebuild variant contexts through the principal service; assert
+  outcomes through the engine.
+
+**Done when:** `AuthContext` has no decision methods; only justified sites
+construct it; M0 green; inventory `--final` passes for the migrated surface.
+
+### The M0 matrices and mutation sweep across milestones
+
+The matrices remain the public behaviour contract. They call real routes,
+services, sockets or workers — not the engine's private helpers.
+
+- Every case stores principal, action and an outcome word. Change `expected`
+  only when a fix intentionally changes behaviour, in the same PR as the code.
+- Re-point `entry_point`, `evidence` and `meta.commit` whenever a milestone
+  moves the code they name.
+- Mutation sweep (`scripts/authz_mutation_sweep.py`): after a pure move, `compare`
+  against the previous stage must show identical outcomes and catching cases
+  (M1 reference: `before-m1.json` / `after-m1.json`, 18 mutations, 1006 baseline
+  tests). After an intentional fix, update the baseline and keep a control case.
+- Once a rule lives in the engine, the sweep breaks that policy, not the old
+  constructor or service `if`.
+- Harness touch points: M1 (constructor imports — done), M2 (PLT-072/073 and
+  direct-batch entry — done), M3 (KB list/row equivalence), M4 (live vs deferred
+  credential cases), M5 (decision-on-context assertions → engine), M6 (variant
+  contexts and renamed fields).
+- Facts need their own unit tests per origin method; matrices keep covering the
+  user-visible path.
 
 ---
 
@@ -830,14 +872,17 @@ The matrices check that a decision stays the same, whichever component makes it:
 - Keep the AGENTS.md rule: `require(...)` on collection routes, per-resource checks via
   the service; a role gate must not reject grant-allowed access.
 - Update `docs/permissions.md` in the same PR as the behavior or structure change.
-- M0, M1 and M3 are behavior-preserving (low risk). M2 changes behaviour on purpose:
-  it fixes F-102, F-106, F-107 and F-646, each in its own PR, separate from the PRs
-  that only move construction sites, and each flips its matrix cases. Real risk
-  starts at M4, hence shadow mode.
-- Rules leave the principal service only once the engine can hold them (M3 onwards),
-  and admission stays enforced when a context is built until every data access goes
+- M0 and M1 were behavior-preserving. M2 changed behaviour on purpose for the
+  knowledge-gap half of F-102 (extract first, fix second). M3 is mostly
+  behavior-preserving with shadow mode. M4/M5 change behaviour only in finding
+  fix PRs, each flipping its matrix cases, separate from pure moves.
+- Rules leave constructors and services only once the engine holds them.
+  Admission stays enforced when a context is built until every data access goes
   through the engine (§9 question 5). Until then holding an `AuthContext` keeps
   meaning "admitted to this organization".
+- Product note for later fixes: what a deployment admin may **read**, **modify**,
+  or **act as** are separate policies. Preserve today's behaviour during
+  migration; change them only with explicit matrix updates (§9 question 2).
 
 ## 8. Value vs. cost
 
@@ -856,17 +901,19 @@ The matrices check that a decision stays the same, whichever component makes it:
 - SQL filtering becomes harder once forbid rules exist;
 - some rules (approvals, page consent) will move but not become simpler.
 
-**Recommendation:** do M0 first (days, not weeks). Its findings (the bug history and
-the number of non-monotonic and ad-hoc rules) set the order and pace of the later
-milestones. The target is the end state in §1, which needs M6: a facts-only principal
-and every rule in the engine (decided 2026-12-09).
+**Recommendation:** M0–M2 are done. Next is M3 (KB row + list under one policy),
+then M4 (execution identities / admission) and M5 (remaining domains). M6 is
+cleanup. The target remains the end state in §1: a facts-only principal and every
+rule in the engine (decided 2026-12-09; sequencing revised 2026-12-11).
 
 ## 9. Open questions
 
 1. Should forbid rules be allowed in list filtering, or only in single-row decisions
    (with lists post-filtered)?
 2. Is "app admin bypasses everything" still wanted for personal data (personal KBs,
-   memory)? Today it is already refused there.
+   memory)? Today it is already refused there. A: app admin should be able to
+   **read** everything in the deployment; modify and act-as remain separate
+   decisions and stay as today until explicitly changed.
 3. Should approve and reject become separate permissions in the `Perm` catalog, or stay
    separate actions (`approval:approve` / `approval:reject`) governed only by their
    named policies?
@@ -881,11 +928,12 @@ and every rule in the engine (decided 2026-12-09).
    the end state in §1. The engine decides where it applies (personal data,
    organizations the admin is not a member of) and `Decision.reason` shows when it was
    used. Still open: those limits.
-7. Is an agent tool in a live web-chat turn in person? The M2 rule treats a socket
-   that checks each message as live, and a chat turn arrives over one. But the tool
-   runs whatever the model chose, and the person approved nothing specific. If the
-   answer is "unattended", the bypass never applies inside agent runs:
-   `for_agent_tool` fixes its presence and the run needs no presence field.
+7. Is an agent tool in a live web-chat turn eligible for the admin bypass? A
+   socket that checks each message is live, and a chat turn arrives over one, but
+   the tool runs whatever the model chose and the person approved nothing
+   specific. If the answer is "no", agent-tool facts always use job/run execution
+   and need no separate live-tool bypass. Decide before M4 migrates agent tools.
+   Do not key this off token-expiry handling.
 8. Is admission (`org:act`) the only rule enforced when a context is built, or do
    other principal refusals stay enforced there too once they are policies: a
    revoked key, a departed member's `None`, the publisher's `viewer` fallback? Each

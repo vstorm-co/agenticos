@@ -793,7 +793,7 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:57
+      - ref: backend/app/services/authz/principals.py:58
         shows: The path-org context takes the role from P-MEMBER's membership.
       - ref: backend/app/api/routes/v1/members.py:94
         shows: The route requires roles:manage.
