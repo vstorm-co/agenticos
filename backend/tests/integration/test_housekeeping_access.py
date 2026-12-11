@@ -461,6 +461,22 @@ class TestRevocationPolicy:
         assert audit.details["policy"] == "housekeeping.key_auto_revoke_policy"
         assert audit.details["unused_days"] == 90
 
+    async def test_a_delayed_pass_dates_its_warning_when_it_runs(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        key = await _key(tenant, used_days=83)
+        ran = NOW + timedelta(days=2)
+        policy = ApiKeyRevocationPolicy(db)
+
+        warned = await policy.apply(tenant.org.id, as_of=NOW, now=ran)
+        await db.refresh(key)
+        early = await policy.apply(tenant.org.id, now=ran + timedelta(days=6))
+        late = await policy.apply(tenant.org.id, now=ran + timedelta(days=7))
+
+        assert key.auto_revoke_warned_at == ran
+        assert (warned.warned, early.revoked, late.revoked) == (1, 0, 1)
+
     async def test_a_key_past_the_limit_still_gets_a_full_week(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
