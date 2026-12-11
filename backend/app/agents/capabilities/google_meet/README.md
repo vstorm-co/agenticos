@@ -62,8 +62,11 @@ The domain is `app/services/meetings/`:
    the captions for the member who sent it, no audio is recorded and the bot will
    not speak. #2093 asks for a visible bot and a text notice, and a signed-in bot
    shows the member's name, not `guest_name`. `chat_notice_sent` is true only
-   once the chat shows the message; a host who turned chat off leaves it false,
-   and the member has to tell the participants. The bot then closes the chat
+   once the chat shows the message; a host who turned chat off leaves it false.
+   A bot in as the member's account then leaves before captions are on
+   (`no_chat_notice`, status `failed`), because the member's name tells nobody a
+   bot is listening. A guest's name does, so a guest stays and the member tells
+   the participants. The bot then closes the chat
    panel, turns captions on and optionally sets the caption language. Meet
    keeps the captions toggle in its *Captions and translation* panel, so the bot
    opens the panel and presses *Turn on captions*; captions are on once that

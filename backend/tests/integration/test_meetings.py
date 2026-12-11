@@ -36,7 +36,7 @@ from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services import browser_sign_in
 from app.services.meetings import MeetingService, reap, run_meeting, runner
-from app.services.meetings._bot import BotOutcome, CaptionLine
+from app.services.meetings._bot import NO_CHAT_NOTICE_ERROR, BotOutcome, CaptionLine
 from app.services.meetings._browser import OpenedPage
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
@@ -478,6 +478,24 @@ class TestAttending:
         meeting = await reread(db, meeting)
         assert meeting.status == MeetingStatus.ENDED.value
         assert meeting.leave_reason == "silent" and meeting.error is None
+
+    async def test_a_bot_in_as_the_account_without_its_notice_fails_the_meeting(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+        outcome = BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
+        monkeypatch.setattr(runner, "GoogleMeetBot", ScriptedBot(outcome))
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([]),
+        )
+
+        meeting = await reread(db, meeting)
+        assert meeting.status == MeetingStatus.FAILED.value
+        assert meeting.leave_reason == "no_chat_notice" and meeting.error == NO_CHAT_NOTICE_ERROR
+        assert meeting.chat_notice_sent is False
 
     async def test_a_leave_request_is_read_on_the_next_heartbeat(self, db, world, monkeypatch):
         meeting = await committed(db, world)

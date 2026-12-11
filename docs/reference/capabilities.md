@@ -2027,7 +2027,10 @@ the member gave, and the host usually has to let it in.
 chat: the call is transcribed from its captions for the person who sent it, no
 audio is recorded and it will not speak. `chat_notice_sent` in its status is true
 only once the chat shows that message. A host who turned chat off leaves it
-false, and the member then tells the participants themselves.
+false. A bot in as the member's account then leaves before it transcribes
+anything (`no_chat_notice`), because the member's name tells nobody a bot is
+listening. A guest stays, since its name says what it is, and the member then
+tells the participants themselves.
 
 **When it leaves.** The guest leaves when the call ends, when it is removed, when
 `meet_leave` asks it to and after `max_duration_minutes`. It also leaves two

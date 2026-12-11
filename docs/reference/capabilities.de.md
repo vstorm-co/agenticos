@@ -1,5 +1,5 @@
 ---
-source_sha: "03ef13bf16f2"
+source_sha: "b348423e8b76"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2226,8 +2226,11 @@ einlassen.
 Nachricht in den Chat des Anrufs: Der Anruf wird aus seinen Untertiteln für die
 Person transkribiert, die ihn geschickt hat, es wird kein Audio aufgezeichnet und
 er spricht nicht. `chat_notice_sent` in seinem Status ist erst true, wenn der Chat
-diese Nachricht zeigt. Hat der Host den Chat abgeschaltet, bleibt es false, und
-das Mitglied informiert die Teilnehmenden selbst.
+diese Nachricht zeigt. Hat der Host den Chat abgeschaltet, bleibt es false. Ein
+Bot, der als Konto des Mitglieds beigetreten ist, geht dann, bevor er etwas
+transkribiert (`no_chat_notice`), denn der Name des Mitglieds sagt niemandem, dass
+ein Bot zuhört. Ein Gast bleibt, weil sein Name sagt, was er ist, und das Mitglied
+informiert die Teilnehmenden selbst.
 
 **Wann er geht.** Der Gast geht, wenn der Anruf endet, wenn er entfernt wird, wenn
 `meet_leave` ihn darum bittet und nach `max_duration_minutes`. Er geht auch zwei

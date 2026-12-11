@@ -89,6 +89,12 @@ class BotSettings:
     """The browser holds the member's sign-in, so the call shows their account, not a guest."""
 
 
+NO_CHAT_NOTICE_ERROR = (
+    "The bot joined as the member's account but could not post its transcription notice in the "
+    "call's chat, so it left without transcribing. Ask the host to allow chat messages, then send it again."
+)
+
+
 @dataclass(frozen=True)
 class BotOutcome:
     reason: MeetingLeaveReason
@@ -656,8 +662,14 @@ class MeetingBot:
                         return BotOutcome(MeetingLeaveReason.REQUESTED)
                     await self._mute()
                     in_call = True
-                    await self.sink.admitted(as_account=settings.signed_in and not self._named)
-                    await self.sink.noticed(sent=await self._post_notice())
+                    as_account = settings.signed_in and not self._named
+                    await self.sink.admitted(as_account=as_account)
+                    sent = await self._post_notice()
+                    await self.sink.noticed(sent=sent)
+                    # A guest's name says a notetaker is there; the member's own name
+                    # does not, so without the notice it leaves before any caption.
+                    if as_account and not sent:
+                        return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
                 elif now >= lobby_deadline:
                     return BotOutcome(
                         MeetingLeaveReason.LOBBY_TIMEOUT,

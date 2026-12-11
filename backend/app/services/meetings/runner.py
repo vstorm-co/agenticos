@@ -74,6 +74,7 @@ _FAILED = frozenset(
         MeetingLeaveReason.MEMBER_INACTIVE,
         MeetingLeaveReason.ERROR,
         MeetingLeaveReason.REAPED,
+        MeetingLeaveReason.NO_CHAT_NOTICE,
     }
 )
 

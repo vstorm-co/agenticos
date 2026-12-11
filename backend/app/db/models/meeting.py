@@ -68,6 +68,8 @@ class MeetingLeaveReason(enum.StrEnum):
     ERROR = "error"
     REAPED = "reaped"
     """The process holding the call stopped; the sweep closed the row."""
+    NO_CHAT_NOTICE = "no_chat_notice"
+    """In as the member's account, whose name tells nobody a bot is listening, and the chat took no notice."""
 
 
 class Meeting(Base, TimestampMixin):
@@ -87,7 +89,7 @@ class Meeting(Base, TimestampMixin):
         CheckConstraint(
             "leave_reason IS NULL OR leave_reason IN ('requested', 'duration', 'lobby_timeout', "
             "'denied', 'removed', 'call_ended', 'alone', 'silent', 'page_closed', 'member_inactive', "
-            "'error', 'reaped')",
+            "'error', 'reaped', 'no_chat_notice')",
             name="ck_meetings_leave_reason",
         ),
         CheckConstraint("max_seconds > 0", name="ck_meetings_max_seconds"),

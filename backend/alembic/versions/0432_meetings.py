@@ -66,7 +66,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "leave_reason IS NULL OR leave_reason IN ('requested', 'duration', 'lobby_timeout', "
             "'denied', 'removed', 'call_ended', 'alone', 'silent', 'page_closed', 'member_inactive', "
-            "'error', 'reaped')",
+            "'error', 'reaped', 'no_chat_notice')",
             name=op.f("meetings_ck_meetings_leave_reason_check"),
         ),
         sa.CheckConstraint("max_seconds > 0", name=op.f("meetings_ck_meetings_max_seconds_check")),

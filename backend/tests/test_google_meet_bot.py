@@ -1258,6 +1258,42 @@ class TestChatNotice:
         assert sink.notices == [False]
         assert page.typed == []
 
+    async def test_a_bot_in_as_the_member_s_account_without_its_notice_leaves_before_any_caption(
+        self,
+    ):
+        """The member's name tells nobody a bot is listening, so the notice is the only word of it."""
+        page = chat_page(chat_on=False)
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, Clock(), max_seconds=30, signed_in=True).run()
+
+        assert outcome == core.BotOutcome(
+            MeetingLeaveReason.NO_CHAT_NOTICE, core.NO_CHAT_NOTICE_ERROR
+        )
+        assert sink.as_account == [True] and sink.notices == [False]
+        assert sink.captions_reported == [] and sink.lines == []
+        assert page.ran[-1] == "leave"
+
+    async def test_a_bot_in_as_the_member_s_account_with_its_notice_stays(self):
+        page = chat_page()
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, Clock(), max_seconds=30, signed_in=True).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert sink.notices == [True] and sink.captions_reported == [(True, False)]
+
+    async def test_a_signed_in_bot_meet_took_as_a_guest_stays_without_its_notice(self):
+        """A sign-in Google no longer honours: the call shows the guest name instead."""
+        page = chat_page(chat_on=False)
+        page.shown.add(p(gm._NAME_FIELD))
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, Clock(), max_seconds=30, signed_in=True).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert sink.as_account == [False] and sink.notices == [False]
+
     async def test_a_chat_field_gone_before_it_is_typed_in_reports_the_notice_unsent(self):
         page = chat_page()
         reveal(page, gm._CHAT_BOX)()
