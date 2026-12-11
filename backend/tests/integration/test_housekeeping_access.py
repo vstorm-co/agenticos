@@ -8,12 +8,13 @@ and that a secret anything refers to, by a column or inside a spec, is never
 offered for deletion.
 """
 
+import asyncio
 import uuid
 from dataclasses import replace
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import Column, select
+from sqlalchemy import Column, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -21,7 +22,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
 from app.db.base import Base
-from app.db.locks import LockScope, try_hold_subject
+from app.db.locks import LockScope, hold_subject, try_hold_subject
 from app.db.models.agent import AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.api_key import ApiKey
@@ -534,6 +535,38 @@ class TestRevocationPolicy:
             )
             await other.rollback()
         assert not free
+
+    async def test_revoking_by_hand_during_a_pass_leaves_the_key_row_free_until_it_ends(
+        self, engine: AsyncEngine, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """A pass holds the housekeeping lock and then locks key rows. Revoking by hand
+        must wait for that lock before it touches the row, or the two deadlock."""
+        key = await _key(tenant, used_days=120)
+        await db.commit()
+        sessions = async_sessionmaker(engine)
+        async with sessions() as running_pass, sessions() as probe:
+            await hold_subject(running_pass, LockScope.HOUSEKEEPING_PER_ORGANIZATION, tenant.org.id)
+            revoking = asyncio.create_task(ApiKeyService(db).revoke(tenant.owner, key.id))
+            for _ in range(500):
+                if await probe.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+                    )
+                ):
+                    break
+                await asyncio.sleep(0.02)
+            else:
+                pytest.fail("Revoking never waited for the housekeeping lock")
+
+            locked = await probe.scalar(
+                select(ApiKey.id).where(ApiKey.id == key.id).with_for_update(nowait=True)
+            )
+            await probe.rollback()
+            await running_pass.rollback()
+            revoked = await asyncio.wait_for(revoking, 10)
+
+        assert locked == key.id
+        assert revoked.revoked_at is not None
 
     async def test_a_use_after_the_warning_starts_the_clock_again(
         self, db: AsyncSession, tenant: Tenant

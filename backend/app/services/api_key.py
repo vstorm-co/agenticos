@@ -29,6 +29,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, Perm
+from app.db.locks import LockScope, hold_subject
 from app.db.models.api_key import ApiKey
 from app.db.models.organization import Organization
 from app.db.models.user import User
@@ -387,6 +388,10 @@ class ApiKeyService:
             raise NotFoundError(message="API key not found", details={"api_key_id": key_id})
         now = datetime.now(UTC)
         if key.revoked_at is None:
+            # The unused-key policy takes this lock before it locks the key's row.
+            await hold_subject(
+                self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, key.organization_id
+            )
             key = await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
             await hold_housekeeping_then_audit(
                 self.db,
