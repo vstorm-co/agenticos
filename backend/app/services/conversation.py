@@ -100,6 +100,7 @@ from app.services.message_history import (
     without_standing_instructions,
     without_stored_standing_instructions,
 )
+from app.services.reaction_groups import reactions_by_message
 
 logger = logging.getLogger(__name__)
 
@@ -765,8 +766,27 @@ class ConversationService:
         return await conversation_repo.get_conversation_by_id(self.db, conversation_id)
 
     async def model_text(self, message: Message, conversation: Conversation) -> str:
-        """How one person's turn reads to the model - see :meth:`_spoken`."""
-        return (await self._spoken([message], conversation)).get(message.id, message.content)
+        """How one person's turn reads to the model - see :meth:`_spoken`.
+
+        Led by the reactions people put on the chat's last answer, so an agent
+        hears that its answer drew a 😕 the way somebody in the room would see it.
+        """
+        text = (await self._spoken([message], conversation)).get(message.id, message.content)
+        reacted = await self._reactions_heard(message)
+        return f"{reacted}\n\n{text}" if reacted else text
+
+    async def _reactions_heard(self, message: Message) -> str | None:
+        """The reactions on the answer before this turn, said in a line, or `None`."""
+        answer = await conversation_repo.last_answer_before(
+            self.db, message.conversation_id, message.ordinal
+        )
+        if answer is None:
+            return None
+        groups = (await reactions_by_message(self.db, [answer.id], None)).get(answer.id)
+        if not groups:
+            return None
+        said = "; ".join(f"{group.emoji} {', '.join(group.people)}" for group in groups)
+        return f"(Reactions to the last answer in this chat: {said})"
 
     async def _voices(
         self,
@@ -1085,9 +1105,11 @@ class ConversationService:
             rating_counts = await message_rating_repo.get_rating_counts_for_messages(
                 self.db, message_ids=message_ids
             )
+            reactions = await reactions_by_message(self.db, message_ids, user_id)
             for msg in conversation.messages:
                 msg.user_rating = user_ratings.get(msg.id)  # ty: ignore[missing-attribute]
                 msg.rating_count = rating_counts.get(msg.id)  # ty: ignore[missing-attribute]
+                msg.reactions = reactions.get(msg.id, [])  # ty: ignore[missing-attribute]
         if include_messages and conversation.messages:
             await self._attach_authors(conversation.messages)
             await self._attach_senders(conversation.messages, conversation)
@@ -2528,11 +2550,14 @@ class ConversationService:
                 self.db, message_ids=message_ids
             )
 
+            reactions = await reactions_by_message(self.db, message_ids, user_id)
+
             enriched: list[Message | MessageRead] = []
             for msg in items:
                 msg_schema = MessageRead.model_validate(msg)
                 msg_schema.user_rating = user_ratings.get(msg.id)
                 msg_schema.rating_count = rating_counts.get(msg.id)
+                msg_schema.reactions = reactions.get(msg.id, [])
                 # So a turn a run was stopped mid-way through can say so. Without
                 # it a cancelled run's half-written answer reads exactly like a
                 # complete one, and the reader believes the agent finished.

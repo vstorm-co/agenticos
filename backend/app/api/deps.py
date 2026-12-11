@@ -369,6 +369,17 @@ def get_rating_service(db: DBSession) -> MessageRatingService:
 MessageRatingSvc = Annotated[MessageRatingService, Depends(get_rating_service)]
 
 
+from app.services.message_reaction import MessageReactionService
+
+
+def get_reaction_service(db: DBSession) -> MessageReactionService:
+    """Create MessageReactionService instance with database session."""
+    return MessageReactionService(db)
+
+
+MessageReactionSvc = Annotated[MessageReactionService, Depends(get_reaction_service)]
+
+
 def get_streaming_rating_service(db: StreamingDBSession) -> MessageRatingService:
     """The ratings service for the CSV export, and nothing else.
 

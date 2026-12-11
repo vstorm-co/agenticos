@@ -36,7 +36,13 @@ from app.core.memory_keys import person_owner_key
 from app.db.locks import LockScope, hold_subject
 from app.db.models.notification import Notification
 from app.db.models.virtual_table import VirtualTableSchemaVersion
-from app.repositories import oidc_username_repo, personal_data_repo, run_outcome_repo, user_repo
+from app.repositories import (
+    message_reaction_repo,
+    oidc_username_repo,
+    personal_data_repo,
+    run_outcome_repo,
+    user_repo,
+)
 from app.repositories import personal_context as context_repo
 from app.schemas.personal_data import (
     ChatGPTRegistrationRead,
@@ -77,6 +83,7 @@ _TOOL_CALL_FIELDS = (
     "started_at",
 )
 _RATING_FIELDS = ("id", "message_id", "rating", "comment", "created_at")
+_REACTION_FIELDS = ("id", "message_id", "emoji", "created_at")
 _OUTCOME_FIELDS = ("id", "run_id", "label", "verdict", "value", "note", "observed_at", "created_at")
 _VERDICT_FIELDS = ("id", "dataset_id", "case_id", "human_passed", "human_note", "reviewed_at")
 _SCORED_ANSWER_FIELDS = ("id", "dataset_id", "case_id", "run_id", "answer", "created_at")
@@ -482,6 +489,9 @@ class PersonalDataService:
             ),
             personal_work_context=await content_mfa.work_context(await self._work_context(user_id)),
             ratings=personal_data_repo.as_rows(ratings, _RATING_FIELDS),
+            reactions=personal_data_repo.as_rows(
+                await message_reaction_repo.of_user(self.db, user_id), _REACTION_FIELDS
+            ),
             run_outcomes=personal_data_repo.as_rows(
                 await content_mfa.rows(await run_outcome_repo.reported_by(self.db, user_id)),
                 _OUTCOME_FIELDS,

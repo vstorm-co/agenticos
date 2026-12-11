@@ -15,6 +15,7 @@ from app.db.models.conversation_task import ConversationTask, ConversationTurnCl
 from app.db.models.coding_task_change import CodingTaskChange
 from app.db.models.chat_file import ChatFile
 from app.db.models.message_rating import MessageRating
+from app.db.models.message_reaction import MessageReaction
 from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
@@ -328,6 +329,7 @@ __all__ = [
     "ToolCall",
     "ChatFile",
     "MessageRating",
+    "MessageReaction",
     "RunOutcomeReport",
     "RAGDocument",
     "RAGDocumentClaim",

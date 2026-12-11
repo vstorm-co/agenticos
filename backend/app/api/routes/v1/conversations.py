@@ -18,6 +18,7 @@ from app.api.deps import (
     DraftCorrectionSvc,
     McpAppSvc,
     MessageRatingSvc,
+    MessageReactionSvc,
     ProjectSvc,
     VisualSvc,
     WorkspaceSvc,
@@ -69,6 +70,7 @@ from app.schemas.message_rating import (
     MessageRatingCreate,
     MessageRatingRead,
 )
+from app.schemas.message_reaction import ReactionGroupList
 from app.schemas.visual import VisualPublish, VisualPublished
 from app.schemas.workspace import (
     ConversationWorkspaceOrigins,
@@ -860,6 +862,59 @@ async def remove_rating(
         message_id=message_id,
         user_id=current_user.id,
         organization_id=active_org.id,
+    )
+
+
+@router.put(
+    "/{conversation_id}/messages/{message_id}/reactions/{emoji}",
+    response_model=ReactionGroupList,
+)
+async def react_to_message(
+    conversation_id: UUID,
+    message_id: UUID,
+    emoji: str,
+    service: MessageReactionSvc,
+    current_user: CurrentUser,
+    active_org: ActiveOrg,
+) -> Any:
+    """Put an emoji on a message you can read: an agent's answer or a person's turn.
+
+    Reacting again with the same emoji changes nothing. Reactions are social and
+    never count as a rating; the agent that wrote an answer reads them on its next
+    turn. 400 for an emoji outside the chat's set, 404 for a message you cannot read.
+    """
+    return ReactionGroupList(
+        items=await service.react(
+            conversation_id=conversation_id,
+            message_id=message_id,
+            user_id=current_user.id,
+            organization_id=active_org.id,
+            emoji=emoji,
+        )
+    )
+
+
+@router.delete(
+    "/{conversation_id}/messages/{message_id}/reactions/{emoji}",
+    response_model=ReactionGroupList,
+)
+async def remove_reaction(
+    conversation_id: UUID,
+    message_id: UUID,
+    emoji: str,
+    service: MessageReactionSvc,
+    current_user: CurrentUser,
+    active_org: ActiveOrg,
+) -> Any:
+    """Take your emoji off a message; one that was not there changes nothing."""
+    return ReactionGroupList(
+        items=await service.unreact(
+            conversation_id=conversation_id,
+            message_id=message_id,
+            user_id=current_user.id,
+            organization_id=active_org.id,
+            emoji=emoji,
+        )
     )
 
 
