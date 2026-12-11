@@ -575,7 +575,12 @@ function VisualPanel({ call }: { call: ToolCall }) {
           </div>
         )}
       </VisualWorkspace>
-      <div className="text-muted-foreground mt-1.5 flex min-h-8 min-w-0 items-center gap-1.5 text-xs">
+      {/* Out of the answer while the drawing is open elsewhere: the line left in
+          its place already names it. */}
+      <div
+        hidden={workspace.open}
+        className="text-muted-foreground mt-1.5 flex min-h-8 min-w-0 items-center gap-1.5 text-xs"
+      >
         <Shapes className="size-3.5 shrink-0" aria-hidden />
         <span className="text-foreground/80 min-w-0 truncate font-medium">{shown.title}</span>
         {label !== null && (
@@ -593,10 +598,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
         )}
         {/* Shown on hover and focus where there is a pointer to hover with;
             always on a touch screen, where there is not. */}
-        <div
-          hidden={workspace.open}
-          className="ml-auto flex shrink-0 items-center transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/visual:opacity-100 md:has-[[data-state=open]]:opacity-100"
-        >
+        <div className="ml-auto flex shrink-0 items-center transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/visual:opacity-100 md:has-[[data-state=open]]:opacity-100">
           {actions}
         </div>
       </div>
