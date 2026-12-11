@@ -1,4 +1,4 @@
-"""What a bootstrapped organization opens with: the Architect and AgenticOS."""
+"""What a bootstrapped organization opens with: AgenticOS, the Architect being off by default."""
 
 import uuid
 from unittest.mock import AsyncMock
@@ -47,7 +47,7 @@ async def _agents(db: AsyncSession, ctx: AuthContext) -> dict[str, Agent]:
     return {agent.name: agent for agent in rows.scalars()}
 
 
-async def test_a_new_organization_gets_both_and_nothing_called_getting_started(
+async def test_a_new_organization_gets_agenticos_alone_and_nothing_called_getting_started(
     db: AsyncSession,
 ) -> None:
     ctx = await _owner(db)
@@ -55,22 +55,22 @@ async def test_a_new_organization_gets_both_and_nothing_called_getting_started(
     await _resolve_starter_agents(db, ctx, None)
 
     agents = await _agents(db, ctx)
-    assert set(agents) == {"Architect", "AgenticOS"}
+    assert set(agents) == {"AgenticOS"}
     # Visible to the organization, not to the person who ran bootstrap alone.
     assert agents["AgenticOS"].visibility == Visibility.ORG
     assert agents["AgenticOS"].current_version_id is None
 
 
-async def test_a_second_run_finds_both_and_adds_neither(db: AsyncSession) -> None:
+async def test_a_second_run_finds_agenticos_and_adds_nothing(db: AsyncSession) -> None:
     ctx = await _owner(db)
 
     await _resolve_starter_agents(db, ctx, None)
     await _resolve_starter_agents(db, ctx, None)
 
-    assert len(await _agents(db, ctx)) == 2
+    assert len(await _agents(db, ctx)) == 1
 
 
-async def test_with_a_model_the_architect_publishes_and_the_starter_runs_on_it(
+async def test_with_a_model_the_starter_runs_on_it(
     db: AsyncSession,
 ) -> None:
     ctx = await _owner(db)
@@ -88,6 +88,6 @@ async def test_with_a_model_the_architect_publishes_and_the_starter_runs_on_it(
     await _resolve_starter_agents(db, ctx, profile.id)
 
     agents = await _agents(db, ctx)
-    assert agents["Architect"].current_version_id is not None
+    assert "Architect" not in agents
     starter = agents["AgenticOS"]
     assert starter.draft_spec["model_profile_id"] == str(profile.id)

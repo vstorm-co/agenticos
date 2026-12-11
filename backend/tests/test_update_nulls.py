@@ -119,7 +119,7 @@ from app.schemas.memory import (
 )
 from app.schemas.model_profile import ModelProfileUpdate
 from app.schemas.notification import (
-    NotificationPreferenceBulkUpdate,
+    NotificationPreferenceBatchUpdate,
     NotificationPreferenceUpdate,
 )
 from app.schemas.notification_route import NotificationRouteUpdate
@@ -225,7 +225,7 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     ModelProfileUpdate: ModelProfile,
     NotificationPreferenceUpdate: None,
     # Several of those pairs at once, each written as the single update does.
-    NotificationPreferenceBulkUpdate: None,
+    NotificationPreferenceBatchUpdate: None,
     OrgMcpConnectionUpdate: McpConnection,
     OrganizationMemberUpdate: OrganizationMember,
     # Renames goal and maps dismissed to a timestamp; repository tests pin explicit-null behaviour.
@@ -375,7 +375,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "CodingAccountUpdate",
             "TaskUpdate",
             "NotificationPreferenceUpdate",
-            "NotificationPreferenceBulkUpdate",
+            "NotificationPreferenceBatchUpdate",
             "OnboardingScopeUpdate",
             "RecordUpdate",
             "SchemaUpdate",
