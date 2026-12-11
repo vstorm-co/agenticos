@@ -522,6 +522,37 @@ class TestOtherTypes:
         assert (current.kept, current.cost_usd) == (False, None)
         assert all(month.kept for month in earlier)
 
+    @pytest.mark.parametrize(
+        ("settings", "kept_from"),
+        [
+            ({"run_retention_days": 30}, NOW - timedelta(days=30)),
+            ({"keep_succeeded_runs": False}, NOW - timedelta(days=1)),
+        ],
+    )
+    async def test_a_workflow_keeps_its_weeks_only_as_long_as_its_own_runs(
+        self, tenant: Tenant, settings: dict[str, object], kept_from: datetime
+    ) -> None:
+        workflow = await tenant.workflow(settings=settings)
+        workflow.created_at = NOW - timedelta(days=400)
+        await tenant.db.flush()
+
+        item = await _item(tenant, tenant.owner, "workflow", workflow.id)
+
+        assert item.activity is not None
+        assert item.activity.gap_reason == "retention"
+        monday = kept_from.date() - timedelta(days=kept_from.weekday())
+        assert item.activity.series_start == monday + timedelta(weeks=1)
+
+    async def test_a_workflow_that_keeps_its_runs_has_no_gap(self, tenant: Tenant) -> None:
+        workflow = await tenant.workflow()
+        workflow.created_at = NOW - timedelta(days=400)
+        await tenant.db.flush()
+
+        item = await _item(tenant, tenant.owner, "workflow", workflow.id)
+
+        assert item.activity is not None
+        assert item.activity.gap_reason is None
+
     async def test_the_newest_history_entries_come_with_a_total(self, tenant: Tenant) -> None:
         agent = await tenant.agent(archived_days=200)
         await _suggest(tenant, "agent", agent.id)

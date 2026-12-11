@@ -93,6 +93,8 @@ class Subject:
     Attributes:
         label: A model profile's label: its runs are found by it.
         flagged_label: For an agent, the model its cost suggestion is about.
+        runs_kept_for: For a workflow, how long its own settings keep a run once it
+            ended; None keeps them for good.
     """
 
     organization_id: UUID
@@ -101,6 +103,7 @@ class Subject:
     created_at: datetime
     label: str | None = None
     flagged_label: str | None = None
+    runs_kept_for: timedelta | None = None
 
 
 def zone_name(zone: tzinfo) -> str:
@@ -237,6 +240,9 @@ class ActivityReader:
         cutoff = await self._cutoff(series.retention)
         if cutoff is not None:
             candidates.append((_first_full_week(cutoff, self.zone), "retention"))
+        if self.subject.runs_kept_for is not None:
+            kept_from = self.now - self.subject.runs_kept_for
+            candidates.append((_first_full_week(kept_from, self.zone), "retention"))
         if series.read_days and read_floor is not None:
             candidates.append((_first_full_week(read_floor, self.zone), "tracking_started"))
         return max(candidates, key=lambda candidate: candidate[0])

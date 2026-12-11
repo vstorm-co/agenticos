@@ -217,10 +217,10 @@ async def workflow_runs(
 ) -> Buckets:
     """A workflow's runs per bucket, those of them that failed, and what they spent.
 
-    A run retention removed still counts and spends from its retained accounting, but
-    keeps no status, so `flagged` - the failed ones - covers runs still on record.
-    An editor's test run spends but is not a run of the workflow, as `workflow_activity`
-    counts it.
+    A run retention removed still spends from its retained accounting, which keeps
+    neither its mode nor a run that cost nothing, so it no longer counts: the runs
+    and the failed ones cover runs still on record. An editor's test run spends but
+    is not a run of the workflow, as `workflow_activity` counts it.
     """
     counted = WorkflowRun.mode != WorkflowRunMode.TEST.value
     live = select(
@@ -235,7 +235,7 @@ async def workflow_runs(
     )
     retained = select(
         _bucket(WorkflowRetainedSpend.admitted_at, grain=grain, zone=zone).label("bucket"),
-        literal(True).label("counted"),
+        literal(False).label("counted"),
         literal(False).label("failed"),
         WorkflowRetainedSpend.cost_usd.label("cost"),
     ).where(

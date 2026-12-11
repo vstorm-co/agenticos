@@ -80,6 +80,7 @@ from app.schemas.housekeeping import (
     resolve_settings,
     setting_changes,
 )
+from app.schemas.workflow import StoredWorkflowSettings
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
@@ -193,6 +194,18 @@ def zone_of(name: str | None) -> tzinfo:
         return ZoneInfo(name)
     except ZoneInfoNotFoundError, ValueError:
         return UTC
+
+
+def _runs_kept_for(workflow: Workflow) -> timedelta | None:
+    """How long a workflow keeps a run once it ended; None when it keeps them all for good.
+
+    A workflow that does not keep succeeded runs removes them a day after they end.
+    """
+    settings = StoredWorkflowSettings.model_validate(workflow.settings)
+    if not settings.keep_succeeded_runs:
+        return timedelta(days=1)
+    days = settings.run_retention_days
+    return None if days is None else timedelta(days=days)
 
 
 def week_starts(now: datetime, zone: tzinfo, *, weeks: int = HISTORY_WEEKS) -> list[datetime]:
@@ -1579,6 +1592,7 @@ class HousekeepingService:
                 resource_id=resource_id,
                 created_at=row.created_at,
                 label=row.label if isinstance(row, ModelProfile) else None,
+                runs_kept_for=_runs_kept_for(row) if isinstance(row, Workflow) else None,
                 flagged_label=next(
                     (
                         str(finding.params["profile"])
