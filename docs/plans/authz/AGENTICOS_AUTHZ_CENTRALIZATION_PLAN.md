@@ -705,7 +705,20 @@ Matrix and findings:
 The original area-by-area construction backlog is not this milestone's exit
 criterion. It moves into M4 below.
 
-### M3: One policy for knowledge-base rows and lists
+### M3: One policy for knowledge-base rows and lists — **done**
+
+Shipped on `worktree-authz-principals-m3` (branched from the m2 WIP). One engine
+policy answers row, list and batch questions for knowledge bases.
+
+What landed:
+
+- `collection_policy.py`: one `allows_kb` / `listing_view_reach` for view and edit.
+- `Action.COLLECTIONS_VIEW` / `COLLECTIONS_EDIT` on the engine; adapters and
+  `CLASSIFY_GAPS` call that policy.
+- Listings take `see_all_org` / grant ids from `listing_view_reach`, the same rule
+  the org-row branch of `allows_kb` uses.
+- `readable_kb` / `writable_kb` stay thin. Equivalence tests in
+  `tests/test_kb_policy.py`; mutation sweep in `scripts/authz_kb_mutation_sweep.py`.
 
 Prove that a single engine policy governs both individual decisions and list
 filtering before migrating more origins.

@@ -181,7 +181,7 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
     monkeypatch.setattr(collection_teardown_repo, "is_reserved", not_reserved)
     # A personal base's owner is still a member unless a test says otherwise (F-941).
     monkeypatch.setattr(
-        "app.services.collection_access.member_repo.get_active",
+        "app.services.collection_policy.member_repo.get_active",
         AsyncMock(return_value=MagicMock()),
     )
     # No content without a base under the name, unless a test says otherwise (#2747).
@@ -335,7 +335,7 @@ class TestWhoMayReadACollection:
     ) -> None:
         """Codex on #2062: an `agents:view` key read and deleted personal documents."""
         monkeypatch.setattr(
-            "app.services.collection_access.member_repo.get_active",
+            "app.services.collection_policy.member_repo.get_active",
             AsyncMock(return_value=MagicMock()),
         )
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER)
@@ -369,7 +369,7 @@ class TestWhoMayWriteToACollection:
     ) -> None:
         """It embeds on that organization's key, which a leaver no longer spends (F-941)."""
         active = AsyncMock(return_value=None)
-        monkeypatch.setattr("app.services.collection_access.member_repo.get_active", active)
+        monkeypatch.setattr("app.services.collection_policy.member_repo.get_active", active)
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=OTHER_ORG)
         elsewhere = _ctx(organization_id=HOME_ORG)
 
@@ -385,7 +385,7 @@ class TestWhoMayWriteToACollection:
     ) -> None:
         """Deleting the user sets owner_user_id to NULL; nobody's membership spends the key."""
         active = AsyncMock(return_value=MagicMock())
-        monkeypatch.setattr("app.services.collection_access.member_repo.get_active", active)
+        monkeypatch.setattr("app.services.collection_policy.member_repo.get_active", active)
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=None, organization_id=HOME_ORG)
 
         assert not await personal_owner_is_member(None, kb)

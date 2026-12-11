@@ -2836,8 +2836,8 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
   - search: S-12
-    file: backend/app/services/collection_access.py
-    line: 100
+    file: backend/app/services/collection_policy.py
+    line: 37
     disposition: rule
     rule_id: R-201
     note: null
@@ -2845,25 +2845,25 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:100"
+      - ref: "backend/app/services/collection_policy.py:37"
         shows: "Only an app admin writes an app-scoped base."
   - search: S-13
-    file: backend/app/services/collection_access.py
-    line: 127
+    file: backend/app/services/collection_policy.py
+    line: 15
     disposition: rule
     rule_id: R-202
     note: >-
-      _owns is shared by readable_kb (R-202) and writable_kb (R-201); recorded under
+      owns is shared by readable_kb (R-202) and writable_kb (R-201); recorded under
       the read rule, and listed in R-201's evidence.
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:81"
-        shows: "readable_kb admits a personal base by _owns."
+      - ref: "backend/app/services/collection_policy.py:15"
+        shows: "allows_kb admits a personal base by owns."
   - search: S-12
     file: backend/app/services/collection_access.py
-    line: 165
+    line: 118
     disposition: rule
     rule_id: R-203
     note: null
@@ -2871,11 +2871,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:165"
+      - ref: "backend/app/services/collection_access.py:118"
         shows: "An app admin reaches any organization's sync source."
   - search: S-12
     file: backend/app/services/collection_access.py
-    line: 298
+    line: 249
     disposition: rule
     rule_id: R-204
     note: null
@@ -2883,11 +2883,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:298"
+      - ref: "backend/app/services/collection_access.py:249"
         shows: "The run-history scope spans every organization for an app admin."
   - search: S-10
     file: backend/app/services/collection_access.py
-    line: 316
+    line: 267
     disposition: rule
     rule_id: R-205
     note: null
@@ -2899,7 +2899,7 @@ entries:
         shows: "The route requires collections:view; connections:manage widens the list."
   - search: S-12
     file: backend/app/services/collection_access.py
-    line: 420
+    line: 371
     disposition: rule
     rule_id: R-207
     note: null
@@ -2907,11 +2907,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:420"
+      - ref: "backend/app/services/collection_access.py:371"
         shows: "An app admin skips the unowned-content refusal."
   - search: S-10
     file: backend/app/services/collection_access.py
-    line: 684
+    line: 635
     disposition: rule
     rule_id: R-206
     note: null
@@ -2923,7 +2923,7 @@ entries:
         shows: "The PATCH route has no require(...); this has() decides the unassigned case."
   - search: S-10
     file: backend/app/services/collection_access.py
-    line: 694
+    line: 645
     disposition: rule
     rule_id: R-206
     note: null
@@ -2931,11 +2931,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:694"
+      - ref: "backend/app/services/collection_access.py:645"
         shows: "A source naming a collection with no recorded base needs connections:manage."
   - search: S-12
     file: backend/app/services/collection_access.py
-    line: 728
+    line: 679
     disposition: rule
     rule_id: R-204
     note: null
@@ -2943,11 +2943,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:728"
+      - ref: "backend/app/services/collection_access.py:679"
         shows: "A run with no organization is refused to a non-admin without a reached source."
   - search: S-12
     file: backend/app/services/collection_access.py
-    line: 731
+    line: 682
     disposition: rule
     rule_id: R-204
     note: null
@@ -2955,7 +2955,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:731"
+      - ref: "backend/app/services/collection_access.py:682"
         shows: "Another organization's run is refused unless the caller is an app admin."
   - search: S-10
     file: backend/app/services/a2a_server.py
@@ -3049,7 +3049,7 @@ entries:
     verified_by: agent:other-verifier
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 692
+    line: 690
     disposition: rule
     rule_id: R-208
     note: null
@@ -3061,7 +3061,7 @@ entries:
         shows: "The import route requires agents:edit or workflows:create, so collections:edit is an added rule."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 716
+    line: 714
     disposition: rule
     rule_id: R-209
     note: null
@@ -3069,11 +3069,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:716"
+      - ref: "backend/app/services/knowledge_base.py:714"
         shows: "A keyed embedding connection in a portable import needs connections:view."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 729
+    line: 727
     disposition: rule
     rule_id: R-209
     note: null
@@ -3081,11 +3081,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:729"
+      - ref: "backend/app/services/knowledge_base.py:727"
         shows: "A keyed Docling connection in a portable import needs connections:view."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 978
+    line: 976
     disposition: rule
     rule_id: R-210
     note: null
@@ -3097,7 +3097,7 @@ entries:
         shows: "The create route requires collections:edit; connections:manage is added here."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 1167
+    line: 1165
     disposition: rule
     rule_id: R-210
     note: null
@@ -3105,11 +3105,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1167"
+      - ref: "backend/app/services/knowledge_base.py:1165"
         shows: "Changing the embedding URL on an update needs connections:manage."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 1381
+    line: 1379
     disposition: rule
     rule_id: R-209
     note: null
@@ -3117,11 +3117,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1381"
+      - ref: "backend/app/services/knowledge_base.py:1379"
         shows: "A keyed embedding endpoint needs connections:view."
   - search: S-10
     file: backend/app/services/knowledge_base.py
-    line: 1486
+    line: 1484
     disposition: rule
     rule_id: R-209
     note: null
@@ -3129,11 +3129,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1486"
+      - ref: "backend/app/services/knowledge_base.py:1484"
         shows: "A keyed Docling connection needs connections:view."
   - search: S-12
     file: backend/app/services/knowledge_base.py
-    line: 1516
+    line: 1514
     disposition: rule
     rule_id: R-211
     note: null
@@ -3141,7 +3141,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1516"
+      - ref: "backend/app/services/knowledge_base.py:1514"
         shows: "Only an app admin creates an app-scoped base."
   - search: S-10
     file: backend/app/services/context_proposal.py
@@ -5128,7 +5128,7 @@ entries:
     status: draft
   - search: S-12
     file: backend/app/services/authz/engine.py
-    line: 23
+    line: 31
     disposition: rule
     rule_id: R-230
     note: "The account flag supplies the direct classifier's scope bypass only with a qualifying request credential; job execution never qualifies."

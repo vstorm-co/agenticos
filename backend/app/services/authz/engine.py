@@ -1,10 +1,14 @@
-"""Policy decisions shared by the direct classification request and its worker."""
+"""Policy decisions for migrated actions: gap classification and knowledge-base access."""
 
+from collections.abc import Sequence
+from dataclasses import replace
 from typing import assert_never
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import ROLE_PERMS, AuthContext, Perm, Scope
+from app.db.models.knowledge_base import KnowledgeBase
 from app.services.authz.principals import PrincipalService
 from app.services.authz.types import (
     Action,
@@ -15,7 +19,11 @@ from app.services.authz.types import (
     Principal,
     Reason,
 )
-from app.services.collection_access import writable_kb
+from app.services.collection_policy import allows_kb as policy_allows_kb
+from app.services.collection_policy import listing_view_reach as policy_listing_view_reach
+from app.services.collection_policy import personal_owner_is_member
+
+__all__ = ["AuthorizationService", "personal_owner_is_member"]
 
 
 def _admin_bypass(principal: Principal) -> bool:
@@ -58,9 +66,43 @@ class AuthorizationService:
             app_admin=_admin_bypass(principal),
         )
 
+    @staticmethod
+    def kb_context(principal: Principal) -> AuthContext:
+        """Project facts into AuthContext for KB row checks that still use grants."""
+        if principal.active_member_role is None:
+            return AuthContext.anonymous(principal.organization_id)
+        ctx = PrincipalService._context(
+            user_id=principal.subject_id,
+            organization_id=principal.organization_id,
+            role=principal.active_member_role,
+            app_admin=_admin_bypass(principal),
+        )
+        # key_scopes alone ceilings the credential; KB policy does not read api_key_id.
+        return replace(ctx, key_scopes=principal.key_scopes)
+
+    async def allows_kb(self, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:
+        return await policy_allows_kb(self.db, ctx, kb, edit=edit)
+
+    async def listing_view_reach(self, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
+        return await policy_listing_view_reach(self.db, ctx)
+
     async def authorize(
         self, principal: Principal, action: Action, target: KnowledgeBaseTarget
     ) -> Decision:
+        match action:
+            case Action.COLLECTIONS_VIEW | Action.COLLECTIONS_EDIT:
+                kb = target.row
+                if kb is None or kb.id != target.knowledge_base_id:
+                    return Decision(Reason.KB_NOT_FOUND)
+                ctx = self.kb_context(principal)
+                if not await self.allows_kb(ctx, kb, edit=action is Action.COLLECTIONS_EDIT):
+                    return Decision(Reason.KB_NOT_FOUND)
+                return Decision(Reason.ALLOWED)
+            case Action.REQUEST_GAP_CLASSIFICATION | Action.CLASSIFY_GAPS:
+                pass
+            case _:
+                assert_never(action)
+
         if principal.active_member_role is None:
             return Decision(Reason.NO_ACTIVE_MEMBER)
         if _scope(principal, Perm.RUNS_VIEW) is not Scope.ALL:
@@ -86,7 +128,9 @@ class AuthorizationService:
                     kb is None
                     or kb.id != target.knowledge_base_id
                     or kb.organization_id != principal.organization_id
-                    or not await writable_kb(self.db, self.classification_context(principal), kb)
+                    or not await self.allows_kb(
+                        self.classification_context(principal), kb, edit=True
+                    )
                 ):
                     return Decision(Reason.KB_NOT_FOUND)
             case _:

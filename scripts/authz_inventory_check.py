@@ -300,7 +300,7 @@ class Rule(Reviewed):
         "conflict",
         "invalid_input",
     ]
-    target_milestone: Literal["M4", "M5", "none"]
+    target_milestone: Literal["M2", "M3", "M4", "M5", "M6", "none"]
     description: str = Field(min_length=1)
     finding_ids: list[FindingId] = []
     existing_tests: list[str] = []

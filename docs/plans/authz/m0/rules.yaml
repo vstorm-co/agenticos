@@ -2267,8 +2267,8 @@ entries:
         shows: "Every app-scoped base is listed."
       - ref: "backend/app/repositories/knowledge_base.py:136"
         shows: "Organization bases go through visible_to_caller unless see_all_org."
-      - ref: "backend/app/services/collection_access.py:81"
-        shows: "readable_kb also admits a personal base only to its owner, so the two agree."
+      - ref: "backend/app/services/authz/engine.py:105"
+        shows: "allows_kb also admits a personal base only to its owner, so the listing and row agree."
   - id: R-056
     name: "agent listing archived reach"
     location:
@@ -3674,10 +3674,10 @@ entries:
   - id: R-201
     name: writable_kb
     location:
-      file: backend/app/services/collection_access.py
-      line: 100
-      symbol: writable_kb
-      anchor: "return ctx.is_app_admin"
+      file: backend/app/services/collection_policy.py
+      line: 37
+      symbol: allows_kb
+      anchor: "return ctx.is_app_admin if edit else True"
     area: knowledge
     kind: composite
     resource: collection
@@ -3686,7 +3686,7 @@ entries:
     monotonic: false
     forbid_condition: "The knowledge base is another person's personal base: no organization role, grant or app admin may ingest into or destroy it."
     on_refusal: returns_false
-    target_milestone: M4
+    target_milestone: M3
     description: >-
       Writing into a knowledge base's collection depends on the base's scope: an
       app-scoped base only for a deployment app admin, a personal base only for its
@@ -3697,25 +3697,28 @@ entries:
       - backend/tests/test_collection_access.py::TestWhoMayWriteToACollection::test_an_app_collection_is_writable_only_by_a_platform_admin
       - backend/tests/test_collection_access.py::TestWhoMayWriteToACollection::test_a_member_writes_their_own_collection_and_not_a_strangers
       - backend/tests/test_collection_access.py::TestWhoMayWriteToACollection::test_an_edit_grant_admits_a_caller_whose_role_does_not
+      - backend/tests/test_kb_policy.py::test_app_scoped_write_stays_deployment_admin
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:100"
+      - ref: "backend/app/services/collection_policy.py:37"
         shows: "An app-scoped base is writable only when ctx.is_app_admin is set; no organization role passes."
-      - ref: "backend/app/services/collection_access.py:103"
+      - ref: "backend/app/services/collection_policy.py:41"
         shows: "A personal base is writable only by its owner while a member, and through a key only one allowing collections:edit."
-      - ref: "backend/app/services/collection_access.py:127"
-        shows: "_owns compares kb.owner_user_id with ctx.user_id; is_app_admin and the role are not read, so an owner or app admin cannot write another person's personal base."
-      - ref: "backend/app/services/collection_access.py:107"
+      - ref: "backend/app/services/collection_policy.py:14"
+        shows: "owns compares kb.owner_user_id with ctx.user_id; is_app_admin and the role are not read."
+      - ref: "backend/app/services/collection_policy.py:46"
         shows: "An organization base falls through to resolve_access for collections:edit."
+      - ref: "backend/app/services/collection_access.py:80"
+        shows: "writable_kb is a thin adapter over AuthorizationService.allows_kb(edit=True)."
   - id: R-202
     name: readable_kb
     location:
-      file: backend/app/services/collection_access.py
-      line: 81
-      symbol: readable_kb
-      anchor: "return _owns(ctx, kb) and ctx.key_allows(Perm.COLLECTIONS_VIEW)"
+      file: backend/app/services/collection_policy.py
+      line: 37
+      symbol: allows_kb
+      anchor: "return ctx.is_app_admin if edit else True"
     area: knowledge
     kind: composite
     resource: collection
@@ -3724,7 +3727,7 @@ entries:
     monotonic: false
     forbid_condition: "The knowledge base is another person's personal base: no organization role, grant or app admin may read it."
     on_refusal: returns_false
-    target_milestone: M4
+    target_milestone: M3
     description: >-
       Reading a knowledge base's collection: an app-scoped base is readable by
       everyone, a personal base only by its owner (through a key only with
@@ -3735,23 +3738,26 @@ entries:
       - backend/tests/test_collection_access.py::TestWhoMayReadACollection::test_a_personal_collection_is_readable_only_by_its_owner
       - backend/tests/test_collection_access.py::TestWhoMayReadACollection::test_a_key_reaches_its_issuers_personal_collection_only_within_its_scopes
       - backend/tests/test_collection_access.py::TestWhoMayReadACollection::test_an_app_collection_is_readable_by_everyone
+      - backend/tests/test_kb_policy.py::test_candidate_set_row_answers_match_listing_shape
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:78"
+      - ref: "backend/app/services/collection_policy.py:37"
         shows: "An app-scoped base is readable by every caller."
-      - ref: "backend/app/services/collection_access.py:81"
+      - ref: "backend/app/services/collection_policy.py:41"
         shows: "A personal base is readable only by its owner and a key allowing collections:view."
-      - ref: "backend/app/services/collection_access.py:127"
+      - ref: "backend/app/services/collection_policy.py:14"
         shows: "Ownership is owner_user_id == ctx.user_id; app admin is not consulted."
-      - ref: "backend/app/services/collection_access.py:82"
+      - ref: "backend/app/services/collection_policy.py:46"
         shows: "An organization base goes to resolve_access for collections:view."
+      - ref: "backend/app/services/collection_access.py:72"
+        shows: "readable_kb is a thin adapter over AuthorizationService.allows_kb(edit=False)."
   - id: R-203
     name: _reaches_source
     location:
       file: backend/app/services/collection_access.py
-      line: 165
+      line: 118
       symbol: _reaches_source
       anchor: "return ctx.is_app_admin or source.organization_id == ctx.organization_id"
     area: knowledge
@@ -3774,7 +3780,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:165"
+      - ref: "backend/app/services/collection_access.py:118"
         shows: "The source is reached by an app admin or when its organization is the caller's."
       - ref: "backend/app/services/collection_access.py:521"
         shows: "kb_sync_source refuses with not found when _reaches_source is False."
@@ -3782,7 +3788,7 @@ entries:
     name: sync run tenant reach
     location:
       file: backend/app/services/collection_access.py
-      line: 731
+      line: 682
       symbol: CollectionAccessService._writes_run
       anchor: "elif log.organization_id != ctx.organization_id and not ctx.is_app_admin:"
     area: knowledge
@@ -3817,19 +3823,19 @@ entries:
           My value: false, forbid_condition "the run wrote into another person's
           personal base: no organization role, grant or app admin may cancel it".
           _writes_run ends in writable_kb on the run's exact base
-          (backend/app/services/collection_access.py:737), and writable_kb admits a
-          personal base only to its owner (backend/app/services/collection_access.py:103),
+          (backend/app/services/collection_access.py:688), and writable_kb admits a
+          personal base only to its owner (backend/app/services/collection_policy.py:15),
           so app admin, which passes lines 702 and 705, still gets not_found there.
           This is the same inheritance R-206 records as monotonic false.
         resolved: true
     evidence:
-      - ref: "backend/app/services/collection_access.py:728"
+      - ref: "backend/app/services/collection_access.py:679"
         shows: "A run with no organization is refused to a non-admin unless its source is reached."
-      - ref: "backend/app/services/collection_access.py:731"
+      - ref: "backend/app/services/collection_access.py:682"
         shows: "A run of another organization is refused unless the caller is an app admin."
-      - ref: "backend/app/services/collection_access.py:737"
+      - ref: "backend/app/services/collection_access.py:688"
         shows: "The run's exact base must still be writable."
-      - ref: "backend/app/services/collection_access.py:298"
+      - ref: "backend/app/services/collection_access.py:249"
         shows: "The run-history listing scope covers every organization for an app admin."
       - ref: "backend/app/api/routes/v1/rag.py:647"
         shows: "DELETE /rag/sync/{sync_id} has no require(...); sync_log is the whole gate."
@@ -3837,7 +3843,7 @@ entries:
     name: readable_sync_sources
     location:
       file: backend/app/services/collection_access.py
-      line: 316
+      line: 267
       symbol: CollectionAccessService.readable_sync_sources
       anchor: "if ctx.has(Perm.CONNECTIONS_MANAGE):"
     area: knowledge
@@ -3861,7 +3867,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:316"
+      - ref: "backend/app/services/collection_access.py:267"
         shows: "connections:manage returns the whole organization list."
       - ref: "backend/app/services/collection_access.py:319"
         shows: "Otherwise only sources feeding a readable base are kept."
@@ -3871,7 +3877,7 @@ entries:
     name: writable_sync_source
     location:
       file: backend/app/services/collection_access.py
-      line: 684
+      line: 635
       symbol: CollectionAccessService.writable_sync_source
       anchor: "if not ctx.has(Perm.CONNECTIONS_MANAGE):"
     area: knowledge
@@ -3897,7 +3903,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/collection_access.py:655"
+      - ref: "backend/app/services/collection_access.py:606"
         shows: "The source must be in the caller's organization; app admin does not widen it."
       - ref: "backend/app/services/collection_access.py:684"
         shows: "An unassigned source needs connections:manage."
@@ -3911,7 +3917,7 @@ entries:
     name: collection claim unowned content
     location:
       file: backend/app/services/collection_access.py
-      line: 420
+      line: 371
       symbol: CollectionAccessService.claim
       anchor: "if ctx.is_app_admin or holders:"
     area: knowledge
@@ -3960,7 +3966,7 @@ entries:
           say "forbidden"); the maintainer should pick one or extend the enum.
         resolved: true
     evidence:
-      - ref: "backend/app/services/collection_access.py:415"
+      - ref: "backend/app/services/collection_access.py:366"
         shows: "Each holder must be writable by the caller, else the name is taken."
       - ref: "backend/app/services/collection_access.py:420"
         shows: "An app admin skips the unowned-content checks."
@@ -4243,7 +4249,7 @@ entries:
     name: create_portable_snapshot collections:edit
     location:
       file: backend/app/services/knowledge_base.py
-      line: 692
+      line: 690
       symbol: KnowledgeBaseService.create_portable_snapshot
       anchor: "if not ctx.has(Perm.COLLECTIONS_EDIT):"
     area: knowledge
@@ -4264,7 +4270,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:690"
+      - ref: "backend/app/services/knowledge_base.py:688"
         shows: "A context with no subject is refused."
       - ref: "backend/app/services/knowledge_base.py:692"
         shows: "collections:edit is checked on the request context."
@@ -4276,7 +4282,7 @@ entries:
     name: keyed service connection needs connections:view
     location:
       file: backend/app/services/knowledge_base.py
-      line: 1381
+      line: 1379
       symbol: KnowledgeBaseService._check_embedding_endpoint
       anchor: "if row.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):"
     area: knowledge
@@ -4311,7 +4317,7 @@ entries:
           (e.g. a validation_error value).
         resolved: true
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1356"
+      - ref: "backend/app/services/knowledge_base.py:1354"
         shows: "The docstring says a keyed connection spends its key, so naming one needs connections:view."
       - ref: "backend/app/services/knowledge_base.py:1381"
         shows: "An embedding endpoint with a secret is refused without connections:view."
@@ -4325,7 +4331,7 @@ entries:
     name: custom embedding endpoint URL needs connections:manage
     location:
       file: backend/app/services/knowledge_base.py
-      line: 978
+      line: 976
       symbol: KnowledgeBaseService._embedding_url
       anchor: "if url is not None and not ctx.has(Perm.CONNECTIONS_MANAGE):"
     area: knowledge
@@ -4346,7 +4352,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:978"
+      - ref: "backend/app/services/knowledge_base.py:976"
         shows: "A custom URL on create needs connections:manage."
       - ref: "backend/app/services/knowledge_base.py:1167"
         shows: "Changing the URL on update needs connections:manage."
@@ -4358,7 +4364,7 @@ entries:
     name: app-scoped knowledge base creation
     location:
       file: backend/app/services/knowledge_base.py
-      line: 1516
+      line: 1514
       symbol: KnowledgeBaseService._check_create_permission
       anchor: "if scope == KBScope.APP.value and not ctx.is_app_admin:"
     area: knowledge
@@ -4378,7 +4384,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1516"
+      - ref: "backend/app/services/knowledge_base.py:1514"
         shows: "An app-scoped base is refused unless ctx.is_app_admin."
   - id: R-212
     name: context proposal runs:view
@@ -7218,7 +7224,7 @@ entries:
     name: knowledge gap work in person
     location:
       file: backend/app/services/authz/engine.py
-      line: 72
+      line: 114
       symbol: AuthorizationService.authorize
       anchor: "or principal.impersonator_id is not None"
     area: request

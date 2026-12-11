@@ -1,4 +1,4 @@
-"""Inputs and outcomes of the direct knowledge-gap classification policies."""
+"""Inputs and outcomes of authorization policies owned by the engine."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -37,6 +37,8 @@ class Principal:
 class Action(StrEnum):
     REQUEST_GAP_CLASSIFICATION = "knowledge_gaps:request_classification"
     CLASSIFY_GAPS = "knowledge_gaps:classify"
+    COLLECTIONS_VIEW = "collections:view"
+    COLLECTIONS_EDIT = "collections:edit"
 
 
 @dataclass(frozen=True, slots=True)

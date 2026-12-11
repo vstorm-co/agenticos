@@ -34,7 +34,8 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseRead,
     KnowledgeBaseUpdate,
 )
-from app.services.access import COLLECTION, SECRET, resolve_access, visible_resource_ids
+from app.services.access import COLLECTION, SECRET, resolve_access
+from app.services.authz.engine import AuthorizationService
 from app.services.collection_access import CollectionAccessService, readable_kb, writable_kb
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import EmbeddingSettings, TargetIdentity, identify_target
@@ -237,11 +238,8 @@ class KnowledgeBaseService:
         shared with the caller - org-visible or explicitly granted, and not
         their own; personal and app-scope rows were never shared with anybody.
         """
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-        )
-        grant_ids = shared or []
-        if shared_with_me and shared is None:
+        see_all_org, grant_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
+        if shared_with_me and see_all_org:
             # A role that reaches everything never looks its grants up - but
             # "shared with me" is a question about grants and visibility, not
             # reach, and without them the answer would degenerate into "the
@@ -256,7 +254,7 @@ class KnowledgeBaseService:
             self.db,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=shared is None,
+            see_all_org=see_all_org,
             shared_org_ids=grant_ids,
             shared_with_me=shared_with_me,
         )
