@@ -14726,7 +14726,8 @@
         "done": "« {column} » remplie",
         "review": "À vérifier : {count}",
         "failed": "Échecs : {count}",
-        "stop": "Arrêter"
+        "stop": "Arrêter",
+        "unreadable": "Impossible de lire l’avancement du remplissage de « {column} »."
       }
     }
   },

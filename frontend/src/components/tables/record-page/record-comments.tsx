@@ -41,7 +41,9 @@ function CommentBox({
   focusOnMount = false,
   asks = false,
   pending,
+  replaces = false,
   onSubmit,
+  onEmptied,
   onCancel,
 }: {
   initial?: string;
@@ -51,7 +53,11 @@ function CommentBox({
   focusOnMount?: boolean;
   asks?: boolean;
   pending: boolean;
+  /** An edit: the field is the whole comment, so it holds still while it saves. */
+  replaces?: boolean;
   onSubmit: (body: string, mentions: string[], agent?: CommentMention) => Promise<unknown>;
+  /** A send that left the field empty: a reply or an edit box closes then, and only then. */
+  onEmptied?: () => void;
   onCancel?: () => void;
 }) {
   const t = useTranslations("pages.tables.record.comments");
@@ -135,6 +141,7 @@ function CommentBox({
       if (rest === "") {
         setPicked([]);
         setAsked(null);
+        onEmptied?.();
       }
     });
   };
@@ -145,6 +152,7 @@ function CommentBox({
       <Textarea
         ref={field}
         value={body}
+        readOnly={replaces && pending}
         maxLength={MAX_COMMENT}
         rows={3}
         aria-label={t("label")}
@@ -260,7 +268,9 @@ function CommentItem({
           submitLabel={t("save")}
           focusOnMount
           pending={pending}
+          replaces
           onSubmit={onSave}
+          onEmptied={onCancelEdit}
           onCancel={onCancelEdit}
         />
       ) : (
@@ -425,9 +435,7 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
       pending={update.isPending}
       onEdit={() => setEditingId(comment.id)}
       onCancelEdit={() => setEditingId(null)}
-      onSave={(body, mentions) =>
-        update.mutateAsync({ id: comment.id, body, mentions }).then(() => setEditingId(null))
-      }
+      onSave={(body, mentions) => update.mutateAsync({ id: comment.id, body, mentions })}
       onDelete={() => setDeleting(comment)}
       onReply={onReply}
     />
@@ -470,10 +478,9 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
                           onCancel={() => setReplyingTo(null)}
                           asks
                           onSubmit={(body, mentions, agent) =>
-                            send({ body, mentions, parent_id: root.id }, agent).then(() =>
-                              setReplyingTo(null),
-                            )
+                            send({ body, mentions, parent_id: root.id }, agent)
                           }
+                          onEmptied={() => setReplyingTo(null)}
                         />
                       )}
                     </div>

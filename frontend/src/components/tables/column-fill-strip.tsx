@@ -28,13 +28,36 @@ export function ColumnFillStrip({
 }) {
   const t = useTranslations("tables.agentFill.strip");
   const tErrors = useTranslations("errors");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const money = useMoney();
   // A minute's precision is plenty for a line that stays a day.
   const now = useNow({ updateInterval: 60_000 });
-  const { data } = useColumnFill(tableId, column.id);
+  const { data, error, refetch, isFetching } = useColumnFill(tableId, column.id);
   const { stop } = useFillControls(tableId, column.id);
   const fill = data?.fill;
+  // A status never read may be a fill running and spending: say so, with Retry,
+  // since nothing polls a status it has not seen running (Codex on #3959).
+  if (error != null && data === undefined)
+    return (
+      <div
+        role="alert"
+        className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2.5 text-xs"
+      >
+        <span className="text-destructive min-w-0 flex-1">
+          {t("unreadable", { column: column.label })} {getErrorMessage(error, tErrors)}
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 px-2 text-xs"
+          disabled={isFetching}
+          onClick={() => void refetch()}
+        >
+          {tc("retry")}
+        </Button>
+      </div>
+    );
   if (!fill) return null;
   const running = fill.state === "running";
   const recent =

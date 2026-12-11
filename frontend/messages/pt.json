@@ -15322,7 +15322,8 @@
         "done": "“{column}” preenchida",
         "review": "Para revisar: {count}",
         "failed": "Com falha: {count}",
-        "stop": "Parar"
+        "stop": "Parar",
+        "unreadable": "Não foi possível ler o andamento do preenchimento de “{column}”."
       }
     }
   },

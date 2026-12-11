@@ -618,6 +618,47 @@ describe("RecordComments", () => {
     await waitFor(() => expect(box).toHaveValue("and next"));
   });
 
+  it("keeps a reply's box open with what was typed while the reply was on its way", async () => {
+    comments = [comment()];
+    let arrive: (value: unknown) => void = () => undefined;
+    vi.mocked(apiClient.post).mockImplementation(
+      () => new Promise((resolve) => (arrive = resolve)) as never,
+    );
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await screen.findByText("Call them on Monday");
+    await userEvent.click(screen.getAllByRole("button", { name: "Reply" })[0]!);
+    const box = screen.getAllByRole("combobox", { name: "Comment" }).at(-1)!;
+    await userEvent.type(box, "On it");
+    await userEvent.click(screen.getAllByRole("button", { name: "Reply" }).at(-1)!);
+    await userEvent.type(box, " and more");
+    await act(async () => arrive({ comment: comment(), unreached: [] }));
+    await waitFor(() => expect(box).toHaveValue("and more"));
+    expect(box).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Reply" }).at(-1)!);
+    await act(async () => arrive({ comment: comment(), unreached: [] }));
+    await waitFor(() => expect(box).not.toBeInTheDocument());
+  });
+
+  it("holds an edit still while it saves, and closes it once saved", async () => {
+    comments = [comment()];
+    let arrive: (value: unknown) => void = () => undefined;
+    vi.mocked(apiClient.patch).mockImplementation(
+      () => new Promise((resolve) => (arrive = resolve)) as never,
+    );
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await screen.findByText("Call them on Monday");
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const box = screen.getAllByRole("combobox", { name: "Comment" }).at(-1)!;
+    await userEvent.type(box, "!");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(box).toHaveAttribute("readonly"));
+    await act(async () =>
+      arrive({ comment: comment({ body: "Call them on Monday!" }), unreached: [] }),
+    );
+    await waitFor(() => expect(box).not.toBeInTheDocument());
+  });
+
   it("empties the box once what it held was sent", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: [] });
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });

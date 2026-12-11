@@ -15399,7 +15399,8 @@
         "done": "Đã điền “{column}”",
         "review": "Cần xem lại: {count}",
         "failed": "Thất bại: {count}",
-        "stop": "Dừng"
+        "stop": "Dừng",
+        "unreadable": "Không đọc được tiến độ điền “{column}”."
       }
     }
   },

@@ -195,6 +195,21 @@ describe("TableTimelineView", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Nov.*2026.*Feb.*2027/);
   });
 
+  it("leaves out a row with no value in a newly chosen End until its answer arrives", async () => {
+    mockRead({
+      items: [
+        item("a", { start: "2026-12-02", end: "2026-12-04", due: "2026-12-05" }),
+        item("b", { start: "2026-12-02", end: "2026-12-04" }),
+      ],
+    });
+    renderTimeline({
+      columns: [...COLUMNS, column("due", "date")],
+      config: { ...CONFIG, end_field: "due" },
+    });
+    await waitFor(() => expect(bar("a")).toBeTruthy());
+    expect(bar("b")).toBeNull();
+  });
+
   it("writes a title too long for its bar after it rather than cut inside", async () => {
     mockRead({
       items: [

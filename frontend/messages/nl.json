@@ -15322,7 +15322,8 @@
         "done": "“{column}” gevuld",
         "review": "Te controleren: {count}",
         "failed": "Mislukt: {count}",
-        "stop": "Stoppen"
+        "stop": "Stoppen",
+        "unreadable": "De voortgang van het vullen van “{column}” kon niet worden gelezen."
       }
     }
   },

@@ -112,7 +112,12 @@ export function TableTimelineView({
   const { rows, placedById } = useMemo(() => {
     const placedById = new Map<string, Placed>();
     const rows: Row[] = [];
-    for (const group of groupItems(data?.items ?? [], config, columns)) {
+    // A new End is shown at once while the rows answering it are still read: rows
+    // with no value there are the previous answer's, kept until the new one lands.
+    const placeable = (data?.items ?? []).filter(
+      (item) => typeof item.record.values[config.end_field] === "string",
+    );
+    for (const group of groupItems(placeable, config, columns)) {
       const shut = collapsed.has(group.key);
       if (group.label !== null)
         rows.push({

@@ -2668,7 +2668,8 @@
         "done": "“{column}” dolduruldu",
         "review": "İncelenecek: {count}",
         "failed": "Başarısız: {count}",
-        "stop": "Durdur"
+        "stop": "Durdur",
+        "unreadable": "“{column}” doldurma durumu okunamadı."
       }
     }
   },

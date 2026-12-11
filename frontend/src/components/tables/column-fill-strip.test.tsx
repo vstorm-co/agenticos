@@ -14,10 +14,19 @@ const state = vi.hoisted(() => ({
   fill: null as FillRead | null | undefined,
   stops: 0,
   stopError: null as unknown,
+  readError: null as unknown,
+  refetches: 0,
 }));
 
 vi.mock("@/hooks/use-column-fill", () => ({
-  useColumnFill: () => ({ data: state.fill === undefined ? undefined : { fill: state.fill } }),
+  useColumnFill: () => ({
+    data: state.fill === undefined ? undefined : { fill: state.fill },
+    error: state.readError,
+    isFetching: false,
+    refetch: () => {
+      state.refetches += 1;
+    },
+  }),
   useFillControls: () => ({
     stop: {
       mutate: () => {
@@ -76,6 +85,8 @@ beforeEach(() => {
   state.fill = null;
   state.stops = 0;
   state.stopError = null;
+  state.readError = null;
+  state.refetches = 0;
 });
 
 describe("ColumnFillStrip", () => {
@@ -89,6 +100,15 @@ describe("ColumnFillStrip", () => {
     expect(strip).toHaveTextContent("$0.12");
     await userEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(state.stops).toBe(1);
+  });
+
+  it("says when the fill's state could not be read, and reads it again on Retry", async () => {
+    state.fill = undefined;
+    state.readError = new Error("offline");
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not read how filling “City” goes.");
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetches).toBe(1);
   });
 
   it("offers no Stop to someone who may not edit the table", () => {

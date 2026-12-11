@@ -15044,7 +15044,8 @@
         "done": "„{column}“ gefüllt",
         "review": "Zu prüfen: {count}",
         "failed": "Fehlgeschlagen: {count}",
-        "stop": "Stoppen"
+        "stop": "Stoppen",
+        "unreadable": "Der Stand des Füllens von „{column}“ ließ sich nicht lesen."
       }
     }
   },
