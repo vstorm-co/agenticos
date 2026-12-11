@@ -6,7 +6,8 @@ import { FileIcon, FileViewer } from "@/components/files";
 import { useTurnFileSource } from "@/hooks/use-turn-file-source";
 import { useCodingChangeSets } from "@/hooks/use-coding-changes";
 import { toolCallsOf } from "@/lib/chat-sources";
-import { basename } from "@/lib/tool-steps";
+import { basename, pathArg } from "@/lib/tool-steps";
+import { toolLookupName } from "@/lib/tool-identity";
 import { codingChangeIdsOf, filesChangedOf } from "@/lib/turn-extras";
 import { workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
 import type { ChatMessage } from "@/types/chat";
@@ -19,9 +20,24 @@ export function TurnFiles({ message }: { message: ChatMessage }) {
   if (message.role !== "assistant" || message.isStreaming || !source) return null;
   const ids = codingChangeIdsOf(calls);
   if (ids.length > 0) return <TaskFileLinks calls={calls} ids={ids} source={source} />;
-  const paths = filesChangedOf(calls);
+  const carded = cardedWrites(message, calls);
+  const paths = filesChangedOf(calls).filter((path) => !carded.has(path));
   if (paths.length === 0) return null;
   return <FileLinks paths={paths} source={source} />;
+}
+
+/**
+ * Paths the turn's timeline already shows: each write has a file card there, or
+ * is the App it became. Listing them again under the answer repeats the result.
+ * A message without a timeline draws no cards, so its writes stay listed here.
+ */
+function cardedWrites(message: ChatMessage, calls: readonly ToolCall[]): Set<string> {
+  if (!message.parts?.some((part) => part.type === "tool")) return new Set();
+  return new Set(
+    calls.flatMap((call) =>
+      ["write_file", "edit_file"].includes(toolLookupName(call)) ? (pathArg(call.args) ?? []) : [],
+    ),
+  );
 }
 
 function TaskFileLinks({

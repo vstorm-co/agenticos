@@ -98,6 +98,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - An App an agent publishes in a chat shows the page itself under the answer, live and usable, with its version and a button to open it in a new tab. It showed a grey sketch on a deployment with no page renderer, which is most of them.
+- A page an agent writes and publishes as an App in one turn shows once, as the App. The turn also showed the page's file card above the answer and listed the same file under **Changed 1 file**; files the turn already shows as cards are no longer listed again under the answer.
 - A visual moved to the side panel leaves one line in the answer, with **Show here**, instead of an empty space as tall as the drawing.
 - A new chat appears in the chat list with its agent's face: it is listed once its first run is stored, instead of showing the AgenticOS mark for a moment.
 - Settings › Memory scrolls once: the list scrolls inside its card, and the page no longer gains a second, empty scroll as long as every memory.
