@@ -128,17 +128,6 @@ export default function TablesPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
-        secondaryActions={
-          <SearchInput
-            className="min-w-0 md:w-72 max-md:[&_input]:h-11"
-            value={query}
-            onChange={(next) => {
-              setQuery(next);
-              setPage(0);
-            }}
-            placeholder={t("searchPlaceholder")}
-          />
-        }
         actions={
           canCreate && (
             <Button data-tour="tables-new" onClick={() => setChooseOpen(true)}>
@@ -159,50 +148,63 @@ export default function TablesPage() {
           title={th("recent")}
           counted={isLoading ? null : t("shownCount", { count: total })}
           controls={
-            <ListFilters
-              compact
-              mobilePopover
-              active={Number(shown !== "live") + Number(scope !== null)}
-            >
-              <Select
-                value={scope ?? "all"}
-                onValueChange={(value) => {
-                  setScopeParam(parseScope(value));
+            // Search beside the filters, as every other list has it: in the header,
+            // a phone folded it into the page's menu.
+            <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
+              <SearchInput
+                className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
+                value={query}
+                onChange={(next) => {
+                  setQuery(next);
                   setPage(0);
                 }}
+                placeholder={t("searchPlaceholder")}
+              />
+              <ListFilters
+                compact
+                mobilePopover
+                active={Number(shown !== "live") + Number(scope !== null)}
               >
-                <SelectTrigger size="sm" className="w-44" aria-label={th("tabsLabel")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{th("scope.all")}</SelectItem>
-                  {TABLE_SCOPES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {th(`scope.${value}`)}
-                      {scopes ? ` · ${scopes[value]}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={shown}
-                onValueChange={(value) => {
-                  setShownParam(value === "all" ? "all" : null);
-                  setPage(0);
-                }}
-              >
-                <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SHOWN.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(`shown.${value}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </ListFilters>
+                <Select
+                  value={scope ?? "all"}
+                  onValueChange={(value) => {
+                    setScopeParam(parseScope(value));
+                    setPage(0);
+                  }}
+                >
+                  <SelectTrigger size="sm" className="w-44" aria-label={th("tabsLabel")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{th("scope.all")}</SelectItem>
+                    {TABLE_SCOPES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {th(`scope.${value}`)}
+                        {scopes ? ` · ${scopes[value]}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={shown}
+                  onValueChange={(value) => {
+                    setShownParam(value === "all" ? "all" : null);
+                    setPage(0);
+                  }}
+                >
+                  <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SHOWN.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(`shown.${value}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </ListFilters>
+            </div>
           }
           data-tour="tables-catalog"
         >
