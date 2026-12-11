@@ -979,6 +979,8 @@ class HousekeepingService:
                     resource_id=mute.resource_id,
                     resource_name=about.name,
                     parent_id=about.parent_id,
+                    owner=about.owner,
+                    identity=about.identity,
                     muted_at=mute.created_at,
                 )
                 for mute in mutes
@@ -1065,6 +1067,7 @@ class HousekeepingService:
             read.decided_by_name = None if author is None else author.full_name
             about = described.get((keep.resource_type, keep.resource_id), Description())
             read.resource_name, read.parent_id = about.name, about.parent_id
+            read.owner, read.identity = about.owner, about.identity
             reads.append(read)
         return reads
 
