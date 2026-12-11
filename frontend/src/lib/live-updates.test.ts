@@ -56,7 +56,7 @@ describe("staleQueries", () => {
       qk.datasets.all(),
       qk.improvements.all(),
     ]);
-    expect(staleQueries(change("presence"))).toEqual([]);
+    expect(staleQueries(change("presence"))).toEqual([qk.presence.of(ORG, "row-1")]);
     expect(staleQueries(change("knowledge_gap"))).toEqual([
       qk.knowledgeGaps.all(),
       qk.improvements.all(),

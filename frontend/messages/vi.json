@@ -30997,5 +30997,12 @@
     "unexpectedEnd": "Dòng {line}, cột {column}: JSON kết thúc sớm. Có dấu ngoặc hoặc dấu nháy chưa được đóng.",
     "unexpectedCharacter": "Dòng {line}, cột {column}: ký tự không mong đợi.",
     "format": "Định dạng JSON"
+  },
+  "presence": {
+    "available": "Sẵn sàng",
+    "focus": "Tập trung đến {until}",
+    "away": "Vắng mặt đến {until}",
+    "offline": "Ngoại tuyến",
+    "withText": "{status} · {text}"
   }
 }

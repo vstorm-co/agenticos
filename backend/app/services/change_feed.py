@@ -439,6 +439,15 @@ def presence_event(organization_id: UUID, user_id: UUID) -> ChangeEvent:
     )
 
 
+def announce_presence(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> None:
+    """Announce a status set or cleared by hand, once its transaction commits."""
+    if _redis is None:
+        return
+    spawn_after_commit(
+        db, publish(presence_event(organization_id, user_id)), name="presence-change"
+    )
+
+
 async def keep_present(organization_id: UUID, user_id: UUID) -> None:
     """Keep a console session's person online while its socket is open (#3902).
 

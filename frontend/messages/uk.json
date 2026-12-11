@@ -30766,5 +30766,12 @@
     "unexpectedEnd": "Рядок {line}, стовпець {column}: JSON закінчується завчасно. Дужку або лапку не закрито.",
     "unexpectedCharacter": "Рядок {line}, стовпець {column}: неочікуваний символ.",
     "format": "Форматувати JSON"
+  },
+  "presence": {
+    "available": "Доступний",
+    "focus": "Фокус до {until}",
+    "away": "Відсутній до {until}",
+    "offline": "Поза мережею",
+    "withText": "{status} · {text}"
   }
 }

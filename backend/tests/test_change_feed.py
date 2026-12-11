@@ -791,6 +791,29 @@ class TestPresence:
             f"changes:{org}",
         ]
 
+    async def test_a_status_change_is_announced_only_once_it_is_committed(self, redis: Any) -> None:
+        from app.core.background import drain, start_deferred
+
+        db = MagicMock(info={})
+        org, person = uuid.uuid4(), uuid.uuid4()
+
+        change_feed.announce_presence(db, organization_id=org, user_id=person)
+        redis.raw.publish.assert_not_awaited()
+        start_deferred(db)
+        await drain()
+
+        channel, payload = redis.raw.publish.await_args.args
+        event = ChangeEvent.model_validate_json(payload)
+        assert channel == f"presence-events:{org}"
+        assert (event.resource, event.id, event.organization_id) == ("presence", person, org)
+
+    def test_without_redis_a_status_change_is_not_even_queued(self) -> None:
+        db = MagicMock(info={})
+
+        change_feed.announce_presence(db, organization_id=uuid.uuid4(), user_id=uuid.uuid4())
+
+        assert db.info == {}
+
     @pytest.mark.security
     @pytest.mark.parametrize(
         "scopes",

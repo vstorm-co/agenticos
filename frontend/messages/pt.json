@@ -30881,5 +30881,12 @@
     "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
     "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
     "format": "Formatar JSON"
+  },
+  "presence": {
+    "available": "Disponível",
+    "focus": "Foco até {until}",
+    "away": "Ausente até {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

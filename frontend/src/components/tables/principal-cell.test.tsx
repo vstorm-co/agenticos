@@ -19,6 +19,11 @@ beforeEach(() => {
   directoryState.scoped = null;
   directoryState.pending = false;
 });
+// Presence reads the server through the query layer, which this test does not mount;
+// what each dot shows is covered in `components/presence/presence.test.tsx`.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/hooks/use-table-principals", () => ({
   useTableAssignees: () => ({
     data: directoryState.scoped,

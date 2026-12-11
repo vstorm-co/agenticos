@@ -115,6 +115,7 @@ from app.db.models.task_board import TaskBoard
 from app.db.models.telephony import PhoneCall, PhoneContact
 from app.db.models.user import User
 from app.db.models.user_slash_command import UserSlashCommand
+from app.db.models.user_status import UserStatus
 from app.db.models.virtual_table import (
     VirtualTable,
     VirtualTableRecord,
@@ -497,6 +498,12 @@ async def slash_commands_of(db: AsyncSession, user_id: UUID) -> list[UserSlashCo
 
 async def dashboard_layouts_of(db: AsyncSession, user_id: UUID) -> list[DashboardLayout]:
     result = await db.execute(select(DashboardLayout).where(DashboardLayout.user_id == user_id))
+    return list(result.scalars().all())
+
+
+async def statuses_of(db: AsyncSession, user_id: UUID) -> list[UserStatus]:
+    """The Focus or Away they set, one per organization, ended ones included."""
+    result = await db.execute(select(UserStatus).where(UserStatus.user_id == user_id))
     return list(result.scalars().all())
 
 

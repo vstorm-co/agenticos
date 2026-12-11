@@ -30881,5 +30881,12 @@
     "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
     "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
     "format": "JSON opmaken"
+  },
+  "presence": {
+    "available": "Beschikbaar",
+    "focus": "Focus tot {until}",
+    "away": "Afwezig tot {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

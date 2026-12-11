@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { Presence } from "@/components/presence/presence";
 import { cn } from "@/lib/utils";
 import type { ChatPerson } from "@/types";
 import { PersonFace } from "./person-face";
@@ -21,8 +22,8 @@ interface ChatRoomBarProps {
  * Who else is in this conversation right now, over the top of it.
  *
  * Drawn only when somebody else is: a chat the reader has to themselves needs no
- * bar saying so. The faces carry a live dot, the way a shared document shows
- * who has it open. Sharing with somebody new is the chat menu's: an Invite
+ * bar saying so. Each face carries the person's presence, so somebody here in
+ * focus shows it the way they do everywhere else. Sharing with somebody new is the chat menu's: an Invite
  * beside the people already here read as inviting them again.
  */
 export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
@@ -43,10 +44,14 @@ export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
     >
       <span className="flex shrink-0 items-center" aria-hidden>
         {shown.map((person, index) => (
-          <span key={person.user_id} className={cn("relative", index > 0 && "-ml-1.5")}>
+          <Presence
+            key={person.user_id}
+            kind="person"
+            userId={person.user_id}
+            className={cn(index > 0 && "-ml-1.5")}
+          >
             <PersonFace person={person} className="ring-background h-6 w-6 text-[9px] ring-2" />
-            <span className="bg-success ring-background absolute -right-px -bottom-px h-2 w-2 rounded-full ring-2" />
-          </span>
+          </Presence>
         ))}
         {more > 0 && (
           <span className="bg-muted text-muted-foreground ring-background -ml-1.5 grid h-6 min-w-6 place-items-center rounded-full px-1 text-[10px] font-medium ring-2">

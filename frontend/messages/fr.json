@@ -29034,5 +29034,12 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "presence": {
+    "available": "Disponible",
+    "focus": "Concentration jusqu’à {until}",
+    "away": "Absent jusqu’à {until}",
+    "offline": "Hors ligne",
+    "withText": "{status} · {text}"
   }
 }

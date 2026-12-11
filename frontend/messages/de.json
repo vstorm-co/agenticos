@@ -30311,5 +30311,12 @@
     "unexpectedEnd": "Zeile {line}, Spalte {column}: Das JSON endet zu früh. Eine Klammer oder ein Anführungszeichen ist nicht geschlossen.",
     "unexpectedCharacter": "Zeile {line}, Spalte {column}: unerwartetes Zeichen.",
     "format": "JSON formatieren"
+  },
+  "presence": {
+    "available": "Verfügbar",
+    "focus": "Fokus bis {until}",
+    "away": "Abwesend bis {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

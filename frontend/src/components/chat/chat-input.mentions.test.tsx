@@ -21,6 +21,15 @@ const offered = vi.fn(() => ({
   isLoading: false,
   isError: false,
 }));
+// Presence reads the server through the query layer, which this test does not mount;
+// what each dot shows is covered in `components/presence/presence.test.tsx`.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/hooks/use-presence", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-presence")>()),
+  usePeoplePresence: () => new Map(),
+}));
 vi.mock("@/hooks/use-mentionables", () => ({
   useMentionables: (agentId: string | null) =>
     agentId === null ? { items: [], isLoading: false, isError: false } : offered(),

@@ -30997,5 +30997,12 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "presence": {
+    "available": "Available",
+    "focus": "Focus until {until}",
+    "away": "Away until {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
   }
 }

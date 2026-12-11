@@ -57,8 +57,8 @@ async def test_presence_is_read_for_the_callers_organization(
     assert response.status_code == 200
     assert response.json() == {
         "items": [
-            {"user_id": str(anna), "state": "available"},
-            {"user_id": str(kacper), "state": "offline"},
+            {"user_id": str(anna), "state": "available", "until": None, "text": None},
+            {"user_id": str(kacper), "state": "offline", "until": None, "text": None},
         ]
     }
     service.read.assert_awaited_once_with(CTX.organization_id, [anna, kacper])

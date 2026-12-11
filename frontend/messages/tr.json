@@ -27767,5 +27767,12 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "presence": {
+    "available": "Müsait",
+    "focus": "{until} saatine kadar odakta",
+    "away": "{until} tarihine kadar uzakta",
+    "offline": "Çevrimdışı",
+    "withText": "{status} · {text}"
   }
 }
