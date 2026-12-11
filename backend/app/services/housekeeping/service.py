@@ -30,6 +30,7 @@ from app.db.models.housekeeping import (
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import (
@@ -1560,10 +1561,14 @@ class HousekeepingService:
             else None
         )
         last_used_at, last_used_by = (
-            (usage.last_used_at, usage.last_used_by_user_id)
-            if usage
-            else (row.last_used_at if isinstance(row, ApiKey) else None, None)
+            (usage.last_used_at, usage.last_used_by_user_id) if usage else (None, None)
         )
+        if isinstance(row, ApiKey):
+            last_used_at = row.last_used_at
+        elif isinstance(row, SkillFork):
+            last_used_at = await activity_repo.fork_last_used(
+                self.db, organization_id=ctx.organization_id, fork_id=row.id
+            )
         user = None if ctx.user_id is None else await user_repo.get_by_id(self.db, ctx.user_id)
         zone = zone_of(user.time_zone if user else None)
         reader = ActivityReader(

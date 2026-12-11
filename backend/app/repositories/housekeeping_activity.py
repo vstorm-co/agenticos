@@ -43,6 +43,7 @@ from app.db.models.eval_suite import EvalSuiteResult
 from app.db.models.housekeeping import HousekeepingReadDay
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.skill_usage import RunSkillUse
+from app.db.models.skill_version import SkillVersion
 from app.db.models.sync_log import SyncLog
 from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_run import (
@@ -356,6 +357,25 @@ async def skill_uses(
         .join(r, r.c.id == RunSkillUse.run_id)
         .where(_skill_uses(organization_id, skill_id, since))
         .group_by(bucket),
+    )
+
+
+async def fork_last_used(
+    db: AsyncSession, *, organization_id: UUID, fork_id: UUID
+) -> datetime | None:
+    """When a counted run last loaded one of a fork's own versions or read its files."""
+    r = _runs()
+    return await db.scalar(
+        select(func.max(RunSkillUse.created_at))
+        .join(SkillVersion, SkillVersion.id == RunSkillUse.skill_version_id)
+        .join(r, r.c.id == RunSkillUse.run_id)
+        .where(
+            SkillVersion.organization_id == organization_id,
+            SkillVersion.fork_id == fork_id,
+            RunSkillUse.organization_id == organization_id,
+            or_(RunSkillUse.loaded, RunSkillUse.resource_reads > 0),
+            _counted(),
+        )
     )
 
 

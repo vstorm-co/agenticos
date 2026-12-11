@@ -17,6 +17,7 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.housekeeping import READ_DAYS_STARTED, HousekeepingReadDay
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.resource_last_use import UsageAggregation
+from app.db.models.skill_usage import RunSkillUse
 from app.repositories import agent_run_repo, housekeeping_repo
 from app.schemas.housekeeping import HousekeepingItemRead, HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
@@ -28,7 +29,7 @@ from tests.integration.test_housekeeping_history import _audit, _suggest
 from tests.integration.test_housekeeping_knowledge import _base
 from tests.integration.test_housekeeping_mcp import _server
 from tests.integration.test_housekeeping_models import _profile
-from tests.integration.test_housekeeping_skills import _skill
+from tests.integration.test_housekeeping_skills import _fork, _skill
 
 pytestmark = pytest.mark.anyio
 
@@ -375,6 +376,37 @@ class TestTimelineOnly:
         assert set(kinds) == {"created", "last_used", "last_changed", "expires"}
         changed = next(event for event in item.timeline if event.kind == "last_changed")
         assert changed.actor_user_id == tenant.owner.user_id
+
+    async def test_a_fork_was_last_used_when_a_run_last_loaded_its_own_version(
+        self, tenant: Tenant
+    ) -> None:
+        db = tenant.db
+        skill = await _skill(db, tenant)
+        fork = await _fork(db, tenant, skill, created_days=400)
+        agent = await _old_agent(tenant)
+
+        async def loaded(version_id: uuid.UUID | None, at: datetime) -> None:
+            run = await _run(tenant, agent, at)
+            db.add(
+                RunSkillUse(
+                    organization_id=tenant.org.id,
+                    run_id=run.id,
+                    agent_id=agent.id,
+                    skill_id=skill.id,
+                    skill_version_id=version_id,
+                    loaded=True,
+                    created_at=at,
+                )
+            )
+            await db.flush()
+
+        await loaded(fork.latest_version_id, NOW - timedelta(days=40))
+        await loaded(skill.latest_version_id, NOW - timedelta(days=3))
+
+        item = await _item(tenant, tenant.owner, "skill_fork", fork.id)
+
+        used = next(event for event in item.timeline if event.kind == "last_used")
+        assert used.at == NOW - timedelta(days=40)
 
 
 class TestOtherTypes:
