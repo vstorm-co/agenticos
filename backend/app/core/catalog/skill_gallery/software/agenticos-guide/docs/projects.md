@@ -370,6 +370,11 @@ latest faces, with every name on hover; whoever has it open right now comes
 first, with a green dot. A chat
 outside any project stays its author's own, as everywhere else in the console.
 
+When you continue a chat in the console, the agent can use earlier tool arguments
+and results from its transcript. It can reuse a tool that succeeded earlier if
+that tool is still available. New calls use the current participant's access and
+the current approval rules.
+
 A project's chat is not shared on its own, by link or with a person: it is read
 through the project, so share the project instead.
 
