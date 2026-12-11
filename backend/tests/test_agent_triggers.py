@@ -4341,6 +4341,31 @@ class TestPortalCatalogConnectionState:
 
         assert gmail.connection_state == "needs_authorization"
 
+    async def test_an_outlook_grant_from_before_writing_stays_connected(self, monkeypatch):
+        """The write scopes are checked apart from the read ones: a grant consented
+        before Outlook asked for them keeps its triggers and its Create, and only
+        reports that it cannot change mail until it is reconnected."""
+        read = [
+            "https://graph.microsoft.com/Mail.Read",
+            "https://graph.microsoft.com/Mail.Read.Shared",
+            "offline_access",
+        ]
+        before = await self._gmail(
+            monkeypatch, grant=self._connection(granted_scopes=read), key="microsoft"
+        )
+        # Microsoft may grant them bare as well as with Graph's prefix.
+        after = await self._gmail(
+            monkeypatch,
+            grant=self._connection(
+                granted_scopes=[*read, "Mail.ReadWrite", "Mail.ReadWrite.Shared"]
+            ),
+            key="microsoft",
+        )
+
+        assert before.connection_state == after.connection_state == "connected"
+        assert before.connection_covers_write_scopes is False
+        assert after.connection_covers_write_scopes is True
+
 
 class TestListingPortalTargets:
     async def test_an_agent_the_caller_may_not_run_is_not_found(self):

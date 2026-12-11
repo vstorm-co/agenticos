@@ -13957,6 +13957,12 @@
         "connect": "Nenhuma caixa de e-mail do Microsoft 365 está conectada ainda. A publicação aguarda uma conexão.",
         "reauthorize": "A caixa de e-mail precisa ser conectada novamente antes de poder ser lida."
       },
+      "outlookMark": {
+        "ready": "A caixa de e-mail do Microsoft 365 da organização está conectada e esta etapa pode alterar suas mensagens.",
+        "readOnly": "A caixa de e-mail do Microsoft 365 está conectada só para leitura. Reconecte-a e aceite a permissão para alterar mensagens; seus gatilhos continuam funcionando enquanto isso.",
+        "connect": "Nenhuma caixa de e-mail do Microsoft 365 está conectada ainda. Esta etapa falha até que uma esteja.",
+        "reauthorize": "A caixa de e-mail precisa ser conectada novamente antes que esta etapa possa alterar suas mensagens."
+      },
       "github": {
         "ready": "Conectado com permissão para gerenciar webhooks: a publicação registra o hook para você.",
         "connect": "Nenhuma conta do GitHub está conectada. A publicação mostra um endereço e um segredo para você colar manualmente.",
@@ -22466,6 +22472,10 @@
         "name": "Notificar membros",
         "description": "Notifica membros pelos canais de notificação que eles ativaram."
       },
+      "outlook_message_mark": {
+        "name": "Marcar uma mensagem",
+        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou movê-la para uma pasta."
+      },
       "slack_channels_find": {
         "name": "Encontrar canais",
         "description": "Encontra canais do Slack pelo nome."
@@ -24581,6 +24591,29 @@
         "input": {
           "message": {
             "title": "Mensagem"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Mensagem",
+            "description": "O message_id que o gatilho do Outlook repassou"
+          },
+          "mailbox": {
+            "title": "Caixa compartilhada",
+            "description": "A caixa de onde o gatilho a leu, sua saída mailbox; vazio para a própria caixa da conta conectada"
+          },
+          "categories": {
+            "title": "Categorias a adicionar",
+            "description": "Somadas às que ela já tem. Crie-as antes no Outlook para lhes dar uma cor; uma categoria que o Outlook não conhece aparece sem cor"
+          },
+          "mark_read": {
+            "title": "Marcar como lida"
+          },
+          "move_to_folder": {
+            "title": "Mover para a pasta",
+            "description": "Uma pasta conhecida (archive, deleteditems) ou um caminho de nomes de exibição (Inbox/Done), como o gatilho nomeia uma pasta; vazio a deixa onde está"
           }
         }
       },

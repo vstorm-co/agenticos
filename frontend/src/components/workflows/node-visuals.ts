@@ -54,6 +54,7 @@ import {
   Siren,
   Split,
   TableProperties,
+  Tag,
   Terminal,
   type LucideIcon,
   Ungroup,
@@ -222,6 +223,7 @@ const OPERATION_ICONS: Record<string, NodeIcon> = {
   "messages.read": MessageSquareText,
   "members.list": Users,
   "channels.find": Search,
+  "message.mark": Tag,
 };
 
 /** Where a step sorts within its group: a platform's operations in their own order. */

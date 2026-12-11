@@ -14033,6 +14033,12 @@
         "connect": "Chưa kết nối hộp thư Microsoft 365 nào. Việc xuất bản chờ một hộp thư.",
         "reauthorize": "Hộp thư cần được kết nối lại trước khi có thể đọc."
       },
+      "outlookMark": {
+        "ready": "Hộp thư Microsoft 365 của tổ chức đã được kết nối và bước này có thể thay đổi thư trong đó.",
+        "readOnly": "Hộp thư Microsoft 365 chỉ được kết nối để đọc. Hãy kết nối lại và chấp nhận quyền thay đổi thư; các trình kích hoạt của nó vẫn hoạt động trong lúc đó.",
+        "connect": "Chưa kết nối hộp thư Microsoft 365 nào. Bước này sẽ thất bại cho đến khi có một hộp thư.",
+        "reauthorize": "Hộp thư cần được kết nối lại trước khi bước này có thể thay đổi thư trong đó."
+      },
       "github": {
         "ready": "Đã kết nối với quyền quản lý webhook: việc xuất bản sẽ tự đăng ký hook cho bạn.",
         "connect": "Chưa kết nối tài khoản GitHub nào. Việc xuất bản sẽ hiển thị địa chỉ và secret để bạn dán thay thế.",
@@ -22502,6 +22508,10 @@
         "name": "Thông báo cho thành viên",
         "description": "Thông báo cho thành viên qua các kênh thông báo mà họ đã đồng ý."
       },
+      "outlook_message_mark": {
+        "name": "Đánh dấu tin nhắn",
+        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu đã đọc hoặc chuyển nó vào một thư mục."
+      },
       "slack_channels_find": {
         "name": "Tìm kênh",
         "description": "Tìm kênh Slack theo tên."
@@ -24617,6 +24627,29 @@
         "input": {
           "message": {
             "title": "Tin nhắn"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Tin nhắn",
+            "description": "message_id mà trình kích hoạt Outlook đã chuyển tiếp"
+          },
+          "mailbox": {
+            "title": "Hộp thư dùng chung",
+            "description": "Hộp thư mà trình kích hoạt đã đọc tin nhắn từ đó, đầu ra mailbox của nó; để trống cho hộp thư riêng của tài khoản đã kết nối"
+          },
+          "categories": {
+            "title": "Danh mục cần thêm",
+            "description": "Được thêm bên cạnh các danh mục sẵn có. Hãy tạo chúng trong Outlook trước để gán màu; danh mục Outlook chưa biết sẽ hiển thị không màu"
+          },
+          "mark_read": {
+            "title": "Đánh dấu đã đọc"
+          },
+          "move_to_folder": {
+            "title": "Chuyển vào thư mục",
+            "description": "Một thư mục quen thuộc (archive, deleteditems) hoặc đường dẫn tên hiển thị (Inbox/Done), như cách trình kích hoạt đặt tên thư mục; để trống thì giữ nguyên vị trí"
           }
         }
       },

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import httpx2
@@ -7191,7 +7192,15 @@ class TestStartingOutlooksConsent:
         assert url.startswith(
             "https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/authorize?"
         )
-        assert "Mail.Read" in url
+        scopes = parse_qs(urlsplit(url).query)["scope"][0].split()
+        assert scopes == [
+            "https://graph.microsoft.com/Mail.Read",
+            "https://graph.microsoft.com/Mail.Read.Shared",
+            "offline_access",
+            # What `outlook.message.mark` changes mail with, asked for at the same consent.
+            "https://graph.microsoft.com/Mail.ReadWrite",
+            "https://graph.microsoft.com/Mail.ReadWrite.Shared",
+        ]
         assert "offline_access" in url
         assert "org-secret" not in url
         asked = service_module.OrganizationSecretService.oauth_app.await_args

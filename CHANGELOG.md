@@ -65,6 +65,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Workflows can post to Microsoft Teams as a Teams bot. `teams.message.send` posts a message to a team channel the bot is in, optionally as a reply in a thread, and returns the message's id; `teams.message.update` replaces the text of a message the bot posted. A workflow still cannot be started by a Teams bot.
 
+- Workflows can mark a message in the organization's Outlook mailbox. The **Mark a message** step (`outlook.message.mark`) adds categories, optionally marks the message read and optionally moves it to a folder, so people can see and filter which mail a workflow handled. It keeps the categories a message already has, and a retry adds nothing twice. It does not create Outlook's master categories or their colours: create those once in Outlook. A category Outlook does not know shows without a colour.
+
 ### Changed
 
 - A project's page is tidier. The Chats table fits its owner, agents, activity and people columns to what they hold and gives the title the rest. The Tasks tab is a board and nothing else: **New task** replaces **New chat** in the header, and **Triggers** and the table's own actions are in the saved view's **…** menu. **Add existing resources** is a compact picker with the kinds as tabs beside the search and **Added** on what the project already holds. On **Files**, selecting **Project files** lists the top folder beside the tree, with a path to walk back up.
@@ -150,6 +152,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Migration `backend/alembic/versions/0450_fill_cells_run_as_writer.py` turns each queued cell of a running agent fill into `{"record", "user", "key"}`, naming who it is asked as; cells already queued keep the member their fill ran as. Downgrading keeps only the record ids, which then run as the fill's own member.
 - Migration `backend/alembic/versions/0451_record_history_retype.py` lets a record's history mark the rows a column's type change rewrote as `retype`, so a restore no longer replays a value in the column's old type; rows written before it stay `update`. Downgrading turns `retype` rows back into `update`.
 - Migration `backend/alembic/versions/0454_message_reactions.py` adds `message_reactions`, the emoji people put on chat messages. Downgrading drops every reaction.
+
+- The Outlook connection now also asks for the delegated Microsoft Graph permissions `Mail.ReadWrite` and `Mail.ReadWrite.Shared`. Add both to the Entra app registration behind the `microsoft_oauth_app` secret. An Outlook connection made before this release keeps polling, and its triggers keep working, but **Mark a message** fails with `OUTLOOK_WRITE_NOT_GRANTED` until somebody with `mcp:manage` reconnects the mailbox from the step's panel and accepts the new permission.
 
 ## [1.120.0] - 2026-12-10
 

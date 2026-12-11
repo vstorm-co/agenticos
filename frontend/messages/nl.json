@@ -13957,6 +13957,12 @@
         "connect": "Er is nog geen Microsoft 365-mailbox gekoppeld. Publiceren wacht erop.",
         "reauthorize": "De mailbox moet opnieuw worden gekoppeld voordat hij kan worden gelezen."
       },
+      "outlookMark": {
+        "ready": "De Microsoft 365-mailbox van de organisatie is gekoppeld en deze stap mag de mail erin wijzigen.",
+        "readOnly": "De Microsoft 365-mailbox is alleen om te lezen gekoppeld. Koppel hem opnieuw en sta het wijzigen van mail toe; de triggers blijven intussen werken.",
+        "connect": "Er is nog geen Microsoft 365-mailbox gekoppeld. Deze stap mislukt tot er een is.",
+        "reauthorize": "De mailbox moet opnieuw worden gekoppeld voordat deze stap de mail erin kan wijzigen."
+      },
       "github": {
         "ready": "Gekoppeld met het recht om webhooks te beheren: publiceren registreert de hook voor je.",
         "connect": "Er is geen GitHub-account gekoppeld. Publiceren toont in plaats daarvan een adres en een geheim om te plakken.",
@@ -22466,6 +22472,10 @@
         "name": "Leden een melding sturen",
         "description": "Stuur leden een melding via de meldingskanalen waarvoor ze hebben gekozen."
       },
+      "outlook_message_mark": {
+        "name": "Een bericht markeren",
+        "description": "Categorieën toevoegen aan een bericht in de Outlook-mailbox van de organisatie, het als gelezen markeren of naar een map verplaatsen."
+      },
       "slack_channels_find": {
         "name": "Kanalen zoeken",
         "description": "Zoek Slack-kanalen op naam."
@@ -24581,6 +24591,29 @@
         "input": {
           "message": {
             "title": "Bericht"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Bericht",
+            "description": "De message_id die de Outlook-trigger doorgaf"
+          },
+          "mailbox": {
+            "title": "Gedeelde mailbox",
+            "description": "De mailbox waaruit de trigger het las, zijn uitvoer mailbox; laat leeg voor de eigen mailbox van het gekoppelde account"
+          },
+          "categories": {
+            "title": "Toe te voegen categorieën",
+            "description": "Komen bij de categorieën die het al heeft. Maak ze eerst in Outlook aan om ze een kleur te geven; een categorie die Outlook niet kent, verschijnt zonder kleur"
+          },
+          "mark_read": {
+            "title": "Als gelezen markeren"
+          },
+          "move_to_folder": {
+            "title": "Naar map verplaatsen",
+            "description": "Een standaardmap (archive, deleteditems) of een pad van weergavenamen (Inbox/Done), zoals de trigger een map noemt; laat leeg om het te laten staan"
           }
         }
       },

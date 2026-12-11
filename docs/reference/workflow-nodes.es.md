@@ -1,5 +1,5 @@
 ---
-source_sha: "18fa168c0c39"
+source_sha: "247eedee1bd8"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1101,6 +1101,46 @@ vuelve a enviar.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Marcar un mensaje** da a un mensaje del buzón de Outlook de la organización un
+estado que las personas ven en Outlook y por el que pueden filtrar. Añade
+`categories`, opcionalmente marca el mensaje como leído y opcionalmente lo mueve a
+`move_to_folder`. Vincula `message_id` y `mailbox` a la salida de
+[trigger.outlook](#trigger-outlook). La carpeta se escribe como la del trigger: un
+nombre conocido o una ruta de nombres para mostrar.
+
+El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
+distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
+reintento no añade nada dos veces. Las categorías y el estado de lectura cambian
+primero, y el movimiento va al final. El paso entrega el id que Graph devuelve para el
+mensaje movido, así que los pasos siguientes se vinculan al `message_id` de este paso.
+Mover un mensaje a una carpeta que vigila otro trigger de Outlook puede iniciar ese
+trigger, si el movimiento llega pocos minutos después de que llegara el mensaje.
+
+El paso no crea las categorías maestras de Outlook ni fija sus colores: eso necesita
+`MailboxSettings.ReadWrite`, que la conexión no pide. Crea cada categoría una vez en
+Outlook, con su color. Una categoría que Outlook no conoce se añade igualmente, sin
+color.
+
+Cambiar correo necesita los permisos delegados `Mail.ReadWrite` y
+`Mail.ReadWrite.Shared`, que la conexión de Outlook pide junto a sus permisos de
+lectura. Una conexión hecha antes de que los pidiera sigue sondeando, y sus triggers
+siguen funcionando. Solo este paso falla, con `OUTLOOK_WRITE_NOT_GRANTED`, hasta que
+alguien con `mcp:manage` vuelva a conectar el buzón desde el panel del paso y acepte
+el nuevo permiso.
+
+El principal del run también necesita `mcp:manage`, o el paso falla
+con `OUTLOOK_MARK_NOT_ALLOWED`. Un mensaje borrado o movido falla con
+`OUTLOOK_MESSAGE_NOT_FOUND`, y una carpeta que el buzón no tiene falla con
+`OUTLOOK_FOLDER_NOT_FOUND`. Si Graph no responde, limita el paso o falla con un estado
+5xx, el paso falla con `OUTLOOK_UNREACHABLE` y se reintenta. Un fallo lleva el estado y
+los códigos de error de Graph, nunca su texto de error.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

@@ -13,8 +13,10 @@ fixed like Google's.
 **Delegated, not application, permissions.** `Mail.Read` reads the mailbox of
 whoever consents and `Mail.Read.Shared` the shared mailboxes they can already open;
 neither needs an administrator, and neither reaches a mailbox the person could not
-read themselves. `offline_access` is what yields a refresh token - without it the
-grant lasts an hour.
+read themselves. `Mail.ReadWrite` and `Mail.ReadWrite.Shared` let a workflow step mark
+mail in those same mailboxes; a grant consented before they were asked for keeps
+reading. `offline_access` is what yields a refresh token - without it the grant lasts
+an hour.
 """
 
 import logging

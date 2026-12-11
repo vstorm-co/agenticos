@@ -14885,6 +14885,12 @@
         "connect": "Nie podłączono jeszcze skrzynki Microsoft 365. Publikowanie na nią czeka.",
         "reauthorize": "Skrzynkę trzeba podłączyć ponownie, zanim będzie można ją czytać."
       },
+      "outlookMark": {
+        "ready": "Skrzynka Microsoft 365 organizacji jest podłączona, a ten krok może zmieniać jej pocztę.",
+        "readOnly": "Skrzynka Microsoft 365 jest podłączona tylko do odczytu. Podłącz ją ponownie i zaakceptuj uprawnienie do zmieniania poczty; jej wyzwalacze w tym czasie działają dalej.",
+        "connect": "Nie podłączono jeszcze skrzynki Microsoft 365. Ten krok kończy się błędem, dopóki jej nie ma.",
+        "reauthorize": "Skrzynkę trzeba podłączyć ponownie, zanim ten krok będzie mógł zmieniać jej pocztę."
+      },
       "github": {
         "ready": "Podłączone z uprawnieniem do zarządzania webhookami: publikacja zarejestruje hook za Ciebie.",
         "connect": "Żadne konto GitHub nie jest podłączone. Publikacja pokaże zamiast tego adres i sekret do wklejenia.",
@@ -22353,6 +22359,10 @@
         "name": "Powiadom członków",
         "description": "Powiadom członków przez kanały powiadomień, które sami włączyli."
       },
+      "outlook_message_mark": {
+        "name": "Oznacz wiadomość",
+        "description": "Dodaj kategorie do wiadomości w skrzynce Outlook organizacji, oznacz ją jako przeczytaną lub przenieś do folderu."
+      },
       "slack_channels_find": {
         "name": "Znajdź kanały",
         "description": "Znajdź kanały Slacka po nazwie."
@@ -24487,6 +24497,29 @@
         "input": {
           "message": {
             "title": "Wiadomość"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Wiadomość",
+            "description": "message_id przekazany przez wyzwalacz Outlook"
+          },
+          "mailbox": {
+            "title": "Skrzynka współdzielona",
+            "description": "Skrzynka, z której wyzwalacz ją odczytał, jego wyjście mailbox; puste oznacza własną skrzynkę połączonego konta"
+          },
+          "categories": {
+            "title": "Kategorie do dodania",
+            "description": "Dodawane obok tych, które już ma. Najpierw utwórz je w Outlooku, by nadać im kolor; kategoria nieznana Outlookowi wyświetla się bez koloru"
+          },
+          "mark_read": {
+            "title": "Oznacz jako przeczytaną"
+          },
+          "move_to_folder": {
+            "title": "Przenieś do folderu",
+            "description": "Folder znany (archive, deleteditems) lub ścieżka nazw wyświetlanych (Inbox/Done), tak jak wyzwalacz nazywa folder; puste zostawia ją na miejscu"
           }
         }
       },

@@ -59,3 +59,23 @@ class AttachmentTooLarge(PortalError):
     message = "The attachment is larger than the allowed size"
     code = "PORTAL_ATTACHMENT_TOO_LARGE"
     status_code = 413
+
+
+class PortalWriteNotGranted(PortalError):
+    """The grant was consented before the portal asked for its `write_scopes`.
+
+    Reading still works; changing mail needs the account reconnected, which asks
+    for the write scopes too.
+    """
+
+    message = "The connected account has not allowed changing mail"
+    code = "PORTAL_WRITE_NOT_GRANTED"
+    status_code = 403
+
+
+class MailFolderNotFound(PortalError):
+    """A folder a message was to be moved into does not exist in that mailbox."""
+
+    message = "The mailbox has no such folder"
+    code = "PORTAL_FOLDER_NOT_FOUND"
+    status_code = 404

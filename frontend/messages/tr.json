@@ -1179,6 +1179,12 @@
         "connect": "Henüz Microsoft 365 posta kutusu bağlı değil. Yayımlamak için bir posta kutusu gerekir.",
         "reauthorize": "Posta kutusunu okuyabilmek için yeniden bağlamak gerekir."
       },
+      "outlookMark": {
+        "ready": "Kuruluşun Microsoft 365 posta kutusu bağlı ve bu adım postalarını değiştirebilir.",
+        "readOnly": "Microsoft 365 posta kutusu yalnızca okumak için bağlı. Yeniden bağlayın ve postaları değiştirme iznini kabul edin; tetikleyicileri bu sırada çalışmaya devam eder.",
+        "connect": "Henüz Microsoft 365 posta kutusu bağlı değil. Bir posta kutusu bağlanana kadar bu adım başarısız olur.",
+        "reauthorize": "Bu adımın postaları değiştirebilmesi için posta kutusunu yeniden bağlamak gerekir."
+      },
       "github": {
         "ready": "Webhook yönetme izniyle bağlandı: yayımlama sırasında webhook sizin için kaydedilir.",
         "connect": "Henüz GitHub hesabı bağlı değil. Yayımlama sırasında yapıştırmanız için bir adres ve secret gösterilir.",
@@ -17358,6 +17364,10 @@
         "name": "Üyeleri bilgilendir",
         "description": "Üyeleri, açmayı seçtikleri bildirim kanalları üzerinden bilgilendirin."
       },
+      "outlook_message_mark": {
+        "name": "Mesajı işaretle",
+        "description": "Kuruluşun Outlook posta kutusundaki bir mesaja kategori ekleyin, okundu olarak işaretleyin veya bir klasöre taşıyın."
+      },
       "slack_channels_find": {
         "name": "Kanalları bul",
         "description": "Slack kanallarını ada göre bulun."
@@ -19492,6 +19502,29 @@
         "input": {
           "message": {
             "title": "Mesaj"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Mesaj",
+            "description": "Outlook tetikleyicisinin aktardığı message_id"
+          },
+          "mailbox": {
+            "title": "Paylaşılan posta kutusu",
+            "description": "Tetikleyicinin mesajı okuduğu posta kutusu, mailbox çıktısı; bağlı hesabın kendi posta kutusu için boş bırakın"
+          },
+          "categories": {
+            "title": "Eklenecek kategoriler",
+            "description": "Mesajın zaten sahip olduklarının yanına eklenir. Renk vermek için önce Outlook’ta oluşturun; Outlook’un tanımadığı bir kategori renksiz görünür"
+          },
+          "mark_read": {
+            "title": "Okundu olarak işaretle"
+          },
+          "move_to_folder": {
+            "title": "Klasöre taşı",
+            "description": "Bilinen bir klasör (archive, deleteditems) veya görünen adlardan bir yol (Inbox/Done), tetikleyicinin klasörü adlandırdığı gibi; boş bırakılırsa mesaj yerinde kalır"
           }
         }
       },

@@ -14097,6 +14097,12 @@
         "connect": "No Microsoft 365 mailbox is connected yet. Publishing waits for one.",
         "reauthorize": "The mailbox needs connecting again before it can be read."
       },
+      "outlookMark": {
+        "ready": "The organization's Microsoft 365 mailbox is connected and this step may change its mail.",
+        "readOnly": "The Microsoft 365 mailbox is connected to read only. Reconnect it and accept the permission to change mail; its triggers keep working meanwhile.",
+        "connect": "No Microsoft 365 mailbox is connected yet. This step fails until one is.",
+        "reauthorize": "The mailbox needs connecting again before this step can change its mail."
+      },
       "github": {
         "ready": "Connected with permission to manage webhooks: publishing registers the hook for you.",
         "connect": "No GitHub account is connected. Publishing shows an address and a secret to paste instead.",
@@ -22586,6 +22592,10 @@
         "name": "Notify members",
         "description": "Notify members through their opted-in notification channels."
       },
+      "outlook_message_mark": {
+        "name": "Mark a message",
+        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read, or move it to a folder."
+      },
       "slack_channels_find": {
         "name": "Find channels",
         "description": "Find Slack channels by name."
@@ -24720,6 +24730,29 @@
         "input": {
           "message": {
             "title": "Message"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Message",
+            "description": "The message_id the Outlook trigger handed on"
+          },
+          "mailbox": {
+            "title": "Shared mailbox",
+            "description": "The mailbox the trigger read it from, its mailbox output; empty for the connected account's own"
+          },
+          "categories": {
+            "title": "Categories to add",
+            "description": "Added beside the ones it already has. Create them in Outlook first to give them a colour; one Outlook does not know shows without one"
+          },
+          "mark_read": {
+            "title": "Mark as read"
+          },
+          "move_to_folder": {
+            "title": "Move to folder",
+            "description": "A well-known folder (archive, deleteditems) or a path of display names (Inbox/Done), as the trigger names one; empty leaves it where it is"
           }
         }
       },
