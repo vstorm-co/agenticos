@@ -1280,6 +1280,11 @@ sees and the words that explain it.
 That is the join `rated=down` was built for: the dashboard says quality fell four
 points, and this is where the conversations that did it are read.
 
+The run detail also shows the emoji people put on each turn in the chat, with
+their names. A [reaction](console.md#reactions) is not a rating: it never
+reaches `down_rated`, `rated=down` or the quality numbers, and this page only
+reads it.
+
 The trend the dashboard reads is `GET /api/v1/ratings/summary` (a headline split
 plus a per-day series): `scope=org` under `runs:view`, `scope=own` for a member's
 own conversations, the same scope rule and window vocabulary as `GET /stats/usage`

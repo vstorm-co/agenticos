@@ -1,5 +1,5 @@
 ---
-source_sha: "e4988d538ac1"
+source_sha: "bb908ed3f2e0"
 ---
 
 # Governance { #governance }
@@ -1374,6 +1374,11 @@ detrás del detalle es la línea deliberada entre un marcador que ve cualquiera 
 
 Ese es el join para el que se construyó `rated=down`: el dashboard dice que la calidad
 cayó cuatro puntos, y aquí es donde se leen las conversaciones que la bajaron.
+
+El detalle del run muestra también los emoji que las personas pusieron en cada
+turno del chat, con sus nombres. Una [reacción](console.md#reactions) no es una
+valoración: nunca llega a `down_rated`, `rated=down` ni a las cifras de calidad,
+y esta página solo la lee.
 
 La tendencia que lee el dashboard es `GET /api/v1/ratings/summary` (un reparto de
 titular más una serie por día): `scope=org` bajo `runs:view`, `scope=own` para las

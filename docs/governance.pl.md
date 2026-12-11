@@ -1,5 +1,5 @@
 ---
-source_sha: "e4988d538ac1"
+source_sha: "bb908ed3f2e0"
 ---
 
 # Governance { #governance }
@@ -1368,6 +1368,11 @@ który widzi każdy z `runs:view`, a słowami, które go wyjaśniają.
 
 To ten join, dla którego zbudowano `rated=down`: dashboard mówi, że jakość spadła
 o cztery punkty, a tutaj czyta się rozmowy, które to zrobiły.
+
+Szczegóły runa pokazują też emoji, które ludzie postawili na każdej turze w
+czacie, z ich imionami. [Reakcja](console.md#reactions) nie jest oceną: nigdy
+nie trafia do `down_rated`, `rated=down` ani do liczb jakości, a ta strona tylko
+ją czyta.
 
 Trend, który czyta dashboard, to `GET /api/v1/ratings/summary` (nagłówkowy
 podział plus szereg dzienny): `scope=org` pod `runs:view`, `scope=own` dla

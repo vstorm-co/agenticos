@@ -1,3 +1,5 @@
+import type { ReactionGroup } from "./chat";
+
 /** Types for run history, approvals and the cost dashboard. */
 
 export type RunStatus =
@@ -280,6 +282,8 @@ export interface RunTranscriptMessage {
   rating_count?: { likes: number; dislikes: number } | null;
   /** The free-text comment left with a thumb down, when there was one. */
   rating_comment?: string | null;
+  /** The emoji people put on the turn in the chat - social, never a rating. */
+  reactions?: ReactionGroup[] | null;
 }
 
 /**

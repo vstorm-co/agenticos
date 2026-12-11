@@ -1,5 +1,5 @@
 ---
-source_sha: "e4988d538ac1"
+source_sha: "bb908ed3f2e0"
 ---
 
 # Governance { #governance }
@@ -1452,6 +1452,11 @@ sie erklären.
 Das ist der Join, für den `rated=down` gebaut wurde: Das Dashboard sagt, die
 Qualität sei um vier Punkte gefallen, und hier werden die Unterhaltungen gelesen,
 die das getan haben.
+
+Das Run-Detail zeigt auch die Emoji, die Personen im Chat auf jeden Zug gesetzt
+haben, mit ihren Namen. Eine [Reaktion](console.md#reactions) ist keine
+Bewertung: Sie erreicht nie `down_rated`, `rated=down` oder die Qualitätszahlen,
+und diese Seite liest sie nur.
 
 Den Trend liest das Dashboard über `GET /api/v1/ratings/summary` (eine
 Schlagzahl-Aufteilung plus eine Reihe je Tag): `scope=org` unter `runs:view`,

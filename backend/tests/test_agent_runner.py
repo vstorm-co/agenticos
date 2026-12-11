@@ -114,6 +114,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
+from app.schemas.message_reaction import ReactionGroup
 from app.services.access import agent_context
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import (
@@ -7639,8 +7640,12 @@ class TestTranscriptRatings:
     """
 
     @staticmethod
-    def _patches(user_ratings, counts, comments):
+    def _patches(user_ratings, counts, comments, reactions=None):
         return (
+            patch(
+                "app.services.agent_runner.reactions_by_message",
+                reactions or AsyncMock(return_value={}),
+            ),
             patch(
                 "app.services.agent_runner.message_rating_repo.get_user_ratings_for_messages",
                 user_ratings,
@@ -7662,28 +7667,34 @@ class TestTranscriptRatings:
         user_ratings = AsyncMock(return_value={rated: -1})
         counts = AsyncMock(return_value={rated: {"likes": 0, "dislikes": 2}})
         comments = AsyncMock(return_value={rated: "it invented a policy"})
-        p1, p2, p3 = self._patches(user_ratings, counts, comments)
-        with p1, p2, p3:
+        group = ReactionGroup(emoji="🎉", count=1, mine=True, people=["Ada"])
+        reactions = AsyncMock(return_value={rated: [group]})
+        p0, p1, p2, p3 = self._patches(user_ratings, counts, comments, reactions)
+        with p0, p1, p2, p3:
             result = await AgentRunnerService(_db()).transcript_ratings(ctx, [rated, unrated])
 
         assert result[rated] == {
             "user_rating": -1,
             "rating_count": {"likes": 0, "dislikes": 2},
             "rating_comment": "it invented a policy",
+            "reactions": [group],
         }
         assert result[unrated] == {
             "user_rating": None,
             "rating_count": None,
             "rating_comment": None,
+            "reactions": [],
         }
         assert user_ratings.await_args.kwargs["user_id"] == ctx.user_id
+        # Reactions are marked as the reader's own the way the chat marks them.
+        assert reactions.await_args.args[2] == ctx.user_id
 
     @pytest.mark.anyio
     async def test_an_empty_page_asks_the_database_nothing(self):
         # A page with no turns must not fan out to three empty-`IN` queries.
         user_ratings, counts, comments = AsyncMock(), AsyncMock(), AsyncMock()
-        p1, p2, p3 = self._patches(user_ratings, counts, comments)
-        with p1, p2, p3:
+        p0, p1, p2, p3 = self._patches(user_ratings, counts, comments)
+        with p0, p1, p2, p3:
             result = await AgentRunnerService(_db()).transcript_ratings(_ctx(), [])
 
         assert result == {}
@@ -7700,8 +7711,8 @@ class TestTranscriptRatings:
         user_ratings = AsyncMock()
         counts = AsyncMock(return_value={message_id: {"likes": 1, "dislikes": 0}})
         comments = AsyncMock(return_value={})
-        p1, p2, p3 = self._patches(user_ratings, counts, comments)
-        with p1, p2, p3:
+        p0, p1, p2, p3 = self._patches(user_ratings, counts, comments)
+        with p0, p1, p2, p3:
             result = await AgentRunnerService(_db()).transcript_ratings(ctx, [message_id])
 
         assert result[message_id]["user_rating"] is None

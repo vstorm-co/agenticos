@@ -489,6 +489,7 @@ from app.services.personal_model_policy import (
 from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
+from app.services.reaction_groups import reactions_by_message
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
@@ -11320,9 +11321,13 @@ class AgentRunnerService:
         - `rating_comment` is the most recent down rating's comment, or absent.
           The panel shows "what people said was wrong", so an up rating's note is
           not it, and when more than one person objected the latest word is shown.
+        - `reactions` are the emoji people put on the turn, grouped as the chat
+          shows them. They are not ratings and count for nothing in quality
+          numbers; Activity shows them beside the thumbs so a reader sees what
+          the people in the chat said about the answer.
 
         Every id in `message_ids` gets an entry, so a caller can attach the result
-        to each turn without a membership test; a turn nobody rated maps to three
+        to each turn without a membership test; a turn nobody rated maps to
         empty answers, which is how a plain turn stays indistinguishable from a
         rated one until somebody actually rated it.
         """
@@ -11341,11 +11346,13 @@ class AgentRunnerService:
         comments = await message_rating_repo.get_down_rating_comments_for_messages(
             self.db, message_ids=message_ids
         )
+        reactions = await reactions_by_message(self.db, message_ids, ctx.user_id)
         return {
             message_id: {
                 "user_rating": user_ratings.get(message_id),
                 "rating_count": counts.get(message_id),
                 "rating_comment": comments.get(message_id),
+                "reactions": reactions.get(message_id, []),
             }
             for message_id in message_ids
         }
