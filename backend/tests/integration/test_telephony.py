@@ -1192,7 +1192,7 @@ async def test_member_reinvitation_requires_fresh_phone_opt_in(
     ctx, _, _, _, _ = await setup(db, monkeypatch)
     membership = await members.get(db, organization_id=ctx.organization_id, user_id=ctx.user_id)
     assert membership is not None
-    await end_membership(db, membership)
+    await end_membership(db, membership, actor_user_id=None)
     db.add(
         OrganizationMember(organization_id=ctx.organization_id, user_id=ctx.user_id, role="owner")
     )

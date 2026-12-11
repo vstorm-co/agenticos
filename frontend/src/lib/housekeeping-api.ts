@@ -332,7 +332,7 @@ export type HousekeepingHistoryKind =
 /** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
  * environment's automatic promotion. */
 export interface HousekeepingVia {
-  kind: "api_key" | "assistant" | "ai_client" | "routine" | "promotion";
+  kind: "api_key" | "assistant" | "ai_client" | "routine" | "promotion" | "member_removed";
   label: string | null;
 }
 

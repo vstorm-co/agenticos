@@ -13646,7 +13646,8 @@
           "assistant": "{label, select, none {bir asistanla} other {{label} ile}}",
           "ai_client": "bir yapay zekâ istemcisiyle",
           "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}",
-          "promotion": "otomatik yükseltmeyle"
+          "promotion": "otomatik yükseltmeyle",
+          "member_removed": "sahibini organizasyondan çıkararak"
         },
         "byFormer": "Yapan: eski bir üye",
         "open": "Geçmişi aç",

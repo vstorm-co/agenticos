@@ -17,7 +17,7 @@ from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.housekeeping import HousekeepingKeep, HousekeepingPlannedAction
 from app.db.models.notification import Notification
 from app.repositories import api_key as api_key_repo
-from app.repositories import housekeeping_repo
+from app.repositories import housekeeping_repo, member_repo
 from app.schemas.housekeeping import (
     HousekeepingHistoryItem,
     HousekeepingKeepCreate,
@@ -31,6 +31,7 @@ from app.services.agent_trigger import AgentTriggerService
 from app.services.channel_bot import ChannelBotService
 from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
 from app.services.knowledge_base import KnowledgeBaseService
+from app.services.member import MemberService, end_membership
 from app.services.sync_source import SyncSourceService
 from app.services.watches import WatchService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
@@ -782,3 +783,55 @@ class TestAKeepRunningOut:
 
         assert await _actions(db, "housekeeping.keep_expired") == []
         assert [item.kind for item in await _history(tenant, tenant.owner)] == ["kept"]
+
+
+class TestAMemberRemoved:
+    async def test_their_flagged_key_is_listed_as_revoked_by_removing_them(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        flagged = await _key(tenant, owner=member)
+        quiet = await _key(tenant, owner=member, used_days=1)
+        await _suggest(tenant, "api_key", flagged.id, rule="api_key_unused")
+        assert member.user_id is not None and tenant.owner.user_id is not None
+
+        await MemberService(db).remove(tenant.org.id, member.user_id, tenant.owner.user_id)
+
+        rows = await _actions(db, "api_key.revoked")
+        assert sorted(str(row.target_id) for row in rows) == sorted(
+            [str(flagged.id), str(quiet.id)]
+        )
+        assert {row.actor_user_id for row in rows} == {tenant.owner.user_id}
+        assert all(
+            row.details is not None and row.details["reason"] == "member_removed" for row in rows
+        )
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_id, item.actor_user_id, item.via) == (
+            "revoked",
+            flagged.id,
+            tenant.owner.user_id,
+            HousekeepingVia(kind="member_removed"),
+        )
+        assert item.reason == "api_key_unused"
+
+    async def test_a_sync_that_removes_them_names_nobody(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member)
+        await _suggest(tenant, "api_key", key.id, rule="api_key_unused")
+        assert member.user_id is not None
+        membership = await member_repo.get(
+            db, organization_id=tenant.org.id, user_id=member.user_id
+        )
+        assert membership is not None
+
+        await end_membership(db, membership, actor_user_id=None)
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.actor_user_id, item.system, item.via) == (
+            "revoked",
+            None,
+            True,
+            HousekeepingVia(kind="member_removed"),
+        )

@@ -3025,6 +3025,10 @@ it.
   made. An agent's archive also says what went with it, for example "Also
   stopped 3 routines and 1 channel binding". Remind me later is personal and is
   not listed.
+- A key revoked because its holder left or was removed from the organization, on
+  the same terms: each key a removal revokes writes `api_key.revoked` with the
+  reason `member_removed`, named as whoever removed them, "by removing its
+  holder from the organization", or nobody when a directory or Discord sync did.
 - A change made outside **Review** that settled a suggestion: a new model
   published, a sync or routine schedule changed, a sync source deleted, a
   binding dropped, a watch paused. A version an environment promoted

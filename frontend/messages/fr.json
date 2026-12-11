@@ -10757,7 +10757,8 @@
           "assistant": "{label, select, none {via un assistant} other {via {label}}}",
           "ai_client": "via un client IA",
           "routine": "{label, select, none {via une routine} other {via la routine {label}}}",
-          "promotion": "via une promotion automatique"
+          "promotion": "via une promotion automatique",
+          "member_removed": "en retirant son titulaire de l’organisation"
         },
         "byFormer": "Par un ancien membre",
         "open": "Ouvrir l’historique",

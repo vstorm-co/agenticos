@@ -740,7 +740,7 @@ async def test_leaving_and_rejoining_cannot_restore_routine_waivers(db: AsyncSes
     world.trigger.approved_sources = {"old_membership": True, "tools": [off, allow, ask]}
     world.trigger.is_active = True
     await db.flush()
-    await end_membership(db, world.member)
+    await end_membership(db, world.member, actor_user_id=None)
     db.add(
         OrganizationMember(
             organization_id=world.organization.id, user_id=world.user.id, role="viewer"
@@ -765,7 +765,7 @@ async def test_a_routine_without_a_review_is_left_waiting_when_its_creator_leave
     world = await _world(db)
     world.trigger.approved_sources = None
     await db.flush()
-    await end_membership(db, world.member)
+    await end_membership(db, world.member, actor_user_id=None)
     await db.refresh(world.trigger)
     assert world.trigger.approved_sources == {
         "pending_review": True,

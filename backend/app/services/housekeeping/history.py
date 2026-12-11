@@ -30,6 +30,7 @@ from app.schemas.housekeeping import (
     HousekeepingSettingChange,
     HousekeepingVia,
 )
+from app.services.api_key import MEMBER_REMOVED
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
 
@@ -214,6 +215,8 @@ def _via(details: dict[str, object], routines: dict[UUID, str | None]) -> Housek
     """What the actor acted through, from what the audit log folded into the entry."""
     if details.get("via") == "promotion":
         return HousekeepingVia(kind="promotion")
+    if details.get("reason") == MEMBER_REMOVED:
+        return HousekeepingVia(kind="member_removed")
     routine = _acting_routine(details)
     if routine is not None:
         return HousekeepingVia(kind="routine", label=routines.get(routine))

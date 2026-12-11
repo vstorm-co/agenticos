@@ -7197,7 +7197,8 @@
           "assistant": "{label, select, none {przez asystenta} other {przez {label}}}",
           "ai_client": "przez klienta AI",
           "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}",
-          "promotion": "przez automatyczną promocję"
+          "promotion": "przez automatyczną promocję",
+          "member_removed": "przez usunięcie właściciela z organizacji"
         },
         "byFormer": "Przez byłego członka",
         "open": "Otwórz historię",

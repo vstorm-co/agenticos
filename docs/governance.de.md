@@ -1,5 +1,5 @@
 ---
-source_sha: "a065b80e5669"
+source_sha: "6a0f193735db"
 ---
 
 # Governance { #governance }
@@ -3420,6 +3420,12 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   für 17. Dez.“, nach ihr „Vom Aufräumen pausiert“. Das Archivieren eines Agents
   nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt: 3 Routinen
   und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nicht.
+- Ein Schlüssel, der widerrufen wurde, weil die Person die Organisation
+  verlassen hat oder aus ihr entfernt wurde, unter denselben Bedingungen: Jeder
+  Schlüssel, den eine Entfernung widerruft, schreibt `api_key.revoked` mit dem
+  Grund `member_removed`, mit der Person, die entfernt hat, „durch Entfernen der
+  Person aus der Organisation“, oder ohne Person, wenn eine Verzeichnis- oder
+  Discord-Synchronisierung es tat.
 - Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
   anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
   geändert, eine Synchronisationsquelle gelöscht, eine Bindung entfernt, ein

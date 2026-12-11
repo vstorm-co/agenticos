@@ -188,7 +188,7 @@ class DirectorySyncService:
                     },
                 )
                 continue
-            await end_membership(self.db, membership)
+            await end_membership(self.db, membership, actor_user_id=None)
             await self._audit(
                 "directory.member_removed",
                 user_id,

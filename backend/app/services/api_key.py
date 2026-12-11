@@ -57,6 +57,9 @@ KEY_PREFIX = "aos_"
 """What every organization key starts with - so a secret scanner, a log scrubber
 and :func:`is_api_key` recognise one without a database round trip."""
 
+MEMBER_REMOVED = "member_removed"
+"""The `reason` a key's revocation records when it went with its holder's membership."""
+
 _PREFIX_LENGTH = len(KEY_PREFIX) + 8
 _PREFIX_ATTEMPTS = 5
 """How many prefixes a mint draws before deciding the namespace is the problem."""
@@ -429,6 +432,15 @@ class ApiKeyService:
                 key,
                 actor_user_id=None,
                 policy={"policy": "housekeeping.key_auto_revoke_policy", "unused_days": days},
+            )
+
+    async def audit_member_removed(
+        self, revoked: Sequence[ApiKey], *, actor_user_id: UUID | None
+    ) -> None:
+        """Audit the keys ending a membership revoked, each as its holder's removal."""
+        for key in revoked:
+            await self._audit_revoked(
+                key, actor_user_id=actor_user_id, policy={"reason": MEMBER_REMOVED}
             )
 
     async def _audit_revoked(

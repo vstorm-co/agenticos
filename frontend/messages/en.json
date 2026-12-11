@@ -11333,7 +11333,8 @@
           "assistant": "{label, select, none {via an assistant} other {via {label}}}",
           "ai_client": "via an AI client",
           "routine": "{label, select, none {via a routine} other {via routine {label}}}",
-          "promotion": "via automatic promotion"
+          "promotion": "via automatic promotion",
+          "member_removed": "by removing its holder from the organization"
         },
         "byFormer": "By a former member",
         "open": "Open history",

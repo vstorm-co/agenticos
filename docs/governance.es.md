@@ -1,5 +1,5 @@
 ---
-source_sha: "a065b80e5669"
+source_sha: "6a0f193735db"
 ---
 
 # Governance { #governance }
@@ -3227,6 +3227,11 @@ tarjeta **Historial** que enlaza con ella.
   hecha «Pausado por la limpieza». El archivado de un agente dice además qué se
   detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
   canal». Recordar más tarde es personal y no aparece.
+- Una clave revocada porque su titular dejó la organización o fue quitado de
+  ella, en los mismos términos: cada clave que revoca una baja escribe
+  `api_key.revoked` con el motivo `member_removed`, a nombre de quien hizo la
+  baja, «al quitar a su titular de la organización», o de nadie cuando lo hizo
+  una sincronización del directorio o de Discord.
 - Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
   publicado, un horario de sincronización o de rutina cambiado, una fuente de
   sincronización borrada, un vínculo quitado, un watch pausado. Una versión que

@@ -300,6 +300,12 @@ describe("the housekeeping history", () => {
         before: "Confluence",
       }),
       item({
+        kind: "revoked",
+        resource_type: "api_key",
+        resource_name: "Leaver's key",
+        via: { kind: "member_removed", label: null },
+      }),
+      item({
         ...resolved,
         resource_name: "Promoted",
         change: "deployed",
@@ -324,6 +330,9 @@ describe("the housekeeping history", () => {
     const promoted = entry("Promoted");
     expect(within(promoted).getByText("By Olivia Park")).toBeInTheDocument();
     expect(within(promoted).getByText("via automatic promotion")).toBeInTheDocument();
+    expect(
+      within(entry("Leaver's key")).getByText("by removing its holder from the organization"),
+    ).toBeInTheDocument();
     expect(within(promoted).getByText("Deployed a new version")).toBeInTheDocument();
 
     const routine = entry("Daily digest");

@@ -221,9 +221,10 @@ async def delete_expired_internal(db: AsyncSession, *, user_id: UUID, before: da
 
 async def revoke_for_member(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID, at: datetime
-) -> None:
-    """Revoke every key one person holds in one organization, a connected app's included."""
-    await db.execute(
+) -> list[ApiKey]:
+    """Revoke every key one person holds in one organization, a connected app's included,
+    and return the keys revoked."""
+    result = await db.scalars(
         sql_update(ApiKey)
         .where(
             ApiKey.organization_id == organization_id,
@@ -231,8 +232,11 @@ async def revoke_for_member(
             ApiKey.revoked_at.is_(None),
         )
         .values(revoked_at=at)
+        .returning(ApiKey)
     )
+    revoked = list(result.all())
     await db.flush()
+    return revoked
 
 
 async def list_live_issued_by(

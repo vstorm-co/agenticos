@@ -11217,7 +11217,8 @@
           "assistant": "{label, select, none {via een assistent} other {via {label}}}",
           "ai_client": "via een AI-client",
           "routine": "{label, select, none {via een routine} other {via routine {label}}}",
-          "promotion": "via automatische promotie"
+          "promotion": "via automatische promotie",
+          "member_removed": "door de houder uit de organisatie te verwijderen"
         },
         "byFormer": "Door een voormalig lid",
         "open": "Geschiedenis openen",

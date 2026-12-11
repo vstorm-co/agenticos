@@ -11133,7 +11133,8 @@
           "assistant": "{label, select, none {über einen Assistenten} other {über {label}}}",
           "ai_client": "über einen KI-Client",
           "routine": "{label, select, none {über eine Routine} other {über Routine {label}}}",
-          "promotion": "über automatische Hochstufung"
+          "promotion": "über automatische Hochstufung",
+          "member_removed": "durch Entfernen der Person aus der Organisation"
         },
         "byFormer": "Von einem ehemaligen Mitglied",
         "open": "Verlauf öffnen",
