@@ -286,6 +286,14 @@ describe("the Housekeeping page", () => {
     expect(tab("To review")).toHaveAttribute("aria-selected", "true");
   });
 
+  it("opens an older grouped link as the plain card list", async () => {
+    url.params = new URLSearchParams("group=owner");
+    show();
+    expect(await screen.findAllByTestId("housekeeping-card")).not.toHaveLength(0);
+    expect(tab("To review")).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("button", { name: /^Remove the / })).not.toBeInTheDocument();
+  });
+
   it("opens Hidden and kept from the rail", async () => {
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Open" }));
