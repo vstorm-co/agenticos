@@ -1081,27 +1081,6 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                 } else setShown(column.id, shown);
               }}
             />
-            {tab === "kanban" && groupBy !== null && groupable.length > 1 && (
-              <div className="text-muted-foreground hidden items-center gap-2 text-xs sm:flex">
-                {t("kanbanGroupBy")}
-                <Select
-                  value={groupBy ?? ""}
-                  disabled={groupingPending}
-                  onValueChange={(value) => void chooseGrouping(value)}
-                >
-                  <SelectTrigger className="h-9 w-36" aria-label={t("kanbanGroupBy")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {groupable.map((column) => (
-                      <SelectItem key={column.id} value={column.id}>
-                        {column.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             {hidden.length > 0 && (
               <div className="col-span-full sm:col-auto">
                 <HiddenColumnsPopover

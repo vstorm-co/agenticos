@@ -181,6 +181,9 @@ export function ViewSelect({
   const [deleting, setDeleting] = useState<TableViewRead | null>(null);
 
   const active = views.find((view) => view.id === activeViewId) ?? null;
+  // New, share, rename and delete live in one menu beside the picker: four
+  // buttons of their own wrapped the toolbar onto a second row.
+  const menu = canCreate || Boolean(active?.can_manage) || Boolean(active?.can_delete);
 
   return (
     <div className="min-w-0 flex-1 sm:flex-none">
@@ -196,8 +199,7 @@ export function ViewSelect({
             <SelectTrigger
               className={cn(
                 "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-40 sm:flex-none",
-                (canCreate || active?.can_manage || active?.can_delete) && "max-sm:rounded-r-none",
-                canCreate && "sm:rounded-r-none",
+                menu && "rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
             >
@@ -219,14 +221,15 @@ export function ViewSelect({
               ))}
             </SelectContent>
           </Select>
-          {(active?.can_manage || active?.can_delete) && (
+          {menu && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
+                  data-tour="table-view-new"
                   aria-label={t("label")}
                   title={t("label")}
-                  className="border-input text-muted-foreground hover:bg-accent focus-visible:outline-foreground/60 touch-hit flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+                  className="border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-foreground/60 touch-hit flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-0"
                 >
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
@@ -243,7 +246,7 @@ export function ViewSelect({
                     {t("newView")}
                   </DropdownMenuItem>
                 )}
-                {active.can_manage && active.owner_user_id === meId && (
+                {active?.can_manage && active.owner_user_id === meId && (
                   <DropdownMenuItem
                     onSelect={() =>
                       void onSetVisibility(
@@ -260,13 +263,13 @@ export function ViewSelect({
                     {active.visibility === "private" ? t("makeShared") : t("makePrivate")}
                   </DropdownMenuItem>
                 )}
-                {active.can_manage && (
+                {active?.can_manage && (
                   <DropdownMenuItem onSelect={() => setRenaming(active)}>
                     <Pencil className="size-4" />
                     {t("rename")}
                   </DropdownMenuItem>
                 )}
-                {active.can_delete && (
+                {active?.can_delete && (
                   <DropdownMenuItem
                     className="text-destructive"
                     onSelect={() => setDeleting(active)}
@@ -278,75 +281,7 @@ export function ViewSelect({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {canCreate && (
-            <button
-              type="button"
-              data-tour="table-view-new"
-              onClick={() => {
-                setDraftVisibility("private");
-                setCreateOpen(true);
-              }}
-              aria-label={t("newView")}
-              title={t("newView")}
-              className={cn(
-                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit touch:min-w-10 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
-                (active?.can_manage || active?.can_delete) && "max-sm:hidden",
-              )}
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          )}
         </div>
-        {/* The owner's alone: an admin may manage anyone's view, but sharing a
-            person's own filters is theirs to choose. */}
-        {active?.can_manage && active.owner_user_id === meId && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground size-8 max-sm:hidden"
-            aria-label={active.visibility === "private" ? t("private") : t("shared")}
-            title={active.visibility === "private" ? t("makeShared") : t("makePrivate")}
-            onClick={() =>
-              void onSetVisibility(
-                active.id,
-                active.visibility === "private" ? "shared" : "private",
-              )
-            }
-          >
-            {active.visibility === "private" ? (
-              <Lock className="h-3.5 w-3.5" aria-hidden />
-            ) : (
-              <Users className="h-3.5 w-3.5" aria-hidden />
-            )}
-          </Button>
-        )}
-        {active?.can_manage && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground size-8 max-sm:hidden"
-            aria-label={t("rename")}
-            title={t("rename")}
-            onClick={() => setRenaming(active)}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-        )}
-        {active?.can_delete && (
-          <Button
-            type="button"
-            variant="destructive-ghost"
-            size="icon"
-            className="size-8 max-sm:hidden"
-            aria-label={t("delete")}
-            title={t("delete")}
-            onClick={() => setDeleting(active)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
       </div>
 
       <ViewNameDialog

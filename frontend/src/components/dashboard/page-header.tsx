@@ -169,7 +169,7 @@ export function PageHeader({
       }}
     >
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label={t("breadcrumb")} className="mb-1 sm:mb-3">
+        <nav aria-label={t("breadcrumb")} className="mb-1 sm:mb-2">
           <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
             {breadcrumbs.map((c, i) => {
               const last = i === breadcrumbs.length - 1;
@@ -201,40 +201,43 @@ export function PageHeader({
       {/* Keep the primary actions beside the title; wrap naturally on a narrow screen. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-3">
         <div className="min-w-0 flex-1 basis-auto">
-          <div className="flex min-h-9 items-center gap-2 sm:gap-3">
-            {icon}
-            <h1
-              data-compact-title={compactTitle}
-              className="console-page-title text-foreground min-w-0"
-            >
-              {title}
-            </h1>
-            <PageHelp description={descriptionMode === "help" ? (description ?? help) : help} />
-          </div>
-          {/* Status belongs to the thing named, so it sits under the name - it
-              used to float above the action buttons, reading as a caption for
-              them rather than as a fact about the page. */}
-          {badges && (
-            <div
-              role="group"
-              aria-label={t("pageStatus")}
-              className="mt-1 flex flex-wrap items-center gap-2 whitespace-nowrap sm:mt-2"
-            >
-              {badges}
+          {/* The name, its help and the facts about it (a status, a record
+              count) share one line, wrapping only when the width runs out:
+              stacked, they and a summary took three rows above the content. */}
+          <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              {icon}
+              <h1
+                data-compact-title={compactTitle}
+                className="console-page-title text-foreground min-w-0"
+              >
+                {title}
+              </h1>
+              <PageHelp description={descriptionMode === "help" ? (description ?? help) : help} />
             </div>
-          )}
+            {badges && (
+              <div
+                role="group"
+                aria-label={t("pageStatus")}
+                className="flex flex-wrap items-center gap-2 whitespace-nowrap"
+              >
+                {badges}
+              </div>
+            )}
+          </div>
         </div>
         {/* Under the title and its actions on every width: on a phone a lone
-            action after the summary took a row of its own. Two lines on a
-            phone, where a six-line summary pushed the first record below the
-            fold; a tap shows the rest. The clamp is visual only, so a
+            action after the summary took a row of its own. One line, its
+            whole text on hover: a long summary pushed the first record below
+            the fold; a tap shows the rest. The clamp is visual only, so a
             screen reader still reads the whole summary. */}
         {description && descriptionMode === "summary" && (
           <p
             className={cn(
-              "text-muted-foreground order-2 basis-full text-sm leading-relaxed",
-              !summaryOpen && "max-md:line-clamp-2 max-md:cursor-pointer",
+              "text-muted-foreground order-2 -mt-1 basis-full text-[13px] leading-5 sm:-mt-2",
+              !summaryOpen && "line-clamp-1 cursor-pointer",
             )}
+            title={summaryOpen || typeof description !== "string" ? undefined : description}
             onClick={() => setSummaryOpen(true)}
           >
             {description}

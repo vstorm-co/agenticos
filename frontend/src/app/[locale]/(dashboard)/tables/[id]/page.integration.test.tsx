@@ -791,7 +791,8 @@ describe("the table detail page", () => {
       await screen.findByTestId("grid-view");
 
       await user.click(screen.getByRole("button", { name: "set-filters" }));
-      await user.click(screen.getByRole("button", { name: "Save as a new view" }));
+      await user.click(screen.getByRole("button", { name: "Views" }));
+      await user.click(screen.getByRole("menuitem", { name: "Save as a new view" }));
       await user.type(screen.getByRole("textbox", { name: "View name" }), "Ada's");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -1385,8 +1386,10 @@ describe("the table detail page", () => {
     });
     const page = renderPage();
     await screen.findByTestId("kanban-view");
+    // Grouping lives in View settings, not as a second control on the toolbar.
+    await userEvent.click(screen.getByRole("button", { name: "View settings" }));
     const grouping = screen.getByRole("combobox", { name: "Group by" });
-    expect(grouping.closest("[data-table-view-toolbar]")).not.toBeNull();
+    expect(grouping.closest("[data-table-view-toolbar]")).toBeNull();
     expect(grouping.closest("[data-table-view-content]")).toBeNull();
     await userEvent.click(grouping);
     await userEvent.click(screen.getByRole("option", { name: "Priority" }));
@@ -1431,8 +1434,8 @@ describe("the table detail page", () => {
     });
     arriveAt("view=kanban");
     const page = renderPage();
-    await screen.findByRole("combobox", { name: "Group by" });
-    await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
+    // No board yet: the page asks which column makes the lanes.
+    await userEvent.click(await screen.findByRole("combobox", { name: "Group by" }));
     await userEvent.click(screen.getByRole("option", { name: "Priority" }));
     await waitFor(() =>
       expect(screen.getByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4"),
@@ -1470,6 +1473,7 @@ describe("the table detail page", () => {
     arriveAt("view=kanban&viewId=v-kanban");
     renderPage();
     await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("button", { name: "View settings" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
     await userEvent.click(screen.getByRole("option", { name: "Priority" }));
     expect(screen.getByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
@@ -1498,6 +1502,7 @@ describe("the table detail page", () => {
     vi.mocked(apiClient.patch).mockRejectedValue(new Error("refused"));
     renderPage();
     await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("button", { name: "View settings" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
     await userEvent.click(screen.getByRole("option", { name: "Priority" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -1655,7 +1660,8 @@ describe("the table detail page", () => {
     await screen.findByTestId("grid-view");
 
     async function deleteActive() {
-      await user.click(screen.getByRole("button", { name: /^delete$/i }));
+      await user.click(screen.getByRole("button", { name: "Views" }));
+      await user.click(screen.getByRole("menuitem", { name: /^delete$/i }));
       const confirm = screen.getByRole("dialog");
       await user.click(within(confirm).getByRole("button", { name: /^delete$/i }));
     }
@@ -2117,16 +2123,19 @@ describe("the table's own controls", () => {
     await arrive();
     await screen.findByTestId("grid-view");
 
-    // The view's own controls sit together beside its picker.
-    const viewControls = screen.getByRole("button", { name: "Private" }).parentElement!;
-    await user.click(within(viewControls).getByRole("button", { name: "Private" }));
+    // The view's own controls are one menu beside its picker.
+    await user.click(screen.getByRole("button", { name: "Views" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Share with everyone who can open the table" }),
+    );
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
         visibility: "shared",
       }),
     );
 
-    await user.click(within(viewControls).getByRole("button", { name: "Rename" }));
+    await user.click(screen.getByRole("button", { name: "Views" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
     const name = within(screen.getByRole("dialog")).getByRole("textbox");
     await user.clear(name);
     await user.type(name, "Top customers");
@@ -2149,7 +2158,8 @@ describe("the table's own controls", () => {
     await arrive();
     await screen.findByTestId("grid-view");
 
-    await user.click(screen.getByRole("button", { name: "Shared" }));
+    await user.click(screen.getByRole("button", { name: "Views" }));
+    await user.click(screen.getByRole("menuitem", { name: "Make private, visible only to you" }));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-table", {
         visibility: "private",
@@ -2456,7 +2466,8 @@ describe("the calendar tab", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByTestId("calendar-view");
-    await user.click(screen.getByRole("button", { name: "Save as a new view" }));
+    await user.click(screen.getByRole("button", { name: "Views" }));
+    await user.click(screen.getByRole("menuitem", { name: "Save as a new view" }));
     await user.type(screen.getByRole("textbox", { name: "View name" }), "Mine");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
@@ -2679,7 +2690,8 @@ describe("the timeline tab", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByTestId("timeline-view");
-    await user.click(screen.getByRole("button", { name: "Save as a new view" }));
+    await user.click(screen.getByRole("button", { name: "Views" }));
+    await user.click(screen.getByRole("menuitem", { name: "Save as a new view" }));
     await user.type(screen.getByRole("textbox", { name: "View name" }), "Mine");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>

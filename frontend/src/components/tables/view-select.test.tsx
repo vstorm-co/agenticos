@@ -71,8 +71,23 @@ function renderSelect(overrides: Partial<Props> = {}) {
   return props;
 }
 
-async function openCreate(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /new view/i }));
+type User = ReturnType<typeof userEvent.setup>;
+
+/** New, share, rename and delete are entries of the one menu beside the picker. */
+async function choose(user: User, name: string | RegExp) {
+  await user.click(screen.getByRole("button", { name: "Views" }));
+  await user.click(screen.getByRole("menuitem", { name }));
+}
+
+async function menuItems(user: User) {
+  const trigger = screen.queryByRole("button", { name: "Views" });
+  if (!trigger) return [];
+  await user.click(trigger);
+  return screen.getAllByRole("menuitem").map((item) => item.textContent);
+}
+
+async function openCreate(user: User) {
+  await choose(user, /new view/i);
   return screen.getByRole("dialog");
 }
 
@@ -87,7 +102,7 @@ describe("ViewSelect", () => {
     expect(screen.getByText("1,000+")).toBeInTheDocument();
   });
 
-  it("offers phone management actions without expanding the picker row", async () => {
+  it("offers management actions in one menu without widening the picker row", async () => {
     const user = userEvent.setup();
     const { onSetVisibility } = renderSelect({ activeViewId: "v1" });
     await user.click(screen.getByRole("button", { name: "Views" }));
@@ -97,7 +112,7 @@ describe("ViewSelect", () => {
     expect(onSetVisibility).toHaveBeenCalledWith("v1", "shared");
   });
 
-  it("keeps another member's sharing choice out of the phone menu", async () => {
+  it("keeps another member's sharing choice out of the menu", async () => {
     const user = userEvent.setup();
     renderSelect({ views: [view({ owner_user_id: "other" })], activeViewId: "v1" });
     await user.click(screen.getByRole("button", { name: "Views" }));
@@ -105,7 +120,7 @@ describe("ViewSelect", () => {
     expect(screen.queryByRole("menuitem", { name: /Share with everyone/ })).toBeNull();
   });
 
-  it("offers no phone management menu on a read-only view", () => {
+  it("offers no management menu on a read-only view", () => {
     renderSelect({
       views: [view({ can_manage: false, can_delete: false })],
       activeViewId: "v1",
@@ -118,7 +133,7 @@ describe("ViewSelect", () => {
     const user = userEvent.setup();
     const { onSetVisibility } = renderSelect({ activeViewId: "v1" });
 
-    await user.click(screen.getByRole("button", { name: "Private" }));
+    await choose(user, "Share with everyone who can open the table");
     expect(onSetVisibility).toHaveBeenCalledWith("v1", "shared");
   });
 
@@ -129,16 +144,18 @@ describe("ViewSelect", () => {
       activeViewId: "v1",
     });
 
-    await user.click(screen.getByRole("button", { name: "Shared" }));
+    await choose(user, "Make private, visible only to you");
     expect(onSetVisibility).toHaveBeenCalledWith("v1", "private");
   });
 
-  it("does not let someone who manages another member's view reshare it", () => {
+  it("does not let someone who manages another member's view reshare it", async () => {
+    const user = userEvent.setup();
     renderSelect({ views: [view({ owner_user_id: "someone-else" })], activeViewId: "v1" });
 
     // An admin may rename it, but sharing a person's own filters is theirs to choose.
-    expect(screen.getByRole("button", { name: "Rename" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Private" })).toBeNull();
+    const items = await menuItems(user);
+    expect(items).toContain("Rename");
+    expect(items.some((item) => item?.startsWith("Share with everyone"))).toBe(false);
   });
 
   it("says in words that the picker holds the table's views", () => {
@@ -173,9 +190,10 @@ describe("ViewSelect", () => {
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 
-  it("hides the new-view control when the caller may not create one", () => {
-    renderSelect({ canCreate: false });
-    expect(screen.queryByRole("button", { name: /new view/i })).not.toBeInTheDocument();
+  it("hides the new-view control when the caller may not create one", async () => {
+    const user = userEvent.setup();
+    renderSelect({ canCreate: false, activeViewId: "v1" });
+    expect(await menuItems(user)).not.toContain("Save as a new view");
   });
 
   describe("creating a view", () => {
@@ -288,23 +306,26 @@ describe("ViewSelect", () => {
     });
   });
 
-  it("shows no manage controls for a view the caller cannot manage", () => {
+  it("shows no manage controls for a view the caller cannot manage", async () => {
+    const user = userEvent.setup();
     renderSelect({ views: [view({ can_manage: false, can_delete: false })], activeViewId: "v1" });
-    expect(screen.queryByRole("button", { name: /^rename$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^delete$/i })).not.toBeInTheDocument();
+    expect(await menuItems(user)).toEqual(["Save as a new view"]);
   });
 
-  it("offers an owner who lost edit access a delete but no rename", () => {
+  it("offers an owner who lost edit access a delete but no rename", async () => {
+    const user = userEvent.setup();
     // Renaming needs edit access to the table and deleting does not; the one
     // flag both used to read said yes to a rename the server then refused.
     renderSelect({ views: [view({ can_manage: false, can_delete: true })], activeViewId: "v1" });
-    expect(screen.queryByRole("button", { name: /^rename$/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^delete$/i })).toBeInTheDocument();
+    const items = await menuItems(user);
+    expect(items).not.toContain("Rename");
+    expect(items).toContain("Delete");
   });
 
-  it("shows no manage controls when no view is active", () => {
+  it("shows no manage controls when no view is active", async () => {
+    const user = userEvent.setup();
     renderSelect();
-    expect(screen.queryByRole("button", { name: /^rename$/i })).not.toBeInTheDocument();
+    expect(await menuItems(user)).toEqual(["Save as a new view"]);
   });
 
   describe("renaming the active view", () => {
@@ -312,7 +333,7 @@ describe("ViewSelect", () => {
       const user = userEvent.setup();
       const { onRename } = renderSelect({ activeViewId: "v1" });
 
-      await user.click(screen.getByRole("button", { name: /^rename$/i }));
+      await choose(user, /^rename$/i);
       const input = screen.getByLabelText("View name");
       expect(input).toHaveValue("Mine");
       fireEvent.change(input, { target: { value: "  Renamed  " } });
@@ -328,7 +349,7 @@ describe("ViewSelect", () => {
       const user = userEvent.setup();
       renderSelect({ activeViewId: "v1", onRename: vi.fn().mockRejectedValue(taken()) });
 
-      await user.click(screen.getByRole("button", { name: /^rename$/i }));
+      await choose(user, /^rename$/i);
       fireEvent.change(screen.getByLabelText("View name"), { target: { value: "Taken" } });
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
@@ -341,7 +362,7 @@ describe("ViewSelect", () => {
       const user = userEvent.setup();
       const { onRename } = renderSelect({ activeViewId: "v1" });
 
-      await user.click(screen.getByRole("button", { name: /^rename$/i }));
+      await choose(user, /^rename$/i);
       await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
       expect(onRename).not.toHaveBeenCalled();
@@ -352,7 +373,7 @@ describe("ViewSelect", () => {
       const user = userEvent.setup();
       const { onRename } = renderSelect({ activeViewId: "v1" });
 
-      await user.click(screen.getByRole("button", { name: /^rename$/i }));
+      await choose(user, /^rename$/i);
       await user.click(screen.getByRole("button", { name: /^close$/i }));
 
       expect(onRename).not.toHaveBeenCalled();
@@ -364,7 +385,7 @@ describe("ViewSelect", () => {
     const user = userEvent.setup();
     const { onDelete } = renderSelect({ activeViewId: "v1" });
 
-    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    await choose(user, /^delete$/i);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/Delete “Mine”\?/)).toBeInTheDocument();
 
@@ -378,7 +399,7 @@ describe("ViewSelect", () => {
     const user = userEvent.setup();
     const { onDelete } = renderSelect({ activeViewId: "v1" });
 
-    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    await choose(user, /^delete$/i);
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^cancel$/i }));
 

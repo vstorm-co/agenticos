@@ -1,5 +1,5 @@
 ---
-source_sha: "7cf955f5baf8"
+source_sha: "e9c504dcdc4e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -761,9 +761,9 @@ pide un filtro o una búsqueda.
 
 ## Vistas guardadas { #saved-views }
 
-**Sort**, junto a **Filter**, elige una columna y el orden ascendente o descendente para la tabla, la lista o las tarjetas dentro de cada carril Kanban. También ofrece columnas ordenables ocultas y fechas del sistema. El botón muestra la columna y la dirección activas. El servidor ordena antes de paginar, incluidos los registros aún no cargados. **Save view** conserva el orden con los filtros y la presentación; **+** crea otra vista. **Default order: oldest first** restaura el orden por fecha de creación.
+**Sort**, junto a **Filter**, elige una columna y el orden ascendente o descendente para la tabla, la lista o las tarjetas dentro de cada carril Kanban. También ofrece columnas ordenables ocultas y fechas del sistema. El botón muestra la columna y la dirección activas. El servidor ordena antes de paginar, incluidos los registros aún no cargados. **Save view** conserva el orden con los filtros y la presentación; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. **Default order: oldest first** restaura el orden por fecha de creación.
 
-**View settings** controla el orden y la visibilidad de columnas, incluidos los campos del sistema. Arrastra una columna o usa las flechas; ocultar un campo del sistema conserva su valor automático. **Wrap text** muestra el texto completo con saltos de línea; desactívalo para filas compactas. Elige fechas automáticas, ISO, día primero, mes primero o largas, y hora automática, de 24 horas, de 12 horas u oculta. Las fechas conservan su día; las marcas de tiempo usan la zona del lector. **Save view** guarda los ajustes; **+** crea otra vista. El formato no cambia valores ni filtros.
+**View settings** controla el orden y la visibilidad de columnas, incluidos los campos del sistema. Arrastra una columna o usa las flechas; ocultar un campo del sistema conserva su valor automático. **Wrap text** muestra el texto completo con saltos de línea; desactívalo para filas compactas. Elige fechas automáticas, ISO, día primero, mes primero o largas, y hora automática, de 24 horas, de 12 horas u oculta. Las fechas conservan su día; las marcas de tiempo usan la zona del lector. **Save view** guarda los ajustes; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. El formato no cambia valores ni filtros.
 
 Un tablero kanban sin agrupación guardada utiliza automáticamente la única columna activa de selección única. Si hay varias, elige cuál forma los carriles. Guardar una vista conserva la agrupación. Las filas de lista nombran los campos secundarios y muestran **Unnamed record** si el título está vacío. **Triggers** ofrece **Open workflows** cuando ningún workflow se inicia aún desde la tabla.
 
@@ -1306,7 +1306,7 @@ Los editores pueden elegir **Establecer como predeterminada** dentro de **Ajuste
 Las notas de tareas son documentos Markdown con el mismo editor rich text y vista previa que otras celdas documentales. Las relaciones separadas **Persona** y **Agente** conservan a la persona responsable y al agente que trabaja. **Siguiente paso** elige persona o agente y vuelve a la persona después del resultado. La persona responsable inicia el agente con su propia cuenta. Para transferir una tarea, elige primero a la persona como siguiente paso y deja que el destinatario inicie el trabajo con su cuenta.
 
 
-**Group by** se guarda automáticamente cuando un editor elige una columna. Actualiza una vista Kanban guardada que pueda administrar; si no existe, crea y selecciona una vista privada. Si se rechaza el guardado, se conserva la agrupación anterior. Los lectores pueden cambiarla temporalmente. **Set as default** dentro de **View settings** guarda el formato actual para todos; las tablas normales se abren como Table hasta que un editor elige otra vista predeterminada.
+**Group by**, en **View settings**, se guarda automáticamente cuando un editor elige una columna. Actualiza una vista Kanban guardada que pueda administrar; si no existe, crea y selecciona una vista privada. Si se rechaza el guardado, se conserva la agrupación anterior. Los lectores pueden cambiarla temporalmente. **Set as default** dentro de **View settings** guarda el formato actual para todos; las tablas normales se abren como Table hasta que un editor elige otra vista predeterminada.
 
 No se puede eliminar un agent mientras una tarea gestionada dependa de su ejecución programada. Reasigna, completa o cancela primero esas tareas; eliminar el agent no debe descartar su trabajo silenciosamente.
 
