@@ -31126,9 +31126,18 @@
         "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
         "empty": "Niets verborgen of behouden",
         "emptyHint": "Hier staan uitgestelde suggesties, resources waarover je nooit herinnerd wilt worden en behouden items waar jij iets mee kunt.",
-        "snoozed": "Uitgesteld",
-        "muted": "Nooit herinneren",
-        "kept": "Behouden"
+        "filter": {
+          "snoozed": "Uitgesteld",
+          "muted": "Nooit herinneren",
+          "kept": "Behouden",
+          "all": "Alle",
+          "label": "Tonen"
+        },
+        "comesBack": "Komt terug op {date}",
+        "since": "Sinds {date}",
+        "until": "{until, select, never {Tot iemand het stopt} other {Tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
+        "note": "‘{note}’",
+        "noMatch": "Niets opzijgezets komt overeen"
       },
       "row": {
         "perMonth": "{amount}/mnd",

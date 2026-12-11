@@ -271,9 +271,9 @@ function SetAside({ onOpen }: { onOpen: () => void }) {
   const locale = useLocale();
   const { snoozed, muted, kept, isLoading, error } = useHiddenAndKept();
   const counts = [
-    { key: "snoozed", label: t("hidden.snoozed"), count: snoozed.length },
-    { key: "muted", label: t("hidden.muted"), count: muted.length },
-    { key: "kept", label: t("hidden.kept"), count: kept.length },
+    { key: "snoozed", label: t("hidden.filter.snoozed"), count: snoozed.length },
+    { key: "muted", label: t("hidden.filter.muted"), count: muted.length },
+    { key: "kept", label: t("hidden.filter.kept"), count: kept.length },
   ];
   const total = counts.reduce((sum, each) => sum + each.count, 0);
   return (

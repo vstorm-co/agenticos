@@ -29351,9 +29351,18 @@
         "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
         "empty": "Rien de masqué ni de conservé",
         "emptyHint": "Les suggestions reportées, les ressources dont vous ne voulez plus de rappel et les conservations de ce que vous pouvez gérer apparaissent ici.",
-        "snoozed": "Reportés",
-        "muted": "Ne plus me le rappeler",
-        "kept": "Conservés"
+        "filter": {
+          "snoozed": "Reportés",
+          "muted": "Ne plus me le rappeler",
+          "kept": "Conservés",
+          "all": "Tous",
+          "label": "Afficher"
+        },
+        "comesBack": "Revient le {date}",
+        "since": "Depuis le {date}",
+        "until": "{until, select, never {Jusqu'à ce que quelqu'un l'arrête} other {Jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
+        "note": "« {note} »",
+        "noMatch": "Rien de mis de côté ne correspond"
       },
       "row": {
         "perMonth": "{amount}/mois",

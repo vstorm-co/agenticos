@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type {
   HousekeepingFinding,
@@ -78,11 +79,28 @@ let reads: {
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
 }
 
 function show() {
   render(<HiddenTab />, { wrapper });
+}
+
+/** The card a resource's name links from. */
+function card(name: string) {
+  return screen
+    .getByRole("link", { name })
+    .closest("[data-testid='housekeeping-card']") as HTMLElement;
+}
+
+function names() {
+  return screen
+    .getAllByTestId("housekeeping-card")
+    .map((each) => within(each).getAllByRole("link")[0]!.textContent);
 }
 
 beforeEach(() => {
@@ -165,102 +183,114 @@ afterEach(() => {
 });
 
 describe("the Hidden and kept tab", () => {
-  it("lists what was snoozed, muted and kept, each where it lives", async () => {
+  it("draws what was snoozed, muted and kept as cards, each linking where it lives", async () => {
     show();
-    const snoozed = await screen.findByRole("region", { name: "Snoozed" });
-    expect(within(snoozed).getAllByRole("listitem")).toHaveLength(1);
-    expect(within(snoozed).getByRole("link", { name: "Quarterly writer" })).toHaveAttribute(
-      "href",
-      "/agents/a1",
-    );
-    expect(within(snoozed).getByText(/^Hidden until/)).toBeVisible();
+    await screen.findByText("Quarterly writer");
+    expect(screen.getAllByTestId("housekeeping-card")).toHaveLength(16);
     expect(screen.queryByText("Still open")).not.toBeInTheDocument();
-
-    const muted = screen.getByRole("region", { name: "Never remind me" });
-    expect(within(muted).getByRole("link", { name: "Ticket triage" })).toHaveAttribute(
-      "href",
-      "/routines?routine=r1",
-    );
-    expect(within(muted).getByText("Every hour")).toBeVisible();
-    expect(within(muted).getByRole("link", { name: "Unnamed resource" })).toHaveAttribute(
-      "href",
-      "/skills?skill=s1",
-    );
-    expect(within(muted).getByRole("link", { name: "Loose fork" })).toHaveAttribute(
-      "href",
-      "/skills",
-    );
-    expect(within(muted).getByRole("link", { name: "Old flow" })).toHaveAttribute(
-      "href",
-      "/workflows/w1",
-    );
-    expect(within(muted).getByRole("link", { name: "Inbox watch" })).toHaveAttribute(
-      "href",
-      "/routines?watch=wa1",
-    );
-    expect(within(muted).getByRole("link", { name: "Legacy rules" })).toHaveAttribute(
-      "href",
-      "/skills?skill=s7",
-    );
-
-    const kept = screen.getByRole("region", { name: "Kept" });
-    const wiki = within(kept).getByRole("link", { name: "Seasonal wiki" }).closest("li")!;
-    expect(within(wiki).getByText("It is needed at certain times")).toBeVisible();
-    expect(within(wiki).getByText("Needed for the year-end close")).toBeVisible();
-    expect(within(wiki).getByText("Kept by Ana Nowak")).toBeVisible();
-    expect(within(wiki).getByText("Owned by Ana Nowak")).toBeInTheDocument();
-    expect(within(kept).getByRole("link", { name: "Seasonal wiki" })).toHaveAttribute(
-      "href",
-      "/rag/kb1",
-    );
-    expect(within(kept).getByRole("link", { name: "Nightly checks" })).toHaveAttribute(
-      "href",
-      "/agents/a9?tab=evals",
-    );
-    expect(within(kept).getByText("Kept by you")).toBeVisible();
-    expect(within(kept).getByRole("link", { name: "Loose suite" })).toHaveAttribute(
-      "href",
-      "/evals/suites",
-    );
-    expect(within(kept).getByRole("link", { name: "Unnamed resource" })).toHaveAttribute(
-      "href",
-      "/settings/api-keys",
-    );
-  });
-
-  it("links a set-aside key, bot, secret or server to its whole list, not its To review filter", async () => {
-    reads.findings = [
-      finding({
-        id: "sk",
-        resource_type: "api_key",
-        resource_id: "key8",
-        resource_name: "Snoozed key",
-        params: { days: 100 },
-      }),
-    ];
-    show();
-    const snoozed = await screen.findByRole("region", { name: "Snoozed" });
-    expect(within(snoozed).getByRole("link", { name: "Snoozed key" })).toHaveAttribute(
-      "href",
-      "/settings/api-keys",
-    );
-    const muted = screen.getByRole("region", { name: "Never remind me" });
     for (const [name, href] of [
+      ["Quarterly writer", "/agents/a1"],
+      ["Ticket triage", "/routines?routine=r1"],
+      ["Unnamed resource", "/skills?skill=s1"],
+      ["Loose fork", "/skills"],
+      ["Old flow", "/workflows/w1"],
+      ["Inbox watch", "/routines?watch=wa1"],
+      ["Legacy rules", "/skills?skill=s7"],
+      ["Seasonal wiki", "/rag/kb1"],
+      ["Nightly checks", "/agents/a9?tab=evals"],
+      ["Loose suite", "/evals/suites"],
       ["Muted key", "/settings/api-keys"],
       ["Old desk", "/channels"],
       ["Old token", "/vault"],
       ["Old tracker", "/mcp-servers"],
     ])
-      expect(within(muted).getByRole("link", { name })).toHaveAttribute("href", href);
-    expect(within(muted).getByRole("link", { name: "Old model" }).getAttribute("href")).not.toMatch(
+      expect(screen.getAllByRole("link", { name })[0]).toHaveAttribute("href", href);
+    expect(screen.getByRole("link", { name: "Old model" }).getAttribute("href")).not.toMatch(
       /show=review/,
     );
   });
 
+  it("says when a snoozed suggestion comes back, and why it was raised", async () => {
+    reads.findings = [
+      finding({
+        planned_action: {
+          kind: "pause",
+          warned_at: "2026-12-01T00:00:00Z",
+          due_at: "2026-12-20T00:00:00Z",
+        },
+      }),
+    ];
+    show();
+    const writer = (await screen.findByText("Quarterly writer")).closest(
+      "[data-testid='housekeeping-card']",
+    ) as HTMLElement;
+    expect(within(writer).getByText("Snoozed")).toBeVisible();
+    expect(within(writer).getByText(/^Comes back on /)).toBeVisible();
+    expect(within(writer).getByText(/^Nobody has run it for 40 days/)).toBeVisible();
+    expect(within(writer).getByTestId("planned-pause")).toBeVisible();
+  });
+
+  it("dates a mute and says what it means", async () => {
+    show();
+    await screen.findByText("Ticket triage");
+    const triage = card("Ticket triage");
+    expect(within(triage).getByText("Never remind me")).toBeVisible();
+    expect(within(triage).getByText(/^Since /)).toBeVisible();
+    expect(within(triage).getByText("You chose never to be reminded about it")).toBeVisible();
+    expect(within(triage).getByText(/Every hour/)).toBeVisible();
+  });
+
+  it("says until when a resource is kept, by whom, and why", async () => {
+    show();
+    await screen.findByText("Seasonal wiki");
+    const wiki = card("Seasonal wiki");
+    expect(within(wiki).getByText("Until somebody stops it · by Ana Nowak")).toBeVisible();
+    expect(within(wiki).getByText("“Needed for the year-end close”")).toBeVisible();
+    const nightly = card("Nightly checks");
+    expect(within(nightly).getByText(/· by you$/)).toBeVisible();
+    expect(within(nightly).getByText("Another reason")).toBeVisible();
+    reads.keeps = [
+      keep({ expires_at: "2027-03-01T00:00:00Z", decided_by_user_id: null, decided_by_name: null }),
+    ];
+    cleanup();
+    show();
+    expect(await screen.findByText(/^Until Mar 1, 2027$/)).toBeVisible();
+  });
+
+  it("names owners only when the cards have more than one", async () => {
+    show();
+    await screen.findByText("Seasonal wiki");
+    expect(within(card("Seasonal wiki")).getByText("Ana")).toBeVisible();
+    cleanup();
+    reads = { ...reads, findings: [], mutes: [], keeps: [keep({})] };
+    show();
+    await screen.findByText("Seasonal wiki");
+    expect(screen.queryByText("The organization")).not.toBeInTheDocument();
+  });
+
+  it("filters by state with counts, and searches by name", async () => {
+    show();
+    await screen.findByText("Quarterly writer");
+    const filter = screen.getByRole("group", { name: "Show" });
+    expect(
+      within(filter)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["All16", "Snoozed1", "Never remind me11", "Kept4"]);
+    await userEvent.click(within(filter).getByRole("button", { name: /^Kept/ }));
+    expect(names()).toEqual(["Seasonal wiki", "Nightly checks", "Loose suite", "Unnamed resource"]);
+    await userEvent.type(screen.getByRole("textbox"), "loose");
+    expect(names()).toEqual(["Loose suite"]);
+    await userEvent.type(screen.getByRole("textbox"), "zzz");
+    expect(screen.getByText("Nothing set aside matches")).toBeVisible();
+  });
+
   it("brings a snoozed suggestion back on Remind me now", async () => {
     show();
-    const snoozed = await screen.findByRole("region", { name: "Snoozed" });
-    await userEvent.click(within(snoozed).getByRole("button", { name: "Remind me now" }));
+    await screen.findByText("Quarterly writer");
+    await userEvent.click(
+      within(card("Quarterly writer")).getByRole("button", { name: "Remind me now" }),
+    );
     expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/f/snooze");
     expect(toast.success).toHaveBeenCalledWith("You'll be reminded about it again");
   });
@@ -268,30 +298,24 @@ describe("the Hidden and kept tab", () => {
   it("reminds about a muted resource again on Undo, and says when that fails", async () => {
     vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("Not allowed"));
     show();
-    const muted = await screen.findByRole("region", { name: "Never remind me" });
-    const row = within(muted).getByRole("link", { name: "Ticket triage" }).closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Undo" }));
+    await screen.findByText("Ticket triage");
+    await userEvent.click(within(card("Ticket triage")).getByRole("button", { name: "Undo" }));
     expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/resources/routine/r1/mute");
     expect(toast.error).toHaveBeenCalledWith("Not allowed");
   });
 
   it("stops a keep", async () => {
     show();
-    const kept = await screen.findByRole("region", { name: "Kept" });
-    const row = within(kept).getByRole("link", { name: "Seasonal wiki" }).closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Stop keeping" }));
+    await screen.findByText("Seasonal wiki");
+    await userEvent.click(
+      within(card("Seasonal wiki")).getByRole("button", { name: "Stop keeping" }),
+    );
     expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1");
+    expect(toast.success).toHaveBeenCalledWith("No longer kept");
   });
 
-  it("leaves out an empty part, and says when nothing is set aside", async () => {
-    reads.mutes = [];
-    reads.keeps = [];
-    show();
-    expect(await screen.findByRole("region", { name: "Snoozed" })).toBeVisible();
-    expect(screen.queryByRole("region", { name: "Kept" })).not.toBeInTheDocument();
-    cleanup();
-
-    reads.findings = [];
+  it("says when nothing is set aside", async () => {
+    reads = { ...reads, findings: [], mutes: [], keeps: [] };
     show();
     expect(await screen.findByText("Nothing hidden or kept")).toBeVisible();
   });
@@ -302,6 +326,6 @@ describe("the Hidden and kept tab", () => {
     expect(await screen.findByText("What you set aside could not be loaded.")).toBeVisible();
     reads.failing = false;
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("region", { name: "Kept" })).toBeVisible();
+    expect(await screen.findByText("Seasonal wiki")).toBeVisible();
   });
 });

@@ -31242,9 +31242,18 @@
         "loadFailed": "What you set aside could not be loaded.",
         "empty": "Nothing hidden or kept",
         "emptyHint": "Suggestions you snooze, resources you choose never to be reminded about and keeps on what you may act on show here.",
-        "snoozed": "Snoozed",
-        "muted": "Never remind me",
-        "kept": "Kept"
+        "filter": {
+          "snoozed": "Snoozed",
+          "muted": "Never remind me",
+          "kept": "Kept",
+          "all": "All",
+          "label": "Show"
+        },
+        "comesBack": "Comes back on {date}",
+        "since": "Since {date}",
+        "until": "{until, select, never {Until somebody stops it} other {Until {until}}}{who, select, you { · by you} nobody {} other { · by {name}}}",
+        "note": "“{note}”",
+        "noMatch": "Nothing set aside matches"
       },
       "row": {
         "perMonth": "{amount}/mo",

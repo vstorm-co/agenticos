@@ -1,15 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
-import Link from "next/link";
-import { EyeOff } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Bell, EyeOff, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { SEGMENTED_CLASS, segment } from "@/components/dashboard/segmented";
 import { typeHref } from "@/components/dashboard/widgets/housekeeping-links";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { TabCount } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { SearchInput } from "@/components/ui/list-controls";
 import { useHiddenAndKept, useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
 import { getErrorMessage } from "@/lib/api-error";
@@ -21,118 +23,224 @@ import type {
   HousekeepingOwner,
 } from "@/lib/housekeeping-api";
 import { formatDate } from "@/lib/utils";
-import { FindingBadge } from "../finding-badge";
-import { KeptBadge } from "../kept-badge";
-import { OwnerAvatar } from "./marks";
-import { type IdentifiedResource, useResourceIdentity } from "./resource-identity";
+import { useAuthStore } from "@/stores/auth-store";
+import { FindingEvidence } from "../finding-badge";
+import { PlannedActionBadge } from "../planned-pause";
+import { ResourceCard } from "./finding-card";
+import type { IdentifiedResource } from "./resource-identity";
+
+const STATES = ["all", "snoozed", "muted", "kept"] as const;
+
+type State = (typeof STATES)[number];
+
+/** One card of the tab: what was set aside, and how. */
+type Item =
+  | { state: "snoozed"; key: string; resource: HiddenResource; finding: HousekeepingFinding }
+  | { state: "muted"; key: string; resource: HiddenResource; mute: HousekeepingMute }
+  | { state: "kept"; key: string; resource: HiddenResource; keep: HousekeepingKeep };
 
 /**
  * The Hidden and kept tab: the suggestions the reader snoozed, the resources they
- * chose never to be reminded about, and the keeps on what they may act on, each
- * with the action that undoes it. The page's Hidden and kept figure counts these.
+ * chose never to be reminded about, and the keeps on what they may act on, as cards
+ * with the one action that undoes each, filtered by state and searched by name.
  */
 export function HiddenTab() {
   const t = useTranslations("housekeeping.page.hidden");
-  const th = useTranslations("housekeeping");
   const tc = useTranslations("common");
-  const tErrors = useTranslations("errors");
-  const locale = useLocale();
   const { snoozed, muted, kept, isLoading, error, refetch } = useHiddenAndKept();
-  const { unsnooze, unmute } = useHousekeepingDecisions();
-
-  async function remind(reminding: Promise<void>) {
-    try {
-      await reminding;
-      toast.success(th("unmuted"));
-    } catch (failure) {
-      toast.error(getErrorMessage(failure, tErrors));
-    }
-  }
+  const [state, setState] = useState<State>("all");
+  const [query, setQuery] = useState("");
 
   if (isLoading) return <LoadingState variant="skeleton-list" rows={3} />;
   if (error)
     return (
       <ErrorState description={t("loadFailed")} cta={{ label: tc("retry"), onClick: refetch }} />
     );
-  if (snoozed.length + muted.length + kept.length === 0)
+  const items: Item[] = [
+    ...snoozed.map((finding) => ({
+      state: "snoozed" as const,
+      key: finding.id,
+      resource: finding,
+      finding,
+    })),
+    ...muted.map((mute) => ({
+      state: "muted" as const,
+      key: `${mute.resource_type}:${mute.resource_id}`,
+      resource: mute,
+      mute,
+    })),
+    ...kept.map((keep) => ({
+      state: "kept" as const,
+      key: keep.id,
+      resource: { ...keep, resource_name: keep.resource_name ?? "" },
+      keep,
+    })),
+  ];
+  if (items.length === 0)
     return <EmptyState icon={EyeOff} title={t("empty")} description={t("emptyHint")} />;
+  const counts: Record<State, number> = {
+    all: items.length,
+    snoozed: snoozed.length,
+    muted: muted.length,
+    kept: kept.length,
+  };
+  const needle = query.trim().toLowerCase();
+  const shown = items.filter(
+    (item) =>
+      (state === "all" || item.state === state) &&
+      (needle === "" || item.resource.resource_name.toLowerCase().includes(needle)),
+  );
+  const owners = new Set(shown.map((item) => item.resource.owner?.user_id ?? null));
   return (
-    <div className="flex flex-col gap-4">
-      <Part title={t("snoozed")} rows={snoozed}>
-        {(finding: HousekeepingFinding) => (
-          <HiddenRow key={finding.id} resource={finding}>
-            <FindingBadge finding={finding} />
-            <span className="text-muted-foreground text-xs">
-              {th("hidden.until", { date: formatDate(finding.snoozed_until, locale) })}
-            </span>
-            <Action onClick={() => void remind(unsnooze.mutateAsync(finding.id))}>
-              {th("hidden.remindNow")}
-            </Action>
-          </HiddenRow>
-        )}
-      </Part>
-      <Part title={t("muted")} rows={muted}>
-        {(mute: HousekeepingMute) => (
-          <HiddenRow key={`${mute.resource_type}:${mute.resource_id}`} resource={mute}>
-            <span className="text-muted-foreground text-xs">{th("usage.muted")}</span>
-            <Action
-              onClick={() =>
-                void remind(
-                  unmute.mutateAsync({
-                    resourceType: mute.resource_type,
-                    resourceId: mute.resource_id,
-                  }),
-                )
-              }
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className={SEGMENTED_CLASS} role="group" aria-label={t("filter.label")}>
+          {STATES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={state === option}
+              className={segment(state === option)}
+              onClick={() => setState(option)}
             >
-              {th("usage.unmute")}
-            </Action>
-          </HiddenRow>
-        )}
-      </Part>
-      <Part title={t("kept")} rows={kept}>
-        {(keep: HousekeepingKeep) => (
-          <HiddenRow key={keep.id} resource={{ ...keep, resource_name: keep.resource_name ?? "" }}>
-            <span className="text-muted-foreground text-xs">
-              {th(`keep.reasons.${keep.reason}`)}
-            </span>
-            {keep.note && (
-              <span className="text-muted-foreground text-xs [overflow-wrap:anywhere] italic">
-                {keep.note}
-              </span>
-            )}
-            <KeptBadge keep={keep} />
-          </HiddenRow>
-        )}
-      </Part>
+              {t(`filter.${option}`)}
+              <TabCount>{counts[option]}</TabCount>
+            </button>
+          ))}
+        </div>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder={tc("search")}
+          className="ml-auto min-w-0 flex-1 sm:w-44 sm:flex-none"
+        />
+      </div>
+      {shown.length === 0 ? (
+        <EmptyState icon={EyeOff} title={t("noMatch")} />
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
+          {shown.map((item) => (
+            <HiddenCard key={item.key} item={item} showOwner={owners.size > 1} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function Part<T>({
-  title,
-  rows,
-  children,
-}: {
-  title: string;
-  rows: readonly T[];
-  children: (row: T) => ReactNode;
-}) {
-  if (rows.length === 0) return null;
+const STATE_ICON = { snoozed: EyeOff, muted: Bell, kept: ShieldCheck } as const;
+
+/** One set-aside resource: its state top right, since or until when, and how to undo it. */
+function HiddenCard({ item, showOwner }: { item: Item; showOwner: boolean }) {
+  const t = useTranslations("housekeeping.page.hidden");
+  const orgId = useTenantId();
+  const Icon = STATE_ICON[item.state];
+  const icon = <Icon aria-hidden className="size-3" />;
   return (
-    <section aria-label={title}>
-      <h2 className="text-muted-foreground mb-2 text-sm font-medium">{title}</h2>
-      <Card className="gap-0 px-4 py-0">
-        <ul className="divide-border divide-y">{rows.map(children)}</ul>
-      </Card>
-    </section>
+    <ResourceCard
+      resource={item.resource}
+      href={hiddenHref(item.resource, orgId)}
+      showOwner={showOwner}
+      aside={
+        <Badge variant="outline" className="gap-1">
+          {icon}
+          {t(`filter.${item.state}`)}
+        </Badge>
+      }
+      reason={{ icon, ...useReason(item) }}
+      badge={
+        item.state === "snoozed" &&
+        item.finding.planned_action && <PlannedActionBadge planned={item.finding.planned_action} />
+      }
+      action={<UndoButton item={item} />}
+    />
   );
 }
 
-function Action({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/** What a card says about its state: since or until when, and what stands behind it. */
+function useReason(item: Item): { title: ReactNode; detail: ReactNode } {
+  const t = useTranslations("housekeeping.page.hidden");
+  const tKeep = useTranslations("housekeeping.keep.reasons");
+  const tUsage = useTranslations("housekeeping.usage");
+  const locale = useLocale();
+  const me = useAuthStore((state) => state.user?.id);
+  switch (item.state) {
+    case "snoozed":
+      return {
+        title: t("comesBack", { date: formatDate(item.finding.snoozed_until, locale) }),
+        detail: <FindingEvidence finding={item.finding} />,
+      };
+    case "muted":
+      return {
+        title: t("since", { date: formatDate(item.mute.muted_at, locale) }),
+        detail: tUsage("muted"),
+      };
+    case "kept": {
+      const { keep } = item;
+      let who = keep.decided_by_name ? "named" : "nobody";
+      if (keep.decided_by_user_id !== null && keep.decided_by_user_id === me) who = "you";
+      return {
+        title: t("until", {
+          until: keep.expires_at === null ? "never" : formatDate(keep.expires_at, locale),
+          who,
+          name: keep.decided_by_name ?? "",
+        }),
+        detail:
+          keep.note !== null && keep.note !== "" ? (
+            <span className="[overflow-wrap:anywhere] italic">
+              {t("note", { note: keep.note })}
+            </span>
+          ) : (
+            tKeep(keep.reason)
+          ),
+      };
+    }
+  }
+}
+
+/** The one action that undoes a card's state: Remind me now, Undo or Stop keeping. */
+function UndoButton({ item }: { item: Item }) {
+  const th = useTranslations("housekeeping");
+  const tErrors = useTranslations("errors");
+  const { unsnooze, unmute, revoke } = useHousekeepingDecisions();
+
+  async function run(undoing: Promise<unknown>, done: string) {
+    try {
+      await undoing;
+      toast.success(done);
+    } catch (failure) {
+      toast.error(getErrorMessage(failure, tErrors));
+    }
+  }
+
+  const [label, pending, undo] =
+    item.state === "snoozed"
+      ? [
+          th("hidden.remindNow"),
+          unsnooze.isPending,
+          () => run(unsnooze.mutateAsync(item.finding.id), th("unmuted")),
+        ]
+      : item.state === "muted"
+        ? [
+            th("usage.unmute"),
+            unmute.isPending,
+            () =>
+              run(
+                unmute.mutateAsync({
+                  resourceType: item.mute.resource_type,
+                  resourceId: item.mute.resource_id,
+                }),
+                th("unmuted"),
+              ),
+          ]
+        : [
+            th("kept.stop"),
+            revoke.isPending,
+            () => run(revoke.mutateAsync(item.keep.id), th("kept.stopped")),
+          ];
   return (
-    <Button variant="outline" size="sm" className="h-8" onClick={onClick}>
-      {children}
+    <Button variant="outline" size="sm" disabled={pending} onClick={() => void undo()}>
+      {label}
     </Button>
   );
 }
@@ -179,26 +287,4 @@ function hiddenHref(resource: HiddenResource, orgId: string | null): string {
     default:
       return typeHref(resource.resource_type, orgId);
   }
-}
-
-function HiddenRow({ resource, children }: { resource: HiddenResource; children: ReactNode }) {
-  const t = useTranslations("housekeeping.page.review");
-  const orgId = useTenantId();
-  const { mark, tag } = useResourceIdentity(resource);
-  return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      {mark}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        <Link
-          href={hiddenHref(resource, orgId)}
-          className="min-w-0 truncate font-medium hover:underline"
-        >
-          {resource.resource_name || t("unnamed")}
-        </Link>
-        {tag !== null && <span className="text-muted-foreground text-xs">{tag}</span>}
-        {children}
-      </div>
-      <OwnerAvatar owner={resource.owner ?? null} />
-    </li>
-  );
 }

@@ -31126,9 +31126,18 @@
         "loadFailed": "Não foi possível carregar o que você deixou de lado.",
         "empty": "Nada oculto nem mantido",
         "emptyHint": "Aqui aparecem as sugestões adiadas, os recursos sobre os quais você não quer mais lembretes e o que foi mantido entre o que você pode gerenciar.",
-        "snoozed": "Adiados",
-        "muted": "Nunca lembrar",
-        "kept": "Mantidos"
+        "filter": {
+          "snoozed": "Adiados",
+          "muted": "Nunca lembrar",
+          "kept": "Mantidos",
+          "all": "Todos",
+          "label": "Mostrar"
+        },
+        "comesBack": "Volta em {date}",
+        "since": "Desde {date}",
+        "until": "{until, select, never {Até alguém interromper} other {Até {until}}}{who, select, you { · por você} nobody {} other { · por {name}}}",
+        "note": "“{note}”",
+        "noMatch": "Nada deixado de lado corresponde"
       },
       "row": {
         "perMonth": "{amount}/mês",

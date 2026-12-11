@@ -30628,9 +30628,18 @@
         "loadFailed": "Was du zurückgestellt hast, konnte nicht geladen werden.",
         "empty": "Nichts ausgeblendet oder behalten",
         "emptyHint": "Hier erscheinen zurückgestellte Vorschläge, Ressourcen, an die du nie erinnert werden willst, und das Behalten von allem, um das du dich kümmern kannst.",
-        "snoozed": "Zurückgestellt",
-        "muted": "Nie erinnern",
-        "kept": "Behalten"
+        "filter": {
+          "snoozed": "Zurückgestellt",
+          "muted": "Nie erinnern",
+          "kept": "Behalten",
+          "all": "Alle",
+          "label": "Anzeigen"
+        },
+        "comesBack": "Kommt am {date} zurück",
+        "since": "Seit {date}",
+        "until": "{until, select, never {Bis jemand es beendet} other {Bis {until}}}{who, select, you { · von dir} nobody {} other { · von {name}}}",
+        "note": "„{note}“",
+        "noMatch": "Nichts Zurückgestelltes passt"
       },
       "row": {
         "perMonth": "{amount}/Monat",
