@@ -15,6 +15,7 @@ import { ROUTES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { HousekeepingNotice } from "../housekeeping-notice";
+import { ReviewTab } from "./review-tab";
 import { SummaryCards } from "./summary-cards";
 import { parsePageTab, type PageTab } from "./tabs";
 
@@ -73,6 +74,12 @@ export function HousekeepingPage() {
                 </TabsTrigger>
               ))}
             </TabsList>
+            <TabsContent value="review" className="mt-4">
+              <ReviewTab
+                moneyVisible={summary.data.money_visible}
+                onSeeComingUp={() => select("coming-up")}
+              />
+            </TabsContent>
             <TabsContent value="history" className="mt-4">
               <HousekeepingHistoryList own={!can(Perm.orgSettings)} />
             </TabsContent>

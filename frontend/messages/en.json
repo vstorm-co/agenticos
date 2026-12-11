@@ -31129,6 +31129,71 @@
         "comingUp": "Coming up",
         "hidden": "Hidden and kept",
         "history": "History"
+      },
+      "review": {
+        "loadFailed": "The suggestions could not be loaded.",
+        "empty": "Nothing to review",
+        "emptyHint": "Housekeeping has no suggestion you may act on. Look under Hidden and kept for what you set aside.",
+        "groupBy": "Group by",
+        "group": {
+          "type": "Type",
+          "owner": "Owner",
+          "rule": "Rule"
+        },
+        "comingUp": "{count, plural, one {# thing happens this week} other {# things happen this week}}",
+        "seeComingUp": "See coming up",
+        "pauses": "{name} pauses on {date}",
+        "revokes": "{name} is revoked on {date}",
+        "unnamed": "Unnamed resource",
+        "count": "{count, plural, one {# suggestion} other {# suggestions}}",
+        "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mo",
+        "openList": "Open {list}",
+        "showMore": "{count, plural, other {Show # more}}",
+        "organization": "The organization"
+      },
+      "row": {
+        "perMonth": "{amount}/mo",
+        "firstSeen": "{reason}, first seen {date}",
+        "member": "Member",
+        "owner": "Owned by {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Knowledge bases",
+        "routines": "Routines",
+        "workflows": "Workflows",
+        "integrations": "Integrations (MCP)",
+        "skills": "Skills",
+        "channelBots": "Channel bots",
+        "apiKeys": "API keys",
+        "models": "Models",
+        "evalSuites": "Eval suites",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Archived for a long time",
+        "no_history": "Draft never published",
+        "agent_unused": "Agent nobody uses",
+        "agent_expensive_model": "Rarely used agent on a costly model",
+        "agent_archived_bindings": "Agent bound to archived resources",
+        "workflow_no_history": "Workflow never published",
+        "workflow_unused": "Workflow that never runs",
+        "routine_unread": "Routine nobody reads",
+        "routine_paused": "Routine paused for a long time",
+        "routine_cadence": "Routine runs more often than it is read",
+        "routine_unchanged": "Routine that keeps giving the same answer",
+        "knowledge_unsearched": "Knowledge base nobody searches",
+        "kb_sync_cadence": "Knowledge base synced more often than searched",
+        "kb_noop_sync": "Knowledge base syncs that change nothing",
+        "skill_unused": "Skill no agent loads",
+        "fork_unused": "Skill fork nobody uses",
+        "mcp_unused": "MCP server nothing calls",
+        "mcp_personal_unused": "Personal MCP server you never call",
+        "bot_unused": "Channel bot nobody messages",
+        "api_key_unused": "API key nobody uses",
+        "secret_unreferenced": "Vault key nothing references",
+        "eval_schedule_unchanged": "Scheduled eval rerun with nothing changed",
+        "model_profile_no_history": "Model nothing uses"
       }
     }
   },

@@ -243,6 +243,12 @@ describe("the Housekeeping page", () => {
     else expect(link).not.toBeInTheDocument();
   });
 
+  it("opens Coming up from the strip naming this week's pauses", async () => {
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "See coming up" }));
+    expect(screen.getByRole("tab", { name: "Coming up" })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("switches tab from the tab strip", async () => {
     show();
     await userEvent.click(await screen.findByRole("tab", { name: "History" }));

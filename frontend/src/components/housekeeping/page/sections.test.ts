@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { groupFindings, parseGroupBy } from "./sections";
+
+function finding(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
+  return {
+    id: "f",
+    resource_type: "agent",
+    resource_id: "r",
+    resource_name: "Name",
+    rule: "agent_unused",
+    reason_key: "no_real_run",
+    params: {},
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-12T00:00:00Z",
+    snoozed_until: null,
+    ...overrides,
+  };
+}
+
+describe("grouping the To review tab", () => {
+  it("puts routines and watches in one section, and skills with their forks", () => {
+    const groups = groupFindings(
+      [
+        finding({ id: "a", resource_type: "routine" }),
+        finding({ id: "b", resource_type: "watch" }),
+        finding({ id: "c", resource_type: "skill_fork" }),
+        finding({ id: "d", resource_type: "skill" }),
+      ],
+      "type",
+    );
+    expect(groups.map((group) => [group.key, group.findings.map((item) => item.id)])).toEqual([
+      ["routines", ["a", "b"]],
+      ["skills", ["c", "d"]],
+    ]);
+  });
+
+  it("orders sections by what they save, then the rest in section order", () => {
+    const groups = groupFindings(
+      [
+        finding({ id: "secret", resource_type: "secret" }),
+        finding({ id: "kb", resource_type: "knowledge_base", estimated_monthly_usd: "2" }),
+        finding({ id: "bot", resource_type: "channel_bot" }),
+        finding({ id: "agent", resource_type: "agent" }),
+        finding({ id: "routine", resource_type: "routine", estimated_monthly_usd: "9" }),
+      ],
+      "type",
+    );
+    expect(groups.map((group) => [group.key, group.saving])).toEqual([
+      ["routines", 9],
+      ["knowledgeBases", 2],
+      ["agents", 0],
+      ["channelBots", 0],
+      ["vault", 0],
+    ]);
+  });
+
+  it("lists the largest saving first in a card, then the oldest", () => {
+    const [group] = groupFindings(
+      [
+        finding({ id: "new", first_seen_at: "2026-12-01T00:00:00Z" }),
+        finding({ id: "old", first_seen_at: "2026-10-01T00:00:00Z" }),
+        finding({ id: "dear", estimated_monthly_usd: "5" }),
+      ],
+      "type",
+    );
+    expect(group!.findings.map((item) => item.id)).toEqual(["dear", "old", "new"]);
+  });
+
+  it("groups by owner, with what the organization owns together", () => {
+    const groups = groupFindings(
+      [
+        finding({ id: "a", owner: { user_id: "ana", name: "Ana" } }),
+        finding({ id: "b", owner: null }),
+        finding({ id: "c" }),
+        finding({ id: "d", owner: { user_id: "ana", name: "Ana" } }),
+        finding({ id: "e", owner: { user_id: "bo", name: null } }),
+      ],
+      "owner",
+    );
+    expect(groups.map((group) => [group.key, group.owner, group.findings.length])).toEqual([
+      ["", null, 2],
+      ["ana", { user_id: "ana", name: "Ana" }, 2],
+      ["bo", { user_id: "bo", name: null }, 1],
+    ]);
+  });
+
+  it("groups by rule", () => {
+    const groups = groupFindings(
+      [
+        finding({ id: "a", rule: "agent_unused" }),
+        finding({ id: "b", rule: "archived_long", estimated_monthly_usd: "1" }),
+      ],
+      "rule",
+    );
+    expect(groups.map((group) => group.rule)).toEqual(["archived_long", "agent_unused"]);
+  });
+
+  it("reads the grouping from its link, and by type for anything else", () => {
+    expect(parseGroupBy("owner")).toBe("owner");
+    expect(parseGroupBy("rule")).toBe("rule");
+    expect(parseGroupBy(null)).toBe("type");
+    expect(parseGroupBy("colour")).toBe("type");
+  });
+});

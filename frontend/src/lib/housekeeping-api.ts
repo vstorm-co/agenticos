@@ -10,6 +10,7 @@
 
 import type { BoundResource } from "./agent-unbind";
 import { apiClient } from "./api-client";
+import type { ScheduleKind } from "@/types/triggers";
 
 /**
  * Every type with a number of days, in the order the settings card shows them:
@@ -113,6 +114,41 @@ export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
 
+/** Whom a resource belongs to; the read sends null for one the organization owns. */
+export interface HousekeepingOwner {
+  user_id: string;
+  /** Null when the person has no full name on record. */
+  name: string | null;
+}
+
+/** What draws a resource as itself on the Housekeeping page; each type fills its own fields. */
+export interface HousekeepingIdentity {
+  /** An agent's handle, picture and colour, for `AgentAvatar`. */
+  slug?: string | null;
+  has_avatar?: boolean | null;
+  avatar_color?: number | null;
+  /** A routine's schedule, and whether it or a watch is switched on. */
+  schedule_kind?: ScheduleKind | null;
+  interval_seconds?: number | null;
+  cron_expression?: string | null;
+  time_zone?: string | null;
+  active?: boolean | null;
+  /** How often a watch checks. */
+  cadence_minutes?: number | null;
+  /** A channel bot's chat platform. */
+  platform?: string | null;
+  /** A model's provider. */
+  provider?: string | null;
+  /** An MCP server's address, its catalog entry and the mark the catalog names. */
+  server_url?: string | null;
+  catalog_key?: string | null;
+  icon?: string | null;
+  /** The connectors a knowledge base syncs from, none for uploads alone. */
+  source_types?: string[] | null;
+  /** The start of an API key, as its list shows it. */
+  prefix?: string | null;
+}
+
 /** One open suggestion about one resource. */
 export interface HousekeepingFinding {
   id: string;
@@ -133,6 +169,8 @@ export interface HousekeepingFinding {
   snoozed_until: string | null;
   /** What housekeeping will do to the resource by itself, and when, unless somebody acts. */
   planned_action?: HousekeepingPlanned | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
 }
 
 /** A pause or revocation housekeeping announced on a resource and has not carried out yet. */
@@ -294,6 +332,10 @@ export interface PlannedPause {
   done_at: string | null;
   /** The scheduled sources a knowledge base's pause switched off. */
   source_ids: string[];
+  /** The resource's name, or empty for a routine nobody named. */
+  resource_name?: string;
+  /** The agent a routine belongs to: its route needs it. */
+  parent_id?: string | null;
 }
 
 /** Every pause and revocation announced on what the caller may act on, whatever its type. */
