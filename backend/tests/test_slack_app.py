@@ -106,7 +106,7 @@ class TestTheAssistantPane:
         client = _web()
         with patch.object(SlackAdapter, "_web", return_value=client):
             handle = await SlackAdapter().begin_reply(
-                "xoxb", MagicMock(platform_chat_id="D1:1.0", text="…")
+                "xoxb", MagicMock(platform_chat_id="D1:1.0", text="…", locale="en")
             )
 
         assert handle == "1.5"
@@ -115,6 +115,15 @@ class TestTheAssistantPane:
             "thread_ts": "1.0",
             "status": "is thinking…",
         }
+
+    async def test_the_assistant_pane_says_it_in_the_senders_language(self):
+        client = _web()
+        with patch.object(SlackAdapter, "_web", return_value=client):
+            await SlackAdapter().begin_reply(
+                "xoxb", MagicMock(platform_chat_id="D1:1.0", text="…", locale="fr")
+            )
+
+        assert client.assistant_threads_setStatus.await_args.kwargs["status"] == "réfléchit…"
 
     async def test_a_thread_that_is_not_an_assistant_thread_still_gets_its_answer(self):
         client = _web()

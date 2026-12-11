@@ -1,5 +1,5 @@
 ---
-source_sha: "6262371d7cfa"
+source_sha: "f810c783cb1e"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -853,10 +853,18 @@ Gmail usa una clave fija.
 
 ## agent.run { #agent-run }
 
-Pregunta a un agent publicado, en la versión exacta que fija el paso, a través
+Pregunta a un agent publicado, en la versión exacta que fija el paso o, con
+`agent.follow_live`, en la versión que esté live cuando se ejecuta el paso, a través
 del mismo runner que el chat y la API, con el presupuesto, las aprobaciones, los
-guardrails y el historial de runs del agent. El run se registra con la superficie
-`workflow`. Las `sources` enlazadas se añaden al prompt como contexto numerado.
+guardrails y el historial de runs del agent.
+
+Una versión live que no puede ejecutarse
+(el agent se archivó, nunca se publicó, está desactivado o el principal del run perdió
+`agents:run`) hace fallar el paso con el motivo del registro; nunca recurre a una
+versión anterior. El run del agent registra la versión que respondió, y la vista del
+run la muestra como «live (vN)».
+
+El run se registra con la superficie `workflow`. Las `sources` enlazadas se añaden al prompt como contexto numerado.
 Una llamada a una herramienta que requiere aprobación detiene el paso, y la
 decisión reanuda el mismo run del agent.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "40fb8c7af625"
+source_sha: "f88f0ed4cd88"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -628,8 +628,10 @@ synchronizacja ponownie wypisuje folder źródła.
 Gdy coś się zmieniło, synchronizacja wypisuje folder i pobiera każdy plik
 skonfigurowanych typów. Plik, którego zawartość się nie zmieniła, jest następnie
 pomijany przed embedowaniem, więc embedowanie kosztują wyłącznie pliki nowe
-i zmienione. Plik jest pobierany z adresu, który podaje dla niego Graph, bez
-tokena aplikacji. Plik większy niż limit dokumentu bazy wiedzy
+i zmienione. Plik jest pobierany z samego Microsoft Graph (z `contentStream`
+elementu), z tokenem aplikacji. Wstępnie uwierzytelniony adres pobierania
+SharePoint nie jest używany: tenant może go już odrzucać, a Microsoft wycofuje go
+1 kwietnia 2027. Plik większy niż limit dokumentu bazy wiedzy
 (`MAX_UPLOAD_SIZE_MB`, domyślnie 50 MB) nie jest pobierany i liczy się jako
 nieudany plik.
 
@@ -646,8 +648,9 @@ lista nie wymieniła.
 
 ### Sieć { #network }
 
-Worker potrzebuje wyjściowego HTTPS do `login.microsoftonline.com`,
-`graph.microsoft.com` oraz hostów `*.sharepoint.com` Twojego tenanta. Nic, co
+Worker potrzebuje wyjściowego HTTPS do `login.microsoftonline.com` oraz
+`graph.microsoft.com`. Nie łączy się z hostami `*.sharepoint.com` Twojego
+tenanta. Nic, co
 wpisze osoba edytująca źródło, nie staje się adresem, z którym łączy się worker:
 adres URL witryny to tylko nazwa, którą wyszukuje Graph. Chmury krajowe
 Microsoftu, takie jak US Government i Chiny, używają innych hostów i nie są

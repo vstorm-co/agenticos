@@ -9,14 +9,14 @@ Downgrade refuses while a calendar or timeline view exists, rather than deleting
 views a person saved: remove them first.
 
 Revision ID: 0429_calendar_timeline_views
-Revises: 0428_workflow_input_notices
+Revises: 0431_node_attempt_stand_in
 Create Date: 2026-12-08
 """
 
 from alembic import op
 
 revision: str = "0429_calendar_timeline_views"
-down_revision: str = "0428_workflow_input_notices"
+down_revision: str = "0431_node_attempt_stand_in"
 branch_labels: None = None
 depends_on: None = None
 

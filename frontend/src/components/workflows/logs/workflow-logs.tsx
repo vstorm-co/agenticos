@@ -52,6 +52,9 @@ import {
 const ALL = "\u0000all";
 /** The outcome filter's value while the address names several outcomes. */
 const MANY = "\u0000many";
+/** The run filter that stands for the newest run; the server resolves it. */
+const LAST_RUN = "last";
+
 const HOUR_MS = 3_600_000;
 /** How far back each "written within" choice reaches. */
 const SINCE_MS: Record<string, number> = {
@@ -65,7 +68,9 @@ const SINCE_MS: Record<string, number> = {
  * One workflow's log: the lines its steps' quick logs wrote, newest first, a page
  * at a time, narrowed by step, outcome, how recently and the text of the message -
  * every filter applied on the server, all but the text kept in the address. Lines from test runs
- * are left out until asked for. A row opens the run that wrote it.
+ * are shown unless the Test runs switch is turned off (`test=0`). "Last run only" is `run=last`,
+ * which the server resolves to the newest run and which is read again as new runs arrive. A row
+ * opens the run that wrote it.
  */
 /**
  * The ways a step's quick log writes a line: `error` always, and the output ports it
@@ -115,16 +120,19 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
   const settledRun = useDebounced(run ?? "", instant ? 0 : 300);
   const searchedRun = instant ? (run ?? "") : settledRun;
 
-  const { entries, total, isLoading, error, refetch } = useWorkflowLogs({
-    workflowId,
-    nodeInstanceId: step ?? undefined,
-    outcomes: outcomes.length === 0 ? undefined : outcomes,
-    from: reach === undefined ? undefined : new Date(anchor - reach).toISOString(),
-    q: searched === "" ? undefined : searched,
-    run: searchedRun === "" ? undefined : searchedRun,
-    includeTest: test === "1",
-    page,
-  });
+  const { entries, total, isLoading, error, refetch } = useWorkflowLogs(
+    {
+      workflowId,
+      nodeInstanceId: step ?? undefined,
+      outcomes: outcomes.length === 0 ? undefined : outcomes,
+      from: reach === undefined ? undefined : new Date(anchor - reach).toISOString(),
+      q: searched === "" ? undefined : searched,
+      run: searchedRun === "" ? undefined : searchedRun,
+      includeTest: test !== "0",
+      page,
+    },
+    { follow: run === LAST_RUN },
+  );
 
   // The steps that log, and the ways they leave by: what the filters offer. The
   // draft's and the live version's both, so a step still live but gone from the
@@ -264,9 +272,9 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
   const filtered =
     step !== null ||
     outcomes.length > 0 ||
-    run !== null ||
+    (run !== null && run !== LAST_RUN) ||
     reach !== undefined ||
-    test === "1" ||
+    test === "0" ||
     searched !== "";
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -289,19 +297,40 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
               className="sm:w-56"
               maxLength={200}
             />
+            <ToolbarSwitch
+              id="log-test-runs"
+              label={t("logIncludeTest")}
+              checked={test !== "0"}
+              onChange={(on) => {
+                setTest(on ? null : "0");
+                setPage(null);
+              }}
+            />
+            <ToolbarSwitch
+              id="log-last-run"
+              label={t("logLastRun")}
+              checked={run === LAST_RUN}
+              onChange={(on) => setRunFilter(on ? LAST_RUN : "", true)}
+            />
             <ListFilters
               open={filtersOpen || runProblem !== undefined}
               onOpenChange={setFiltersOpen}
               compact
+              below
               active={
                 Number(step !== null) +
                 Number(outcomes.length > 0) +
-                Number(run !== null) +
+                Number(run !== null && run !== LAST_RUN) +
                 Number(reach !== undefined) +
-                Number(test === "1")
+                Number(test === "0")
               }
             >
-              <RunFilter value={run ?? ""} onChange={setRunFilter} problem={runProblem} />
+              <RunFilter
+                value={run === LAST_RUN ? "" : (run ?? "")}
+                last={run === LAST_RUN}
+                onChange={setRunFilter}
+                problem={runProblem}
+              />
               <Filter
                 label={t("logFilterStep")}
                 any={t("logFilterAnyStep")}
@@ -330,19 +359,6 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
                 }}
                 options={Object.keys(SINCE_MS).map((value) => [value, t(`runSince.${value}`)])}
               />
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="log-include-test"
-                  checked={test === "1"}
-                  onCheckedChange={(on) => {
-                    setTest(on ? "1" : null);
-                    setPage(null);
-                  }}
-                />
-                <Label htmlFor="log-include-test" className="text-xs">
-                  {t("logIncludeTest")}
-                </Label>
-              </div>
             </ListFilters>
           </div>
         }
@@ -402,10 +418,13 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
  */
 function RunFilter({
   value,
+  last,
   onChange,
   problem,
 }: {
   value: string;
+  /** The newest run is shown: the box reads "Last run" until an id is typed. */
+  last: boolean;
   onChange: (value: string, picked?: boolean) => void;
   /** Why the server refused the value, when it did. */
   problem: string | undefined;
@@ -417,14 +436,14 @@ function RunFilter({
         <Input
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={t("logFilterRun")}
+          placeholder={last ? t("logLastRunValue") : t("logFilterRun")}
           aria-label={t("logFilterRun")}
           aria-invalid={problem !== undefined}
           aria-describedby={problem === undefined ? undefined : "log-run-problem"}
           maxLength={36}
           className="border-foreground/12 h-8 rounded-lg border pr-8 font-mono md:text-[13px]"
         />
-        {value !== "" && (
+        {(value !== "" || last) && (
           <button
             type="button"
             aria-label={t("logClearRun")}
@@ -440,6 +459,28 @@ function RunFilter({
           {problem}
         </p>
       )}
+    </div>
+  );
+}
+
+/** A switch beside the search box, outside the filters list: always in view. */
+function ToolbarSwitch({
+  id,
+  label,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
     </div>
   );
 }

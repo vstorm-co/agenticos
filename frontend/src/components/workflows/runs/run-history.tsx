@@ -112,6 +112,8 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
         step.label?.trim() ||
         nodes.find((definition) => definition.id === step.definition_id)?.name ||
         null;
+      if (step.continued)
+        return name === null ? t("runModeContinued") : t("runModeContinuedNamed", { step: name });
       return name === null ? t("runModeStep") : t("runModeStepNamed", { step: name });
     }
     return run.mode === "test" ? t("runModeTest") : t("runModeReal");

@@ -9,6 +9,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 
 import { canonicalJson, sameJson } from "@/lib/canonical-json";
+import { AttachmentReaderSection } from "@/components/agents/attachment-reader-section";
 import { BuildSection } from "@/components/agents/build-section";
 import { MoreOptions } from "@/components/ui/more-options";
 import { SectionPicker } from "@/components/ui/section-picker";
@@ -2106,6 +2107,11 @@ function AgentBuilderPage({ params }: PageProps) {
                     (binding) => binding.id === "guardrails" && binding.enabled !== false,
                   ),
                 }}
+                disabled={!canEdit}
+              />
+              <AttachmentReaderSection
+                value={spec.attachment_reader}
+                onChange={(attachment_reader) => update({ attachment_reader })}
                 disabled={!canEdit}
               />
               <StartersPanel

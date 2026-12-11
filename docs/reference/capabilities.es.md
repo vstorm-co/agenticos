@@ -1,5 +1,5 @@
 ---
-source_sha: "08b259834c7d"
+source_sha: "defd774a1e2a"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1573,7 +1573,10 @@ turno normal no.
 `ls`, `read_file`, `glob`, `grep` — _lectura._
 `write_file`, `edit_file`, `execute` — _escritura y ejecución._
 `present_file` — _mostrar bajo la respuesta, como tarjeta con **Open** y **Download**, un
-archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada._
+archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada.
+El archivo debe estar en las carpetas propias del workspace, las que lista el
+explorador de archivos; uno bajo `/tmp` o en una carpeta de herramientas como
+`node_modules` se rechaza, con la indicación de copiarlo antes al workspace._
 
 Un workspace que sobrevive entre turnos. `code_execution` calcula y olvida; este
 recuerda, y en un backend respaldado por contenedores tiene una shell de verdad. Un

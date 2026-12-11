@@ -78,6 +78,9 @@ describe("WorkflowEdge", () => {
       items,
       durationMs: null,
       startedAt: null,
+      standIn: null,
+      agentVersion: null,
+      reusedFrom: null,
     });
     const onRun = (items: number | null, label: string | null) =>
       render(
@@ -245,6 +248,9 @@ describe("a wire on a run's canvas", () => {
     items: null,
     durationMs: null,
     startedAt: null,
+    standIn: null,
+    agentVersion: null,
+    reusedFrom: null,
   });
   const wire = (into: NodeRunSummary["status"] | null, live = true, watched = true) => {
     const summaries = new Map([["a", summary("succeeded")]]);

@@ -30,9 +30,10 @@ from pydantic_ai import FunctionToolCallEvent, FunctionToolResultEvent, PartStar
 from pydantic_ai.messages import TextPart, ThinkingPart, ToolCallPart, ToolReturnPart
 
 from app.core.config import settings
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.db.models.agent_run import RunStatus
 from app.services.agent_embed import AgentEmbedService, EmbedDenied
+from app.services.attachment_reading import AttachmentReader, AttachmentReadingService
 from app.services.embed_session import (
     EmbedSession,
     _attached_ids,
@@ -445,18 +446,54 @@ class TestAFileFromAStranger:
         assert refused.value.details["limit_mb"] == settings.EMBED_MAX_UPLOAD_SIZE_MB
 
     async def test_an_accepted_file_belongs_to_whoever_published_the_page(self) -> None:
+        """And it is read the way the page's agent reads, as its turn will read it:
+        an upload commits on its own (Codex on #3991)."""
         embed = _embed(allow_files=True)
         stored = MagicMock(id=uuid.uuid4(), filename="a.txt")
+        ctx = MagicMock()
+        reader = AttachmentReader.builtin()
 
-        with patch.object(
-            FileUploadService, "upload", new=AsyncMock(return_value=stored)
-        ) as uploaded:
+        with (
+            patch(
+                "app.services.agent_embed.publisher_context", new=AsyncMock(return_value=ctx)
+            ) as publisher,
+            patch.object(
+                AttachmentReadingService, "reader_for", new=AsyncMock(return_value=reader)
+            ) as reader_for,
+            patch.object(
+                FileUploadService, "upload", new=AsyncMock(return_value=stored)
+            ) as uploaded,
+        ):
             answer = await AgentEmbedService(MagicMock()).accept_upload(
                 embed, data=b"hello", filename="a.txt", content_type="text/plain"
             )
 
         assert answer is stored
+        assert publisher.await_args.kwargs["publisher_user_id"] == embed.owner_user_id
+        assert reader_for.await_args.args == (ctx, embed.agent_id)
         assert uploaded.await_args.kwargs["user_id"] == embed.owner_user_id
+        assert uploaded.await_args.kwargs["reader"] is reader
+
+    async def test_a_page_whose_agent_its_publisher_cannot_run_takes_no_file(self) -> None:
+        embed = _embed(allow_files=True)
+
+        with (
+            patch(
+                "app.services.agent_embed.publisher_context",
+                new=AsyncMock(return_value=MagicMock()),
+            ),
+            patch.object(
+                AttachmentReadingService,
+                "reader_for",
+                new=AsyncMock(side_effect=NotFoundError(message="Agent not found")),
+            ),
+            patch.object(FileUploadService, "upload", new=AsyncMock()) as uploaded,
+            pytest.raises(EmbedDenied),
+        ):
+            await AgentEmbedService(MagicMock()).accept_upload(
+                embed, data=b"hello", filename="a.txt", content_type="text/plain"
+            )
+        uploaded.assert_not_awaited()
 
 
 class TestWhichFilesAFrameMayAttach:

@@ -23,6 +23,7 @@ import hashlib
 import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from functools import partial
 from uuid import UUID
 
@@ -85,6 +86,17 @@ def scoped_key(ctx: AuthContext, idempotency_key: str) -> str:
     return hashlib.sha256(f"{ctx.subject_id}:{idempotency_key}".encode()).hexdigest()
 
 
+@dataclass(frozen=True)
+class AppRunOrigin:
+    """The App and the task an agent action is queued for (#3898)."""
+
+    artifact_id: UUID
+    task_id: UUID | None
+    submission_id: UUID | None = None
+    """The task submission the run is, recorded with it: only the latest sets the
+    task's status."""
+
+
 class ApiRunService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -97,11 +109,16 @@ class ApiRunService:
         *,
         idempotency_key: str | None,
         reply: CommentReply | None = None,
+        app: AppRunOrigin | None = None,
+        fingerprint: str | None = None,
     ) -> RunRequestRead:
         """Check what can be checked now, queue the run, and answer the request to poll.
 
         With `reply` the run was asked from that record comment thread, where its
-        asker may post its answer.
+        asker may post its answer. `app` is set by an App's agent action (#3898):
+        the run parks on its questions rather than asking nobody, and is recorded
+        as the App's and its task's. `fingerprint` replaces the request's own, for
+        a caller whose request carries per-attempt copies (`replayed`).
 
         Raises:
             AlreadyExistsError: `idempotency_key` was used for a different request.
@@ -111,14 +128,12 @@ class ApiRunService:
             BadRequestError: The agent is archived or unpublished, or the
                 conversation was not opened over the API.
         """
-        fingerprint = digest(agent_id, request)
+        fingerprint = fingerprint or digest(agent_id, request)
         stored_key = None if idempotency_key is None else scoped_key(ctx, idempotency_key)
-        if stored_key is not None:
-            existing = await background_job_repo.get_by_idempotency_key(
-                self.db, organization_id=ctx.organization_id, idempotency_key=stored_key
-            )
-            if existing is not None:
-                return self._replay(existing, fingerprint)
+        if idempotency_key is not None:
+            replayed = await self.replayed(ctx, idempotency_key, fingerprint)
+            if replayed is not None:
+                return replayed
         # The agent before anything is queued: a run of an agent the caller may
         # not run, or that is archived or unpublished, is a refusal now rather than
         # a job that sits in the queue until a worker refuses it.
@@ -154,6 +169,10 @@ class ApiRunService:
                     file_ids=[file.id for file in attached],
                     digest=fingerprint,
                     reply=reply,
+                    artifact_id=None if app is None else app.artifact_id,
+                    app_task_id=None if app is None else app.task_id,
+                    app_submission_id=None if app is None else app.submission_id,
+                    parks_questions=app is not None,
                 )
                 if request.steer:
                     target = await background_job_repo.api_steering_target(self.db, job=payload)
@@ -221,13 +240,14 @@ class ApiRunService:
             # Asked from a record comment: the prompt quotes the thread, which
             # people with less access than the asker may have written.
             quotes_others=job.reply is not None,
+            parks_questions=job.parks_questions,
             steering=(
                 SteeringInbox(poll=partial(self._steering, job, ctx), transcript={})
                 if job.execution_token is not None
                 else None
             ),
         )
-        return AgentRunResult(
+        result = AgentRunResult(
             run_id=run.id,
             conversation_id=job.conversation_id,
             output=output,
@@ -240,7 +260,16 @@ class ApiRunService:
             cache_read_tokens=run.cache_read_tokens,
             cache_write_tokens=run.cache_write_tokens,
             parked=await runner.parked_calls(ctx, run),
+            questions=await runner.parked_questions(ctx, run) if job.parks_questions else [],
         )
+        if job.app_task_id is not None:
+            # Function-local: the App's agent actions queue their runs through this service.
+            from app.services.app_agent_actions import settle_task
+
+            await settle_task(
+                self.db, job.organization_id, job.app_task_id, run.status, job.app_submission_id
+            )
+        return result
 
     @staticmethod
     @asynccontextmanager
@@ -303,6 +332,21 @@ class ApiRunService:
             is_app_admin=user.is_app_admin,
         )
 
+    async def replayed(
+        self, ctx: AuthContext, idempotency_key: str, fingerprint: str
+    ) -> RunRequestRead | None:
+        """The request `idempotency_key` already queued for `ctx`, if any.
+
+        Raises:
+            AlreadyExistsError: The key was used for a request of another fingerprint.
+        """
+        existing = await background_job_repo.get_by_idempotency_key(
+            self.db,
+            organization_id=ctx.organization_id,
+            idempotency_key=scoped_key(ctx, idempotency_key),
+        )
+        return None if existing is None else self._replay(existing, fingerprint)
+
     def _replay(self, job: BackgroundJob, fingerprint: str) -> RunRequestRead:
         if job.kind != RUN_AGENT.kind or RUN_AGENT.load(job.payload).digest != fingerprint:
             raise AlreadyExistsError(
@@ -313,7 +357,7 @@ class ApiRunService:
 
     @staticmethod
     def read_request(job: BackgroundJob) -> RunRequestRead:
-        """A run request's job as its asker polls it."""
+        """A queued run request as its asker reads it."""
         payload = RUN_AGENT.load(job.payload)
         # An incorporated request did not start another run or produce a second answer.
         result = job.result

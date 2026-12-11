@@ -88,6 +88,12 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Most one file in an attached archive may unpack to — what an unpack holds in memory at once |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Cap on stored extracted text, so a small ZIP/OLE cannot expand the row |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Per-file cap on the parsed text pasted into a no-workspace prompt |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | How long a turn waits for an attachment a document parser connection is still reading, from 0 to 900. Past it the turn goes on and the agent is told the text is still being read. Kept short because the turn holds its database transaction while it waits; the composer holds Send until the read has finished, so this wait is for the API, channels and widgets |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Pages a document parser connection reads of one chat attachment |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | How long the background job waits for a document parser connection on one chat attachment |
+| `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Chat attachments one person may send to a document parser connection per minute. One past it is not read and fails with the reason; the person's next message about it reads it |
+| `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` | `60` | Chat attachments one organization may send to its document parser connections per minute, whoever uploads them, a hosted page's visitors included. One past it is not read and fails with the reason; the next message about it reads it |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | empty | Comma-separated extensions a chat also accepts beyond the built-in ones, such as `parquet,bin`. Such a file is stored with no text: an agent with a workspace gets the file, and one without is told it cannot read it. A built-in extension listed here keeps its own reader |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Aggregate cap on attachment text across one turn |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | The monthly spend ceiling a **new** organization starts with, in USD, so it is not one runaway agent away from a surprise bill. Applies at creation only; existing organizations are untouched and any organization can be cleared back to no cap afterwards. Must be positive; leave **empty** to start organizations uncapped (the older opt-in posture) |
 | `STAV_NOK_PER_USD` | empty | Operator-maintained NOK per USD for Stav billed costs. Finite and positive; for example, `10` divides NOK by 10 (illustrative, not a current rate). USD and zero-value bills need no rate. A valid nonzero bill without a usable rate retains its original amount and currency, remains unpriced and blocks further capped requests; it does not fall back to catalog pricing |
@@ -817,8 +823,10 @@ collection (`ocr_endpoint_id`), registered by an organization operator or, for
 every organization, by the deployment's administrator - `LITEPARSE_OCR_SERVER_URL`
 is gone too. Neither was visible to the tenant whose documents it decided about.
 
-Chat attachments are read with PyMuPDF and are not configurable: an attachment
-belongs to no collection, so there is no stored configuration to read.
+Chat attachments are read by the reader the organization chooses under its
+settings, which an agent's spec may override: the built-in readers, a document
+parser connection, or none. See
+[Who reads an attachment](file-processing.md#who-reads-an-attachment).
 
 ### Google Drive sync
 
@@ -1385,7 +1393,7 @@ whole API should carry a ceiling is a separate decision, not this one.
 | `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` | `1000` | Unique workflow email recipients across the deployment; [email.send](reference/workflow-nodes.md#email-send) |
 | `RATE_LIMIT_MAP_TILES_PER_MINUTE` | `600` | Map tiles one address may fetch through the deployment's [tile path](artifacts.md#visuals), **per address**. A map is a few dozen tiles and panning adds more; the bound keeps the deployment from being anybody's free proxy to its tile server |
 | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE` | `5` | Files a visitor may store on a hosted page. Counted **per address and per visitor key**, and both have to allow it — the key is minted by the browser, so counting only that bounds nothing |
-| `RATE_LIMIT_ML_PER_MINUTE` | `30` | The [ML services](ml-services.md), per caller. These endpoints do their work synchronously, so an unbounded caller occupies the parsing pool rather than a budget |
+| `RATE_LIMIT_ML_PER_MINUTE` | `30` | The [ML services](ml-services.md), per caller. These endpoints do their work synchronously, so an unbounded caller occupies the parsing pool rather than a budget. A service connection's **Test** counts against the same allowance, in a bucket of its own |
 | `RATE_LIMIT_DICTATION_PER_MINUTE` | `10` | [Dictation in chat](ml-services.md#dictation-in-chat), per person, on its own counter so dictating and an integration calling the ML services do not spend each other's allowance. Each one is a call to the organization's paid provider |
 | `RATE_LIMIT_VOICE_PREVIEW_PER_MINUTE` | `6` | [Hearing a voice](voice.md#turn-it-on) in the Builder, per person. Each uncached preview is a short paid session on the agent's realtime provider, outside every model budget; a voice heard once is cached for a week |
 | `RATE_LIMIT_EMBED_DICTATION_PER_MINUTE` | `6` | [Dictation on a widget or a hosted page](channels.md#dictation-on-a-widget-or-a-hosted-page), per address, and per visitor on a `jwt` widget. Each one is a call to the organization's paid provider, outside every model budget |

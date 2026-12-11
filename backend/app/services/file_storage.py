@@ -220,6 +220,7 @@ _EXTENSION_TO_FORMAT = {
 }
 
 _FORMAT_TO_MIME = {
+    "binary": "application/octet-stream",
     "png": "image/png",
     "jpeg": "image/jpeg",
     "gif": "image/gif",
@@ -238,6 +239,10 @@ _FORMAT_TO_MIME = {
     "zip": _ZIP_MIME,
     "targz": _GZIP_MIME,
 }
+
+BINARY_FILE_TYPE = "binary"
+"""The `file_type` of a file accepted by `CHAT_EXTRA_UPLOAD_EXTENSIONS`: stored, and read
+by nothing - an agent with a workspace opens it with its own tools (#3986)."""
 
 ARCHIVE_FILE_TYPE = "archive"
 """The `file_type` of a `.zip` or `.tar.gz`, which is unpacked rather than written (#2479)."""
@@ -260,6 +265,7 @@ _FORMAT_TO_FILE_TYPE = {
     "msg": "email",
     "zip": ARCHIVE_FILE_TYPE,
     "targz": ARCHIVE_FILE_TYPE,
+    "binary": BINARY_FILE_TYPE,
     "text": "text",
 }
 
@@ -280,14 +286,101 @@ _EXTENSION_TO_TEXT_MIME = {
     "yml": "text/x-yaml",
 }
 
+# Source code, logs and line-oriented data: text to every reader, stored as
+# `text/plain` unless the caller declared an accepted text type. A developer's
+# attachment is as often a `.log`, a `.jsonl` or a `.cpp` as a PDF, and these were
+# refused at upload before they could reach a workspace (#3986).
+_PLAIN_TEXT_EXTENSIONS = {
+    "markdown",
+    "ts",
+    "tsx",
+    "toml",
+    "sql",
+    "sh",
+    "log",
+    "jsonl",
+    "ndjson",
+    "tsv",
+    "ini",
+    "cfg",
+    "conf",
+    "properties",
+    "c",
+    "h",
+    "cc",
+    "cpp",
+    "cxx",
+    "hpp",
+    "hh",
+    "m",
+    "mm",
+    "cs",
+    "go",
+    "rs",
+    "java",
+    "kt",
+    "kts",
+    "scala",
+    "swift",
+    "rb",
+    "php",
+    "pl",
+    "lua",
+    "r",
+    "dart",
+    "jsx",
+    "mjs",
+    "cjs",
+    "vue",
+    "svelte",
+    "bash",
+    "zsh",
+    "fish",
+    "ps1",
+    "bat",
+    "proto",
+    "graphql",
+    "gql",
+    "tf",
+    "hcl",
+    "diff",
+    "patch",
+    "tex",
+    "bib",
+    "rst",
+    "adoc",
+    "srt",
+    "vtt",
+    "gradle",
+    "lock",
+}
+
 # Every extension the allowlist accepts, so a browser that sends
 # `application/octet-stream` (or nothing) for a file it cannot type is validated
 # on the extension instead (#1591, §2.3).
 ALLOWED_EXTENSIONS = (
-    set(_EXTENSION_TO_FORMAT)
-    | set(_EXTENSION_TO_TEXT_MIME)
-    | {"markdown", "ts", "tsx", "toml", "sql", "sh"}
+    set(_EXTENSION_TO_FORMAT) | set(_EXTENSION_TO_TEXT_MIME) | _PLAIN_TEXT_EXTENSIONS
 )
+
+
+def extra_upload_extensions() -> frozenset[str]:
+    """The operator's `CHAT_EXTRA_UPLOAD_EXTENSIONS`, minus any the built-in formats claim.
+
+    A built-in extension keeps its own reader: listing `pdf` here does not turn PDFs
+    into unread files.
+    """
+    listed = (
+        part.strip().lower().lstrip(".")
+        for part in settings.CHAT_EXTRA_UPLOAD_EXTENSIONS.split(",")
+    )
+    return frozenset(ext for ext in listed if ext and ext not in ALLOWED_EXTENSIONS)
+
+
+def is_accepted_extension(filename: str) -> bool:
+    """Whether a chat takes a file of this name whatever type it was declared as."""
+    extension = file_extension(filename)
+    return extension in ALLOWED_EXTENSIONS or extension in extra_upload_extensions()
+
 
 _GENERIC_MIME_TYPES = {"", "application/octet-stream"}
 
@@ -327,6 +420,8 @@ def resolve_format(mime_type: str | None, filename: str) -> str:
     fmt = _EXTENSION_TO_FORMAT.get(extension)
     if fmt is not None:
         return fmt
+    if extension in extra_upload_extensions():
+        return "binary"
     # An archive type names the format only where the name names none we know:
     # `notes.txt` sent as `application/zip` is still the text file it says it is.
     archive = _ARCHIVE_MIME_TO_FORMAT.get(normalized)

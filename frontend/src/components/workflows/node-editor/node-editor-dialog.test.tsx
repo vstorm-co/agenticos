@@ -301,6 +301,68 @@ describe("a step looked at in a run", () => {
     expect(screen.getByDisplayValue("yo")).toBeDisabled();
   });
 
+  it("links a failed agent step to its agent run, with a reference to quote", () => {
+    seed(node("a", "debug.echo"));
+    store.getState().mergeStepData({
+      a: {
+        output: null,
+        error: { code: "AGENT_FAILED", message: "no" },
+        runId: "r",
+        nodeRunId: "node-run-1",
+        agentRunId: "agent-run-1",
+      },
+    });
+    store.getState().editNode("a");
+    render(<NodeEditorDialog workflowId="wf" catalog={[DEBUG_ECHO]} readOnly runData />);
+    expect(screen.getByRole("link", { name: "Open agent run" })).toHaveAttribute(
+      "href",
+      "/runs?run=agent-run-1",
+    );
+    expect(screen.getByText("node-run-1")).toBeInTheDocument();
+    expect(screen.getByText("Error reference")).toBeInTheDocument();
+  });
+
+  it("links a step that succeeded to its agent run without an error reference", () => {
+    seed(node("a", "debug.echo"));
+    store.getState().mergeStepData({
+      a: {
+        output: {},
+        error: null,
+        runId: "r",
+        nodeRunId: "node-run-1",
+        agentRunId: "agent-run-1",
+      },
+    });
+    store.getState().editNode("a");
+    render(<NodeEditorDialog workflowId="wf" catalog={[DEBUG_ECHO]} readOnly runData />);
+    expect(screen.getByRole("link", { name: "Open agent run" })).toBeInTheDocument();
+    expect(screen.queryByText("Error reference")).toBeNull();
+  });
+
+  it("shows neither for a step with no agent run, or outside a run", () => {
+    seed(node("a", "debug.echo"));
+    store.getState().mergeStepData({
+      a: {
+        output: null,
+        error: { code: "X", message: "no" },
+        runId: "r",
+        nodeRunId: "node-run-1",
+      },
+    });
+    store.getState().editNode("a");
+    const { unmount } = render(
+      <NodeEditorDialog workflowId="wf" catalog={[DEBUG_ECHO]} readOnly runData />,
+    );
+    expect(screen.queryByRole("link", { name: "Open agent run" })).toBeNull();
+    expect(screen.queryByText("Error reference")).toBeNull();
+    unmount();
+    store.getState().mergeStepData({
+      a: { output: {}, error: null, runId: "r", nodeRunId: "n", agentRunId: "agent-run-1" },
+    });
+    render(<NodeEditorDialog workflowId="wf" catalog={[DEBUG_ECHO]} />);
+    expect(screen.queryByRole("link", { name: "Open agent run" })).toBeNull();
+  });
+
   it("shows only what the run's first step handed on, its parameters beside it", () => {
     seed(node("a", "debug.echo", { message: "hi" }), node("b"));
     store.getState().editNode("a");

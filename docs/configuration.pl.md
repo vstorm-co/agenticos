@@ -1,5 +1,5 @@
 ---
-source_sha: "0ff22c4e0242"
+source_sha: "7e6ed73215cd"
 ---
 
 # Konfiguracja { #configuration }
@@ -92,6 +92,12 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Najwięcej, do ilu może się rozpakować jeden plik w załączonym archiwum — tyle rozpakowywanie trzyma naraz w pamięci |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Limit przechowywanego wyciągniętego tekstu, żeby małe ZIP/OLE nie rozdęło wiersza |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Limit na plik dla sparsowanego tekstu wklejanego do promptu bez workspace'u |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Jak długo tura czeka na załącznik, który połączenie parsera dokumentów jeszcze czyta, od 0 do 900. Po tym czasie tura idzie dalej, a agent dowiaduje się, że tekst jest jeszcze czytany. Krótko, bo tura trzyma swoją transakcję bazy danych, gdy czeka; konsola wstrzymuje Wyślij do końca odczytu, więc to oczekiwanie dotyczy API, kanałów i widżetów |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Ile stron jednego załącznika czatu czyta połączenie parsera dokumentów |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Jak długo zadanie w tle czeka na połączenie parsera dokumentów przy jednym załączniku czatu |
+| `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Ile załączników czatu jedna osoba może wysłać do połączenia parsera dokumentów na minutę. Kolejny nie jest czytany i kończy się błędem z powodem; następna wiadomość tej osoby o pliku go czyta |
+| `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` | `60` | Ile załączników czatu jedna organizacja może wysłać do swoich połączeń parsera dokumentów na minutę, niezależnie od tego, kto je przesyła, łącznie z gośćmi hostowanej strony. Kolejny nie jest czytany i kończy się błędem z powodem; następna wiadomość o pliku go czyta |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | puste | Rozszerzenia oddzielone przecinkami, które czat przyjmuje oprócz wbudowanych, np. `parquet,bin`. Taki plik jest zapisywany bez tekstu: agent z workspace'em dostaje plik, a agent bez niego dowiaduje się, że nie może go przeczytać. Wbudowane rozszerzenie wymienione tutaj zachowuje swój czytnik |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Zbiorczy limit tekstu załączników w jednej turze |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Miesięczny sufit wydatków, z którym startuje **nowa** organizacja, w USD, żeby nie była o jednego rozbieganego agenta od zaskakującego rachunku. Obowiązuje tylko przy tworzeniu; istniejące organizacje pozostają nietknięte i każdej organizacji można później wyczyścić limit. Musi być dodatni; zostaw **pusty**, aby organizacje startowały bez limitu (starsza postawa opt-in) |
 | `STAV_NOK_PER_USD` | puste | Kurs NOK za USD utrzymywany przez operatora do kosztów naliczonych przez Stav. Skończony i dodatni; np. `10` dzieli NOK przez 10 (przykład, nie bieżący kurs). Kwoty w USD i rachunki na kwotę zero nie wymagają kursu. Prawidłowa niezerowa kwota bez dostępnego kursu zachowuje pierwotną kwotę i walutę, pozostaje niewyceniona i blokuje kolejne żądania z limitem; nie zastępuje jej cena katalogowa |
@@ -827,8 +833,10 @@ organizacji albo — dla wszystkich organizacji — przez administratora wdroże
 `LITEPARSE_OCR_SERVER_URL` też zniknęła. Żadna z nich nie była widoczna dla
 tenanta, o którego dokumentach decydowała.
 
-Załączniki w czacie są czytane PyMuPDF-em i nie są konfigurowalne: załącznik nie
-należy do żadnej kolekcji, więc nie ma zapisanej konfiguracji do odczytania.
+Załączniki czatu czyta czytnik wybrany przez organizację w jej ustawieniach,
+który spec agenta może nadpisać: czytniki wbudowane, połączenie parsera
+dokumentów albo brak czytnika. Zob.
+[Kto czyta załącznik](file-processing.md#who-reads-an-attachment).
 
 ### Synchronizacja Google Drive { #google-drive-sync }
 
@@ -1411,7 +1419,7 @@ API powinno nosić sufit, to osobna decyzja, nie ta.
 | `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` | `1000` | Unikalni odbiorcy e-maili workflow w całym deploymencie; [email.send](reference/workflow-nodes.md#email-send) |
 | `RATE_LIMIT_MAP_TILES_PER_MINUTE` | `600` | Kafelki map, które jeden adres może pobrać przez [ścieżkę kafelków](artifacts.md#visuals) deploymentu, **na adres**. Mapa to kilkadziesiąt kafelków, a przesuwanie dodaje kolejne; limit nie pozwala zrobić z deploymentu darmowego proxy do serwera kafelków |
 | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE` | `5` | Pliki, które odwiedzający może zapisać na hostowanej stronie. Liczone **na adres i na klucz odwiedzającego**, a pozwolić muszą oba — klucz bije przeglądarka, więc liczenie tylko jego niczego nie ogranicza |
-| `RATE_LIMIT_ML_PER_MINUTE` | `30` | [Usługi ML](ml-services.md), na wywołującego. Te endpointy wykonują pracę synchronicznie, więc nieograniczony wywołujący zajmuje pulę parsowania, a nie budżet |
+| `RATE_LIMIT_ML_PER_MINUTE` | `30` | [Usługi ML](ml-services.md), na wywołującego. Te endpointy wykonują pracę synchronicznie, więc nieograniczony wywołujący zajmuje pulę parsowania, a nie budżet. **Test** połączenia z usługą liczy się do tego samego limitu, we własnym koszyku |
 | `RATE_LIMIT_DICTATION_PER_MINUTE` | `10` | [Dyktowanie w czacie](ml-services.md#dictation-in-chat), na osobę, na osobnym liczniku, żeby dyktowanie i integracja wywołująca usługi ML nie zużywały sobie nawzajem limitu. Każde dyktowanie to wywołanie płatnego providera organizacji |
 | `RATE_LIMIT_VOICE_PREVIEW_PER_MINUTE` | `6` | [Odsłuchanie głosu](voice.md#turn-it-on) w Builderze, na osobę. Każdy podgląd spoza cache to krótka płatna sesja u providera realtime agenta, poza wszystkimi budżetami modelu; raz odsłuchany głos jest trzymany w cache przez tydzień |
 | `RATE_LIMIT_EMBED_DICTATION_PER_MINUTE` | `6` | [Dyktowanie w widżecie lub na hostowanej stronie](channels.md#dictation-on-a-widget-or-a-hosted-page), na adres, a w widżecie `jwt` także na odwiedzającego. Każde dyktowanie to wywołanie płatnego providera organizacji, poza każdym budżetem modelu |

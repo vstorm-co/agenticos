@@ -356,6 +356,22 @@ describe("useOrganizations", () => {
     await waitFor(() => expect(result.current.orgs[0]?.routines_may_trust_agent).toBe(true));
   });
 
+  it("sends the attachment reader, and its connection only when it is one", async () => {
+    const result = await hook();
+    vi.mocked(apiClient.patch).mockResolvedValue(
+      org({ attachment_reader: "connection", attachment_reader_connection_id: "c-1" }),
+    );
+
+    await result.current.setAttachmentReader("org-1", "connection", "c-1");
+    await result.current.setAttachmentReader("org-1", "none", "c-1");
+
+    expect(vi.mocked(apiClient.patch).mock.calls).toEqual([
+      ["/orgs/org-1", { attachment_reader: "connection", attachment_reader_connection_id: "c-1" }],
+      ["/orgs/org-1", { attachment_reader: "none" }],
+    ]);
+    await waitFor(() => expect(result.current.orgs[0]?.attachment_reader).toBe("connection"));
+  });
+
   it("saves the chat participant limit and updates the organization cache", async () => {
     const result = await hook();
     vi.mocked(apiClient.patch).mockResolvedValue(org({ max_agents_per_chat: 3 }));

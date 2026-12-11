@@ -79,4 +79,19 @@ describe("ScheduleTriggerForm", () => {
     expect(screen.getByLabelText("Every")).toHaveProperty("value", "1");
     expect(screen.getByLabelText("Every")).toHaveProperty("disabled", true);
   });
+
+  it("says where the input JSON is wrong and formats it once it is valid", async () => {
+    const update = vi.fn();
+    render(<ScheduleTriggerForm node={node({ input: { a: 1 } })} updateNodeConfig={update} />);
+    const input = screen.getByLabelText("Input");
+    fireEvent.change(input, { target: { value: "{'a': 1}" } });
+    expect(
+      screen.getByText("Line 1, column 2: use double quotes, not single quotes."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Format JSON" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: '{"a":1}' } });
+    await userEvent.click(screen.getByRole("button", { name: "Format JSON" }));
+    expect(input).toHaveValue('{\n  "a": 1\n}');
+    expect(update).toHaveBeenLastCalledWith("n1", expect.objectContaining({ input: { a: 1 } }));
+  });
 });

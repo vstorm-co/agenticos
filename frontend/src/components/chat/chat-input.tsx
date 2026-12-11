@@ -17,7 +17,7 @@ import { Button, Spinner } from "@/components/ui";
 import { ArrowUp, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
+import { getFileInfo, READ_POLL_MS, uploadFile, type FileUploadResponse } from "@/lib/file-api";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { createPortal } from "react-dom";
 
@@ -118,6 +118,10 @@ interface Attachment {
   pasted: boolean;
 }
 
+/** Code, logs and other plain text the server reads as text (#3986). */
+const TEXT_SUFFIXES =
+  ".adoc,.bash,.bat,.bib,.c,.cc,.cfg,.cjs,.conf,.cpp,.cs,.cxx,.dart,.diff,.fish,.go,.gql,.gradle,.graphql,.h,.hcl,.hh,.hpp,.ini,.java,.jsonl,.jsx,.kt,.kts,.lock,.log,.lua,.m,.markdown,.mjs,.mm,.ndjson,.patch,.php,.pl,.properties,.proto,.ps1,.r,.rb,.rs,.rst,.scala,.srt,.svelte,.swift,.tex,.tf,.tsv,.vtt,.vue,.zsh";
+
 /**
  * What the file picker offers: the types an attachment may be.
  *
@@ -125,7 +129,8 @@ interface Attachment {
  * without says it cannot - the composer does not know which agent will answer.
  */
 const ACCEPTED =
-  "image/jpeg,image/png,image/gif,image/webp,image/tiff,.tiff,.tif,.txt,.md,.csv,.json,.py,.js,.ts,.tsx,.html,.css,.yaml,.yml,.toml,.xml,.sql,.sh,.pdf,.docx,.doc,.xlsx,.xlsm,.xls,.pptx,.odt,.ods,.odp,.msg,application/msword,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-outlook,application/vnd.oasis.opendocument.text,application/vnd.oasis.opendocument.spreadsheet,application/vnd.oasis.opendocument.presentation,application/xml,.zip,.tar.gz,.tgz,application/zip,application/x-zip-compressed,application/gzip,application/x-gzip";
+  "image/jpeg,image/png,image/gif,image/webp,image/tiff,.tiff,.tif,.txt,.md,.csv,.json,.py,.js,.ts,.tsx,.html,.css,.yaml,.yml,.toml,.xml,.sql,.sh,.pdf,.docx,.doc,.xlsx,.xlsm,.xls,.pptx,.odt,.ods,.odp,.msg,application/msword,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-outlook,application/vnd.oasis.opendocument.text,application/vnd.oasis.opendocument.spreadsheet,application/vnd.oasis.opendocument.presentation,application/xml,.zip,.tar.gz,.tgz,application/zip,application/x-zip-compressed,application/gzip,application/x-gzip," +
+  TEXT_SUFFIXES;
 
 export interface ComposerDraft {
   text: string;
@@ -360,6 +365,47 @@ export function ChatInput({
     };
   }, []);
   const isUploading = pending.length > 0;
+  // A document parser connection reads in the background; the turn would only
+  // wait for it on the server, so Send waits here, where the chip says why.
+  const readingIds = attachedFiles
+    .filter((attachment) => attachment.file.read_status === "pending")
+    .map((attachment) => attachment.file.id)
+    .join(",");
+  const isReading = readingIds !== "";
+  useEffect(() => {
+    if (readingIds === "") return;
+    let cancelled = false;
+    const ask = () => {
+      for (const id of readingIds.split(",")) {
+        getFileInfo(id)
+          .then((info) => {
+            if (cancelled || info.read_status === "pending") return;
+            setAttachedFiles((prev) =>
+              prev.map((attachment) =>
+                attachment.file.id === id
+                  ? {
+                      ...attachment,
+                      file: {
+                        ...attachment.file,
+                        read_status: info.read_status,
+                        read_error: info.read_error ?? null,
+                        preview: info.preview,
+                      },
+                    }
+                  : attachment,
+              ),
+            );
+          })
+          // A failed look is asked again on the next tick; the chip keeps saying "reading".
+          .catch(() => undefined);
+      }
+    };
+    const timer = setInterval(ask, READ_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [readingIds]);
   // Slash-command palette state. Open while message starts with "/" and the
   // caller wired a context - without one, commands have nothing to do.
   const [paletteIndex, setPaletteIndex] = useState(0);
@@ -618,7 +664,7 @@ export function ChatInput({
     const trimmed =
       minimal && isListening ? message.replaceAll("\u200B", "").trim() : message.trim();
     if (!trimmed && attachedFiles.length === 0) return;
-    if (disabled || isUploading) return;
+    if (disabled || isUploading || isReading) return;
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -863,9 +909,15 @@ export function ChatInput({
       });
       setPending((prev) => [...prev, ...queued]);
 
+      // An agent brought in with `@` answers this message, so its reader reads the
+      // files; it is a published agent, never the draft under test (Codex on #3991).
+      const answering = mentions.find((mention) => mention.kind === "participant");
+      const readerAgentId = answering?.id ?? agentId;
+      const readerDraft = answering ? false : mentionsFromDraft;
+
       for (const [i, file] of accepted.entries()) {
         try {
-          const result = await uploadFile(file);
+          const result = await uploadFile(file, readerAgentId, readerDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
           toast.error(`${file.name}: ${getErrorMessage(err, tErrors, t("uploadFailed"))}`);
@@ -880,7 +932,7 @@ export function ChatInput({
         }
       }
     },
-    [chatMaxUploadSizeMb, t, tErrors],
+    [agentId, mentions, mentionsFromDraft, chatMaxUploadSizeMb, t, tErrors],
   );
 
   const attachedIncoming = useRef<number | null>(null);
@@ -1010,8 +1062,15 @@ export function ChatInput({
     : isFollowingOtherTurn
       ? t("stopFollowing")
       : t("stopGenerating");
-  const primaryLabel = primary === "mic" ? micLabel : primary === "stop" ? stopLabel : t("send");
-  const sendDisabled = disabled || isUploading || confirmingMentions || !hasDraft;
+  const primaryLabel =
+    primary === "mic"
+      ? micLabel
+      : primary === "stop"
+        ? stopLabel
+        : isReading
+          ? t("waitingForAttachments")
+          : t("send");
+  const sendDisabled = disabled || isUploading || isReading || confirmingMentions || !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);
@@ -1294,6 +1353,7 @@ export function ChatInput({
                   variant="ghost"
                   className="chat-input-primary group shrink-0 hover:bg-transparent active:bg-transparent"
                   disabled={sendDisabled}
+                  title={isReading ? t("waitingForAttachments") : undefined}
                 >
                   <span className={PRIMARY_ACTION_FACE} aria-hidden>
                     {isProcessing ? (
@@ -1302,7 +1362,9 @@ export function ChatInput({
                       <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
                     )}
                   </span>
-                  <span className="sr-only">{t("send")}</span>
+                  <span className="sr-only">
+                    {isReading ? t("waitingForAttachments") : t("send")}
+                  </span>
                 </Button>
               )}
             </>

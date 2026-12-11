@@ -1621,6 +1621,40 @@ class PromptVariableSpec(BaseModel):
     description: str | None = Field(default=None, max_length=200)
 
 
+class AttachmentReaderSpec(BaseModel):
+    """What reads the text of a document attached to this agent's chats.
+
+    Set to read this agent's attachments differently from the organization's
+    default: a vision model for an agent that is sent scans, nothing at all for an
+    agent that reads originals in its workspace. Left out, the organization's
+    default applies.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["builtin", "connection", "none"] = Field(
+        description=(
+            "`builtin` reads with the built-in readers; `connection` with the document "
+            "parser connection `connection_id` names, in the background; `none` reads "
+            "nothing, and the agent gets the file only, in its workspace."
+        )
+    )
+    connection_id: UUID | None = Field(
+        default=None,
+        # An exported agent carries the connection as a reference the import maps.
+        json_schema_extra={"x-resource": "local_service"},
+        description="The `document_parser` service connection, when `kind` is `connection`",
+    )
+
+    @model_validator(mode="after")
+    def _connection_named_once(self) -> AttachmentReaderSpec:
+        if (self.kind == "connection") != (self.connection_id is not None):
+            raise ValueError(
+                "`connection_id` names the connection when `kind` is `connection`, and only then"
+            )
+        return self
+
+
 class AgentSpec(BaseModel):
     """Everything that defines an agent's behaviour.
 
@@ -1658,6 +1692,13 @@ class AgentSpec(BaseModel):
             "attachments when staging or restoring workspace files. Enable this when the "
             "agent can read the original formats using its own tools. The original, "
             "short preview and email handling are preserved."
+        ),
+    )
+    attachment_reader: AttachmentReaderSpec | None = Field(
+        default=None,
+        description=(
+            "What reads the text of PDFs, office documents and emails attached to this "
+            "agent's chats. Null uses the organization's default."
         ),
     )
     variables: list[PromptVariableSpec] = Field(

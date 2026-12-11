@@ -730,14 +730,14 @@ async def test_member_can_edit_chunking_with_retained_keyed_docling_connection(
     from app.services.ingestion_config import IngestionConfig, IngestionConfigService
     from app.services.service_connection import ServiceConnectionService
 
-    config = IngestionConfig(pdf_parser="docling", docling_connection_id=ENDPOINT)
+    config = IngestionConfig(pdf_parser="docling", parser_connection_id=ENDPOINT)
     kb = _custom(ingestion_config=config.model_dump(mode="json"))
     _hold(monkeypatch, service, kb)
     for method in (
         "resolved_image_model",
         "check_llamaparse_secret",
         "check_ocr_endpoint",
-        "check_docling_connection",
+        "check_parser_connection",
     ):
         monkeypatch.setattr(IngestionConfigService, method, AsyncMock())
     visible = AsyncMock(

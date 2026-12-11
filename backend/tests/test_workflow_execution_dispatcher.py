@@ -955,6 +955,52 @@ class TestBeginAttemptHappyPath:
         repo.create_attempt.assert_awaited_once()
         assert repo.create_attempt.await_args.kwargs["retry_guarantee"] == "idempotent"
 
+    @pytest.mark.parametrize(
+        ("kind", "recorded"),
+        [
+            ("normal", None),
+            ("pinned", "pinned"),
+            ("reused", "reused"),
+            ("continued", "reused"),
+            ("disabled", None),
+        ],
+    )
+    async def test_the_attempt_records_a_stored_output_that_stood_in_for_the_step(
+        self, repo, event_log, test_node, kind, recorded
+    ):
+        """Written when the attempt is created, so a poll while it runs already shows it."""
+        run, node = _test_mode_run(test_node)
+        if kind in ("pinned", "continued"):
+            node = node.model_copy(update={"pinned_output": {"echoed": "kept"}})
+        if kind == "continued":
+            run.reused_node_ids = [str(node.id)]
+        if kind == "disabled":
+            node = node.model_copy(update={"disabled": True})
+        run.draft_graph_snapshot = _graph(node).model_dump(mode="json")
+        if kind == "reused":
+            run.mode = WorkflowRunMode.REAL.value
+            run.retry_of_run_id = uuid.uuid4()
+        node_run = _node_run(workflow_run_id=run.id, node_instance_id=node.id)
+        outbox = _outbox(node_run_id=node_run.id)
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_outbox_for_node_run_for_update.return_value = outbox
+        repo.get_latest_attempt.return_value = None
+        repo.create_attempt.return_value = _attempt(node_run_id=node_run.id, attempt_no=1)
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+        with patch(
+            f"{DISPATCHER_PATH}._reused_output", new=AsyncMock(return_value={"echoed": "old"})
+        ):
+            await dispatcher.begin_attempt(
+                object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
+            )
+
+        kwargs = repo.create_attempt.await_args.kwargs
+        assert kwargs["stand_in"] == recorded
+        assert kwargs["receipt_only"] is (recorded == "reused")
+
     async def test_a_dispatch_resumed_after_waiting_returns_the_run_to_running(
         self, repo, event_log, test_node
     ):
@@ -1415,6 +1461,52 @@ class TestSettleCompleted:
         assert node_run.status == NodeRunStatus.SUCCEEDED.value
         assert run.status == WorkflowRunStatus.SUCCEEDED.value
         repo.mark_outbox_done.assert_awaited_once()
+
+    async def test_the_step_input_reaches_the_quick_log_line(self, repo, event_log, test_node):
+        node = _node_instance(test_node)
+        definition = REGISTRY[test_node][1]
+        run = _run(
+            mode=WorkflowRunMode.TEST.value,
+            workflow_version_id=None,
+            draft_graph_snapshot=_graph(node).model_dump(mode="json"),
+        )
+        node_run = _node_run(
+            workflow_run_id=run.id, node_instance_id=node.id, status=NodeRunStatus.RUNNING.value
+        )
+        attempt = _attempt(node_run_id=node_run.id)
+        begun = _begun(
+            node,
+            definition,
+            handler_input=_EchoOutput(echoed="asked"),
+            attempt_id=attempt.id,
+            node_run_id=node_run.id,
+            workflow_run_id=run.id,
+        )
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_attempt.return_value = attempt
+        repo.get_outbox_for_node_run_for_update.return_value = _outbox(
+            node_run_id=node_run.id, claimed_by=begun.dispatch_token
+        )
+        repo.settle_attempt.side_effect = _settle_effect
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+        repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
+        repo.has_live_outbox.return_value = False
+        repo.list_node_run_statuses.return_value = [NodeRunStatus.SUCCEEDED.value]
+
+        with patch(f"{DISPATCHER_PATH}.quick_log.log_completed", new=AsyncMock()) as logged:
+            await dispatcher.settle(
+                object(),
+                begun=begun,
+                outcome=dispatcher.HandlerOutcome(
+                    result=Completed[_EchoOutput](output=_EchoOutput(echoed="done")),
+                    waiting_agent_run_id=None,
+                ),
+            )
+
+        assert logged.await_args.kwargs["node_input"] == {"echoed": "asked"}
 
     async def test_missing_rows_at_settle_time_are_a_no_op(self, repo, event_log, test_node):
         node = _node_instance(test_node)
@@ -2153,6 +2245,51 @@ class TestSettleFailed:
         assert run.status == WorkflowRunStatus.WAITING_RETRY.value
         repo.create_outbox.assert_awaited_once()
         repo.cancel_live_outbox_for_run.assert_not_called()
+
+    async def test_the_step_input_reaches_the_quick_log_line_of_a_failure(
+        self, repo, event_log, test_node
+    ):
+        node = _node_instance(test_node)
+        definition = REGISTRY[test_node][1]
+        run = _run(
+            mode=WorkflowRunMode.TEST.value,
+            workflow_version_id=None,
+            draft_graph_snapshot=_graph(node).model_dump(mode="json"),
+        )
+        node_run = _node_run(workflow_run_id=run.id, node_instance_id=node.id)
+        attempt = _attempt(node_run_id=node_run.id, retry_guarantee=RetryGuarantee.NONE.value)
+        begun = _begun(
+            node,
+            definition,
+            handler_input=_EchoOutput(echoed="asked"),
+            attempt_id=attempt.id,
+            node_run_id=node_run.id,
+            workflow_run_id=run.id,
+        )
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_attempt.return_value = attempt
+        repo.get_outbox_for_node_run_for_update.return_value = _outbox(
+            node_run_id=node_run.id, claimed_by=begun.dispatch_token
+        )
+        repo.settle_attempt.side_effect = _settle_effect
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+        repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
+        repo.list_live_node_states.side_effect = _live_states_of(node_run)
+
+        with patch(f"{DISPATCHER_PATH}.quick_log.log_failed", new=AsyncMock()) as logged:
+            await dispatcher.settle(
+                object(),
+                begun=begun,
+                outcome=dispatcher.HandlerOutcome(
+                    result=Failed(error=WorkflowError(code="X", message="m", retryable=False)),
+                    waiting_agent_run_id=None,
+                ),
+            )
+
+        assert logged.await_args.kwargs["node_input"] == {"echoed": "asked"}
 
     async def test_a_non_retryable_failure_fails_the_node_run_and_the_run(
         self, repo, event_log, test_node

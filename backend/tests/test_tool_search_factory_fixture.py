@@ -23,10 +23,11 @@ pytestmark = pytest.mark.anyio
 _TARGET_INDEX = 7
 _TARGET_NAME = "catalog_lookup_record_0007"
 _FIRST_REQUEST_BYTES = {12: 3_480, 100: 28_736, 1000: 287_036}
-# The discovery schema includes guidance distinguishing searchable capability
-# tools from skills opened through `load_capability`, plus the empty-result rule.
-_SEARCH_ONLY_BYTES = 1_075
-_REVEALED_TARGET_BYTES = 1_397
+# The discovery schema says it finds tools by action, never content (#3962), that
+# skills open through `read_skill`, and carries the empty-result rule and its own
+# `queries` description.
+_SEARCH_ONLY_BYTES = 1_625
+_REVEALED_TARGET_BYTES = 1_947
 
 
 @dataclass(frozen=True)

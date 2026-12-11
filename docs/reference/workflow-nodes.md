@@ -813,9 +813,17 @@ Gmail uses a fixed key.
 
 ## agent.run { #agent-run }
 
-Asks a published agent, at the exact version the step pins, through the same
+Asks a published agent, at the exact version the step pins or, with
+`agent.follow_live`, at whichever version is live when the step runs, through the same
 runner as chat and the API, with the agent's budget, approvals, guardrails and
-run history. The run is recorded with the surface `workflow`. Bound `sources`
+run history.
+
+A live version that cannot run - the agent was archived, never
+published, switched off, or the run's principal lost `agents:run` - fails the step
+with the registry's reason; it never falls back to an older version. The agent run
+records the version that answered, and the run view shows it as "live (vN)".
+
+The run is recorded with the surface `workflow`. Bound `sources`
 are appended to the prompt as numbered context. An approval-gated tool call
 parks the step, and the decision resumes the same agent run.
 

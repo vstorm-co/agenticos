@@ -1230,7 +1230,14 @@
     "askAnAdministrator": "Hỏi nhà quản trị",
     "noteForAdministrator": "Ghi chú nhà quản trị",
     "sendRequest": "Yêu cầu gửi",
-    "savingModel": "Đang lưu…"
+    "savingModel": "Đang lưu…",
+    "attachmentReader": "Đọc tệp đính kèm trong chat",
+    "attachmentReaderBuiltin": "Trình đọc có sẵn",
+    "attachmentReaderNone": "Không đọc: tác nhân chỉ nhận tệp",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
+    "attachmentReaderOrganization": "Theo cài đặt của tổ chức",
+    "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân."
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -1838,7 +1845,10 @@
       "modelAndApprovals": "Mô hình và phê duyệt",
       "contextUsed": "Ngữ cảnh đã dùng",
       "reconnecting": "Đang kết nối lại…",
-      "callOff": "Bật cuộc gọi trên thẻ Voice của agent"
+      "callOff": "Bật cuộc gọi trên thẻ Voice của agent",
+      "attachmentReading": "Đang đọc…",
+      "attachmentReadFailed": "Không đọc được",
+      "waitingForAttachments": "Đang chờ đọc xong tệp đính kèm"
     },
     "knowledgeBase": "Kho tri thức",
     "link": "Liên kết",
@@ -4858,17 +4868,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Trình phân tích tài liệu (Docling)",
+    "documentParserServer": "Trình phân tích tài liệu",
     "testConnection": "Kiểm tra kết nối",
-    "doclingTestOk": "Docling Serve {version} đã phản hồi.",
-    "doclingTestKeyRefused": "Docling Serve từ chối khóa.",
-    "doclingTestKeyRequired": "Docling Serve này yêu cầu khóa. Hãy chọn một khóa ở trên.",
-    "doclingTestUnreachable": "Không có dịch vụ nào phản hồi tại địa chỉ này.",
-    "doclingTestNotDocling": "Có dịch vụ phản hồi nhưng đó không phải Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Docling Serve do bạn quản lý. Giữ nguyên bố cục, bảng và trang.",
-    "doclingConnection": "Kết nối Docling",
-    "doclingConnectionHint": "Docling Serve dùng để chuyển đổi tài liệu của bộ sưu tập này. Đây là kết nối riêng của bộ sưu tập; tệp tải lên không thể chọn kết nối khác.",
     "doclingLanguages": "Ngôn ngữ OCR",
     "doclingLanguagesHint": "Mã hai chữ cái như “de” hoặc “en”, tối đa {max} mã. Để trống để dùng mặc định của Docling. Nhấn Enter để thêm mã.",
     "doclingLanguagePlaceholder": "de, en",
@@ -5010,7 +5013,42 @@
     "editKnowledgeBase": "Chỉnh sửa cơ sở tri thức",
     "whoCanSearchItLocked": "Được đặt khi tạo cơ sở tri thức. Dùng Chia sẻ để cấp quyền cho người hoặc nhóm.",
     "parsingAppliesFromNow": "Áp dụng cho tài liệu được thêm từ bây giờ. Không có gì đã lập chỉ mục bị phân tích lại.",
-    "previewStoredPicture": "Hình ảnh được mô tả ở đây"
+    "previewStoredPicture": "Hình ảnh được mô tả ở đây",
+    "apiStyleVision": "Mô hình thị giác (tương thích OpenAI)",
+    "apiStyleMarkdown": "Máy chủ Markdown",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Mô hình",
+    "visionModelHint": "Tên mô hình như máy chủ đặt. Bài kiểm tra xác nhận máy chủ có cung cấp mô hình này.",
+    "parserTestOk": "Máy chủ đã phản hồi.",
+    "parserTestOkVersion": "Máy chủ đã phản hồi (phiên bản {version}).",
+    "parserTestKeyRefused": "Máy chủ đã từ chối khóa.",
+    "parserTestKeyRequired": "Máy chủ này yêu cầu khóa. Hãy chọn một khóa ở trên.",
+    "parserTestUnreachable": "Không có gì phản hồi tại địa chỉ này.",
+    "parserTestModelMissing": "Máy chủ đã phản hồi nhưng không cung cấp mô hình này.",
+    "parserTestWrongServer": "Có thứ phản hồi, nhưng không phải máy chủ dành cho kết nối này.",
+    "parserTestNotDocling": "Có thứ phản hồi, nhưng đó không phải Docling Serve.",
+    "parserTestNotVision": "Có thứ phản hồi, nhưng không như một máy chủ mô hình tương thích OpenAI.",
+    "parserTestNotMarkdown": "Có thứ phản hồi, nhưng không theo hợp đồng Markdown.",
+    "parserConnection": "Máy chủ trình phân tích",
+    "parserConnectionHint": "Máy chủ mà trình phân tích của bộ sưu tập này dùng để chuyển đổi. Nó thuộc về bộ sưu tập: một lần tải lên không thể chọn máy chủ khác.",
+    "parserVision": "Mô hình thị giác",
+    "parserVisionHint": "Một mô hình thị giác trên máy chủ của bạn (dots.ocr, olmOCR, Qwen-VL) đọc mỗi trang như một hình ảnh. Tốt nhất cho bản quét, chữ viết tay và bố cục phức tạp.",
+    "parserMarkdown": "Máy chủ Markdown",
+    "parserMarkdownHint": "Bất kỳ máy chủ nào tuân theo hợp đồng Markdown, như MinerU hoặc Marker: nhận tệp và trả về các trang Markdown.",
+    "scannedPagesVision": "Mô hình đọc mọi trang như hình ảnh, dù có được quét hay không, nên không có gì cần bật.",
+    "scannedPagesMarkdown": "Yêu cầu máy chủ chạy OCR cho các trang không có lớp văn bản. Việc này tùy vào khả năng của máy chủ.",
+    "markdownOcrLanguageHint": "Được gửi tới máy chủ làm ngôn ngữ OCR, ví dụ “eng” hoặc “eng+vie”.",
+    "visionPrompt": "Lời nhắc cho trang",
+    "visionPromptHint": "Điều mô hình được yêu cầu cho mỗi trang. Để trống để dùng lời nhắc có sẵn; mô hình được huấn luyện với lời nhắc riêng (dots.ocr, olmOCR) đọc tốt nhất với lời nhắc đó.",
+    "visionPromptPlaceholder": "Chuyển trang này sang Markdown…",
+    "visionResolutionDpi": "Độ phân giải trang (DPI)",
+    "visionResolutionHint": "Mức chi tiết khi vẽ mỗi trang trước khi mô hình đọc. Cao hơn thì đọc chữ nhỏ tốt hơn và tốn nhiều token hơn.",
+    "whereVisionStops": "Nơi mô hình dừng lại. Mỗi trang là một lần gọi mô hình, nên đây là giới hạn chi phí của một tài liệu.",
+    "howLongVisionMay": "Thời gian nền tảng chờ mô hình cho một tài liệu.",
+    "whereMarkdownStops": "Nơi máy chủ dừng lại. Đây là giới hạn chi phí của một tài liệu.",
+    "howLongMarkdownMay": "Thời gian nền tảng chờ máy chủ cho một tài liệu."
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",
@@ -6569,7 +6607,7 @@
       },
       "workflow-logs": {
         "title": "Nhật ký",
-        "body": "Các dòng mà các bước của quy trình này ghi bằng nhật ký nhanh, mới nhất trước. Thu hẹp theo bước, kết quả hoặc thời gian, tìm trong nội dung, và thêm các run kiểm thử. Một dòng sẽ mở run đã ghi nó."
+        "body": "Các dòng mà các bước của workflow này đã ghi bằng log nhanh, mới nhất trước. Thu hẹp theo bước, kết quả hoặc thời gian, tìm trong thông điệp và ẩn các run thử. Một dòng mở run đã ghi ra nó."
       },
       "workflow-log-alerts": {
         "title": "Cảnh báo",
@@ -7306,7 +7344,9 @@
         "cancelled": "Đã huỷ",
         "notReached": "Chưa tới",
         "starting": "Đang bắt đầu",
-        "switchedOff": "Đã tắt"
+        "switchedOff": "Đã tắt",
+        "reused": "Đã dùng lại",
+        "pinned": "Đã ghim"
       },
       "startRun": "Bắt đầu run",
       "startRunTitle": "Bắt đầu run",
@@ -7316,7 +7356,6 @@
       "modeReal": "Phiên bản đã xuất bản",
       "startRunInput": "Đầu vào (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Đây không phải JSON hợp lệ.",
         "notObject": "Đầu vào phải là một đối tượng JSON."
       },
       "cancel": "Huỷ",
@@ -7490,7 +7529,7 @@
       "runDraft": "Thử bản nháp",
       "runHint": "Chạy bản nháp, không phải phiên bản đã xuất bản (Ctrl hoặc Cmd + Enter)",
       "runPinnedCount": "{count, plural, other {# bước được ghim}}",
-      "runPinnedHint": "Các bước này sẽ không chạy trong lần kiểm thử: chúng chuyển tiếp dữ liệu kiểm thử đã ghim. {steps}",
+      "runPinnedHint": "Các bước đã ghim không chạy trong lần thử. Chúng dùng dữ liệu đã ghim.",
       "runNeedsSteps": "Hãy thêm một bước trước",
       "runBlockedByProblems": "{count, plural, other {Hãy sửa # vấn đề trước}}",
       "liveRunTitle": "Run kiểm thử",
@@ -7570,7 +7609,7 @@
       "logFilterAnyOutcome": "Mọi kết quả",
       "logFilterSince": "Được ghi lúc",
       "logFilterAnySince": "Mọi lúc",
-      "logIncludeTest": "Bao gồm run kiểm thử",
+      "logIncludeTest": "Run thử",
       "logTest": "kiểm thử",
       "logPinned": "đã ghim",
       "logsEmpty": "Chưa ghi gì",
@@ -7700,7 +7739,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Mở run {id}",
-      "liveRunStale": "Đồ thị đã thay đổi kể từ run kiểm thử cuối.",
       "moreActions": "Thêm",
       "statusArchived": "Đã lưu trữ",
       "statusNeverPublished": "Bản nháp, chưa xuất bản",
@@ -7831,7 +7869,23 @@
       "runPythonCall": "Lệnh gọi {index}: {name}",
       "triggerSourceCredentials": "Quản lý thông tin xác thực trong Nguồn sự kiện",
       "startRunFileField": "Tệp đến từ một nhiệm vụ của App: mở App chạy workflow này và thêm tệp ở đó.",
-      "startRunFileUpload": "Tài liệu, bảng tính, văn bản và hình ảnh. Lượt chạy giữ bản sao riêng."
+      "startRunFileUpload": "Tài liệu, bảng tính, văn bản và hình ảnh. Lượt chạy giữ bản sao riêng.",
+      "startRunJsonHint": "Thêm trường đầu vào cho trigger để điền biểu mẫu thay vì JSON.",
+      "startRunKeepInput": "Giữ đầu vào này cho các run thử",
+      "startRunKeepInputHint": "Thử bản nháp dùng lại các giá trị này cho đến khi bạn đổi chúng.",
+      "startRunKeepInputFiles": "Không thể giữ đầu vào có tệp.",
+      "startRunSaving": "Đang lưu bản nháp…",
+      "runPinnedEdited": "Một số bước đã ghim được sửa sau khi ghim",
+      "runChangeTestInput": "Đổi đầu vào thử",
+      "liveRunChanged": "Bản nháp đã đổi kể từ run gần nhất",
+      "liveRunContinue": "Tiếp tục",
+      "liveRunContinueHint": "Chạy bản nháp từ bước bị lỗi",
+      "runModeContinued": "Bản nháp (thử) · tiếp tục",
+      "runModeContinuedNamed": "Bản nháp (thử) · tiếp tục từ {step}",
+      "logLastRun": "Chỉ run gần nhất",
+      "logLastRunValue": "Run gần nhất",
+      "runReusedFrom": "Dùng lại từ <run>{id}</run>",
+      "runStepsReused": "{count, plural, other {# bước được dùng lại}}"
     },
     "retention": {
       "organizations": "Tổ chức",
@@ -11543,7 +11597,16 @@
     "routineTrustHint": "Khi bật, người có quyền quyết định phê duyệt có thể cho một routine theo lịch đi theo agent của nó: các tài khoản tổ chức, công cụ và nguồn mà agent có thêm sau này được dùng mà không cần xem xét lại. Tài khoản cá nhân của họ vẫn cần được xem xét, và họ được thông báo khi quyền truy cập mở rộng. Mặc định bật.",
     "routineTrustAllowed": "Routine giờ có thể tin cậy agent của mình",
     "routineTrustForbidden": "Routine không còn có thể tin cậy agent của mình",
-    "routineTrustFailed": "Không thể thay đổi việc routine có được tin cậy agent của mình hay không"
+    "routineTrustFailed": "Không thể thay đổi việc routine có được tin cậy agent của mình hay không",
+    "attachmentReader": "Đọc tệp đính kèm trong chat",
+    "attachmentReaderBuiltin": "Trình đọc có sẵn",
+    "attachmentReaderNone": "Không đọc: tác nhân chỉ nhận tệp",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
+    "attachmentReaderDescription": "Thứ chuyển PDF, tệp Word hoặc bảng tính đính kèm trong chat thành văn bản mà tác nhân đọc.",
+    "attachmentReaderHint": "Máy chủ trình phân tích đọc ở chế độ nền, và nút Gửi chờ đến khi tệp được đọc xong. Tác nhân có thể chọn trình đọc riêng trong phần cài đặt.",
+    "attachmentReaderSaved": "Đã lưu trình đọc tệp đính kèm.",
+    "attachmentReaderFailed": "Không thể lưu trình đọc tệp đính kèm."
   },
   "theme": {
     "darkMode": "Chế độ tối",
@@ -13471,7 +13534,7 @@
     "openScopeLabel": "Mở thân vòng lặp",
     "bindingPathLabel": "Trường bên trong",
     "bindingPathPlaceholder": "ví dụ record_id hoặc fields.Email",
-    "bindingJsonInvalid": "Đây không phải JSON hợp lệ nên chưa được lưu.",
+    "bindingJsonInvalid": "Chưa lưu.",
     "validationTriggerNotEntry": "Mỗi loại trình kích hoạt tự động chỉ dùng một.",
     "triggerHintManual": "Bắt đầu bằng Run - ở góc trên bên phải trình chỉnh sửa - hoặc từ trang các run của nó. Khai báo các trường để được hỏi khi nó bắt đầu.",
     "dataValueSetOnce": "Đặt một lần cho mỗi run và không bao giờ bị ghi đè: các bước sau đọc giá trị này nhưng không thể thay đổi nó. Để thay đổi, hãy thêm một bước tạo giá trị mới từ nó.",
@@ -13736,16 +13799,15 @@
     "stepTestInsideALoop": "Bước trong vòng lặp chạy một lần cho mỗi mục; hãy thử vòng lặp thay vào đó",
     "stepTestWriteTitle": "Thử một bước có ghi dữ liệu?",
     "stepTestWriteDescription": "Thử nó sẽ thực sự làm những gì nó làm: bản ghi được ghi và tin nhắn được gửi, y như một run thật.",
-    "stepPin": "Giữ làm dữ liệu thử",
-    "stepPinWrite": "Đặt dữ liệu thử",
-    "stepPinEdit": "Sửa dữ liệu thử",
-    "stepUnpin": "Gỡ dữ liệu thử",
-    "stepPinnedHint": "Dữ liệu thử: các run thử chuyển tiếp dữ liệu này mà không chạy bước. Các phiên bản đã xuất bản luôn chạy bước.",
-    "stepPinEditor": "Dữ liệu thử dạng JSON",
+    "stepPin": "Ghim bước",
+    "stepPinWrite": "Ghim dữ liệu",
+    "stepPinEdit": "Sửa dữ liệu đã ghim",
+    "stepUnpin": "Bỏ ghim bước",
+    "stepPinnedHint": "Các run thử dùng dữ liệu này thay vì chạy bước. Phiên bản đã xuất bản luôn chạy bước.",
+    "stepPinEditor": "Dữ liệu đã ghim dạng JSON",
     "stepPinSave": "Lưu",
     "stepPinCancel": "Huỷ",
-    "stepPinNotJson": "Đây không phải JSON hợp lệ.",
-    "stepPinNotObject": "Dữ liệu thử là một đối tượng JSON, trong dấu ngoặc nhọn.",
+    "stepPinNotObject": "Dữ liệu đã ghim phải là một đối tượng JSON.",
     "stepPinTooLarge": "Dữ liệu thử tối đa {limit} byte.",
     "stepHasPinnedData": "Có dữ liệu đã ghim: các run thử dùng nó thay vì chạy bước",
     "dataDragHint": "Kéo một trường vào một tham số để dùng nó ở đó.",
@@ -13753,7 +13815,7 @@
     "bindingDropUnreachable": "Bước này không thể đọc bước đó: nó không phải lúc nào cũng chạy trước.",
     "validationBindingTemplateNotText": "Mẫu tạo ra văn bản, mà trường này không nhận văn bản.",
     "templateUnknown": "{placeholder} không chỉ tới gì mà bước này đọc được.",
-    "templatePreview": "Xem trước:",
+    "templatePreview": "Xem trước",
     "templateSuggestions": "Giá trị từ các bước trước",
     "triggerHintCall": "Bước Run a workflow của quy trình khác bắt đầu quy trình này cùng đầu vào của nó, được kiểm tra theo hợp đồng đầu vào này. Các bước sau nó đọc đầu vào dưới dạng payload.",
     "pickerWorkflowLabel": "Quy trình",
@@ -14114,7 +14176,29 @@
     "pythonToolArguments": "Lược đồ đối số công cụ",
     "pythonRequiredConfigArgs": "Cung cấp {fields} trong mỗi lệnh gọi hoặc đặt mặc định bên dưới.",
     "pythonOverrideFields": "Ghi đè tuỳ chọn: {fields}. Bỏ qua để dùng giá trị đã cấu hình.",
-    "pythonResultFields": "Trường kết quả: {fields}"
+    "pythonResultFields": "Trường kết quả: {fields}",
+    "dataSourceSearch": "Tìm bước và trường",
+    "dataSourceNoMatch": "Không có kết quả.",
+    "dataSourceFieldFolds": "Các trường của {field}",
+    "quickLogInsert": "Chèn một giá trị",
+    "quickLogSuggestions": "Giá trị có thể dùng",
+    "quickLogStep": "Tên bước",
+    "quickLogOutcome": "Cổng mà bước thoát ra",
+    "quickLogOutput": "Toàn bộ đầu ra",
+    "quickLogInput": "Toàn bộ đầu vào",
+    "quickLogError": "Lỗi",
+    "quickLogInputField": "Đầu vào · {type}",
+    "quickLogField": "Đầu ra · {type}",
+    "quickLogFieldUntyped": "Đầu ra",
+    "stepPinEdited": "Đã sửa sau khi ghim",
+    "templatePreviewMore": "Xem thêm",
+    "templatePreviewLess": "Thu gọn",
+    "cardAgentLive": "{name} · trực tiếp",
+    "cardAgentLiveVersion": "{name} · trực tiếp (v{version})",
+    "pickerVersionAlwaysLive": "Luôn dùng phiên bản trực tiếp",
+    "stepOpenAgentRun": "Mở run của agent",
+    "stepErrorReference": "Mã tham chiếu lỗi",
+    "stepErrorReferenceCopy": "Sao chép mã tham chiếu lỗi"
   },
   "artifacts": {
     "title": "Ứng dụng",
@@ -14212,7 +14296,9 @@
       "runsOf": "Các run của những quy trình này",
       "task": "Nhiệm vụ",
       "savedInProject": "Tệp được lưu trong {project}, thư mục {folder}, nơi các thành viên thấy chúng.",
-      "savedPersonal": "Nhiệm vụ cá nhân: chỉ bạn thấy các tệp của nó."
+      "savedPersonal": "Nhiệm vụ cá nhân: chỉ bạn thấy các tệp của nó.",
+      "whyAgent": "Trang “{page}” yêu cầu tác tử này làm việc thay bạn, với quyền truy cập và ngân sách của bạn. Hãy kiểm tra những gì sẽ được gửi trước khi tiếp tục.",
+      "runsOfAgents": "Các tác tử và quy trình mà trang này chạy"
     },
     "openLinkTitle": "Mở liên kết này?",
     "openLinkWhy": "App muốn mở một trang web khác trong tab mới. Hãy kiểm tra địa chỉ trước khi tiếp tục.",
@@ -14495,7 +14581,27 @@
       "aWorkflow": "một quy trình",
       "notSaved": "Không thể lưu kết quả của {workflow}",
       "saveAgain": "Lưu lại",
-      "savingAgain": "Đang lưu…"
+      "savingAgain": "Đang lưu…",
+      "conversation": "Cuộc trò chuyện"
+    },
+    "agentRun": {
+      "title": "Lượt chạy của {name}",
+      "status": {
+        "queued": "Đang chờ bắt đầu",
+        "running": "Đang làm việc",
+        "awaiting_answer": "Có câu hỏi cho bạn",
+        "awaiting_approval": "Đang chờ phê duyệt",
+        "completed": "Xong",
+        "failed": "Chưa hoàn tất"
+      },
+      "openConversation": "Mở cuộc trò chuyện",
+      "close": "Đóng",
+      "answerFailed": "Câu trả lời của bạn chưa được gửi. Hãy thử lại.",
+      "results": "Tệp đã trình bày",
+      "open": "Mở",
+      "download": "Tải xuống",
+      "downloadNamed": "Tải xuống {name}",
+      "downloadFailed": "Không thể tải xuống tệp."
     }
   },
   "tables": {
@@ -17945,7 +18051,6 @@
       "string_list": "Danh sách văn bản"
     },
     "invalid": {
-      "notJson": "Đây không phải JSON hợp lệ.",
       "notObject": "Schema phải mô tả một đối tượng: \"type\": \"object\"."
     },
     "agentsOwn": "Theo cách agent trả lời",
@@ -22163,7 +22268,7 @@
     "node": {
       "agent_run": {
         "name": "Chạy một agent",
-        "description": "Chạy một agent đã xuất bản từ danh mục ở một phiên bản được ghim và dùng câu trả lời của nó."
+        "description": "Chạy một agent đã xuất bản từ danh mục - ở phiên bản cố định hoặc phiên bản đang chạy khi bước thực thi - và dùng câu trả lời của nó."
       },
       "ai_classify": {
         "name": "Phân loại",
@@ -23074,7 +23179,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Một agent từ danh mục, và phiên bản đã xuất bản mà bước này chạy."
+            "description": "Một agent từ danh mục và phiên bản mà bước này chạy: một phiên bản cố định hoặc luôn là bản đang chạy."
           },
           "inline": {
             "description": "Một agent được cấu hình trong bước này - mô hình, hướng dẫn, capability, tri thức và máy chủ MCP - được đánh phiên bản cùng quy trình."
@@ -31624,5 +31729,15 @@
     "viewer": "Đọc những gì được chia sẻ. Không chạy hay thay đổi gì.",
     "matrixTitle": "Hiện quyền",
     "matrixSummary": "{count, plural, other {# quyền}}, theo từng vai trò, có tìm kiếm"
+  },
+  "jsonProblem": {
+    "singleQuote": "Dòng {line}, cột {column}: dùng dấu nháy kép, không dùng nháy đơn.",
+    "unquotedKey": "Dòng {line}, cột {column}: đặt tên trường trong dấu nháy kép.",
+    "unquotedValue": "Dòng {line}, cột {column}: đặt giá trị văn bản trong dấu nháy kép.",
+    "trailingComma": "Dòng {line}, cột {column}: xóa dấu phẩy sau mục cuối cùng.",
+    "missingComma": "Dòng {line}, cột {column}: thiếu dấu phẩy trước vị trí này.",
+    "unexpectedEnd": "Dòng {line}, cột {column}: JSON kết thúc sớm. Có dấu ngoặc hoặc dấu nháy chưa được đóng.",
+    "unexpectedCharacter": "Dòng {line}, cột {column}: ký tự không mong đợi.",
+    "format": "Định dạng JSON"
   }
 }

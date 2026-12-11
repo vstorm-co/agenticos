@@ -80,6 +80,7 @@ from app.services.agent_runner import (
     _partial_reason,
     input_screen_for,
 )
+from app.services.attachment_reading import turn_files
 from app.services.attachments import AttachmentRouter
 from app.services.conversation import (
     ConversationService,
@@ -744,15 +745,24 @@ class ChatAgentRunner:
         # it back: written before the input edge has read the prompt.
         briefed: tuple[UUID, UUID] | None = None
         if attachments:
+            can_parse = prepared.spec.skip_document_text_companions or (
+                prepared.workspace is not None and prepared.workspace.parses_documents
+            )
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                can_parse=prepared.spec.skip_document_text_companions
-                or (prepared.workspace is not None and prepared.workspace.parses_documents),
+                can_parse=can_parse,
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            user_input = await router.build_prompt(_as_text(user_input), attachments)
+            # Read the way this agent reads documents (#3986); the rows stay as stored.
+            read = await turn_files(
+                attachments,
+                organization_id=prepared.run.organization_id,
+                spec=prepared.spec,
+                reads_originals=can_parse and prepared.workspace is not None,
+            )
+            user_input = await router.build_prompt(_as_text(user_input), read)
             briefing = (
                 scrubbed(router.context)
                 if router.context and prepared.deps.redacts_question_secrets

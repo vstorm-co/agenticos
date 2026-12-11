@@ -277,6 +277,8 @@ async def test_a_run_asked_in_a_record_thread_quotes_others(asked_in_a_thread: b
         conversation_id=None,
         file_ids=[],
         execution_token=None,
+        parks_questions=False,
+        app_task_id=None,
         reply=CommentReply(table_id=uuid.uuid4(), record_id=uuid.uuid4(), thread_id=uuid.uuid4())
         if asked_in_a_thread
         else None,
@@ -296,3 +298,160 @@ async def test_a_run_asked_in_a_record_thread_quotes_others(asked_in_a_thread: b
         await service.run(job)
 
     assert runner.execute.await_args.kwargs["quotes_others"] is asked_in_a_thread
+
+
+async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> None:
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    artifact_id, task_id, submission_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+    @asynccontextmanager
+    async def savepoint():
+        yield
+
+    db = MagicMock(begin_nested=savepoint, refresh=AsyncMock())
+    with (
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(uuid.uuid4(), None)),
+        ),
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRegistryService.get_runnable_spec",
+            new=AsyncMock(return_value=(None, AgentSpec(name="Ops"), None)),
+        ),
+        patch("app.services.api_runs.enqueue", new=AsyncMock(return_value=uuid.uuid4())) as queued,
+        patch("app.services.api_runs.background_job_repo.get", new=AsyncMock()),
+        patch.object(ApiRunService, "read_request"),
+    ):
+        await ApiRunService(db).queue(
+            ctx,
+            uuid.uuid4(),
+            AgentRunRequest(prompt="Check"),
+            idempotency_key=None,
+            app=api_runs.AppRunOrigin(
+                artifact_id=artifact_id, task_id=task_id, submission_id=submission_id
+            ),
+        )
+    payload = queued.await_args.args[2]
+    assert (
+        payload.artifact_id,
+        payload.app_task_id,
+        payload.app_submission_id,
+        payload.parks_questions,
+    ) == (artifact_id, task_id, submission_id, True)
+    # An ordinary API run's stored job keeps its earlier shape.
+    plain = payload.model_copy(
+        update={
+            "artifact_id": None,
+            "app_task_id": None,
+            "app_submission_id": None,
+            "parks_questions": False,
+        }
+    )
+    assert {"artifact_id", "app_task_id", "app_submission_id", "parks_questions"}.isdisjoint(
+        plain.model_dump()
+    )
+
+
+@pytest.mark.parametrize("task", [True, False])
+async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task: bool) -> None:
+    organization_id, task_id, submission_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    job = RunAgent(
+        agent_id=uuid.uuid4(),
+        organization_id=organization_id,
+        user_id=uuid.uuid4(),
+        api_key_id=None,
+        prompt="Check",
+        conversation_id=uuid.uuid4(),
+        environment_id=None,
+        file_ids=[],
+        digest="d",
+        artifact_id=uuid.uuid4(),
+        app_task_id=task_id if task else None,
+        app_submission_id=submission_id if task else None,
+        parks_questions=True,
+    )
+    ctx = AuthContext(user_id=job.user_id, organization_id=organization_id, role="member")
+    run = SimpleNamespace(
+        id=uuid.uuid4(),
+        status="awaiting_answer",
+        cost_usd=0,
+        cost_is_partial=False,
+        partial_reason=None,
+        input_tokens=1,
+        output_tokens=1,
+        cache_read_tokens=0,
+        cache_write_tokens=0,
+    )
+    with (
+        patch.object(ApiRunService, "_context", new=AsyncMock(return_value=ctx)),
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(job.conversation_id, None)),
+        ),
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRunnerService.execute",
+            new=AsyncMock(return_value=("", run)),
+        ) as execute,
+        patch(
+            "app.services.api_runs.AgentRunnerService.parked_calls", new=AsyncMock(return_value=[])
+        ),
+        patch(
+            "app.services.api_runs.AgentRunnerService.parked_questions",
+            new=AsyncMock(return_value=[]),
+        ) as parked,
+        patch("app.services.app_agent_actions.settle_task", new=AsyncMock()) as settle,
+    ):
+        result = await ApiRunService(MagicMock()).run(job)
+    assert execute.await_args.kwargs["parks_questions"] is True
+    parked.assert_awaited_once()
+    assert result.status == "awaiting_answer"
+    if task:
+        assert settle.await_args.args[1:] == (
+            organization_id,
+            task_id,
+            "awaiting_answer",
+            submission_id,
+        )
+    else:
+        settle.assert_not_awaited()
+
+
+@pytest.mark.parametrize("task", [True, False])
+async def test_an_app_run_the_queue_gave_up_on_fails_its_task(task: bool) -> None:
+    """Refused before its run existed - its agent archived since - the task said
+    `queued` with nobody polling it (Codex on #3991)."""
+    from app.worker.handlers import settle_ended
+    from app.worker.tasks import run_tasks
+
+    task_id, submission_id = uuid.uuid4(), uuid.uuid4()
+    job = RunAgent(
+        agent_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        api_key_id=None,
+        prompt="Check",
+        conversation_id=uuid.uuid4(),
+        environment_id=None,
+        file_ids=[],
+        digest="d",
+        app_task_id=task_id if task else None,
+        app_submission_id=submission_id if task else None,
+    )
+    db = MagicMock()
+
+    @asynccontextmanager
+    async def worker_db():
+        yield db
+
+    with (
+        patch.object(run_tasks, "get_worker_db_context", worker_db),
+        patch.object(run_tasks, "settle_task", new=AsyncMock()) as settle,
+    ):
+        await settle_ended(RUN_AGENT.kind, RUN_AGENT.dump(job), "NotFoundError: Agent not found")
+
+    if task:
+        settle.assert_awaited_once_with(db, job.organization_id, task_id, "failed", submission_id)
+    else:
+        settle.assert_not_awaited()

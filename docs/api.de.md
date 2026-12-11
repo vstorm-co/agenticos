@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "97d581c60c24"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -658,7 +658,7 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 nach `seq`, der Position, die eine Zeile beim Schreiben im Log erhielt. Einschränken
 lässt sich mit `node_instance_id` (ein Schritt), `outcome` (ein Port oder `error`; wiederholt, um einen von mehreren zu treffen, und eine
 Zeile, die über mehrere Ports ging, passt zu jedem davon), `run`
-(eine Run-ID oder ihre ersten 4 oder mehr Zeichen), `q` (Text in der Nachricht) und dem
+(eine Run-ID, ihre ersten 4 oder mehr Zeichen oder `last` für den neuesten Run, der eine Zeile schrieb), `q` (Text in der Nachricht) und dem
 Zeitfenster `from` (einschließlich) und `to` (ausschließlich); `include_test=true` nimmt
 die Zeilen von Test-Runs hinzu. `skip` und `limit` blättern - `limit` höchstens 100 -,
 und `total` zählt alle passenden Zeilen, ein Client blättert also, bis `skip` ihn erreicht.

@@ -16,6 +16,7 @@ import {
   useAskingGate,
   type AskingGate,
   type OpenTask,
+  type AgentRunView,
   type PausedRun,
 } from "@/hooks/use-artifact-actions";
 import { presentedFileAccess } from "@/lib/presented-file";
@@ -311,6 +312,12 @@ export interface DataBridge {
   actions: ArtifactActionView[];
   /** Runs the page started that now wait on someone. */
   paused: PausedRun[];
+  /** Agent runs the page started, with their questions and presented files (#3898). */
+  agentRuns: AgentRunView[];
+  /** An agent run's questions were answered. */
+  answered: (runId: string) => void;
+  /** The person closed an agent run's card. */
+  dismiss: (runId: string) => void;
 }
 
 /** What a view that carries no actions offers: the same list every time. */
@@ -526,10 +533,10 @@ export function ArtifactFrame({
   // One object per change of either, and the callback read from a ref: a caller
   // passing an inline `onBridge` that stores the bridge in state would otherwise
   // re-render, hand a new callback, and be called again, forever.
-  const { paused } = run;
+  const { paused, agentRuns, answered, dismiss } = run;
   const bridge = useMemo<DataBridge>(
-    () => ({ refresh, status, actions, paused }),
-    [refresh, status, actions, paused],
+    () => ({ refresh, status, actions, paused, agentRuns, answered, dismiss }),
+    [refresh, status, actions, paused, agentRuns, answered, dismiss],
   );
   const report = useRef(onBridge);
   useEffect(() => {

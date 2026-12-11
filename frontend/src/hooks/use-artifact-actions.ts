@@ -96,20 +96,26 @@ export function useArtifactActionApi(artifactId: string) {
     () => ({
       start: (
         versionId: string,
-        workflowId: string,
+        action: ArtifactActionView,
         input: Record<string, unknown>,
         task: { id: string; key: string } | null = null,
       ) =>
         apiClient.post<ArtifactActionRunStarted>(
-          `/apps/${artifactId}/versions/${versionId}/actions/${workflowId}/runs`,
+          action.kind === "agent"
+            ? `/apps/${artifactId}/versions/${versionId}/agent-actions/${action.agent_id}/runs`
+            : `/apps/${artifactId}/versions/${versionId}/actions/${action.workflow_id}/runs`,
           task === null ? { input } : { input, task_id: task.id, idempotency_key: task.key },
         ),
       // Never served from the cache: a run moves, and every read is the point.
-      read: (runId: string) =>
+      read: (runId: string, kind: ActionKind = "workflow") =>
         queryClient.fetchQuery({
           queryKey: qk.artifacts.actionRun(artifactId, runId),
           queryFn: () =>
-            apiClient.get<ArtifactActionRun>(`/apps/${artifactId}/actions/runs/${runId}`),
+            apiClient.get<ArtifactActionRun>(
+              kind === "agent"
+                ? `/apps/${artifactId}/actions/agent-runs/${runId}`
+                : `/apps/${artifactId}/actions/runs/${runId}`,
+            ),
           staleTime: 0,
           gcTime: 0,
           retry: false,
@@ -179,6 +185,19 @@ export interface PausedRun {
   path: string;
 }
 
+type ActionKind = "workflow" | "agent";
+
+/**
+ * An agent's run a page started (#3898), as the console shows it beside the page:
+ * its questions to answer and the files it presented, until the person closes it.
+ */
+export interface AgentRunView {
+  /** The run request's id, which its reads name. */
+  runId: string;
+  name: string;
+  run: ArtifactActionRun;
+}
+
 interface Options {
   artifactId: string;
   frame: React.RefObject<HTMLIFrameElement | null>;
@@ -246,6 +265,10 @@ export function useArtifactActions({
   const api = useArtifactActionApi(artifactId);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [paused, setPaused] = useState<PausedRun[]>([]);
+  const [agentRuns, setAgentRuns] = useState<AgentRunView[]>([]);
+  // The agent runs being read now, so an answer given after the console stopped
+  // reading a paused one reads it again.
+  const following = useRef(new Set<string>());
   // What a message needs to be decided on at the moment it arrives, kept out of
   // state so two requests in one tick cannot both find the dialog closed.
   const session = useRef({ open: false, cancels: 0, generation: 0, loadedFor: "" });
@@ -279,6 +302,7 @@ export function useArtifactActions({
       if (asked !== null) post(rejection(at, asked.request.id, "page_changed"));
       ask(null);
       setPaused((all) => (all.length === 0 ? all : []));
+      setAgentRuns((all) => (all.length === 0 ? all : []));
     },
     [post, ask, release],
   );
@@ -301,55 +325,75 @@ export function useArtifactActions({
   }, [reset]);
 
   const follow = useCallback(
-    async (request: RunRequest, runId: string, name: string, at: string, generation: number) => {
+    async (
+      request: RunRequest,
+      runId: string,
+      name: string,
+      at: string,
+      generation: number,
+      kind: ActionKind = "workflow",
+    ) => {
       let delay = FIRST_POLL_MS;
       let failed = 0;
       let last: ArtifactActionRun | null = null;
       let pausedFor = 0;
       const alive = () => session.current.generation === generation;
-      while (alive()) {
-        if (pausedFor > 0) {
-          if (pausedFor >= PAUSED_POLL_LIMIT_MS) {
-            // Settle the page's promise with the last projection; the listed run is the way on.
-            if (last !== null) post(settledRun(at, request.id, last));
-            return;
+      if (kind === "agent") following.current.add(runId);
+      try {
+        while (alive()) {
+          if (pausedFor > 0) {
+            if (pausedFor >= PAUSED_POLL_LIMIT_MS) {
+              // Settle the page's promise with the last projection; the listed run is the way on.
+              if (last !== null) post(settledRun(at, request.id, last));
+              return;
+            }
+            await whenVisible();
+            if (!alive()) return;
           }
-          await whenVisible();
+          await new Promise((resolve) => setTimeout(resolve, delay));
           if (!alive()) return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        if (!alive()) return;
-        const waited = delay;
-        delay = Math.min(delay * POLL_BACKOFF, LONGEST_POLL_MS);
-        let run: ArtifactActionRun | null = null;
-        try {
-          run = await current.current.api.read(runId);
-        } catch {
-          // Counted below, once the page is known to still be there.
-        }
-        if (!alive()) return;
-        if (run === null) {
-          failed += 1;
-          if (failed >= MAX_FAILED_READS) {
-            post(rejection(at, request.id, "failed"));
-            return;
+          const waited = delay;
+          delay = Math.min(delay * POLL_BACKOFF, LONGEST_POLL_MS);
+          let run: ArtifactActionRun | null = null;
+          try {
+            run = await current.current.api.read(runId, kind);
+          } catch {
+            // Counted below, once the page is known to still be there.
           }
-          continue;
+          if (!alive()) return;
+          if (run === null) {
+            failed += 1;
+            if (failed >= MAX_FAILED_READS) {
+              post(rejection(at, request.id, "failed"));
+              return;
+            }
+            continue;
+          }
+          failed = 0;
+          pausedFor = run.paused ? pausedFor + waited : 0;
+          if (!sameRun(last, run)) {
+            last = run;
+            post(progress(at, request.id, run));
+            if (run.task_id) current.current.onTaskRun?.(run.task_id);
+            // An agent's run shows its own card, with its questions and its conversation.
+            const path = run.paused && kind === "workflow" ? consolePath(run.run_path) : null;
+            setPaused((all) => {
+              const rest = all.filter((item) => item.runId !== runId);
+              return path === null ? rest : [...rest, { runId, name, path }];
+            });
+            if (kind === "agent") {
+              const seen = run;
+              setAgentRuns((all) => [
+                ...all.filter((item) => item.runId !== runId),
+                { runId, name, run: seen },
+              ]);
+            }
+          }
+          // A task's run is followed until its files are saved, so the page hears of them.
+          if (!stillGoing(run)) return;
         }
-        failed = 0;
-        pausedFor = run.paused ? pausedFor + waited : 0;
-        if (!sameRun(last, run)) {
-          last = run;
-          post(progress(at, request.id, run));
-          if (run.task_id) current.current.onTaskRun?.(run.task_id);
-          const path = run.paused ? consolePath(run.run_path) : null;
-          setPaused((all) => {
-            const rest = all.filter((item) => item.runId !== runId);
-            return path === null ? rest : [...rest, { runId, name, path }];
-          });
-        }
-        // A task's run is followed until its files are saved, so the page hears of them.
-        if (!stillGoing(run)) return;
+      } finally {
+        if (kind === "agent") following.current.delete(runId);
       }
     },
     [post],
@@ -424,14 +468,21 @@ export function useArtifactActions({
     try {
       const started = await current.current.api.start(
         version,
-        asked.action.workflow_id,
+        asked.action,
         asked.request.input,
         asked.task === null ? null : { id: asked.task.id, key: asked.task.key },
       );
       if (asked.task !== null) current.current.onTaskRun?.(asked.task.id);
       if (session.current.generation !== generation) return;
       post(progress(at, asked.request.id, startedRun(started.status, asked.task?.id ?? null)));
-      void follow(asked.request, started.run_id, asked.action.name, at, generation);
+      void follow(
+        asked.request,
+        started.run_id,
+        asked.action.name,
+        at,
+        generation,
+        asked.action.kind ?? "workflow",
+      );
     } catch (error) {
       if (session.current.generation !== generation) return;
       const status = error instanceof ApiError ? error.status : 0;
@@ -451,5 +502,26 @@ export function useArtifactActions({
     }
   }, [follow, post, refuse, ask, release, t, tErrors]);
 
-  return { pending, paused, cancel, confirm, onLoad };
+  /**
+   * An agent run's questions were answered: it is read again if the console had
+   * stopped reading it while it waited, so the person sees it go on.
+   */
+  const answered = useCallback(
+    (runId: string) => {
+      const shown = agentRuns.find((item) => item.runId === runId);
+      if (shown === undefined || following.current.has(runId)) return;
+      // The page's request was settled when the console stopped reading: what is read
+      // now is for the card alone, under an id the page never made.
+      const request = { id: "", action: shown.name, input: {} };
+      void follow(request, runId, shown.name, "", session.current.generation, "agent");
+    },
+    [agentRuns, follow],
+  );
+
+  /** The person closed an agent run's card. */
+  const dismiss = useCallback((runId: string) => {
+    setAgentRuns((all) => all.filter((item) => item.runId !== runId));
+  }, []);
+
+  return { pending, paused, agentRuns, answered, dismiss, cancel, confirm, onLoad };
 }

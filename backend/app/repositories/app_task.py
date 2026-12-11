@@ -5,10 +5,13 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, cast, exists, func, or_, select, update
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.app_task import (
+    TASK_STATUS_OF_AGENT_RUN,
     TASK_STATUS_OF_RUN,
     AppTask,
     AppTaskEvent,
@@ -18,6 +21,8 @@ from app.db.models.app_task import (
     AppTaskStatus,
 )
 from app.db.models.artifact import Artifact
+from app.db.models.background_job import BackgroundJob
+from app.db.models.conversation import Message, ToolCall
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_run import WorkflowRun
 
@@ -289,9 +294,108 @@ def _submitted_at() -> ColumnElement[datetime]:
     return func.coalesce(submitted, WorkflowRun.created_at)
 
 
+def _agent_ran_last() -> ColumnElement[bool]:
+    """Whether a task's latest submission started an agent run (#3898): the task then
+    keeps the status that run gave it rather than its workflow runs'."""
+    latest = (
+        select(AppTaskEvent.details.has_key("agent_id"))
+        .where(
+            AppTaskEvent.task_id == AppTask.id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return func.coalesce(latest, False)
+
+
+async def latest_submission_id(db: AsyncSession, task_id: UUID) -> str | None:
+    """The `submission_id` the task's latest submission recorded; an agent action's
+    has one (#3898), a workflow's none."""
+    result = await db.execute(
+        select(AppTaskEvent.details["submission_id"].astext)
+        .where(
+            AppTaskEvent.task_id == task_id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+def _agent_status() -> ColumnElement[str]:
+    """The status of a task whose latest submission is an agent's: its latest run in
+    the task's conversation started since then, wherever it was answered or resumed.
+
+    The stored one until that run exists: `queued` while the worker has not started it,
+    or the failure of a request that never got one.
+
+    "Since then" is since the worker took the submission's request. A conversation runs
+    one request at a time, so an earlier action's run - created after this submission
+    when both were queued together - is always older than that (Codex on #3991). Once
+    the request's job has been pruned, the submission's own time is all there is.
+    """
+
+    def latest(column: Any) -> Any:
+        return (
+            select(column)
+            .where(
+                AppTaskEvent.task_id == AppTask.id,
+                AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+            )
+            .order_by(AppTaskEvent.created_at.desc(), AppTaskEvent.id.desc())
+            .limit(1)
+            .correlate(AppTask)
+            .scalar_subquery()
+        )
+
+    request_id = cast(latest(AppTaskEvent.details["run_request_id"].astext), PG_UUID)
+    since = case(
+        (
+            exists().where(BackgroundJob.id == request_id),
+            select(BackgroundJob.started_at)
+            .where(BackgroundJob.id == request_id)
+            .scalar_subquery(),
+        ),
+        else_=latest(AppTaskEvent.created_at),
+    )
+    run = (
+        select(AgentRun.status)
+        .where(
+            AgentRun.conversation_id == AppTask.conversation_id,
+            AgentRun.created_at >= since,
+            # A delegate is recorded in its parent's conversation, later than the
+            # parent, and a follow-up is not the task's answer (Codex on #3991).
+            AgentRun.parent_run_id.is_(None),
+            AgentRun.surface != RunSurface.FOLLOW_UPS.value,
+        )
+        .order_by(AgentRun.created_at.desc(), AgentRun.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return case(
+        *((run == status, task.value) for status, task in TASK_STATUS_OF_AGENT_RUN.items()),
+        (run.is_(None), AppTask.status),
+        else_=AppTaskStatus.FAILED.value,
+    )
+
+
+async def agent_statuses(db: AsyncSession, task_ids: Sequence[UUID]) -> dict[UUID, str]:
+    """The current status of those of `task_ids` whose latest submission started an
+    agent run, by task; the others are left out."""
+    if not task_ids:
+        return {}
+    result = await db.execute(
+        select(AppTask.id, _agent_status()).where(AppTask.id.in_(list(task_ids)), _agent_ran_last())
+    )
+    return dict(result.tuples().all())
+
+
 def _current_status() -> ColumnElement[str]:
     """A task's status as its latest kept run says, as `AppTaskService` reads it; the
-    stored one while it has none."""
+    stored one while it has none. An agent's run when the latest submission was one."""
     latest = (
         select(WorkflowRun.status)
         .where(WorkflowRun.app_task_id == AppTask.id)
@@ -300,6 +404,7 @@ def _current_status() -> ColumnElement[str]:
         .scalar_subquery()
     )
     return case(
+        (_agent_ran_last(), _agent_status()),
         *((latest == run, task.value) for run, task in TASK_STATUS_OF_RUN.items()),
         (latest.is_(None), AppTask.status),
         else_=AppTaskStatus.RUNNING.value,
@@ -421,3 +526,56 @@ async def workflow_names(
         )
     )
     return dict(result.tuples().all())
+
+
+# The registry ids of the tools that present a file. An agent may rename either through
+# `tool_overrides`; the transcript keeps the id apart from the name the model saw.
+PRESENTING_TOOLS = ("present_file", "present_project_file")
+
+
+async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
+    """What each file presentation of an agent run answered, oldest first (#3898).
+
+    A presentation a `run_code` script made is no row of its own but an entry of its
+    parent's `script_calls` (Codex on #3991). An entry keeps only the name the script
+    called, so one under a name `tool_overrides` gave it is not found.
+
+    A row's own answer counts only when it completed, here as in the query: a call
+    without a script may hold JSON `null` rather than SQL `NULL` in `script_calls`,
+    which the query's second arm admits.
+    """
+    result = await db.execute(
+        select(ToolCall.tool_id, ToolCall.status, ToolCall.result, ToolCall.script_calls)
+        .join(Message, Message.id == ToolCall.message_id)
+        .where(
+            Message.run_id == run_id,
+            or_(
+                and_(
+                    ToolCall.tool_id.in_(PRESENTING_TOOLS),
+                    ToolCall.status == "completed",
+                    ToolCall.result.is_not(None),
+                ),
+                ToolCall.script_calls.is_not(None),
+            ),
+        )
+        .order_by(ToolCall.started_at, ToolCall.id)
+    )
+    answers: list[str] = []
+    for tool_id, status, answer, script in result.tuples().all():
+        if tool_id in PRESENTING_TOOLS and status == "completed" and answer is not None:
+            answers.append(answer)
+        for call in [] if script is None else script["calls"]:
+            if call["tool_name"] in PRESENTING_TOOLS and call["outcome"] == "success":
+                answers.append(call["result"])
+    return answers
+
+
+async def last_answer_of_run(db: AsyncSession, run_id: UUID) -> str | None:
+    """The agent run's latest answer to the person, as its conversation holds it (#3898)."""
+    result = await db.execute(
+        select(Message.content)
+        .where(Message.run_id == run_id, Message.role == "assistant")
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()

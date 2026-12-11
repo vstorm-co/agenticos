@@ -1257,7 +1257,14 @@
     "tablesGrantsLabel": "Tabelas que este agente pode usar",
     "tablesOperationsLabel": "O que o agente pode fazer em {name}",
     "waitingForAdministrator": "Aguardando um administrador: {bot}",
-    "savingModel": "A guardar…"
+    "savingModel": "A guardar…",
+    "attachmentReader": "Leitura de anexos do chat",
+    "attachmentReaderBuiltin": "Leitor integrado",
+    "attachmentReaderNone": "Não ler: o agente recebe só o ficheiro",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
+    "attachmentReaderOrganization": "Como na organização",
+    "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado."
   },
   "auth": {
     "mfa": {
@@ -1865,7 +1872,10 @@
       "modelAndApprovals": "Modelo e aprovações",
       "contextUsed": "Contexto usado",
       "reconnecting": "Reconectando…",
-      "callOff": "Ative as chamadas no cartão Voice"
+      "callOff": "Ative as chamadas no cartão Voice",
+      "attachmentReading": "A ler…",
+      "attachmentReadFailed": "Não foi possível ler",
+      "waitingForAttachments": "À espera que os anexos sejam lidos"
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",
@@ -4897,17 +4907,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Analisador de documentos (Docling)",
+    "documentParserServer": "Analisador de documentos",
     "testConnection": "Testar a ligação",
-    "doclingTestOk": "O Docling Serve {version} respondeu.",
-    "doclingTestKeyRefused": "O Docling Serve recusou a chave.",
-    "doclingTestKeyRequired": "Este Docling Serve exige uma chave. Escolha uma acima.",
-    "doclingTestUnreachable": "Nada responde neste endereço.",
-    "doclingTestNotDocling": "Algo respondeu, mas não é um Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "O seu próprio Docling Serve. Mantém a disposição, as tabelas e as páginas.",
-    "doclingConnection": "Ligação ao Docling",
-    "doclingConnectionHint": "O Docling Serve pelo qual esta coleção converte. É da própria coleção: um carregamento não pode escolher outro.",
     "doclingLanguages": "Idiomas de OCR",
     "doclingLanguagesHint": "Códigos de duas letras, como “de” ou “en”, até {max}. Deixe vazio para usar o padrão do Docling. Enter para adicionar.",
     "doclingLanguagePlaceholder": "de, en",
@@ -5049,7 +5052,42 @@
     "editKnowledgeBase": "Editar base de conhecimento",
     "whoCanSearchItLocked": "Definido quando a base de conhecimento foi criada. Use Compartilhar para dar acesso a pessoas ou grupos.",
     "parsingAppliesFromNow": "Vale para documentos adicionados a partir de agora. Nada já indexado é analisado de novo.",
-    "previewStoredPicture": "A imagem descrita aqui"
+    "previewStoredPicture": "A imagem descrita aqui",
+    "apiStyleVision": "Modelo de visão (compatível com OpenAI)",
+    "apiStyleMarkdown": "Servidor Markdown",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Modelo",
+    "visionModelHint": "O nome do modelo como o servidor o indica. O teste verifica se o servidor o disponibiliza.",
+    "parserTestOk": "O servidor respondeu.",
+    "parserTestOkVersion": "O servidor respondeu (versão {version}).",
+    "parserTestKeyRefused": "O servidor recusou a chave.",
+    "parserTestKeyRequired": "Este servidor exige uma chave. Escolha uma acima.",
+    "parserTestUnreachable": "Nada respondeu neste endereço.",
+    "parserTestModelMissing": "O servidor respondeu, mas não disponibiliza este modelo.",
+    "parserTestWrongServer": "Algo respondeu, mas não o servidor a que esta ligação se destina.",
+    "parserTestNotDocling": "Algo respondeu, mas não é o Docling Serve.",
+    "parserTestNotVision": "Algo respondeu, mas não como um servidor de modelos compatível com OpenAI.",
+    "parserTestNotMarkdown": "Algo respondeu, mas não segundo o contrato Markdown.",
+    "parserConnection": "Servidor do analisador",
+    "parserConnectionHint": "O servidor através do qual o analisador desta coleção converte os documentos. Pertence à coleção: um carregamento não pode escolher outro.",
+    "parserVision": "Modelo de visão",
+    "parserVisionHint": "Um modelo de visão no seu próprio servidor (dots.ocr, olmOCR, Qwen-VL) lê cada página como imagem. Ideal para digitalizações, escrita à mão e layouts complexos.",
+    "parserMarkdown": "Servidor Markdown",
+    "parserMarkdownHint": "Qualquer servidor que cumpra o contrato Markdown, como o MinerU ou o Marker: recebe o ficheiro e devolve páginas em Markdown.",
+    "scannedPagesVision": "O modelo lê cada página como imagem, digitalizada ou não, por isso não há nada a ativar.",
+    "scannedPagesMarkdown": "Pede ao servidor que aplique OCR às páginas sem camada de texto. Depende do que o servidor suporta.",
+    "markdownOcrLanguageHint": "Enviado ao servidor como idioma de OCR, por exemplo “eng” ou “eng+por”.",
+    "visionPrompt": "Prompt da página",
+    "visionPromptHint": "O que é pedido ao modelo para cada página. Deixe vazio para usar o prompt integrado; um modelo treinado com um prompt próprio (dots.ocr, olmOCR) lê melhor com esse.",
+    "visionPromptPlaceholder": "Converte esta página em Markdown…",
+    "visionResolutionDpi": "Resolução da página (DPI)",
+    "visionResolutionHint": "O detalhe com que cada página é desenhada antes de o modelo a ler. Mais alta lê melhor letras pequenas e custa mais tokens.",
+    "whereVisionStops": "Onde o modelo para. Cada página é uma chamada ao modelo, por isso é isto que limita o custo de um documento.",
+    "howLongVisionMay": "Quanto tempo a plataforma espera pelo modelo num documento.",
+    "whereMarkdownStops": "Onde o servidor para. É isto que limita o custo de um documento.",
+    "howLongMarkdownMay": "Quanto tempo a plataforma espera pelo servidor num documento."
   },
   "knowledgeBases": {
     "active": "Ativa",
@@ -6504,7 +6542,7 @@
       },
       "workflow-logs": {
         "title": "Seu log",
-        "body": "As linhas que as etapas deste fluxo de trabalho escreveram com um log rápido, da mais recente para a mais antiga. Filtre por etapa, resultado ou horário, pesquise na mensagem e adicione execuções de teste. Uma linha abre a execução que a escreveu."
+        "body": "As linhas que as etapas deste workflow escreveram com um log rápido, das mais recentes às mais antigas. Filtre por etapa, resultado ou período, pesquise a mensagem e oculte as execuções de teste. Uma linha abre a execução que a escreveu."
       },
       "workflow-log-alerts": {
         "title": "Seus alertas",
@@ -7229,7 +7267,9 @@
         "cancelled": "Cancelado",
         "notReached": "Não alcançado",
         "starting": "Iniciando",
-        "switchedOff": "Desativado"
+        "switchedOff": "Desativado",
+        "reused": "Reutilizada",
+        "pinned": "Fixada"
       },
       "startRun": "Iniciar execução",
       "startRunTitle": "Iniciar execução",
@@ -7239,7 +7279,6 @@
       "modeReal": "Versão publicada",
       "startRunInput": "Entrada (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Isto não é um JSON válido.",
         "notObject": "A entrada precisa ser um objeto JSON."
       },
       "cancel": "Cancelar",
@@ -7413,7 +7452,7 @@
       "runDraft": "Testar rascunho",
       "runHint": "Executa o rascunho, não a versão publicada (Ctrl ou Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# etapa fixada} other {# etapas fixadas}}",
-      "runPinnedHint": "Estas etapas não serão executadas em um teste: em vez disso, elas repassam os dados de teste fixados. {steps}",
+      "runPinnedHint": "Etapas fixadas não são executadas em um teste. Elas usam os dados fixados.",
       "runNeedsSteps": "Adicione uma etapa primeiro",
       "runBlockedByProblems": "{count, plural, one {Corrija # problema primeiro} other {Corrija # problemas primeiro}}",
       "liveRunTitle": "Execução de teste",
@@ -7493,7 +7532,7 @@
       "logFilterAnyOutcome": "Qualquer resultado",
       "logFilterSince": "Registrado",
       "logFilterAnySince": "Qualquer período",
-      "logIncludeTest": "Incluir execuções de teste",
+      "logIncludeTest": "Execuções de teste",
       "logTest": "teste",
       "logPinned": "fixado",
       "logsEmpty": "Nada registrado ainda",
@@ -7623,7 +7662,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Abrir execução {id}",
-      "liveRunStale": "O grafo mudou desde o último teste.",
       "moreActions": "Mais",
       "statusArchived": "Arquivado",
       "statusNeverPublished": "Rascunho, não publicado",
@@ -7754,7 +7792,23 @@
       "triggerSourceCredentials": "Gerenciar credenciais em Fontes de eventos",
       "runPythonCall": "Chamada {index}: {name}",
       "startRunFileField": "Os arquivos vêm de uma tarefa de App: abra o App que executa este workflow e adicione-os lá.",
-      "startRunFileUpload": "Documentos, planilhas, texto e imagens. A execução guarda a sua própria cópia."
+      "startRunFileUpload": "Documentos, planilhas, texto e imagens. A execução guarda a sua própria cópia.",
+      "startRunJsonHint": "Adicione campos de entrada ao gatilho para preencher um formulário em vez de JSON.",
+      "startRunKeepInput": "Manter esta entrada para execuções de teste",
+      "startRunKeepInputHint": "Testar rascunho reutiliza estes valores até você alterá-los.",
+      "startRunKeepInputFiles": "Uma entrada com arquivos não pode ser mantida.",
+      "startRunSaving": "Salvando o rascunho…",
+      "runPinnedEdited": "Algumas etapas fixadas foram editadas depois de fixadas",
+      "runChangeTestInput": "Alterar a entrada de teste",
+      "liveRunChanged": "Rascunho alterado desde a última execução",
+      "liveRunContinue": "Continuar",
+      "liveRunContinueHint": "Executar o rascunho a partir da etapa que falhou",
+      "runModeContinued": "Rascunho (teste) · continuada",
+      "runModeContinuedNamed": "Rascunho (teste) · continuada a partir de {step}",
+      "logLastRun": "Somente a última execução",
+      "logLastRunValue": "Última execução",
+      "runReusedFrom": "Reutilizada de <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# etapa reutilizada} other {# etapas reutilizadas}}"
     },
     "retention": {
       "organizations": "Organizações",
@@ -11466,7 +11520,16 @@
     "routineTrustHint": "Quando isto está ativado, alguém que pode decidir aprovações pode deixar uma rotina agendada seguir o agente dela: contas da organização, ferramentas e fontes que o agente ganhar depois são usadas sem nova revisão. Contas pessoais ainda precisam de revisão, e o criador é notificado quando o acesso aumenta. Ativado por padrão.",
     "routineTrustAllowed": "Rotinas agora podem confiar no agente delas",
     "routineTrustForbidden": "Rotinas não podem mais confiar no agente delas",
-    "routineTrustFailed": "Não foi possível alterar se rotinas podem confiar no agente delas"
+    "routineTrustFailed": "Não foi possível alterar se rotinas podem confiar no agente delas",
+    "attachmentReader": "Leitura de anexos do chat",
+    "attachmentReaderBuiltin": "Leitor integrado",
+    "attachmentReaderNone": "Não ler: o agente recebe só o ficheiro",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
+    "attachmentReaderDescription": "O que transforma um PDF, ficheiro Word ou folha de cálculo anexado no chat no texto que o agente lê.",
+    "attachmentReaderHint": "Um servidor do analisador lê em segundo plano, e Enviar espera até o ficheiro ser lido. Um agente pode escolher o seu próprio leitor nas definições.",
+    "attachmentReaderSaved": "Leitor de anexos do chat guardado.",
+    "attachmentReaderFailed": "Não foi possível guardar o leitor de anexos do chat."
   },
   "theme": {
     "darkMode": "Modo escuro",
@@ -13395,7 +13458,7 @@
     "openScopeLabel": "Abrir corpo do loop",
     "bindingPathLabel": "Campo dentro dele",
     "bindingPathPlaceholder": "por exemplo record_id ou fields.Email",
-    "bindingJsonInvalid": "Isto não é um JSON válido, por isso não foi salvo.",
+    "bindingJsonInvalid": "Não salvo.",
     "validationTriggerNotEntry": "Use um gatilho de cada tipo não assistido.",
     "triggerHintManual": "Inicie com Executar - no canto superior direito do editor - ou pela página de execuções do fluxo. Declare campos para que sejam solicitados ao iniciar.",
     "dataValueSetOnce": "Definido uma vez por execução e nunca sobrescrito: as etapas seguintes leem este valor, mas não podem alterá-lo. Para mudá-lo, adicione uma etapa que crie um novo valor a partir dele.",
@@ -13660,16 +13723,15 @@
     "stepTestInsideALoop": "Uma etapa dentro de um loop é executada uma vez por item; teste o loop em vez disso",
     "stepTestWriteTitle": "Testar uma etapa que grava dados?",
     "stepTestWriteDescription": "O teste realmente faz o que a etapa faz: registros são gravados e mensagens são enviadas, como em uma execução real.",
-    "stepPin": "Manter como dados de teste",
-    "stepPinWrite": "Definir dados de teste",
-    "stepPinEdit": "Editar dados de teste",
-    "stepUnpin": "Remover dados de teste",
-    "stepPinnedHint": "Dados de teste: as execuções de teste repassam estes dados sem executar a etapa. As versões publicadas sempre a executam.",
-    "stepPinEditor": "Dados de teste como JSON",
+    "stepPin": "Fixar etapa",
+    "stepPinWrite": "Fixar dados",
+    "stepPinEdit": "Editar dados fixados",
+    "stepUnpin": "Desafixar etapa",
+    "stepPinnedHint": "As execuções de teste usam estes dados em vez de executar a etapa. As versões publicadas sempre a executam.",
+    "stepPinEditor": "Dados fixados como JSON",
     "stepPinSave": "Salvar",
     "stepPinCancel": "Cancelar",
-    "stepPinNotJson": "Isto não é um JSON válido.",
-    "stepPinNotObject": "Os dados de teste são um objeto JSON, entre chaves.",
+    "stepPinNotObject": "Os dados fixados devem ser um objeto JSON.",
     "stepPinTooLarge": "Os dados de teste podem ter no máximo {limit} bytes.",
     "stepHasPinnedData": "Tem dados fixados: as execuções de teste os usam em vez de executar a etapa",
     "dataDragHint": "Arraste um campo para um parâmetro para usá-lo ali.",
@@ -13677,7 +13739,7 @@
     "bindingDropUnreachable": "Esta etapa não consegue ler esse campo: ela nem sempre é executada antes dele.",
     "validationBindingTemplateNotText": "Um modelo gera texto, e este campo não aceita texto.",
     "templateUnknown": "{placeholder} não corresponde a nada que esta etapa possa ler.",
-    "templatePreview": "Prévia:",
+    "templatePreview": "Pré-visualização",
     "templateSuggestions": "Valores de etapas anteriores",
     "triggerHintCall": "A etapa Executar um fluxo de trabalho de outro fluxo inicia este com a entrada dele, validada por este contrato de entrada. As etapas seguintes leem a entrada como payload.",
     "pickerWorkflowLabel": "Fluxo de trabalho",
@@ -14037,7 +14099,29 @@
     "pythonToolArguments": "Esquema dos argumentos da ferramenta",
     "pythonRequiredConfigArgs": "Forneça {fields} em cada chamada ou defina um valor padrão abaixo.",
     "pythonOverrideFields": "Substituições opcionais: {fields}. Omita esses argumentos para usar os valores configurados.",
-    "pythonResultFields": "Campos do resultado: {fields}"
+    "pythonResultFields": "Campos do resultado: {fields}",
+    "dataSourceSearch": "Pesquisar etapas e campos",
+    "dataSourceNoMatch": "Nada encontrado.",
+    "dataSourceFieldFolds": "Campos de {field}",
+    "quickLogInsert": "Inserir um valor",
+    "quickLogSuggestions": "Valores que você pode usar",
+    "quickLogStep": "Nome da etapa",
+    "quickLogOutcome": "Saída pela qual terminou",
+    "quickLogOutput": "Saída completa",
+    "quickLogInput": "Entrada completa",
+    "quickLogError": "Erro",
+    "quickLogInputField": "Entrada · {type}",
+    "quickLogField": "Saída · {type}",
+    "quickLogFieldUntyped": "Saída",
+    "stepPinEdited": "Editada depois de fixada",
+    "templatePreviewMore": "Mostrar mais",
+    "templatePreviewLess": "Mostrar menos",
+    "cardAgentLive": "{name} · ativa",
+    "cardAgentLiveVersion": "{name} · ativa (v{version})",
+    "pickerVersionAlwaysLive": "Sempre a versão ativa",
+    "stepOpenAgentRun": "Abrir a execução do agente",
+    "stepErrorReference": "Referência do erro",
+    "stepErrorReferenceCopy": "Copiar a referência do erro"
   },
   "artifacts": {
     "title": "Aplicativos",
@@ -14135,7 +14219,9 @@
       "runsOf": "Execuções destes workflows",
       "task": "Tarefa",
       "savedInProject": "Os arquivos são salvos em {project}, pasta {folder}, onde os membros os veem.",
-      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela."
+      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela.",
+      "whyAgent": "A página “{page}” pede a este agente que trabalhe em seu nome, com o seu acesso e o seu orçamento. Verifique o que será enviado antes de continuar.",
+      "runsOfAgents": "Agentes e workflows que esta página executa"
     },
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
@@ -14418,7 +14504,27 @@
       "aWorkflow": "um workflow",
       "notSaved": "Não foi possível guardar os resultados de {workflow}",
       "saveAgain": "Guardar novamente",
-      "savingAgain": "A guardar…"
+      "savingAgain": "A guardar…",
+      "conversation": "Conversa"
+    },
+    "agentRun": {
+      "title": "Execução de {name}",
+      "status": {
+        "queued": "Aguardando início",
+        "running": "Trabalhando",
+        "awaiting_answer": "Tem uma pergunta para você",
+        "awaiting_approval": "Aguardando aprovação",
+        "completed": "Concluído",
+        "failed": "Não terminou"
+      },
+      "openConversation": "Abrir conversa",
+      "close": "Fechar",
+      "answerFailed": "Sua resposta não foi enviada. Tente novamente.",
+      "results": "Arquivos apresentados",
+      "open": "Abrir",
+      "download": "Baixar",
+      "downloadNamed": "Baixar {name}",
+      "downloadFailed": "Não foi possível baixar o arquivo."
     }
   },
   "tables": {
@@ -17868,7 +17974,6 @@
       "string_list": "Lista de textos"
     },
     "invalid": {
-      "notJson": "Isto não é um JSON válido.",
       "notObject": "O schema deve descrever um objeto: \"type\": \"object\"."
     },
     "agentsOwn": "Como o agente responde",
@@ -22127,7 +22232,7 @@
     "node": {
       "agent_run": {
         "name": "Executar um agente",
-        "description": "Execute um agente publicado do catálogo em uma versão fixada e use a resposta dele."
+        "description": "Executar um agente publicado do catálogo - em uma versão fixada ou na versão ativa quando a etapa é executada - e usar sua resposta."
       },
       "ai_classify": {
         "name": "Classificar",
@@ -23038,7 +23143,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Um agente do catálogo e a versão publicada que esta etapa executa."
+            "description": "Um agente do catálogo e a versão que esta etapa executa: uma fixa ou sempre a ativa."
           },
           "inline": {
             "description": "Um agente configurado nesta etapa — modelo, instruções, capacidades, base de conhecimento e servidores MCP — versionado com o fluxo de trabalho."
@@ -31508,5 +31613,15 @@
     "viewer": "Lê o que lhe é partilhado. Não executa nem altera nada.",
     "matrixTitle": "Mostrar permissões",
     "matrixSummary": "{count, plural, one {# permissão} other {# permissões}}, função a função, com pesquisa"
+  },
+  "jsonProblem": {
+    "singleQuote": "Linha {line}, coluna {column}: use aspas duplas, não simples.",
+    "unquotedKey": "Linha {line}, coluna {column}: coloque o nome do campo entre aspas duplas.",
+    "unquotedValue": "Linha {line}, coluna {column}: coloque valores de texto entre aspas duplas.",
+    "trailingComma": "Linha {line}, coluna {column}: remova a vírgula depois do último item.",
+    "missingComma": "Linha {line}, coluna {column}: falta uma vírgula antes disto.",
+    "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
+    "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
+    "format": "Formatar JSON"
   }
 }

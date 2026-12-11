@@ -1,5 +1,5 @@
 ---
-source_sha: "6262371d7cfa"
+source_sha: "f810c783cb1e"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -836,9 +836,17 @@ z konfiguracji. Gmail używa stałego klucza.
 
 ## agent.run { #agent-run }
 
-Pyta opublikowanego agenta, dokładnie w wersji przypiętej w kroku, przez ten sam
-runner co chat i API, z budżetem, zatwierdzeniami, guardrailami i historią runów
-agenta. Run jest zapisywany z powierzchnią `workflow`. Zbindowane `sources` są
+Pyta opublikowanego agenta, dokładnie w wersji przypiętej w kroku albo, z
+`agent.follow_live`, w wersji, która jest live w chwili uruchomienia kroku, przez ten
+sam runner co chat i API, z budżetem, zatwierdzeniami, guardrailami i historią runów
+agenta.
+
+Wersja live, która nie może się uruchomić - agent został zarchiwizowany, nigdy
+nie był opublikowany, jest wyłączony albo podmiot runa utracił `agents:run` - kończy
+krok błędem z powodem podanym przez rejestr; nigdy nie wraca do starszej wersji. Run
+agenta zapisuje wersję, która odpowiedziała, a widok runa pokazuje ją jako „live (vN)”.
+
+Run jest zapisywany z powierzchnią `workflow`. Zbindowane `sources` są
 dopisywane do promptu jako numerowany kontekst. Wywołanie narzędzia wymagające
 zatwierdzenia zatrzymuje krok, a decyzja wznawia ten sam run agenta.
 

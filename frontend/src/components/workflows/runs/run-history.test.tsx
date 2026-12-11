@@ -195,6 +195,24 @@ describe("RunHistory", () => {
     expect(url.set).toHaveBeenCalledWith("page", null);
   });
 
+  it("names a continued run as a test run, never a step test", () => {
+    history.runs = [
+      run({
+        id: "c1",
+        tested_step: {
+          node_id: "n1",
+          label: "Shape the answer",
+          definition_id: "data.map",
+          continued: true,
+        },
+      }),
+    ];
+    render(<RunHistory workflowId="wf" />);
+
+    expect(screen.getByText("Draft (test) · continued from Shape the answer")).toBeTruthy();
+    expect(screen.queryByText(/Step test/)).toBeNull();
+  });
+
   it("names the step a step test ran, apart from a test of the whole draft", () => {
     const step = (label: string | null, definition_id: string | null) => ({
       node_id: "n1",

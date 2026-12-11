@@ -3803,3 +3803,25 @@ async def consume_mcp_app_approval(
     approval.mcp_app_consumed_at = at
     await db.flush()
     await db.refresh(approval)
+
+
+async def version_numbers_of(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
+) -> dict[UUID, int]:
+    """The version number each of these agent runs executed, in one query.
+
+    A run of another organization, a run that recorded no version and a version
+    since deleted are left out.
+    """
+    if not run_ids:
+        return {}
+    rows = await db.execute(
+        select(AgentRun.id, AgentVersion.version)
+        .join(AgentVersion, AgentVersion.id == AgentRun.agent_version_id)
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentVersion.organization_id == organization_id,
+            AgentRun.id.in_(run_ids),
+        )
+    )
+    return dict(rows.tuples().all())
