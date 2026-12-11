@@ -703,10 +703,10 @@ def resource_owner(row: HousekeepingResource) -> UUID | None:
     return None
 
 
-async def first_source_types(
+async def source_types(
     db: AsyncSession, *, organization_id: UUID, knowledge_base_ids: Sequence[UUID]
-) -> dict[UUID, str]:
-    """The connector of each knowledge base's earliest sync source, for those that have one."""
+) -> dict[UUID, list[str]]:
+    """The connectors each knowledge base syncs from, earliest source first, each once."""
     if not knowledge_base_ids:
         return {}
     result = await db.execute(
@@ -717,11 +717,11 @@ async def first_source_types(
         )
         .order_by(SyncSource.created_at, SyncSource.id)
     )
-    first: dict[UUID, str] = {}
+    connectors: dict[UUID, list[str]] = {}
     for kb_id, connector in result.all():
-        if kb_id is not None:
-            first.setdefault(kb_id, connector)
-    return first
+        if kb_id is not None and connector not in connectors.setdefault(kb_id, []):
+            connectors[kb_id].append(connector)
+    return connectors
 
 
 def resource_parent(row: HousekeepingResource) -> UUID | None:

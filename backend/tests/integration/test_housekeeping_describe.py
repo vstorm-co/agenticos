@@ -17,7 +17,7 @@ from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
 )
 from app.services.housekeeping import HousekeepingService
-from app.services.housekeeping.describe import UPLOAD, describe
+from app.services.housekeeping.describe import describe
 from tests.integration.test_housekeeping import Tenant, _days_ago
 from tests.integration.test_housekeeping_access import _key
 from tests.integration.test_housekeeping_auto_pause import _pass, _switch, _unread
@@ -74,10 +74,14 @@ class TestIdentity:
         bot = await _bot(db, tenant)
         model = await _keyed(tenant, provider="anthropic", model="claude-haiku-5-5")
         synced = await _base(tenant)
-        await _source(tenant, synced)
+        for days, connector in enumerate(("s3", "gdrive", "s3")):
+            source = await _source(tenant, synced)
+            source.connector_type, source.created_at = connector, _days_ago(10 - days)
         uploaded = await _base(tenant)
         key = await _key(tenant)
         workflow = await tenant.workflow()
+        workflow.icon = "compass"
+        plain = await tenant.workflow()
         await db.flush()
 
         described = await describe(
@@ -93,6 +97,7 @@ class TestIdentity:
                 ("knowledge_base", uploaded.id),
                 ("api_key", key.id),
                 ("workflow", workflow.id),
+                ("workflow", plain.id),
                 ("mcp_connection", watch.connection_id),
             ],
         )
@@ -101,27 +106,30 @@ class TestIdentity:
             return described[resource_type, resource_id].identity
 
         assert drawn("agent", agent.id) == HousekeepingIdentity(
-            agent_slug=agent.slug, has_avatar=True, color_slot=4
+            slug=agent.slug, has_avatar=True, avatar_color=4
         )
         assert drawn("routine", routine.id) == HousekeepingIdentity(
             schedule_kind="cron",
             cron_expression="0 8 * * *",
             time_zone="Europe/Warsaw",
-            paused=True,
+            active=False,
         )
-        assert drawn("watch", watch.id) == HousekeepingIdentity(cadence_minutes=90, paused=False)
+        assert drawn("watch", watch.id) == HousekeepingIdentity(cadence_minutes=90, active=True)
         assert drawn("channel_bot", bot.id) == HousekeepingIdentity(platform="telegram")
         assert drawn("model_profile", model.id) == HousekeepingIdentity(provider="anthropic")
-        assert drawn("knowledge_base", synced.id) == HousekeepingIdentity(source_type="gdrive")
-        assert drawn("knowledge_base", uploaded.id) == HousekeepingIdentity(source_type=UPLOAD)
-        assert drawn("api_key", key.id) == HousekeepingIdentity(key_prefix=key.prefix)
-        assert drawn("workflow", workflow.id) == HousekeepingIdentity()
+        assert drawn("knowledge_base", synced.id) == HousekeepingIdentity(
+            source_types=["s3", "gdrive"]
+        )
+        assert drawn("knowledge_base", uploaded.id) == HousekeepingIdentity(source_types=[])
+        assert drawn("api_key", key.id) == HousekeepingIdentity(prefix=key.prefix)
+        assert drawn("workflow", workflow.id) == HousekeepingIdentity(icon="compass")
+        assert drawn("workflow", plain.id) == HousekeepingIdentity()
         assert drawn("mcp_connection", watch.connection_id) == HousekeepingIdentity(
-            mcp_url="https://mcp.example.com/sse"
+            server_url="https://mcp.example.com/sse"
         )
         assert described["routine", routine.id].parent_id == agent.id
 
-    async def test_a_catalog_server_carries_its_mark_and_category(
+    async def test_a_catalog_server_carries_its_mark(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         listed = await db.get(McpConnection, (await tenant.watch(tenant.owner)).connection_id)
@@ -137,13 +145,10 @@ class TestIdentity:
         )
 
         assert described["mcp_connection", listed.id].identity == HousekeepingIdentity(
-            mcp_url=listed.url,
-            mcp_catalog_key="github",
-            mcp_icon="github",
-            mcp_category="development",
+            server_url=listed.url, catalog_key="github", icon="github"
         )
         assert described["mcp_connection", retired.id].identity == HousekeepingIdentity(
-            mcp_url=retired.url, mcp_catalog_key="no-longer-listed"
+            server_url=retired.url, catalog_key="no-longer-listed"
         )
 
     async def test_another_organizations_resources_are_never_described(
@@ -161,7 +166,7 @@ class TestIdentity:
         )
 
         assert set(described) == {("knowledge_base", mine.id)}
-        assert described["knowledge_base", mine.id].identity.source_type == UPLOAD
+        assert described["knowledge_base", mine.id].identity.source_types == []
 
 
 class TestOwner:
@@ -226,7 +231,27 @@ class TestReads:
         by_type = {item.resource_type: item for item in items}
         assert by_type["channel_bot"].identity.platform == "telegram"
         assert by_type["channel_bot"].owner is None
-        assert by_type["api_key"].identity.key_prefix == key.prefix
+        assert by_type["api_key"].identity.prefix == key.prefix
+        read = by_type["api_key"].model_dump(mode="json")
+        assert set(read["owner"]) == {"user_id", "name"}
+        assert set(read["identity"]) == {
+            "slug",
+            "has_avatar",
+            "avatar_color",
+            "schedule_kind",
+            "interval_seconds",
+            "cron_expression",
+            "time_zone",
+            "active",
+            "cadence_minutes",
+            "platform",
+            "provider",
+            "server_url",
+            "catalog_key",
+            "icon",
+            "source_types",
+            "prefix",
+        }
         assert by_type["api_key"].owner == HousekeepingOwner.model_validate(
             {"user_id": tenant.owner.user_id, "name": "Olivia Park"}
         )
@@ -296,6 +321,15 @@ class TestEveryType:
             item.resource_id
             for item in (await service.keeps(tenant.owner, resource_type="api_key")).items
         ] == [key.id]
+        [kept_key] = [item for item in kept if item.resource_type == "api_key"]
+        assert kept_key.identity.prefix == key.prefix
+        assert kept_key.owner is not None and kept_key.owner.user_id == tenant.owner.user_id
+        assert muted[0].identity.platform == "telegram"
+        assert muted[0].owner is None
+        for read in (kept_key, muted[0]):
+            dumped = read.model_dump(mode="json")
+            assert {"owner", "identity"} <= set(dumped)
+            assert set(dumped["identity"]) == set(HousekeepingIdentity.model_fields)
 
     async def test_a_member_reads_their_own_mutes_and_the_keeps_they_may_act_on(
         self, db: AsyncSession, tenant: Tenant

@@ -265,29 +265,29 @@ class HousekeepingOwner(BaseModel):
 class HousekeepingIdentity(BaseModel):
     """What the console draws a resource with; only the fields of its own type are set.
 
-    An agent's avatar, a routine's or watch's schedule, a bot's platform, a model's
-    provider, an MCP server's address and its catalog entry's mark and category, a
-    knowledge base's source
-    (`upload` when it has no sync source) and an API key's prefix.
+    An agent's avatar, a routine's schedule, whether a routine or a watch is switched
+    on, a watch's cadence, a bot's platform, a model's provider, an MCP server's
+    address and catalog entry, a workflow's icon or an MCP server's catalog mark, the
+    connectors a knowledge base syncs from (none for uploads alone) and an API key's
+    prefix.
     """
 
-    agent_slug: str | None = None
+    slug: str | None = None
     has_avatar: bool | None = None
-    color_slot: int | None = None
+    avatar_color: int | None = None
     schedule_kind: str | None = None
     interval_seconds: int | None = None
     cron_expression: str | None = None
     time_zone: str | None = None
-    paused: bool | None = None
+    active: bool | None = None
     cadence_minutes: int | None = None
     platform: str | None = None
     provider: str | None = None
-    mcp_url: str | None = None
-    mcp_catalog_key: str | None = None
-    mcp_icon: str | None = None
-    mcp_category: str | None = None
-    source_type: str | None = None
-    key_prefix: str | None = None
+    server_url: str | None = None
+    catalog_key: str | None = None
+    icon: str | None = None
+    source_types: list[str] | None = None
+    prefix: str | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
@@ -390,6 +390,8 @@ class HousekeepingKeepRead(BaseModel):
     decided_by_name: str | None = None
     resource_name: str = ""
     parent_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
 class HousekeepingKeepList(BaseModel):
@@ -404,6 +406,8 @@ class HousekeepingMuteRead(BaseModel):
     resource_name: str
     muted_at: datetime
     parent_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
 class HousekeepingMuteList(BaseModel):

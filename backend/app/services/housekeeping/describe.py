@@ -19,12 +19,11 @@ from app.db.models.credential import ModelProfile
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.watch import Watch
+from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, user_repo
 from app.repositories.housekeeping import HousekeepingResource
 from app.schemas.housekeeping import HousekeepingIdentity, HousekeepingOwner
 from app.services.mcp_catalog import get_entry
-
-UPLOAD = "upload"
 
 
 @dataclass(frozen=True)
@@ -53,7 +52,7 @@ async def describe(
             db, organization_id=organization_id, resource_type=resource_type, ids=sorted(ids)
         ):
             rows[resource_type, row.id] = row
-    sources = await housekeeping_repo.first_source_types(
+    sources = await housekeeping_repo.source_types(
         db,
         organization_id=organization_id,
         knowledge_base_ids=[row.id for row in rows.values() if isinstance(row, KnowledgeBase)],
@@ -74,16 +73,18 @@ async def describe(
             else HousekeepingOwner(
                 user_id=owner, name=None if person is None else person.full_name
             ),
-            identity=identity(row, source_type=sources.get(row.id, UPLOAD)),
+            identity=identity(row, source_types=sources.get(row.id, [])),
         )
     return described
 
 
-def identity(row: HousekeepingResource, *, source_type: str = UPLOAD) -> HousekeepingIdentity:
+def identity(
+    row: HousekeepingResource, *, source_types: list[str] | None = None
+) -> HousekeepingIdentity:
     """The fields the console draws this resource's type with."""
     if isinstance(row, Agent):
         return HousekeepingIdentity(
-            agent_slug=row.slug, has_avatar=row.has_avatar, color_slot=row.avatar_color
+            slug=row.slug, has_avatar=row.has_avatar, avatar_color=row.avatar_color
         )
     if isinstance(row, AgentTrigger):
         return HousekeepingIdentity(
@@ -91,10 +92,10 @@ def identity(row: HousekeepingResource, *, source_type: str = UPLOAD) -> Houseke
             interval_seconds=row.interval_seconds,
             cron_expression=row.cron_expression,
             time_zone=row.time_zone,
-            paused=not row.is_active,
+            active=row.is_active,
         )
     if isinstance(row, Watch):
-        return HousekeepingIdentity(cadence_minutes=row.interval_minutes, paused=not row.is_active)
+        return HousekeepingIdentity(cadence_minutes=row.interval_minutes, active=row.is_active)
     if isinstance(row, ChannelBot):
         return HousekeepingIdentity(platform=row.platform)
     if isinstance(row, ModelProfile):
@@ -102,13 +103,14 @@ def identity(row: HousekeepingResource, *, source_type: str = UPLOAD) -> Houseke
     if isinstance(row, McpConnection):
         entry = get_entry(row.catalog_key) if row.catalog_key else None
         return HousekeepingIdentity(
-            mcp_url=row.url,
-            mcp_catalog_key=row.catalog_key,
-            mcp_icon=None if entry is None else entry.icon or None,
-            mcp_category=None if entry is None else entry.category,
+            server_url=row.url,
+            catalog_key=row.catalog_key,
+            icon=None if entry is None else entry.icon or None,
         )
+    if isinstance(row, Workflow):
+        return HousekeepingIdentity(icon=row.icon)
     if isinstance(row, KnowledgeBase):
-        return HousekeepingIdentity(source_type=source_type)
+        return HousekeepingIdentity(source_types=source_types or [])
     if isinstance(row, ApiKey):
-        return HousekeepingIdentity(key_prefix=row.prefix)
+        return HousekeepingIdentity(prefix=row.prefix)
     return HousekeepingIdentity()
