@@ -17,6 +17,7 @@ from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingHistoryList,
+    HousekeepingItemRead,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
@@ -131,6 +132,7 @@ async def list_housekeeping_history(
     own: bool = Query(False),
     actor_user_id: UUID | None = Query(None),
     resource_type: HousekeepingResourceType | None = Query(None),
+    resource_id: UUID | None = Query(None),
 ) -> Any:
     """What was decided and done about housekeeping, newest first: settings changed, keeps
     and their withdrawal, what the policy paused, revoked or called off, and every archive,
@@ -139,7 +141,8 @@ async def list_housekeeping_history(
     Whoever holds `org:settings` reads all of it; anyone else reads what they did, and
     what the policy did on its own to a key, routine or knowledge base of theirs. `own`
     asks for that part alone, whoever the caller is. `actor_user_id` keeps what one person
-    did, and `resource_type` what concerned one type; neither widens what the caller reads.
+    did, `resource_type` what concerned one type, and `resource_id` with it what concerned
+    one resource - a 422 without the type; none widens what the caller reads.
     """
     return await service.history(
         ctx,
@@ -148,6 +151,7 @@ async def list_housekeeping_history(
         own=own,
         actor_user_id=actor_user_id,
         resource_type=resource_type,
+        resource_id=resource_id,
     )
 
 
@@ -225,3 +229,20 @@ async def get_resource_usage(
 ) -> Any:
     """Last use, keep, cost over 30 days and dependants of one resource."""
     return await service.usage(ctx, resource_type, resource_id)
+
+
+@router.get("/items/{resource_type}/{resource_id}", response_model=HousekeepingItemRead)
+async def get_housekeeping_item(
+    resource_type: HousekeepingResourceType,
+    resource_id: UUID,
+    service: HousekeepingSvc,
+    ctx: Auth,
+) -> Any:
+    """Everything the detail panel shows about one resource: its open suggestions, a planned
+    action or keep, thirteen weeks of activity, its monthly spend, a timeline and the
+    newest history entries.
+
+    Answers 404 for a resource the caller may not act on, as for one that does not exist.
+    Amounts are null for a caller who may not see spending.
+    """
+    return await service.item(ctx, resource_type, resource_id)

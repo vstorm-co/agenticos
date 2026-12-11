@@ -37,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.exceptions import AuthorizationError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, role_has
 from app.core.retention import (
@@ -54,6 +54,7 @@ from app.repositories import (
     deployment_settings_repo,
     generated_media_repo,
     member_repo,
+    organization_repo,
     retention_repo,
 )
 from app.schemas.retention import RetentionRead, RetentionUpdate
@@ -557,6 +558,28 @@ class RetentionService:
             target_id=str(result.organization_id),
             details={"removed": result.removed, "failed": sorted(result.failed)},
         )
+
+    async def effective_days(self, organization_id: UUID, cls: RetentionClass) -> int | None:
+        """How many days one class of an organization's rows lives, or None for ever.
+
+        Ungated: the caller has already decided what may be read from it, and a period
+        says nothing the rows it bounds would not.
+
+        Raises:
+            NotFoundError: No organization has this id.
+        """
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        if organization is None:
+            raise NotFoundError(
+                message="Organization not found", details={"organization_id": organization_id}
+            )
+        settings_row = await deployment_settings_repo.get(self.db)
+        return effective_policy(
+            organization=organization.retention_days,
+            defaults=getattr(settings_row, "retention_defaults", None),
+            ceilings=getattr(settings_row, "retention_max_days", None),
+            audit_floor_days=getattr(settings_row, "audit_retention_floor_days", None),
+        )[cls]
 
     async def _read_for(self, organization: Organization) -> RetentionRead:
         settings_row = await deployment_settings_repo.get(self.db)

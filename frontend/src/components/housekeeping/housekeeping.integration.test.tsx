@@ -190,7 +190,12 @@ describe("the review menu", () => {
   it("never opens the row it sits on, through its menu or its dialog", async () => {
     const opened = vi.fn();
     render(
-      <div role="button" tabIndex={0} onClick={opened} onKeyDown={opened}>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={opened}
+        onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && opened()}
+      >
         <FindingActions
           finding={finding()}
           actions={[]}
@@ -231,6 +236,13 @@ describe("the review menu", () => {
     const overlay = (await screen.findByRole("dialog")).previousElementSibling as HTMLElement;
     expect(overlay.className).toContain("bg-black/40");
     await userEvent.click(overlay);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    screen.getByRole("button", { name: "Review" }).focus();
+    await userEvent.keyboard("{Enter}");
+    (await screen.findByRole("menuitem", { name: "Keep it…" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     expect(opened).not.toHaveBeenCalled();

@@ -1,10 +1,18 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { useTenantId } from "@/hooks/use-organizations";
 import { removeFromDraft, type BoundResource } from "@/lib/agent-unbind";
 import {
+  getHousekeepingItem,
   getHousekeepingSummary,
   getHousekeepingWeekly,
   getResourceUsage,
@@ -387,9 +395,51 @@ export function useHousekeepingHistory(
 ) {
   const orgId = useTenantId();
   return useQuery({
-    queryKey: qk.housekeeping.history(orgId, page, own, filters.actor, filters.type),
+    queryKey: qk.housekeeping.history(
+      orgId,
+      page,
+      own,
+      filters.actor,
+      filters.type,
+      filters.type === null ? null : filters.resource,
+    ),
     queryFn: () => listHousekeepingHistory(page * pageSize, pageSize, own, filters),
     enabled: orgId !== null,
     placeholderData: (previous) => previous,
   });
+}
+
+/**
+ * One resource as the Housekeeping detail panel shows it. A step to the next card holds
+ * the one on screen until the next arrives, so the panel never drops to a placeholder.
+ */
+export function useHousekeepingItem(
+  resourceType: HousekeepingResourceType | null,
+  resourceId: string | null,
+) {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.item(orgId, resourceType ?? "", resourceId ?? ""),
+    queryFn: () => getHousekeepingItem(resourceType!, resourceId!),
+    enabled: orgId !== null && resourceType !== null && resourceId !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+}
+
+/** Warm the panel's neighbours, named `<type>:<id>`, so a step to either is a cache hit. */
+export function usePrefetchHousekeepingItems(refs: readonly (string | null)[]) {
+  const orgId = useTenantId();
+  const queryClient = useQueryClient();
+  const key = refs.filter((ref): ref is string => ref !== null).join(",");
+  useEffect(() => {
+    if (orgId === null) return;
+    for (const ref of key === "" ? [] : key.split(",")) {
+      const [resourceType, resourceId] = ref.split(":") as [HousekeepingResourceType, string];
+      void queryClient.prefetchQuery({
+        queryKey: qk.housekeeping.item(orgId, resourceType, resourceId),
+        queryFn: () => getHousekeepingItem(resourceType, resourceId),
+      });
+    }
+  }, [orgId, key, queryClient]);
 }

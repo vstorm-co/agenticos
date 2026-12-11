@@ -26,8 +26,10 @@ import { formatDate } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { FindingEvidence } from "../finding-badge";
 import { PlannedActionBadge } from "../planned-pause";
-import { ResourceCard } from "./finding-card";
+import { type CardOpening, ResourceCard } from "./finding-card";
+import { ReportOrder } from "./report-order";
 import type { IdentifiedResource } from "./resource-identity";
+import { itemRef, type ItemRef } from "./tabs";
 
 const STATES = ["all", "snoozed", "muted", "kept"] as const;
 
@@ -44,8 +46,19 @@ type Item =
  * chose never to be reminded about, and the keeps on what they may act on, as cards
  * with the one action that undoes each, filtered by state and searched by name.
  */
-export function HiddenTab() {
+export function HiddenTab({
+  selected = null,
+  onOpen,
+  onOrder,
+}: {
+  /** The `<type>:<id>` open in the detail panel. */
+  selected?: string | null;
+  onOpen?: (ref: ItemRef) => void;
+  /** The cards shown, in order, and the list's title, for the panel to step through. */
+  onOrder?: (refs: string[], title: string) => void;
+} = {}) {
   const t = useTranslations("housekeeping.page.hidden");
+  const tPage = useTranslations("housekeeping.page");
   const tc = useTranslations("common");
   const { snoozed, muted, kept, isLoading, error, refetch } = useHiddenAndKept();
   const [state, setState] = useState<State>("all");
@@ -92,46 +105,82 @@ export function HiddenTab() {
   );
   const owners = new Set(shown.map((item) => item.resource.owner?.user_id ?? null));
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className={SEGMENTED_CLASS} role="group" aria-label={t("filter.label")}>
-          {STATES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={state === option}
-              className={segment(state === option)}
-              onClick={() => setState(option)}
-            >
-              {t(`filter.${option}`)}
-              <TabCount>{counts[option]}</TabCount>
-            </button>
-          ))}
+    <>
+      <ReportOrder
+        refs={[
+          ...new Set(
+            shown.map((item) => itemRef(item.resource.resource_type, item.resource.resource_id)),
+          ),
+        ]}
+        title={tPage("tabs.hidden")}
+        onOrder={onOrder}
+      />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className={SEGMENTED_CLASS} role="group" aria-label={t("filter.label")}>
+            {STATES.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={state === option}
+                className={segment(state === option)}
+                onClick={() => setState(option)}
+              >
+                {t(`filter.${option}`)}
+                <TabCount>{counts[option]}</TabCount>
+              </button>
+            ))}
+          </div>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder={tc("search")}
+            className="ml-auto min-w-0 flex-1 sm:w-44 sm:flex-none"
+          />
         </div>
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder={tc("search")}
-          className="ml-auto min-w-0 flex-1 sm:w-44 sm:flex-none"
-        />
+        {shown.length === 0 ? (
+          <EmptyState icon={EyeOff} title={t("noMatch")} />
+        ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
+            {shown.map((item) => {
+              const ref = itemRef(item.resource.resource_type, item.resource.resource_id);
+              return (
+                <HiddenCard
+                  key={item.key}
+                  item={item}
+                  showOwner={owners.size > 1}
+                  opening={
+                    onOpen && {
+                      selected: selected === ref,
+                      onOpen: () =>
+                        onOpen({
+                          type: item.resource.resource_type,
+                          id: item.resource.resource_id,
+                        }),
+                    }
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
-      {shown.length === 0 ? (
-        <EmptyState icon={EyeOff} title={t("noMatch")} />
-      ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
-          {shown.map((item) => (
-            <HiddenCard key={item.key} item={item} showOwner={owners.size > 1} />
-          ))}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 
 const STATE_ICON = { snoozed: EyeOff, muted: Bell, kept: ShieldCheck } as const;
 
 /** One set-aside resource: its state top right, since or until when, and how to undo it. */
-function HiddenCard({ item, showOwner }: { item: Item; showOwner: boolean }) {
+function HiddenCard({
+  item,
+  showOwner,
+  opening,
+}: {
+  item: Item;
+  showOwner: boolean;
+  opening?: CardOpening;
+}) {
   const t = useTranslations("housekeeping.page.hidden");
   const orgId = useTenantId();
   const Icon = STATE_ICON[item.state];
@@ -141,6 +190,7 @@ function HiddenCard({ item, showOwner }: { item: Item; showOwner: boolean }) {
       resource={item.resource}
       href={hiddenHref(item.resource, orgId)}
       showOwner={showOwner}
+      opening={opening}
       aside={
         <Badge variant="outline" className="gap-1">
           {icon}
@@ -256,7 +306,7 @@ interface HiddenResource extends IdentifiedResource {
  * has none. Never a list's To review filter, which leaves out what was snoozed, muted
  * or kept.
  */
-function hiddenHref(resource: HiddenResource, orgId: string | null): string {
+export function hiddenHref(resource: HiddenResource, orgId: string | null): string {
   switch (resource.resource_type) {
     case "agent":
       return ROUTES.AGENT_DETAIL(resource.resource_id);

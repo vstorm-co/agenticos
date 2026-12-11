@@ -4,6 +4,7 @@ import {
   forwardRef,
   type ComponentProps,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type SyntheticEvent,
 } from "react";
@@ -16,10 +17,15 @@ import { cn } from "@/lib/utils";
  * Keeps a click or key press on a review control to that control. A Review menu and
  * its dialogs render in portals, but React still bubbles their events through the
  * row that holds them, and a row that opens on click would open as well.
+ *
+ * Escape goes on: an open menu or dialog marks the one it handles as handled, and
+ * stopping the rest would keep the page's own Escape - closing a panel - from it.
  */
 export const stayInReview = {
   onClick: (event: SyntheticEvent) => event.stopPropagation(),
-  onKeyDown: (event: SyntheticEvent) => event.stopPropagation(),
+  onKeyDown: (event: KeyboardEvent) => {
+    if (event.key !== "Escape") event.stopPropagation();
+  },
 };
 
 /**

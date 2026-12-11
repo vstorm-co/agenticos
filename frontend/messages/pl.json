@@ -8785,6 +8785,10 @@
         "title": "Przeglądaj, odkładaj i sprawdzaj historię",
         "body": "Do przejrzenia pokazuje jedną kartę na zasób, najpierw największe zyski. Ukryte i zachowane to, co odroczono, wyciszono lub zachowano, a Historia to, kto co zdecydował i co zrobiły porządki."
       },
+      "housekeeping-detail": {
+        "title": "Otwórz kartę, by zobaczyć wszystko",
+        "body": "Obok listy otwiera się karta: co zasób robił tydzień po tygodniu, dlaczego jest sugerowany, co stanie się dalej i co zmienia każda akcja. Strzałki przechodzą do następnej karty."
+      },
       "org-system-agents": {
         "title": "Usługi w tle",
         "body": "Wybierz modele i budżety usług platformy oraz sprawdź ich użycie. Ustawienia dziennych podsumowań znajdziesz w Proaktywności."
@@ -31076,6 +31080,159 @@
         "caption": "kto co zdecydował i co zrobiły porządki",
         "today": "Dzisiaj",
         "yesterday": "Wczoraj"
+      }
+    },
+    "detail": {
+      "label": "Szczegóły sugestii",
+      "unnamed": "Zasób bez nazwy",
+      "open": "Otwórz {type, select, agent {agenta} workflow {workflow} routine {rutynę} watch {obserwację} knowledge_base {bazę wiedzy} skill {skill} skill_fork {skill} mcp_connection {integrację} channel_bot {kanał} api_key {klucze API} secret {vault} eval_suite {suitę ewaluacji} model_profile {modele} other {zasób}}",
+      "noSaving": "bez oszczędności",
+      "couldSave": "możliwa oszczędność miesięcznie",
+      "resize": "Zmień rozmiar szczegółów",
+      "back": "Sugestie",
+      "stepPrevious": "Poprzednia sugestia",
+      "stepNext": "Następna sugestia",
+      "next": {
+        "title": "Co stanie się dalej",
+        "planned": "Porządki {kind, select, revoke {unieważnią} other {wstrzymają}} to <b>{date}</b> · {days, plural, =0 {dzisiaj} one {za # dzień} few {za # dni} many {za # dni} other {za # dnia}}",
+        "undoable": "Można cofnąć",
+        "notUndoable": "Nie można cofnąć",
+        "consequence": {
+          "pause": "Przestaje działać, dopóki ktoś tego nie wznowi; nic nie jest usuwane.",
+          "revoke": "Wszystko, co wciąż wysyła ten klucz, zostanie odrzucone i będzie potrzebować nowego klucza."
+        },
+        "nothing": "Nic nie jest zaplanowane",
+        "member": "Porządki niczego nie planują na tym, co należy do Ciebie.",
+        "nothingFor": {
+          "agent": "Porządki nigdy same nie archiwizują agenta. Zostaje taki, jaki jest, dopóki ktoś nie zdecyduje.",
+          "workflow": "Porządki nigdy same nie archiwizują workflowu.",
+          "routine": "Porządki nigdy same nie zmieniają harmonogramu. Rutyna działa dalej, dopóki ktoś nie zdecyduje.",
+          "watch": "Porządki nigdy same nie wstrzymują obserwacji.",
+          "knowledge_base": "Porządki same wstrzymują synchronizacje tylko tam, gdzie ta reguła jest włączona.",
+          "skill": "Porządki nigdy same nie archiwizują skilla.",
+          "skill_fork": "Porządki nigdy same nie archiwizują forka.",
+          "mcp_connection": "Porządki nigdy same nie archiwizują integracji.",
+          "channel_bot": "Porządki nigdy same nie wyłączają kanału.",
+          "api_key": "Porządki same unieważniają klucz tylko tam, gdzie ta reguła jest włączona, i dopiero po ostrzeżeniu.",
+          "secret": "Porządki nigdy same nie usuwają klucza z vaulta.",
+          "eval_suite": "Porządki nigdy same nie wstrzymują suity ewaluacji.",
+          "model_profile": "Porządki nigdy same nie usuwają modelu."
+        },
+        "kept": "{until, select, never {Zachowane, dopóki ktoś tego nie wyłączy} other {Zachowane do {until}}}{who, select, you { · przez Ciebie} nobody {} other { · przez: {name}}}",
+        "muted": "Przypomnienia o tym są dla Ciebie wyłączone na stałe.",
+        "snoozed": "Odłożone do {date}."
+      },
+      "notInList": "Nie ma na tej liście",
+      "position": "{index} z {total} · {title}",
+      "close": "Zamknij",
+      "notFound": "Ta sugestia już nie istnieje albo nie możesz jej zobaczyć.",
+      "loadFailed": "Nie udało się wczytać szczegółów.",
+      "footer": "<key>←</key> <key>→</key> poprzednia / następna sugestia · <key>Esc</key> zamknij",
+      "activity": {
+        "title": "Aktywność",
+        "window": "ostatnie 90 dni, tydzień po tygodniu",
+        "chart": "Aktywność w kolejnych tygodniach",
+        "flagged": "Na {model, select, none {drogim modelu} other {{model}}}",
+        "measure": {
+          "runs": "Runy",
+          "fires": "Runy",
+          "opened_days": "Dni, w których otwierano wyniki",
+          "read_days": "Dni, w których czytano wyniki",
+          "syncs": "Synchronizacje",
+          "search_days": "Dni z wyszukiwaniem",
+          "uses": "Użycia",
+          "messages": "Wiadomości",
+          "calls": "Wywołania narzędzi",
+          "eval_runs": "Runy ewaluacji",
+          "other": "Na innych modelach"
+        },
+        "events": "Zdarzenia",
+        "empty": {
+          "agent": "Nikt go nie uruchomił w tych 90 dniach",
+          "routine": "Nie uruchomiła się w tych 90 dniach",
+          "watch": "Nie uruchomiła się w tych 90 dniach",
+          "workflow": "Nie uruchomił się w tych 90 dniach",
+          "knowledge_base": "Nie była synchronizowana ani przeszukiwana w tych 90 dniach",
+          "skill": "Żaden agent go nie użył w tych 90 dniach",
+          "channel_bot": "Nikt do niego nie napisał w tych 90 dniach",
+          "mcp_connection": "Żaden agent jej nie wywołał w tych 90 dniach",
+          "model_profile": "Żaden run go nie użył w tych 90 dniach",
+          "eval_suite": "Nie uruchomiła się w tych 90 dniach"
+        },
+        "gap": {
+          "created": "Utworzono w tygodniu od {date}; wcześniej nie ma nic.",
+          "retention": "Wcześniejsze tygodnie nie są już przechowywane. Wykres zaczyna się {date}.",
+          "tracking_started": "Czytanie zaczęto rejestrować w tygodniu od {date}."
+        },
+        "before": "← Ostatnie użycie {date}",
+        "notKept": "Nieprzechowywane",
+        "spent": "Wydano {amount}",
+        "week": "Tydzień od {date}",
+        "lastUsedOn": "Ostatnie użycie {date}",
+        "modelChange": "{model, select, none {Zmiana modelu} other {Przełączono na {model}}} · {date}",
+        "figures": {
+          "failed": "Nieudane",
+          "callers": "Wywołujące agenty",
+          "people": "Osoby, które pisały",
+          "agents": "Używające agenty",
+          "lastUsed": "Ostatnie użycie",
+          "notUsed": "Brak w zapisach"
+        }
+      },
+      "months": {
+        "title": "Koszt w kolejnych miesiącach",
+        "soFar": "{month} do dziś",
+        "incomplete": "niepełny",
+        "compare": "Zastosowanie sugestii zaoszczędziłoby około <b>{saving}</b> z {cost} miesięcznego kosztu."
+      },
+      "timeline": {
+        "title": "Co o tym wiadomo",
+        "lead": {
+          "api_key": "Klucze API nie zapisują użycia dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane.",
+          "secret": "Vault nie zapisuje użycia dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane.",
+          "skill_fork": "Użycie forka nie jest zapisywane dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane."
+        },
+        "kind": {
+          "created": "Utworzono",
+          "first_published": "Pierwsza publikacja",
+          "last_used": "Ostatnie użycie",
+          "last_changed": "Ostatnia zmiana",
+          "suggestion_raised": "Pierwsza sugestia",
+          "action_planned": "Działanie porządków",
+          "kept_until": "Zachowane do",
+          "expires": "Wygasa"
+        },
+        "neverUsed": "Brak zapisanego użycia"
+      },
+      "why": {
+        "title": "Dlaczego to tu jest",
+        "saving": "{amount} miesięcznie",
+        "first": "Pierwsza sugestia {date}"
+      },
+      "actions": {
+        "title": "Co możesz zrobić",
+        "effect": {
+          "archive": "Archiwizuje. Ustawienia i historia zostają, a zasób można przywrócić.",
+          "pause": "Zatrzymuje uruchamianie. Ustawienia zostają; wznowisz w każdej chwili.",
+          "deactivate": "Wyłącza. Przestaje odpowiadać, dopóki ktoś znów go nie włączy.",
+          "open": "Otwiera zasób tam, gdzie się znajduje, żeby go tam zmienić."
+        },
+        "saves": "Oszczędza około {amount} miesięcznie.",
+        "keepEffect": "Nikt w organizacji nie dostanie o tym sugestii, dopóki zachowanie trwa; podajesz powód i okres.",
+        "keepPersonal": "Nie dostaniesz o tym sugestii, dopóki zachowanie trwa.",
+        "callsOff": "Odwołuje {kind, select, revoke {unieważnienie} other {wstrzymanie}}.",
+        "remindEffect": "Ukrywa sugestię na tydzień lub miesiąc, potem wraca ona tutaj.",
+        "stillHappens": "{kind, select, revoke {Unieważnienie} other {Wstrzymanie}} {date} i tak nastąpi.",
+        "never": "Nigdy nie przypominaj",
+        "neverEffect": "Wyłącza te sugestie dla tego zasobu; cofniesz to w zakładce Ukryte i zachowane.",
+        "remindNowEffect": "Od razu przenosi sugestię z powrotem do zakładki Do przejrzenia.",
+        "unmuteEffect": "Sugestie o nim pojawią się znów od następnego przeglądu.",
+        "stopKeepingEffect": "Kończy zachowanie; od następnego przeglądu znów może pojawić się sugestia."
+      },
+      "history": {
+        "title": "Historia",
+        "all": "Wszystko w Historii ({count})",
+        "none": "Jeszcze nic się z tym nie stało."
       }
     }
   },

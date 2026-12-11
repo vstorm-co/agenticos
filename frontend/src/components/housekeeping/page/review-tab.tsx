@@ -26,6 +26,7 @@ import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { FindingCard } from "./finding-card";
+import { ReportOrder } from "./report-order";
 import {
   BIG_WINS_FROM,
   OTHER_SECTIONS,
@@ -44,6 +45,7 @@ import {
   typesOf,
   type ResourceRow,
 } from "./sections";
+import { itemRef, type ItemRef } from "./tabs";
 
 /** Every value of a filter, which the URL leaves out. */
 const ANY = "any";
@@ -93,11 +95,19 @@ export function ReviewTab({
   filters,
   moneyVisible,
   otherTypes,
+  selected = null,
+  onOpen,
+  onOrder,
 }: {
   filters: ReviewFilters;
   moneyVisible: boolean;
   /** The types the rail folds into its Other bar, which `?type=other` names. */
   otherTypes: readonly HousekeepingResourceType[];
+  /** The `<type>:<id>` open in the detail panel. */
+  selected?: string | null;
+  onOpen?: (ref: ItemRef) => void;
+  /** The cards shown, in order, and the list's title, for the panel to step through. */
+  onOrder?: (refs: string[], title: string) => void;
 }) {
   const t = useTranslations("housekeeping.page.review");
   const tc = useTranslations("common");
@@ -105,6 +115,7 @@ export function ReviewTab({
   const { type, setType, owner, setOwner, reason, setReason, due, setDue, sort, setSort } = filters;
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const listTitle = useListTitle();
 
   if (findings.isLoading) return <LoadingState variant="skeleton-list" rows={4} />;
   if (findings.error)
@@ -155,6 +166,11 @@ export function ReviewTab({
 
   return (
     <div className="flex flex-col gap-3">
+      <ReportOrder
+        refs={shown.map((row) => itemRef(row.primary.resource_type, row.primary.resource_id))}
+        title={listTitle(leading, type)}
+        onOrder={onOrder}
+      />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Heading
           rows={shown}
@@ -201,13 +217,22 @@ export function ReviewTab({
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
-          {shown.map((row) => (
+          {shown.map((row, index) => (
             <FindingCard
               key={row.primary.id}
+              tour={index === 0 ? "housekeeping-detail" : undefined}
               row={row}
               moneyVisible={moneyVisible}
               showOwner={owners.size > 1}
               showType={types === null || sectionOf(type) === null}
+              opening={
+                onOpen && {
+                  selected:
+                    selected === itemRef(row.primary.resource_type, row.primary.resource_id),
+                  onOpen: () =>
+                    onOpen({ type: row.primary.resource_type, id: row.primary.resource_id }),
+                }
+              }
             />
           ))}
         </div>
@@ -239,15 +264,8 @@ function Heading({
   const t = useTranslations("housekeeping.page");
   const locale = useLocale();
   const money = useMoney();
-  const section = sectionOf(type);
   const saving = rows.reduce((sum, row) => sum + Number(row.saving ?? 0), 0);
-  const title = leading
-    ? t("review.biggestWins")
-    : section !== null
-      ? t(`sections.${section.key}`)
-      : type === OTHER_SECTIONS
-        ? t("review.otherTypes")
-        : t("review.all");
+  const title = useListTitle()(leading, type);
   const caption = leading
     ? t("review.biggestWinsCount", { shown: rows.length, total })
     : moneyVisible
@@ -262,6 +280,17 @@ function Heading({
       <span className="text-muted-foreground truncate text-sm font-normal">{caption}</span>
     </h2>
   );
+}
+
+/** What the list is titled: the biggest wins, one type's, the others or all of it. */
+function useListTitle(): (leading: boolean, type: string | null) => string {
+  const t = useTranslations("housekeeping.page");
+  return (leading, type) => {
+    const section = sectionOf(type);
+    if (leading) return t("review.biggestWins");
+    if (section !== null) return t(`sections.${section.key}`);
+    return type === OTHER_SECTIONS ? t("review.otherTypes") : t("review.all");
+  };
 }
 
 /** The picked type as a removable chip with its list's link, and the due filter's chip. */

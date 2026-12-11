@@ -201,7 +201,8 @@ export const qk = {
       own: boolean,
       actor: string | null,
       type: string | null,
-    ) => ["housekeeping", orgId, "history", own, actor, type, page] as const,
+      resource: string | null = null,
+    ) => ["housekeeping", orgId, "history", own, actor, type, resource, page] as const,
     keeps: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "keeps", resourceType] as const,
     mutes: (orgId: string | null, resourceType: string) =>
@@ -210,6 +211,8 @@ export const qk = {
       ["housekeeping", orgId, "planned", resourceType] as const,
     usage: (orgId: string | null, resourceType: string, resourceId: string) =>
       ["housekeeping", orgId, "usage", resourceType, resourceId] as const,
+    item: (orgId: string | null, resourceType: string, resourceId: string) =>
+      ["housekeeping", orgId, "item", resourceType, resourceId] as const,
   },
   agents: {
     all: () => ["agents"] as const,

@@ -6963,6 +6963,10 @@
         "title": "Xem lại, để sang bên và xem lịch sử",
         "body": "Cần xem lại hiển thị một thẻ cho mỗi tài nguyên, lợi ích lớn nhất trước. Đã ẩn và giữ lại liệt kê những gì bạn đã hoãn, tắt nhắc hoặc giữ lại, còn Lịch sử cho biết ai đã quyết định gì và Dọn dẹp đã làm gì."
       },
+      "housekeeping-detail": {
+        "title": "Mở một thẻ để xem toàn bộ câu chuyện",
+        "body": "Thẻ mở ra bên cạnh danh sách: tài nguyên đã làm gì theo từng tuần, vì sao nó được đề xuất, điều gì sẽ diễn ra tiếp theo và mỗi hành động thay đổi gì. Phím mũi tên chuyển sang thẻ tiếp theo."
+      },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",
         "body": "Đăng nhập vào các thuê bao AI của riêng bạn. Các mô hình trong mục Tài khoản thuê bao chỉ dùng những tài khoản này trong cuộc trò chuyện cá nhân của bạn."
@@ -31309,6 +31313,159 @@
         "caption": "ai đã quyết định gì và dọn dẹp đã làm gì",
         "today": "Hôm nay",
         "yesterday": "Hôm qua"
+      }
+    },
+    "detail": {
+      "label": "Chi tiết đề xuất",
+      "unnamed": "Tài nguyên chưa đặt tên",
+      "open": "{type, select, agent {Mở agent} workflow {Mở workflow} routine {Mở tác vụ định kỳ} watch {Mở theo dõi} knowledge_base {Mở kho tri thức} skill {Mở skill} skill_fork {Mở skill} mcp_connection {Mở tích hợp} channel_bot {Mở kênh} api_key {Mở khóa API} secret {Mở vault} eval_suite {Mở bộ kiểm thử} model_profile {Mở mô hình} other {Mở tài nguyên}}",
+      "noSaving": "không tiết kiệm",
+      "couldSave": "có thể tiết kiệm mỗi tháng",
+      "resize": "Đổi kích thước phần chi tiết",
+      "back": "Đề xuất",
+      "stepPrevious": "Đề xuất trước",
+      "stepNext": "Đề xuất tiếp theo",
+      "next": {
+        "title": "Điều gì sẽ diễn ra tiếp theo",
+        "planned": "Dọn dẹp sẽ {kind, select, revoke {thu hồi} other {tạm dừng}} mục này vào <b>{date}</b> · {days, plural, =0 {hôm nay} one {sau # ngày} other {sau # ngày}}",
+        "undoable": "Có thể hoàn tác",
+        "notUndoable": "Không thể hoàn tác",
+        "consequence": {
+          "pause": "Mục này dừng cho đến khi có người tiếp tục nó; không có gì bị xóa.",
+          "revoke": "Mọi thứ vẫn gửi khóa này sẽ bị từ chối và cần một khóa mới."
+        },
+        "nothing": "Không có kế hoạch nào",
+        "member": "Dọn dẹp không lên lịch gì với những gì của bạn.",
+        "nothingFor": {
+          "agent": "Dọn dẹp không bao giờ tự lưu trữ một agent. Agent vẫn giữ nguyên cho đến khi có người quyết định.",
+          "workflow": "Dọn dẹp không bao giờ tự lưu trữ một workflow.",
+          "routine": "Dọn dẹp không bao giờ tự đổi lịch. Tác vụ vẫn tiếp tục chạy cho đến khi có người quyết định.",
+          "watch": "Dọn dẹp không bao giờ tự tạm dừng một theo dõi.",
+          "knowledge_base": "Dọn dẹp chỉ tự tạm dừng đồng bộ khi quy tắc tương ứng đang bật.",
+          "skill": "Dọn dẹp không bao giờ tự lưu trữ một skill.",
+          "skill_fork": "Dọn dẹp không bao giờ tự lưu trữ một fork.",
+          "mcp_connection": "Dọn dẹp không bao giờ tự lưu trữ một tích hợp.",
+          "channel_bot": "Dọn dẹp không bao giờ tự tắt một kênh.",
+          "api_key": "Dọn dẹp chỉ tự thu hồi một khóa khi quy tắc tương ứng đang bật, và sau một cảnh báo.",
+          "secret": "Dọn dẹp không bao giờ tự xóa một khóa trong vault.",
+          "eval_suite": "Dọn dẹp không bao giờ tự tạm dừng một bộ kiểm thử.",
+          "model_profile": "Dọn dẹp không bao giờ tự gỡ một mô hình."
+        },
+        "kept": "{until, select, never {Giữ lại cho đến khi có người dừng} other {Giữ lại đến {until}}}{who, select, you { · bởi bạn} nobody {} other { · bởi {name}}}",
+        "muted": "Bạn đã chọn không bao giờ được nhắc về mục này.",
+        "snoozed": "Đã hoãn đến {date}."
+      },
+      "notInList": "Không có trong danh sách này",
+      "position": "{index}/{total} · {title}",
+      "close": "Đóng",
+      "notFound": "Đề xuất này không còn tồn tại, hoặc bạn không có quyền xem nó.",
+      "loadFailed": "Không thể tải chi tiết.",
+      "footer": "<key>←</key> <key>→</key> đề xuất trước / tiếp theo · <key>Esc</key> đóng",
+      "activity": {
+        "title": "Hoạt động",
+        "window": "90 ngày qua, theo tuần",
+        "chart": "Hoạt động theo tuần",
+        "flagged": "{model, select, none {Trên mô hình đắt tiền} other {Trên {model}}}",
+        "measure": {
+          "runs": "Run",
+          "fires": "Run",
+          "opened_days": "Số ngày kết quả được mở",
+          "read_days": "Số ngày kết quả được đọc",
+          "syncs": "Lần đồng bộ",
+          "search_days": "Số ngày được tìm kiếm",
+          "uses": "Lượt dùng",
+          "messages": "Tin nhắn",
+          "calls": "Lượt gọi công cụ",
+          "eval_runs": "Run đánh giá",
+          "other": "Trên các mô hình khác"
+        },
+        "events": "Sự kiện",
+        "empty": {
+          "agent": "Không ai chạy nó trong 90 ngày này",
+          "routine": "Nó không chạy trong 90 ngày này",
+          "watch": "Nó không chạy trong 90 ngày này",
+          "workflow": "Nó không chạy trong 90 ngày này",
+          "knowledge_base": "Nó không được đồng bộ hay tìm kiếm trong 90 ngày này",
+          "skill": "Không agent nào dùng nó trong 90 ngày này",
+          "channel_bot": "Không ai nhắn cho nó trong 90 ngày này",
+          "mcp_connection": "Không agent nào gọi nó trong 90 ngày này",
+          "model_profile": "Không run nào dùng nó trong 90 ngày này",
+          "eval_suite": "Nó không chạy trong 90 ngày này"
+        },
+        "gap": {
+          "created": "Nó được tạo trong tuần {date}; trước đó không có gì.",
+          "retention": "Các tuần trước không còn được lưu. Biểu đồ bắt đầu từ {date}.",
+          "tracking_started": "Việc đọc được ghi nhận lần đầu trong tuần {date}."
+        },
+        "before": "← Dùng lần cuối {date}",
+        "notKept": "Không còn dữ liệu",
+        "spent": "Đã chi {amount}",
+        "week": "Tuần {date}",
+        "lastUsedOn": "Dùng lần cuối {date}",
+        "modelChange": "{model, select, none {Đã đổi mô hình} other {Đã chuyển sang {model}}} · {date}",
+        "figures": {
+          "failed": "Thất bại",
+          "callers": "Agent gọi đến",
+          "people": "Người đã nhắn",
+          "agents": "Agent dùng nó",
+          "lastUsed": "Dùng lần cuối",
+          "notUsed": "Không có ghi nhận"
+        }
+      },
+      "months": {
+        "title": "Chi phí theo tháng",
+        "soFar": "{month} đến nay",
+        "incomplete": "chưa đầy đủ",
+        "compare": "Làm theo đề xuất sẽ tiết kiệm khoảng <b>{saving}</b> trong {cost} chi phí mỗi tháng."
+      },
+      "timeline": {
+        "title": "Những gì đã biết về nó",
+        "lead": {
+          "api_key": "Khóa API không ghi nhận mức sử dụng theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận.",
+          "secret": "Vault không ghi nhận mức sử dụng theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận.",
+          "skill_fork": "Mức sử dụng của một fork không được ghi nhận theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận."
+        },
+        "kind": {
+          "created": "Được tạo",
+          "first_published": "Xuất bản lần đầu",
+          "last_used": "Dùng lần cuối",
+          "last_changed": "Thay đổi lần cuối",
+          "suggestion_raised": "Đề xuất lần đầu",
+          "action_planned": "Dọn dẹp hành động",
+          "kept_until": "Giữ lại đến",
+          "expires": "Hết hạn"
+        },
+        "neverUsed": "Không có ghi nhận sử dụng"
+      },
+      "why": {
+        "title": "Vì sao nó ở đây",
+        "saving": "{amount} mỗi tháng",
+        "first": "Đề xuất lần đầu {date}"
+      },
+      "actions": {
+        "title": "Bạn có thể làm gì",
+        "effect": {
+          "archive": "Lưu trữ mục này. Cài đặt và lịch sử vẫn còn, và có thể khôi phục.",
+          "pause": "Dừng chạy mục này. Cài đặt vẫn còn; có thể tiếp tục bất cứ lúc nào.",
+          "deactivate": "Tắt mục này. Nó ngừng trả lời cho đến khi được bật lại.",
+          "open": "Mở mục này ở nơi nó nằm để thay đổi tại đó."
+        },
+        "saves": "Tiết kiệm khoảng {amount} mỗi tháng.",
+        "keepEffect": "Không ai trong tổ chức được hỏi lại về mục này cho đến khi hết thời gian giữ lại; bạn nêu lý do và thời gian giữ.",
+        "keepPersonal": "Bạn không được hỏi lại về mục này cho đến khi hết thời gian giữ lại.",
+        "callsOff": "Hủy {kind, select, revoke {việc thu hồi} other {việc tạm dừng}}.",
+        "remindEffect": "Ẩn mục này trong một tuần hoặc một tháng, sau đó nó quay lại đây.",
+        "stillHappens": "{kind, select, revoke {Việc thu hồi} other {Việc tạm dừng}} vào {date} vẫn diễn ra.",
+        "never": "Không bao giờ nhắc lại",
+        "neverEffect": "Dừng các đề xuất này cho mục này; bạn có thể hoàn tác trong Đã ẩn và giữ lại.",
+        "remindNowEffect": "Đưa đề xuất trở lại Cần xem lại ngay bây giờ.",
+        "unmuteEffect": "Các đề xuất về nó hiện lại từ lượt quét tiếp theo.",
+        "stopKeepingEffect": "Kết thúc việc giữ lại; mục này có thể được đề xuất lại từ lượt quét tiếp theo."
+      },
+      "history": {
+        "title": "Lịch sử",
+        "all": "Tất cả trong Lịch sử ({count})",
+        "none": "Chưa có gì xảy ra với mục này."
       }
     }
   },
