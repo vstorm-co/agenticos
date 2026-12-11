@@ -239,3 +239,17 @@ def test_an_address_past_the_limit_is_refused_unread() -> None:
     # bound: the length counted is the one given, before anything is cleaned.
     assert safe_url(at_limit + "a") is None
     assert safe_url("\x00" + at_limit) is None
+
+
+@pytest.mark.parametrize(
+    ("written", "kept"),
+    [
+        (r"Write \[label](manual.html) literally", r"Write \[label](manual.html) literally"),
+        (r"Write \\[label](manual.html)", r"Write \\label"),
+        (r"A \![chart](chart.png) mark", r"A \!chart mark"),
+        (r"Read \[x] and [y](https://example.org)", r"Read \[x] and [y](https://example.org)"),
+    ],
+    ids=["escaped-bracket", "escaped-backslash", "escaped-mark", "later-link"],
+)
+def test_an_escaped_opener_opens_no_link(written: str, kept: str) -> None:
+    assert markdown_with_safe_links(written) == kept

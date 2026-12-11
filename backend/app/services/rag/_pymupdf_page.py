@@ -773,14 +773,16 @@ def highlight_fills(
         if opacity is not None and opacity < 0.2:
             continue
         box = as_box(tuple(drawing["rect"]))
-        height = box[3] - box[1]
-        if height > 0 and not any(holds_centre(table, box) for table in tables):
+        if box[3] > box[1]:
             candidates.append(box)
-    # Each fill is held against every line; past the page's bound none is a highlight.
-    if len(candidates) * len(lines) > _text_layer.PAGE_WORK:
+    # Each fill is held against every table and every line; past the page's bound
+    # none is a highlight.
+    if len(candidates) * (len(tables) + len(lines)) > _text_layer.PAGE_WORK:
         return []
     found: list[Box] = []
     for box in candidates:
+        if any(holds_centre(table, box) for table in tables):
+            continue
         height = box[3] - box[1]
         for line in lines:
             middle = (line.box[1] + line.box[3]) / 2

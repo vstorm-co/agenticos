@@ -417,11 +417,14 @@ def ruling_tables(tables: Sequence[Table], paths: Sequence[Path]) -> list[int]:
 
     A straight line that starts on the table's frame or inside it and runs out of it
     (a connector or an arrow from a floor plan's room) also makes it a drawing: no
-    rule of a table reaches past its frame.
+    rule of a table reaches past its frame. Every table is held against every such
+    line, so a page where that takes more than `PAGE_WORK` comparisons checks none.
     """
     ink = _ink(paths)
     curved = [p.box for p in paths if not p.boxlike]
     rules = [p.box for p in paths if p.boxlike and min(_w(p.box), _h(p.box)) <= 2 * ink]
+    if len(tables) * len(rules) > PAGE_WORK:
+        rules = []
     accepted: list[int] = []
     for k, t in enumerate(tables):
         cells = [c for c in t.cells if not any(d != c and inside(d, c, ink) for d in t.cells)]

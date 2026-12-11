@@ -424,6 +424,19 @@ def test_a_table_with_straight_ruling_is_kept() -> None:
     assert ruling_tables([table], ruling) == [0]
 
 
+def test_a_line_leaving_the_table_makes_it_a_drawing_within_the_pages_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    table = Table((100, 100, 300, 200), ((100, 100, 200, 150), (200, 100, 300, 150)))
+    # A connector from inside the table running 50 points out of its right edge.
+    connector = rect(250, 125, 350, 125.5)
+    assert ruling_tables([table], [connector]) == []
+
+    # One table against one line is past a bound of none: the check is not made.
+    monkeypatch.setattr(_figures, "PAGE_WORK", 0)
+    assert ruling_tables([table], [connector]) == [0]
+
+
 def test_curves_inside_one_cell_or_framing_the_table_keep_it() -> None:
     table = Table((100, 100, 300, 200), ((100, 100, 200, 150), (200, 100, 300, 150)))
     tick = curve(140, 110, 160, 130)

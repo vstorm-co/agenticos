@@ -294,3 +294,12 @@ class TestTidyColumns:
         written = "| A |  | B |\n|---|---|---|\n| 1 | 2 |"
 
         assert markdown_with_tidy_columns(written) == written
+
+
+def test_a_table_in_a_code_block_is_left_as_written() -> None:
+    example = "| Name | Debit | |\n|---|---|---|\n| Alice | 10 | |"
+    markdown = f"```markdown\n{example}\n```\n\n{example}"
+
+    assert markdown_with_tidy_columns(markdown) == (
+        f"```markdown\n{example}\n```\n\n| Name | Debit |\n|---|---|\n| Alice | 10 |"
+    )

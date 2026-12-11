@@ -146,13 +146,20 @@ def markdown_with_tidy_columns(markdown: str) -> str:
     header over nothing and the other values under no header: LiteParse set the
     header apart from its values. Any other pair stays apart, even when no row fills
     both - a sparse table's debit and credit columns are two columns. A table whose
-    rows differ in length is left as written.
+    rows differ in length is left as written, and so is a table written inside a
+    fenced code block: it is an example, not a table.
     """
     lines = markdown.split("\n")
     out: list[str] = []
+    fenced = False
     i = 0
     while i < len(lines):
-        if lines[i].startswith("|") and i + 1 < len(lines) and _SEPARATOR.match(lines[i + 1]):
+        if lines[i].lstrip().startswith("```"):
+            fenced = not fenced
+        if fenced:
+            out.append(lines[i])
+            i += 1
+        elif lines[i].startswith("|") and i + 1 < len(lines) and _SEPARATOR.match(lines[i + 1]):
             end = i + 2
             while end < len(lines) and lines[end].startswith("|"):
                 end += 1

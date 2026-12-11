@@ -64,6 +64,18 @@ def test_other_fills_are_no_highlight(drawing: dict[str, Any]) -> None:
     assert highlight_fills([drawing], [_LINE], []) == []
 
 
+def test_fills_past_the_pages_work_against_tables_and_lines_are_no_highlights(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fill = _fill((150, 98, 220, 112))
+    elsewhere = (400.0, 400.0, 500.0, 500.0)
+    assert highlight_fills([fill], [_LINE], [elsewhere]) == [(150.0, 98.0, 220.0, 112.0)]
+
+    # One fill against one table and one line costs two.
+    monkeypatch.setattr(_text_layer, "PAGE_WORK", 1)
+    assert highlight_fills([fill], [_LINE], [elsewhere]) == []
+
+
 def test_a_shaded_cell_is_left_to_its_table() -> None:
     table = (90.0, 90.0, 400.0, 200.0)
 

@@ -70,6 +70,18 @@ def _code_spans(text: str) -> list[tuple[int, int]]:
     return spans
 
 
+def _escaped(text: str, at: int) -> bool:
+    """Whether the character at `at` follows an odd run of backslashes.
+
+    A link starts at a bracket or a `!`, never a backslash, so the runs looked at
+    for a page's links do not overlap: reading them costs the page's length once.
+    """
+    start = at
+    while start and text[start - 1] == "\\":
+        start -= 1
+    return (at - start) % 2 == 1
+
+
 def _kept(link: re.Match[str]) -> str:
     """A link as written when its address is safe, else its label alone."""
     target = link.group("target")
@@ -92,6 +104,11 @@ def _inline(text: str) -> str:
             if link.start() < pos:
                 # A code span already written covered where it starts.
                 link = _LINK.search(text, pos)
+                continue
+            if _escaped(text, link.start()):
+                # `\[` is a literal bracket and `\!` a literal mark, so no link
+                # opens here; one may still open at the bracket after a `\!`.
+                link = _LINK.search(text, link.start() + 1)
                 continue
             out += [text[pos : link.start()], _kept(link)]
             pos = link.end()
