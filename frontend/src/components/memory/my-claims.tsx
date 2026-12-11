@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Brain, CheckCircle2, GitBranch, SlidersHorizontal, UsersRound } from "lucide-react";
+import { Brain, CheckCircle2, GitBranch, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge, ListCard, ListCardEmpty, SearchInput } from "@/components/ui";
@@ -96,22 +96,20 @@ export function MyClaims({
                     ? SlidersHorizontal
                     : CheckCircle2
               }
+              iconLabel={view(
+                `type.${item.kind === "fact" || item.kind === "preference" || item.kind === "decision" ? item.kind : "other"}`,
+              )}
               muted={item.status !== "current" && item.status !== "disputed"}
               onOpen={() => setSelected(item.id)}
             >
-              <Badge variant="secondary" className="rounded-md px-1.5 text-[11px] font-normal">
-                {view(
-                  `type.${item.kind === "fact" || item.kind === "preference" || item.kind === "decision" ? item.kind : "other"}`,
-                )}
-              </Badge>
-              <span className="inline-flex items-center gap-1.5">
-                {item.scope === "profile" ? (
-                  <UsersRound className="size-3" aria-hidden />
-                ) : (
+              {/* Only what differs from a memory every agent of yours reads: the agent
+                  it belongs to, or that it no longer applies. The icon says its kind. */}
+              {item.scope !== "profile" && (
+                <span className="inline-flex items-center gap-1.5">
                   <MemoryAgentAvatar agent={agents.find((agent) => agent.id === item.agent_id)} />
-                )}
-                {item.scope === "profile" ? t("scopeProfile") : (item.agent_name ?? t("anAgent"))}
-              </span>
+                  {item.agent_name ?? t("anAgent")}
+                </span>
+              )}
               {item.status !== "current" && (
                 <Badge variant="outline" className="text-[11px]">
                   {t(`status.${item.status}`)}

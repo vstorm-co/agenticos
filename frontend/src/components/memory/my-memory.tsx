@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Boxes, Brain } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -17,7 +18,8 @@ import {
   SharedMemoryClaims,
   SharedMemoryNotes,
 } from "./memory-object-library";
-import type { MemoryLibrary } from "@/lib/memory-api";
+import { getMemoryObjects, type MemoryLibrary } from "@/lib/memory-api";
+import { qk } from "@/lib/query-keys";
 
 export function MyMemory({
   initialObject,
@@ -65,6 +67,14 @@ function MemoryWorkspace({
   const { agents } = useAgents({ includeArchived: true, enabled: canViewAgents });
   const visibleAgents = canViewAgents ? agents : [];
   const isOwner = activeLibrary === "organization" && permissions.role === "owner";
+  // Objects (people, companies, projects) appear once memories name them; before that
+  // the tab is an empty page to wonder about. Same query the library's first page reads.
+  const org = useOrgStore((state) => state.activeOrgId) ?? "current";
+  const objects = useQuery({
+    queryKey: [...qk.memory.all(org), "objects", activeLibrary, "", "all", null],
+    queryFn: () => getMemoryObjects(activeLibrary, "", "all", null),
+  });
+  const showObjects = view === "objects" || (objects.data?.items.length ?? 0) > 0;
   const pickLibrary = (next: MemoryLibrary) => {
     setLibrary(next);
     setLinkedObject(undefined);
@@ -84,10 +94,12 @@ function MemoryWorkspace({
             <Brain className="size-4" aria-hidden />
             {t("memories")}
           </TabsTrigger>
-          <TabsTrigger value="objects">
-            <Boxes className="size-4" aria-hidden />
-            {libraryText("objects")}
-          </TabsTrigger>
+          {showObjects && (
+            <TabsTrigger value="objects">
+              <Boxes className="size-4" aria-hidden />
+              {libraryText("objects")}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="notes">
             <Files className="size-4" aria-hidden />
             {t("notes")}

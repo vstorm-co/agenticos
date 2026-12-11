@@ -26,6 +26,13 @@ vi.mock("./memory-object-library", () => ({
   SharedMemoryNotes: () => <p>shared-note-list</p>,
 }));
 
+const objectState = vi.hoisted(() => ({ count: 1 }));
+// The workspace asks whether any object exists before it offers the Objects tab.
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: () => ({
+    data: { items: Array.from({ length: objectState.count }, () => ({})), next_cursor: null },
+  }),
+}));
 vi.mock("./my-claims", () => ({ MyClaims: () => <p>memory-list</p> }));
 vi.mock("./memory-operations", () => ({ MemoryOperations: () => <p>rule-and-backfill</p> }));
 vi.mock("./my-notes", () => ({ MyNotes: () => <p>note-list</p> }));
@@ -53,6 +60,19 @@ describe("memory workspace", () => {
     expect(notes).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("note-list")).toBeVisible();
     expect(screen.queryByText("memory-list")).toBeNull();
+  });
+
+  it("offers the Objects tab only once memories name an object", () => {
+    objectState.count = 0;
+    try {
+      const view = render(<MyMemory />);
+      expect(screen.queryByRole("tab", { name: "objects" })).toBeNull();
+      objectState.count = 1;
+      view.rerender(<MyMemory />);
+      expect(screen.getByRole("tab", { name: "objects" })).toBeInTheDocument();
+    } finally {
+      objectState.count = 1;
+    }
   });
 });
 
