@@ -16181,7 +16181,8 @@
     "searchHint": "Spróbuj nazwy działu lub słowa z jego opisu.",
     "clearSearch": "Wyczyść wyszukiwanie",
     "formDescription": "Wybierz nazwę i ikonę. Dodaj krótki opis, aby było jasne, czym zajmuje się dział.",
-    "budgetOptions": "Limit budżetu"
+    "budgetOptions": "Limit budżetu",
+    "membersHeader": "Członkowie"
   },
   "directory": {
     "searchMappings": "Szukaj mapowań…",

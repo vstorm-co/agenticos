@@ -14684,7 +14684,8 @@
     "searchHint": "Essayez un nom de département ou un mot de sa description.",
     "clearSearch": "Effacer la recherche",
     "formDescription": "Choisissez un nom et une icône. Ajoutez une courte description pour que chacun sache ce qui appartient ici.",
-    "budgetOptions": "Limite de budget"
+    "budgetOptions": "Limite de budget",
+    "membersHeader": "Membres"
   },
   "directory": {
     "searchMappings": "Rechercher des correspondances…",

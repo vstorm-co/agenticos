@@ -15280,7 +15280,8 @@
     "searchHint": "Tente o nome de um departamento ou uma palavra da descrição.",
     "clearSearch": "Limpar busca",
     "formDescription": "Escolha um nome e um ícone. Adicione uma descrição curta para que as pessoas saibam o que pertence aqui.",
-    "budgetOptions": "Limite de orçamento"
+    "budgetOptions": "Limite de orçamento",
+    "membersHeader": "Membros"
   },
   "directory": {
     "searchMappings": "Buscar mapeamentos…",

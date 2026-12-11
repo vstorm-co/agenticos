@@ -37,6 +37,7 @@ export function ContentReportsSection() {
   const total = reports.data?.pages[0]?.total ?? 0;
   return (
     <ListCard
+      fill
       headerTour="org-reports"
       title={t("reportsTitle")}
       counted={reports.data ? t("reportCount", { count: total }) : null}

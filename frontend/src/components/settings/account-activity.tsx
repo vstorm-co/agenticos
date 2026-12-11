@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { History } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, ListCard } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
+import { LoadingState } from "@/components/states";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useMemberAccountActivity, useSecurityActivity } from "@/hooks/use-account-activity";
 import { timeAgo } from "@/lib/utils";
@@ -119,7 +120,10 @@ export function SecurityActivitySection() {
   );
 }
 
-/** Recent activity for the organization, or for the member whose details are open. */
+/**
+ * Recent activity for the organization, as a full-height list like its reports, or for
+ * the member whose details are open, as one more section of their panel.
+ */
 export function MemberAccountActivitySection({
   organizationId,
   memberId,
@@ -129,19 +133,31 @@ export function MemberAccountActivitySection({
 }) {
   const t = useTranslations("accountActivity");
   const activity = useMemberAccountActivity(organizationId, memberId);
+  const body = activity.isError ? (
+    <p role="alert" className="text-destructive text-sm">
+      {t("failedLoad")}
+    </p>
+  ) : activity.data ? (
+    <AccountActivityRows items={activity.data.items} showPerson={!memberId} />
+  ) : (
+    <LoadingState variant="skeleton-list" rows={3} />
+  );
+  if (memberId) {
+    return (
+      <section className="space-y-3">
+        <h3 className="text-sm font-medium">{t("title")}</h3>
+        {body}
+      </section>
+    );
+  }
   return (
-    <SectionCard
-      icon={History}
-      title={t(memberId ? "title" : "membersTitle")}
-      description={memberId ? undefined : t("membersDescription")}
+    <ListCard
+      fill
+      title={t("membersTitle")}
+      controls={<ContextHelp>{t("membersDescription")}</ContextHelp>}
+      contentClassName="px-4 py-4 sm:px-5"
     >
-      {activity.isError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {t("failedLoad")}
-        </p>
-      ) : activity.data ? (
-        <AccountActivityRows items={activity.data.items} showPerson={!memberId} />
-      ) : null}
-    </SectionCard>
+      {body}
+    </ListCard>
   );
 }

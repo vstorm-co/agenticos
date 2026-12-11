@@ -15357,7 +15357,8 @@
     "searchHint": "Thử tên phòng ban hoặc một từ trong phần mô tả.",
     "clearSearch": "Xoá tìm kiếm",
     "formDescription": "Chọn tên và biểu tượng. Thêm mô tả ngắn để mọi người biết nội dung nào thuộc về đây.",
-    "budgetOptions": "Giới hạn budget"
+    "budgetOptions": "Giới hạn budget",
+    "membersHeader": "Thành viên"
   },
   "directory": {
     "searchMappings": "Tìm ánh xạ…",

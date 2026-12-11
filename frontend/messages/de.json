@@ -15002,7 +15002,8 @@
     "searchHint": "Suchen Sie nach einem Abteilungsnamen oder einem Wort aus der Beschreibung.",
     "clearSearch": "Suche löschen",
     "formDescription": "Wählen Sie einen Namen und ein Symbol. Eine kurze Beschreibung erklärt, was zu dieser Abteilung gehört.",
-    "budgetOptions": "Budgetgrenze"
+    "budgetOptions": "Budgetgrenze",
+    "membersHeader": "Mitglieder"
   },
   "directory": {
     "searchMappings": "Zuordnungen suchen…",

@@ -15280,7 +15280,8 @@
     "searchHint": "Probeer de naam van een afdeling of een woord uit de beschrijving.",
     "clearSearch": "Zoekopdracht wissen",
     "formDescription": "Kies een naam en een pictogram. Voeg een korte beschrijving toe zodat mensen weten wat hier hoort.",
-    "budgetOptions": "Budgetlimiet"
+    "budgetOptions": "Budgetlimiet",
+    "membersHeader": "Leden"
   },
   "directory": {
     "searchMappings": "Toewijzingen zoeken…",

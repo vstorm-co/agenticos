@@ -15396,7 +15396,8 @@
     "searchHint": "Try a department name or a word from its description.",
     "clearSearch": "Clear search",
     "formDescription": "Choose a name and icon. Add a short description so people know what belongs here.",
-    "budgetOptions": "Budget limit"
+    "budgetOptions": "Budget limit",
+    "membersHeader": "Members"
   },
   "directory": {
     "searchMappings": "Search mappings…",
