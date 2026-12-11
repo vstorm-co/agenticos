@@ -304,14 +304,6 @@ async function instruct(page: Page, instructions: string): Promise<void> {
 async function addStubModel(page: Page, label: string): Promise<void> {
   await page.locator('[id$="-add-model-provider"]:visible').click();
   await page.getByRole("option", { name: PROVIDER_LABEL, exact: true }).click();
-  await page.locator('[id$="-add-model-id"]:visible').click();
-  await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
-  await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
-  // The model list is a modal popover: until it has closed, the rest of the
-  // dialog is hidden from the accessibility tree, and a role query below would
-  // read the connection settings as absent.
-  await expect(page.getByPlaceholder("Search models…")).toBeHidden();
-
   // The key picker only appears once a provider has more than one key stored -
   // with exactly one there is nothing to decide. The seed's is the one stored for
   // the stub; no request is authenticated, because the stub does not check.
@@ -334,6 +326,17 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
   await page.getByRole("button", { name: "Name it something else" }).click();
   await page.locator('[id$="-add-model-label"]:visible').fill(label);
+
+  // The model last: the picker saves a model chosen from its list at once,
+  // unless an endpoint or a name of its own was typed before it.
+  await page.locator('[id$="-add-model-id"]:visible').click();
+  await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
+  await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
+  // The model list is a modal popover: until it has closed, the rest of the
+  // dialog is hidden from the accessibility tree, and a role query below would
+  // read the connection settings as absent.
+  await expect(page.getByPlaceholder("Search models…")).toBeHidden();
+
   await page.getByRole("button", { name: "Add model" }).click();
 
   await expectModel(page, label);
