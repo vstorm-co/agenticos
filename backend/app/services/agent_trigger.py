@@ -49,6 +49,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
 from app.core.audit import (
+    DeferredAudit,
     current_impersonator,
     hold_housekeeping_then_audit,
     record_audit,
@@ -1988,34 +1989,41 @@ class AgentTriggerService:
             )
         return await self._managed_read(trigger)
 
-    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> DeferredAudit:
         """Archive a routine because its agent is being archived, by whoever archives it.
 
         The agent's archive has already checked `agents:edit`, the permission that
-        manages anybody's routine on it, so no per-routine check is repeated.
+        manages anybody's routine on it, so no per-routine check is repeated. Returns
+        the audit entry, for the archive to write after every notice it sends.
         """
         await self._archive_row(ctx, trigger)
-        await record_audit(
-            self.db,
-            actor_user_id=ctx.subject_id,
-            organization_id=ctx.organization_id,
-            action="agent.trigger_archived",
-            target_type="agent",
-            target_id=str(trigger.agent_id),
-            details={
-                "trigger_id": str(trigger.id),
-                "name": trigger.name,
-                "reason": "agent_archived",
-            },
-        )
 
-    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> None:
+        async def record() -> None:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_archived",
+                target_type="agent",
+                target_id=str(trigger.agent_id),
+                details={
+                    "trigger_id": str(trigger.id),
+                    "name": trigger.name,
+                    "reason": "agent_archived",
+                },
+            )
+
+        return record
+
+    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> DeferredAudit:
         """Turn off a planned task's one-shot routine because its agent is being archived.
 
         Its task is cancelled, not left planned: the archived agent would refuse the
-        run. The audit entry names `agent_archived` as the reason.
+        run. Returns the audit entry, naming `agent_archived` as the reason, for the
+        archive to write after every notice it sends.
         """
-        await self._disable(trigger, reason="agent_archived")
+        await self._turn_off(trigger, reason="agent_archived")
+        return lambda: self._record_disabled(trigger, reason="agent_archived")
 
     async def pause_unread(self, trigger: AgentTrigger) -> None:
         """Pause a routine nobody reads, for the organization's housekeeping policy.
@@ -4367,6 +4375,10 @@ class AgentTriggerService:
         notification to an admin is the plan's deferred fast-follow, batched with
         the run-completed notification, since both need the email-template build.)
         """
+        await self._turn_off(trigger, reason=reason)
+        await self._record_disabled(trigger, reason=reason)
+
+    async def _turn_off(self, trigger: AgentTrigger, *, reason: str) -> None:
         trigger.is_active = False
         if trigger.one_shot is True:
             from app.services.task_execution import TaskExecution
@@ -4381,6 +4393,8 @@ class AgentTriggerService:
                 routine_id=trigger.id,
                 routine_kind="trigger",
             )
+
+    async def _record_disabled(self, trigger: AgentTrigger, *, reason: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=None,

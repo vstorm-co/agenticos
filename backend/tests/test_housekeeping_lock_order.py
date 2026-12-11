@@ -301,3 +301,91 @@ def test_each_change_calls_off_a_pause_before_its_first_audit_entry() -> None:
                     f"{_where(path, loop.lineno)} {function.name}() audits and reconsiders a "
                     "routine or base in one loop."
                 )
+
+
+ARCHIVE = APP_ROOT / "services" / "agent_archive.py"
+
+
+def _own_calls(node: ast.AST) -> list[ast.Call]:
+    """The calls `node` makes itself, leaving out the bodies of what it defines: a step
+    that returns its audit entry as a function has not written it."""
+    found: list[ast.Call] = []
+    pending: list[ast.AST] = list(ast.iter_child_nodes(node))
+    while pending:
+        child = pending.pop()
+        if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+            continue
+        if isinstance(child, ast.Call):
+            found.append(child)
+        pending.extend(ast.iter_child_nodes(child))
+    return found
+
+
+@cache
+def _writing_audits() -> frozenset[str]:
+    """`record_audit`, and every private helper that calls it itself."""
+    return frozenset(
+        {"record_audit"}
+        | {
+            function.name
+            for _, tree in _parsed()
+            for function in _functions(tree)
+            if function.name.startswith("_")
+            and any(_name(call) == "record_audit" for call in _own_calls(function))
+        }
+    )
+
+
+def _own_audits(node: ast.AST) -> list[int]:
+    return [call.lineno for call in _own_calls(node) if _name(call) in _writing_audits()]
+
+
+def _archive_function(name: str) -> Function:
+    [function] = [
+        function for function in _functions(dict(_parsed())[ARCHIVE]) if function.name == name
+    ]
+    return function
+
+
+def test_the_agent_cascade_writes_its_notices_before_its_audit_entries() -> None:
+    """Each item the cascade stops may call off a planned pause, and is told it moved
+    with its agent: an entry written inside the loop puts the next item's notices under
+    the audit chain lock. Each step returns its entry instead, written after the loop."""
+    cascade = _archive_function("cascade")
+    steps = {
+        name for call in _calls(cascade) if (name := _name(call)) and name.endswith("_with_agent")
+    } - {"routine_moved_with_agent"}
+    assert {"archive_with_agent", "cancel_task_with_agent", "pause_with_agent"} <= steps
+    for path, tree in _parsed():
+        for function in _functions(tree):
+            if function.name in steps:
+                audits = _own_audits(function)
+                assert not audits, (
+                    f"{_where(path, audits[0])} {function.name}() writes its audit entry "
+                    "itself. Return it for the cascade to write after every notice."
+                )
+    loops = [
+        node for node in ast.walk(cascade) if isinstance(node, ast.For | ast.AsyncFor | ast.While)
+    ]
+    for loop in loops:
+        if any(_name(call) in steps for call in _calls(loop)):
+            audits = _own_audits(loop)
+            assert not audits, (
+                f"{_where(ARCHIVE, audits[0])} cascade() writes an audit entry in the loop "
+                "that notifies."
+            )
+
+
+def test_restoring_an_agent_holds_whoever_it_tells_before_its_first_audit() -> None:
+    """Each routine and watch audits as it comes back, before its person is told."""
+    restore = _archive_function("restore")
+    first = min(
+        call.lineno
+        for call in _calls(restore)
+        if _name(call) in {"unarchive", "restore_with_agent"}
+    )
+    holds = [call.lineno for call in _calls(restore) if _name(call) == "hold_key_share"]
+    assert any(line < first for line in holds), (
+        f"{_where(ARCHIVE, restore.lineno)} restore() brings back an audited item before "
+        "holding the people it tells."
+    )

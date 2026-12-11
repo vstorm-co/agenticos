@@ -4,7 +4,7 @@ import hashlib
 import json
 import logging
 import uuid
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
@@ -150,6 +150,10 @@ def chain_hash(
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+type DeferredAudit = Callable[[], Awaitable[None]]
+"""An audit entry a step leaves for its caller to write once every notice is out."""
 
 
 async def hold_housekeeping_then_audit(

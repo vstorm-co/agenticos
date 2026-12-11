@@ -11,7 +11,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator, hold_housekeeping_then_audit, record_audit
+from app.core.audit import (
+    DeferredAudit,
+    current_impersonator,
+    hold_housekeeping_then_audit,
+    record_audit,
+)
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -479,10 +484,11 @@ class WatchService:
         await self._audit(ctx, watch, "watch.unarchived")
         return watch_read(watch, organization=organization, connection=connection)
 
-    async def archive_with_agent(self, ctx: AuthContext, watch: Watch) -> None:
+    async def archive_with_agent(self, ctx: AuthContext, watch: Watch) -> DeferredAudit:
         """Archive somebody's watch because the agent executing it is being archived.
 
-        The agent's archive checked `agents:edit`; the watch's person is told.
+        The agent's archive checked `agents:edit`; the watch's person is told. Returns
+        the audit entry, for the archive to write after every notice it sends.
         """
         await watch_repo.update_fields(
             self.db, watch=watch, changes={"is_active": False, "archived_at": datetime.now(UTC)}
@@ -493,9 +499,13 @@ class WatchService:
             routine_id=watch.id,
             routine_kind="watch",
         )
-        await self._hold_before_audit(watch)
-        await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
         await self._reconsider(watch, actor_user_id=ctx.subject_id, change=None)
+
+        async def record() -> None:
+            await self._hold_before_audit(watch)
+            await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
+
+        return record
 
     async def _hold_before_audit(self, watch: Watch) -> None:
         await hold_housekeeping_then_audit(

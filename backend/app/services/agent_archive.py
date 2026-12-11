@@ -24,7 +24,7 @@ from uuid import UUID
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import DeferredAudit, record_audit
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentStatus
@@ -40,6 +40,7 @@ from app.repositories import (
     agent_exposure_repo,
     agent_trigger_repo,
     eval_suite_repo,
+    user_repo,
     watch_repo,
 )
 from app.repositories import task as task_repo
@@ -168,7 +169,10 @@ class AgentArchiveService:
         """Turn off everything that runs for this agent, record each, and tell the people affected.
 
         Called by `AgentRegistryService.archive` in its own transaction, after its
-        refusals, so a refused archive turns nothing off.
+        refusals, so a refused archive turns nothing off. Every notice - the ones it
+        sends and the pauses a routine's reconsider calls off - goes out before the
+        first audit entry: a notice key-shares its recipient's user row, and the audit
+        chain lock is held to the end of the transaction.
 
         Returns:
             How many of each kind was turned off, for the archive's audit entry.
@@ -180,10 +184,11 @@ class AgentArchiveService:
 
         items = await self._on(ctx, agent, lock=True)
         notices = NotificationService(self.db)
+        entries: list[DeferredAudit] = []
         for item in items:
             row = item.row
             if isinstance(row, AgentTrigger):
-                await AgentTriggerService(self.db).archive_with_agent(ctx, row)
+                entries.append(await AgentTriggerService(self.db).archive_with_agent(ctx, row))
                 await notices.routine_moved_with_agent(
                     organization_id=agent.organization_id,
                     owner_user_id=row.created_by_user_id,
@@ -195,7 +200,7 @@ class AgentArchiveService:
                     restored=False,
                 )
             elif isinstance(row, Watch):
-                await WatchService(self.db).archive_with_agent(ctx, row)
+                entries.append(await WatchService(self.db).archive_with_agent(ctx, row))
                 await notices.routine_moved_with_agent(
                     organization_id=agent.organization_id,
                     owner_user_id=row.user_id,
@@ -207,30 +212,38 @@ class AgentArchiveService:
                     restored=False,
                 )
             elif isinstance(row, EvalSuite):
-                await EvalSuiteService(self.db).pause_with_agent(row)
+                entries.append(await EvalSuiteService(self.db).pause_with_agent(row))
             elif isinstance(row, AgentExposure):
                 await agent_exposure_repo.update(
                     self.db, exposure=row, update_data={"is_active": False}
                 )
-                await self._switched_off(
-                    ctx,
-                    agent,
-                    "agent.exposure_paused",
-                    {"exposure_id": str(row.id), "changes": {"is_active": False}},
+                entries.append(
+                    self._switched_off(
+                        ctx,
+                        agent,
+                        "agent.exposure_paused",
+                        {"exposure_id": str(row.id), "changes": {"is_active": False}},
+                    )
                 )
             elif isinstance(row, _Task):
                 assert row.trigger is not None
-                await AgentTriggerService(self.db).cancel_task_with_agent(row.trigger)
+                entries.append(
+                    await AgentTriggerService(self.db).cancel_task_with_agent(row.trigger)
+                )
             else:
                 await agent_embed_repo.update(
                     self.db, db_embed=row, update_data={"is_active": False}
                 )
-                await self._switched_off(
-                    ctx,
-                    agent,
-                    "agent.embed_updated",
-                    {"embed_id": str(row.id), "fields": ["is_active"]},
+                entries.append(
+                    self._switched_off(
+                        ctx,
+                        agent,
+                        "agent.embed_updated",
+                        {"embed_id": str(row.id), "fields": ["is_active"]},
+                    )
                 )
+        for entry in entries:
+            await entry()
         await agent_archive_stop_repo.record(
             self.db,
             organization_id=agent.organization_id,
@@ -242,30 +255,36 @@ class AgentArchiveService:
             counts[item.kind] = counts.get(item.kind, 0) + 1
         return counts
 
-    async def _switched_off(
+    def _switched_off(
         self, ctx: AuthContext, agent: Agent, action: str, details: dict[str, JsonValue]
-    ) -> None:
-        await record_audit(
-            self.db,
-            actor_user_id=ctx.subject_id,
-            organization_id=agent.organization_id,
-            action=action,
-            target_type="agent",
-            target_id=str(agent.id),
-            details=details | {"reason": "agent_archived"},
-        )
+    ) -> DeferredAudit:
+        async def record() -> None:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=agent.organization_id,
+                action=action,
+                target_type="agent",
+                target_id=str(agent.id),
+                details=details | {"reason": "agent_archived"},
+            )
+
+        return record
 
     async def restore(self, ctx: AuthContext, agent: Agent) -> None:
         """Bring back paused the routines and watches the archive took; the rest stays off.
 
         A watch whose person already has as many as allowed stays archived, and the
-        agent's page says why.
+        agent's page says why. Each item audits as it comes back and its person is told
+        after, so the people who may be told are locked first: a notice key-shares its
+        recipient's user row, and the audit chain lock is held to the end of the
+        transaction.
         """
         from app.services.agent_trigger import AgentTriggerService
         from app.services.notifications import NotificationService
         from app.services.watches import WatchService
 
-        notices = NotificationService(self.db)
+        archived: list[AgentTrigger | Watch] = []
         for stop in await agent_archive_stop_repo.list_for_agent(
             self.db, organization_id=agent.organization_id, agent_id=agent.id
         ):
@@ -273,38 +292,50 @@ class AgentArchiveService:
                 trigger = await agent_trigger_repo.get(
                     self.db, stop.item_id, organization_id=agent.organization_id
                 )
-                if trigger is None or trigger.archived_at is None:
-                    continue
-                await AgentTriggerService(self.db).unarchive(ctx, agent.id, trigger.id)
-                await notices.routine_moved_with_agent(
-                    organization_id=agent.organization_id,
-                    owner_user_id=trigger.created_by_user_id,
-                    actor_user_id=ctx.subject_id,
-                    routine_id=trigger.id,
-                    routine_kind="trigger",
-                    routine_name=trigger.name,
-                    agent=agent,
-                    restored=True,
-                )
+                if trigger is not None and trigger.archived_at is not None:
+                    archived.append(trigger)
             elif stop.kind == "watch":
                 watch = await watch_repo.get_by_id(self.db, stop.item_id)
                 if (
-                    watch is None
-                    or watch.organization_id != agent.organization_id
-                    or watch.archived_at is None
+                    watch is not None
+                    and watch.organization_id == agent.organization_id
+                    and watch.archived_at is not None
                 ):
-                    continue
-                if await WatchService(self.db).restore_with_agent(ctx, watch):
-                    await notices.routine_moved_with_agent(
-                        organization_id=agent.organization_id,
-                        owner_user_id=watch.user_id,
-                        actor_user_id=ctx.subject_id,
-                        routine_id=watch.id,
-                        routine_kind="watch",
-                        routine_name=watch.title,
-                        agent=agent,
-                        restored=True,
-                    )
+                    archived.append(watch)
+        await user_repo.hold_key_share(
+            self.db,
+            [
+                owner
+                for row in archived
+                if (owner := row.user_id if isinstance(row, Watch) else row.created_by_user_id)
+                is not None
+            ],
+        )
+        notices = NotificationService(self.db)
+        for row in archived:
+            if isinstance(row, AgentTrigger):
+                await AgentTriggerService(self.db).unarchive(ctx, agent.id, row.id)
+                await notices.routine_moved_with_agent(
+                    organization_id=agent.organization_id,
+                    owner_user_id=row.created_by_user_id,
+                    actor_user_id=ctx.subject_id,
+                    routine_id=row.id,
+                    routine_kind="trigger",
+                    routine_name=row.name,
+                    agent=agent,
+                    restored=True,
+                )
+            elif await WatchService(self.db).restore_with_agent(ctx, row):
+                await notices.routine_moved_with_agent(
+                    organization_id=agent.organization_id,
+                    owner_user_id=row.user_id,
+                    actor_user_id=ctx.subject_id,
+                    routine_id=row.id,
+                    routine_kind="watch",
+                    routine_name=row.title,
+                    agent=agent,
+                    restored=True,
+                )
 
     async def stops(self, ctx: AuthContext, agent_id: UUID) -> ArchiveStopList:
         """What the archive turned off and is still off, each with whether this caller may turn it on.
