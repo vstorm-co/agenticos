@@ -9019,7 +9019,9 @@
       "noRecordedAction": "No recorded action",
       "assistantServices": "Assistant and conversations",
       "backgroundServices": "Background services",
-      "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role."
+      "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
+      "removeFromOrganization": "Remove from organization",
+      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay."
     },
     "rag": {
       "active": "Active",
@@ -11824,7 +11826,8 @@
     "forgetMemberConfirm": "Every agent in this organization will forget what it noted about {name}. Their conversations are untouched.",
     "forgetNamed": "Forget what agents know about {name}",
     "forgetTitle": "What agents remember about you",
-    "forgottenToast": "{count, plural, =0 {There was nothing to forget} =1 {1 item forgotten} other {# items forgotten}}"
+    "forgottenToast": "{count, plural, =0 {There was nothing to forget} =1 {1 item forgotten} other {# items forgotten}}",
+    "forgetMemberAction": "Forget"
   },
   "avatarColor": {
     "auto": "Automatic colour",

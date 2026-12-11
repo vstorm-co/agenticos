@@ -8903,7 +8903,9 @@
       "noRecordedAction": "Geen vastgelegde actie",
       "assistantServices": "Assistent en gesprekken",
       "backgroundServices": "Achtergrondservices",
-      "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol."
+      "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol.",
+      "removeFromOrganization": "Uit organisatie verwijderen",
+      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven."
     },
     "rag": {
       "active": "Actief",
@@ -11708,7 +11710,8 @@
     "forgetMemberConfirm": "Elke agent in deze organisatie vergeet wat hij over {name} noteerde. De gesprekken van die persoon blijven onaangeroerd.",
     "forgetNamed": "Vergeten wat agents over {name} weten",
     "forgetTitle": "Wat agents over je onthouden",
-    "forgottenToast": "{count, plural, =0 {Er viel niets te vergeten} =1 {1 item vergeten} other {# items vergeten}}"
+    "forgottenToast": "{count, plural, =0 {Er viel niets te vergeten} =1 {1 item vergeten} other {# items vergeten}}",
+    "forgetMemberAction": "Vergeten"
   },
   "avatarColor": {
     "auto": "Automatische kleur",

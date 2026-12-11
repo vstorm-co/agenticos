@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyRound, Mail, Shield, ShieldOff, Trash2, UserX } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -15,6 +15,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  DetailAction,
+  DetailActions,
 } from "@/components/ui";
 import type { AdminUser } from "@/types";
 
@@ -45,28 +47,28 @@ export function UserAccountActions({
   };
 
   return (
-    <div className="divide-border bg-card @container/account-actions divide-y rounded-xl border">
+    <DetailActions>
       {subject.is_active && (
-        <AccountAction description={t("passwordResetHint", { email: subject.email })}>
+        <DetailAction description={t("passwordResetHint", { email: subject.email })}>
           <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
             <KeyRound aria-hidden />
             {t("passwordReset")}
           </Button>
-        </AccountAction>
+        </DetailAction>
       )}
       {open && resetOpen && (
         <UserPasswordReset user={subject} onClose={() => setResetOpen(false)} />
       )}
       {!isSelf && (
         <>
-          <AccountAction description={t("impersonateHint")}>
+          <DetailAction description={t("impersonateHint")}>
             <Button variant="outline" size="sm" onClick={handleImpersonate}>
               <KeyRound className="mr-1.5 h-3.5 w-3.5" />
               {t("impersonate")}
             </Button>
-          </AccountAction>
+          </DetailAction>
           {subject.is_active ? (
-            <AccountAction description={t("suspendSignsThemOutImmediately")}>
+            <DetailAction description={t("suspendSignsThemOutImmediately")}>
               <Confirm
                 title={t("suspendUserNamed", { email: subject.email })}
                 description={t("suspendSignsThemOutImmediately")}
@@ -78,11 +80,11 @@ export function UserAccountActions({
                   {t("suspend")}
                 </Button>
               </Confirm>
-            </AccountAction>
+            </DetailAction>
           ) : (
             // Reactivating gives access back, which is the recoverable
             // direction: no confirmation for the button that undoes one.
-            <AccountAction description={t("reactivateHint")}>
+            <DetailAction description={t("reactivateHint")}>
               <Button
                 variant="outline"
                 size="sm"
@@ -91,10 +93,10 @@ export function UserAccountActions({
                 <Mail className="mr-1.5 h-3.5 w-3.5" />
                 {t("reactivate")}
               </Button>
-            </AccountAction>
+            </DetailAction>
           )}
           {subject.is_app_admin ? (
-            <AccountAction description={t("demoteLosesEveryAdminSurface")}>
+            <DetailAction description={t("demoteLosesEveryAdminSurface")}>
               <Confirm
                 title={t("demoteUserNamed", { email: subject.email })}
                 description={t("demoteLosesEveryAdminSurface")}
@@ -106,9 +108,9 @@ export function UserAccountActions({
                   {t("demote")}
                 </Button>
               </Confirm>
-            </AccountAction>
+            </DetailAction>
           ) : (
-            <AccountAction description={t("promoteGrantsEveryTenant")}>
+            <DetailAction description={t("promoteGrantsEveryTenant")}>
               <Confirm
                 title={t("promoteUserNamed", { email: subject.email })}
                 description={t("promoteGrantsEveryTenant")}
@@ -120,12 +122,12 @@ export function UserAccountActions({
                   {t("promoteAdmin")}
                 </Button>
               </Confirm>
-            </AccountAction>
+            </DetailAction>
           )}
         </>
       )}
 
-      <AccountAction description={t("permanentlyRemovesUserTheir")}>
+      <DetailAction description={t("permanentlyRemovesUserTheir")}>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive-ghost" size="sm">
@@ -152,21 +154,8 @@ export function UserAccountActions({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </AccountAction>
-    </div>
-  );
-}
-
-function AccountAction({ description, children }: { description: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-x-4 gap-y-2 px-4 py-3 @min-[26rem]/account-actions:flex-row @min-[26rem]/account-actions:items-center">
-      <p className="text-muted-foreground min-w-0 text-xs leading-5 @min-[26rem]/account-actions:flex-1">
-        {description}
-      </p>
-      <div className="ms-auto flex max-w-full [&>button]:h-auto [&>button]:min-h-9 [&>button]:py-2 [&>button]:whitespace-normal">
-        {children}
-      </div>
-    </div>
+      </DetailAction>
+    </DetailActions>
   );
 }
 

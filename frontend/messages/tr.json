@@ -3700,7 +3700,9 @@
       "noRecordedAction": "Kayıtlı işlem yok",
       "assistantServices": "Asistan ve konuşmalar",
       "backgroundServices": "Arka plan hizmetleri",
-      "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir."
+      "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir.",
+      "removeFromOrganization": "Kuruluştan çıkar",
+      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır."
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",
@@ -15481,7 +15483,8 @@
     "forgetMemberConfirm": "Bu kuruluştaki tüm agentlar {name} hakkındaki notlarını unutacak. Onun konuşmaları değişmez.",
     "forgetNamed": "Agentların {name} hakkında bildiklerini unut",
     "forgetTitle": "Agentların sizin hakkınızda hatırladıkları",
-    "forgottenToast": "{count, plural, =0 {Unutulacak bir şey yoktu} =1 {1 not unutuldu} other {# not unutuldu}}"
+    "forgottenToast": "{count, plural, =0 {Unutulacak bir şey yoktu} =1 {1 not unutuldu} other {# not unutuldu}}",
+    "forgetMemberAction": "Unut"
   },
   "avatarColor": {
     "auto": "Otomatik renk",

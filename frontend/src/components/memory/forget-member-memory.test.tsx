@@ -33,7 +33,7 @@ describe("ForgetMemberMemory", () => {
     await userEvent.click(screen.getByRole("button", { name: "forgetNamed" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByRole("textbox"), "FORGET");
-    await userEvent.click(within(dialog).getByRole("button", { name: "forgetAction" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "forgetMemberAction" }));
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith("u-2"));
   });
@@ -44,7 +44,7 @@ describe("ForgetMemberMemory", () => {
     await userEvent.click(screen.getByRole("button", { name: "forgetNamed" }));
     const dialog = await screen.findByRole("dialog");
 
-    expect(within(dialog).getByRole("button", { name: "forgetAction" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "forgetMemberAction" })).toBeDisabled();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 

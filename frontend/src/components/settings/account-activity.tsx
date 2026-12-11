@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge, Button, ListCard } from "@/components/ui";
+import { ShieldCheck } from "lucide-react";
+import { Badge, Button, DetailSection, ListCard } from "@/components/ui";
 import { ContextHelp } from "@/components/ui/context-help";
 import { LoadingState } from "@/components/states";
 import { SectionCard } from "@/components/settings/settings-section";
@@ -144,10 +145,9 @@ export function MemberAccountActivitySection({
   );
   if (memberId) {
     return (
-      <section className="space-y-3">
-        <h3 className="text-sm font-medium">{t("title")}</h3>
+      <DetailSection title={t("title")} icon={ShieldCheck}>
         {body}
-      </section>
+      </DetailSection>
     );
   }
   return (

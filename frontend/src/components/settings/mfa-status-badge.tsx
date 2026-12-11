@@ -27,7 +27,7 @@ export function MfaStatusBadge({
       )}
       {/* The usual case stays quiet text; only a configured factor gets a badge. */}
       {!totp && !oidcVerified && (
-        <span className="text-muted-foreground text-sm">{t("unconfiguredStatus")}</span>
+        <span className="text-muted-foreground">{t("unconfiguredStatus")}</span>
       )}
     </span>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { UserMinus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ForgetMemberMemory } from "@/components/memory/forget-member-memory";
@@ -12,6 +13,10 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  DetailAction,
+  DetailActions,
+  DetailList,
+  DetailRow,
   EntityAvatar,
   Select,
   SelectContent,
@@ -23,6 +28,10 @@ import {
   SheetHeader,
   SheetTitle,
   SheetClose,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import type { OrganizationMember, OrgRole } from "@/types";
@@ -79,6 +88,9 @@ export function MemberDetails({
 }) {
   const t = useTranslations("pages.orgs");
   const common = useTranslations("common");
+  const nav = useTranslations("nav");
+  const admin = useTranslations("admin");
+  const memory = useTranslations("memory");
   const mfa = useTranslations("auth.mfa");
   const directory = useTranslations("directory");
   const discord = useTranslations("discordRoles");
@@ -113,34 +125,43 @@ export function MemberDetails({
         if (!open) onClose();
       }}
     >
-      <SheetContent side="right" className="w-full sm:max-w-md">
-        <SheetHeader>
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+      {/* The admin user drawer's dialect (#3959): header on the card colour,
+          the facts as rows in one card, and the account actions on a tab of
+          their own, each beside the sentence that says what it does. */}
+      <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
+        <SheetHeader className="bg-card px-5 py-4">
+          <SheetTitle className="flex min-w-0 items-center gap-3 text-base">
             <EntityAvatar
               seed={member.user_id}
               name={name}
               imageSrc={`/api/users/avatar/${member.user_id}`}
               hasImage={!!member.avatar_url}
               colorSlot={member.avatar_color}
-              className="size-10 shrink-0 text-xs"
+              className="size-10 shrink-0 text-sm"
               ariaHidden
             />
-            <div className="min-w-0">
-              <SheetTitle className="[overflow-wrap:anywhere]">{name}</SheetTitle>
-              <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
+            <span className="min-w-0">
+              <span className="text-foreground block truncate">{name}</span>
+              <span className="text-muted-foreground block truncate text-xs font-normal">
                 {member.email}
-              </p>
-            </div>
-          </div>
+              </span>
+            </span>
+          </SheetTitle>
           <SheetClose onClick={onClose} />
         </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-6 overflow-auto px-5 pb-5">
-          {/* Facts as rows on the sheet itself: a bordered card inside the sheet
-              was a box in a box, and every row repeated its own padding. */}
-          <dl aria-label={t("role2")} className="divide-border divide-y text-sm">
-            <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2">
-              <dt className="text-muted-foreground">{t("role2")}</dt>
-              <dd>
+        <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
+          {canManage && (
+            <TabsList aria-label={name} className="shrink-0 px-4 sm:px-5">
+              <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
+              <TabsTrigger value="actions">{admin("accountActions")}</TabsTrigger>
+            </TabsList>
+          )}
+          <TabsContent
+            value="overview"
+            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5"
+          >
+            <DetailList label={t("role2")}>
+              <DetailRow label={t("role2")}>
                 {canEditRole ? (
                   <Select
                     value={member.role}
@@ -154,7 +175,7 @@ export function MemberDetails({
                     }}
                   >
                     <SelectTrigger
-                      className="w-36 capitalize"
+                      className="h-8 w-36 text-xs capitalize"
                       aria-label={t("roleFor", { email: member.email })}
                     >
                       <SelectValue />
@@ -175,49 +196,50 @@ export function MemberDetails({
                 ) : (
                   <MemberRole member={member} />
                 )}
-              </dd>
-            </div>
-            <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2">
-              <dt className="text-muted-foreground">{t("joined")}</dt>
-              <dd>{formatDate(member.joined_at, locale)}</dd>
-            </div>
-            <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2">
-              <dt className="text-muted-foreground">{t("lastAction")}</dt>
-              <dd>
+              </DetailRow>
+              <DetailRow label={t("joined")}>{formatDate(member.joined_at, locale)}</DetailRow>
+              <DetailRow label={t("lastAction")}>
                 {member.last_action_at
                   ? formatDate(member.last_action_at, locale)
                   : t("noRecordedAction")}
-              </dd>
-            </div>
-            {showMfa && (
-              <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2">
-                <dt className="text-muted-foreground">{mfa("columnHeading")}</dt>
-                <dd>
+              </DetailRow>
+              {showMfa && (
+                <DetailRow label={mfa("columnHeading")}>
                   <MfaStatusBadge
                     totp={member.totp_enabled}
                     oidcVerified={member.oidc_mfa_verified_at}
                   />
-                </dd>
-              </div>
+                </DetailRow>
+              )}
+            </DetailList>
+            {activityOrganizationId && (
+              <MemberAccountActivitySection
+                organizationId={activityOrganizationId}
+                memberId={member.user_id}
+              />
             )}
-          </dl>
-          {activityOrganizationId && (
-            <MemberAccountActivitySection
-              organizationId={activityOrganizationId}
-              memberId={member.user_id}
-            />
+          </TabsContent>
+          {canManage && (
+            <TabsContent
+              value="actions"
+              className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5"
+            >
+              <DetailActions>
+                <DetailAction description={memory("forgetMemberConfirm", { name })}>
+                  <ForgetMemberMemory userId={member.user_id} name={name} />
+                </DetailAction>
+                {canRemove && (
+                  <DetailAction description={t("removeMemberHint", { name })}>
+                    <Button variant="destructive-ghost" size="sm" onClick={onRemove}>
+                      <UserMinus aria-hidden />
+                      {t("removeFromOrganization")}
+                    </Button>
+                  </DetailAction>
+                )}
+              </DetailActions>
+            </TabsContent>
           )}
-        </div>
-        {canManage && (
-          <div className="border-border flex flex-wrap justify-end gap-2 border-t px-5 py-4">
-            <ForgetMemberMemory userId={member.user_id} name={name} />
-            {canRemove && (
-              <Button variant="destructive" onClick={onRemove}>
-                {common("removeNamed", { name })}
-              </Button>
-            )}
-          </div>
-        )}
+        </Tabs>
       </SheetContent>
       <ConfirmDialog
         open={nextRole !== null}

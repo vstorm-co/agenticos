@@ -8565,7 +8565,9 @@
       "noRecordedAction": "Aucune action consignée",
       "assistantServices": "Assistant et conversations",
       "backgroundServices": "Services en arrière-plan",
-      "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué."
+      "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué.",
+      "removeFromOrganization": "Retirer de l'organisation",
+      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent."
     },
     "rag": {
       "active": "Actif",
@@ -11223,7 +11225,8 @@
     "forgetMemberConfirm": "Chaque agent de cette organisation oubliera ce qu’il a noté au sujet de {name}. Ses conversations ne sont pas touchées.",
     "forgetNamed": "Oublier ce que les agents savent de {name}",
     "forgetTitle": "Ce que les agents retiennent de vous",
-    "forgottenToast": "{count, plural, =0 {Il n’y avait rien à oublier} =1 {1 élément oublié} other {# éléments oubliés}}"
+    "forgottenToast": "{count, plural, =0 {Il n’y avait rien à oublier} =1 {1 élément oublié} other {# éléments oubliés}}",
+    "forgetMemberAction": "Oublier"
   },
   "avatarColor": {
     "auto": "Couleur automatique",

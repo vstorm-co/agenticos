@@ -37,19 +37,20 @@ export function ForgetMemberMemory({ userId, name }: ForgetMemberMemoryProps) {
     <>
       <Button
         variant="outline"
+        size="sm"
         disabled={forget.isPending}
         onClick={() => setOpen(true)}
         aria-label={t("forgetNamed", { name })}
       >
         <Eraser aria-hidden />
-        {t("forgetAction")}
+        {t("forgetMemberAction")}
       </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
         title={t("forgetNamed", { name })}
         description={t("forgetMemberConfirm", { name })}
-        confirmLabel={t("forgetAction")}
+        confirmLabel={t("forgetMemberAction")}
         confirmText="FORGET"
         destructive
         loading={forget.isPending}
