@@ -493,6 +493,38 @@ describe("one collection's page", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-1/documents?skip=20&limit=20");
   });
 
+  it("ends on the page asked for last when an earlier one answers after it", async () => {
+    let answerSlow!: () => void;
+    const slow = new Promise<void>((resolve) => {
+      answerSlow = resolve;
+    });
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path.includes("skip=0")) return { items: [document("d-0")], total: 60 };
+      if (path.includes("skip=20")) {
+        await slow;
+        return { items: [document("d-20")], total: 60 };
+      }
+      if (path.includes("skip=40")) return { items: [document("d-40")], total: 60 };
+      if (path.endsWith("/sync-sources")) return { items: [], total: 0 };
+      return { id: "kb-1", name: "Handbook", ingestion_config: DEFAULT_INGESTION_CONFIG };
+    });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.documents).toHaveLength(1));
+
+    let first!: Promise<void>;
+    await act(async () => {
+      first = result.current.goToDocumentsPage(1);
+      await result.current.goToDocumentsPage(2);
+    });
+    await act(async () => {
+      answerSlow();
+      await first;
+    });
+
+    expect(result.current.documentsPage).toBe(2);
+    expect(result.current.documents.map((doc) => doc.id)).toEqual(["d-40"]);
+  });
+
   it("re-reads the page on screen on refresh rather than going back to the first", async () => {
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
       if (path.includes("skip=0")) return { items: [document("d-0")], total: 30 };

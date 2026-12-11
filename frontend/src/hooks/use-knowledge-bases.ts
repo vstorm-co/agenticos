@@ -397,18 +397,26 @@ export function useKBDetail(id: string | null) {
     ]);
   }, [id, queryClient]);
 
+  // The latest page asked for: Next then Previous before the first page loads
+  // must end on the page clicked last, whichever request answers last.
+  const pageAsked = useRef(0);
+
   /**
    * Show another page of documents, once it has loaded: a page that cannot be read
    * is reported and the one on screen stays, rather than the table going blank.
+   * A page asked for before another one is dropped when it answers.
    */
   const goToDocumentsPage = useCallback(
     async (page: number) => {
       if (!id) return;
+      const asked = ++pageAsked.current;
       try {
         await queryClient.fetchQuery(documentsPageQuery(page));
-        setDocumentsPage(page);
+        if (asked === pageAsked.current) setDocumentsPage(page);
       } catch (e) {
-        toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
+        if (asked === pageAsked.current) {
+          toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
+        }
       }
     },
     [id, queryClient, documentsPageQuery, failedLoadMoreMessage, tErrors],
