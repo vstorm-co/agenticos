@@ -555,7 +555,11 @@ class CalendarOperations(TableViewOperations):
                 can_run=manages,
                 can_move=task is not None and task[1],
             )
-            for fire in _fires(trigger, window):
+            fires, more = _fires(trigger, window)
+            # An hourly routine over a week fires past the per-routine limit: the
+            # schedule shown is not the whole one, and the reader is told.
+            capped = capped or more
+            for fire in fires:
                 if len(items) >= MAX_LAYER_ITEMS:
                     capped = True
                     break
@@ -592,8 +596,9 @@ def _owns(ctx: AuthContext, board: TaskBoard) -> bool:
     return board.scope_kind == "private" and board.scope_id == ctx.subject_id
 
 
-def _fires(trigger: AgentTrigger, window: _Range) -> list[datetime]:
-    """When `trigger` fires inside `window`, from its next fire on, at most `MAX_FIRES_PER_ROUTINE`.
+def _fires(trigger: AgentTrigger, window: _Range) -> tuple[list[datetime], bool]:
+    """When `trigger` fires inside `window`, from its next fire on, at most `MAX_FIRES_PER_ROUTINE`,
+    and whether more fires in the window were left out for that limit.
 
     A window later than the next fire starts at its own first fire: walking there one
     occurrence at a time would take an every-minute routine 43,200 steps to reach a
@@ -631,4 +636,10 @@ def _fires(trigger: AgentTrigger, window: _Range) -> list[datetime]:
             now=fire,
             time_zone=trigger.time_zone,
         )
-    return fires
+    more = (
+        len(fires) >= MAX_FIRES_PER_ROUTINE
+        and fire is not None
+        and fire < window.end
+        and (trigger.ends_at is None or fire < trigger.ends_at)
+    )
+    return fires, more

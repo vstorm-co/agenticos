@@ -1279,6 +1279,27 @@ describe("reactions", () => {
     expect(screen.getByRole("button", { name: "❤️ 1: Kacper" })).toBeInTheDocument();
   });
 
+  it("sends a quick add then remove in order and keeps the last click's state", async () => {
+    // Codex on #3959: the add's late answer put the heart back after the remove.
+    const heart = [{ emoji: "❤️", count: 1, mine: true, people: ["Kacper"] }];
+    let added: (value: typeof heart) => void = () => {};
+    reactionsApi.addReaction.mockReturnValue(new Promise((resolve) => (added = resolve)));
+    reactionsApi.removeReaction.mockResolvedValue([]);
+    useChatStore.getState().addMessage(message({ conversationId: "c-1" }));
+    const view = item({ conversationId: "c-1" });
+
+    await userEvent.click(screen.getByRole("button", { name: "React with ❤️" }));
+    view.rerender(<MessageItem message={useChatStore.getState().messages[0]!} />);
+    await userEvent.click(screen.getByRole("button", { name: "❤️ 1: Kacper" }));
+    expect(useChatStore.getState().messages[0]?.reactions).toEqual([]);
+    // The remove waits for the add to reach the server first.
+    expect(reactionsApi.removeReaction).not.toHaveBeenCalled();
+
+    await act(async () => added(heart));
+    expect(reactionsApi.removeReaction).toHaveBeenCalledWith("c-1", "m-1", "❤️");
+    await vi.waitFor(() => expect(useChatStore.getState().messages[0]?.reactions).toEqual([]));
+  });
+
   it("takes the reader's own off with a click on its chip", async () => {
     reactionsApi.removeReaction.mockResolvedValue([groups[0]]);
     useChatStore.getState().addMessage(message({ conversationId: "c-1", reactions: groups }));

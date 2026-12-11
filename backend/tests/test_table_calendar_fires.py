@@ -31,23 +31,42 @@ def _trigger(**fields: object) -> SimpleNamespace:
     )
 
 
+def _at(trigger: SimpleNamespace, window: _Range) -> list[datetime]:
+    return _fires(trigger, window)[0]
+
+
 def test_a_daily_routine_fires_each_day_of_the_window() -> None:
-    assert len(_fires(_trigger(), WINDOW)) == 10
+    assert len(_at(_trigger(), WINDOW)) == 10
 
 
 def test_no_fire_is_shown_from_the_routines_end_on() -> None:
     """Codex on #3959: the fire that crosses `ends_at` was shown before the check."""
     ends = START + timedelta(days=2, hours=1)
-    assert _fires(_trigger(ends_at=ends), WINDOW) == [
+    assert _at(_trigger(ends_at=ends), WINDOW) == [
         START,
         START + timedelta(days=1),
         START + timedelta(days=2),
     ]
-    assert _fires(_trigger(ends_at=START), WINDOW) == []
+    assert _at(_trigger(ends_at=START), WINDOW) == []
+
+
+def test_a_routine_past_its_limit_says_fires_were_left_out() -> None:
+    """Codex on #3959: an hourly routine over a week showed 62 of 168 fires as all."""
+    from app.services.virtual_tables.calendar import MAX_FIRES_PER_ROUTINE
+
+    hourly = _trigger(interval_seconds=3600)
+    fires, more = _fires(hourly, _Range(start=START, end=START + timedelta(days=7)))
+    assert len(fires) == MAX_FIRES_PER_ROUTINE and more
+    # Exactly at the limit, or ended there, nothing was left out.
+    fires, more = _fires(
+        hourly, _Range(start=START, end=START + timedelta(hours=MAX_FIRES_PER_ROUTINE))
+    )
+    assert len(fires) == MAX_FIRES_PER_ROUTINE and not more
+    assert _fires(_trigger(), WINDOW)[1] is False
 
 
 def test_a_one_shot_fires_once() -> None:
-    assert _fires(_trigger(one_shot=True), WINDOW) == [START]
+    assert _at(_trigger(one_shot=True), WINDOW) == [START]
 
 
 def test_a_window_ahead_starts_at_its_own_first_fire_without_walking_there(monkeypatch) -> None:
@@ -58,14 +77,14 @@ def test_a_window_ahead_starts_at_its_own_first_fire_without_walking_there(monke
     walked = MagicMock(wraps=cron.schedule_next)
     monkeypatch.setattr(cron, "schedule_next", walked)
 
-    every_minute = _fires(
+    every_minute = _at(
         _trigger(schedule_kind="cron", cron_expression="* * * * *", interval_seconds=None), later
     )
     assert every_minute[0] == later.start
     assert walked.call_count <= len(every_minute) + 1
     week_ahead = _Range(start=START + timedelta(days=30, hours=1), end=START + timedelta(days=33))
-    assert _fires(_trigger(), week_ahead) == [START + timedelta(days=day) for day in (31, 32)]
-    assert _fires(_trigger(), _Range(start=START + timedelta(days=3), end=WINDOW.end)) == [
+    assert _at(_trigger(), week_ahead) == [START + timedelta(days=day) for day in (31, 32)]
+    assert _at(_trigger(), _Range(start=START + timedelta(days=3), end=WINDOW.end)) == [
         START + timedelta(days=day) for day in range(3, 10)
     ]
 
