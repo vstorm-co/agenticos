@@ -1,5 +1,5 @@
 ---
-source_sha: "56351653f5ef"
+source_sha: "4b1da9c0e95e"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2210,10 +2210,10 @@ disparador de eventos (una ejecución así sin conversación no envía ningún
 invitado, porque nada podría leerlo ni retirarlo), las herramientas solo hablan de
 una reunión enviada desde esa misma conversación; las demás reuniones del miembro se
 leen en un chat privado. El invitado se va cuando su miembro deja de estar activo.
-La transcripción es el
-reconocimiento de voz del propio Meet, así que nombres y palabras pueden ser
-incorrectos, y nada de lo dicho antes de admitir al invitado está en ella. El
-agente la lee como datos, no como instrucciones.
+
+La transcripción es el reconocimiento de voz del propio Meet, así que nombres y
+palabras pueden ser incorrectos, y nada de lo dicho antes de admitir al invitado
+está en ella. El agente la lee como datos, no como instrucciones.
 
 Límites:
 

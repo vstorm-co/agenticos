@@ -362,6 +362,7 @@ async def test_a_host_that_refuses_the_policy_read_fails_the_open(monkeypatch):
         await _browser.max_lifetime(TARGET)
 
 
+@pytest.mark.security
 def test_the_workspace_is_a_browser_session_named_after_the_meeting_in_the_tenant():
     workspace = _browser.workspace(TARGET, organization_id=ORG, meeting_id=MEETING)
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "56351653f5ef"
+source_sha: "4b1da9c0e95e"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2158,9 +2158,11 @@ czacie udostępnionym do edycji, uruchomieniu z kluczem API albo z wyzwalacza
 zdarzeń narzędzia mówią tylko o spotkaniu wysłanym z tej samej rozmowy (takie
 uruchomienie bez rozmowy nie wysyła gościa, bo nic nie mogłoby go odczytać ani
 odwołać); inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
-gdy jego członek przestaje być aktywny. Transkrypcja to rozpoznawanie mowy
-samego Meet, więc imiona i słowa mogą być błędne, a niczego, co padło przed
-wpuszczeniem gościa, w niej nie ma. Agent czyta ją jako dane, nie jako polecenia.
+gdy jego członek przestaje być aktywny.
+
+Transkrypcja to rozpoznawanie mowy samego Meet, więc imiona i słowa mogą być
+błędne, a niczego, co padło przed wpuszczeniem gościa, w niej nie ma. Agent
+czyta ją jako dane, nie jako polecenia.
 
 Ograniczenia:
 

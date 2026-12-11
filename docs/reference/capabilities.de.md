@@ -1,5 +1,5 @@
 ---
-source_sha: "56351653f5ef"
+source_sha: "4b1da9c0e95e"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2289,10 +2289,11 @@ API-Schlüssel oder einem Ereignis-Trigger (ein solcher Lauf ohne Unterhaltung
 schickt keinen Gast, da ihn nichts zurücklesen oder abrufen könnte) nennen die
 Werkzeuge nur ein Meeting, das aus derselben Unterhaltung geschickt wurde; andere Meetings des
 Mitglieds liest man in einem privaten Chat. Der Gast geht, wenn sein Mitglied
-nicht mehr aktiv ist. Das Transkript ist Meets eigene
-Spracherkennung, also können Namen und Wörter falsch sein, und nichts, was vor dem
-Einlass des Gastes gesagt wurde, ist darin. Der Agent liest es als Daten, nicht
-als Anweisungen.
+nicht mehr aktiv ist.
+
+Das Transkript ist Meets eigene Spracherkennung, also können Namen und Wörter
+falsch sein, und nichts, was vor dem Einlass des Gastes gesagt wurde, ist darin.
+Der Agent liest es als Daten, nicht als Anweisungen.
 
 Grenzen:
 

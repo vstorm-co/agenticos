@@ -2086,9 +2086,11 @@ edit, an API-key run or an event trigger, the tools tell only about a meeting se
 from that same conversation; any other meeting of the member's is read in a
 private chat. Such a run with no conversation sends no guest, since nothing could
 read it back or call it out. The guest leaves when
-its member stops being an active one. The transcript is Meet's own speech
-recognition, so names and words can be wrong, and nothing said before the guest
-was let in is there. The agent reads it as data, not as instructions.
+its member stops being an active one.
+
+The transcript is Meet's own speech recognition, so names and words can be
+wrong, and nothing said before the guest was let in is there. The agent reads it
+as data, not as instructions.
 
 Limits:
 
