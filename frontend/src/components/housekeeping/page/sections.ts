@@ -54,6 +54,24 @@ export const TYPE_ICONS = Object.fromEntries(
   SECTIONS.flatMap((section) => section.types.map((type) => [type, section.icon])),
 ) as Record<HousekeepingResourceType, LucideIcon>;
 
+/** The colours a type's tile is tinted with, from the series a type keeps across the console. */
+export type TypeTone = "teal" | "indigo" | "violet" | "amber" | "rose";
+
+const TONES_OF: Readonly<Record<string, TypeTone>> = {
+  routines: "teal",
+  workflows: "indigo",
+  skills: "violet",
+  apiKeys: "amber",
+  models: "rose",
+};
+
+/** Each type's tint, where it has one; the rest, the vault among them, stay neutral. */
+export const TYPE_TONES = Object.fromEntries(
+  SECTIONS.flatMap((section) =>
+    TONES_OF[section.key] ? section.types.map((type) => [type, TONES_OF[section.key]]) : [],
+  ),
+) as Partial<Record<HousekeepingResourceType, TypeTone>>;
+
 export const GROUP_BYS = ["type", "owner", "rule"] as const;
 
 export type GroupBy = (typeof GROUP_BYS)[number];
