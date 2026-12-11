@@ -17,7 +17,12 @@ import { ConsoleNavigationSelection } from "@/components/settings/console-naviga
 import { ConsoleNoticeControls } from "@/components/settings/console-notice-controls";
 import { CONFIGURABLE_NAVIGATION_GROUPS } from "@/lib/nav-sections";
 import { ChatHomeControls } from "@/components/settings/chat-home-controls";
-import { SectionCard, SettingsFold, SettingsRow } from "@/components/settings/settings-section";
+import {
+  SETTINGS_ROWS,
+  SectionCard,
+  SettingsFold,
+  SettingsRow,
+} from "@/components/settings/settings-section";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
 import { DictationAudioCard } from "@/components/admin/dictation-audio-card";
 import { DomainListField } from "@/components/admin/domain-list-field";
@@ -79,6 +84,9 @@ const NOTICE_TIME_FIELDS: readonly NoticeTimeField[] = [
   "announcement_expires_at",
   "maintenance_planned_end_at",
 ];
+
+/** Stacked fields of several widths zig-zagged down each card; rows keep one rhythm. */
+const ROWS = SETTINGS_ROWS;
 
 export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void } = {}) {
   const t = useTranslations("pages.admin");
@@ -190,6 +198,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     const expiry = field === "announcement_expires_at";
     return (
       <FormField
+        layout="row"
         label={experience(expiry ? "announcementExpiry" : "maintenanceEnd")}
         htmlFor={field}
         description={experience(expiry ? "announcementExpiryHint" : "maintenanceEndHint", {
@@ -275,10 +284,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("brandingIdentity")}
               description={t("brandingIdentityHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingName")}
                 htmlFor="app-name"
                 description={t("brandingNameHint")}
@@ -294,7 +303,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingTagline")}
                 htmlFor="tagline"
                 description={t("brandingTaglineHint")}
@@ -307,7 +316,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingDescription")}
                 htmlFor="description"
                 description={t("brandingDescriptionHint")}
@@ -341,13 +350,13 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("brandingLegal")}
               description={t("brandingLegalHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
-              <FormField className="max-w-120" label={t("brandingFooter")} htmlFor="footer-text">
+              <FormField layout="row" label={t("brandingFooter")} htmlFor="footer-text">
                 <Input id="footer-text" maxLength={280} {...text("footer_text")} />
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingTerms")}
                 htmlFor="terms-url"
                 description={t("brandingLinkHint")}
@@ -359,7 +368,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   {...text("terms_url")}
                 />
               </FormField>
-              <FormField className="max-w-120" label={t("brandingPrivacy")} htmlFor="privacy-url">
+              <FormField layout="row" label={t("brandingPrivacy")} htmlFor="privacy-url">
                 <Input
                   id="privacy-url"
                   type="url"
@@ -514,10 +523,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("accessSignup")}
               description={t("accessSignupHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("accessMode")}
                 htmlFor="signup-mode"
                 description={t(`accessMode_${draft.signup_mode ?? "open"}`)}
@@ -540,7 +549,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 </Select>
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("accessDomains")}
                 htmlFor="allowed-domains"
                 description={t("accessDomainsHint")}
@@ -576,8 +585,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 }
               />
               <SettingsRow>
-                <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+                <div className={ROWS}>
                   <FormField
+                    layout="row"
                     label={t("defaultOrganization")}
                     htmlFor="default-organization"
                     description={t("defaultOrganizationHint")}
@@ -604,6 +614,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   </FormField>
                   {draft.default_organization_id && (
                     <FormField
+                      layout="row"
                       label={t("defaultOrganizationRole")}
                       htmlFor="default-organization-role"
                       description={t("defaultOrganizationRoleHint")}
@@ -636,8 +647,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
           use this deployment and how much of it, which is the question the card
           above answers for the door. */}
             <SectionCard framed title={t("limitsTitle")} description={t("limitsHint")}>
-              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+              <div className={ROWS}>
                 <FormField
+                  layout="row"
                   label={t("limitsOrganizations")}
                   htmlFor="max-organizations"
                   description={t("limitsOrganizationsHint")}
@@ -649,6 +661,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   />
                 </FormField>
                 <FormField
+                  layout="row"
                   label={t("limitsAgents")}
                   htmlFor="max-agents"
                   description={t("limitsAgentsHint")}
@@ -687,11 +700,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("noticeAnnouncement")}
               description={t("noticeAnnouncementHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
               <Textarea
                 id="announcement"
-                className="max-w-2xl"
                 rows={2}
                 maxLength={500}
                 // The card's title is the field's name; a second "Announcement" above
@@ -699,33 +711,31 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 aria-label={t("noticeAnnouncement")}
                 {...text("announcement")}
               />
-              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
-                {timingField("announcement_expires_at")}
-                <FormField label={t("noticeLevel")} htmlFor="announcement-level">
-                  <Select
-                    value={draft.announcement_level ?? "info"}
-                    onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
-                    disabled={save.isPending}
-                  >
-                    <SelectTrigger id="announcement-level">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {NOTICE_LEVELS.map((level) => (
-                        <SelectItem key={level} value={level}>
-                          {t(`noticeLevelLabel_${level}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </div>
+              {timingField("announcement_expires_at")}
+              <FormField layout="row" label={t("noticeLevel")} htmlFor="announcement-level">
+                <Select
+                  value={draft.announcement_level ?? "info"}
+                  onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
+                  disabled={save.isPending}
+                >
+                  <SelectTrigger id="announcement-level">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NOTICE_LEVELS.map((level) => (
+                      <SelectItem key={level} value={level}>
+                        {t(`noticeLevelLabel_${level}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
             </SectionCard>
             <SectionCard
               framed
               title={t("maintenanceToggle")}
               description={t("maintenanceToggleHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
               action={
                 <Switch
                   checked={draft.maintenance_mode ?? false}
@@ -736,7 +746,6 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               }
             >
               <FormField
-                className="max-w-2xl"
                 label={t("maintenanceMessage")}
                 htmlFor="maintenance-message"
                 description={t("maintenanceMessageHint")}
@@ -748,7 +757,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   {...text("maintenance_message")}
                 />
               </FormField>
-              <div className="max-w-120">{timingField("maintenance_planned_end_at")}</div>
+              {timingField("maintenance_planned_end_at")}
             </SectionCard>
           </>
         }

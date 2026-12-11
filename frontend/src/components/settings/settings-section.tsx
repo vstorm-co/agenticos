@@ -130,6 +130,13 @@ export function SectionCard({
  * (`@container` on the page), parted by space rather than hairlines, so a list of
  * six on-off choices takes three lines instead of six.
  */
+/**
+ * A card's fields as rows parted by hairlines, the rhythm `SettingsRow` keeps,
+ * for cards built from `FormField layout="row"` rather than `SettingsRow`.
+ */
+export const SETTINGS_ROWS =
+  "divide-border divide-y [&>*:not(:first-child)]:pt-4 [&>*:not(:last-child)]:pb-4";
+
 export const SETTINGS_ROW_GRID =
   "grid gap-x-10 gap-y-5 @3xl:grid-cols-2 [&>[data-slot=settings-row]]:border-0! [&>[data-slot=settings-row]]:p-0!";
 

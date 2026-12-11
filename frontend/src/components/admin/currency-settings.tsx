@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { SectionCard } from "@/components/settings/settings-section";
+import { Plus, Trash2 } from "lucide-react";
+import { SETTINGS_ROWS, SectionCard } from "@/components/settings/settings-section";
+import { cn } from "@/lib/utils";
 import {
   Button,
   FormField,
@@ -50,9 +52,9 @@ export function CurrencySettingsEditor({
         )
       }
     >
-      <fieldset disabled={disabled} className="max-w-120 min-w-0 space-y-4">
+      <fieldset disabled={disabled} className={cn("min-w-0", SETTINGS_ROWS)}>
         <legend className="sr-only">{t("title")}</legend>
-        <FormField label={t("deploymentDefault")} htmlFor={`${id}-default`}>
+        <FormField layout="row" label={t("deploymentDefault")} htmlFor={`${id}-default`}>
           <Select
             value={current.default_currency}
             disabled={disabled}
@@ -71,70 +73,92 @@ export function CurrencySettingsEditor({
           </Select>
         </FormField>
         {entries.map(([currency, amount]) => (
-          <div className="flex items-end gap-2" key={currency}>
-            <FormField label={t("rate", { currency })} htmlFor={`${id}-${currency}`}>
-              <Input
-                id={`${id}-${currency}`}
-                type="number"
-                min="0"
-                step="any"
-                disabled={currency === "USD"}
-                value={amount}
-                onChange={(event) =>
-                  onChange({
-                    ...current,
-                    rates: { ...current.rates, [currency]: event.target.value },
-                  })
-                }
-              />
-            </FormField>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={disabled || currency === "USD" || currency === current.default_currency}
-              onClick={() =>
-                onChange({
-                  ...current,
-                  rates: Object.fromEntries(entries.filter(([key]) => key !== currency)),
-                })
-              }
-            >
-              {t("remove", { currency })}
-            </Button>
-          </div>
-        ))}
-        <div className="flex flex-wrap items-end gap-2">
-          <FormField label={t("code")} htmlFor={`${id}-code`}>
+          <FormField
+            key={currency}
+            layout="row"
+            label={t("rate", { currency })}
+            htmlFor={`${id}-${currency}`}
+            // USD is the unit every rate is in, so it has no remove at all
+            // rather than a greyed-out one.
+            aside={
+              currency !== "USD" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("remove", { currency })}
+                  disabled={disabled || currency === current.default_currency}
+                  onClick={() =>
+                    onChange({
+                      ...current,
+                      rates: Object.fromEntries(entries.filter(([key]) => key !== currency)),
+                    })
+                  }
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              )
+            }
+          >
             <Input
-              id={`${id}-code`}
-              maxLength={3}
-              value={code}
-              onChange={(event) => setCode(event.target.value.toUpperCase())}
-            />
-          </FormField>
-          <FormField label={t("newRate")} htmlFor={`${id}-rate`}>
-            <Input
-              id={`${id}-rate`}
+              id={`${id}-${currency}`}
               type="number"
               min="0"
               step="any"
-              value={rate}
-              onChange={(event) => setRate(event.target.value)}
+              disabled={currency === "USD"}
+              value={amount}
+              onChange={(event) =>
+                onChange({
+                  ...current,
+                  rates: { ...current.rates, [currency]: event.target.value },
+                })
+              }
             />
           </FormField>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled || !canAdd}
-            onClick={() => {
-              onChange({ ...current, rates: { ...current.rates, [code]: rate } });
-              setCode("");
-              setRate("");
-            }}
-          >
-            {t("add")}
-          </Button>
-        </div>
+        ))}
+        <FormField
+          layout="row"
+          label={t("add")}
+          htmlFor={`${id}-code`}
+          aside={
+            <>
+              <Input
+                id={`${id}-rate`}
+                className="w-28"
+                type="number"
+                min="0"
+                step="any"
+                placeholder={t("newRate")}
+                aria-label={t("newRate")}
+                value={rate}
+                onChange={(event) => setRate(event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={t("add")}
+                disabled={disabled || !canAdd}
+                onClick={() => {
+                  onChange({ ...current, rates: { ...current.rates, [code]: rate } });
+                  setCode("");
+                  setRate("");
+                }}
+              >
+                <Plus aria-hidden />
+              </Button>
+            </>
+          }
+        >
+          <Input
+            id={`${id}-code`}
+            maxLength={3}
+            placeholder={t("code")}
+            aria-label={t("code")}
+            value={code}
+            onChange={(event) => setCode(event.target.value.toUpperCase())}
+          />
+        </FormField>
       </fieldset>
     </SectionCard>
   );
