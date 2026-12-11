@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, within, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -1152,6 +1152,36 @@ describe("the review banner", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(screen.queryByText(/nightly look/)).toBeNull();
+  });
+
+  it("links the banner to every suggestion on the Housekeeping page", async () => {
+    routes[SUMMARY] = summary();
+    banner();
+
+    const status = await screen.findByRole("status");
+    expect(within(status).getByRole("link", { name: "All suggestions" })).toHaveAttribute(
+      "href",
+      "/housekeeping",
+    );
+  });
+
+  it("links a banner holding its rows below them, outside the summary that names it", async () => {
+    routes[SUMMARY] = summary();
+    render(
+      <HousekeepingBanner list="routines" resourceTypes={["routine", "watch"]}>
+        <p>Row one</p>
+      </HousekeepingBanner>,
+      { wrapper },
+    );
+
+    const region = await screen.findByRole("region", { name: /^3 routines to review/ });
+    const link = within(region).getByRole("link", { name: "All suggestions" });
+    expect(link).toHaveAttribute("href", "/housekeeping");
+    expect(region).not.toHaveAccessibleName(/All suggestions/);
+    expect(
+      within(region).getByText("Row one").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("takes the hint away with the banner it came on", async () => {

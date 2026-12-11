@@ -27907,6 +27907,7 @@
       "basesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# bilgi tabanı}}",
       "amount": "ayda yaklaşık {amount}",
       "review": "İncele",
+      "allSuggestions": "Tüm öneriler",
       "dismiss": "Kapat",
       "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
       "hintDismiss": "Anladım",

@@ -30952,6 +30952,7 @@
       "basesToReview": "{count, plural, one {# kennisbank} other {# kennisbanken}} te bekijken sinds {since}",
       "amount": "ongeveer {amount} per maand",
       "review": "Bekijken",
+      "allSuggestions": "Alle suggesties",
       "dismiss": "Sluiten",
       "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
       "hintDismiss": "Begrepen",

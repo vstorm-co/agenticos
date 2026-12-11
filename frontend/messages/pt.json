@@ -30952,6 +30952,7 @@
       "basesToReview": "{count, plural, one {# base de conhecimento} other {# bases de conhecimento}} para revisar desde {since}",
       "amount": "cerca de {amount} por mês",
       "review": "Revisar",
+      "allSuggestions": "Todas as sugestões",
       "dismiss": "Fechar",
       "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
       "hintDismiss": "Entendi",

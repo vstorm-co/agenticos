@@ -30835,6 +30835,7 @@
       "basesToReview": "{count, plural, one {# baza wiedzy} few {# bazy wiedzy} many {# baz wiedzy} other {# bazy wiedzy}} do przejrzenia od {since}",
       "amount": "około {amount} miesięcznie",
       "review": "Przejrzyj",
+      "allSuggestions": "Wszystkie sugestie",
       "dismiss": "Zamknij",
       "hint": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Nic się nie zmienia, dopóki nie zdecydujesz; Zachowaj albo Przypomnij później ukrywa sugestię.",
       "hintDismiss": "Rozumiem",

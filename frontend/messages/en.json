@@ -31068,6 +31068,7 @@
       "basesToReview": "{count, plural, one {# knowledge base} other {# knowledge bases}} to review since {since}",
       "amount": "about {amount} a month",
       "review": "Review",
+      "allSuggestions": "All suggestions",
       "dismiss": "Dismiss",
       "hint": "Suggestions come from a nightly look at what is used and read. Nothing changes until you act; Keep it or Remind me later hides one.",
       "hintDismiss": "Got it",

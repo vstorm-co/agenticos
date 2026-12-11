@@ -31068,6 +31068,7 @@
       "basesToReview": "{count, plural, other {# kho tri thức}} cần xem lại từ {since}",
       "amount": "khoảng {amount} mỗi tháng",
       "review": "Xem lại",
+      "allSuggestions": "Tất cả đề xuất",
       "dismiss": "Đóng",
       "hint": "Gợi ý đến từ một lượt xem hằng đêm về những gì được dùng và được đọc. Không có gì thay đổi cho đến khi bạn quyết định; Giữ lại hoặc Nhắc tôi sau sẽ ẩn một gợi ý.",
       "hintDismiss": "Đã hiểu",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -8,6 +9,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 import { Button } from "@/components/ui";
 import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
+import { ROUTES } from "@/lib/constants";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { HousekeepingHint, useHousekeepingHint } from "./housekeeping-hint";
 import { HousekeepingNotice, ReviewButton } from "./housekeeping-notice";
@@ -177,6 +179,9 @@ export function HousekeepingBanner({
         onReview === undefined ? undefined : (
           <>
             <ReviewButton onClick={onReview}>{t("review")}</ReviewButton>
+            <Button variant="ghost" size="sm" className="h-8" asChild>
+              <Link href={ROUTES.HOUSEKEEPING}>{t("allSuggestions")}</Link>
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -208,6 +213,14 @@ export function HousekeepingBanner({
       </p>
       <HousekeepingHint />
       {children}
+      {onReview === undefined && (
+        <Link
+          href={ROUTES.HOUSEKEEPING}
+          className="text-primary mt-2 inline-block text-sm underline"
+        >
+          {t("allSuggestions")}
+        </Link>
+      )}
     </HousekeepingNotice>
   );
 }
