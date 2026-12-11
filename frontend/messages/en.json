@@ -31280,6 +31280,24 @@
         "secret_unreferenced": "Vault key nothing references",
         "eval_schedule_unchanged": "Scheduled eval rerun with nothing changed",
         "model_profile_no_history": "Model nothing uses"
+      },
+      "rail": {
+        "couldSave": "Could save",
+        "toReview": "To review",
+        "aMonth": "a month",
+        "suggestionsPriced": "{count, plural, one {# suggestion} other {# suggestions}} · {priced, plural, =0 {none has a price} one {# of them has a price} other {# of them have a price}}",
+        "thisWeek": "This week",
+        "plannedCount": "This week · {count} planned",
+        "showInList": "Show in list",
+        "weekFailed": "This week's plan could not be loaded.",
+        "nothingPlanned": "Housekeeping plans nothing on what is yours.",
+        "firstDue": "First: {name} {kind, select, revoke {is revoked} other {pauses}} on {date}",
+        "pauses": "Pauses",
+        "revokes": "Revokes",
+        "keepToCallOff": "Keep a resource to call its action off.",
+        "setAside": "Set aside",
+        "open": "Open",
+        "nothingSetAside": "You have snoozed, muted or kept nothing."
       }
     }
   },

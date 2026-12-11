@@ -31164,6 +31164,24 @@
         "secret_unreferenced": "Chave do cofre que nada referencia",
         "eval_schedule_unchanged": "Avaliação agendada repetida sem mudanças",
         "model_profile_no_history": "Modelo que nada usa"
+      },
+      "rail": {
+        "couldSave": "Economia possível",
+        "toReview": "Para revisar",
+        "aMonth": "por mês",
+        "suggestionsPriced": "{count, plural, one {# sugestão} other {# sugestões}} · {priced, plural, =0 {nenhuma tem preço} one {# tem preço} other {# têm preço}}",
+        "thisWeek": "Esta semana",
+        "plannedCount": "Esta semana · previsto: {count}",
+        "showInList": "Mostrar na lista",
+        "weekFailed": "Não foi possível carregar o plano desta semana.",
+        "nothingPlanned": "A arrumação não planeja nada no que é seu.",
+        "firstDue": "Primeiro: {name} é {kind, select, revoke {revogado} other {pausado}} em {date}",
+        "pauses": "Pausa",
+        "revokes": "Revogação",
+        "keepToCallOff": "Mantenha um recurso para cancelar a ação.",
+        "setAside": "Deixados de lado",
+        "open": "Abrir",
+        "nothingSetAside": "Você não adiou, silenciou nem manteve nada."
       }
     }
   },

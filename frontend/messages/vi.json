@@ -31280,6 +31280,24 @@
         "secret_unreferenced": "Khóa trong vault không được tham chiếu",
         "eval_schedule_unchanged": "Kiểm thử định kỳ chạy lại mà không có thay đổi",
         "model_profile_no_history": "Mô hình không được dùng"
+      },
+      "rail": {
+        "couldSave": "Có thể tiết kiệm",
+        "toReview": "Cần xem lại",
+        "aMonth": "mỗi tháng",
+        "suggestionsPriced": "{count, plural, other {# đề xuất}} · {priced, plural, =0 {không đề xuất nào có giá} other {# đề xuất có giá}}",
+        "thisWeek": "Tuần này",
+        "plannedCount": "Tuần này · {count} đã lên lịch",
+        "showInList": "Hiện trong danh sách",
+        "weekFailed": "Không tải được kế hoạch tuần này.",
+        "nothingPlanned": "Dọn dẹp không lên lịch gì với những gì của bạn.",
+        "firstDue": "Đầu tiên: {name} {kind, select, revoke {bị thu hồi} other {tạm dừng}} vào {date}",
+        "pauses": "Tạm dừng",
+        "revokes": "Thu hồi",
+        "keepToCallOff": "Giữ lại một tài nguyên để hủy hành động của nó.",
+        "setAside": "Đã để sang bên",
+        "open": "Mở",
+        "nothingSetAside": "Bạn chưa tạm ẩn, tắt nhắc hay giữ lại gì."
       }
     }
   },

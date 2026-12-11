@@ -30666,6 +30666,24 @@
         "secret_unreferenced": "Vault-Schlüssel, auf den nichts verweist",
         "eval_schedule_unchanged": "Geplante Evaluation ohne Änderung wiederholt",
         "model_profile_no_history": "Modell, das nichts nutzt"
+      },
+      "rail": {
+        "couldSave": "Mögliche Ersparnis",
+        "toReview": "Zu prüfen",
+        "aMonth": "pro Monat",
+        "suggestionsPriced": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {priced, plural, =0 {keiner mit Preis} one {# davon mit Preis} other {# davon mit Preis}}",
+        "thisWeek": "Diese Woche",
+        "plannedCount": "Diese Woche · {count} geplant",
+        "showInList": "In der Liste zeigen",
+        "weekFailed": "Der Plan für diese Woche konnte nicht geladen werden.",
+        "nothingPlanned": "Aufräumen plant nichts für das, was dir gehört.",
+        "firstDue": "Zuerst: {name} wird am {date} {kind, select, revoke {widerrufen} other {pausiert}}",
+        "pauses": "Pausiert",
+        "revokes": "Widerruf",
+        "keepToCallOff": "Behalte eine Ressource, um ihre Aktion abzusagen.",
+        "setAside": "Zurückgestellt",
+        "open": "Öffnen",
+        "nothingSetAside": "Du hast nichts zurückgestellt, stummgeschaltet oder behalten."
       }
     }
   },

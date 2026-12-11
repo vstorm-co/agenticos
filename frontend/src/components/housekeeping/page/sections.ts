@@ -20,6 +20,7 @@ import type {
   HousekeepingOwner,
   HousekeepingPlanned,
   HousekeepingResourceType,
+  HousekeepingSummaryItem,
 } from "@/lib/housekeeping-api";
 
 /** One card of the To review tab when it groups by type. */
@@ -46,7 +47,7 @@ export const SECTIONS: readonly Section[] = [
   { key: "vault", types: ["secret"], icon: LockKeyhole },
 ];
 
-const SECTION_OF = Object.fromEntries(
+export const SECTION_OF = Object.fromEntries(
   SECTIONS.flatMap((section) => section.types.map((type) => [type, section])),
 ) as Record<HousekeepingResourceType, Section>;
 
@@ -54,6 +55,40 @@ const SECTION_OF = Object.fromEntries(
 export const TYPE_ICONS = Object.fromEntries(
   SECTIONS.flatMap((section) => section.types.map((type) => [type, section.icon])),
 ) as Record<HousekeepingResourceType, LucideIcon>;
+
+/** How many types the rail's bars name before the rest fold into Other. */
+export const RAIL_TYPES = 7;
+
+/**
+ * The summary's counts and savings per section rather than per type - a routine and a
+ * watch are both Routines - keyed by each section's first type, most suggestions first.
+ */
+export function sectionItems(items: readonly HousekeepingSummaryItem[]): HousekeepingSummaryItem[] {
+  const merged = new Map<string, HousekeepingSummaryItem>();
+  for (const item of items) {
+    const section = SECTION_OF[item.resource_type];
+    const type = section.types[0];
+    const seen = merged.get(type);
+    if (seen === undefined) {
+      merged.set(type, { ...item, resource_type: type });
+      continue;
+    }
+    const amounts = [seen.estimated_monthly_usd, item.estimated_monthly_usd].filter(
+      (amount): amount is string => amount !== null,
+    );
+    merged.set(type, {
+      ...seen,
+      count: seen.count + item.count,
+      estimated_monthly_usd:
+        amounts.length === 0
+          ? null
+          : String(amounts.reduce((total, amount) => total + Number(amount), 0)),
+      oldest_since: seen.oldest_since < item.oldest_since ? seen.oldest_since : item.oldest_since,
+      newest_since: seen.newest_since > item.newest_since ? seen.newest_since : item.newest_since,
+    });
+  }
+  return [...merged.values()].sort((a, b) => b.count - a.count);
+}
 
 /** One card of the To review tab: a resource, and every open suggestion about it. */
 export interface ResourceRow {

@@ -31164,6 +31164,24 @@
         "secret_unreferenced": "Vault-sleutel waar niets naar verwijst",
         "eval_schedule_unchanged": "Geplande eval herhaald zonder wijziging",
         "model_profile_no_history": "Model dat door niets wordt gebruikt"
+      },
+      "rail": {
+        "couldSave": "Mogelijke besparing",
+        "toReview": "Te beoordelen",
+        "aMonth": "per maand",
+        "suggestionsPriced": "{count, plural, one {# suggestie} other {# suggesties}} · {priced, plural, =0 {geen met een prijs} one {# daarvan met een prijs} other {# daarvan met een prijs}}",
+        "thisWeek": "Deze week",
+        "plannedCount": "Deze week · {count} gepland",
+        "showInList": "Toon in lijst",
+        "weekFailed": "Het plan voor deze week kon niet worden geladen.",
+        "nothingPlanned": "Opruimen plant niets voor wat van jou is.",
+        "firstDue": "Eerst: {name} wordt op {date} {kind, select, revoke {ingetrokken} other {gepauzeerd}}",
+        "pauses": "Pauzeert",
+        "revokes": "Intrekking",
+        "keepToCallOff": "Behoud een resource om de actie af te blazen.",
+        "setAside": "Opzijgezet",
+        "open": "Openen",
+        "nothingSetAside": "Je hebt niets uitgesteld, gedempt of behouden."
       }
     }
   },

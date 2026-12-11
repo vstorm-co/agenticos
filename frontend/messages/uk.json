@@ -31049,6 +31049,24 @@
         "secret_unreferenced": "Ключ у сховищі секретів, на який ніщо не посилається",
         "eval_schedule_unchanged": "Запланована перевірка повторюється без змін",
         "model_profile_no_history": "Модель, яку ніщо не використовує"
+      },
+      "rail": {
+        "couldSave": "Можлива економія",
+        "toReview": "На перегляд",
+        "aMonth": "на місяць",
+        "suggestionsPriced": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}} · {priced, plural, =0 {жодна не має ціни} one {# з ціною} few {# з ціною} many {# з ціною} other {# з ціною}}",
+        "thisWeek": "Цього тижня",
+        "plannedCount": "Цього тижня · заплановано: {count}",
+        "showInList": "Показати у списку",
+        "weekFailed": "Не вдалося завантажити план на цей тиждень.",
+        "nothingPlanned": "Нічого не заплановано для того, що належить вам.",
+        "firstDue": "Спершу: {name} — {kind, select, revoke {відкликання} other {призупинення}} {date}",
+        "pauses": "Призупинення",
+        "revokes": "Відкликання",
+        "keepToCallOff": "Збережіть ресурс, щоб скасувати дію.",
+        "setAside": "Відкладені",
+        "open": "Відкрити",
+        "nothingSetAside": "Ви нічого не відклали, не вимкнули й не зберегли."
       }
     }
   },

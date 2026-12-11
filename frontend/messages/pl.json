@@ -31047,6 +31047,24 @@
         "secret_unreferenced": "Klucz w vaulcie, do którego nic się nie odwołuje",
         "eval_schedule_unchanged": "Zaplanowana ewaluacja powtarzana bez zmian",
         "model_profile_no_history": "Model, którego nic nie używa"
+      },
+      "rail": {
+        "couldSave": "Możliwa oszczędność",
+        "toReview": "Do przejrzenia",
+        "aMonth": "miesięcznie",
+        "suggestionsPriced": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}} · {priced, plural, =0 {żadna nie ma ceny} one {# z wyceną} few {# z wyceną} many {# z wyceną} other {# z wyceną}}",
+        "thisWeek": "W tym tygodniu",
+        "plannedCount": "W tym tygodniu · zaplanowane: {count}",
+        "showInList": "Pokaż na liście",
+        "weekFailed": "Nie udało się wczytać planu na ten tydzień.",
+        "nothingPlanned": "Porządki niczego nie planują na tym, co należy do Ciebie.",
+        "firstDue": "Najpierw: {name} — {kind, select, revoke {unieważnienie} other {wstrzymanie}} {date}",
+        "pauses": "Wstrzymanie",
+        "revokes": "Unieważnienie",
+        "keepToCallOff": "Zachowaj zasób, by odwołać zaplanowaną akcję.",
+        "setAside": "Odłożone",
+        "open": "Otwórz",
+        "nothingSetAside": "Nic nie zostało odłożone, wyciszone ani zachowane."
       }
     }
   },

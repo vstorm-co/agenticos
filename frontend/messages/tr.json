@@ -28119,6 +28119,24 @@
         "secret_unreferenced": "Hiçbir şeyin başvurmadığı vault anahtarı",
         "eval_schedule_unchanged": "Değişiklik olmadan yinelenen zamanlanmış test",
         "model_profile_no_history": "Hiçbir şeyin kullanmadığı model"
+      },
+      "rail": {
+        "couldSave": "Olası tasarruf",
+        "toReview": "İncelenecek",
+        "aMonth": "aylık",
+        "suggestionsPriced": "{count, plural, one {# öneri} other {# öneri}} · {priced, plural, =0 {hiçbirinin fiyatı yok} one {# tanesinin fiyatı var} other {# tanesinin fiyatı var}}",
+        "thisWeek": "Bu hafta",
+        "plannedCount": "Bu hafta · {count} planlı",
+        "showInList": "Listede göster",
+        "weekFailed": "Bu haftanın planı yüklenemedi.",
+        "nothingPlanned": "Temizlik, sizin olan hiçbir şey için bir şey planlamıyor.",
+        "firstDue": "İlk: {name}, {date} tarihinde {kind, select, revoke {iptal ediliyor} other {duraklatılıyor}}",
+        "pauses": "Duraklatılır",
+        "revokes": "İptal edilir",
+        "keepToCallOff": "Eylemini iptal etmek için kaynağı tutun.",
+        "setAside": "Kenara ayrılan",
+        "open": "Aç",
+        "nothingSetAside": "Hiçbir şeyi ertelemediniz, susturmadınız veya tutmadınız."
       }
     }
   },

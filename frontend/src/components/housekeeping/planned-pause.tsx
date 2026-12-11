@@ -85,10 +85,13 @@ export function PlannedActionMenu({
   planned: pause,
   onPauseNow,
   personal = pause.kind === "revoke",
+  label,
 }: {
   planned: PlannedPause;
   onPauseNow?: () => void;
   personal?: boolean;
+  /** What the badge says, where its date is already given beside it. */
+  label?: string;
 }) {
   const t = useTranslations("housekeeping.autoPause");
   const th = useTranslations("housekeeping");
@@ -104,7 +107,7 @@ export function PlannedActionMenu({
             data-testid="planned-pause"
           >
             <CalendarClock aria-hidden className="h-3 w-3" />
-            {t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
+            {label ?? t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { HousekeepingFinding } from "@/lib/housekeeping-api";
-import { groupFindings, parseGroupBy } from "./sections";
+import type { HousekeepingFinding, HousekeepingSummaryItem } from "@/lib/housekeeping-api";
+import { groupFindings, parseGroupBy, sectionItems } from "./sections";
 
 function finding(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
   return {
@@ -116,5 +116,50 @@ describe("grouping the To review tab", () => {
     expect(parseGroupBy("rule")).toBe("rule");
     expect(parseGroupBy(null)).toBe("type");
     expect(parseGroupBy("colour")).toBe("type");
+  });
+});
+
+function item(
+  resource_type: HousekeepingSummaryItem["resource_type"],
+  count: number,
+  amount: string | null,
+  since: string,
+): HousekeepingSummaryItem {
+  return {
+    resource_type,
+    count,
+    estimated_monthly_usd: amount,
+    oldest_since: since,
+    newest_since: since,
+  };
+}
+
+describe("the summary by section", () => {
+  it("adds a section's types under its first, most suggestions first", () => {
+    expect(
+      sectionItems([
+        item("agent", 2, null, "2026-11-05T00:00:00Z"),
+        item("watch", 1, "2.5", "2026-11-01T00:00:00Z"),
+        item("routine", 2, "1", "2026-11-03T00:00:00Z"),
+        item("skill_fork", 1, null, "2026-11-04T00:00:00Z"),
+        item("skill", 1, null, "2026-11-02T00:00:00Z"),
+      ]),
+    ).toEqual([
+      {
+        resource_type: "routine",
+        count: 3,
+        estimated_monthly_usd: "3.5",
+        oldest_since: "2026-11-01T00:00:00Z",
+        newest_since: "2026-11-03T00:00:00Z",
+      },
+      item("agent", 2, null, "2026-11-05T00:00:00Z"),
+      {
+        resource_type: "skill",
+        count: 2,
+        estimated_monthly_usd: null,
+        oldest_since: "2026-11-02T00:00:00Z",
+        newest_since: "2026-11-04T00:00:00Z",
+      },
+    ]);
   });
 });
