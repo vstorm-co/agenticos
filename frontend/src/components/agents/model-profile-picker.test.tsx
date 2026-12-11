@@ -628,7 +628,7 @@ describe("a model nothing used", () => {
     useOrgStore.setState({ activeOrgId: null });
   });
 
-  it("is badged where models are managed and deleted only after its name is typed", async () => {
+  it("is badged where models are managed and deleted after a plain confirmation", async () => {
     mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
     expect(await screen.findByText("Never used")).toBeInTheDocument();
@@ -637,8 +637,7 @@ describe("a model nothing used", () => {
     const dialog = await screen.findByRole("dialog", { name: "Delete openai default?" });
     expect(dialog).toHaveTextContent(/Nothing has used it, so no agent changes/);
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox"), "openai default");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
     deleteProfile.mutate.mockImplementationOnce(
       (_id: string, options: { onSuccess: () => void; onSettled: () => void }) => {
         options.onSuccess();
