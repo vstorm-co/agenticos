@@ -527,6 +527,107 @@ class TestPreferences:
             )
         assert response.status_code == 422
 
+    async def test_a_column_off_body_returns_the_full_list_with_those_pairs_off(
+        self, client: OpenClient
+    ):
+        body = {
+            "items": [
+                {"event_type": "run_completed", "channel": "email", "enabled": False},
+                {"event_type": "run_failed", "channel": "email", "enabled": False},
+            ]
+        }
+        with (
+            patch(
+                f"{NOTIFICATION_PATH}.notification_repo.upsert_channel_preferences",
+                new=AsyncMock(return_value=None),
+            ) as upsert,
+            patch(
+                f"{NOTIFICATION_PATH}.notification_repo.list_channel_preferences",
+                new=AsyncMock(
+                    return_value=[
+                        _stored_preference(event_type="run_completed", enabled=False),
+                        _stored_preference(event_type="run_failed", enabled=False),
+                        _stored_preference(
+                            event_type="run_failed", channel="in_app", enabled=False
+                        ),
+                    ]
+                ),
+            ),
+        ):
+            async with client() as http:
+                response = await http.put(_url("/preferences"), json=body)
+        assert response.status_code == 200
+        items = response.json()["items"]
+        by_pair = {(i["event_type"], i["channel"]): i["enabled"] for i in items}
+        assert by_pair[("run_completed", "email")] is False
+        assert by_pair[("run_failed", "email")] is False
+        # Another pair comes from the store, an untouched one defaults on.
+        assert by_pair[("run_failed", "in_app")] is False
+        assert by_pair[("run_completed", "in_app")] is True
+        assert len(items) > 100
+        kwargs = upsert.call_args.kwargs
+        assert kwargs["user_id"] == _USER_ID
+        assert kwargs["pairs"] == [
+            ("run_completed", "email", False),
+            ("run_failed", "email", False),
+        ]
+
+    @pytest.mark.parametrize(
+        ("event_type", "channel"),
+        [("budget_exceeded", "email"), ("security_event", "in_app")],
+    )
+    async def test_a_pair_that_cannot_be_switched_refuses_the_whole_request(
+        self, client: OpenClient, event_type: str, channel: str
+    ):
+        body = {
+            "items": [
+                {"event_type": "run_completed", "channel": "email", "enabled": False},
+                {"event_type": event_type, "channel": channel, "enabled": False},
+            ]
+        }
+        with patch(
+            f"{NOTIFICATION_PATH}.notification_repo.upsert_channel_preferences",
+            new=AsyncMock(return_value=None),
+        ) as upsert:
+            async with client() as http:
+                response = await http.put(_url("/preferences"), json=body)
+        assert response.status_code == 400
+        upsert.assert_not_called()
+
+    async def test_a_repeated_pair_is_refused(self, client: OpenClient):
+        pair = {"event_type": "run_completed", "channel": "email", "enabled": False}
+        with patch(
+            f"{NOTIFICATION_PATH}.notification_repo.upsert_channel_preferences",
+            new=AsyncMock(return_value=None),
+        ) as upsert:
+            async with client() as http:
+                response = await http.put(
+                    _url("/preferences"), json={"items": [pair, {**pair, "enabled": True}]}
+                )
+        assert response.status_code == 400
+        upsert.assert_not_called()
+
+    async def test_empty_items_are_rejected(self, client: OpenClient):
+        async with client() as http:
+            response = await http.put(_url("/preferences"), json={"items": []})
+        assert response.status_code == 422
+
+    async def test_an_unknown_channel_is_rejected(self, client: OpenClient):
+        async with client() as http:
+            response = await http.put(
+                _url("/preferences"),
+                json={
+                    "items": [{"event_type": "run_completed", "channel": "fax", "enabled": False}]
+                },
+            )
+        assert response.status_code == 422
+
+    async def test_more_than_500_items_are_rejected(self, client: OpenClient):
+        item = {"event_type": "run_completed", "channel": "email", "enabled": False}
+        async with client() as http:
+            response = await http.put(_url("/preferences"), json={"items": [item] * 501})
+        assert response.status_code == 422
+
 
 DELIVERY_PATH = "app.services.notification_delivery"
 

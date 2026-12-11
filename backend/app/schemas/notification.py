@@ -393,3 +393,7 @@ class NotificationPreferenceUpdate(BaseSchema):
     event_type: NotificationEventType
     channel: NotificationChannel
     enabled: bool
+
+
+class NotificationPreferenceBatchUpdate(BaseSchema):
+    items: list[NotificationPreferenceUpdate] = Field(min_length=1, max_length=500)

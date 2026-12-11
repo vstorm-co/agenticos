@@ -33,6 +33,7 @@ from app.services.notification_center import (
     APPROVABLE_BY,
     APPROVABLE_CALLS,
     NotificationCenterService,
+    PreferenceItem,
 )
 
 pytestmark = pytest.mark.anyio
@@ -74,6 +75,15 @@ async def _member(db, org: Organization, *, role: str) -> User:
     db.add(OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role=role))
     await db.flush()
     return user
+
+
+async def _preference_rows(db, user_id: uuid.UUID) -> list[NotificationChannelPreference]:
+    result = await db.execute(
+        select(NotificationChannelPreference).where(
+            NotificationChannelPreference.user_id == user_id
+        )
+    )
+    return list(result.scalars().all())
 
 
 def _ctx(user: User, org: Organization, *, role: str) -> AuthContext:
@@ -2789,6 +2799,169 @@ class TestPreferences:
 
         assert len(written) == 1
         assert written[0].in_app_visible is False
+
+    async def test_bulk_update_overwrites_existing_rows_and_inserts_new_ones(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        service = NotificationCenterService(db)
+        ctx = _ctx(owner, org, role="owner")
+        await service.update_preference(
+            ctx,
+            event_type=NotificationEventType.RUN_FAILED,
+            channel=NotificationChannel.EMAIL,
+            enabled=False,
+        )
+
+        result = await service.update_preferences(
+            ctx,
+            [
+                PreferenceItem(NotificationEventType.RUN_FAILED, NotificationChannel.EMAIL, True),
+                PreferenceItem(
+                    NotificationEventType.RUN_COMPLETED, NotificationChannel.EMAIL, False
+                ),
+                PreferenceItem(
+                    NotificationEventType.RUN_COMPLETED, NotificationChannel.PUSH, False
+                ),
+            ],
+        )
+
+        by_pair = {(i.event_type, i.channel): i.enabled for i in result}
+        assert by_pair[(NotificationEventType.RUN_FAILED, NotificationChannel.EMAIL)] is True
+        assert by_pair[(NotificationEventType.RUN_COMPLETED, NotificationChannel.EMAIL)] is False
+        assert by_pair[(NotificationEventType.RUN_COMPLETED, NotificationChannel.PUSH)] is False
+        rows = await _preference_rows(db, owner.id)
+        assert len(rows) == 3
+
+    async def test_a_restore_call_leaves_exactly_the_given_values(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        service = NotificationCenterService(db)
+        ctx = _ctx(owner, org, role="owner")
+        email = NotificationChannel.EMAIL
+        pairs = [
+            (NotificationEventType.RUN_COMPLETED, True),
+            (NotificationEventType.RUN_FAILED, False),
+            (NotificationEventType.INGESTION_FAILED, True),
+        ]
+        await service.update_preferences(ctx, [PreferenceItem(e, email, False) for e, _ in pairs])
+
+        await service.update_preferences(ctx, [PreferenceItem(e, email, v) for e, v in pairs])
+
+        rows = await _preference_rows(db, owner.id)
+        assert {(r.event_type, r.enabled) for r in rows} == {(e.value, v) for e, v in pairs}
+
+    async def test_bulk_update_stamps_updated_at_on_overwritten_rows(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        service = NotificationCenterService(db)
+        ctx = _ctx(owner, org, role="owner")
+        item = PreferenceItem(NotificationEventType.RUN_FAILED, NotificationChannel.EMAIL, False)
+        await service.update_preferences(ctx, [item])
+        old = datetime(2020, 1, 1, tzinfo=UTC)
+        await db.execute(
+            update(NotificationChannelPreference)
+            .where(NotificationChannelPreference.user_id == owner.id)
+            .values(updated_at=old)
+        )
+
+        await service.update_preferences(
+            ctx,
+            [PreferenceItem(NotificationEventType.RUN_FAILED, NotificationChannel.EMAIL, True)],
+        )
+
+        [row] = await _preference_rows(db, owner.id)
+        await db.refresh(row)
+        assert row.enabled is True
+        assert row.updated_at > old
+
+    async def test_bulk_refusal_writes_nothing(self, db):
+        from app.core.exceptions import BadRequestError
+
+        owner = await _user(db)
+        org = await _org(db, owner)
+        service = NotificationCenterService(db)
+        ctx = _ctx(owner, org, role="owner")
+
+        for bad in (
+            PreferenceItem(NotificationEventType.BUDGET_EXCEEDED, NotificationChannel.EMAIL, False),
+            PreferenceItem(NotificationEventType.SECURITY_EVENT, NotificationChannel.IN_APP, False),
+        ):
+            with pytest.raises(BadRequestError):
+                await service.update_preferences(
+                    ctx,
+                    [
+                        PreferenceItem(
+                            NotificationEventType.RUN_COMPLETED, NotificationChannel.EMAIL, False
+                        ),
+                        bad,
+                    ],
+                )
+        run_completed_email = PreferenceItem(
+            NotificationEventType.RUN_COMPLETED, NotificationChannel.EMAIL, False
+        )
+        with pytest.raises(BadRequestError):
+            await service.update_preferences(ctx, [run_completed_email, run_completed_email])
+        assert await _preference_rows(db, owner.id) == []
+
+    async def test_a_mandatory_event_still_delivers_after_email_is_off_everywhere(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        admin = await _member(db, org, role="admin")
+        service = NotificationCenterService(db)
+        before = {
+            column: getattr(admin, column)
+            for column in ("notify_budget_alerts", "notify_approval_requests")
+            if hasattr(admin, column)
+        }
+        listed = await service.list_preferences(_ctx(admin, org, role="admin"))
+        await service.update_preferences(
+            _ctx(admin, org, role="admin"),
+            [
+                PreferenceItem(i.event_type, i.channel, False)
+                for i in listed
+                if i.channel is NotificationChannel.EMAIL
+            ],
+        )
+
+        [notification] = await service.write(
+            recipients=[admin.id],
+            event_type=NotificationEventType.SECURITY_EVENT,
+            occurrence_id="audit-bulk",
+            summary="A secret was rotated",
+            organization_id=org.id,
+        )
+
+        deliveries = (
+            (
+                await db.execute(
+                    select(NotificationDelivery).where(
+                        NotificationDelivery.notification_id == notification.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert [d.channel for d in deliveries] == ["email"]
+        await db.refresh(admin)
+        assert before
+        assert {column: getattr(admin, column) for column in before} == before
+
+    async def test_bulk_update_leaves_another_users_rows_alone(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        other = await _member(db, org, role="member")
+        service = NotificationCenterService(db)
+        item = PreferenceItem(NotificationEventType.RUN_FAILED, NotificationChannel.EMAIL, False)
+        await service.update_preferences(_ctx(other, org, role="member"), [item])
+
+        await service.update_preferences(
+            _ctx(owner, org, role="owner"),
+            [PreferenceItem(NotificationEventType.RUN_FAILED, NotificationChannel.EMAIL, True)],
+        )
+
+        [theirs] = await _preference_rows(db, other.id)
+        assert theirs.enabled is False
 
 
 @pytest.mark.security
