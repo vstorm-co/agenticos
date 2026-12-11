@@ -99,14 +99,16 @@ export function ResourceCard({
             {reason.icon}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13.5px] font-semibold">
-              {reason.title}
+            <div className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-semibold">
+              {typeof reason.title === "string" ? (
+                <span className="min-w-0 truncate">{reason.title}</span>
+              ) : (
+                reason.title
+              )}
             </div>
-            {reason.detail && (
-              <div className="text-muted-foreground line-clamp-2 text-[12.5px]">
-                {reason.detail}
-              </div>
-            )}
+            <div className="text-muted-foreground line-clamp-2 min-h-[2lh] text-[12.5px]">
+              {reason.detail}
+            </div>
           </div>
         </div>
       </div>
@@ -168,7 +170,7 @@ export function FindingCard({
         icon: <RuleIcon rule={primary.rule} className="size-3" />,
         title: (
           <>
-            <span className="min-w-0">{label(primary)}</span>
+            <span className="min-w-0 truncate">{label(primary)}</span>
             {others.length > 0 && (
               <Tooltip>
                 <TooltipTrigger
@@ -179,7 +181,7 @@ export function FindingCard({
                   })}
                   className={cn(
                     badgeVariants({ variant: "secondary" }),
-                    "focus-visible:ring-ring h-5 px-1.5 text-[11px] font-medium focus-visible:ring-2 focus-visible:outline-none",
+                    "focus-visible:ring-ring h-5 shrink-0 px-1.5 text-[11px] font-medium focus-visible:ring-2 focus-visible:outline-none",
                   )}
                 >
                   {t("moreReasons", { count: others.length })}
