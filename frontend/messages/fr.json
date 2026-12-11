@@ -20036,6 +20036,14 @@
         "name": "Enregistrer un enregistrement",
         "description": "Crée ou met à jour l’enregistrement ayant un identifiant externe."
       },
+      "teams_message_send": {
+        "name": "Envoyer un message",
+        "description": "Publie un message dans un canal Teams, ou dans un fil de celui-ci, en tant que l’un de vos bots, et renvoie son identifiant."
+      },
+      "teams_message_update": {
+        "name": "Modifier un message",
+        "description": "Remplace le texte d’un message publié par l’un de vos bots Teams."
+      },
       "telegram_members_list": {
         "name": "Lister les administrateurs",
         "description": "Liste les administrateurs d’un chat Telegram - tout ce qu’un bot peut savoir."
@@ -22502,6 +22510,52 @@
           "values": {
             "title": "Valeurs",
             "description": "Valeurs des cellules indexées par ID ou libellé de colonne"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Lequel des bots Teams de l’organisation cette étape utilise"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Canal Teams",
+            "description": "L’identifiant du canal tel que GET /channels/teams-conversations le liste"
+          },
+          "text": {
+            "title": "Message"
+          },
+          "reply_to": {
+            "title": "Répondre à",
+            "description": "L’identifiant du premier message d’un fil, pour répondre dans ce fil ; vide publie un nouveau message"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Lequel des bots Teams de l’organisation cette étape utilise"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Canal Teams",
+            "description": "L’identifiant du canal tel que GET /channels/teams-conversations le liste"
+          },
+          "message_id": {
+            "title": "Message",
+            "description": "L’identifiant renvoyé par une étape d’envoi"
+          },
+          "text": {
+            "title": "Nouveau texte"
+          },
+          "thread_id": {
+            "title": "Fil",
+            "description": "Le thread_id renvoyé par l’étape d’envoi, pour un message publié en réponse"
           }
         }
       },

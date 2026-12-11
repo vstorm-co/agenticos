@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Workflows can post to Microsoft Teams as a Teams bot. `teams.message.send` posts a message to a team channel the bot is in, optionally as a reply in a thread, and returns the message's id; `teams.message.update` replaces the text of a message the bot posted. A workflow still cannot be started by a Teams bot.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

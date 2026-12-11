@@ -21859,6 +21859,14 @@
         "name": "Lưu bản ghi",
         "description": "Tạo hoặc cập nhật bản ghi theo ID ngoài."
       },
+      "teams_message_send": {
+        "name": "Gửi tin nhắn",
+        "description": "Đăng tin nhắn vào một kênh Teams, hoặc một luồng trong đó, bằng một trong các bot của bạn và nhận lại id của tin nhắn."
+      },
+      "teams_message_update": {
+        "name": "Cập nhật tin nhắn",
+        "description": "Thay thế nội dung của một tin nhắn mà một trong các bot Teams của bạn đã đăng."
+      },
       "telegram_members_list": {
         "name": "Liệt kê quản trị viên",
         "description": "Liệt kê các quản trị viên của một cuộc trò chuyện Telegram - tất cả những gì bot được cho biết."
@@ -24325,6 +24333,52 @@
           "values": {
             "title": "Giá trị",
             "description": "Giá trị ô theo ID hoặc nhãn cột"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Bot Teams nào của tổ chức mà bước này hoạt động với tư cách"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Kênh Teams",
+            "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
+          },
+          "text": {
+            "title": "Tin nhắn"
+          },
+          "reply_to": {
+            "title": "Trả lời",
+            "description": "Id tin nhắn đầu tiên của một luồng, để trả lời trong luồng đó; để trống sẽ đăng tin nhắn mới"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Bot Teams nào của tổ chức mà bước này hoạt động với tư cách"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Kênh Teams",
+            "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
+          },
+          "message_id": {
+            "title": "Tin nhắn",
+            "description": "Id mà một bước Gửi đã trả về"
+          },
+          "text": {
+            "title": "Nội dung mới"
+          },
+          "thread_id": {
+            "title": "Luồng",
+            "description": "thread_id mà bước Gửi đã trả về, cho tin nhắn được đăng dưới dạng trả lời"
           }
         }
       },

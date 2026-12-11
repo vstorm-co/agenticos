@@ -21823,6 +21823,14 @@
         "name": "Salvar um registro",
         "description": "Cria ou atualiza o registro com o ID externo informado."
       },
+      "teams_message_send": {
+        "name": "Enviar uma mensagem",
+        "description": "Publica uma mensagem em um canal do Teams, ou em um thread dele, como um dos seus bots, e devolve o id dela."
+      },
+      "teams_message_update": {
+        "name": "Atualizar uma mensagem",
+        "description": "Substitui o texto de uma mensagem que um dos seus bots do Teams publicou."
+      },
       "telegram_members_list": {
         "name": "Listar administradores",
         "description": "Lista os administradores de um chat do Telegram, todos os que um bot consegue ver."
@@ -24289,6 +24297,52 @@
           "values": {
             "title": "Valores",
             "description": "Valores das células indexados por ID ou rótulo da coluna"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot do Teams",
+            "description": "Qual dos bots do Teams da organização esta etapa atua como"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Canal do Teams",
+            "description": "O id do canal como GET /channels/teams-conversations o lista"
+          },
+          "text": {
+            "title": "Mensagem"
+          },
+          "reply_to": {
+            "title": "Responder a",
+            "description": "O id da primeira mensagem de um thread, para responder nesse thread; vazio publica uma nova"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Bot do Teams",
+            "description": "Qual dos bots do Teams da organização esta etapa atua como"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Canal do Teams",
+            "description": "O id do canal como GET /channels/teams-conversations o lista"
+          },
+          "message_id": {
+            "title": "Mensagem",
+            "description": "O id que uma etapa de envio devolveu"
+          },
+          "text": {
+            "title": "Novo texto"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "O thread_id que a etapa de envio devolveu, para uma mensagem publicada como resposta"
           }
         }
       },
