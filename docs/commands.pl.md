@@ -1,5 +1,5 @@
 ---
-source_sha: "d511904b1c59"
+source_sha: "ece416bbd1db"
 ---
 
 # Polecenia { #commands }
@@ -166,7 +166,7 @@ Worker działa w stosie deweloperskim jako jeden kontener i startuje z `make dev
 Rodzaje zadań są zadeklarowane w `app/worker/jobs.py`, ich handlery leżą w
 `app/worker/tasks/` i są podłączone w `app/worker/handlers.py`, a harmonogramy
 są w `app/worker/schedules.py`. Obserwuj, ponawiaj, anuluj i wznawiaj na
-stronie konsoli **Admin → Background jobs**, jako właściciel wdrożenia.
+stronie konsoli **Admin → System → Background jobs**, jako właściciel wdrożenia.
 
 ### Docker (rozwój) { #docker-development }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "95f4a9123a2e"
+source_sha: "47f6cb24e3bf"
 title: "Luki w wiedzy"
 description: "Luki w wiedzy pokazują pytania, dla których agent nie znalazł w bazie wiedzy nic trafnego albo odpowiedział, że nie wie, pogrupowane w tematy, żeby było widać, jakiego dokumentu brakuje."
 ---
@@ -98,7 +98,7 @@ runie, który kończy się bez odpowiedzi, na przykład odrzuconym przez
 wyczerpany budżet, i zachowuje to, co przeczytało.
 
 Jedna baza wiedzy ma naraz tylko jedno sprawdzenie, uruchamiane jako zadanie w
-tle w Admin → Background jobs: gdy worker przestanie działać w jego trakcie,
+tle w Admin → System → Background jobs: gdy worker przestanie działać w jego trakcie,
 zadanie kończy się w tym miejscu, zamiast zniknąć bez śladu, a to, co
 sprawdzenie przeczytało, pozostaje przeczytane.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "61361443260b"
+source_sha: "2453a3b306af"
 ---
 
 # Installation { #install }
@@ -326,7 +326,7 @@ Und wo alles liegt:
 | API | <http://localhost:8000> |
 | OpenAPI-Dokumentation | <http://localhost:8000/docs> |
 | Admin im Django-Stil | <http://localhost:8000/admin> |
-| Background jobs | <http://localhost:3000/admin/background-jobs> - als Eigentümer des Deployments |
+| Background jobs | <http://localhost:3000/admin/system#jobs> - als Eigentümer des Deployments |
 | Postgres | `localhost:5432` (`postgres` / `postgres`) - nur von der Override-Datei des Klons veröffentlicht |
 | Redis | `localhost:6379` - dasselbe |
 

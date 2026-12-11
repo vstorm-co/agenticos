@@ -1,5 +1,5 @@
 ---
-source_sha: "2ac51509b62f"
+source_sha: "7c5535a1c700"
 ---
 
 # Governance { #governance }
@@ -974,7 +974,7 @@ ponownie sprawdza aktywne członkostwo, prawo uruchamiania agenta i bieżące pr
 zapisu w prywatnej rozmowie twórcy. Zarchiwizowane rozmowy są zamknięte na nowe
 wiadomości. Niedostępny cel pozostawia wynik w Aktywności i zapisuje niedostarczenie.
 Błąd bazy pozostawia zapis oczekujący na maksymalnie trzy próby zadania;
-Administracja → Zadania w tle pokazuje wyczerpaną próbę dostarczenia. Powiadomienie
+Administracja → System → Zadania w tle pokazuje wyczerpaną próbę dostarczenia. Powiadomienie
 linkuje do czatu po poprawnym dostarczeniu. Kontynuacja w zewnętrznych kanałach
 pozostaje osobnym punktem odbioru.
 

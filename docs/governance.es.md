@@ -1,5 +1,5 @@
 ---
-source_sha: "2ac51509b62f"
+source_sha: "7c5535a1c700"
 ---
 
 # Governance { #governance }
@@ -991,7 +991,7 @@ revalida pertenencia activa, permiso para ejecutar el agente y escritura actual 
 la conversación privada del creador. Los chats archivados están cerrados a nuevos
 mensajes. Un destino inaccesible deja el resultado en Actividad y registra la
 entrega no disponible. Un error de base de datos conserva el envío pendiente hasta
-tres intentos; Administración → Tareas en segundo plano muestra una entrega agotada.
+tres intentos; Administración → Sistema → Tareas en segundo plano muestra una entrega agotada.
 El aviso enlaza al chat después de la entrega correcta. La continuación en canales
 externos sigue como trabajo de aceptación separado.
 

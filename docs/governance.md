@@ -912,7 +912,7 @@ Chat delivery also rechecks active membership, agent run access and current writ
 access to the creator's private conversation. Archived conversations are closed
 to new messages. An unavailable destination retains the result in Activity and
 records unavailable delivery. Database failures leave the receipt pending for up
-to three job attempts; Admin → Background jobs shows an exhausted handoff. A
+to three job attempts; Admin → System → Background jobs shows an exhausted handoff. A
 completion notice links to a chat only after successful delivery. External-channel
 continuation remains separate acceptance work.
 

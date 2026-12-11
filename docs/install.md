@@ -302,7 +302,7 @@ And where everything is:
 | API | <http://localhost:8000> |
 | OpenAPI docs | <http://localhost:8000/docs> |
 | Django-style admin | <http://localhost:8000/admin> |
-| Background jobs | <http://localhost:3000/admin/background-jobs> - as the deployment's owner |
+| Background jobs | <http://localhost:3000/admin/system#jobs> - as the deployment's owner |
 | Postgres | `localhost:5432` (`postgres` / `postgres`) - published by the clone's override file only |
 | Redis | `localhost:6379` - the same |
 

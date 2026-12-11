@@ -7913,7 +7913,6 @@
       "organizations2": "Організації",
       "overallStatus": "Загальний стан",
       "personal": "Особисте",
-      "refresh2": "Оновити",
       "resultCount": "{count, plural, =1 {1 результат} other {# результатів} one {# результат} few {# результати} many {# результатів}}",
       "searchByEmailName": "Шукати за електронною поштою або назвою...",
       "serviceDatabase": "База даних",

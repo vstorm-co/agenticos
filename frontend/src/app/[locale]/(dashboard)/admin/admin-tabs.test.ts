@@ -19,10 +19,13 @@ import { ADMIN_TABS } from "./admin-tabs";
 
 const ADMIN_DIR = path.join(process.cwd(), "src/app/[locale]/(dashboard)/admin");
 
+/** Old addresses kept only to redirect: Background jobs is a section of System (#3959). */
+const MOVED = new Set(["background-jobs"]);
+
 /** Every route segment under `/admin/` that actually renders a page. */
 function adminRouteSegments(): string[] {
   return readdirSync(ADMIN_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && !MOVED.has(entry.name))
     .filter((entry) =>
       readdirSync(path.join(ADMIN_DIR, entry.name)).some((file) => file === "page.tsx"),
     )

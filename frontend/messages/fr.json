@@ -7827,7 +7827,6 @@
       "organizations2": "Organisations",
       "overallStatus": "Statut global",
       "personal": "Personnel",
-      "refresh2": "Actualiser",
       "resultCount": "{count, plural, =1 {1 résultat} other {# résultats}}",
       "searchByEmailName": "Rechercher par e-mail ou nom…",
       "serviceDatabase": "Base de données",

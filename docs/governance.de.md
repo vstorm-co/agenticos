@@ -1,5 +1,5 @@
 ---
-source_sha: "2ac51509b62f"
+source_sha: "7c5535a1c700"
 ---
 
 # Governance { #governance }
@@ -1037,7 +1037,7 @@ Chat-Zustellung prüft aktive Mitgliedschaft, Ausführungsrecht am Agenten und
 aktuelles Schreibrecht im privaten Chat erneut. Archivierte Chats sind für neue
 Nachrichten geschlossen. Bei unerreichbarem Ziel bleibt das Ergebnis in Aktivität
 und die Zustellung wird als nicht verfügbar vermerkt. Datenbankfehler lassen den
-Auftrag für bis zu drei Versuche offen; Administration → Hintergrundaufgaben zeigt
+Auftrag für bis zu drei Versuche offen; Administration → System → Hintergrundaufgaben zeigt
 eine ausgeschöpfte Zustellung. Die Abschlussmeldung verlinkt den Chat nach
 erfolgreicher Zustellung. Die Fortsetzung in externen Kanälen bleibt eigene Abnahmearbeit.
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import BackgroundJobsPage from "./page";
+import { BackgroundJobsSection as BackgroundJobsPage } from "./background-jobs-section";
 
 const refetch = vi.fn();
 const resumeMutate = vi.fn();

@@ -8171,7 +8171,6 @@
       "organizations2": "Organizations",
       "overallStatus": "Overall status",
       "personal": "Personal",
-      "refresh2": "Refresh",
       "resultCount": "{count, plural, =1 {1 result} other {# results}}",
       "searchByEmailName": "Search by email or name…",
       "serviceDatabase": "Database",

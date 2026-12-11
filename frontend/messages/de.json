@@ -7360,7 +7360,6 @@
       "organizations2": "Organisationen",
       "overallStatus": "Gesamtstatus",
       "personal": "Persönlich",
-      "refresh2": "Aktualisieren",
       "resultCount": "{count, plural, =1 {1 Ergebnis} other {# Ergebnisse}}",
       "searchByEmailName": "Nach E-Mail oder Name suchen …",
       "serviceDatabase": "Datenbank",
