@@ -305,7 +305,7 @@ class HousekeepingFindingRead(BaseModel):
     resource_name: str
     """The resource's name, or empty for a routine nobody named."""
     parent_id: UUID | None = None
-    """The agent a routine or an eval suite belongs to, or a fork's skill: their routes need it."""
+    """The agent a routine, a watch or an eval suite belongs to, or a fork's skill."""
     rule: str
     reason_key: str
     params: dict[str, JsonValue]

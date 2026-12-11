@@ -8,8 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.user import User
+from app.db.models.watch import Watch
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import (
+    HousekeepingFindingRead,
     HousekeepingIdentity,
     HousekeepingKeepCreate,
     HousekeepingOwner,
@@ -374,3 +376,72 @@ class TestEveryType:
         )
 
         assert (await service.keeps(tenant.owner, resource_type=None)).items == []
+
+
+async def _watched(tenant: Tenant, *watches: Watch) -> None:
+    for watch in watches:
+        await housekeeping_repo.add_finding(
+            tenant.db,
+            organization_id=tenant.org.id,
+            resource_type="watch",
+            resource_id=watch.id,
+            rule="routine_unread",
+            reason_key="output_unread",
+            params={"days": 40},
+            estimated_monthly_usd=None,
+            owner_user_id=None,
+            evidence_as_of=_days_ago(10),
+            now=_days_ago(10),
+        )
+
+
+class TestAWatchSAgent:
+    async def test_is_on_its_owner_s_findings_keeps_and_mutes(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(published=True)
+        watch = await tenant.watch(member, agent_id=agent.id, approved_sources={}, is_active=True)
+        bare = await tenant.watch(member, is_active=True)
+        await _watched(tenant, watch, bare)
+        service = HousekeepingService(db)
+
+        found = (await service.findings(member, resource_type="watch")).items
+        await _keep(tenant, member, "watch", watch.id)
+        await service.mute(member, "watch", bare.id)
+
+        assert {item.resource_id: item.parent_id for item in found} == {
+            watch.id: agent.id,
+            bare.id: None,
+        }
+        [kept] = (await service.keeps(member, resource_type="watch")).items
+        assert (kept.resource_id, kept.parent_id) == (watch.id, agent.id)
+        [muted] = (await service.mutes(member, resource_type="watch")).items
+        assert (muted.resource_id, muted.parent_id) == (bare.id, None)
+
+    async def test_reaches_nobody_but_the_watch_s_owner_in_any_organization(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(published=True)
+        theirs = await tenant.watch(member, agent_id=agent.id, approved_sources={}, is_active=True)
+        mine = await tenant.watch(
+            tenant.owner, agent_id=agent.id, approved_sources={}, is_active=True
+        )
+        await _watched(tenant, theirs, mine)
+        other = await Tenant(db).setup()
+        service = HousekeepingService(db)
+
+        def agents(items: list[HousekeepingFindingRead]) -> dict[uuid.UUID, uuid.UUID | None]:
+            return {item.resource_id: item.parent_id for item in items}
+
+        assert agents((await service.findings(member, resource_type="watch")).items) == {
+            theirs.id: agent.id
+        }
+        assert agents((await service.findings(tenant.owner, resource_type="watch")).items) == {
+            mine.id: agent.id
+        }
+        assert (await service.findings(other.owner, resource_type="watch")).items == []
+        assert (
+            await describe(db, organization_id=other.org.id, resources=[("watch", theirs.id)]) == {}
+        )
