@@ -30548,10 +30548,7 @@
         "empty": "Nichts zu prüfen",
         "emptyHint": "Aufräumen hat keinen Vorschlag, um den du dich kümmern kannst. Was du zurückgestellt hast, findest du unter Ausgeblendet und behalten.",
         "unnamed": "Unbenannte Ressource",
-        "count": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
-        "countAndSaving": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {amount}/Monat",
         "openList": "{list} öffnen",
-        "showMore": "{count, plural, one {# weiteren anzeigen} other {# weitere anzeigen}}",
         "organization": "Die Organisation",
         "aMonth": "pro Monat",
         "noSaving": "keine Ersparnis",
@@ -30583,13 +30580,6 @@
           "due": "Fälligkeit"
         }
       },
-      "comingUp": {
-        "loadFailed": "Was Aufräumen plant, konnte nicht geladen werden.",
-        "empty": "Nichts geplant",
-        "emptyHint": "Aufräumen hat für nichts, um das du dich kümmern kannst, eine Pause oder einen Widerruf angekündigt.",
-        "thisWeek": "Diese Woche",
-        "later": "Später"
-      },
       "hidden": {
         "loadFailed": "Was du zurückgestellt hast, konnte nicht geladen werden.",
         "empty": "Nichts ausgeblendet oder behalten",
@@ -30608,8 +30598,6 @@
         "noMatch": "Nichts Zurückgestelltes passt"
       },
       "row": {
-        "perMonth": "{amount}/Monat",
-        "firstSeen": "{reason}, zuerst gesehen am {date}",
         "member": "Mitglied",
         "owner": "Gehört {name}"
       },

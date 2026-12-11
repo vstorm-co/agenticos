@@ -31162,10 +31162,7 @@
         "empty": "Không có gì cần xem lại",
         "emptyHint": "Dọn dẹp không có đề xuất nào bạn có thể xử lý. Những gì bạn đã gác lại nằm trong Đã ẩn và giữ lại.",
         "unnamed": "Tài nguyên chưa đặt tên",
-        "count": "{count, plural, other {# đề xuất}}",
-        "countAndSaving": "{count, plural, other {# đề xuất}} · {amount}/tháng",
         "openList": "Mở {list}",
-        "showMore": "{count, plural, other {Hiện thêm #}}",
         "organization": "Tổ chức",
         "aMonth": "mỗi tháng",
         "noSaving": "không tiết kiệm",
@@ -31197,13 +31194,6 @@
           "due": "Ngày đến hạn"
         }
       },
-      "comingUp": {
-        "loadFailed": "Không thể tải những gì Dọn dẹp dự định làm.",
-        "empty": "Không có gì được lên kế hoạch",
-        "emptyHint": "Dọn dẹp chưa thông báo tạm dừng hay thu hồi nào với những gì bạn có thể xử lý.",
-        "thisWeek": "Tuần này",
-        "later": "Sau đó"
-      },
       "hidden": {
         "loadFailed": "Không thể tải những gì bạn đã gác lại.",
         "empty": "Không có gì bị ẩn hay giữ lại",
@@ -31222,8 +31212,6 @@
         "noMatch": "Không có mục đã để sang bên nào khớp"
       },
       "row": {
-        "perMonth": "{amount}/tháng",
-        "firstSeen": "{reason}, phát hiện lần đầu {date}",
         "member": "Thành viên",
         "owner": "Thuộc về {name}"
       },

@@ -31046,10 +31046,7 @@
         "empty": "Nada para revisar",
         "emptyHint": "A arrumação não tem sugestões sobre as quais você possa agir. O que você deixou de lado está em Ocultos e mantidos.",
         "unnamed": "Recurso sem nome",
-        "count": "{count, plural, one {# sugestão} other {# sugestões}}",
-        "countAndSaving": "{count, plural, one {# sugestão} other {# sugestões}} · {amount}/mês",
         "openList": "Abrir {list}",
-        "showMore": "{count, plural, one {Mostrar mais #} other {Mostrar mais #}}",
         "organization": "A organização",
         "aMonth": "por mês",
         "noSaving": "sem economia",
@@ -31081,13 +31078,6 @@
           "due": "Data de vencimento"
         }
       },
-      "comingUp": {
-        "loadFailed": "Não foi possível carregar o que a arrumação planeja.",
-        "empty": "Nada planejado",
-        "emptyHint": "A arrumação não anunciou nenhuma pausa ou revogação em algo sobre o qual você possa agir.",
-        "thisWeek": "Esta semana",
-        "later": "Mais tarde"
-      },
       "hidden": {
         "loadFailed": "Não foi possível carregar o que você deixou de lado.",
         "empty": "Nada oculto nem mantido",
@@ -31106,8 +31096,6 @@
         "noMatch": "Nada deixado de lado corresponde"
       },
       "row": {
-        "perMonth": "{amount}/mês",
-        "firstSeen": "{reason}, visto pela primeira vez em {date}",
         "member": "Membro",
         "owner": "Pertence a {name}"
       },

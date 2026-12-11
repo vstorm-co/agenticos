@@ -31046,10 +31046,7 @@
         "empty": "Niets te beoordelen",
         "emptyHint": "Opruimen heeft geen suggestie waar jij iets mee kunt. Wat je hebt uitgesteld, vind je onder Verborgen en behouden.",
         "unnamed": "Naamloze resource",
-        "count": "{count, plural, one {# suggestie} other {# suggesties}}",
-        "countAndSaving": "{count, plural, one {# suggestie} other {# suggesties}} · {amount}/mnd",
         "openList": "{list} openen",
-        "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
         "organization": "De organisatie",
         "aMonth": "per maand",
         "noSaving": "geen besparing",
@@ -31081,13 +31078,6 @@
           "due": "Vervaldatum"
         }
       },
-      "comingUp": {
-        "loadFailed": "Wat Opruimen plant, kon niet worden geladen.",
-        "empty": "Niets gepland",
-        "emptyHint": "Opruimen heeft geen pauze of intrekking aangekondigd voor iets waar jij iets mee kunt.",
-        "thisWeek": "Deze week",
-        "later": "Later"
-      },
       "hidden": {
         "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
         "empty": "Niets verborgen of behouden",
@@ -31106,8 +31096,6 @@
         "noMatch": "Niets opzijgezets komt overeen"
       },
       "row": {
-        "perMonth": "{amount}/mnd",
-        "firstSeen": "{reason}, voor het eerst gezien op {date}",
         "member": "Lid",
         "owner": "Eigendom van {name}"
       },

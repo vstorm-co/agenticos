@@ -51,19 +51,6 @@ export function RuleIcon({ rule, className }: { rule: string; className?: string
   return createElement(RULE_ICONS[rule] ?? Broom, { "aria-hidden": true, className });
 }
 
-/** Whose the resource is; nothing for what the organization owns. */
-export function OwnerAvatar({ owner }: { owner: HousekeepingOwner | null }) {
-  const t = useTranslations("housekeeping.page.row");
-  if (owner === null) return <span aria-hidden className="w-7" />;
-  const name = owner.name ?? t("member");
-  return (
-    <span title={t("owner", { name })} className="inline-flex">
-      <EntityAvatar seed={owner.user_id} name={name} size="sm" ariaHidden />
-      <span className="sr-only">{t("owner", { name })}</span>
-    </span>
-  );
-}
-
 /**
  * Whose the resource is, as a card's footer names it: the avatar and first name, or
  * the organization's mark for what it owns.

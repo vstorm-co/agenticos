@@ -28001,10 +28001,7 @@
         "empty": "İncelenecek bir şey yok",
         "emptyHint": "Temizliğin üzerinde işlem yapabileceğiniz bir önerisi yok. Kenara koyduklarınız Gizlenen ve tutulan sekmesinde.",
         "unnamed": "Adsız kaynak",
-        "count": "{count, plural, one {# öneri} other {# öneri}}",
-        "countAndSaving": "{count, plural, one {# öneri} other {# öneri}} · {amount}/ay",
         "openList": "{list} aç",
-        "showMore": "{count, plural, one {# tane daha göster} other {# tane daha göster}}",
         "organization": "Organizasyon",
         "aMonth": "aylık",
         "noSaving": "tasarruf yok",
@@ -28036,13 +28033,6 @@
           "due": "Vade tarihi"
         }
       },
-      "comingUp": {
-        "loadFailed": "Temizliğin planları yüklenemedi.",
-        "empty": "Planlanan bir şey yok",
-        "emptyHint": "Temizlik, üzerinde işlem yapabileceğiniz hiçbir şey için duraklatma veya iptal duyurmadı.",
-        "thisWeek": "Bu hafta",
-        "later": "Daha sonra"
-      },
       "hidden": {
         "loadFailed": "Kenara koyduklarınız yüklenemedi.",
         "empty": "Gizlenen veya tutulan bir şey yok",
@@ -28061,8 +28051,6 @@
         "noMatch": "Kenara ayrılanlardan eşleşen yok"
       },
       "row": {
-        "perMonth": "{amount}/ay",
-        "firstSeen": "{reason}, ilk görülme {date}",
         "member": "Üye",
         "owner": "Sahibi: {name}"
       },

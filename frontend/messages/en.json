@@ -31162,10 +31162,7 @@
         "empty": "Nothing to review",
         "emptyHint": "Housekeeping has no suggestion you may act on. Look under Hidden and kept for what you set aside.",
         "unnamed": "Unnamed resource",
-        "count": "{count, plural, one {# suggestion} other {# suggestions}}",
-        "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mo",
         "openList": "Open {list}",
-        "showMore": "{count, plural, other {Show # more}}",
         "organization": "The organization",
         "aMonth": "a month",
         "noSaving": "no saving",
@@ -31197,13 +31194,6 @@
           "due": "Due date"
         }
       },
-      "comingUp": {
-        "loadFailed": "What housekeeping plans could not be loaded.",
-        "empty": "Nothing planned",
-        "emptyHint": "Housekeeping has announced no pause or revocation on anything you may act on.",
-        "thisWeek": "This week",
-        "later": "Later"
-      },
       "hidden": {
         "loadFailed": "What you set aside could not be loaded.",
         "empty": "Nothing hidden or kept",
@@ -31222,8 +31212,6 @@
         "noMatch": "Nothing set aside matches"
       },
       "row": {
-        "perMonth": "{amount}/mo",
-        "firstSeen": "{reason}, first seen {date}",
         "member": "Member",
         "owner": "Owned by {name}"
       },

@@ -30929,10 +30929,7 @@
         "empty": "Nic do przejrzenia",
         "emptyHint": "Porządki nie mają sugestii, na które możesz zareagować. To, co odłożono, znajdziesz w zakładce Ukryte i zachowane.",
         "unnamed": "Zasób bez nazwy",
-        "count": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}}",
-        "countAndSaving": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}} · {amount}/mies.",
         "openList": "Otwórz: {list}",
-        "showMore": "{count, plural, one {Pokaż jeszcze #} few {Pokaż jeszcze #} many {Pokaż jeszcze #} other {Pokaż jeszcze #}}",
         "organization": "Organizacja",
         "aMonth": "miesięcznie",
         "noSaving": "bez oszczędności",
@@ -30964,13 +30961,6 @@
           "due": "Termin"
         }
       },
-      "comingUp": {
-        "loadFailed": "Nie udało się wczytać planów porządków.",
-        "empty": "Nic nie zaplanowano",
-        "emptyHint": "Porządki nie zapowiedziały wstrzymania ani unieważnienia niczego, na co możesz zareagować.",
-        "thisWeek": "W tym tygodniu",
-        "later": "Później"
-      },
       "hidden": {
         "loadFailed": "Nie udało się wczytać tego, co odłożono.",
         "empty": "Nic ukrytego ani zachowanego",
@@ -30989,8 +30979,6 @@
         "noMatch": "Nic odłożonego nie pasuje"
       },
       "row": {
-        "perMonth": "{amount}/mies.",
-        "firstSeen": "{reason}, wykryto po raz pierwszy {date}",
         "member": "Członek",
         "owner": "Właściciel: {name}"
       },

@@ -29271,10 +29271,7 @@
         "empty": "Rien à examiner",
         "emptyHint": "Le rangement n'a aucune suggestion sur laquelle vous pouvez agir. Ce que vous avez mis de côté se trouve dans Masqués et conservés.",
         "unnamed": "Ressource sans nom",
-        "count": "{count, plural, one {# suggestion} other {# suggestions}}",
-        "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mois",
         "openList": "Ouvrir {list}",
-        "showMore": "{count, plural, one {Afficher # de plus} other {Afficher # de plus}}",
         "organization": "L'organisation",
         "aMonth": "par mois",
         "noSaving": "aucune économie",
@@ -29306,13 +29303,6 @@
           "due": "Échéance"
         }
       },
-      "comingUp": {
-        "loadFailed": "Impossible de charger ce que le rangement prévoit.",
-        "empty": "Rien de prévu",
-        "emptyHint": "Le rangement n'a annoncé aucune pause ni révocation sur ce que vous pouvez gérer.",
-        "thisWeek": "Cette semaine",
-        "later": "Plus tard"
-      },
       "hidden": {
         "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
         "empty": "Rien de masqué ni de conservé",
@@ -29331,8 +29321,6 @@
         "noMatch": "Rien de mis de côté ne correspond"
       },
       "row": {
-        "perMonth": "{amount}/mois",
-        "firstSeen": "{reason}, repéré pour la première fois le {date}",
         "member": "Membre",
         "owner": "Propriétaire : {name}"
       },
