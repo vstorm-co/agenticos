@@ -58,6 +58,18 @@ describe("grouping the To review tab", () => {
     ]);
   });
 
+  it("counts a resource's alternative suggestions once in a card, at the largest", () => {
+    const [routines] = groupFindings(
+      [
+        finding({ id: "cadence", resource_type: "routine", estimated_monthly_usd: "6" }),
+        finding({ id: "unchanged", resource_type: "routine", estimated_monthly_usd: "4" }),
+        finding({ resource_type: "routine", resource_id: "s", estimated_monthly_usd: "1" }),
+      ],
+      "type",
+    );
+    expect(routines!.saving).toBe(7);
+  });
+
   it("lists the largest saving first in a card, then the oldest", () => {
     const [group] = groupFindings(
       [

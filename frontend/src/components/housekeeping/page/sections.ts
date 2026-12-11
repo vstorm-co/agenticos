@@ -67,7 +67,10 @@ export function parseGroupBy(value: string | null): GroupBy {
 export interface Group {
   key: string;
   findings: HousekeepingFinding[];
-  /** What acting on all of them would save a month, in USD; 0 when nothing is priced. */
+  /**
+   * What acting on all of them would save a month, in USD; 0 when nothing is priced.
+   * A resource's suggestions are alternatives, so each counts once, at its largest.
+   */
   saving: number;
   /** Set when grouping by type. */
   section?: Section;
@@ -79,6 +82,15 @@ export interface Group {
 
 function saving(finding: HousekeepingFinding): number {
   return finding.estimated_monthly_usd === null ? 0 : Number(finding.estimated_monthly_usd);
+}
+
+function savingOf(findings: readonly HousekeepingFinding[]): number {
+  const largest = new Map<string, number>();
+  for (const finding of findings) {
+    const resource = `${finding.resource_type}:${finding.resource_id}`;
+    largest.set(resource, Math.max(largest.get(resource) ?? 0, saving(finding)));
+  }
+  return [...largest.values()].reduce((total, value) => total + value, 0);
 }
 
 function keyOf(finding: HousekeepingFinding, by: GroupBy): string {
@@ -114,9 +126,9 @@ export function groupFindings(findings: readonly HousekeepingFinding[], by: Grou
       groups.set(key, group);
     }
     group.findings.push(finding);
-    group.saving += saving(finding);
   }
   for (const group of groups.values()) {
+    group.saving = savingOf(group.findings);
     group.findings.sort(
       (a, b) => saving(b) - saving(a) || a.first_seen_at.localeCompare(b.first_seen_at),
     );
