@@ -28213,7 +28213,10 @@
       "directory": "dizin ile",
       "password_reset": "parola sıfırlanarak",
       "operator": "dağıtım operatörü tarafından"
-    }
+    },
+    "repeated": "{count, plural, other {Arka arkaya # kez}}",
+    "showAll": "{count, plural, other {# kaydın tümünü göster}}",
+    "showFewer": "Daha az göster"
   },
   "preConfirmation": {
     "title": "Bu adresi doğrulamadan önce ayarlananlar",

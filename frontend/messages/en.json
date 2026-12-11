@@ -31439,7 +31439,10 @@
       "directory": "with the directory",
       "password_reset": "by resetting the password",
       "operator": "by the deployment operator"
-    }
+    },
+    "repeated": "{count, plural, other {# times in a row}}",
+    "showAll": "{count, plural, other {Show all # entries}}",
+    "showFewer": "Show fewer"
   },
   "preConfirmation": {
     "title": "Set up before you confirmed this address",

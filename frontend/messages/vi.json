@@ -31439,7 +31439,10 @@
       "directory": "qua thư mục",
       "password_reset": "bằng cách đặt lại mật khẩu",
       "operator": "bởi người vận hành bản triển khai"
-    }
+    },
+    "repeated": "{count, plural, other {# lần liên tiếp}}",
+    "showAll": "{count, plural, other {Hiện tất cả # mục}}",
+    "showFewer": "Thu gọn"
   },
   "preConfirmation": {
     "title": "Thiết lập trước khi bạn xác nhận địa chỉ này",

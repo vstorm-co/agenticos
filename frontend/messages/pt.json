@@ -31323,7 +31323,10 @@
       "directory": "através do diretório",
       "password_reset": "ao repor a palavra-passe",
       "operator": "pelo operador da instalação"
-    }
+    },
+    "repeated": "{count, plural, one {# vez} other {# vezes seguidas}}",
+    "showAll": "{count, plural, one {Mostrar # entrada} other {Mostrar as # entradas}}",
+    "showFewer": "Mostrar menos"
   },
   "preConfirmation": {
     "title": "Configurado antes de você confirmar este endereço",

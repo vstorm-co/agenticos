@@ -30753,7 +30753,10 @@
       "directory": "über das Verzeichnis",
       "password_reset": "durch Zurücksetzen des Passworts",
       "operator": "durch den Betreiber der Installation"
-    }
+    },
+    "repeated": "{count, plural, other {# Mal hintereinander}}",
+    "showAll": "{count, plural, other {Alle # Einträge anzeigen}}",
+    "showFewer": "Weniger anzeigen"
   },
   "preConfirmation": {
     "title": "Eingerichtet, bevor Sie diese Adresse bestätigt haben",

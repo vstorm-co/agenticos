@@ -31206,7 +31206,10 @@
       "directory": "przez katalog",
       "password_reset": "przez reset hasła",
       "operator": "przez operatora wdrożenia"
-    }
+    },
+    "repeated": "{count, plural, one {# raz z rzędu} few {# razy z rzędu} many {# razy z rzędu} other {# razy z rzędu}}",
+    "showAll": "{count, plural, one {Pokaż # wpis} few {Pokaż wszystkie # wpisy} many {Pokaż wszystkie # wpisów} other {Pokaż wszystkie # wpisu}}",
+    "showFewer": "Pokaż mniej"
   },
   "preConfirmation": {
     "title": "Utworzone przed potwierdzeniem tego adresu",

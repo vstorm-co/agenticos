@@ -29477,7 +29477,10 @@
       "directory": "avec l’annuaire",
       "password_reset": "en réinitialisant le mot de passe",
       "operator": "par l’opérateur du déploiement"
-    }
+    },
+    "repeated": "{count, plural, one {# fois} other {# fois d’affilée}}",
+    "showAll": "{count, plural, one {Afficher # entrée} other {Afficher les # entrées}}",
+    "showFewer": "Afficher moins"
   },
   "preConfirmation": {
     "title": "Configuré avant que vous confirmiez cette adresse",

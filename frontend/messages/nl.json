@@ -31323,7 +31323,10 @@
       "directory": "via de directory",
       "password_reset": "door het wachtwoord opnieuw in te stellen",
       "operator": "door de beheerder van de installatie"
-    }
+    },
+    "repeated": "{count, plural, other {# keer achter elkaar}}",
+    "showAll": "{count, plural, other {Alle # items tonen}}",
+    "showFewer": "Minder tonen"
   },
   "preConfirmation": {
     "title": "Ingesteld voordat je dit adres bevestigde",
