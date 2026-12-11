@@ -94,6 +94,22 @@ describe("ColumnHeaderMenu", () => {
     expect(onMove).toHaveBeenCalledWith(seats, 1);
   });
 
+  it("moves a column left when it can go that way", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    render(
+      <ColumnHeaderMenu
+        column={seats}
+        sort={{ by: "created_at", direction: "asc" }}
+        actions={{ ...actions(), onMove, canMove: () => true }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Seats column actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move left" }));
+    expect(onMove).toHaveBeenCalledWith(seats, -1);
+  });
+
   it("offers only sorting and hiding to someone who may not change the columns", async () => {
     const user = userEvent.setup();
     render(

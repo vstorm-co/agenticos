@@ -875,6 +875,29 @@ describe("selection bar", () => {
     expect(onMoveColumn).toHaveBeenCalledWith("c2", "c1");
   });
 
+  it("takes no drop it did not start, and lets a drag that left or ended go", () => {
+    const onMoveColumn = vi.fn();
+    renderEditable({ onMoveColumn, columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+    const header = (key: string) => document.querySelector(`[data-column-drag="${key}"]`)!;
+
+    // Something dragged in from elsewhere - a file, another tab's text - is no column.
+    fireEvent.dragOver(header("c1"), { dataTransfer: { dropEffect: "" } });
+    expect(header("c1")).not.toHaveClass("bg-accent");
+
+    fireEvent.dragStart(header("c2"), { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
+    fireEvent.dragOver(header("c1"), { dataTransfer: { dropEffect: "" } });
+    expect(header("c1")).toHaveClass("bg-accent");
+    fireEvent.dragLeave(header("c2"));
+    expect(header("c1")).toHaveClass("bg-accent");
+    fireEvent.dragLeave(header("c1"));
+    expect(header("c1")).not.toHaveClass("bg-accent");
+
+    fireEvent.dragEnd(header("c2"));
+    expect(header("c2")).not.toHaveClass("opacity-50");
+    fireEvent.drop(header("c1"));
+    expect(onMoveColumn).not.toHaveBeenCalled();
+  });
+
   it("moves a column one place from its menu, and not past either end", async () => {
     const user = userEvent.setup();
     const onMoveColumn = vi.fn();

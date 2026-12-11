@@ -59,6 +59,7 @@ vi.mock("@/components/tables/table-grid-view", () => ({
     onAddColumn,
     records,
     onEndReached,
+    onMoveColumn,
   }: {
     columns: { id: string; label: string }[];
     sort: { by: string; direction: string };
@@ -67,10 +68,11 @@ vi.mock("@/components/tables/table-grid-view", () => ({
     canEdit: boolean;
     onAddRecord?: (initial?: Record<string, unknown>) => void;
     columnActions?: Record<"onSort" | "onHide", (arg: unknown) => void> &
-      Partial<Record<"onRename" | "onArchive", (arg: unknown) => void>>;
+      Partial<Record<"onRename" | "onArchive" | "onChangeType" | "onFill", (arg: unknown) => void>>;
     onAddColumn?: () => void;
     records: RecordRead[];
     onEndReached: () => void;
+    onMoveColumn?: (key: string, toKey: string) => void;
   }) => (
     <div
       data-testid="grid-view"
@@ -87,6 +89,12 @@ vi.mock("@/components/tables/table-grid-view", () => ({
       )}
       {onAddColumn && <button onClick={onAddColumn}>add-column</button>}
       <button onClick={onEndReached}>scroll-to-end</button>
+      {onMoveColumn && (
+        <>
+          <button onClick={() => onMoveColumn("c2", "c1")}>move-c2-before-c1</button>
+          <button onClick={() => onMoveColumn("c2", "gone")}>move-c2-nowhere</button>
+        </>
+      )}
       {columnActions &&
         columns.map((column) => (
           <span key={column.id}>
@@ -96,6 +104,14 @@ vi.mock("@/components/tables/table-grid-view", () => ({
             <button onClick={() => columnActions.onHide(column)}>hide-{column.id}</button>
             {columnActions.onArchive && (
               <button onClick={() => columnActions.onArchive?.(column)}>archive-{column.id}</button>
+            )}
+            {columnActions.onChangeType && (
+              <button onClick={() => columnActions.onChangeType?.(column)}>
+                retype-{column.id}
+              </button>
+            )}
+            {columnActions.onFill && (
+              <button onClick={() => columnActions.onFill?.(column)}>fill-{column.id}</button>
             )}
           </span>
         ))}
@@ -174,8 +190,59 @@ vi.mock("@/components/tables/calendar/table-calendar-view", () => ({
   ),
 }));
 vi.mock("@/components/tables/kanban-settings", () => ({
-  KanbanSettings: ({ config }: { config: object }) => (
-    <div data-testid="kanban-settings" data-config={JSON.stringify(config)} />
+  KanbanSettings: ({ config, onChange }: { config: object; onChange: (next: object) => void }) => (
+    <div data-testid="kanban-settings" data-config={JSON.stringify(config)}>
+      <button onClick={() => onChange({ ...config, hide_empty_lanes: true })}>
+        hide-empty-lanes
+      </button>
+    </div>
+  ),
+}));
+vi.mock("@/components/tables/change-type-dialog", () => ({
+  ChangeTypeDialog: ({
+    column,
+    onChange,
+    onOpenChange,
+  }: {
+    column: { id: string } | null;
+    onChange: (change: object) => void;
+    onOpenChange: (open: boolean) => void;
+  }) =>
+    column ? (
+      <div role="dialog" aria-label="change-type-dialog" data-column={column.id}>
+        <button onClick={() => onChange({ expected_version: 1, columns: [] })}>change-type</button>
+        <button onClick={() => onOpenChange(false)}>close-change-type</button>
+      </div>
+    ) : null,
+}));
+vi.mock("@/components/tables/column-fill-dialog", () => ({
+  ColumnFillDialog: ({
+    column,
+    onSave,
+    onOpenChange,
+  }: {
+    column: { id: string; fill?: object } | null;
+    onSave: (column: object, fill: object | null) => void;
+    onOpenChange: (open: boolean) => void;
+  }) =>
+    column ? (
+      <div
+        role="dialog"
+        aria-label="fill-dialog"
+        data-column={column.id}
+        data-fill={JSON.stringify(column.fill ?? null)}
+      >
+        <button onClick={() => onSave(column, { agent_id: "a1", instruction: "Size it" })}>
+          save-fill
+        </button>
+        <button onClick={() => onSave(column, null)}>clear-fill</button>
+        <button onClick={() => onOpenChange(false)}>close-fill</button>
+      </div>
+    ) : null,
+}));
+vi.mock("@/components/tables/column-fill-strip", () => ({
+  ColumnFillStrip: ({ column }: { column: { id: string } }) => (
+    <div data-testid={`fill-strip-${column.id}`} />
   ),
 }));
 vi.mock("@/components/tables/calendar/calendar-settings", () => ({
@@ -2102,10 +2169,11 @@ describe("the table's own controls", () => {
       expect(screen.queryByRole("button", { name: "Triggers" })).toBeNull();
       expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
       await user.click(screen.getByRole("button", { name: "Views" }));
-      expect(screen.getByRole("menuitem", { name: "Triggers" })).toBeInTheDocument();
       expect(screen.getByRole("menuitem", { name: "Archive table" })).toBeInTheDocument();
       // The project's page owns the name.
       expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+      await user.click(screen.getByRole("menuitem", { name: "Triggers" }));
+      expect(await screen.findByTestId("triggers-panel")).toBeInTheDocument();
       header.remove();
     });
   });
@@ -2292,6 +2360,122 @@ describe("the table's own controls", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByLabelText("Name")).not.toBeInTheDocument());
     expect(apiClient.put).not.toHaveBeenCalled();
+  });
+
+  it("moves a column on screen, and leaves the order alone for a column it cannot find", async () => {
+    serve();
+    const user = userEvent.setup();
+    await arrive();
+    const grid = await screen.findByTestId("grid-view");
+    const before = grid.getAttribute("data-column-ids")!;
+
+    await user.click(screen.getByRole("button", { name: "move-c2-nowhere" }));
+    expect(grid).toHaveAttribute("data-column-ids", before);
+    await user.click(screen.getByRole("button", { name: "move-c2-before-c1" }));
+    expect(grid.getAttribute("data-column-ids")!.startsWith("c2,c1")).toBe(true);
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("changes a column's type, closing the dialog once the change lands", async () => {
+    serve();
+    vi.mocked(apiClient.put).mockResolvedValue(table());
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    await user.click(screen.getByRole("button", { name: "retype-c1" }));
+    expect(screen.getByRole("dialog", { name: "change-type-dialog" })).toHaveAttribute(
+      "data-column",
+      "c1",
+    );
+    await user.click(screen.getByRole("button", { name: "close-change-type" }));
+    expect(screen.queryByRole("dialog", { name: "change-type-dialog" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "retype-c1" }));
+    await user.click(screen.getByRole("button", { name: "change-type" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "change-type-dialog" })).toBeNull(),
+    );
+    expect(apiClient.put).toHaveBeenCalledWith("/tables/t1/schema", {
+      expected_version: 1,
+      columns: [],
+    });
+  });
+
+  it("saves an agent's fill on its column, staying open on it, and closes once it is cleared", async () => {
+    const filled = table({
+      columns: table().columns.map((column) =>
+        column.id === "c1"
+          ? { ...column, fill: { agent_id: "a1", instruction: "Size it" } }
+          : column,
+      ) as TableRead["columns"],
+    });
+    serve();
+    vi.mocked(apiClient.put).mockResolvedValueOnce(filled).mockResolvedValueOnce(table());
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("grid-view");
+
+    await user.click(screen.getByRole("button", { name: "fill-c1" }));
+    await user.click(screen.getByRole("button", { name: "close-fill" }));
+    expect(screen.queryByRole("dialog", { name: "fill-dialog" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "fill-c1" }));
+    await user.click(screen.getByRole("button", { name: "save-fill" }));
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "fill-dialog" })).toHaveAttribute(
+        "data-fill",
+        JSON.stringify({ agent_id: "a1", instruction: "Size it" }),
+      ),
+    );
+    const [, sent] = vi.mocked(apiClient.put).mock.calls[0]!;
+    const columns = (sent as { columns: { id: string; fill?: object }[] }).columns;
+    expect(columns.find((column) => column.id === "c1")?.fill).toEqual({
+      agent_id: "a1",
+      instruction: "Size it",
+    });
+    expect(columns.find((column) => column.id === "c2")).not.toHaveProperty("fill");
+
+    await user.click(screen.getByRole("button", { name: "clear-fill" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "fill-dialog" })).toBeNull());
+    const [, cleared] = vi.mocked(apiClient.put).mock.calls[1]!;
+    expect(
+      (cleared as { columns: { id: string }[] }).columns.find((column) => column.id === "c1"),
+    ).not.toHaveProperty("fill");
+  });
+
+  it("shows how far each agent-filled column has got", async () => {
+    serve({
+      tableFixture: table({
+        columns: table().columns.map((column) =>
+          column.id === "c2"
+            ? { ...column, fill: { agent_id: "a1", instruction: "Sort" } }
+            : column,
+        ) as TableRead["columns"],
+      }),
+    });
+    await arrive();
+
+    expect(await screen.findByTestId("fill-strip-c2")).toBeInTheDocument();
+    expect(screen.queryByTestId("fill-strip-c1")).toBeNull();
+  });
+
+  it("saves a board's own settings on its view", async () => {
+    serve();
+    arriveAt("view=kanban&viewId=v-kanban");
+    vi.mocked(apiClient.patch).mockResolvedValue(views().items[0]);
+    const user = userEvent.setup();
+    await arrive();
+    await screen.findByTestId("kanban-view");
+
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    await user.click(screen.getByRole("button", { name: "hide-empty-lanes" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/views/v-kanban", {
+        config: { ...emptyConfig, group_by: "c2", kanban: { hide_empty_lanes: true } },
+      }),
+    );
   });
 
   it("closes the schema editor once its save lands", async () => {
@@ -2641,7 +2825,8 @@ describe("the timeline tab", () => {
     expect(
       await screen.findByText(/A timeline draws records from one date column to another/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add a column" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add a column" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("sends a reader to an editor rather than offering a choice", async () => {
