@@ -1,5 +1,5 @@
 ---
-source_sha: "fb61a128784c"
+source_sha: "08b259834c7d"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -702,8 +702,8 @@ Los enlaces al alias también llevan allí. Cada entrada conserva su objeto y
 fuente. **Deshacer la fusión** separa también las entradas posteriores a la unión.
 Ambas operaciones quedan auditadas. Desvincula los alias antes de mover su objeto.
 
-El propietario de la organización inicia o reanuda la actualización en
-**Organización → Bandeja de entrada y actualización**. El worker guarda el
+El propietario de la organización inicia o reanuda **Relacionar memorias antiguas** en
+**Memoria → Organización → Alertas y vinculación**. El worker guarda el
 punto de reanudación con cada lote acotado y encola el siguiente. Una entrada
 antigua se asocia solo si todos sus predecesores indican el mismo objeto
 externo, ámbito, agente y propiedad. Las entradas ambiguas siguen accesibles
@@ -712,20 +712,21 @@ No genera tarjetas en la bandeja de entrada.
 
 ### Cambios de compromisos en la bandeja { #memory-inbox }
 
-El propietario de la organización elige fuentes y destinatarios en
-**Organización → Bandeja de entrada y actualización**. La regla cubre
+El propietario de la organización configura **Alertas de cambio de plazo** en
+**Memoria → Organización → Alertas y vinculación**. La regla cubre
 fechas límite modificadas o canceladas de compromisos compartidos. También
-puede enviar fechas en disputa a revisión. Al principio está desactivada.
+puede enviar fechas en disputa a revisión. Al principio está **Desactivada**;
+las fuentes y los destinatarios aparecen cuando se activa.
 
-El modo de prueba cuenta los resultados por versión de la regla. El modo
-activo muestra una tarjeta con la fecha anterior y la nueva, la fuente y un
+**Solo contar** cuenta los resultados por versión de la regla y no envía nada.
+**Activada** muestra una tarjeta con la fecha anterior y la nueva, la fuente y un
 enlace al historial. El worker verifica la revisión, la evidencia conservada
 y la pertenencia a la organización y al grupo. La bandeja vuelve a comprobar
 el acceso al mostrar la tarjeta. Cada revisión, regla y destinatario se
 procesan una vez. Un workflow puede usar su propio paso de notificación para
 una acción distinta.
 
-En modo Shadow, **Comparar recomendaciones del modelo** ejecuta un trabajo
+Con **Solo contar**, **Preguntar también a un modelo qué haría** ejecuta un trabajo
 para cambios admisibles con el perfil y presupuesto de mantenimiento.
 El modelo recomienda notificar, resumir, revisar u omitir. Los contadores
 comparan el modelo con la regla para cada versión. Antes de guardar la

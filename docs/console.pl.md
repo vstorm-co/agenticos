@@ -1,5 +1,5 @@
 ---
-source_sha: "178efd7a70f5"
+source_sha: "1a18968fe54b"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1604,7 +1604,7 @@ Na komputerze zakładki nazywają poszczególne widoki. Na telefonie menu sekcji
 
 Grupy paska bocznego rozwijają się i zwijają płynnie, podobnie grupy listy czatów i jej sekcja Agenci. Zwinięcie lub rozwinięcie nawigacji albo listy czatów płynnie zmienia jej szerokość, a panel plików, przeglądarki lub komputera w czacie wsuwa się przy otwarciu. Ukryte miejsca nie przyjmują fokusu, a po zwinięciu paska bieżąca strona pozostaje widoczna. Animacje respektują ustawienia Wyglądu; ograniczenie ruchu pozostawia kontrolki nieruchome.
 
-Główna zakładka **API i MCP** otwiera klucze API. Dotychczasowe linki do MCP nadal otwierają klientów MCP. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
+**API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 
 Profil to jedna kolumna kart - dane osobowe, kontekst agentów, wygląd, strona startowa czatu, konta czatu i kodowania, osobiste klucze modeli oraz zapominanie twojej pamięci - których formularze mają wspólny pasek zapisu. Kontenery list wypełniają dostępną wysokość. Organizacje i grupy otwiera się przez **Manage organizations** w przełączniku workspace, bez powielania ich w sidebarze. Puste strony, listy i tabele korzystają ze wspólnej ilustracji. Directory czeka na uprawnienia i dane, zanim pokaże pojedynczą akcję utworzenia mapowania.
 

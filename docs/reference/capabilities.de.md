@@ -1,5 +1,5 @@
 ---
-source_sha: "fb61a128784c"
+source_sha: "08b259834c7d"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -721,8 +721,8 @@ Jeder Eintrag behält sein Objekt und seine Quelle. **Zusammenführung rückgän
 machen** trennt auch die seitdem hinzugekommenen Einträge. Beide Aktionen
 werden protokolliert. Löse bestehende Aliase, bevor du ihr Ziel verschiebst.
 
-Der Organisationseigentümer startet oder setzt die **Nachpflege** unter
-**Organisation → Posteingang und Nachpflege** fort. Der Worker speichert den
+Der Organisationseigentümer startet oder setzt **Ältere Erinnerungen verknüpfen** unter
+**Gedächtnis → Organisation → Hinweise & Verknüpfung** fort. Der Worker speichert den
 Fortschritt mit jeder begrenzten Gruppe und reiht die nächste ein. Ältere
 Einträge werden nur verknüpft, wenn alle gespeicherten Vorgänger dasselbe
 externe Objekt, dieselbe Zielgruppe, denselben Agenten und dieselbe Eigenschaft
@@ -731,11 +731,14 @@ erhält Inhalte, Quellen und Zeitstempel und erzeugt keine Posteingangskarten.
 
 ### Änderungen von Verpflichtungen im Posteingang { #memory-inbox }
 
-Der Organisationseigentümer konfiguriert Quellen und Empfänger unter
-**Organisation → Posteingang und Nachpflege**. Die Regel gilt für geänderte
+Der Organisationseigentümer konfiguriert **Hinweise bei Terminänderungen** unter
+**Gedächtnis → Organisation → Hinweise & Verknüpfung**. Die Regel gilt für geänderte
 und abgesagte Fristen gemeinsamer Verpflichtungen. Auf Wunsch meldet sie
-umstrittene Termine zur Prüfung. Sie ist zunächst aus. Im Testlauf werden
-Ergebnisse nach Regelversion gezählt. Im aktiven Modus zeigt die Karte die
+umstrittene Termine zur Prüfung. Sie ist zunächst **Aus**; Quellen und Empfänger
+erscheinen, sobald sie läuft. **Nur zählen** zählt Ergebnisse nach Regelversion
+und sendet nichts.
+
+Bei **An** zeigt die Karte die
 bisherige und neue Frist, die Quelle und einen Link zum Objektverlauf. Der
 Worker prüft die aktuelle Revision, die gespeicherten Belege sowie
 Organisations- und Gruppenmitgliedschaft. Der Posteingang prüft die Rechte erneut beim
@@ -743,7 +746,7 @@ Anzeigen. Wiederholungen für dieselbe Revision, Regel und Person werden
 einmal verarbeitet. Ein Workflow kann für eine separate Aktion weiterhin
 seinen eigenen Benachrichtigungsschritt verwenden.
 
-Im Shadow-Modus startet **Modellempfehlungen vergleichen** für geeignete
+Unter **Nur zählen** startet **Auch ein Modell fragen, was es tun würde** für geeignete
 Änderungen einen Job mit dem Profil und Budget der Gedächtniswartung. Das
 Modell empfiehlt Meldung, Übersicht, Prüfung oder Überspringen. Zähler
 vergleichen Modell und Regel je Version. Der Job prüft vor dem Speichern

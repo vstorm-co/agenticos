@@ -662,8 +662,8 @@ object and source. **Undo merge** restores the separate histories, including
 claims added after the merge. Both actions are audited. To move an identity
 that already has aliases, undo those links first.
 
-An organization owner can start or resume **Object backfill** under
-**Organization → Inbox & backfill**. A worker commits each bounded batch with
+An organization owner can start or resume **Link older memories** under
+**Memory → Organization → Alerts & linking**. A worker commits each bounded batch with
 its checkpoint, then queues the next batch. Backfill links an older claim only
 when all its recorded predecessors identify the same external object in the
 same audience, agent and property. Ambiguous or unlinked claims stay
@@ -672,18 +672,20 @@ timestamps and creates no Inbox cards.
 
 ### Commitment changes in Inbox { #memory-inbox }
 
-An organization owner configures the sources and recipients under
-**Organization → Inbox & backfill**. The rule covers changed or cancelled
+An organization owner configures **Deadline change alerts** under
+**Memory → Organization → Alerts & linking**. The rule covers changed or cancelled
 deadlines on shared commitments and optionally routes disputed dates for
-review. It starts off. Shadow mode records counts by result and rule version.
-Live mode writes a card with the previous and new date, the source and a
+review. It starts **Off**; sources and recipients appear once it runs. **Count
+only** records counts by result and rule version and sends nothing.
+
+**On** writes a card with the previous and new date, the source and a
 link to the object timeline. The worker rechecks the current revision,
 retained evidence, organization membership and group access. Inbox also checks
 access each time it shows a card. Retries for the same revision, rule and
 recipient settle once. A workflow may still use its own notification step
 for a separate action.
 
-With **Compare model recommendations** enabled in Shadow, eligible changes
+With **Also ask a model what it would do** enabled in **Count only**, eligible changes
 also reach a budgeted job using the Memory Maintenance profile. The model
 suggests notify, digest, review or ignore. Counts compare the model with the
 deterministic rule for the selected version. The job checks the source,

@@ -1,5 +1,5 @@
 ---
-source_sha: "fb61a128784c"
+source_sha: "08b259834c7d"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -687,8 +687,8 @@ linki do aliasu. Każdy wpis zachowuje pierwotny obiekt i źródło. **Cofnij
 scalenie** rozdziela historie, w tym wpisy zapisane po scaleniu. Obie operacje
 są audytowane. Przed przeniesieniem obiektu z aliasami cofnij jego połączenia.
 
-Właściciel organizacji uruchamia lub wznawia **Uzupełnianie obiektów** w
-**Organizacja → Inbox i backfill**. Worker zatwierdza każdą ograniczoną partię
+Właściciel organizacji uruchamia lub wznawia **Połącz starsze wspomnienia** w
+**Pamięć → Organizacja → Alerty i łączenie**. Worker zatwierdza każdą ograniczoną partię
 z punktem wznowienia i kolejkuje następną. Starszy wpis zostaje powiązany tylko
 wtedy, gdy wszyscy zapisani poprzednicy wskazują ten sam zewnętrzny obiekt,
 zakres dostępu, agenta i właściwość. Niepowiązane i niejednoznaczne wpisy
@@ -697,11 +697,12 @@ nie tworzy kart w Inbox.
 
 ### Zmiany zobowiązań w Inbox { #memory-inbox }
 
-Właściciel organizacji ustawia źródła i odbiorców w **Organizacja → Inbox i
-backfill**. Reguła obejmuje zmienione lub anulowane terminy wspólnych
+Właściciel organizacji ustawia **Alerty o zmianie terminów** w **Pamięć →
+Organizacja → Alerty i łączenie**. Reguła obejmuje zmienione lub anulowane terminy wspólnych
 zobowiązań. Może też kierować sprzeczne daty do sprawdzenia. Domyślnie jest
-wyłączona. Tryb próbny zapisuje liczniki według wyniku i wersji reguły. Tryb
-aktywny tworzy kartę z poprzednią i nową datą, źródłem oraz linkiem do osi
+wyłączona; źródła i odbiorcy pojawiają się po jej włączeniu. **Tylko licz** zapisuje liczniki według wyniku i wersji reguły i niczego nie wysyła.
+
+**Włączone** tworzy kartę z poprzednią i nową datą, źródłem oraz linkiem do osi
 czasu obiektu. Worker sprawdza aktualną rewizję, zachowane dowody,
 członkostwo w organizacji i dostęp grupowy. Inbox ponawia kontrolę przy każdym
 wyświetleniu karty. Ponowienia dla tej samej rewizji, reguły i odbiorcy
