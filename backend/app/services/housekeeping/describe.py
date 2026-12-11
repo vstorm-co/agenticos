@@ -21,7 +21,8 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.watch import Watch
 from app.repositories import housekeeping_repo, user_repo
 from app.repositories.housekeeping import HousekeepingResource
-from app.schemas.housekeeping import HousekeepingIdentity
+from app.schemas.housekeeping import HousekeepingIdentity, HousekeepingOwner
+from app.services.mcp_catalog import get_entry
 
 UPLOAD = "upload"
 
@@ -32,8 +33,7 @@ class Description:
 
     name: str = ""
     parent_id: UUID | None = None
-    owner_user_id: UUID | None = None
-    owner_name: str | None = None
+    owner: HousekeepingOwner | None = None
     identity: HousekeepingIdentity = field(default_factory=HousekeepingIdentity)
 
 
@@ -69,8 +69,11 @@ async def describe(
         described[key] = Description(
             name=housekeeping_repo.resource_name(row),
             parent_id=housekeeping_repo.resource_parent(row),
-            owner_user_id=owner,
-            owner_name=None if person is None else person.full_name,
+            owner=None
+            if owner is None
+            else HousekeepingOwner(
+                user_id=owner, name=None if person is None else person.full_name
+            ),
             identity=identity(row, source_type=sources.get(row.id, UPLOAD)),
         )
     return described
@@ -97,7 +100,13 @@ def identity(row: HousekeepingResource, *, source_type: str = UPLOAD) -> Houseke
     if isinstance(row, ModelProfile):
         return HousekeepingIdentity(provider=row.provider)
     if isinstance(row, McpConnection):
-        return HousekeepingIdentity(mcp_url=row.url, mcp_catalog_key=row.catalog_key)
+        entry = get_entry(row.catalog_key) if row.catalog_key else None
+        return HousekeepingIdentity(
+            mcp_url=row.url,
+            mcp_catalog_key=row.catalog_key,
+            mcp_icon=None if entry is None else entry.icon or None,
+            mcp_category=None if entry is None else entry.category,
+        )
     if isinstance(row, KnowledgeBase):
         return HousekeepingIdentity(source_type=source_type)
     if isinstance(row, ApiKey):

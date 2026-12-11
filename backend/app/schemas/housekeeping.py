@@ -254,11 +254,20 @@ class HousekeepingPlanned(BaseModel):
     due_at: datetime
 
 
+class HousekeepingOwner(BaseModel):
+    """Who a resource belongs to. `name` is their full name, none when they never gave one;
+    never an email."""
+
+    user_id: UUID
+    name: str | None
+
+
 class HousekeepingIdentity(BaseModel):
     """What the console draws a resource with; only the fields of its own type are set.
 
     An agent's avatar, a routine's or watch's schedule, a bot's platform, a model's
-    provider, an MCP server's address and catalog entry, a knowledge base's source
+    provider, an MCP server's address and its catalog entry's mark and category, a
+    knowledge base's source
     (`upload` when it has no sync source) and an API key's prefix.
     """
 
@@ -275,6 +284,8 @@ class HousekeepingIdentity(BaseModel):
     provider: str | None = None
     mcp_url: str | None = None
     mcp_catalog_key: str | None = None
+    mcp_icon: str | None = None
+    mcp_category: str | None = None
     source_type: str | None = None
     key_prefix: str | None = None
 
@@ -306,10 +317,8 @@ class HousekeepingFindingRead(BaseModel):
     snoozed_until: datetime | None = None
     planned_action: HousekeepingPlanned | None = None
     """What housekeeping will do to the resource by itself, and when, unless somebody acts."""
-    owner_user_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
     """Who the resource belongs to; none for one the organization holds, like a bot."""
-    owner_name: str | None = None
-    """The owner's full name; none when they never gave one. Never an email."""
     identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
@@ -401,15 +410,6 @@ class HousekeepingMuteList(BaseModel):
     items: list[HousekeepingMuteRead]
 
 
-class HousekeepingHidden(BaseModel):
-    """Across every type: the suggestions the caller snoozed, the resources they chose never
-    to hear about, and the keeps in effect on resources they may act on."""
-
-    snoozed: list[HousekeepingFindingRead]
-    muted: list[HousekeepingMuteRead]
-    kept: list[HousekeepingKeepRead]
-
-
 HousekeepingHistoryKind = Literal[
     "settings_updated",
     "kept",
@@ -492,8 +492,7 @@ class HousekeepingPlannedActionRead(BaseModel):
     source_ids: list[UUID]
     resource_name: str = ""
     parent_id: UUID | None = None
-    owner_user_id: UUID | None = None
-    owner_name: str | None = None
+    owner: HousekeepingOwner | None = None
     identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 

@@ -6,11 +6,14 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.user import User
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import (
     HousekeepingIdentity,
     HousekeepingKeepCreate,
+    HousekeepingOwner,
+    HousekeepingResourceType,
     HousekeepingSettingsUpdate,
 )
 from app.services.housekeeping import HousekeepingService
@@ -118,6 +121,31 @@ class TestIdentity:
         )
         assert described["routine", routine.id].parent_id == agent.id
 
+    async def test_a_catalog_server_carries_its_mark_and_category(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        listed = await db.get(McpConnection, (await tenant.watch(tenant.owner)).connection_id)
+        retired = await db.get(McpConnection, (await tenant.watch(tenant.owner)).connection_id)
+        assert listed is not None and retired is not None
+        listed.catalog_key, retired.catalog_key = "github", "no-longer-listed"
+        await db.flush()
+
+        described = await describe(
+            db,
+            organization_id=tenant.org.id,
+            resources=[("mcp_connection", listed.id), ("mcp_connection", retired.id)],
+        )
+
+        assert described["mcp_connection", listed.id].identity == HousekeepingIdentity(
+            mcp_url=listed.url,
+            mcp_catalog_key="github",
+            mcp_icon="github",
+            mcp_category="development",
+        )
+        assert described["mcp_connection", retired.id].identity == HousekeepingIdentity(
+            mcp_url=retired.url, mcp_catalog_key="no-longer-listed"
+        )
+
     async def test_another_organizations_resources_are_never_described(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -152,19 +180,16 @@ class TestOwner:
             resources=[("agent", named.id), ("agent", unnamed.id), ("channel_bot", bot.id)],
         )
 
-        assert (
-            described["agent", named.id].owner_user_id,
-            described["agent", named.id].owner_name,
-        ) == (
-            tenant.owner.user_id,
-            "Olivia Park",
+        assert described["agent", named.id].owner == HousekeepingOwner.model_validate(
+            {"user_id": tenant.owner.user_id, "name": "Olivia Park"}
         )
         member_user = await db.get(User, member.user_id)
         assert member_user is not None
-        assert described["agent", unnamed.id].owner_user_id == member.user_id
-        assert described["agent", unnamed.id].owner_name is None
+        assert described["agent", unnamed.id].owner == HousekeepingOwner.model_validate(
+            {"user_id": member.user_id, "name": None}
+        )
         assert member_user.email not in repr(described)
-        assert described["channel_bot", bot.id].owner_user_id is None
+        assert described["channel_bot", bot.id].owner is None
 
     async def test_a_routine_belongs_to_its_creator_and_a_watch_or_key_to_its_person(
         self, db: AsyncSession, tenant: Tenant
@@ -180,7 +205,10 @@ class TestOwner:
             resources=[("routine", routine.id), ("watch", watch.id), ("api_key", key.id)],
         )
 
-        assert {about.owner_user_id for about in described.values()} == {member.user_id}
+        assert {about.owner.user_id for about in described.values() if about.owner} == {
+            member.user_id
+        }
+        assert all(about.owner is not None for about in described.values())
 
 
 class TestReads:
@@ -197,11 +225,10 @@ class TestReads:
 
         by_type = {item.resource_type: item for item in items}
         assert by_type["channel_bot"].identity.platform == "telegram"
-        assert by_type["channel_bot"].owner_user_id is None
+        assert by_type["channel_bot"].owner is None
         assert by_type["api_key"].identity.key_prefix == key.prefix
-        assert (by_type["api_key"].owner_user_id, by_type["api_key"].owner_name) == (
-            tenant.owner.user_id,
-            "Olivia Park",
+        assert by_type["api_key"].owner == HousekeepingOwner.model_validate(
+            {"user_id": tenant.owner.user_id, "name": "Olivia Park"}
         )
 
     async def test_a_planned_pause_names_the_resource_it_will_pause(
@@ -219,12 +246,16 @@ class TestReads:
             "Daily digest",
             agent.id,
         )
-        assert item.owner_user_id == tenant.owner.user_id
+        assert item.owner is not None
+        assert item.owner.user_id == tenant.owner.user_id
         assert item.identity.schedule_kind == "interval"
 
 
 async def _keep(
-    tenant: Tenant, by: AuthContext, resource_type: str, resource_id: uuid.UUID
+    tenant: Tenant,
+    by: AuthContext,
+    resource_type: HousekeepingResourceType,
+    resource_id: uuid.UUID,
 ) -> None:
     await HousekeepingService(tenant.db).record_keep(
         by,
@@ -237,57 +268,55 @@ async def _keep(
     )
 
 
-class TestHidden:
-    async def test_everything_hidden_or_kept_is_listed_across_types_and_named(
+class TestEveryType:
+    async def test_keeps_and_mutes_of_every_type_are_listed_and_named(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         service = HousekeepingService(db)
-        agent = await tenant.agent(archived_days=200)
-        await _suggest(tenant, "agent", agent.id)
-        [finding] = (await service.findings(tenant.owner)).items
-        await service.snooze(tenant.owner, finding.id, "1w")
         bot = await _bot(db, tenant)
         await service.mute(tenant.owner, "channel_bot", bot.id)
         routine = await tenant.routine(await tenant.agent())
         await _keep(tenant, tenant.owner, "routine", routine.id)
+        key = await _key(tenant)
+        await _keep(tenant, tenant.owner, "api_key", key.id)
 
-        hidden = await service.hidden(tenant.owner)
+        muted = (await service.mutes(tenant.owner, resource_type=None)).items
+        kept = (await service.keeps(tenant.owner, resource_type=None)).items
 
-        assert [(item.resource_type, item.resource_name) for item in hidden.snoozed] == [
-            ("agent", agent.name)
-        ]
-        assert hidden.snoozed[0].snoozed_until is not None
-        assert [(item.resource_type, item.resource_name) for item in hidden.muted] == [
+        assert [(item.resource_type, item.resource_name) for item in muted] == [
             ("channel_bot", bot.name)
         ]
+        assert sorted(
+            (item.resource_type, item.resource_name, item.parent_id) for item in kept
+        ) == [
+            ("api_key", key.name, None),
+            ("routine", "Daily digest", routine.agent_id),
+        ]
         assert [
-            (item.resource_type, item.resource_name, item.parent_id) for item in hidden.kept
-        ] == [("routine", "Daily digest", routine.agent_id)]
+            item.resource_id
+            for item in (await service.keeps(tenant.owner, resource_type="api_key")).items
+        ] == [key.id]
 
-    async def test_a_member_sees_their_own_hiding_and_the_keeps_they_may_act_on(
+    async def test_a_member_reads_their_own_mutes_and_the_keeps_they_may_act_on(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         service = HousekeepingService(db)
         member = await tenant.person("member")
-        theirs = await tenant.agent(owner=member, archived_days=200)
-        others = await tenant.agent(archived_days=200)
-        for agent in (theirs, others):
-            await _suggest(tenant, "agent", agent.id)
-        for person in (member, tenant.owner):
-            for finding in (await service.findings(person)).items:
-                await service.snooze(person, finding.id, "1m")
+        mine = await _key(tenant, owner=member)
         await service.mute(tenant.owner, "channel_bot", (await _bot(db, tenant)).id)
-        key = await _key(tenant, owner=member)
-        await _keep(tenant, tenant.owner, "api_key", key.id)
-        await _keep(tenant, tenant.owner, "routine", (await tenant.routine(others)).id)
+        await service.mute(member, "api_key", mine.id)
+        await _keep(tenant, tenant.owner, "api_key", mine.id)
+        await _keep(
+            tenant, tenant.owner, "routine", (await tenant.routine(await tenant.agent())).id
+        )
 
-        hidden = await service.hidden(member)
+        muted = (await service.mutes(member, resource_type=None)).items
+        kept = (await service.keeps(member, resource_type=None)).items
 
-        assert [item.resource_id for item in hidden.snoozed] == [theirs.id]
-        assert hidden.muted == []
-        assert [item.resource_id for item in hidden.kept] == [key.id]
+        assert [item.resource_id for item in muted] == [mine.id]
+        assert [item.resource_id for item in kept] == [mine.id]
 
-    async def test_another_organizations_hiding_never_appears(
+    async def test_another_organizations_keeps_and_mutes_never_appear(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         other = await Tenant(db).setup()
@@ -295,12 +324,11 @@ class TestHidden:
         await service.mute(other.owner, "channel_bot", (await _bot(db, other)).id)
         await _keep(other, other.owner, "routine", (await other.routine(await other.agent())).id)
 
-        hidden = await service.hidden(tenant.owner)
+        assert (await service.mutes(tenant.owner, resource_type=None)).items == []
+        assert (await service.keeps(tenant.owner, resource_type=None)).items == []
+        assert len((await service.keeps(other.owner, resource_type=None)).items) == 1
 
-        assert (hidden.snoozed, hidden.muted, hidden.kept) == ([], [], [])
-        assert len((await service.hidden(other.owner)).kept) == 1
-
-    async def test_with_housekeeping_off_nothing_is_snoozed_or_kept(
+    async def test_with_housekeeping_off_no_keep_is_listed(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         service = HousekeepingService(db)
@@ -311,6 +339,4 @@ class TestHidden:
             tenant.owner, HousekeepingSettingsUpdate.model_validate({"enabled": False})
         )
 
-        hidden = await service.hidden(tenant.owner)
-
-        assert (hidden.snoozed, hidden.kept) == ([], [])
+        assert (await service.keeps(tenant.owner, resource_type=None)).items == []

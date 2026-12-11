@@ -21,7 +21,6 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
-    HousekeepingHidden,
     HousekeepingHistoryItem,
     HousekeepingHistoryList,
     HousekeepingKeepList,
@@ -179,7 +178,7 @@ async def test_planned_pauses_are_listed_for_one_resource_type() -> None:
     assert listed.await_args.kwargs == {"resource_type": "knowledge_base"}
 
 
-async def test_keeps_are_listed_for_the_type_asked() -> None:
+async def test_keeps_are_listed_for_the_type_asked_or_every_type() -> None:
     keep = HousekeepingKeepRead(
         id=uuid4(),
         resource_type="agent",
@@ -195,13 +194,16 @@ async def test_keeps_are_listed_for_the_type_asked() -> None:
     with patch(f"{SERVICE}.keeps", new=listed):
         async with _client(OrgRoleName.MEMBER) as client:
             response = await client.get(f"{BASE}/keeps", params={"resource_type": "agent"})
-            missing = await client.get(f"{BASE}/keeps")
+            every = await client.get(f"{BASE}/keeps")
+            unknown = await client.get(f"{BASE}/keeps", params={"resource_type": "user"})
 
-    assert response.status_code == 200
+    assert (response.status_code, every.status_code) == (200, 200)
     assert response.json()["items"][0]["decided_by_name"] == "Olivia Park"
-    assert listed.await_args is not None
-    assert listed.await_args.kwargs == {"resource_type": "agent"}
-    assert missing.status_code == 422
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"resource_type": "agent"},
+        {"resource_type": None},
+    ]
+    assert unknown.status_code == 422
 
 
 async def test_the_history_is_read_by_any_member_a_page_at_a_time() -> None:
@@ -365,18 +367,21 @@ async def test_a_resource_is_muted_for_the_caller_and_unmuted() -> None:
     assert unknown.status_code == 422
 
 
-async def test_a_caller_lists_their_own_never_choices_by_type() -> None:
+async def test_a_caller_lists_their_own_never_choices_by_type_or_all() -> None:
     listed = AsyncMock(return_value=HousekeepingMuteList(items=[]))
     with patch(f"{SERVICE}.mutes", new=listed):
         async with _client(OrgRoleName.VIEWER) as client:
             response = await client.get(f"{BASE}/mutes", params={"resource_type": "skill"})
-            missing = await client.get(f"{BASE}/mutes")
+            every = await client.get(f"{BASE}/mutes")
+            unknown = await client.get(f"{BASE}/mutes", params={"resource_type": "user"})
 
-    assert response.status_code == 200
+    assert (response.status_code, every.status_code) == (200, 200)
     assert response.json() == {"items": []}
-    assert listed.await_args is not None
-    assert listed.await_args.kwargs == {"resource_type": "skill"}
-    assert missing.status_code == 422
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"resource_type": "skill"},
+        {"resource_type": None},
+    ]
+    assert unknown.status_code == 422
 
 
 async def test_usage_of_a_resource_the_caller_cannot_reach_is_a_404() -> None:
@@ -410,14 +415,3 @@ async def test_usage_is_returned_for_a_resource_the_caller_reaches() -> None:
 
     assert response.status_code == 200
     assert UUID(response.json()["resource_id"]) == resource_id
-
-
-async def test_what_is_hidden_or_kept_is_read_by_any_member_across_types() -> None:
-    hidden = AsyncMock(return_value=HousekeepingHidden(snoozed=[], muted=[], kept=[]))
-    with patch(f"{SERVICE}.hidden", new=hidden):
-        async with _client(OrgRoleName.MEMBER) as client:
-            response = await client.get(f"{BASE}/hidden")
-
-    assert response.status_code == 200
-    assert response.json() == {"snoozed": [], "muted": [], "kept": []}
-    assert hidden.await_count == 1

@@ -47,7 +47,6 @@ from app.schemas.housekeeping import (
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
-    HousekeepingHidden,
     HousekeepingHistoryList,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
@@ -1010,31 +1009,6 @@ class HousekeepingService:
         keeps = [keep for keep in keeps if (keep.resource_type, keep.resource_id) in allowed]
         return HousekeepingKeepList(items=await self._keep_reads(ctx, keeps))
 
-    async def hidden(self, ctx: AuthContext) -> HousekeepingHidden:
-        """What the caller snoozed or muted, and what the organization keeps that they may
-        act on, across every type."""
-        visible = (
-            await self._still_applying(
-                ctx.organization_id,
-                await self._visible(
-                    ctx,
-                    await housekeeping_repo.open_findings(
-                        self.db, organization_id=ctx.organization_id
-                    ),
-                ),
-            )
-            if await self.enabled(ctx.organization_id)
-            else []
-        )
-        snoozed = await self._snoozes(ctx, visible)
-        return HousekeepingHidden(
-            snoozed=await self._reads(
-                ctx, [finding for finding in visible if finding.id in snoozed], snoozed=snoozed
-            ),
-            muted=(await self.mutes(ctx, resource_type=None)).items,
-            kept=(await self.keeps(ctx, resource_type=None)).items,
-        )
-
     async def _per_type(
         self,
         ctx: AuthContext,
@@ -1631,8 +1605,7 @@ class HousekeepingService:
             resource_id=finding.resource_id,
             resource_name=about.name,
             parent_id=about.parent_id,
-            owner_user_id=about.owner_user_id,
-            owner_name=about.owner_name,
+            owner=about.owner,
             identity=about.identity,
             rule=finding.rule,
             reason_key=finding.reason_key,
@@ -1655,8 +1628,7 @@ def _described(
         update={
             "resource_name": about.name,
             "parent_id": about.parent_id,
-            "owner_user_id": about.owner_user_id,
-            "owner_name": about.owner_name,
+            "owner": about.owner,
             "identity": about.identity,
         }
     )

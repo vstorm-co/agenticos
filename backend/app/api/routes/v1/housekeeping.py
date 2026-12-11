@@ -16,7 +16,6 @@ from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
-    HousekeepingHidden,
     HousekeepingHistoryList,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
@@ -112,19 +111,14 @@ async def record_housekeeping_keep(
     return await service.record_keep(ctx, data)
 
 
-@router.get("/hidden", response_model=HousekeepingHidden)
-async def list_housekeeping_hidden(service: HousekeepingSvc, ctx: Auth) -> Any:
-    """Across every type: the suggestions the caller snoozed, the resources they muted, and
-    the keeps in effect on resources they may act on, each named."""
-    return await service.hidden(ctx)
-
-
 @router.get("/keeps", response_model=HousekeepingKeepList)
 async def list_housekeeping_keeps(
-    service: HousekeepingSvc, ctx: Auth, resource_type: HousekeepingResourceType = Query(...)
+    service: HousekeepingSvc,
+    ctx: Auth,
+    resource_type: HousekeepingResourceType | None = Query(None),
 ) -> Any:
-    """The keeps in effect on one type's resources that the caller may act on, and who decided
-    each, so a list can say which rows are kept and until when."""
+    """The keeps in effect on the resources the caller may act on, of one type or of every type,
+    each named and with who decided it, so a list can say which rows are kept and until when."""
     return await service.keeps(ctx, resource_type=resource_type)
 
 
@@ -198,10 +192,12 @@ async def mute_housekeeping_resource(
 
 @router.get("/mutes", response_model=HousekeepingMuteList)
 async def list_housekeeping_mutes(
-    service: HousekeepingSvc, ctx: Auth, resource_type: HousekeepingResourceType = Query(...)
+    service: HousekeepingSvc,
+    ctx: Auth,
+    resource_type: HousekeepingResourceType | None = Query(None),
 ) -> Any:
-    """The caller's own Never choices on one type's resources, so a list can show what they
-    hid and undo it."""
+    """The caller's own Never choices on one type's resources or on every type, each named, so
+    a list can show what they hid and undo it."""
     return await service.mutes(ctx, resource_type=resource_type)
 
 
