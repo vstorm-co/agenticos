@@ -1,5 +1,5 @@
 ---
-source_sha: "6e820a8b4f1e"
+source_sha: "cd253d900e04"
 ---
 
 # Governance { #governance }
@@ -3392,8 +3392,8 @@ eine Karte **Verlauf**, die dorthin verlinkt.
 - Eine abgesagte Pause und warum: behalten, von Hand pausiert oder die Richtlinie
   ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`.
 - Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
-  Zeitplan an einer Ressource, die da einen offenen Vorschlag hatte, gleich über
-  welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Das Archivieren
+  Zeitplan an einer Ressource, die da einen offenen Vorschlag oder eine geplante
+  Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Das Archivieren
   eines Agents nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt:
   3 Routinen und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint
   nicht.

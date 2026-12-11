@@ -2172,17 +2172,31 @@ def _audit_resource_id(
 def _acted_on_a_suggestion(
     action: str, target: AuditTarget, log: _AuditLog = AppAdminAuditLog
 ) -> ColumnElement[bool]:
-    """An entry of this action on a resource with a suggestion open when it was written."""
+    """An entry of this action on a resource with a suggestion open when it was written, or
+    a pause housekeeping had planned or made for it that was still open."""
     clauses: list[ColumnElement[bool]] = [
         log.action == action,
-        exists().where(
-            HousekeepingFinding.organization_id == log.organization_id,
-            HousekeepingFinding.resource_type == target.resource_type,
-            cast(HousekeepingFinding.resource_id, String) == _audit_resource_id(target, log),
-            HousekeepingFinding.first_seen_at <= log.created_at,
-            or_(
-                HousekeepingFinding.closed_at.is_(None),
-                HousekeepingFinding.closed_at >= log.created_at - CLOSED_WITH_THE_ACTION,
+        or_(
+            exists().where(
+                HousekeepingFinding.organization_id == log.organization_id,
+                HousekeepingFinding.resource_type == target.resource_type,
+                cast(HousekeepingFinding.resource_id, String) == _audit_resource_id(target, log),
+                HousekeepingFinding.first_seen_at <= log.created_at,
+                or_(
+                    HousekeepingFinding.closed_at.is_(None),
+                    HousekeepingFinding.closed_at >= log.created_at - CLOSED_WITH_THE_ACTION,
+                ),
+            ),
+            exists().where(
+                HousekeepingPlannedAction.organization_id == log.organization_id,
+                HousekeepingPlannedAction.resource_type == target.resource_type,
+                cast(HousekeepingPlannedAction.resource_id, String)
+                == _audit_resource_id(target, log),
+                HousekeepingPlannedAction.warned_at <= log.created_at,
+                or_(
+                    HousekeepingPlannedAction.closed_at.is_(None),
+                    HousekeepingPlannedAction.closed_at >= log.created_at - CLOSED_WITH_THE_ACTION,
+                ),
             ),
         ),
     ]

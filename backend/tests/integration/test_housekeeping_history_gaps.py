@@ -10,6 +10,7 @@ import app.core.audit as audit_module
 from app.core.audit import set_api_key
 from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
+from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import (
     HousekeepingHistoryItem,
     HousekeepingSettingChange,
@@ -481,3 +482,56 @@ class TestWhoActed:
         assert row.details == {
             "via_api_key": {"id": str(key), "prefix": "ak_client", "ai_client": True}
         }
+
+
+class TestAPlannedPause:
+    async def _planned(self, tenant: Tenant, routine_id: uuid.UUID, *, closed_days: int | None):
+        action = await housekeeping_repo.add_planned_action(
+            tenant.db,
+            organization_id=tenant.org.id,
+            resource_type="routine",
+            resource_id=routine_id,
+            rule="routine_unread",
+            params={"days": 40},
+            warned_at=_days_ago(5),
+            due_at=_days_ago(-2),
+        )
+        if closed_days is not None:
+            action.closed_at = _days_ago(closed_days)
+            await tenant.db.flush()
+
+    async def _paused_by_hand(self, tenant: Tenant, routine_id: uuid.UUID, agent_id: uuid.UUID):
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=agent_id,
+            details={"trigger_id": str(routine_id)},
+        )
+
+    async def test_a_pause_by_hand_counts_while_one_is_planned_after_its_suggestion_closed(
+        self, tenant: Tenant
+    ) -> None:
+        routine = await tenant.routine(await tenant.agent())
+        await _suggest(tenant, "routine", routine.id, rule="routine_unread", closed_days=3)
+        await self._planned(tenant, routine.id, closed_days=None)
+
+        await self._paused_by_hand(tenant, routine.id, routine.agent_id)
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_id, item.actor_user_id) == (
+            "paused",
+            routine.id,
+            tenant.owner.user_id,
+        )
+
+    async def test_a_planned_pause_already_called_off_does_not_count_it(
+        self, tenant: Tenant
+    ) -> None:
+        routine = await tenant.routine(await tenant.agent())
+        await self._planned(tenant, routine.id, closed_days=1)
+
+        await self._paused_by_hand(tenant, routine.id, routine.agent_id)
+
+        assert await _history(tenant, tenant.owner) == []

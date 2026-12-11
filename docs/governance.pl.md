@@ -1,5 +1,5 @@
 ---
-source_sha: "6e820a8b4f1e"
+source_sha: "cd253d900e04"
 ---
 
 # Governance { #governance }
@@ -3172,8 +3172,8 @@ niej.
 - Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie albo wyłączenie
   polityki. Każde zapisuje `housekeeping.pause_called_off`.
 - Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
-  harmonogramu zasobu, który miał wtedy otwartą podpowiedź, niezależnie od
-  przycisku. Pokazuje powód podpowiedzi. Archiwizacja agenta mówi też, co
+  harmonogramu zasobu, który miał wtedy otwartą podpowiedź lub zaplanowane
+  wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi. Archiwizacja agenta mówi też, co
   zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1 powiązanie z
   kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
 - Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany

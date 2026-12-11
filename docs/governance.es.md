@@ -1,5 +1,5 @@
 ---
-source_sha: "6e820a8b4f1e"
+source_sha: "cd253d900e04"
 ---
 
 # Governance { #governance }
@@ -3202,7 +3202,8 @@ tarjeta **Historial** que enlaza con ella.
 - Una pausa que se canceló, y por qué: se conservó, se pausó a mano o se apagó la
   política. Cada una escribe `housekeeping.pause_called_off`.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
-  recurso que tenía una sugerencia abierta en ese momento, con el botón que sea.
+  recurso que tenía una sugerencia o una pausa planificada abierta en ese
+  momento, con el botón que sea.
   Muestra el motivo de la sugerencia. El archivado de un agente dice además qué
   se detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
   canal». Recordar más tarde es personal y no aparece.
