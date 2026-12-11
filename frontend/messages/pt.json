@@ -11253,6 +11253,7 @@
           "policy_off": "A pausa automática foi desativada"
         },
         "resolvedWhy": "Resolvido: {why}",
+        "alsoStopped": "Também parou {list}",
         "switchedOn": "Arrumação ativada",
         "switchedOff": "Arrumação desativada",
         "setting": {

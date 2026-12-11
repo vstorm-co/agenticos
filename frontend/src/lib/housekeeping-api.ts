@@ -347,6 +347,8 @@ export interface HousekeepingHistoryItem {
   /** The suggestion's own figures, which its reason is worded with. */
   params: Record<string, HousekeepingParam>;
   fields: string[];
+  /** For an archived agent, how many of each kind the archive switched off with it. */
+  stopped: Record<string, number>;
   /** For a settings change, each value it moved; empty on an entry from before they were kept. */
   settings: HousekeepingSettingChange[];
   /** For a change that settled a suggestion: which part changed, e.g. `model`. */

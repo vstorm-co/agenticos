@@ -1,5 +1,5 @@
 ---
-source_sha: "a8dbe6ba3652"
+source_sha: "5a52d325f6ec"
 ---
 
 # Governance { #governance }
@@ -3173,8 +3173,9 @@ niej.
   polityki. Każde zapisuje `housekeeping.pause_called_off`.
 - Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
   harmonogramu zasobu, który miał wtedy otwartą podpowiedź, niezależnie od
-  przycisku. Pokazuje powód podpowiedzi. Przypomnij później jest osobiste i nie
-  trafia na listę.
+  przycisku. Pokazuje powód podpowiedzi. Archiwizacja agenta mówi też, co
+  zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1 powiązanie z
+  kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
 - Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
   inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte powiązanie,
   wstrzymany watch. Wpis podaje, kto i co zmienił, z wartością przed i po, jeśli

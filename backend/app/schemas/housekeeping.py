@@ -500,6 +500,7 @@ class HousekeepingHistoryItem(BaseModel):
         days: How long the resource had gone unused, where the entry says.
         params: The suggestion's own figures, which its reason is worded with.
         fields: For a settings change, which settings changed.
+        stopped: For an archived agent, how many of each kind the archive switched off with it.
         settings: For a settings change, each value it moved, before and after; empty for
             an entry recorded before values were.
         change: For a change that settled a suggestion, which part changed.
@@ -519,6 +520,7 @@ class HousekeepingHistoryItem(BaseModel):
     days: int | None = None
     params: dict[str, JsonValue] = Field(default_factory=dict)
     fields: list[str] = Field(default_factory=list)
+    stopped: dict[str, int] = Field(default_factory=dict)
     settings: list[HousekeepingSettingChange] = Field(default_factory=list)
     change: str | None = None
     before: JsonValue = None

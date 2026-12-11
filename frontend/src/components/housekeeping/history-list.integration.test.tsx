@@ -53,6 +53,7 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     days: 61,
     params: { days: 61 },
     fields: [],
+    stopped: {},
     settings: [],
     change: null,
     before: null,
@@ -363,5 +364,22 @@ describe("the housekeeping history", () => {
     const tweak = entry("By Olivia Park");
     expect(within(tweak).getByText("Settings changed")).toBeInTheDocument();
     expect(within(tweak).getByText("Skill no agent loads: 2 → 1 day")).toBeInTheDocument();
+  });
+
+  it("names what an agent's archive switched off with it", async () => {
+    answer([
+      item({ stopped: { routine: 3, watch: 1, eval_suite: 2, exposure: 1, task: 0 } }),
+      item({ resource_name: "Quiet agent", stopped: {} }),
+    ]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    const archived = (await screen.findByText("Refund desk")).closest("li") as HTMLElement;
+    expect(
+      within(archived).getByText(
+        "Also stopped 3 routines, 1 watch, 2 eval suites, and 1 channel binding",
+      ),
+    ).toBeInTheDocument();
+    expect(within(entry("Quiet agent")).queryByText(/Also stopped/)).toBeNull();
   });
 });

@@ -11369,6 +11369,7 @@
           "policy_off": "Automatic pausing was switched off"
         },
         "resolvedWhy": "Resolved: {why}",
+        "alsoStopped": "Also stopped {list}",
         "switchedOn": "Turned housekeeping on",
         "switchedOff": "Turned housekeeping off",
         "setting": {

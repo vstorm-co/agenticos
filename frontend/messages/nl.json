@@ -11253,6 +11253,7 @@
           "policy_off": "Automatisch pauzeren werd uitgeschakeld"
         },
         "resolvedWhy": "Opgelost: {why}",
+        "alsoStopped": "Ook gestopt: {list}",
         "switchedOn": "Opruimen ingeschakeld",
         "switchedOff": "Opruimen uitgeschakeld",
         "setting": {

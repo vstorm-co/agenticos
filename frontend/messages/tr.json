@@ -13680,6 +13680,7 @@
           "policy_off": "Otomatik duraklatma kapatıldı"
         },
         "resolvedWhy": "Çözüldü: {why}",
+        "alsoStopped": "Ayrıca durduruldu: {list}",
         "switchedOn": "Temizlik açıldı",
         "switchedOff": "Temizlik kapatıldı",
         "setting": {

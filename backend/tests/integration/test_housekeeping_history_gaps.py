@@ -155,3 +155,41 @@ class TestSettingsChanges:
 
         [item] = await _history(tenant, tenant.owner)
         assert (item.fields, item.settings) == (["agent"], [])
+
+
+class TestAnArchivesCascade:
+    async def test_an_archived_agent_says_how_many_of_each_kind_went_with_it(
+        self, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        quiet = await tenant.agent()
+        await _suggest(tenant, "agent", agent.id)
+        await _suggest(tenant, "agent", quiet.id)
+        stopped = {"routine": 3, "watch": 1, "eval_suite": 2, "exposure": 1}
+        for archived, details in ((agent, {"stopped": stopped}), (quiet, None)):
+            await _audit(
+                tenant,
+                "agent.archived",
+                actor=tenant.owner,
+                target_type="agent",
+                target_id=archived.id,
+                details=details,
+            )
+
+        listed = {item.resource_id: item.stopped for item in await _history(tenant, tenant.owner)}
+        assert listed == {agent.id: stopped, quiet.id: {}}
+
+    async def test_only_an_agent_s_archive_carries_the_count(self, tenant: Tenant) -> None:
+        base = await _base(tenant)
+        await _suggest(tenant, "knowledge_base", base.id)
+        await _audit(
+            tenant,
+            "knowledge_base.archived",
+            actor=tenant.owner,
+            target_type="knowledge_base",
+            target_id=base.id,
+            details={"name": base.name, "stopped": {"routine": 1}},
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.stopped) == ("archived", {})

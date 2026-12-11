@@ -1,5 +1,5 @@
 ---
-source_sha: "a8dbe6ba3652"
+source_sha: "5a52d325f6ec"
 ---
 
 # Governance { #governance }
@@ -3393,8 +3393,10 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`.
 - Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
   Zeitplan an einer Ressource, die da einen offenen Vorschlag hatte, gleich über
-  welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Später erinnern
-  ist persönlich und erscheint nicht.
+  welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Das Archivieren
+  eines Agents nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt:
+  3 Routinen und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint
+  nicht.
 - Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
   anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
   geändert, eine Bindung entfernt, ein Watch pausiert. Der Eintrag nennt, wer was

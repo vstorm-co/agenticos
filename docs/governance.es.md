@@ -1,5 +1,5 @@
 ---
-source_sha: "a8dbe6ba3652"
+source_sha: "5a52d325f6ec"
 ---
 
 # Governance { #governance }
@@ -3203,7 +3203,9 @@ tarjeta **Historial** que enlaza con ella.
   política. Cada una escribe `housekeeping.pause_called_off`.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
   recurso que tenía una sugerencia abierta en ese momento, con el botón que sea.
-  Muestra el motivo de la sugerencia. Recordar más tarde es personal y no aparece.
+  Muestra el motivo de la sugerencia. El archivado de un agente dice además qué
+  se detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
+  canal». Recordar más tarde es personal y no aparece.
 - Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
   publicado, un horario de sincronización o de rutina cambiado, un vínculo quitado,
   un watch pausado. Dice quién hizo el cambio y qué cambió, con el valor de antes y

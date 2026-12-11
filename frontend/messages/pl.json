@@ -7233,6 +7233,7 @@
           "policy_off": "Wyłączono automatyczne wstrzymywanie"
         },
         "resolvedWhy": "Rozwiązano: {why}",
+        "alsoStopped": "Zatrzymano też: {list}",
         "switchedOn": "Włączono porządki",
         "switchedOff": "Wyłączono porządki",
         "setting": {

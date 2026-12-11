@@ -29,6 +29,7 @@ import { timeAgo } from "@/lib/utils";
 import { cadenceLabel } from "@/lib/watch-cadence";
 import { useAuthStore } from "@/stores/auth-store";
 import { Perm } from "@/types/permissions";
+import { ARCHIVE_STOP_ORDER } from "@/components/agents/archive-impact";
 import { useReasonLabel } from "./finding-badge";
 
 const KEEP_REASONS = ["seasonal", "used_outside_platform", "other"];
@@ -165,6 +166,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const why = useWhy()(item);
   const change = useChange()(item);
   const settings = useSettings()(item.settings);
+  const stopped = useStopped()(item.stopped);
   const type = item.resource_type && t(`types.${item.resource_type}`);
   const who =
     item.actor_user_id === null
@@ -193,6 +195,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
       <div className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
         <span>{who}</span>
         {change && <span>{change}</span>}
+        {stopped && <span>{stopped}</span>}
         {settings.lines.map((line) => (
           <span key={line}>{line}</span>
         ))}
@@ -200,6 +203,22 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
       </div>
     </li>
   );
+}
+
+/** What an agent's archive switched off with it, e.g. "Also stopped 3 routines and 1 watch". */
+function useStopped(): (stopped: Record<string, number>) => string | null {
+  const t = useTranslations("teams.housekeeping.history");
+  const tKinds = useTranslations("agents.archiveImpact");
+  const locale = useLocale();
+  return (stopped) => {
+    const parts = ARCHIVE_STOP_ORDER.flatMap((kind) => {
+      const count = stopped[kind] ?? 0;
+      return count > 0 ? [tKinds(kind, { count })] : [];
+    });
+    return parts.length === 0
+      ? null
+      : t("alsoStopped", { list: new Intl.ListFormat(locale).format(parts) });
+  };
 }
 
 /** A settings change in words: the master switch as its title, every other value moved. */

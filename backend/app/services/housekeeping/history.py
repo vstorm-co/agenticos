@@ -146,6 +146,7 @@ def _text(value: object) -> str | None:
 
 
 _SETTINGS = TypeAdapter(list[HousekeepingSettingChange])
+_STOPPED = TypeAdapter(dict[str, int])
 
 
 def _recorded_settings(details: dict[str, object]) -> list[HousekeepingSettingChange]:
@@ -305,6 +306,11 @@ async def read_history(
                     [name for name in fields if isinstance(name, str)]
                     if item.kind == "settings_updated" and isinstance(fields, list)
                     else []
+                ),
+                stopped=(
+                    _STOPPED.validate_python(details.get("stopped", {}))
+                    if (item.kind, item.resource_type) == ("archived", "agent")
+                    else {}
                 ),
                 settings=(_recorded_settings(details) if item.kind == "settings_updated" else []),
                 change=None if change is None else change.what,

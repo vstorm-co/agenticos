@@ -3003,7 +3003,9 @@ it.
   off. Each writes `housekeeping.pause_called_off`.
 - An archive, delete, pause, switch-off, revocation or schedule change made on a
   resource while it had a suggestion open, whichever button made it. It shows the
-  suggestion's reason. Remind me later is personal and is not listed.
+  suggestion's reason. An agent's archive also says what went with it, for
+  example "Also stopped 3 routines and 1 channel binding". Remind me later is
+  personal and is not listed.
 - A change made outside **Review** that settled a suggestion: a new model
   published, a sync or routine schedule changed, a binding dropped, a watch
   paused. It names who made the change and what changed, from the value before to

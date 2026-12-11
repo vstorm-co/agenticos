@@ -11169,6 +11169,7 @@
           "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
         },
         "resolvedWhy": "Erledigt: {why}",
+        "alsoStopped": "Außerdem gestoppt: {list}",
         "switchedOn": "Aufräumen eingeschaltet",
         "switchedOff": "Aufräumen ausgeschaltet",
         "setting": {
