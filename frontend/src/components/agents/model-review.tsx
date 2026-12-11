@@ -31,7 +31,7 @@ export function useUnusedModels(enabled: boolean) {
   return useHousekeepingFindings(enabled ? MODEL_TYPES : NO_TYPES);
 }
 
-/** The review menu of a model nothing used: Delete behind its typed name, Keep, Remind me later. */
+/** The review menu of a model nothing used: Delete after a confirmation, Keep, Remind me later. */
 export function ModelFindingActions({ finding }: { finding: HousekeepingFinding }) {
   const t = useTranslations("housekeeping");
   const queryClient = useQueryClient();
