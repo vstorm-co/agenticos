@@ -981,6 +981,23 @@ describe("reviewing bots", () => {
     );
   });
 
+  it("reviews a bot from its edit dialog's Usage card", async () => {
+    findings = [finding()];
+    serve([idle]);
+    vi.mocked(apiClient.post).mockResolvedValue({ ...idle, is_active: false });
+    await mount();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Acme Support" }));
+    const card = await screen.findByRole("region", { name: "Usage" });
+    expect(within(card).getByText("No message in 74 days")).toBeVisible();
+    await userEvent.click(within(card).getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pause" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b1/deactivate", {}),
+    );
+  });
+
   it("deletes a bot off for long after a plain confirmation", async () => {
     findings = [stale];
     serve([off]);

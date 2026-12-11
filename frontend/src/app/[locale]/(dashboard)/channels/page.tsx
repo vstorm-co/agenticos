@@ -352,6 +352,7 @@ export default function ChannelsPage() {
         onOpenChange={(open) => !open && setEditing(null)}
         onSubmit={(botId, data) => update.mutateAsync({ botId, data })}
         isPending={update.isPending}
+        review={editing ? review(editing) : undefined}
       />
 
       {mapping && <DiscordRoleMappingsDialog bot={mapping} onClose={() => setMapping(null)} />}
