@@ -242,7 +242,6 @@ vi.mock("@/components/evals/start-eval-dialog", () => ({
     <p role="dialog">{`${target} on ${(models ?? []).map((model) => model.id).join(" then ")}`}</p>
   ),
 }));
-// What the Availability tab holds beside the Usage card.
 vi.mock("@/components/agents/exposures-panel", () => ({ ExposuresPanel: () => null }));
 vi.mock("@/components/agents/embeds-panel", () => ({ EmbedsPanel: () => null }));
 vi.mock("@/components/agents/a2a-panel", () => ({ A2aPanel: () => null }));

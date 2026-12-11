@@ -1100,7 +1100,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.runsView,
     optional: true,
   },
-  // The suites housekeeping suggests running on change only, a page of their own.
   {
     id: "evals-suites",
     page: ROUTES.EVALS_SUITES,
