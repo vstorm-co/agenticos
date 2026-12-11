@@ -20698,7 +20698,6 @@
     "transfer": "Transferir chamada",
     "transferHint": "Só estão disponíveis contatos autorizados, incluídos na lista permitida e fora do horário de silêncio. O limite de tempo da chamada original continua valendo.",
     "recentCalls": "Chamadas recentes",
-    "noCalls": "Nenhuma chamada ainda.",
     "refresh": "Atualizar",
     "status": {
       "queued": "Na fila",

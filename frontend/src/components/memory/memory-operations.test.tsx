@@ -106,8 +106,6 @@ it("refreshes a stale rule and reads outcomes from a chosen version", async () =
   fireEvent.change(version, { target: { value: "5" } });
   expect(await screen.findByText("outcome")).toBeVisible();
   expect(getMemoryInboxDecisions).toHaveBeenCalledWith(5);
-  await user.click(screen.getByRole("button", { name: "reload" }));
-  await waitFor(() => expect(getMemoryInboxDecisions).toHaveBeenLastCalledWith(5));
 
   await user.click(screen.getByRole("checkbox", { name: "webhook" }));
   await user.click(screen.getByRole("checkbox", { name: "gmail" }));
@@ -116,7 +114,7 @@ it("refreshes a stale rule and reads outcomes from a chosen version", async () =
   await user.click(screen.getByRole("button", { name: "Select reviewer" }));
   await user.click(screen.getByRole("button", { name: "save" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("saveFailed");
-  await user.click(screen.getAllByRole("button", { name: "reload" })[0]!);
+  await user.click(screen.getByRole("button", { name: "reload" }));
   await waitFor(() => expect(screen.queryByText("saveFailed")).toBeNull());
   expect(setMemoryInboxRule).toHaveBeenCalledWith(
     expect.objectContaining({ sources: ["webhook"] }),

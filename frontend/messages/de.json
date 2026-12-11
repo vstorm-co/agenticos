@@ -20408,7 +20408,6 @@
     "transfer": "Anruf weiterleiten",
     "transferHint": "Nur ausdrücklich erlaubte Kontakte mit Zustimmung außerhalb ihrer Ruhezeit sind verfügbar. Die ursprüngliche Zeitgrenze gilt weiter.",
     "recentCalls": "Letzte Anrufe",
-    "noCalls": "Noch keine Anrufe.",
     "refresh": "Aktualisieren",
     "status": {
       "queued": "Eingereiht",

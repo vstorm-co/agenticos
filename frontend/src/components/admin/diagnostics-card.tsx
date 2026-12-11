@@ -1,11 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity, RefreshCw } from "lucide-react";
+import { Activity } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
 import { ContextHelp } from "@/components/ui/context-help";
-import { Button } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import { diagnosticsStatusSchema } from "@/lib/diagnostics";
 import { qk } from "@/lib/query-keys";
@@ -37,17 +36,6 @@ export function DiagnosticsCard() {
                   ? t("enabled")
                   : t("disabled")}
           </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("refresh")}
-            onClick={() => {
-              void query.refetch();
-            }}
-          >
-            <RefreshCw className="size-4" />
-          </Button>
         </div>
         {query.data ? (
           <dl className="grid gap-2 text-sm">

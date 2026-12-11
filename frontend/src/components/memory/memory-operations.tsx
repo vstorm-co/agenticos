@@ -220,17 +220,6 @@ function InboxDecisions({
             className="w-24"
           />
         </label>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!selected}
-          onClick={() => {
-            void results.refetch();
-            if (showModel) void model.refetch();
-          }}
-        >
-          {t("reload")}
-        </Button>
       </div>
       {results.isError && <p role="alert">{t("loadFailed")}</p>}
       {results.data?.length === 0 && (

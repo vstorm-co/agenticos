@@ -19286,7 +19286,6 @@
     "transfer": "Transférer l’appel",
     "transferHint": "Seuls les contacts consentis et autorisés, en dehors des heures calmes, sont disponibles. La limite de durée de l’appel d’origine reste en vigueur.",
     "recentCalls": "Appels récents",
-    "noCalls": "Aucun appel pour le moment.",
     "refresh": "Actualiser",
     "status": {
       "queued": "En file d’attente",

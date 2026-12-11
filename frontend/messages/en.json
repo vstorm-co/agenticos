@@ -20814,7 +20814,6 @@
     "transfer": "Transfer call",
     "transferHint": "Only opted-in, allowlisted contacts outside quiet hours are available. The original call time limit remains in force.",
     "recentCalls": "Recent calls",
-    "noCalls": "No calls yet.",
     "refresh": "Refresh",
     "status": {
       "queued": "Queued",

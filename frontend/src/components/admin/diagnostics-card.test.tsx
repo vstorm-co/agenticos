@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import { DiagnosticsCard } from "./diagnostics-card";
@@ -31,8 +31,8 @@ it("shows delivery status without exposing the collector address", async () => {
   expect(screen.getByText("never")).toBeInTheDocument();
   expect(screen.queryByText(status.collector)).not.toBeInTheDocument();
   expect(screen.getByText("DIAGNOSTICS_ENABLED=false")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "refresh" }));
-  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  // The card polls on its own; there is nothing to press.
+  expect(screen.queryByRole("button", { name: "refresh" })).toBeNull();
 });
 it("shows explicit opt-out and the last delivery outcome", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({

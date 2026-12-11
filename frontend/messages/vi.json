@@ -20775,7 +20775,6 @@
     "transfer": "Chuyển cuộc gọi",
     "transferHint": "Chỉ các liên hệ đã đồng ý và nằm trong danh sách cho phép, ngoài giờ yên tĩnh, mới khả dụng. Giới hạn thời gian của cuộc gọi ban đầu vẫn có hiệu lực.",
     "recentCalls": "Cuộc gọi gần đây",
-    "noCalls": "Chưa có cuộc gọi nào.",
     "refresh": "Làm mới",
     "status": {
       "queued": "Đang chờ",
