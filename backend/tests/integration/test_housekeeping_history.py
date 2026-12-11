@@ -29,7 +29,9 @@ from tests.integration.test_housekeeping import Tenant, _days_ago
 from tests.integration.test_housekeeping_access import _key
 from tests.integration.test_housekeeping_auto_pause import _pass, _switch, _unread
 from tests.integration.test_housekeeping_channels import _bot
+from tests.integration.test_housekeeping_evals import Suites
 from tests.integration.test_housekeeping_knowledge import _base
+from tests.integration.test_housekeeping_skills import _fork, _skill
 
 pytestmark = pytest.mark.anyio
 
@@ -556,6 +558,41 @@ class TestFilters:
         ]
         assert one.total == 2
         assert (agents.items, agents.total) == ([], 0)
+
+    @pytest.mark.parametrize("resource_type", ["eval_suite", "skill_fork"])
+    async def test_a_suite_or_a_fork_reads_only_its_own_entries_on_its_parent(
+        self, db: AsyncSession, tenant: Tenant, resource_type: str
+    ) -> None:
+        if resource_type == "eval_suite":
+            suites = Suites(db, tenant)
+            agent = await tenant.agent(published=True)
+            mine, sibling = await suites.suite(agent=agent), await suites.suite(agent=agent)
+            action, parent_type, parent_id, key = "eval_suite.paused", "agent", agent.id, "suite_id"
+        else:
+            skill = await _skill(db, tenant)
+            mine, sibling = await _fork(db, tenant, skill), await _fork(db, tenant, skill)
+            action, parent_type, parent_id, key = (
+                "skill.fork_archived",
+                "skill",
+                skill.id,
+                "fork_id",
+            )
+        for resource in (mine, sibling):
+            await _suggest(tenant, resource_type, resource.id)
+            await _audit(
+                tenant,
+                action,
+                actor=tenant.owner,
+                target_type=parent_type,
+                target_id=parent_id,
+                details={key: str(resource.id)},
+            )
+
+        read = await HousekeepingService(db).history(
+            tenant.owner, resource_type=resource_type, resource_id=mine.id
+        )
+
+        assert [item.resource_id for item in read.items] == [mine.id]
 
     async def test_a_resource_is_named_by_its_type_and_id_together(
         self, db: AsyncSession, tenant: Tenant

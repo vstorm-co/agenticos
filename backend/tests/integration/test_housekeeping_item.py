@@ -12,6 +12,7 @@ from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.housekeeping import READ_DAYS_STARTED, HousekeepingReadDay
+from app.db.models.resource_grant import ResourceGrant
 from app.db.models.resource_last_use import UsageAggregation
 from app.repositories import agent_run_repo, housekeeping_repo
 from app.schemas.housekeeping import HousekeepingItemRead, HousekeepingSettingsUpdate
@@ -90,6 +91,54 @@ class TestWhoReachesIt:
 
         with pytest.raises(NotFoundError):
             await _item(tenant, member, "api_key", key.id)
+
+    async def test_a_member_reads_their_own_watch(self, tenant: Tenant) -> None:
+        member = await tenant.person("member")
+        watch = await tenant.watch(member)
+
+        item = await _item(tenant, member, "watch", watch.id)
+
+        assert item.resource_id == watch.id
+
+    async def test_a_viewer_with_an_edit_grant_reads_the_agent(self, tenant: Tenant) -> None:
+        viewer = await tenant.person("viewer")
+        agent = await tenant.agent()
+        assert viewer.user_id is not None
+        tenant.db.add(
+            ResourceGrant(
+                organization_id=tenant.org.id,
+                subject_user_id=viewer.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level="edit",
+            )
+        )
+        await tenant.db.flush()
+
+        item = await _item(tenant, viewer, "agent", agent.id)
+
+        assert item.resource_id == agent.id
+
+    async def test_another_owners_personal_suggestion_stays_with_them(self, tenant: Tenant) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(archived_days=200)
+        await housekeeping_repo.add_finding(
+            tenant.db,
+            organization_id=tenant.org.id,
+            resource_type="agent",
+            resource_id=agent.id,
+            rule="archived_long",
+            reason_key="archived_long",
+            params={"days": 200},
+            estimated_monthly_usd=None,
+            owner_user_id=member.user_id,
+            evidence_as_of=NOW,
+            now=NOW,
+        )
+
+        item = await _item(tenant, tenant.owner, "agent", agent.id)
+
+        assert item.suggestions == []
 
     async def test_a_resource_that_does_not_exist_is_not_found(self, tenant: Tenant) -> None:
         with pytest.raises(NotFoundError):
