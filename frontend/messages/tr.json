@@ -6846,10 +6846,6 @@
       "blocked_domains": {
         "title": "Engellenen domain'ler",
         "description": "Agent'ın hiçbir zaman fetch edemeyeceği yalın host adları; tam eşleşme aranır."
-      },
-      "named_pages_without_approval": {
-        "title": "Kişinin adresini yazdığı sayfayı sormadan getir",
-        "description": "Sayfa getirme onay istediğinde, kişinin bu konuşmada tam adresini yazdığı sayfa sormadan getirilir. Aynı sitedeki başka bir sayfa yine onay ister; başka bir siteye yönlendirme de öyle."
       }
     },
     "web_research": {

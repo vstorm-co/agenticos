@@ -44,9 +44,6 @@ capabilities:
       capabilities:
       - id: web_research
       - id: web_fetch
-        approval: required
-        config:
-          named_pages_without_approval: true
       - id: clock
       instructions: 'You answer one research question from sources, not from memory.
 
@@ -81,24 +78,13 @@ capabilities:
     delegate_without_asking: true
     allow_dynamic: false
 - web_research
-- id: web_fetch
-  approval: required
-  config:
-    named_pages_without_approval: true
+- web_fetch
 - id: browser_use
   config:
     connection: built_in
     max_steps: 100
     session_lifetime: conversation
     session_idle_seconds: 900
-  tool_approval:
-    browse_web: required
-    browser_open: required
-    browser_new_tab: required
-    browser_back: required
-    browser_click: required
-    browser_type: required
-    browser_select: required
 - id: computer_use
   config:
     desktop: sandbox

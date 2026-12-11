@@ -1577,12 +1577,14 @@ including omitted approval and stored `default`, keep their previous policy.
 
 Some tools ask without anyone choosing it:
 
-- **The shipped agents.** The Architect and the starter agent ask before every
-  `web_fetch`, and the Architect before `execute` in its sandbox; the starter agent
-  runs commands in its own sandbox without asking. The starter agent also asks
-  before the browser tools that open, navigate, click, type or select, before
-  `computer_act` and before `run_coding_agent`. An edited copy takes this through
-  **Review built-in update**.
+- **The shipped agents.** The Architect asks before `execute` in its sandbox; the
+  starter agent runs commands in its own sandbox without asking, and asks before
+  `computer_act` and before `run_coding_agent`. Neither asks before reading a page
+  with `web_fetch` or before a step in the browser. The agent judges each step
+  itself and hands a sign-in, a captcha or a step that commits the person, such as
+  paying, sending, deleting or accepting terms, to the person: they take over the
+  browser and hand it back. An edited copy takes this through **Review built-in
+  update**.
 - **What the Architect adds.** A capability added to an agent draft through the
   platform tools asks before each of its tools unless the change states an
   approval, as switching one on in the Builder does. Asking the person a question
@@ -1754,15 +1756,6 @@ Five properties worth knowing:
   when the run parks rather than as each call is gated, because the calls run
   concurrently and the run's database session is not concurrency-safe
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
-
-### A page the person wrote { #a-page-the-person-wrote }
-
-A `web_fetch` binding that asks before every fetch can let a fetch of a page the
-person wrote in this conversation run unasked: `named_pages_without_approval`, on
-in the starter agent and the Architect. Only the exact address counts, never a
-host, and only the person's own words; every other fetch still asks. The
-[capabilities reference](reference/capabilities.md#a-page-the-person-wrote) has
-the rules.
 
 ### How much one conversation wants to be asked
 

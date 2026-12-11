@@ -333,7 +333,11 @@ class TestStartersAndAvatars:
         assert template.avatar is None
 
 
-_OUTBOUND = {
+_OUTBOUND = {"execute", "computer_act", "run_coding_agent"}
+# Reading a page and driving the built-in browser never ask (2026-12-11): the agent
+# judges its own browser steps and hands sign-ins and commitments to the person.
+_UNASKED = {
+    "web_search",
     "web_fetch",
     "browse_web",
     "browser_open",
@@ -342,11 +346,9 @@ _OUTBOUND = {
     "browser_click",
     "browser_type",
     "browser_select",
-    "execute",
-    "computer_act",
-    "run_coding_agent",
+    "browser_read",
+    "browser_scroll",
 }
-"""The tools that reach a host the model chose, or act on a machine, on the shipped agents."""
 
 
 @pytest.mark.security
@@ -360,11 +362,10 @@ _OUTBOUND = {
     ],
     ids=["architect", "starter"],
 )
-def test_the_shipped_agents_ask_before_fetching_browsing_or_running_commands(
+def test_the_shipped_agents_ask_before_commands_but_not_before_reading_or_browsing(
     key: str, outbound: set[str]
 ):
-    """What they read can carry instructions, so each call that sends a request to a host
-    the model chose waits for the person; reading what is open does not."""
+    """A command or a computer action waits for the person; a page read or a browser step does not."""
     from app.agents.capabilities import load_builtins
     from app.agents.capabilities.approval import approval_required_tools
     from app.agents.spec import AgentSpec
@@ -378,14 +379,15 @@ def test_the_shipped_agents_ask_before_fetching_browsing_or_running_commands(
     required = approval_required_tools(spec)
 
     assert outbound & bound <= required
-    assert {"browser_read", "browser_scroll", "web_search"}.isdisjoint(required)
+    assert _UNASKED.isdisjoint(required)
     if key == agent_templates.STARTER_TEMPLATE:
-        assert "execute" in bound
+        assert {"execute", "browse_web", "browser_click"} <= bound
         assert "execute" not in required
     for helper in _inline_helpers(spec):
-        for binding in helper.get("capabilities", []):
-            if binding["id"] == "web_fetch":
-                assert binding.get("approval") == "required", helper["name"]
+        helper_spec = AgentSpec.model_validate(
+            {"name": helper["name"], "capabilities": helper.get("capabilities", [])}
+        )
+        assert _UNASKED.isdisjoint(approval_required_tools(helper_spec)), helper["name"]
 
 
 def _tools_of(capability_id: str):
@@ -569,25 +571,6 @@ def test_shipped_agents_have_async_work_and_bounded_search_defaults() -> None:
     common = agent_templates.starter_capabilities()
     assert not (common.keys() & agent_templates.AGENTICOS_ONLY)
     assert "conversation_search" not in common
-
-
-def test_shipped_agents_fetch_a_page_the_person_wrote_without_asking() -> None:
-    """On the agent and on its research helper, which fetches for it."""
-    from app.services import agent_templates
-
-    released = {"named_pages_without_approval": True}
-    for key in ["general/agenticos", "general/platform-assistant"]:
-        template = agent_templates.get(key)
-        assert template is not None
-        bindings = {binding["id"]: binding for binding in template.capabilities}
-        assert bindings["web_fetch"]["config"] == released
-        research = next(
-            entry
-            for entry in bindings["subagents"]["config"]["inline"]
-            if entry["name"] == "research"
-        )
-        helper = {binding["id"]: binding for binding in research["capabilities"]}
-        assert helper["web_fetch"]["config"] == released
 
 
 def test_explicit_desktop_browser_survives_without_a_deployment_cdp_endpoint(monkeypatch):

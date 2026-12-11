@@ -1585,7 +1585,6 @@ class AgentSession:
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
                     prompt_message_id=prompt.message_id if handover is None else None,
-                    said=user_message if handover is None else None,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,

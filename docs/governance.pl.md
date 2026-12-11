@@ -1,5 +1,5 @@
 ---
-source_sha: "66c4be773750"
+source_sha: "e4988d538ac1"
 ---
 
 # Governance { #governance }
@@ -1676,12 +1676,14 @@ w tym pominięte approval i zapisane `default`, zachowują wcześniejszą polity
 
 Niektóre narzędzia pytają, choć nikt tego nie wybrał:
 
-- **Agenci dostarczani z platformą.** Architekt i agent startowy pytają przed każdym
-  `web_fetch`, a Architekt także przed `execute` w swoim sandboxie; agent startowy
-  uruchamia komendy we własnym sandboxie bez pytania. Agent startowy pyta też przed
-  narzędziami przeglądarki, które otwierają, nawigują, klikają, wpisują lub
-  zaznaczają, przed `computer_act` i przed `run_coding_agent`. Edytowana kopia
-  przejmuje to przez **Przejrzyj wbudowaną aktualizację**.
+- **Agenci dostarczani z platformą.** Architekt pyta przed `execute` w swoim
+  sandboxie; agent startowy uruchamia komendy we własnym sandboxie bez pytania i
+  pyta przed `computer_act` oraz przed `run_coding_agent`. Żaden nie pyta przed
+  odczytaniem strony przez `web_fetch` ani przed krokiem w przeglądarce. Agent sam
+  ocenia każdy krok, a logowanie, captchę lub krok, który zobowiązuje osobę, taki
+  jak płatność, wysłanie, usunięcie czy akceptacja warunków, przekazuje osobie:
+  ona przejmuje przeglądarkę i ją oddaje. Edytowana kopia przejmuje to przez
+  **Przejrzyj wbudowaną aktualizację**.
 - **To, co dodaje Architekt.** Capability dodana do wersji roboczej agenta przez
   narzędzia platformy pyta przed każdym swoim narzędziem, chyba że zmiana określa
   approval, tak jak robi to jej włączenie w Builderze. Wyjątkami są zadanie osobie
@@ -1864,15 +1866,6 @@ Pięć właściwości, które warto znać:
   momencie bramkowania każdego wywołania, bo wywołania działają równolegle, a
   sesja bazodanowa runa nie jest bezpieczna przy współbieżności
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
-
-### Strona, którą napisała osoba { #a-page-the-person-wrote }
-
-Binding `web_fetch`, który pyta o zgodę przed każdym pobraniem, może pobrać bez
-pytania stronę, którą osoba napisała w tej rozmowie:
-`named_pages_without_approval`, włączone w agencie startowym i w Architekcie.
-Liczy się tylko dokładny adres, nigdy sam host, i tylko słowa osoby; każde inne
-pobranie nadal pyta. Zasady opisuje
-[dokumentacja capability](reference/capabilities.md#a-page-the-person-wrote).
 
 ### Jak bardzo jedna rozmowa chce być pytana { #how-much-one-conversation-wants-to-be-asked }
 

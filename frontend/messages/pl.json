@@ -12700,10 +12700,6 @@
       "blocked_domains": {
         "title": "Zablokowane domeny",
         "description": "Same nazwy hostów, których agent nigdy nie może pobierać, dopasowanie dokładne."
-      },
-      "named_pages_without_approval": {
-        "title": "Pobieraj bez pytania stronę, którą podała osoba",
-        "description": "Gdy pobieranie wymaga zgody, strona, której dokładny adres osoba napisała w tej rozmowie, jest pobierana bez pytania. Inna strona w tej samej witrynie nadal wymaga zgody, podobnie jak przekierowanie do innej witryny."
       }
     },
     "web_research": {

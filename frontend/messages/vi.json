@@ -16809,10 +16809,6 @@
       "blocked_domains": {
         "title": "Tên miền bị chặn",
         "description": "Các hostname trần mà agent không bao giờ được tải, khớp chính xác."
-      },
-      "named_pages_without_approval": {
-        "title": "Lấy trang có địa chỉ người dùng đã viết mà không hỏi",
-        "description": "Khi cần phê duyệt để lấy trang, trang có địa chỉ chính xác do người dùng viết trong cuộc trò chuyện được lấy mà không hỏi. Trang khác trên cùng website và chuyển hướng sang website khác vẫn cần hỏi."
       }
     },
     "web_research": {

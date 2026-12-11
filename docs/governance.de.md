@@ -1,5 +1,5 @@
 ---
-source_sha: "66c4be773750"
+source_sha: "e4988d538ac1"
 ---
 
 # Governance { #governance }
@@ -1777,12 +1777,15 @@ Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalt
 
 Manche Tools fragen, ohne dass jemand es gewählt hat:
 
-- **Die mitgelieferten Agents.** Der Architect und der Starter-Agent fragen vor
-  jedem `web_fetch`, der Architect auch vor `execute` in seiner Sandbox; der
-  Starter-Agent führt Befehle in seiner eigenen Sandbox ohne Rückfrage aus. Der Starter-Agent fragt
-  außerdem vor den Browser-Tools, die öffnen, navigieren, klicken, tippen oder
-  auswählen, vor `computer_act` und vor `run_coding_agent`. Eine bearbeitete Kopie
-  übernimmt das über **Integriertes Update prüfen**.
+- **Die mitgelieferten Agents.** Der Architect fragt vor `execute` in seiner
+  Sandbox; der Starter-Agent führt Befehle in seiner eigenen Sandbox ohne Rückfrage
+  aus und fragt vor `computer_act` und vor `run_coding_agent`. Keiner fragt, bevor
+  er eine Seite mit `web_fetch` liest oder einen Schritt im Browser macht. Der
+  Agent beurteilt jeden Schritt selbst und übergibt eine Anmeldung, ein Captcha
+  oder einen Schritt, der die Person bindet, etwa Bezahlen, Senden, Löschen oder
+  das Akzeptieren von Bedingungen, an die Person: Sie übernimmt den Browser und
+  gibt ihn zurück. Eine bearbeitete Kopie übernimmt das über **Integriertes Update
+  prüfen**.
 - **Was der Architect hinzufügt.** Eine Capability, die über die Plattform-Tools
   einem Agent-Entwurf hinzugefügt wird, fragt vor jedem ihrer Tools, sofern die
   Änderung keine Freigabe angibt - so wie beim Einschalten im Builder. Ausnahmen
@@ -1979,16 +1982,6 @@ Fünf Eigenschaften, die man kennen sollte:
   statt beim Gaten jedes Aufrufs, weil die Aufrufe nebenläufig laufen und die
   Datenbank-Session des Runs nicht nebenläufigkeitssicher ist
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
-
-### Eine Seite, deren Adresse die Person geschrieben hat { #a-page-the-person-wrote }
-
-Eine `web_fetch`-Bindung, die vor jedem Abruf nachfragt, kann den Abruf einer
-Seite, die die Person in dieser Unterhaltung geschrieben hat, ohne Nachfrage
-laufen lassen: `named_pages_without_approval`, eingeschaltet im Start-Agent und
-im Architect. Es zählt nur die genaue Adresse, nie ein Host, und nur die eigenen
-Worte der Person; jeder andere Abruf fragt weiterhin. Die
-[Capability-Referenz](reference/capabilities.md#a-page-the-person-wrote) nennt
-die Regeln.
 
 ### Wie sehr eine Unterhaltung gefragt werden will { #how-much-one-conversation-wants-to-be-asked }
 

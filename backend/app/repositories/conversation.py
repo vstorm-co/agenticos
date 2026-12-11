@@ -343,27 +343,6 @@ async def get_guardrail_revision(db: AsyncSession, conversation_id: UUID) -> int
     )
 
 
-async def words_of(
-    db: AsyncSession, conversation_id: UUID, *, author_user_id: UUID, limit: int
-) -> list[str]:
-    """What one member wrote in a conversation, newest first, as they wrote it.
-
-    `content` only: `model_content` is the turn as the model received it, with a
-    briefing about each attached file added by this deployment.
-    """
-    rows = await db.scalars(
-        select(Message.content)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.role == "user",
-            Message.author_user_id == author_user_id,
-        )
-        .order_by(Message.ordinal.desc())
-        .limit(limit)
-    )
-    return list(rows)
-
-
 def with_work_status(work_status: WorkStatusFilter | None) -> tuple[ColumnElement[bool], ...]:
     """What narrows a listing to one work status; `none` is the chats without one."""
     if work_status is None:

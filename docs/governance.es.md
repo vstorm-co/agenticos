@@ -1,5 +1,5 @@
 ---
-source_sha: "66c4be773750"
+source_sha: "e4988d538ac1"
 ---
 
 # Governance { #governance }
@@ -1688,12 +1688,14 @@ empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approva
 
 Algunas herramientas preguntan sin que nadie lo elija:
 
-- **Los agents incluidos.** El Architect y el agent inicial preguntan antes de cada
-  `web_fetch`, y el Architect también antes de `execute` en su sandbox; el agent
-  inicial ejecuta comandos en su propio sandbox sin preguntar. El agent inicial también pregunta
-  antes de las herramientas del navegador que abren, navegan, hacen clic, escriben o
-  seleccionan, antes de `computer_act` y antes de `run_coding_agent`. Una copia
-  editada lo recibe mediante **Review built-in update**.
+- **Los agents incluidos.** El Architect pregunta antes de `execute` en su sandbox;
+  el agent inicial ejecuta comandos en su propio sandbox sin preguntar y pregunta
+  antes de `computer_act` y antes de `run_coding_agent`. Ninguno pregunta antes de
+  leer una página con `web_fetch` ni antes de un paso en el navegador. El agent
+  juzga cada paso por sí mismo y deja a la persona un inicio de sesión, un captcha
+  o un paso que la compromete, como pagar, enviar, borrar o aceptar condiciones:
+  la persona toma el control del navegador y lo devuelve. Una copia editada lo
+  recibe mediante **Review built-in update**.
 - **Lo que añade el Architect.** Una capability añadida al borrador de un agent
   mediante las herramientas de la plataforma pregunta antes de cada una de sus
   herramientas, salvo que el cambio indique una aprobación, igual que al activarla en
@@ -1881,16 +1883,6 @@ Cinco propiedades que conviene conocer:
   llamada, porque las llamadas corren concurrentemente y la sesión de base de datos del
   run no es segura para la concurrencia
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
-
-### Una página cuya dirección escribió la persona { #a-page-the-person-wrote }
-
-Una vinculación de `web_fetch` que pide aprobación antes de cada lectura puede
-dejar que se lea sin preguntar una página que la persona escribió en esta
-conversación: `named_pages_without_approval`, activado en el agente inicial y en
-el Architect. Solo cuenta la dirección exacta, nunca un host, y solo las palabras
-de la persona; cualquier otra lectura sigue preguntando. La
-[referencia de capabilities](reference/capabilities.md#a-page-the-person-wrote)
-recoge las reglas.
 
 ### Cuánto quiere una conversación que se le pregunte { #how-much-one-conversation-wants-to-be-asked }
 
