@@ -28,7 +28,13 @@ from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import member_repo, user_repo
 from app.services.access import AGENT, ResourceType
-from app.services.authz.types import Credential, Execution, Principal
+from app.services.authz.types import (
+    Action,
+    Credential,
+    Execution,
+    OrganizationTarget,
+    Principal,
+)
 
 
 class PrincipalService:
@@ -134,6 +140,38 @@ class PrincipalService:
             return None
         return await self.for_member(organization_id=organization_id, user_id=member_id)
 
+    async def for_deferred_member(
+        self, *, organization_id: UUID, user_id: UUID
+    ) -> AuthContext | None:
+        """`user_id` as the member they are now, for deferred work with nobody at the keyboard.
+
+        Same membership read as :meth:`for_member`, but never carries the app admin bypass
+        (maintainer decision 2026-12-04, plan section 6 M2).
+        """
+        member = await member_repo.get_active(
+            self.db, organization_id=organization_id, user_id=user_id
+        )
+        if member is None:
+            return None
+        return self._context(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=member.role,
+            app_admin=False,
+        )
+
+    async def for_deferred_agent_tool(
+        self, organization_id: UUID | None, user_id: str | None
+    ) -> AuthContext | None:
+        """Like :meth:`for_agent_tool` for jobs and other deferred member-backed work."""
+        if organization_id is None or user_id is None:
+            return None
+        try:
+            member_id = UUID(user_id)
+        except ValueError:
+            return None
+        return await self.for_deferred_member(organization_id=organization_id, user_id=member_id)
+
     async def for_job(
         self,
         *,
@@ -181,6 +219,7 @@ class PrincipalService:
         )
         if user_id is None or membership is None:
             return None
+        # Deferred job: member role only, never the app admin bypass (F-107).
         return replace(
             self._context(
                 user_id=user_id,
@@ -206,20 +245,24 @@ class PrincipalService:
         everywhere a person signs in. Only an account that can still sign in may
         run an agent with nobody at the keyboard.
         """
-        if trigger.created_by_user_id is None:
+        from app.services.authz.engine import AuthorizationService
+
+        facts = await self.trigger_fire_facts(trigger)
+        if facts is None:
             return None
-        membership = await member_repo.get_active(
-            self.db,
-            organization_id=trigger.organization_id,
-            user_id=trigger.created_by_user_id,
+        decision = await AuthorizationService(self.db).authorize(
+            facts,
+            Action.ORG_ACT,
+            OrganizationTarget(organization_id=trigger.organization_id),
         )
-        if membership is None:
+        if not decision.allowed:
             return None
+        assert facts.active_member_role is not None
         return replace(
             self._context(
                 user_id=trigger.created_by_user_id,
                 organization_id=trigger.organization_id,
-                role=membership.role,
+                role=facts.active_member_role,
                 app_admin=False,
             ),
             routine_id=trigger.id,
@@ -244,13 +287,14 @@ class PrincipalService:
         organization or deactivated since it started the run must not keep acting
         through it.
 
-        Mirrors what a request by the same person would get now: every request is
-        refused an organization the caller is not an active member of
-        (`app.api.deps.get_active_organization`), app admins included, so a
-        principal removed from the organization is refused here too, and an active
-        member acts with their current role (and `is_app_admin` if they hold it), as
-        :meth:`from_request` builds it. A run started with a key is narrowed to that
-        key as it stands now, and to the scopes the run was admitted with.
+        Every dispatch is deferred work: an active member acts with their current
+        role and never the app admin bypass (maintainer decision 2026-12-04). A
+        principal removed from the organization or deactivated is refused, as a
+        live request would be through `app.api.deps.get_active_organization`. A run
+        started with a key is narrowed to that key as it stands now - through
+        :meth:`~app.services.api_key.ApiKeyService.context_for_key`, which also
+        drops the deployment-admin bypass on rebuild - and to the scopes the run
+        was admitted with.
 
         A run with no principal acts as nobody and is refused. Every route that
         admits a run requires a signed-in subject (`AuthContext.subject_id`), so the
@@ -266,24 +310,25 @@ class PrincipalService:
         # Both modules reach this one through the dispatcher and `api_key`, so they
         # are imported here rather than at the top.
         from app.services.api_key import ApiKeyService
+        from app.services.authz.engine import AuthorizationService
         from app.services.workflow_execution.exceptions import PrincipalRevokedError
 
-        user_id = run.execution_principal_user_id
-        if user_id is None:
-            raise PrincipalRevokedError()
-        user = await user_repo.get_by_id(self.db, user_id)
-        if user is None or not user.is_active:
-            raise PrincipalRevokedError()
-        member = await member_repo.get_active(
-            self.db, organization_id=run.organization_id, user_id=user_id
+        facts = await self.workflow_dispatch_facts(run)
+        decision = await AuthorizationService(self.db).authorize(
+            facts,
+            Action.ORG_ACT,
+            OrganizationTarget(organization_id=run.organization_id),
         )
-        if member is None:
+        if not decision.allowed:
             raise PrincipalRevokedError()
+        user_id = facts.subject_id
+        assert facts.active_member_role is not None
+        # Deferred dispatch: member role only, never app-admin bypass (F-107/F-108).
         auth = self._context(
             user_id=user_id,
             organization_id=run.organization_id,
-            role=member.role,
-            app_admin=user.is_app_admin,
+            role=facts.active_member_role,
+            app_admin=False,
         )
         if run.execution_api_key_id is not None:
             try:
@@ -294,6 +339,7 @@ class PrincipalService:
                 raise PrincipalRevokedError() from exc
             if auth.user_id != user_id:
                 raise PrincipalRevokedError()
+            auth = replace(auth, is_app_admin=False)
         if run.key_scopes is not None:
             ceiling = frozenset(Perm(scope) for scope in run.key_scopes if scope in Perm)
             auth = replace(
@@ -459,6 +505,10 @@ class PrincipalService:
         For the direct classification job only. Improvement jobs can have an issuer key
         and resolve it separately; treating those jobs as session-started would lose its ceiling.
         """
+        return await self.job_facts(organization_id=organization_id, user_id=user_id)
+
+    async def job_facts(self, *, organization_id: UUID, user_id: UUID) -> Principal:
+        """Session-started background work: current membership, no presented credential."""
         membership = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
@@ -471,6 +521,106 @@ class PrincipalService:
             else None,
             account_is_app_admin=user is not None and user.is_app_admin,
             execution=Execution.JOB,
+            credential=Credential.NONE,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+
+    async def trigger_fire_facts(self, trigger: AgentTrigger) -> Principal | None:
+        if trigger.created_by_user_id is None:
+            return None
+        membership = await member_repo.get_active(
+            self.db,
+            organization_id=trigger.organization_id,
+            user_id=trigger.created_by_user_id,
+        )
+        user = (
+            await user_repo.get_by_id(self.db, trigger.created_by_user_id)
+            if membership is not None
+            else None
+        )
+        return Principal(
+            subject_id=trigger.created_by_user_id,
+            organization_id=trigger.organization_id,
+            active_member_role=membership.role if membership is not None else None,
+            account_is_app_admin=user is not None and user.is_app_admin,
+            execution=Execution.TRIGGER_FIRE,
+            credential=Credential.NONE,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+
+    async def workflow_dispatch_facts(self, run: WorkflowRun) -> Principal:
+        """Membership facts for a parked step; key ceiling is applied in :meth:`for_workflow_dispatch`."""
+        from app.services.workflow_execution.exceptions import PrincipalRevokedError
+
+        user_id = run.execution_principal_user_id
+        if user_id is None:
+            raise PrincipalRevokedError()
+        user = await user_repo.get_by_id(self.db, user_id)
+        if user is None or not user.is_active:
+            raise PrincipalRevokedError()
+        member = await member_repo.get_active(
+            self.db, organization_id=run.organization_id, user_id=user_id
+        )
+        if member is None:
+            raise PrincipalRevokedError()
+        # Key scopes and revocation are re-checked once in for_workflow_dispatch via
+        # context_for_key; facts here only mark that a key was the admission credential.
+        # Deferred work never carries deployment-admin bypass (F-108).
+        return Principal(
+            subject_id=user_id,
+            organization_id=run.organization_id,
+            active_member_role=member.role,
+            account_is_app_admin=user.is_app_admin,
+            execution=Execution.WORKFLOW_DISPATCH,
+            credential=(
+                Credential.API_KEY if run.execution_api_key_id is not None else Credential.NONE
+            ),
+            impersonator_id=None,
+            key_scopes=(
+                frozenset(Perm(scope) for scope in run.key_scopes if scope in Perm)
+                if run.key_scopes is not None
+                else None
+            ),
+            deployment_admin_granted=False,
+        )
+
+    @staticmethod
+    def socket_refresh_facts(
+        user: User,
+        membership: OrganizationMember | None,
+        organization_id: UUID,
+    ) -> Principal:
+        return Principal(
+            subject_id=user.id,
+            organization_id=organization_id,
+            active_member_role=membership.role if membership is not None else None,
+            account_is_app_admin=user.is_app_admin,
+            execution=Execution.SOCKET,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+
+    async def linked_sender_facts(
+        self, *, organization_id: UUID, user_id: UUID
+    ) -> Principal | None:
+        membership = await member_repo.get_active(
+            self.db, organization_id=organization_id, user_id=user_id
+        )
+        user = await user_repo.get_by_id(self.db, user_id)
+        if membership is None or user is None or not user.is_active:
+            return None
+        return Principal(
+            subject_id=user_id,
+            organization_id=organization_id,
+            active_member_role=membership.role,
+            account_is_app_admin=user.is_app_admin,
+            execution=Execution.CHANNEL,
             credential=Credential.NONE,
             impersonator_id=None,
             key_scopes=None,

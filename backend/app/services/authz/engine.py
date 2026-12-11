@@ -16,8 +16,10 @@ from app.services.authz.types import (
     Decision,
     Execution,
     KnowledgeBaseTarget,
+    OrganizationTarget,
     Principal,
     Reason,
+    Target,
 )
 from app.services.collection_policy import allows_kb as policy_allows_kb
 from app.services.collection_policy import listing_view_reach as policy_listing_view_reach
@@ -29,12 +31,29 @@ __all__ = ["AuthorizationService", "personal_owner_is_member"]
 def _admin_bypass(principal: Principal) -> bool:
     return (
         principal.account_is_app_admin
-        and principal.execution is Execution.REQUEST
+        and principal.execution in (Execution.REQUEST, Execution.SOCKET)
         and (
             principal.credential is Credential.SESSION
-            or (principal.credential is Credential.API_KEY and principal.deployment_admin_granted)
+            or (
+                principal.execution is Execution.REQUEST
+                and principal.credential is Credential.API_KEY
+                and principal.deployment_admin_granted
+            )
         )
     )
+
+
+def _authorize_org_act(principal: Principal, target: OrganizationTarget) -> Decision:
+    if target.organization_id != principal.organization_id:
+        return Decision(Reason.NOT_ADMITTED)
+    if principal.active_member_role is not None:
+        return Decision(Reason.ALLOWED)
+    if principal.account_is_app_admin and principal.execution in (
+        Execution.REQUEST,
+        Execution.SOCKET,
+    ):
+        return Decision(Reason.ALLOWED)
+    return Decision(Reason.NOT_ADMITTED)
 
 
 def _scope(principal: Principal, perm: Perm) -> Scope:
@@ -67,6 +86,16 @@ class AuthorizationService:
         )
 
     @staticmethod
+    def project_context(principal: Principal) -> AuthContext:
+        """Facts → AuthContext for migrated origins; `is_app_admin` follows `_admin_bypass`."""
+        return PrincipalService._context(
+            user_id=principal.subject_id,
+            organization_id=principal.organization_id,
+            role=principal.active_member_role or "",
+            app_admin=_admin_bypass(principal),
+        )
+
+    @staticmethod
     def kb_context(principal: Principal) -> AuthContext:
         """Project facts into AuthContext for KB row checks that still use grants."""
         if principal.active_member_role is None:
@@ -86,11 +115,15 @@ class AuthorizationService:
     async def listing_view_reach(self, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
         return await policy_listing_view_reach(self.db, ctx)
 
-    async def authorize(
-        self, principal: Principal, action: Action, target: KnowledgeBaseTarget
-    ) -> Decision:
+    async def authorize(self, principal: Principal, action: Action, target: Target) -> Decision:
         match action:
+            case Action.ORG_ACT:
+                if not isinstance(target, OrganizationTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return _authorize_org_act(principal, target)
             case Action.COLLECTIONS_VIEW | Action.COLLECTIONS_EDIT:
+                if not isinstance(target, KnowledgeBaseTarget):
+                    return Decision(Reason.NOT_ADMITTED)
                 kb = target.row
                 if kb is None or kb.id != target.knowledge_base_id:
                     return Decision(Reason.KB_NOT_FOUND)
@@ -99,7 +132,8 @@ class AuthorizationService:
                     return Decision(Reason.KB_NOT_FOUND)
                 return Decision(Reason.ALLOWED)
             case Action.REQUEST_GAP_CLASSIFICATION | Action.CLASSIFY_GAPS:
-                pass
+                if not isinstance(target, KnowledgeBaseTarget):
+                    return Decision(Reason.NOT_ADMITTED)
             case _:
                 assert_never(action)
 

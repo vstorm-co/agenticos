@@ -28,7 +28,6 @@ from app.core.exceptions import (
     DatabaseError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus
 from app.db.models.conversation import Conversation
 from app.db.session import get_db_context
@@ -44,6 +43,7 @@ from app.schemas.conversation import (
     ToolCallCreate,
 )
 from app.schemas.mention import Mentionable
+from app.services.authz import PrincipalService
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
@@ -205,7 +205,12 @@ async def _project_to_start_in(
             message="You are not a member of this organization",
             details={"org_id": str(organization_id)},
         )
-    ctx = AuthContext(user_id=user.id, organization_id=organization_id, role=membership.role)
+    ctx = PrincipalService._context(
+        user_id=user.id,
+        organization_id=organization_id,
+        role=membership.role,
+        app_admin=user.is_app_admin,
+    )
     return (await ProjectService(db).check_can_start(ctx, requested)).id
 
 

@@ -4330,18 +4330,9 @@ class AgentTriggerService:
                 admitted_mode = (run.routine_policy or {}).get("result_mode", "report")
                 if (trigger.result_mode == "inbox") != (admitted_mode == "inbox"):
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
-                membership = await member_repo.get_active(
-                    self.db,
-                    organization_id=trigger.organization_id,
-                    user_id=trigger.created_by_user_id,
-                )
-                if membership is None:
+                ctx = await PrincipalService(self.db).for_trigger_fire(trigger)
+                if ctx is None:
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
-                ctx = AuthContext(
-                    user_id=trigger.created_by_user_id,
-                    organization_id=trigger.organization_id,
-                    role=membership.role,
-                )
                 accessible_agent = await self.agents.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
                 if accessible_agent.status == AgentStatus.ARCHIVED.value:
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)

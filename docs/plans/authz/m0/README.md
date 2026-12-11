@@ -280,6 +280,28 @@ For an extraction-stage run use a separate `extracted-m2-gap.json`. The fixture
 creates and drops a PID-suffixed test database inside that project. Keep the two
 stages separate; a report made with uncommitted inputs lists those changes.
 
+### M4: live vs deferred credentials
+
+`scripts/authz_m4_mutation_sweep.py` pins F-106 / F-107 / F-108 with a small
+matrix selection and three pytest-only faults:
+
+- Drop `is_app_admin` on the web-chat socket rebuild → `M-AGT-043` must fail.
+- Restore the bypass on deferred member / workflow dispatch → `M-RUN-109` and
+  `M-WF-031` must fail.
+- Restore deployment-admin bypass on key rebuild / dispatch → `M-WF-064` must fail.
+
+Controls that must stay green on the baseline: `M-AGT-042`, `M-RUN-108`,
+`M-CHN-035`.
+
+```bash
+export TEST_DB_PORT=55434
+docker compose -p agenticos-authz-m4-test -f docker-compose.test.yml up -d --wait
+POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$TEST_DB_PORT" \
+  uv run --directory backend python ../scripts/authz_m4_mutation_sweep.py \
+    --out docs/plans/authz/m0/mutation_sweep/after-m4-live-deferred.json
+docker compose -p agenticos-authz-m4-test -f docker-compose.test.yml down
+```
+
 ## Workflow
 
 Agents follow the `authz-inventory` skill (`.claude/skills/authz-inventory/`). It

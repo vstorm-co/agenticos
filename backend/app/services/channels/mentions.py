@@ -840,6 +840,7 @@ class ChannelAgentRouter:
                 self.db, organization_id=organization_id, user_id=user_id
             )
             if membership is not None:
+                # No deployment credential at the keyboard: member role only (F-646).
                 return AuthContext(
                     user_id=user_id,
                     organization_id=organization_id,

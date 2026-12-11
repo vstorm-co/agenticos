@@ -48,6 +48,7 @@ from app.repositories import (
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
 from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
@@ -514,7 +515,13 @@ class ChannelLinkService:
         )
         if membership is None:
             return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        user = await user_repo.get_by_id(self.db, user_id)
+        return PrincipalService._context(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=membership.role,
+            app_admin=user.is_app_admin if user is not None else False,
+        )
 
     async def _visible_agents(self, ctx: AuthContext, bot_id: UUID) -> list[LinkedAgent]:
         """What answers on this bot, as far as this reader is concerned."""

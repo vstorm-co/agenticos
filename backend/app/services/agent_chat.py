@@ -80,6 +80,7 @@ from app.services.agent_runner import (
     input_screen_for,
 )
 from app.services.attachments import AttachmentRouter
+from app.services.authz import PrincipalService
 from app.services.conversation import (
     ConversationService,
     check_history_snapshot,
@@ -996,8 +997,9 @@ class ChatAgentRunner:
             raise AuthorizationError(
                 message=_NOT_A_MEMBER, details={"org_id": str(organization_id)}
             )
-        return AuthContext(
+        return PrincipalService._context(
             user_id=user.id,
             organization_id=organization_id,
             role=membership.role,
+            app_admin=user.is_app_admin,
         )

@@ -258,7 +258,7 @@ class ConversationTaskService:
         return ConversationTaskRead.model_validate(task)
 
     async def authority(self, task: ConversationTask) -> AuthContext:
-        ctx = await PrincipalService(self.db).for_agent_tool(
+        ctx = await PrincipalService(self.db).for_deferred_agent_tool(
             task.organization_id, str(task.user_id)
         )
         if ctx is None:

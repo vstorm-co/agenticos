@@ -11,6 +11,10 @@ from app.db.models.knowledge_base import KnowledgeBase
 class Execution(StrEnum):
     REQUEST = "request"
     JOB = "job"
+    TRIGGER_FIRE = "trigger_fire"
+    WORKFLOW_DISPATCH = "workflow_dispatch"
+    SOCKET = "socket"
+    CHANNEL = "channel"
 
 
 class Credential(StrEnum):
@@ -35,6 +39,7 @@ class Principal:
 
 
 class Action(StrEnum):
+    ORG_ACT = "org:act"
     REQUEST_GAP_CLASSIFICATION = "knowledge_gaps:request_classification"
     CLASSIFY_GAPS = "knowledge_gaps:classify"
     COLLECTIONS_VIEW = "collections:view"
@@ -47,8 +52,17 @@ class KnowledgeBaseTarget:
     row: KnowledgeBase | None
 
 
+@dataclass(frozen=True, slots=True)
+class OrganizationTarget:
+    organization_id: UUID
+
+
+Target = KnowledgeBaseTarget | OrganizationTarget
+
+
 class Reason(StrEnum):
     ALLOWED = "allowed"
+    NOT_ADMITTED = "not_admitted"
     NO_ACTIVE_MEMBER = "no_active_member"
     RUNS_VIEW = "runs_view"
     SESSION_REQUIRED = "session_required"

@@ -170,6 +170,7 @@ async def linked_member(
     )
     if membership is None:
         return None
+    # Linked chat approval: member role only, never the app admin bypass (F-646).
     return AuthContext(
         user_id=identity.user_id,
         organization_id=bot.organization_id,

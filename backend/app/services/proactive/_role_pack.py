@@ -29,6 +29,7 @@ async def install(db: AsyncSession, organization_id: UUID, user_id: UUID, pack_i
     agent = await ProactiveThinker(db).starter_agent(organization_id)
     if role_pack is None or member is None or agent is None:
         return 0
+    # Worker install with nobody at the keyboard: member role only (F-646).
     ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
     existing = set(
         await agent_trigger_repo.prompts_created_by(

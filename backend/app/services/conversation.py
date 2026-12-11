@@ -61,6 +61,7 @@ from app.repositories import (
     message_rating_repo,
     personal_data_repo,
     project_repo,
+    user_repo,
 )
 from app.schemas.conversation import (
     ChatPerson,
@@ -86,6 +87,7 @@ from app.schemas.conversation import (
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room
 from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.channels import membership as channel_membership
 from app.services.file_storage import delete_files_best_effort, delete_prefix_best_effort
 from app.services.generated_media import GeneratedMediaService
@@ -1206,19 +1208,33 @@ class ConversationService:
             return True
         return await self._may_read_trigger_log(conversation, ctx)
 
-    async def _member_ctx(self, organization_id: UUID, user_id: UUID) -> AuthContext | None:
+    async def _member_ctx(
+        self, organization_id: UUID, user_id: UUID, *, live: bool = False
+    ) -> AuthContext | None:
         """The context a member acts with in an organization; `None` for a non-member.
 
         A deactivated account keeps its membership row, so the read checks the account
         too: a run acting for someone deactivated mid-conversation reads no one else's
         project chats.
+
+        ``live`` is for signed-in surfaces (the chat socket) that carry ``is_app_admin``.
+        Agent tools such as ``conversation_search`` pass ``live=False``: no person is acting.
         """
         membership = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
         if membership is None:
             return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        app_admin = False
+        if live:
+            user = await user_repo.get_by_id(self.db, user_id)
+            app_admin = user.is_app_admin if user is not None else False
+        return PrincipalService._context(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=membership.role,
+            app_admin=app_admin,
+        )
 
     async def visible_project_ids(
         self, user_id: UUID, organization_id: UUID, *, reader: AuthContext | None = None
@@ -1299,7 +1315,8 @@ class ConversationService:
         ctx: AuthContext | None,
         perm: Perm,
     ) -> bool:
-        ctx = ctx or await self._member_ctx(organization_id, user_id)
+        # The chat socket calls with no ctx; live surfaces carry is_app_admin.
+        ctx = ctx or await self._member_ctx(organization_id, user_id, live=True)
         if ctx is None:
             return False
         project = await project_repo.get(self.db, project_id, organization_id=organization_id)

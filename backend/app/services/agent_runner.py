@@ -4240,6 +4240,7 @@ class AgentRunnerService:
         )
         if membership is None:
             return None
+        # Deferred resume: member role only, never the app admin bypass (F-646).
         return AuthContext(
             user_id=existing_run.user_id,
             organization_id=ctx.organization_id,

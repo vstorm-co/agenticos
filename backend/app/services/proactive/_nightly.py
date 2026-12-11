@@ -465,6 +465,7 @@ class NightlyLook:
                 for pack in PACKS
             ],
         }
+        # Scheduled look with nobody signed in: member role only (F-646).
         ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
         reading = await self.thinker.think(
             ctx,

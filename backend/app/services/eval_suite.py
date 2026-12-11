@@ -2074,6 +2074,7 @@ class EvalSuiteService:
         )
         if user_id is None or membership is None:
             return None
+        # Deferred worker sweep: member role only, never the app admin bypass (F-646).
         return AuthContext(
             user_id=user_id,
             organization_id=organization_id,

@@ -1,13 +1,12 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-11 (M2 done; M3–M6
-migrate by decision, not by constructor backlog) · Target repo: `agenticos`
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-11 (M3 done; M4
+in progress on `worktree-authz-principals-m4`) · Target repo: `agenticos`
 (backend: `backend/app`)
 
-M0 and M1 are done. M2 proved the target boundary on one live-to-worker path:
-facts on the principal, decisions in `AuthorizationService`. Later milestones
-extend that pattern by action or resource. The original area-by-area constructor
-rollout is absorbed into M4; it is not a prerequisite for M3.
+M0–M3 are done. M2 proved the target boundary on one live-to-worker path;
+M3 put KB row/list under one engine policy. M4 migrates execution identities
+and `org:act`, and lands F-106/F-107/F-108.
 
 All numbers below are approximate `grep` counts over `backend/app` (tests excluded),
 taken on 2026-12-03. They indicate scale, not exact totals. Re-check them before
@@ -751,7 +750,24 @@ filtering before migrating more origins.
 **Done when:** one KB policy answers row, list and batch questions; M0 KB cases
 pass; shadow mismatches are zero.
 
-### M4: Execution identities and organization admission
+### M4: Execution identities and organization admission — **in progress**
+
+Shipped so far on `worktree-authz-principals-m4` (branched from the m3 WIP):
+
+- `Action.ORG_ACT` + `OrganizationTarget` in the engine; `_admin_bypass` covers
+  `REQUEST` and `SOCKET` only (jobs / trigger / workflow / channel never).
+- Facts methods: `trigger_fire_facts`, `workflow_dispatch_facts`,
+  `socket_refresh_facts`, `linked_sender_facts`, `job_facts`.
+- `for_trigger_fire` / `for_workflow_dispatch` gate on `org:act`; deferred
+  constructors use `for_deferred_member` / `for_deferred_agent_tool`.
+- F-106 live sockets carry `is_app_admin` (`M-AGT-043` → allowed).
+- F-107 / F-108 deferred paths drop bypass (`M-RUN-109`, `M-WF-031`, `M-WF-064`
+  flipped); F-646 comments on already-correct sites.
+- Mutation sweep: `scripts/authz_m4_mutation_sweep.py` →
+  `docs/plans/authz/m0/mutation_sweep/after-m4-live-deferred.json` (three
+  faults, all `caught`; controls `M-AGT-042` / `M-RUN-108` / `M-CHN-035`).
+- Still open for milestone exit: provisioning facts, remaining hand-built
+  `AuthContext(` allowlist shrink, full M0 matrix green, inventory repin.
 
 Migrate complete flows onto the facts contract, one path at a time. Absorb the
 old constructor backlog here, ordered by flow rather than by file area.
@@ -914,10 +930,10 @@ services, sockets or workers — not the engine's private helpers.
 - SQL filtering becomes harder once forbid rules exist;
 - some rules (approvals, page consent) will move but not become simpler.
 
-**Recommendation:** M0–M2 are done. Next is M3 (KB row + list under one policy),
-then M4 (execution identities / admission) and M5 (remaining domains). M6 is
-cleanup. The target remains the end state in §1: a facts-only principal and every
-rule in the engine (decided 2026-12-09; sequencing revised 2026-12-11).
+**Recommendation:** M0–M3 are done. Finish M4 (execution identities / admission),
+then M5 (remaining domains). M6 is cleanup. The target remains the end state in
+§1: a facts-only principal and every rule in the engine (decided 2026-12-09;
+sequencing revised 2026-12-11).
 
 ## 9. Open questions
 

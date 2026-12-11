@@ -98,6 +98,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
 from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
+from app.services.authz import PrincipalService
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_participants import ChatParticipantService
 from app.services.chat_timeline import TurnTimeline
@@ -854,10 +855,11 @@ class AgentSession:
         )
         if membership is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
-        return AuthContext(
+        return PrincipalService._context(
             user_id=self.user.id,
             organization_id=self.organization_id,
             role=membership.role,
+            app_admin=self.user.is_app_admin,
         )
 
     async def _answer_context(

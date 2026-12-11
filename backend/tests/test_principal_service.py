@@ -169,6 +169,21 @@ class TestForMember:
             assert await _service().for_member(organization_id=_ORG, user_id=_USER) is None
 
 
+class TestForDeferredMember:
+    async def test_deferred_work_never_carries_the_app_admin_bypass(self) -> None:
+        with _rows(active=_member("viewer")):
+            ctx = await _service().for_deferred_member(organization_id=_ORG, user_id=_USER)
+
+        assert ctx is not None
+        assert (ctx.role, ctx.is_app_admin) == ("viewer", False)
+
+    async def test_a_removed_member_is_nobody(self) -> None:
+        with _rows(active=None):
+            assert (
+                await _service().for_deferred_member(organization_id=_ORG, user_id=_USER) is None
+            )
+
+
 class TestForAgentTool:
     @pytest.mark.parametrize(
         ("org", "user"),
@@ -308,14 +323,14 @@ def _run(
 
 
 class TestForWorkflowDispatch:
-    async def test_the_starter_acts_with_their_current_role_and_flag(self) -> None:
+    async def test_the_starter_acts_with_their_current_role_without_bypass(self) -> None:
         with _rows(user=_user(app_admin=True), active=_member("admin")):
             ctx = await _service().for_workflow_dispatch(_run())
 
         assert (ctx.user_id, ctx.role, ctx.is_app_admin, ctx.key_scopes) == (
             _USER,
             "admin",
-            True,
+            False,
             None,
         )
 

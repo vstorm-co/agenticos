@@ -962,25 +962,24 @@ entries:
     resource: published private agent owned by P-OWNER, no grant; the app admin is a Viewer in org A
     action: start a web chat turn (the socket's run check)
     entry_point: ChatAgentRunner.refuse_system_agent
-    expected: not_found
+    expected: allowed
     source:
       - CS-026
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-106
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-043]
+    note: "F-106 fixed: ChatAgentRunner._context carries is_app_admin, so the socket's run check matches get_auth_context and M-AGT-042."
     filled_by: agent:agents-matrix-filler
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_chat.py:988
-        shows: The web chat runner's context is built from the membership role with no is_app_admin.
+      - ref: backend/app/services/agent_chat.py:999
+        shows: The web chat runner's context includes is_app_admin=user.is_app_admin.
       - ref: backend/app/services/agent_chat.py:472
         shows: refuse_system_agent fetches the agent through get with agents:run under that context.
-      - ref: backend/app/core/permissions.py:458
-        shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
-      - ref: backend/app/services/agent_registry.py:1350
-        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+      - ref: backend/app/core/permissions.py:790
+        shows: is_app_admin grants every permission at ALL, including agents:run.
   - id: M-AGT-044
     principal: P-VIEWER
     resource: published private agent owned by P-OWNER; P-VIEWER holds an edit grant on it

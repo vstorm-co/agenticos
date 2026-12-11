@@ -472,6 +472,9 @@ class ApiKeyService:
             and not key.internal
             and DEPLOYMENT_ADMIN_SCOPE in key.scopes
         )
+        # Deferred rebuilds (queued runs, workflow steps, jobs) carry the issuer's
+        # role and key scopes, never the deployment-admin bypass (F-108).
+        effective_deployment_admin = deployment_admin_granted and not started_earlier
         return KeyCaller(
             user=issuer,
             organization=organization,
@@ -484,7 +487,7 @@ class ApiKeyService:
                 key,
                 issuer=issuer,
                 membership=membership,
-                deployment_admin_granted=deployment_admin_granted,
+                deployment_admin_granted=effective_deployment_admin,
             ),
         )
 
