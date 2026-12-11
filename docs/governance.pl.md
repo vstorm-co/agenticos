@@ -1,5 +1,5 @@
 ---
-source_sha: "01a91f66171b"
+source_sha: "6e820a8b4f1e"
 ---
 
 # Governance { #governance }
@@ -3187,6 +3187,11 @@ niej.
   listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo
   gdy samo rozwiązało podpowiedź. Cofnij w **Przejrzyj** trafia na listę tak samo.
   Ponowne włączenie bota kanału zapisuje `channel.bot.activated`.
+
+Każdy wpis podaje osobę, która działała, i przez co działała, jeśli nie
+bezpośrednio w konsoli: klucz API, Architect, klienta AI lub rutynę. Wpis bez
+osoby to „Przez porządki”, gdy zapisały go porządki, a w innym przypadku
+„Przez system”, na przykład dla polecenia uruchomionego na serwerze.
 
 Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
 swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i

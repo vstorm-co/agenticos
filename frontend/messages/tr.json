@@ -13638,6 +13638,13 @@
         "by": "Yapan: {name}",
         "byYou": "Yapan: siz",
         "byPolicy": "Yapan: temizlik",
+        "bySystem": "Yapan: sistem",
+        "via": {
+          "api_key": "{label, select, none {bir API anahtarıyla} other {{label}… API anahtarıyla}}",
+          "assistant": "{label, select, none {bir asistanla} other {{label} ile}}",
+          "ai_client": "bir yapay zekâ istemcisiyle",
+          "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}"
+        },
         "byFormer": "Yapan: eski bir üye",
         "open": "Geçmişi aç",
         "filterType": "Tür",

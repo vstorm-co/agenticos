@@ -11069,6 +11069,13 @@
         "by": "Хто: {name}",
         "byYou": "Хто: ви",
         "byPolicy": "Хто: прибирання",
+        "bySystem": "Хто: система",
+        "via": {
+          "api_key": "{label, select, none {через ключ API} other {через ключ API {label}…}}",
+          "assistant": "{label, select, none {через асистента} other {через {label}}}",
+          "ai_client": "через клієнт ШІ",
+          "routine": "{label, select, none {через регулярне завдання} other {через регулярне завдання {label}}}"
+        },
         "byFormer": "Хто: колишній учасник",
         "open": "Відкрити історію",
         "filterType": "Тип",

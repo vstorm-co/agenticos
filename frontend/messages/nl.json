@@ -11211,6 +11211,13 @@
         "by": "Door {name}",
         "byYou": "Door jou",
         "byPolicy": "Door opruimen",
+        "bySystem": "Door het systeem",
+        "via": {
+          "api_key": "{label, select, none {via een API-sleutel} other {via API-sleutel {label}…}}",
+          "assistant": "{label, select, none {via een assistent} other {via {label}}}",
+          "ai_client": "via een AI-client",
+          "routine": "{label, select, none {via een routine} other {via routine {label}}}"
+        },
         "byFormer": "Door een voormalig lid",
         "open": "Geschiedenis openen",
         "filterType": "Type",

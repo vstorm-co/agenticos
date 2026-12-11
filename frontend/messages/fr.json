@@ -10751,6 +10751,13 @@
         "by": "Par {name}",
         "byYou": "Par vous",
         "byPolicy": "Par le rangement",
+        "bySystem": "Par le système",
+        "via": {
+          "api_key": "{label, select, none {via une clé API} other {via la clé API {label}…}}",
+          "assistant": "{label, select, none {via un assistant} other {via {label}}}",
+          "ai_client": "via un client IA",
+          "routine": "{label, select, none {via une routine} other {via la routine {label}}}"
+        },
         "byFormer": "Par un ancien membre",
         "open": "Ouvrir l’historique",
         "filterType": "Type",

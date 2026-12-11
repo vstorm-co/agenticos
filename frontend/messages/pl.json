@@ -7191,6 +7191,13 @@
         "by": "Przez: {name}",
         "byYou": "Przez ciebie",
         "byPolicy": "Przez porządki",
+        "bySystem": "Przez system",
+        "via": {
+          "api_key": "{label, select, none {przez klucz API} other {przez klucz API {label}…}}",
+          "assistant": "{label, select, none {przez asystenta} other {przez {label}}}",
+          "ai_client": "przez klienta AI",
+          "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}"
+        },
         "byFormer": "Przez byłego członka",
         "open": "Otwórz historię",
         "filterType": "Typ",

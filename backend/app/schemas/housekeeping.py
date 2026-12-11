@@ -490,6 +490,20 @@ def setting_changes(
     return changes
 
 
+class HousekeepingVia(BaseModel):
+    """What a person acted through, when it was not themselves at the console.
+
+    Attributes:
+        kind: An organization API key, an in-app assistant such as the Architect, an AI
+            client connected over OAuth, or a routine running as its creator.
+        label: The key's prefix, the assistant's name or the routine's name; none for
+            an AI client, or a routine that is gone.
+    """
+
+    kind: Literal["api_key", "assistant", "ai_client", "routine"]
+    label: str | None = None
+
+
 class HousekeepingHistoryItem(BaseModel):
     """One thing done about housekeeping: a decision, the policy acting, or an action on a
     resource while housekeeping suggested something about it.
@@ -497,6 +511,9 @@ class HousekeepingHistoryItem(BaseModel):
     Attributes:
         actor_user_id: Who did it; `None` when the policy did it on its own.
         actor_name: Their name, never an email.
+        via: What they acted through, when it was not themselves at the console.
+        system: Nobody acted and housekeeping did not write it either: a command run on
+            the server, or a change made for a person who was not named.
         resource_name: As the resource is named now, or as the entry recorded it if it is gone.
         reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason.
         days: How long the resource had gone unused, where the entry says.
@@ -515,6 +532,8 @@ class HousekeepingHistoryItem(BaseModel):
     kind: HousekeepingHistoryKind
     actor_user_id: UUID | None
     actor_name: str | None = None
+    via: HousekeepingVia | None = None
+    system: bool = False
     resource_type: str | None = None
     resource_id: UUID | None = None
     resource_name: str | None = None

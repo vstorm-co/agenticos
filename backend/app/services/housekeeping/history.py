@@ -28,6 +28,7 @@ from app.schemas.housekeeping import (
     HousekeepingHistoryKind,
     HousekeepingHistoryList,
     HousekeepingSettingChange,
+    HousekeepingVia,
 )
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
@@ -183,6 +184,26 @@ _SETTINGS = TypeAdapter(list[HousekeepingSettingChange])
 _STOPPED = TypeAdapter(dict[str, int])
 
 
+def _acting_routine(details: dict[str, object]) -> UUID | None:
+    trigger = details.get("via_trigger")
+    return _uuid(trigger.get("id")) if isinstance(trigger, dict) else None
+
+
+def _via(details: dict[str, object], routines: dict[UUID, str | None]) -> HousekeepingVia | None:
+    """What the actor acted through, from what the audit log folded into the entry."""
+    routine = _acting_routine(details)
+    if routine is not None:
+        return HousekeepingVia(kind="routine", label=routines.get(routine))
+    key = details.get("via_api_key")
+    if not isinstance(key, dict):
+        return None
+    if key.get("internal") is True:
+        return HousekeepingVia(kind="assistant", label=_text(key.get("name")))
+    if key.get("ai_client") is True:
+        return HousekeepingVia(kind="ai_client")
+    return HousekeepingVia(kind="api_key", label=_text(key.get("prefix")))
+
+
 def _recorded_settings(details: dict[str, object]) -> list[HousekeepingSettingChange]:
     """The values a settings change moved; an entry from before they were recorded has none."""
     return _SETTINGS.validate_python(details.get("changes", []))
@@ -317,6 +338,16 @@ async def read_history(
         recorded = _details(item.row).get("name")
         if item.resource_type and item.resource_id and isinstance(recorded, str):
             newest_recorded.setdefault((item.resource_type, item.resource_id), recorded)
+    acting = sorted(
+        {routine for row in rows if (routine := _acting_routine(_details(row))) is not None},
+        key=str,
+    )
+    routines: dict[UUID, str | None] = {
+        row.id: getattr(row, "name", None)
+        for row in await housekeeping_repo.resources(
+            db, organization_id=ctx.organization_id, resource_type="routine", ids=acting
+        )
+    }
     actors = await user_repo.get_many(
         db, sorted({row.actor_user_id for row in rows if row.actor_user_id}, key=str)
     )
@@ -345,6 +376,10 @@ async def read_history(
                 kind=item.kind,
                 actor_user_id=row.actor_user_id,
                 actor_name=None if actor is None else actor.full_name,
+                via=_via(details, routines),
+                system=row.actor_user_id is None
+                and row.action not in HOUSEKEEPING_ACTIONS
+                and item.kind != "revoked_by_policy",
                 resource_type=item.resource_type,
                 resource_id=item.resource_id,
                 resource_name=(names.get(key) if key else None)

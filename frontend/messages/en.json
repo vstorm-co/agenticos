@@ -11327,6 +11327,13 @@
         "by": "By {name}",
         "byYou": "By you",
         "byPolicy": "By housekeeping",
+        "bySystem": "By the system",
+        "via": {
+          "api_key": "{label, select, none {via an API key} other {via API key {label}…}}",
+          "assistant": "{label, select, none {via an assistant} other {via {label}}}",
+          "ai_client": "via an AI client",
+          "routine": "{label, select, none {via a routine} other {via routine {label}}}"
+        },
         "byFormer": "By a former member",
         "open": "Open history",
         "filterType": "Type",

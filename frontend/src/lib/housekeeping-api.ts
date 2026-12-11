@@ -323,6 +323,12 @@ export type HousekeepingHistoryKind =
   | "restored"
   | "resumed";
 
+/** An API key (its prefix), an in-app assistant, an AI client, or a routine (its name). */
+export interface HousekeepingVia {
+  kind: "api_key" | "assistant" | "ai_client" | "routine";
+  label: string | null;
+}
+
 /** One setting a settings change moved: `enabled` is housekeeping as a whole. */
 export interface HousekeepingSettingChange {
   setting: string;
@@ -340,6 +346,10 @@ export interface HousekeepingHistoryItem {
   actor_user_id: string | null;
   /** Null when the person was erased, or has no name on record. */
   actor_name: string | null;
+  /** What the person acted through, when it was not themselves at the console. */
+  via: HousekeepingVia | null;
+  /** Nobody acted and housekeeping did not write it either. */
+  system: boolean;
   resource_type: HousekeepingResourceType | null;
   resource_id: string | null;
   resource_name: string | null;

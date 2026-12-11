@@ -3018,6 +3018,11 @@ it.
   **Review** is listed the same way. Switching a channel bot back on writes
   `channel.bot.activated`.
 
+Each entry names the person who acted, and what they acted through when it was
+not themselves at the console: an API key, the Architect, an AI client or a
+routine. An entry nobody made reads "By housekeeping" when housekeeping wrote it,
+and "By the system" otherwise, for example a command run on the server.
+
 Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
 what they did, and what the policy did on its own to their own keys, routines and
 knowledge bases. The same list is `GET /api/v1/housekeeping/history`.

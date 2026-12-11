@@ -11211,6 +11211,13 @@
         "by": "Por {name}",
         "byYou": "Por você",
         "byPolicy": "Pela arrumação",
+        "bySystem": "Pelo sistema",
+        "via": {
+          "api_key": "{label, select, none {via uma chave de API} other {via chave de API {label}…}}",
+          "assistant": "{label, select, none {via um assistente} other {via {label}}}",
+          "ai_client": "via um cliente de IA",
+          "routine": "{label, select, none {via uma rotina} other {via rotina {label}}}"
+        },
         "byFormer": "Por um ex-membro",
         "open": "Abrir histórico",
         "filterType": "Tipo",

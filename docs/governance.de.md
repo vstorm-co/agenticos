@@ -1,5 +1,5 @@
 ---
-source_sha: "01a91f66171b"
+source_sha: "6e820a8b4f1e"
 ---
 
 # Governance { #governance }
@@ -3410,6 +3410,12 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   vorher aus dem Betrieb genommen hat oder wenn es selbst einen Vorschlag erledigt
   hat. Rückgängig in **Prüfen** erscheint genauso. Einen Kanal-Bot wieder
   einzuschalten schreibt `channel.bot.activated`.
+
+Jeder Eintrag nennt die Person, die gehandelt hat, und worüber, wenn sie nicht
+selbst an der Konsole saß: einen API-Schlüssel, den Architect, einen KI-Client
+oder eine Routine. Ein Eintrag ohne Person heißt „Vom Aufräumen“, wenn das
+Aufräumen ihn geschrieben hat, sonst „Vom System“, etwa bei einem Befehl auf dem
+Server.
 
 Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
 sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen

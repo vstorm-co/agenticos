@@ -46,6 +46,8 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     kind: "archived",
     actor_user_id: "user-olivia",
     actor_name: "Olivia Park",
+    via: null,
+    system: false,
     resource_type: "agent",
     resource_id: "agent-1",
     resource_name: "Refund desk",
@@ -397,5 +399,27 @@ describe("the housekeeping history", () => {
       ),
     ).toBeInTheDocument();
     expect(within(entry("Daily digest")).getByText("Resumed")).toBeInTheDocument();
+  });
+
+  it("says what a person acted through, and who acted when nobody did", async () => {
+    answer([
+      item({ resource_name: "Keyed", via: { kind: "api_key", label: "ak_12ab" } }),
+      item({ resource_name: "Unlabelled key", via: { kind: "api_key", label: null } }),
+      item({ resource_name: "Architect", via: { kind: "assistant", label: "AI Architect" } }),
+      item({ resource_name: "Client", via: { kind: "ai_client", label: null } }),
+      item({ resource_name: "Fired", via: { kind: "routine", label: "Morning digest" } }),
+      item({ resource_name: "Shell", actor_user_id: null, actor_name: null, system: true }),
+    ]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    const keyed = (await screen.findByText("Keyed")).closest("li") as HTMLElement;
+    expect(within(keyed).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(within(keyed).getByText("via API key ak_12ab…")).toBeInTheDocument();
+    expect(within(entry("Unlabelled key")).getByText("via an API key")).toBeInTheDocument();
+    expect(within(entry("Architect")).getByText("via AI Architect")).toBeInTheDocument();
+    expect(within(entry("Client")).getByText("via an AI client")).toBeInTheDocument();
+    expect(within(entry("Fired")).getByText("via routine Morning digest")).toBeInTheDocument();
+    expect(within(entry("Shell")).getByText("By the system")).toBeInTheDocument();
   });
 });

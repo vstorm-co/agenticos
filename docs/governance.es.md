@@ -1,5 +1,5 @@
 ---
-source_sha: "01a91f66171b"
+source_sha: "6e820a8b4f1e"
 ---
 
 # Governance { #governance }
@@ -3218,6 +3218,12 @@ tarjeta **Historial** que enlaza con ella.
   el mismo recurso, o cuando resolvió ella misma una sugerencia. Deshacer en
   **Review** aparece igual. Volver a encender un bot de canal anota
   `channel.bot.activated`.
+
+Cada entrada nombra a la persona que actuó y a través de qué, cuando no fue ella
+misma en la consola: una clave de API, el Architect, un cliente de IA o una
+rutina. Una entrada sin persona dice que la hizo la limpieza cuando la escribió
+la limpieza, y el sistema en otro caso, por ejemplo una orden ejecutada en el
+servidor.
 
 Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
 pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias

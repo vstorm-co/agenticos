@@ -688,6 +688,7 @@ async def _authenticate_api_key(request: Request, token: str, api_keys: ApiKeySe
         caller.api_key_id,
         caller.prefix,
         assistant=caller.name if caller.surface == "assistant" else None,
+        ai_client=caller.surface == "mcp",
     )
     return caller.user
 

@@ -11288,6 +11288,13 @@
         "by": "Bởi {name}",
         "byYou": "Bởi bạn",
         "byPolicy": "Bởi dọn dẹp",
+        "bySystem": "Bởi hệ thống",
+        "via": {
+          "api_key": "{label, select, none {qua một khóa API} other {qua khóa API {label}…}}",
+          "assistant": "{label, select, none {qua một trợ lý} other {qua {label}}}",
+          "ai_client": "qua một ứng dụng AI",
+          "routine": "{label, select, none {qua một tác vụ định kỳ} other {qua tác vụ định kỳ {label}}}"
+        },
         "byFormer": "Bởi một cựu thành viên",
         "open": "Mở lịch sử",
         "filterType": "Loại",

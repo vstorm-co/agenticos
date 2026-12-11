@@ -168,9 +168,10 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const settings = useSettings()(item.settings);
   const stopped = useStopped()(item.stopped);
   const type = item.resource_type && t(`types.${item.resource_type}`);
+  const via = item.via && t(`via.${item.via.kind}`, { label: item.via.label ?? "none" });
   const who =
     item.actor_user_id === null
-      ? t("byPolicy")
+      ? t(item.system ? "bySystem" : "byPolicy")
       : item.actor_user_id === me
         ? t("byYou")
         : item.actor_name
@@ -194,6 +195,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
       </div>
       <div className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
         <span>{who}</span>
+        {via && <span>{via}</span>}
         {change && <span>{change}</span>}
         {stopped && <span>{stopped}</span>}
         {settings.lines.map((line) => (

@@ -11127,6 +11127,13 @@
         "by": "Von {name}",
         "byYou": "Von dir",
         "byPolicy": "Vom Aufräumen",
+        "bySystem": "Vom System",
+        "via": {
+          "api_key": "{label, select, none {über einen API-Schlüssel} other {über API-Schlüssel {label}…}}",
+          "assistant": "{label, select, none {über einen Assistenten} other {über {label}}}",
+          "ai_client": "über einen KI-Client",
+          "routine": "{label, select, none {über eine Routine} other {über Routine {label}}}"
+        },
         "byFormer": "Von einem ehemaligen Mitglied",
         "open": "Verlauf öffnen",
         "filterType": "Typ",

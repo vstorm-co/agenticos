@@ -6,12 +6,15 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import app.core.audit as audit_module
+from app.core.audit import set_api_key
 from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.schemas.housekeeping import (
     HousekeepingHistoryItem,
     HousekeepingSettingChange,
     HousekeepingSettingsUpdate,
+    HousekeepingVia,
 )
 from app.schemas.sync_source import SyncSourceUpdate
 from app.services.agent_registry import AgentRegistryService
@@ -382,3 +385,99 @@ class TestNames:
 
         listed = [(item.kind, item.resource_name) for item in await _history(tenant, tenant.owner)]
         assert listed == [("deleted", name), ("archived", name)]
+
+
+class TestWhoActed:
+    async def _archived(
+        self, tenant: Tenant, details: dict[str, object] | None, *, actor: bool = True
+    ) -> HousekeepingHistoryItem:
+        agent = await tenant.agent()
+        await _suggest(tenant, "agent", agent.id)
+        await _audit(
+            tenant,
+            "agent.archived",
+            actor=tenant.owner if actor else None,
+            target_type="agent",
+            target_id=agent.id,
+            details=details,
+        )
+        [item] = [i for i in await _history(tenant, tenant.owner) if i.resource_id == agent.id]
+        return item
+
+    @pytest.mark.parametrize(
+        ("folded", "via"),
+        [
+            (
+                {"via_api_key": {"id": "k", "prefix": "ak_12ab"}},
+                HousekeepingVia(kind="api_key", label="ak_12ab"),
+            ),
+            (
+                {
+                    "via_api_key": {
+                        "id": "k",
+                        "prefix": "ak_9",
+                        "name": "AI Architect",
+                        "internal": True,
+                    }
+                },
+                HousekeepingVia(kind="assistant", label="AI Architect"),
+            ),
+            (
+                {"via_api_key": {"id": "k", "prefix": "ak_7", "ai_client": True}},
+                HousekeepingVia(kind="ai_client"),
+            ),
+            ({}, None),
+        ],
+    )
+    async def test_says_what_a_person_acted_through(
+        self, tenant: Tenant, folded: dict[str, object], via: HousekeepingVia | None
+    ) -> None:
+        item = await self._archived(tenant, folded)
+
+        assert (item.actor_user_id, item.via, item.system) == (tenant.owner.user_id, via, False)
+
+    async def test_names_the_routine_a_person_acted_through_while_it_exists(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await tenant.routine(await tenant.agent())
+        gone = uuid.uuid4()
+
+        named = await self._archived(tenant, {"via_trigger": {"id": str(routine.id)}})
+        unnamed = await self._archived(tenant, {"via_trigger": {"id": str(gone)}})
+
+        assert named.via == HousekeepingVia(kind="routine", label=routine.name)
+        assert unnamed.via == HousekeepingVia(kind="routine")
+
+    async def test_an_entry_nobody_made_is_housekeeping_s_only_when_housekeeping_wrote_it(
+        self, tenant: Tenant
+    ) -> None:
+        unnamed = await self._archived(tenant, None, actor=False)
+        routine = await tenant.routine(await tenant.agent())
+        await _audit(
+            tenant,
+            "housekeeping.policy_paused",
+            actor=None,
+            target_type="routine",
+            target_id=routine.id,
+        )
+
+        policy = [i for i in await _history(tenant, tenant.owner) if i.resource_id == routine.id]
+        assert (unnamed.actor_user_id, unnamed.system) == (None, True)
+        assert [(i.kind, i.system) for i in policy] == [("paused_by_policy", False)]
+
+    async def test_a_key_an_ai_client_was_granted_is_folded_in_as_one(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        key = uuid.uuid4()
+        set_api_key(key, "ak_client", ai_client=True)
+        try:
+            await _audit(
+                tenant, "agent.archived", actor=tenant.owner, target_type="agent", target_id=key
+            )
+        finally:
+            audit_module._api_key.set(None)
+
+        [row] = await _actions(db, "agent.archived")
+        assert row.details == {
+            "via_api_key": {"id": str(key), "prefix": "ak_client", "ai_client": True}
+        }
