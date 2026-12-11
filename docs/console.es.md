@@ -1,5 +1,5 @@
 ---
-source_sha: "cbacbcbeb248"
+source_sha: "5d14cc00ec03"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1233,7 +1233,7 @@ periodo y los tres agents principales.
 
 ### Reacciones y acciones de los mensajes { #reactions }
 
-Cada mensaje es una burbuja: la de un agent en un tono del color de su avatar, la de un compañero sobre blanco y la suya en tinta, sobre un fondo de puntos. La hora aparece sobre el primer mensaje, en cada día nuevo y tras una hora sin mensajes, en lugar de bajo cada mensaje.
+Cada mensaje es una burbuja: la de un agent en un tono del color de su avatar, la de un compañero sobre blanco y la suya en tinta, sobre un fondo liso y ligeramente tintado. La hora aparece sobre el primer mensaje, en cada día nuevo y tras una hora sin mensajes, en lugar de bajo cada mensaje.
 
 Señale un mensaje para reaccionar con uno de seis emoji (**+** ofrece más), elegir **Responder** o abrir **⋯**: copiar, regenerar, crear un skill, bifurcar, ejecutar la petición con una programación o crear un agent a partir de ella, valorar la respuesta, añadirla a un dataset o denunciarla. El pie de **⋯** muestra cuándo se escribió el mensaje y cuánto costó la respuesta. En el teléfono, mantenga un dedo sobre un mensaje para las mismas reacciones y acciones, y deslícelo hacia un lado para responder.
 

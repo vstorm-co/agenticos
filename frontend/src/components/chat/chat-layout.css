@@ -937,14 +937,9 @@
   }
 }
 
-/* A conversation sits on the messenger's dotted paper (#3959): a tint of the ink
-   under its bubbles, and a dot of it every 14px. Both from the theme's own
-   colours, so the dark theme gets dark paper without a second rule. */
-.chat-dots {
+/* A conversation sits on one flat tint of the ink under its bubbles (#3959),
+   mixed from the theme's own colours, so the dark theme gets a dark one
+   without a second rule. */
+.chat-paper {
   background-color: color-mix(in oklab, var(--color-foreground) 2.5%, var(--color-background));
-  background-image: radial-gradient(
-    color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 14px 14px;
 }
