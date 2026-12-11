@@ -9543,6 +9543,8 @@
         "noAmount": "tutar yok",
         "byType": "Türe göre",
         "otherTypes": "{count, plural, other {# diğer tür}}",
+        "otherBar": "Diğer",
+        "typeWithCount": "{type} · {count}",
         "trend": "Son 8 hafta",
         "trendCaption": "Her haftanın sonunda açık öneriler",
         "trendCaptionAmount": "Her haftanın sonunda olası aylık tasarruf",

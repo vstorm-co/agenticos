@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
@@ -44,20 +45,64 @@ export function MeasureSwitch({
   );
 }
 
-/** Bars drawn by name; past them the rest fold into one, so the list fits its card. */
+/** Bars the widget draws by name; past them the rest fold into one, so the list fits its card. */
 const NAMED_TYPES = 4;
+
+/** The key `TypeBars` hands `onSelect` for the folded bar. */
+export const OTHER_TYPES = "other";
+
+/** The bars drawn by name, largest first, and the smallest types folded into Other. */
+export interface TypeFold {
+  named: HousekeepingSummaryItem[];
+  rest: HousekeepingSummaryItem[];
+}
+
+/**
+ * The widget's rule for which types get a bar of their own: sorted by the measure, then
+ * by saving, keeping the order it was handed among equals; past `named` of them the
+ * rest fold into one Other bar, unless only one would fold, which is then drawn by name.
+ */
+export function foldTypes(
+  items: readonly HousekeepingSummaryItem[],
+  measure: Measure,
+  named: number = NAMED_TYPES,
+): TypeFold {
+  const sorted = [...items].sort(
+    (a, b) =>
+      (measure === "count" ? b.count - a.count : 0) ||
+      amountOf(b.estimated_monthly_usd) - amountOf(a.estimated_monthly_usd),
+  );
+  const shown = sorted.length > named + 1 ? sorted.slice(0, named) : sorted;
+  return { named: shown, rest: sorted.slice(shown.length) };
+}
 
 /**
  * One bar per type, largest first, each linking to that type's To review
- * filter. Past `NAMED_TYPES` the smallest fold into one Other bar, which links
+ * filter. Past `named` types the smallest fold into one Other bar, which links
  * nowhere: Review all lists every suggestion.
+ *
+ * With `onSelect` the bars are a filter instead: each is a toggle button, Other
+ * included, `selected` names the one that is on, and the label carries the count.
  */
 export function TypeBars({
   items,
   measure,
+  named = NAMED_TYPES,
+  selected = null,
+  onSelect,
+  labelOf,
+  iconOf,
+  heading = true,
 }: {
   items: HousekeepingSummaryItem[];
   measure: Measure;
+  named?: number;
+  selected?: string | null;
+  onSelect?: (key: string) => void;
+  /** A type's name, when the caller names types otherwise than the widget does. */
+  labelOf?: (item: HousekeepingSummaryItem) => string;
+  iconOf?: (item: HousekeepingSummaryItem) => ReactNode;
+  heading?: boolean;
 }) {
   const t = useTranslations("dashboard.widgets.housekeeping");
   const locale = useLocale();
@@ -69,38 +114,56 @@ export function TypeBars({
       : amount === null
         ? t("noAmount")
         : money.format(amount, locale);
-  const sorted = [...items].sort(
-    (a, b) =>
-      (measure === "count" ? b.count - a.count : 0) ||
-      amountOf(b.estimated_monthly_usd) - amountOf(a.estimated_monthly_usd),
-  );
-  const named = sorted.length > NAMED_TYPES + 1 ? sorted.slice(0, NAMED_TYPES) : sorted;
-  const rest = sorted.slice(named.length);
-  const rows: BarListItem[] = named.map((item) => ({
-    label: t(`typeNames.${item.resource_type}`),
-    href: typeHref(item.resource_type, orgId),
+  const nameOf =
+    labelOf ?? ((item: HousekeepingSummaryItem) => t(`typeNames.${item.resource_type}`));
+  const label = (name: string, count: number) =>
+    onSelect && measure === "amount" ? t("typeWithCount", { type: name, count }) : name;
+  const fold = foldTypes(items, measure, named);
+  const rows: BarListItem[] = fold.named.map((item) => ({
+    label: label(nameOf(item), item.count),
     value: measure === "count" ? item.count : amountOf(item.estimated_monthly_usd),
     display: display(item.estimated_monthly_usd),
+    icon: iconOf?.(item),
+    ...(onSelect
+      ? {
+          onSelect: () => onSelect(item.resource_type),
+          pressed: selected === item.resource_type,
+        }
+      : { href: typeHref(item.resource_type, orgId) }),
   }));
-  if (rest.length > 0) {
-    const amounts = rest.flatMap((item) =>
+  if (fold.rest.length > 0) {
+    const amounts = fold.rest.flatMap((item) =>
       item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
     );
     const restAmount =
       amounts.length > 0 ? String(amounts.reduce((total, value) => total + value, 0)) : null;
+    const restCount = fold.rest.reduce((total, item) => total + item.count, 0);
     rows.push({
-      label: t("otherTypes", { count: rest.length }),
-      value:
-        measure === "count"
-          ? rest.reduce((total, item) => total + item.count, 0)
-          : amountOf(restAmount),
+      label: onSelect
+        ? label(t("otherBar"), restCount)
+        : t("otherTypes", { count: fold.rest.length }),
+      value: measure === "count" ? restCount : amountOf(restAmount),
       display: display(restAmount),
+      ...(onSelect && {
+        onSelect: () => onSelect(OTHER_TYPES),
+        pressed: selected === OTHER_TYPES,
+        detail: fold.rest.map(nameOf).join(", "),
+      }),
     });
   }
+  const bars = (
+    <BarList
+      items={rows}
+      {...(onSelect && {
+        markClassName: measure === "count" ? "bg-[var(--series-1)]" : "bg-[var(--series-2)]",
+      })}
+    />
+  );
+  if (!heading) return bars;
   return (
     <section className="flex min-w-0 flex-col gap-1">
       <h4 className="text-muted-foreground text-xs font-medium">{t("byType")}</h4>
-      <BarList items={rows} />
+      {bars}
     </section>
   );
 }

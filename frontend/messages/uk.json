@@ -4086,6 +4086,8 @@
         "noAmount": "без суми",
         "byType": "За типом",
         "otherTypes": "{count, plural, one {# інший тип} few {# інші типи} many {# інших типів} other {# іншого типу}}",
+        "otherBar": "Інше",
+        "typeWithCount": "{type} · {count}",
         "trend": "Останні 8 тижнів",
         "trendCaption": "Відкриті пропозиції наприкінці кожного тижня",
         "trendCaptionAmount": "Можлива щомісячна економія наприкінці кожного тижня",

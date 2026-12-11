@@ -4113,6 +4113,8 @@
         "noAmount": "sem valor",
         "byType": "Por tipo",
         "otherTypes": "{count, plural, one {# outro tipo} other {# outros tipos}}",
+        "otherBar": "Outros",
+        "typeWithCount": "{type} · {count}",
         "trend": "Últimas 8 semanas",
         "trendCaption": "Sugestões abertas no fim de cada semana",
         "trendCaptionAmount": "Economia mensal possível no fim de cada semana",

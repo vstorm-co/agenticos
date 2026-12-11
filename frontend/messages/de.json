@@ -4099,6 +4099,8 @@
         "noAmount": "kein Betrag",
         "byType": "Nach Typ",
         "otherTypes": "{count, plural, one {# weiterer Typ} other {# weitere Typen}}",
+        "otherBar": "Sonstige",
+        "typeWithCount": "{type} · {count}",
         "trend": "Letzte 8 Wochen",
         "trendCaption": "Offene Vorschläge am Ende jeder Woche",
         "trendCaptionAmount": "Mögliche monatliche Ersparnis am Ende jeder Woche",

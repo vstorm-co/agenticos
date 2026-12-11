@@ -4074,6 +4074,8 @@
         "noAmount": "không có số tiền",
         "byType": "Theo loại",
         "otherTypes": "{count, plural, other {# loại khác}}",
+        "otherBar": "Khác",
+        "typeWithCount": "{type} · {count}",
         "trend": "8 tuần qua",
         "trendCaption": "Đề xuất còn mở vào cuối mỗi tuần",
         "trendCaptionAmount": "Mức tiết kiệm hằng tháng có thể đạt được vào cuối mỗi tuần",

@@ -4113,6 +4113,8 @@
         "noAmount": "no amount",
         "byType": "By type",
         "otherTypes": "{count, plural, one {# other type} other {# other types}}",
+        "otherBar": "Other",
+        "typeWithCount": "{type} · {count}",
         "trend": "Last 8 weeks",
         "trendCaption": "Open suggestions at the end of each week",
         "trendCaptionAmount": "Possible monthly saving at the end of each week",
