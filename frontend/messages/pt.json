@@ -6023,6 +6023,10 @@
         "title": "Editar a base de conhecimento",
         "body": "O nome, o provedor de embeddings, a chave e o endereço, e como os documentos são analisados. O modelo continua o da criação; mudanças de análise valem para novos envios."
       },
+      "kb-search": {
+        "title": "Experimente uma pesquisa",
+        "body": "Faça uma pergunta como um agente faria e veja os trechos que ele receberia, pontuados, com a página de onde cada um veio - antes que algum agente dependa disso."
+      },
       "kb-sync": {
         "title": "Mantenha-a atualizada",
         "body": "Conecte um drive, um site ou um repositório, e a coleção se atualizará sozinha a partir da origem, sem depender de um novo upload manual."

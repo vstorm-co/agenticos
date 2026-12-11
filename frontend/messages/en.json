@@ -6139,6 +6139,10 @@
         "title": "Edit the knowledge base",
         "body": "Its name, the embedding provider, key and address, and how documents are parsed. The model stays as created; parsing changes apply to new uploads."
       },
+      "kb-search": {
+        "title": "Try a search",
+        "body": "Ask a question the way an agent would and see the chunks it would get back, scored, with the page each came from - before any agent relies on it."
+      },
       "kb-sync": {
         "title": "Keep it in step",
         "body": "Connect a drive, a site or a repo, and the collection refreshes itself from the source instead of waiting on a manual re-upload."

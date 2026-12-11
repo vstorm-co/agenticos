@@ -104,7 +104,10 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
   };
 
   return (
-    <div className="border-border bg-card flex flex-1 flex-col gap-4 rounded-xl border p-4">
+    <div
+      className="border-border bg-card flex flex-1 flex-col gap-4 rounded-xl border p-4"
+      data-tour="kb-search"
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();

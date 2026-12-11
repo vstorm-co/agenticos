@@ -6096,6 +6096,10 @@
         "title": "Chỉnh sửa cơ sở tri thức",
         "body": "Tên, nhà cung cấp embedding, khóa và địa chỉ, cùng cách phân tích tài liệu. Mô hình giữ nguyên như khi tạo; thay đổi phân tích áp dụng cho tệp tải lên mới."
       },
+      "kb-search": {
+        "title": "Thử tìm kiếm",
+        "body": "Đặt câu hỏi như một tác tử sẽ hỏi và xem các đoạn nó sẽ nhận được, kèm điểm và trang nguồn của từng đoạn - trước khi tác tử nào dựa vào chúng."
+      },
       "kb-sync": {
         "title": "Luôn cập nhật",
         "body": "Kết nối một ổ đĩa, một trang web hoặc một repo, và bộ sưu tập sẽ tự làm mới từ nguồn thay vì chờ bạn tải lại thủ công."

@@ -9936,6 +9936,10 @@
         "title": "Bilgi tabanını düzenle",
         "body": "Adı, embedding sağlayıcısı, anahtar ve adres ile belgelerin nasıl ayrıştırıldığı. Model oluşturulduğu gibi kalır; ayrıştırma değişiklikleri yeni yüklemelere uygulanır."
       },
+      "kb-search": {
+        "title": "Bir arama deneyin",
+        "body": "Bir ajanın soracağı gibi bir soru sorun ve geri alacağı parçaları, puanlarıyla ve geldikleri sayfayla görün - herhangi bir ajan bunlara güvenmeden önce."
+      },
       "kb-sync": {
         "title": "Güncel tutun",
         "body": "Bir drive, site veya repo bağlayın. Koleksiyon elle yeniden yükleme beklemek yerine kaynaktan kendini yeniler."

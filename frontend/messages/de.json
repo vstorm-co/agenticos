@@ -5947,6 +5947,10 @@
         "title": "Wissensdatenbank bearbeiten",
         "body": "Name, Embedding-Anbieter, Schlüssel und Adresse sowie wie Dokumente geparst werden. Das Modell bleibt wie beim Erstellen; Parsing-Änderungen gelten für neue Uploads."
       },
+      "kb-search": {
+        "title": "Probieren Sie eine Suche",
+        "body": "Stellen Sie eine Frage, wie ein Agent sie stellen würde, und sehen Sie die Abschnitte, die er zurückbekäme, mit Bewertung und der Seite, von der sie stammen - bevor sich ein Agent darauf verlässt."
+      },
       "kb-sync": {
         "title": "Halten Sie sie im Gleichschritt",
         "body": "Verbinden Sie ein Laufwerk, eine Website oder ein Repository, und die Collection frischt sich aus der Quelle selbst auf, statt auf einen manuellen erneuten Upload zu warten."

@@ -5831,6 +5831,10 @@
         "title": "Modifier la base de connaissances",
         "body": "Son nom, le fournisseur d’embeddings, la clé et l’adresse, et la façon dont les documents sont analysés. Le modèle reste celui de la création ; les changements d’analyse s’appliquent aux nouveaux envois."
       },
+      "kb-search": {
+        "title": "Essayez une recherche",
+        "body": "Posez une question comme le ferait un agent et voyez les extraits qu'il recevrait, notés, avec la page d'où vient chacun - avant qu'un agent ne s'y fie."
+      },
       "kb-sync": {
         "title": "Gardez-la à jour",
         "body": "Connectez un drive, un site ou un dépôt, et la collection se rafraîchit seule depuis la source au lieu d’attendre un nouveau téléversement manuel."

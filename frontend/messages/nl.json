@@ -6023,6 +6023,10 @@
         "title": "Kennisbank bewerken",
         "body": "De naam, de embeddingprovider, sleutel en het adres, en hoe documenten worden geparsed. Het model blijft zoals bij het aanmaken; parsewijzigingen gelden voor nieuwe uploads."
       },
+      "kb-search": {
+        "title": "Probeer een zoekopdracht",
+        "body": "Stel een vraag zoals een agent dat zou doen en zie de fragmenten die hij terug zou krijgen, met score en de pagina waar elk vandaan komt - voordat een agent erop vertrouwt."
+      },
       "kb-sync": {
         "title": "Houd hem bij",
         "body": "Koppel een drive, een site of een repo, en de collectie vernieuwt zichzelf vanuit de bron in plaats van te wachten op een handmatige nieuwe upload."

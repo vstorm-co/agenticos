@@ -8007,6 +8007,10 @@
         "title": "Edytuj bazę wiedzy",
         "body": "Nazwa, provider embeddingów, klucz i adres oraz sposób parsowania dokumentów. Model zostaje taki jak przy tworzeniu; zmiany parsowania dotyczą nowych plików."
       },
+      "kb-search": {
+        "title": "Wypróbuj wyszukiwanie",
+        "body": "Zadaj pytanie tak, jak zadałby je agent, i zobacz fragmenty, które by dostał, z ocenami i stronami, z których pochodzą - zanim jakiś agent zacznie na nich polegać."
+      },
       "kb-sync": {
         "title": "Trzymaj w synchronizacji",
         "body": "Podłącz dysk, stronę czy repozytorium, a kolekcja odświeża się ze źródła zamiast czekać na ręczne ponowne wgranie."

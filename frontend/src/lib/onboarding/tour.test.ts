@@ -80,6 +80,7 @@ const BUILDER_STEPS = [
 const KB_STEPS = [
   "kb-header",
   "kb-documents",
+  "kb-search",
   "kb-ingestion",
   "kb-sync",
   "kb-gaps",
