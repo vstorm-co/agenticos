@@ -30,6 +30,17 @@ from app.services.rag import (
     _text_layer,
 )
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
+from app.services.rag._geometry import (
+    Box,
+    Point,
+    as_box,
+    box_area,
+    grown,
+    holds_centre,
+    inside,
+    overlaps,
+    union_box,
+)
 from app.services.rag._links import markdown_with_safe_links, safe_url
 from app.services.rag._liteparse_figures import (
     Region,
@@ -328,29 +339,10 @@ _SAME_BASELINE = 1.0
 _CellLine = tuple[float, float, float, str]
 """A cell's share of one text line: the line's top and left, its baseline and the text."""
 
-_Box = tuple[float, float, float, float]
 
-
-def _box(bbox: Sequence[float]) -> _Box:
-    return (bbox[0], bbox[1], bbox[2], bbox[3])
-
-
-def _holds_centre(outer: _Box, inner: _Box) -> bool:
-    """Whether the centre of `inner` is inside `outer`."""
-    x, y = (inner[0] + inner[2]) / 2, (inner[1] + inner[3]) / 2
-    return outer[0] <= x <= outer[2] and outer[1] <= y <= outer[3]
-
-
-def _overlaps(table: _Box, block: _Box) -> bool:
-    """Whether a block and a table's box share an area; touching edges do not count."""
-    return (
-        block[0] < table[2] and block[2] > table[0] and block[1] < table[3] and block[3] > table[1]
-    )
-
-
-def _sits_above(table: _Box, block: _Box) -> bool:
+def _sits_above(table: Box, block: Box) -> bool:
     """Whether a block overlaps a table's box while its centre is above the table's."""
-    return _overlaps(table, block) and block[1] + block[3] < table[1] + table[3]
+    return overlaps(table, block) and block[1] + block[3] < table[1] + table[3]
 
 
 def _cell_line_text(text: str) -> str:
@@ -385,7 +377,7 @@ class _CellIndex:
     and only those rows' cells are compared.
     """
 
-    def __init__(self, cells: list[list[_Box | None]]) -> None:
+    def __init__(self, cells: list[list[Box | None]]) -> None:
         self._cells = cells
         bands = sorted(
             (min(cell[1] for cell in present), max(cell[3] for cell in present), index)
@@ -411,7 +403,7 @@ class _CellIndex:
         return None
 
 
-def _table_cells(table: PDFTable) -> list[list[_Box | None]]:
+def _table_cells(table: PDFTable) -> list[list[Box | None]]:
     return [list(row.cells) for row in table.rows]
 
 
@@ -426,7 +418,7 @@ def _text_flags(base: int) -> int:
     return base & ~pymupdf.TEXT_PRESERVE_LIGATURES
 
 
-def _block_lines(page: PDFPage, block: _Box) -> list[_BlockLine]:
+def _block_lines(page: PDFPage, block: Box) -> list[_BlockLine]:
     """The raw lines of a text block, keeping the characters whose centre is in the block.
 
     PyMuPDF can group a caption or a paragraph with the cell text beside it into
@@ -444,7 +436,7 @@ def _block_lines(page: PDFPage, block: _Box) -> list[_BlockLine]:
             for span in line["spans"]:
                 for char in span["chars"]:
                     x0, y0, x1, y1 = char["bbox"]
-                    if _holds_centre(block, (x0, y0, x1, y1)):
+                    if holds_centre(block, (x0, y0, x1, y1)):
                         text = _text_layer.symbol_char(span["font"], char["c"])
                         chars.append(((x0 + x1) / 2, (y0 + y1) / 2, text))
             lines.append((line["bbox"][1], chars))
@@ -512,10 +504,6 @@ def _render_table(page: PDFPage, table: PDFTable) -> str:
     lines = ["| " + " | ".join(rows[0]) + " |", "| " + " | ".join(["---"] * len(rows[0])) + " |"]
     lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
     return "\n".join(lines)
-
-
-def _box_area(box: tuple[float, float, float, float]) -> float:
-    return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
 
 
 def _displayed(
@@ -651,15 +639,6 @@ _Drawing = dict[str, Any]
 """One path as `Page.get_drawings` returns it; PyMuPDF types these dicts as untyped."""
 
 
-def _encloses(outer: _Box, inner: _Box) -> bool:
-    return (
-        outer[0] <= inner[0]
-        and outer[1] <= inner[1]
-        and outer[2] >= inner[2]
-        and outer[3] >= inner[3]
-    )
-
-
 def _visible_paths(drawings: list[_Drawing]) -> list[_Drawing]:
     """The paths of a page without the fills painted over the same colour.
 
@@ -667,13 +646,13 @@ def _visible_paths(drawings: list[_Drawing]) -> list[_Drawing]:
     and opacity shows nothing, so it is left out. Strokes and fills with a stroke are
     always kept.
     """
-    painted: dict[tuple[object, object], list[_Box]] = {}
+    painted: dict[tuple[object, object], list[Box]] = {}
     visible: list[_Drawing] = []
     for path in drawings:
         if path["type"] == "f":
-            box = _box(path["rect"])
+            box = as_box(path["rect"])
             earlier = painted.setdefault((path["fill"], path.get("fill_opacity")), [])
-            if any(_encloses(other, box) for other in earlier):
+            if any(inside(box, other) for other in earlier):
                 continue
             earlier.append(box)
         visible.append(path)
@@ -874,7 +853,7 @@ def _without_lines(blocks: list[dict[str, Any]], page_lines: _PageLines) -> list
             [
                 i
                 for i, line in enumerate(page_lines.lines)
-                if _holds_centre(_box(tuple(block["bbox"])), line.box)
+                if holds_centre(as_box(tuple(block["bbox"])), line.box)
             ]
             if block["type"] == 0
             else []
@@ -886,7 +865,7 @@ def _without_lines(blocks: list[dict[str, Any]], page_lines: _PageLines) -> list
         rest = [
             line
             for line in block["lines"]
-            if not any(_holds_centre(box, _box(line["bbox"])) for box in gone)
+            if not any(holds_centre(box, as_box(line["bbox"])) for box in gone)
         ]
         if rest:
             x0, y0 = min(ln["bbox"][0] for ln in rest), min(ln["bbox"][1] for ln in rest)
@@ -939,7 +918,7 @@ def _figure_path(drawing: _Drawing) -> _figures.Path | None:
         and inner[3] <= outer[3] + reach
         for outer, inner in itertools.pairwise(boxes)
     )
-    return _figures.Path(_box(rect), width, boxlike)
+    return _figures.Path(as_box(rect), width, boxlike)
 
 
 class _Edges(NamedTuple):
@@ -980,7 +959,7 @@ def _outlines(items: Sequence[Any], reach: float) -> list[list[Any]]:
     return outlines
 
 
-def _items_box(items: Sequence[Any]) -> _Box:
+def _items_box(items: Sequence[Any]) -> Box:
     """The box of an outline's own geometry: its corners and control points."""
     xs: list[float] = []
     ys: list[float] = []
@@ -995,7 +974,7 @@ def _items_box(items: Sequence[Any]) -> _Box:
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def _boxlike(items: Sequence[Any], box: _Box, reach: float) -> bool:
+def _boxlike(items: Sequence[Any], box: Box, reach: float) -> bool:
     """Whether an outline's items all lie along the edges of `box`, its own box.
 
     Consecutive curves are one arc from the first one's start to the last one's end:
@@ -1039,7 +1018,7 @@ _CAPTION_OVERLAP = 4.0
 """Points a text block may reach into a picture's top and still read above it."""
 
 
-def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None:
+def _reading_slot(blocks: Sequence[Any], box: Box, height: float) -> int | None:
     """Where in `blocks` a picture at `box` reads, or None when its column has no text.
 
     A PDF's blocks come in content-stream order, which can put a picture after its
@@ -1053,7 +1032,7 @@ def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None
     column = [
         i
         for i, b in enumerate(blocks)
-        if b[6] == 0 and b[0] < box[2] and b[2] > box[0] and not _holds_centre(box, _box(b[:4]))
+        if b[6] == 0 and b[0] < box[2] and b[2] > box[0] and not holds_centre(box, as_box(b[:4]))
     ]
     below = [i for i in column if blocks[i][1] > box[1] and not _in_margin(blocks[i][1], height)]
     if below:
@@ -1066,7 +1045,9 @@ def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None
 
 def _engine_table(table: PDFTable) -> _figures.Table:
     """A table `find_tables` read, as the drawn-figure rule takes it: its box and its cells."""
-    return _figures.Table(_box(table.bbox), tuple(_box(c) for c in table.cells if c is not None))
+    return _figures.Table(
+        as_box(table.bbox), tuple(as_box(c) for c in table.cells if c is not None)
+    )
 
 
 def _picture_groups(
@@ -1101,7 +1082,7 @@ def _picture_groups(
             if (
                 placement.fallback is None
                 and placement.visible is not None
-                and _overlaps(figure.box, placement.visible)
+                and overlaps(figure.box, placement.visible)
             ):
                 join(("f", k), ("p", placement.number))
     members: dict[tuple[str, int], tuple[list[_picture_regions.Placement], list[int]]] = {}
@@ -1114,22 +1095,13 @@ def _picture_groups(
     return [(placements, joined) for placements, joined in members.values() if placements]
 
 
-def _union_box(boxes: Sequence[_Box]) -> _Box:
-    return (
-        min(b[0] for b in boxes),
-        min(b[1] for b in boxes),
-        max(b[2] for b in boxes),
-        max(b[3] for b in boxes),
-    )
-
-
 _HIGHLIGHT_REACH = 2.2
 """How many times its line's height a highlighter's fill may be."""
 
 
 def _highlight_fills(
-    drawings: Sequence[_Drawing], lines: Sequence[_figures.Line], tables: Sequence[_Box]
-) -> list[_Box]:
+    drawings: Sequence[_Drawing], lines: Sequence[_figures.Line], tables: Sequence[Box]
+) -> list[Box]:
     """The filled rectangles the page draws behind a line of its text to highlight it.
 
     A fill is a highlight when it is a highlighter's colour (`highlight_colour`),
@@ -1138,7 +1110,7 @@ def _highlight_fills(
     too): a shaded box behind a paragraph, a code block or a banner is taller, and
     a table's shaded cells are left to the table (`tables`, their boxes).
     """
-    candidates: list[_Box] = []
+    candidates: list[Box] = []
     for drawing in drawings:
         fill = drawing.get("fill")
         if not fill or len(fill) < 3:
@@ -1150,14 +1122,14 @@ def _highlight_fills(
         opacity = drawing.get("fill_opacity")
         if opacity is not None and opacity < 0.2:
             continue
-        box = _box(tuple(drawing["rect"]))
+        box = as_box(tuple(drawing["rect"]))
         height = box[3] - box[1]
-        if height > 0 and not any(_holds_centre(table, box) for table in tables):
+        if height > 0 and not any(holds_centre(table, box) for table in tables):
             candidates.append(box)
     # Each fill is held against every line; past the page's bound none is a highlight.
     if len(candidates) * len(lines) > _text_layer.PAGE_WORK:
         return []
-    found: list[_Box] = []
+    found: list[Box] = []
     for box in candidates:
         height = box[3] - box[1]
         for line in lines:
@@ -1180,14 +1152,14 @@ _BULLET_RATIO = 1.6
 """How many times its other side a drawn bullet's longer side is, at most."""
 
 
-def _bullet_marks(drawings: Sequence[_Drawing]) -> list[_Box]:
+def _bullet_marks(drawings: Sequence[_Drawing]) -> list[Box]:
     """The small round or square shapes, filled or outlined, a list may draw as bullets.
 
     Whether one is a bullet is the text layer's to say, by where it sits beside a line.
     """
-    found: list[_Box] = []
+    found: list[Box] = []
     for drawing in drawings:
-        box = _box(tuple(drawing["rect"]))
+        box = as_box(tuple(drawing["rect"]))
         width, height = box[2] - box[0], box[3] - box[1]
         if (
             _BULLET_MARK[0] <= width <= _BULLET_MARK[1]
@@ -1202,8 +1174,8 @@ def _page_marks(
     page: PDFPage,
     toc: Sequence[list[Any]],
     structure: _structure.PageTags | None = None,
-    fills: Sequence[_Box] = (),
-    bullets: Sequence[_Box] = (),
+    fills: Sequence[Box] = (),
+    bullets: Sequence[Box] = (),
 ) -> _text_layer.PageMarks:
     """What `page` records about its text: outline, links, web links, highlights, headings.
 
@@ -1218,12 +1190,12 @@ def _page_marks(
 
     matrix = page.derotation_matrix
 
-    def point(found: Any) -> _text_layer.Point:
+    def point(found: Any) -> Point:
         moved = pymupdf.Point(found) * matrix
         return (moved.x, moved.y)
 
-    def rect(found: Any) -> _Box:
-        return _box(tuple(pymupdf.Rect(found) * matrix))
+    def rect(found: Any) -> Box:
+        return as_box(tuple(pymupdf.Rect(found) * matrix))
 
     outline = [
         _text_layer.OutlineEntry(
@@ -1249,7 +1221,7 @@ def _page_marks(
         for link in page.get_links()
         if link.get("kind") == pymupdf.LINK_URI and link.get("uri")
     ]
-    highlights: list[_Box] = []
+    highlights: list[Box] = []
     for annot in page.annots(types=[pymupdf.mupdf.PDF_ANNOT_HIGHLIGHT]):
         vertices = annot.vertices or []
         for k in range(0, len(vertices) - 3, 4):
@@ -1286,7 +1258,7 @@ def _with_alt_text(images: Sequence[DocumentImage], structure: _structure.PageTa
         if image.bbox is None:
             continue
         figure = next(
-            (f for f in figures if _holds_centre(_grown(f.box, 2.0), image.bbox)),
+            (f for f in figures if holds_centre(grown(f.box, 2.0), image.bbox)),
             None,
         )
         if figure is not None:
@@ -1301,7 +1273,7 @@ def _with_links(images: Sequence[DocumentImage], links: Sequence[_text_layer.Web
 
 
 def picture_links(
-    pictures: Sequence[_Box | None], links: Sequence[tuple[_Box, str]]
+    pictures: Sequence[Box | None], links: Sequence[tuple[Box, str]]
 ) -> list[str | None]:
     """Each placed picture's link (`picture_link`), within the page's bound.
 
@@ -1315,7 +1287,7 @@ def picture_links(
     return [None if box is None else picture_link(box, links) for box in pictures]
 
 
-def picture_link(picture: _Box, links: Sequence[tuple[_Box, str]]) -> str | None:
+def picture_link(picture: Box, links: Sequence[tuple[Box, str]]) -> str | None:
     """The safe address of the first link at least half of whose area lies on `picture`.
 
     Half the link's area, not the picture's centre: a picture shown through a
@@ -1333,10 +1305,6 @@ def picture_link(picture: _Box, links: Sequence[tuple[_Box, str]]) -> str | None
     return None
 
 
-def _grown(box: _Box, by: float) -> _Box:
-    return (box[0] - by, box[1] - by, box[2] + by, box[3] + by)
-
-
 class _Rendered(NamedTuple):
     """A text block's place among the blocks a page renders through `_text_layer`."""
 
@@ -1348,7 +1316,7 @@ class _PagePictures(NamedTuple):
 
     numbered: list[tuple[int, DocumentImage]]
     """Each picture to describe with its number: a placement's, or below zero for a region."""
-    regions: dict[int, _Box]
+    regions: dict[int, Box]
     """The rendered regions (picture groups, drawn figures) by number, which have no block."""
     skipped: list[SkippedPicture]
     labels: set[int]
@@ -1453,7 +1421,7 @@ class PyMuPDFParser(BaseDocumentParser):
                 )
                 if block["type"] == 0
                 for line in block["lines"]
-                for box in (_box(line["bbox"]),)
+                for box in (as_box(line["bbox"]),)
             ]
             lines.append(found)
             label = page.get_label()
@@ -1475,7 +1443,7 @@ class PyMuPDFParser(BaseDocumentParser):
         page: PDFPage,
         page_lines: _PageLines,
         pictures: Mapping[int, str] | None = None,
-        regions: Mapping[int, _Box] | None = None,
+        regions: Mapping[int, Box] | None = None,
         tables: list[tuple[PDFTable, str]] | None = None,
         marks: _text_layer.PageMarks = _text_layer.NO_MARKS,
     ) -> tuple[str, str]:
@@ -1500,7 +1468,7 @@ class PyMuPDFParser(BaseDocumentParser):
     def _page_blocks(
         page: PDFPage,
         pictures: Mapping[int, str] | None,
-        regions: Mapping[int, _Box] | None = None,
+        regions: Mapping[int, Box] | None = None,
         page_lines: _PageLines = _NO_LINES,
     ) -> list[_PageBlock]:
         """The page's blocks; with pictures to place, image blocks come in reading order.
@@ -1538,7 +1506,7 @@ class PyMuPDFParser(BaseDocumentParser):
             index = next((i for i, b in enumerate(kept) if b is block), len(kept))
             if index < len(kept):
                 del kept[index]
-            slot = _reading_slot(kept, _box(block[:4]), page.rect.height)
+            slot = _reading_slot(kept, as_box(block[:4]), page.rect.height)
             kept.insert(index if slot is None else slot, block)
         return kept
 
@@ -1547,7 +1515,7 @@ class PyMuPDFParser(BaseDocumentParser):
         page: PDFPage,
         page_lines: _PageLines,
         pictures: Mapping[int, str] | None = None,
-        regions: Mapping[int, _Box] | None = None,
+        regions: Mapping[int, Box] | None = None,
         marks: _text_layer.PageMarks = _text_layer.NO_MARKS,
     ) -> str:
         """Text blocks joined, headers and footers filtered; no tables, no escaping.
@@ -1628,7 +1596,7 @@ class PyMuPDFParser(BaseDocumentParser):
         page: PDFPage,
         page_lines: _PageLines,
         pictures: Mapping[int, str] | None = None,
-        regions: Mapping[int, _Box] | None = None,
+        regions: Mapping[int, Box] | None = None,
         tables: list[tuple[PDFTable, str]] | None = None,
         marks: _text_layer.PageMarks = _text_layer.NO_MARKS,
     ) -> tuple[str, str]:
@@ -1654,7 +1622,7 @@ class PyMuPDFParser(BaseDocumentParser):
         """
         if tables is None:
             tables = self._detect_tables(page)
-        boxes = [_box(table.bbox) for table, _ in tables]
+        boxes = [as_box(table.bbox) for table, _ in tables]
         indexes: dict[int, _CellIndex] = {}
 
         def cells_of(table: int) -> _CellIndex:
@@ -1677,7 +1645,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     continue
                 placed.add(int(b[5]))
                 holder = next(
-                    (i for i, other in enumerate(boxes) if _holds_centre(other, _box(b[:4]))), None
+                    (i for i, other in enumerate(boxes) if holds_centre(other, as_box(b[:4]))), None
                 )
                 if holder is None:
                     flow.append(token)
@@ -1686,17 +1654,17 @@ class PyMuPDFParser(BaseDocumentParser):
                 continue
             if not b[4].strip():
                 continue
-            box = _box(b[:4])
+            box = as_box(b[:4])
             near = [
                 i
                 for i, other in enumerate(boxes)
-                if _overlaps(other, box) or _holds_centre(other, box)
+                if overlaps(other, box) or holds_centre(other, box)
             ]
             touched: list[int] = []
             lines: list[_BlockLine] = []
             if near:
                 lines = _block_lines(page, box)
-                centred = next((i for i in near if _holds_centre(boxes[i], box)), None)
+                centred = next((i for i in near if holds_centre(boxes[i], box)), None)
                 touched = [
                     i
                     for i in near
@@ -1777,7 +1745,7 @@ class PyMuPDFParser(BaseDocumentParser):
         drawings: list[_Drawing],
         page_lines: _PageLines,
         tables: list[tuple[PDFTable, str]] | None,
-        rasters: Sequence[_Box],
+        rasters: Sequence[Box],
     ) -> tuple[list[_figures.Figure], list[tuple[PDFTable, str]] | None]:
         """The figures `page` draws out of vector paths, and the page's tables.
 
@@ -1795,7 +1763,11 @@ class PyMuPDFParser(BaseDocumentParser):
 
         def find(found: Sequence[tuple[PDFTable, str]]) -> list[_figures.Figure]:
             return _figures.figures(
-                _box(tuple(page.rect)), paths, lines, [_engine_table(t) for t, _ in found], rasters
+                as_box(tuple(page.rect)),
+                paths,
+                lines,
+                [_engine_table(t) for t, _ in found],
+                rasters,
             )
 
         if tables is None:
@@ -1846,7 +1818,7 @@ class PyMuPDFParser(BaseDocumentParser):
         else:
             found = _picture_regions.find_placements(page)
         lines = page_lines.lines
-        ink = [_box(drawing["rect"]) for drawing in drawings]
+        ink = [as_box(drawing["rect"]) for drawing in drawings]
         body = _picture_regions.body_height(lines, ink)
         rasters = [
             p
@@ -1874,7 +1846,7 @@ class PyMuPDFParser(BaseDocumentParser):
         joined: set[int] = set()
         for group, overlapping in _picture_groups(found, figures, free):
             members = [p.visible for p in group if p.visible is not None]
-            union = _union_box(
+            union = union_box(
                 [
                     *members,
                     *(figures[k].render for k in overlapping),
@@ -1884,7 +1856,7 @@ class PyMuPDFParser(BaseDocumentParser):
             if _picture_regions.under_body_text(union, prose, body):
                 continue
             width, height = _unrotated_size(page)
-            area = _box_area(union)
+            area = box_area(union)
             if not (
                 width * height * self.min_picture_area_percent / 100
                 <= area
@@ -1912,7 +1884,7 @@ class PyMuPDFParser(BaseDocumentParser):
         for k, figure in enumerate(figures):
             # Kept out before its labels leave the text: the processor would drop a
             # picture this small or this large, and its labels with it.
-            if k in joined or not smallest <= _box_area(figure.render) <= largest:
+            if k in joined or not smallest <= box_area(figure.render) <= largest:
                 continue
             image = self._render_region(
                 page, figure.render, _picture_regions.MIN_DPI / 72, "a drawn figure"
@@ -1961,7 +1933,7 @@ class PyMuPDFParser(BaseDocumentParser):
         return result
 
     @staticmethod
-    def _render_region(page: PDFPage, box: _Box, zoom: float, what: str) -> DocumentImage | None:
+    def _render_region(page: PDFPage, box: Box, zoom: float, what: str) -> DocumentImage | None:
         """`box` of `page` drawn as a picture, or None (logged by page number) when it cannot be."""
         assert page.number is not None  # Pages are attached to the open PDF throughout extraction.
         try:
@@ -2030,7 +2002,9 @@ class PyMuPDFParser(BaseDocumentParser):
                     _with_alt_text(images, structure)
                 fills = (
                     _highlight_fills(
-                        drawings, page_lines.lines, [_box(table.bbox) for table, _ in tables or []]
+                        drawings,
+                        page_lines.lines,
+                        [as_box(table.bbox) for table, _ in tables or []],
                     )
                     if self.output_format != "text"
                     else []
@@ -2926,7 +2900,7 @@ class DocumentProcessor:
             worded = has_indexable_text(without_tokens(page.content))
             kept: list[DocumentImage] = []
             for image in page.images:
-                share = None if image.bbox is None else _box_area(image.bbox) / page_area * 100
+                share = None if image.bbox is None else box_area(image.bbox) / page_area * 100
                 if share is not None and share < minimum:
                     dropped[image.image_id] = _picture_record(page, image, PictureFate.TOO_SMALL)
                 elif share is not None and share > maximum and worded:

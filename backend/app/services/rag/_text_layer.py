@@ -65,11 +65,9 @@ from typing import Literal, NotRequired, TypedDict
 from markdown_it.common.utils import isMdAsciiPunct, isPunctChar, isWhiteSpace
 
 from app.services.rag._blocks import PageDialect, escape_block_markup
+from app.services.rag._geometry import Box, Point, as_box, centre, holds, meets
 from app.services.rag._links import safe_url
 from app.services.rag._structure import Heading as TaggedHeading
-
-Box = tuple[float, float, float, float]
-Point = tuple[float, float]
 
 
 class RawChar(TypedDict):
@@ -256,10 +254,6 @@ _LABEL = re.compile(r"[^\s\[\]^]+")
 _TRAILING_HASHES = re.compile(r"#+$")
 
 
-def _box(bbox: Sequence[float]) -> Box:
-    return (bbox[0], bbox[1], bbox[2], bbox[3])
-
-
 def _hsv(rgb: int) -> tuple[float, float, float]:
     red, green, blue = ((rgb >> shift) & 0xFF for shift in (16, 8, 0))
     return colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
@@ -277,17 +271,6 @@ def highlight_colour(rgb: int) -> bool:
     """Whether a fill in `rgb` (`0xRRGGBB`) is a highlighter's: light and coloured, not grey."""
     _, saturation, value = _hsv(rgb)
     return saturation >= 0.25 and value >= 0.6
-
-
-def _holds(box: Box, point: Point, reach: float = 0.0) -> bool:
-    return (
-        box[0] - reach <= point[0] <= box[2] + reach
-        and box[1] - reach <= point[1] <= box[3] + reach
-    )
-
-
-def _centre(box: Box) -> Point:
-    return ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
 
 
 @dataclass
@@ -325,16 +308,12 @@ _Key = tuple[int, int]
 """A line of the page: its block's index and its index in the block."""
 
 
-def _overlaps(a: Box, b: Box) -> bool:
-    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
-
-
 def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink]) -> _Line | None:
     # A character's centre is inside a mark only when the mark overlaps its line, so
     # each line looks at those alone: a page's marks are the uploader's to multiply.
-    area = _box(raw["bbox"])
-    highlights = [quad for quad in highlights if _overlaps(quad, area)]
-    near = [(k, w.source) for k, w in enumerate(web_links) if _overlaps(w.source, area)]
+    area = as_box(raw["bbox"])
+    highlights = [quad for quad in highlights if meets(quad, area)]
+    near = [(k, w.source) for k, w in enumerate(web_links) if meets(w.source, area)]
     chars: list[str] = []
     styles: list[int] = []
     links: list[int | None] = []
@@ -356,15 +335,15 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
         for char in span["chars"]:
             if char["c"] == _PICTURE_PLACEHOLDER or char["c"] in _INVISIBLE:
                 continue
-            box = _box(char["bbox"])
+            box = as_box(char["bbox"])
             boxes.append(box)
             edges.append((box[0], box[2], span.get("size", 0.0)))
             origins.append((char["origin"][0], char["origin"][1]))
             if baseline is None:
                 baseline = char["origin"][1]
                 font = span["font"]
-            marked = any(_holds(quad, _centre(box)) for quad in highlights)
-            links.append(next((k for k, source in near if _holds(source, _centre(box))), None))
+            marked = any(holds(quad, centre(box)) for quad in highlights)
+            links.append(next((k for k, source in near if holds(source, centre(box))), None))
             chars.append(symbol_char(span["font"], char["c"]))
             styles.append(style | (_HIGHLIGHT if marked else 0))
         if flags & _SUPERSCRIPT_FLAG and boxes:
@@ -377,8 +356,8 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
             superscripts.append((start, len(chars), union))
     if baseline is None:
         return None
-    drawn = tuple(_box(piece) for piece in raw.get("fragments", ()))
-    line = _Line(_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links, drawn)
+    drawn = tuple(as_box(piece) for piece in raw.get("fragments", ()))
+    line = _Line(as_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links, drawn)
     gone = _soft_hyphens(chars) | _tracking(chars, edges) | _unadvanced(chars, origins, edges)
     return _without(line, gone)
 
@@ -682,7 +661,7 @@ def _find_tagged_headings(page: _Page, headings: Sequence[TaggedHeading]) -> Non
             for key, line in page.lines()
             if key not in page.in_heading
             and any(
-                _holds(box, _centre(part), _REACH) for box in heading.lines for part in line.parts
+                holds(box, centre(part), _REACH) for box in heading.lines for part in line.parts
             )
         ]
         runs: list[list[_Key]] = []
@@ -709,7 +688,7 @@ def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
     marks: list[tuple[_Key, int, int, str, PageLink]] = []
     for key, line in page.lines():
         for start, end, box in line.superscripts:
-            link = next((k for k in links if _holds(k.source, _centre(box), _REACH)), None)
+            link = next((k for k in links if holds(k.source, centre(box), _REACH)), None)
             label = line.text[start:end].strip()
             if link is not None and _LABEL.fullmatch(label):
                 marks.append((key, start, end, label, link))
@@ -717,7 +696,7 @@ def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
         # A note's own number linking back to the earlier mark that cites it is no
         # reference: it stays the note's text, whose label is taken off when it moves.
         if link.target is not None and any(
-            (other_key, other_start) < (key, start) and _holds(other.source, link.target, _REACH)
+            (other_key, other_start) < (key, start) and holds(other.source, link.target, _REACH)
             for other_key, other_start, _, _, other in marks
         ):
             continue
@@ -754,12 +733,12 @@ def _find_notes(page: _Page, links: Sequence[PageLink]) -> None:
         ref.source for refs in page.references.values() for ref in refs if ref.note in page.notes
     ]
     for link in links:
-        if link.target is None or not any(_holds(s, link.target, _REACH) for s in moved_sources):
+        if link.target is None or not any(holds(s, link.target, _REACH) for s in moved_sources):
             continue
         page.dropped.update(
             key
             for key, line in page.lines()
-            if key not in page.in_heading and _holds(link.source, _centre(line.box), _REACH)
+            if key not in page.in_heading and holds(link.source, centre(line.box), _REACH)
         )
 
 

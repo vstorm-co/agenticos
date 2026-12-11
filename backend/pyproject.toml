@@ -1047,6 +1047,8 @@ include = [
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
+    # Boxes on a page: the PDF readers' shared measure of where things sit.
+    "app/services/rag/_geometry.py",
     # Where a picture's description sits in a page and the line that carries it.
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
@@ -2207,6 +2209,8 @@ include = [
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
+    # Boxes on a page: the PDF readers' shared measure of where things sit.
+    "app/services/rag/_geometry.py",
     # Where a picture's description sits in a page and the line that carries it.
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.

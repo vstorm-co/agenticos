@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING
 from PIL import Image
 
 from app.services.rag import _figures
-from app.services.rag._figures import Box
+from app.services.rag._geometry import Box, box_area, grown, inside, union_box
 from app.services.rag._liteparse_pictures import block_items, item_lines
 from app.services.rag._picture_regions import MIN_DPI, PRINT_TOLERANCE
 from app.services.rag._text_layer import PAGE_WORK
@@ -88,35 +88,8 @@ that ruling: within the width of a rule, which counts as at least a point wide.
 """
 
 
-def _grow(box: Box, d: float) -> Box:
-    return (box[0] - d, box[1] - d, box[2] + d, box[3] + d)
-
-
-def _area(box: Box) -> float:
-    return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
-
-
 def _overlap(a: Box, b: Box) -> tuple[float, float]:
     return min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
-
-
-def _union(boxes: Sequence[Box]) -> Box:
-    return (
-        min(b[0] for b in boxes),
-        min(b[1] for b in boxes),
-        max(b[2] for b in boxes),
-        max(b[3] for b in boxes),
-    )
-
-
-def _inside(inner: Box, outer: Box) -> bool:
-    t = PRINT_TOLERANCE
-    return (
-        inner[0] >= outer[0] - t
-        and inner[1] >= outer[1] - t
-        and inner[2] <= outer[2] + t
-        and inner[3] <= outer[3] + t
-    )
 
 
 def _covered(
@@ -147,7 +120,7 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
         return None
     x, y, w, h = shape.bbox
     box = (x, y, x + w, y + h)
-    grown = (box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1)
+    reach = grown(box, 1)
     width = (
         max(
             (
@@ -155,14 +128,15 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
                 for line in graphics.lines
                 if line.stroke
                 and line.stroke_color == shape.stroke_color
-                and _inside(
+                and inside(
                     (
                         min(line.x1, line.x2),
                         min(line.y1, line.y2),
                         max(line.x1, line.x2),
                         max(line.y1, line.y2),
                     ),
-                    grown,
+                    reach,
+                    PRINT_TOLERANCE,
                 )
             ),
             default=0.0,
@@ -215,7 +189,7 @@ def _picture_zoom(image: ExtractedImage) -> float:
 def _under_body_text(box: Box, lines: Sequence[_figures.Line], body: float | None) -> bool:
     """Whether a line of body text (of height `body`) lies inside `box`: the page is printed over it."""
     return body is not None and any(
-        round(line.size) == body and _inside(line.box, box) for line in lines
+        round(line.size) == body and inside(line.box, box, PRINT_TOLERANCE) for line in lines
     )
 
 
@@ -244,15 +218,15 @@ def _table(
         for cell in row
         if (box := _block_box(cell)) is not None
     )
-    text = _union(cells) if cells else _block_box(block)
+    text = union_box(cells) if cells else _block_box(block)
     if text is None:
         return None
     for path in paths:
         b = path.box
         if any(
-            _inside(b, cell)
-            and not _inside(cell, _grow(b, _RULE))
-            and any(_inside(ln.box, b) for ln in lines)
+            inside(b, cell, PRINT_TOLERANCE)
+            and not inside(cell, grown(b, _RULE), PRINT_TOLERANCE)
+            and any(inside(ln.box, b, PRINT_TOLERANCE) for ln in lines)
             for cell in cells
         ):
             return None
@@ -270,11 +244,15 @@ def _table(
                 # One row of a merged cell: its text sits in the other.
                 continue
             pair = [*above, cell]
-            held = [ln.box for ln in lines if any(_inside(_middle(ln.box), c) for c in pair)]
-            span = _union(held or pair)
+            held = [
+                ln.box
+                for ln in lines
+                if any(inside(_middle(ln.box), c, PRINT_TOLERANCE) for c in pair)
+            ]
+            span = union_box(held or pair)
             if not _ruled(edges, min(a, b), max(a, b), span[0], span[2]):
                 return None
-    return _figures.Table(_union([text, *_figures.touching(paths, [text])]), cells)
+    return _figures.Table(union_box([text, *_figures.touching(paths, [text])]), cells)
 
 
 def _horizontal_edges(paths: Sequence[_figures.Path]) -> list[tuple[float, float, float]]:
@@ -334,8 +312,10 @@ def _text_blocks(page: ParsedPage) -> dict[int, int]:
                     i
                     for i, item in enumerate(page.text_items)
                     if box is not None
-                    and _inside(
-                        _middle((item.x, item.y, item.x + item.width, item.y + item.height)), box
+                    and inside(
+                        _middle((item.x, item.y, item.x + item.width, item.y + item.height)),
+                        box,
+                        PRINT_TOLERANCE,
                     )
                 ]
                 found.update(dict.fromkeys(held, number))
@@ -466,11 +446,13 @@ def page_regions(
     joined: set[int] = set()
     for members, overlapping in groups.values():
         held = [boxes[i] for i in members]
-        union = _union(
+        union = union_box(
             [*held, *(figures[k].render for k in overlapping), *_figures.touching(paths, held)]
         )
         if _under_body_text(union, prose, body) or not (
-            page_area * min_area_percent / 100 <= _area(union) <= page_area * max_area_percent / 100
+            page_area * min_area_percent / 100
+            <= box_area(union)
+            <= page_area * max_area_percent / 100
         ):
             continue
         joined.update(overlapping)
@@ -485,7 +467,7 @@ def page_regions(
     for k, figure in enumerate(figures):
         if k not in joined and (
             page_area * min_area_percent / 100
-            <= _area(figure.render)
+            <= box_area(figure.render)
             <= page_area * max_area_percent / 100
         ):
             regions.append(
@@ -609,7 +591,7 @@ def markdown_with_regions(
         for k, block in enumerate(blocks)
         if block.kind == "rule"
         and (b := _block_box(block)) is not None
-        and any(_inside(b, box) for box, _ in placed)
+        and any(inside(b, box, PRINT_TOLERANCE) for box, _ in placed)
     }
     before: dict[int, list[tuple[Box, str]]] = {}
     for box, token in placed:

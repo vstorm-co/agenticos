@@ -65,9 +65,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
+from app.services.rag._geometry import Box, grown, inside, meets, union_box
 from app.services.rag._text_layer import PAGE_WORK
-
-type Box = tuple[float, float, float, float]
 
 _STROKE_FLOOR = 1.0
 """Print precision, in points: the narrowest a stroke counts as.
@@ -137,27 +136,6 @@ def _stroke(width: float) -> float:
     return max(width, _STROKE_FLOOR)
 
 
-def _union(a: Box, b: Box) -> Box:
-    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
-
-
-def _grow(b: Box, d: float) -> Box:
-    return (b[0] - d, b[1] - d, b[2] + d, b[3] + d)
-
-
-def _meets(a: Box, b: Box) -> bool:
-    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
-
-
-def _inside(inner: Box, outer: Box, d: float = 0.0) -> bool:
-    return (
-        inner[0] >= outer[0] - d
-        and inner[1] >= outer[1] - d
-        and inner[2] <= outer[2] + d
-        and inner[3] <= outer[3] + d
-    )
-
-
 def _centre_in(inner: Box, outer: Box) -> bool:
     x, y = (inner[0] + inner[2]) / 2, (inner[1] + inner[3]) / 2
     return outer[0] <= x <= outer[2] and outer[1] <= y <= outer[3]
@@ -179,7 +157,7 @@ def _spans(inner: Box, outer: Box, d: float) -> bool:
 def _bbox(boxes: Sequence[Box]) -> Box:
     out = boxes[0]
     for b in boxes[1:]:
-        out = _union(out, b)
+        out = union_box((out, b))
     return out
 
 
@@ -219,12 +197,12 @@ class _Grid:
 
     def near(self, box: Box) -> set[int]:
         """The indexes of the boxes within reach of `box`."""
-        area = _grow(box, self._reach)
+        area = grown(box, self._reach)
         return {
             i
             for key in self._keys(area)
             for i in self._cells.get(key, ())
-            if _meets(area, self._boxes[i])
+            if meets(area, self._boxes[i])
         }
 
     def pairs(self) -> Iterator[tuple[int, int]]:
@@ -277,7 +255,7 @@ def _strictly_within(inner: Box, outer: Path, t: float) -> bool:
 def _touch(a: Path, b: Path) -> bool:
     """Ink contact: the paths meet, and neither merely lies inside the other's rectangle."""
     t = max(_stroke(a.width), _stroke(b.width)) / 2
-    if not _meets(_grow(a.box, t), b.box):
+    if not meets(grown(a.box, t), b.box):
         return False
     return not (_strictly_within(b.box, a, t) or _strictly_within(a.box, b, t))
 
@@ -378,16 +356,16 @@ def _runs(boxes: Sequence[Box], t: float) -> list[Box]:
                     and along[2] <= along[1] + t
                     and along[0] <= along[3] + t
                 ):
-                    merged[k] = _union(run, b)
+                    merged[k] = union_box((run, b))
                     break
             else:
                 merged.append(b)
     for joint in joints:
-        k = next((k for k, run in enumerate(merged) if _meets(_grow(joint, t), run)), None)
+        k = next((k for k, run in enumerate(merged) if meets(grown(joint, t), run)), None)
         if k is None:
             merged.append(joint)
         else:
-            merged[k] = _union(merged[k], joint)
+            merged[k] = union_box((merged[k], joint))
     return merged
 
 
@@ -446,13 +424,13 @@ def ruling_tables(tables: Sequence[Table], paths: Sequence[Path]) -> list[int]:
     rules = [p.box for p in paths if p.boxlike and min(_w(p.box), _h(p.box)) <= 2 * ink]
     accepted: list[int] = []
     for k, t in enumerate(tables):
-        cells = [c for c in t.cells if not any(d != c and _inside(d, c, ink) for d in t.cells)]
+        cells = [c for c in t.cells if not any(d != c and inside(d, c, ink) for d in t.cells)]
         if any(_leaves(b, t.box, ink) for b in rules):
             continue
         if all(
-            any(_inside(b, c, ink) for c in cells) or _spans(b, t.box, ink)
+            any(inside(b, c, ink) for c in cells) or _spans(b, t.box, ink)
             for b in curved
-            if _inside(b, t.box, ink)
+            if inside(b, t.box, ink)
         ):
             accepted.append(k)
     return accepted
@@ -521,8 +499,8 @@ def _proximity_groups(
             _gap(a, b) < line
             and not rule_alongside(i, j)
             and not rule_alongside(j, i)
-            and not _inside(a, b)
-            and not _inside(b, a)
+            and not inside(a, b)
+            and not inside(b, a)
             and not _text_between(line_grid, line_boxes, a, b)
         ):
             sets.join(i, j)
@@ -538,18 +516,18 @@ def _labels(figure: Box, page: Box, lines: Sequence[Line], alone: list[bool]) ->
         if _centre_in(ln.box, figure):
             if alone[k]:
                 labels.append(k)
-                render = _union(render, ln.box)
+                render = union_box((render, ln.box))
         else:
             outside.append(k)
             if _gap(ln.box, figure) < ln.size and _w(ln.box) <= _w(figure):
-                render = _union(render, ln.box)
+                render = union_box((render, ln.box))
     blocks = {lines[k].block for k in labels}
     for k in outside:
         ln = lines[k]
         middle = (ln.box[1] + ln.box[3]) / 2
         if alone[k] and ln.block in blocks and figure[1] <= middle <= figure[3]:
             labels.append(k)
-            render = _union(render, ln.box)
+            render = union_box((render, ln.box))
     clipped = (
         max(render[0], page[0]),
         max(render[1], page[1]),
@@ -567,7 +545,7 @@ def _held_alone(paths: Sequence[Path], lines: Sequence[Line], ink: float) -> lis
     rules = _Grid(upright, ink)
 
     def holder(ln: Line) -> Box | None:
-        holders = [closed[c] for c in grid.near(ln.box) if _inside(ln.box, closed[c], ink)]
+        holders = [closed[c] for c in grid.near(ln.box) if inside(ln.box, closed[c], ink)]
         return min(holders, key=lambda c: (_w(c) * _h(c), c)) if holders else None
 
     def cells(left: Box, right: Box, shape: Box | None) -> bool:
@@ -630,7 +608,7 @@ def _text_backgrounds(paths: Sequence[Path], lines: Sequence[Line], ink: float) 
         b = path.box
         if not path.boxlike or _h(b) >= 2 * tallest:
             continue
-        reach = grid.near(_grow(b, max(_h(b), ink)))
+        reach = grid.near(grown(b, max(_h(b), ink)))
         work += len(reach)
         if work > PAGE_WORK:
             break
@@ -668,7 +646,7 @@ def figures(
     paths = [
         p
         for k, p in enumerate(paths)
-        if k not in backgrounds and not any(_inside(p.box, t, ink) for t in accepted)
+        if k not in backgrounds and not any(inside(p.box, t, ink) for t in accepted)
     ]
     if not paths:
         return []
@@ -683,15 +661,15 @@ def figures(
     def vetoed(box: Box) -> bool:
         if line and (_w(box) < line or _h(box) < line):
             return True
-        return any(_inside(box, t, ink) and _inside(t, box, ink) for t in accepted) or any(
-            _inside(box, r, ink) for r in rasters
+        return any(inside(box, t, ink) and inside(t, box, ink) for t in accepted) or any(
+            inside(box, r, ink) for r in rasters
         )
 
     found = list(dict.fromkeys(b for b, structural in candidates if not structural))
     found = [b for b in found if not vetoed(b)]
-    found = [b for b in found if not any(o != b and _inside(b, o) for o in found)]
+    found = [b for b in found if not any(o != b and inside(b, o) for o in found)]
     for box in (b for b, structural in candidates if structural):
-        inner = [f for f in found if _inside(f, box) and f != box]
+        inner = [f for f in found if inside(f, box) and f != box]
         if inner and not any(
             _centre_in(ln.box, box) and not any(_centre_in(ln.box, f) for f in inner)
             for ln in lines
@@ -729,7 +707,7 @@ def _merged(boxes: list[Box]) -> list[list[Box]]:
 def _union_all(boxes: Sequence[Box]) -> Box:
     box = boxes[0]
     for other in boxes[1:]:
-        box = _union(box, other)
+        box = union_box((box, other))
     return box
 
 

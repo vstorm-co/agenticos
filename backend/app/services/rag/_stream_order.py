@@ -28,6 +28,8 @@ import itertools
 from collections.abc import Sequence
 from typing import Any
 
+from app.services.rag._geometry import union_box
+
 _Block = dict[str, Any]
 _Line = dict[str, Any]
 
@@ -83,15 +85,6 @@ def _above(a: Sequence[float], b: Sequence[float]) -> bool:
     return a[1] < b[1] and a[3] - b[1] <= reach and _column(a, b)
 
 
-def _union(boxes: Sequence[Sequence[float]]) -> tuple[float, float, float, float]:
-    return (
-        min(b[0] for b in boxes),
-        min(b[1] for b in boxes),
-        max(b[2] for b in boxes),
-        max(b[3] for b in boxes),
-    )
-
-
 def _joined(fragments: list[_Line]) -> _Line:
     """Fragments of one line, left to right, as one line; a gap wider than a space is one."""
     spans: list[dict[str, Any]] = []
@@ -118,7 +111,7 @@ def _joined(fragments: list[_Line]) -> _Line:
     pieces = [box for f in fragments for box in f.get("fragments", [f["bbox"]])]
     return fragments[0] | {
         "spans": spans,
-        "bbox": _union([f["bbox"] for f in fragments]),
+        "bbox": union_box([f["bbox"] for f in fragments]),
         "fragments": pieces,
     }
 
@@ -188,7 +181,7 @@ def _rejoined(blocks: list[_Block]) -> tuple[list[_Block], bool]:
         ):
             out.append(block)
             continue
-        out.append(block | {"lines": lines, "bbox": _union([line["bbox"] for line in lines])})
+        out.append(block | {"lines": lines, "bbox": union_box([line["bbox"] for line in lines])})
     return _paragraphs(out), True
 
 
@@ -221,7 +214,7 @@ def _paragraphs(blocks: list[_Block]) -> list[_Block]:
             continue
         if k in gathered and len(gathered[k]) > 1:
             lines = gathered[k]
-            block = block | {"lines": lines, "bbox": _union([line["bbox"] for line in lines])}
+            block = block | {"lines": lines, "bbox": union_box([line["bbox"] for line in lines])}
         out.append(block)
     return out
 

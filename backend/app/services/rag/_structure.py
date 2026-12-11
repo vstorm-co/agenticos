@@ -29,6 +29,8 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from app.services.rag._geometry import Box
+
 if TYPE_CHECKING:
     from pymupdf import Document as PDFDocument
     from pymupdf import Page as PDFPage
@@ -49,8 +51,6 @@ def alt_hint(alt: str) -> str:
     """
     return " ".join(alt[: 8 * ALT_TEXT_LIMIT].split())[:ALT_TEXT_LIMIT]
 
-
-Box = tuple[float, float, float, float]
 
 HEADING_LEVELS: Mapping[str, int] = {f"H{n}": n for n in range(1, 7)} | {"H": 1, "Title": 1}
 """The standard structure types that are headings, and their markdown level."""
