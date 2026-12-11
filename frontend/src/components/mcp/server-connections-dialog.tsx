@@ -27,6 +27,7 @@ import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 import { McpCallLog } from "./mcp-call-log";
 import { McpServerIcon } from "./mcp-server-icon";
+import { useMcpFindingActions } from "./mcp-review";
 
 import {
   Button,
@@ -102,6 +103,11 @@ export function ServerConnectionsDialog({
   const { activeOrg } = useOrganizations();
   const watchable = activeOrg?.proactive_watches_enabled === true;
   const { findingFor } = useHousekeepingFindings(SERVER_TYPES);
+  const { actionsFor, dialogs } = useMcpFindingActions();
+  const reviewOf = (connection: McpConnectionRecord) => {
+    const finding = findingFor("mcp_connection", connection.id);
+    return finding && { finding, actions: actionsFor(finding) };
+  };
 
   return (
     <>
@@ -172,6 +178,7 @@ export function ServerConnectionsDialog({
                       key={connection.id}
                       resourceType="mcp_connection"
                       resourceId={connection.id}
+                      review={reviewOf(connection)}
                     />
                   ))}
                 <Owners
@@ -200,6 +207,7 @@ export function ServerConnectionsDialog({
                     key={connection.id}
                     resourceType="mcp_connection"
                     resourceId={connection.id}
+                    review={reviewOf(connection)}
                   />
                 ))}
               </div>
@@ -207,6 +215,7 @@ export function ServerConnectionsDialog({
           )}
         </DialogContent>
       </Dialog>
+      {dialogs}
       {callsOf !== null && <McpCallLog connection={callsOf} onClose={() => setCallsOf(null)} />}
       {watchOf !== null && (
         <WatchDialog

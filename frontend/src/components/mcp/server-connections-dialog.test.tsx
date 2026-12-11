@@ -7,8 +7,20 @@ import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import type { McpServerRow } from "@/lib/mcp-servers";
 
 vi.mock("@/components/housekeeping", () => ({
-  UsageCard: ({ resourceId }: { resourceId: string }) => (
-    <div data-testid={`usage-${resourceId}`} />
+  UsageCard: ({
+    resourceId,
+    review,
+  }: {
+    resourceId: string;
+    review?: { actions: { label: string; onSelect: () => void }[] };
+  }) => (
+    <div data-testid={`usage-${resourceId}`}>
+      {review?.actions.map((action) => (
+        <button key={action.label} type="button" onClick={action.onSelect}>
+          {`usage ${resourceId} ${action.label}`}
+        </button>
+      ))}
+    </div>
   ),
   FindingBadge: ({ finding }: { finding: { reason_key: string } }) => (
     <span>{`badge ${finding.reason_key}`}</span>
@@ -18,7 +30,9 @@ const suggested = vi.hoisted(() => ({ ids: [] as string[] }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
   useHousekeepingFindings: () => ({
     findingFor: (_type: string, id: string) =>
-      suggested.ids.includes(id) ? { reason_key: "personal_not_called" } : undefined,
+      suggested.ids.includes(id)
+        ? { reason_key: "personal_not_called", resource_id: id, personal: id.startsWith("p") }
+        : undefined,
   }),
 }));
 vi.mock("./mcp-call-log", () => ({
@@ -275,5 +289,22 @@ describe("one's own account nobody calls", () => {
     expect(screen.getByTestId("usage-p1")).toBeInTheDocument();
     expect(screen.getAllByText("badge personal_not_called")).toHaveLength(1);
     suggested.ids = [];
+  });
+
+  it("reviews each account from its Usage card", async () => {
+    suggested.ids = ["p1", "c1"];
+    open([connection({ id: "c1" })]);
+
+    fireEvent.click(screen.getByRole("button", { name: "usage c1 Archive" }));
+    expect(screen.getByText("archive organization c1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "usage p1 Archive" }));
+    expect(screen.getByText("archive personal p1")).toBeInTheDocument();
+    suggested.ids = [];
+  });
+
+  it("offers no Review menu on an account with nothing suggested", () => {
+    open([connection({ id: "c1" })]);
+
+    expect(screen.queryByRole("button", { name: /^usage / })).toBeNull();
   });
 });
