@@ -566,6 +566,14 @@ class ToolCall(Base):
     """
 
     __tablename__ = "tool_calls"
+    __table_args__ = (
+        Index(
+            "ix_tool_calls_connection_started",
+            "mcp_connection_id",
+            "started_at",
+            postgresql_where=text("mcp_connection_id IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     message_id: Mapped[uuid.UUID] = mapped_column(

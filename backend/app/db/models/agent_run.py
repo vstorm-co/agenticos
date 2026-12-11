@@ -551,6 +551,13 @@ class AgentRun(Base, TimestampMixin):
         # Monthly spend, per organization. Read before *every* model request to
         # check the budget, so it is the most frequently served query here.
         Index("ix_agent_runs_org_started", "organization_id", "started_at"),
+        Index("ix_agent_runs_agent_started", "agent_id", "started_at"),
+        Index(
+            "ix_agent_runs_routine_origin_started",
+            "routine_origin_id",
+            "started_at",
+            postgresql_where=text("routine_origin_id IS NOT NULL"),
+        ),
         Index(
             "ix_agent_runs_routine_activation",
             "organization_id",
