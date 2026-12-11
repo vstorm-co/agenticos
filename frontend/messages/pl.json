@@ -31294,5 +31294,23 @@
     "retry": "Spróbuj ponownie",
     "noteQuoted": "„{note}”",
     "loadMore": "Wczytaj więcej"
+  },
+  "settingsFold": {
+    "consoleTitle": "Preferencje konsoli",
+    "consoleSummary": "Nawigacja, galerie, ekran czatu i przypomnienia.",
+    "consoleInherited": "Tak, jak ustawiła organizacja",
+    "consoleChanged": "{count, plural, one {# zmiana względem ustawień organizacji} few {# zmiany względem ustawień organizacji} many {# zmian względem ustawień organizacji} other {# zmiany względem ustawień organizacji}}",
+    "passwordTitle": "Hasło",
+    "accountMoreTitle": "Więcej ustawień konta",
+    "accountMoreSummary": "Wylogowanie wszędzie, aktywność bezpieczeństwa, zablokowane osoby, aplikacja mobilna i podpowiedzi"
+  },
+  "notificationPresets": {
+    "label": "Co do Ciebie trafia",
+    "all": "Wszystko",
+    "important": "Co mnie dotyczy",
+    "custom": "Własne",
+    "allHint": "Każde zdarzenie w skrzynce, mailem i na telefonie.",
+    "importantHint": "Wszystko zostaje w skrzynce; mail i telefon tylko wtedy, gdy coś na Ciebie czeka albo się psuje.",
+    "customHint": "Sam wybierasz każde zdarzenie i kanał."
   }
 }

@@ -31527,5 +31527,23 @@
     "retry": "Thử lại",
     "noteQuoted": "“{note}”",
     "loadMore": "Tải thêm"
+  },
+  "settingsFold": {
+    "consoleTitle": "Tùy chọn bảng điều khiển",
+    "consoleSummary": "Điều hướng, thư viện, màn hình trò chuyện và lời nhắc.",
+    "consoleInherited": "Theo thiết lập của tổ chức",
+    "consoleChanged": "{count, plural, other {# thay đổi so với mặc định của tổ chức}}",
+    "passwordTitle": "Mật khẩu",
+    "accountMoreTitle": "Cài đặt tài khoản khác",
+    "accountMoreSummary": "Đăng xuất mọi nơi, hoạt động bảo mật, thành viên bị chặn, ứng dụng di động và mẹo"
+  },
+  "notificationPresets": {
+    "label": "Những gì đến với bạn",
+    "all": "Tất cả",
+    "important": "Việc cần tôi",
+    "custom": "Tùy chỉnh",
+    "allHint": "Mọi sự kiện trong hộp thư, qua email và trên điện thoại.",
+    "importantHint": "Mọi thứ vẫn ở hộp thư; email và điện thoại chỉ khi có việc cần bạn hoặc có sự cố.",
+    "customHint": "Tự chọn từng sự kiện và kênh."
   }
 }

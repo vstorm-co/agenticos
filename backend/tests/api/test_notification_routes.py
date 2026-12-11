@@ -527,6 +527,62 @@ class TestPreferences:
             )
         assert response.status_code == 422
 
+    async def test_a_preset_writes_every_pair_and_answers_with_the_list(self, client: OpenClient):
+        stored = _stored_preference(
+            event_type=NotificationEventType.RUN_COMPLETED.value, channel="email", enabled=False
+        )
+        with (
+            patch(
+                f"{NOTIFICATION_PATH}.notification_repo.upsert_channel_preference",
+                new=AsyncMock(return_value=stored),
+            ) as upsert,
+            patch(
+                f"{NOTIFICATION_PATH}.notification_repo.list_channel_preferences",
+                new=AsyncMock(return_value=[stored]),
+            ),
+        ):
+            async with client() as http:
+                response = await http.put(
+                    _url("/preferences"),
+                    json={
+                        "items": [
+                            {"event_type": "run_completed", "channel": "email", "enabled": False},
+                            {"event_type": "run_failed", "channel": "push", "enabled": True},
+                        ]
+                    },
+                )
+        assert response.status_code == 200
+        assert upsert.await_count == 2
+        assert {call.kwargs["user_id"] for call in upsert.await_args_list} == {_USER_ID}
+        run_completed_email = next(
+            item
+            for item in response.json()["items"]
+            if item["event_type"] == "run_completed" and item["channel"] == "email"
+        )
+        assert run_completed_email["enabled"] is False
+
+    async def test_a_preset_with_one_refused_pair_writes_nothing(self, client: OpenClient):
+        with patch(
+            f"{NOTIFICATION_PATH}.notification_repo.upsert_channel_preference", new=AsyncMock()
+        ) as upsert:
+            async with client() as http:
+                response = await http.put(
+                    _url("/preferences"),
+                    json={
+                        "items": [
+                            {"event_type": "run_completed", "channel": "email", "enabled": False},
+                            {"event_type": "security_event", "channel": "in_app", "enabled": False},
+                        ]
+                    },
+                )
+        assert response.status_code == 400
+        upsert.assert_not_awaited()
+
+    async def test_an_empty_preset_is_rejected(self, client: OpenClient):
+        async with client() as http:
+            response = await http.put(_url("/preferences"), json={"items": []})
+        assert response.status_code == 422
+
 
 DELIVERY_PATH = "app.services.notification_delivery"
 

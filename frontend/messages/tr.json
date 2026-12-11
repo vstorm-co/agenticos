@@ -28304,5 +28304,23 @@
     "retry": "Tekrar dene",
     "noteQuoted": "“{note}”",
     "loadMore": "Daha fazla yükle"
+  },
+  "settingsFold": {
+    "consoleTitle": "Konsol tercihleri",
+    "consoleSummary": "Gezinme, galeriler, sohbet ana ekranı ve hatırlatıcılar.",
+    "consoleInherited": "Kuruluşunuzun ayarladığı gibi",
+    "consoleChanged": "{count, plural, one {Kuruluşunuzun varsayılanlarından # değişiklik} other {Kuruluşunuzun varsayılanlarından # değişiklik}}",
+    "passwordTitle": "Parola",
+    "accountMoreTitle": "Diğer hesap ayarları",
+    "accountMoreSummary": "Her yerden çıkış, güvenlik etkinliği, engellenen üyeler, mobil uygulama ve ipuçları"
+  },
+  "notificationPresets": {
+    "label": "Size ulaşanlar",
+    "all": "Her şey",
+    "important": "Beni ilgilendirenler",
+    "custom": "Özel",
+    "allHint": "Her olay gelen kutunuzda, e-postada ve telefonunuzda.",
+    "importantHint": "Her şey gelen kutunuzda kalır; e-posta ve telefon yalnızca sizi bekleyen ya da bozulan bir şey olduğunda.",
+    "customHint": "Her olayı ve kanalı kendiniz seçin."
   }
 }

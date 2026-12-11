@@ -30841,5 +30841,23 @@
     "retry": "Erneut versuchen",
     "noteQuoted": "„{note}“",
     "loadMore": "Mehr laden"
+  },
+  "settingsFold": {
+    "consoleTitle": "Konsoleneinstellungen",
+    "consoleSummary": "Navigation, Galerien, Chat-Startseite und Erinnerungen.",
+    "consoleInherited": "Wie von Ihrer Organisation festgelegt",
+    "consoleChanged": "{count, plural, one {# Abweichung von den Vorgaben Ihrer Organisation} other {# Abweichungen von den Vorgaben Ihrer Organisation}}",
+    "passwordTitle": "Passwort",
+    "accountMoreTitle": "Weitere Kontoeinstellungen",
+    "accountMoreSummary": "Überall abmelden, Sicherheitsaktivität, blockierte Mitglieder, mobile App und Tipps"
+  },
+  "notificationPresets": {
+    "label": "Was Sie erreicht",
+    "all": "Alles",
+    "important": "Was mich braucht",
+    "custom": "Eigene",
+    "allHint": "Jedes Ereignis im Posteingang, per E-Mail und auf dem Telefon.",
+    "importantHint": "Alles bleibt im Posteingang; E-Mail und Telefon nur, wenn etwas Sie braucht oder ausfällt.",
+    "customHint": "Wählen Sie jedes Ereignis und jeden Kanal selbst."
   }
 }

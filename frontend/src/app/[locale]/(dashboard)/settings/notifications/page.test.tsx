@@ -6,6 +6,7 @@ import NotificationsSettingsPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import type { User } from "@/types";
 import type { NotificationPreference } from "@/lib/notification-preferences-api";
+import { presetPairs } from "@/components/settings/notification-event-catalog";
 
 /**
  * The guard for a page that once lied.
@@ -38,6 +39,7 @@ vi.mock("@/components/settings/notification-routes", () => ({ NotificationRoutes
 
 const setUser = vi.fn();
 const setPreference = vi.fn();
+const applyPreset = vi.fn();
 const retryPreferences = vi.fn();
 let currentUser: Partial<User>;
 let currentPreferences: NotificationPreference[];
@@ -57,6 +59,7 @@ vi.mock("@/hooks", () => ({
       return stored?.enabled ?? true;
     },
     setPreference,
+    applyPreset,
     retry: retryPreferences,
   }),
 }));
@@ -76,6 +79,11 @@ function makeUser(overrides: Partial<User> = {}): Partial<User> {
     notify_usage_reports: true,
     ...overrides,
   };
+}
+
+/** The event-by-channel switches sit behind the "Custom" preset. */
+async function customize() {
+  await userEvent.click(screen.getByRole("radio", { name: "Custom" }));
 }
 
 describe("the notifications settings page", () => {
@@ -124,6 +132,7 @@ describe("the notifications settings page", () => {
 
   it("offers exactly the togglable pairs the backend produces", async () => {
     render(<NotificationsSettingsPage />);
+    await customize();
     const available = new Set<string>();
     while (true) {
       for (const item of screen.getAllByRole("switch"))
@@ -254,9 +263,25 @@ describe("the notifications settings page", () => {
     expect(screen.getByRole("switch", { name: "Run failed - In-app" })).toBeChecked();
   });
 
+  it("leads with a preset and keeps the per-event switches behind Custom", async () => {
+    applyPreset.mockResolvedValue(undefined);
+    render(<NotificationsSettingsPage />);
+
+    // Nothing stored means every pair is on: that is the "Everything" preset.
+    expect(screen.getByRole("radio", { name: "Everything" })).toBeChecked();
+    expect(screen.queryByRole("switch", { name: "Run completed - In-app" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "What needs me" }));
+    expect(applyPreset).toHaveBeenCalledWith(presetPairs("important"));
+
+    await customize();
+    expect(screen.getByRole("switch", { name: "Run completed - In-app" })).toBeInTheDocument();
+  });
+
   it("flipping a preference switch calls setPreference with the pair and the new value", async () => {
     setPreference.mockResolvedValue(undefined);
     render(<NotificationsSettingsPage />);
+    await customize();
 
     await userEvent.click(screen.getByRole("switch", { name: "Run completed - In-app" }));
 
@@ -314,6 +339,7 @@ describe("the notifications settings page", () => {
 
   it("searches all pages and resets to the first after an unmatched search", async () => {
     render(<NotificationsSettingsPage />);
+    await customize();
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.queryByRole("switch", { name: "Run completed - Email" })).not.toBeInTheDocument();
     const search = screen.getByPlaceholderText("Find notifications…");
@@ -340,6 +366,7 @@ describe("the notifications settings page", () => {
     const held = Promise.withResolvers<void>();
     setPreference.mockReturnValueOnce(held.promise);
     render(<NotificationsSettingsPage />);
+    await customize();
     await userEvent.click(screen.getByRole("switch", { name: "Run completed - Slack" }));
     expect(screen.getByRole("switch", { name: "Run completed - Slack" })).toBeDisabled();
     expect(screen.getByRole("switch", { name: "Run completed - Email" })).toBeEnabled();
@@ -361,6 +388,7 @@ describe("the notifications settings page", () => {
   it("offers both channels for improvement completion and reviewed suite verdicts", async () => {
     setPreference.mockResolvedValue(undefined);
     render(<NotificationsSettingsPage />);
+    await customize();
     await userEvent.type(
       screen.getByPlaceholderText("Find notifications…"),
       "Improvement session finished",
@@ -388,6 +416,7 @@ it("selects event preferences independently for each supported chat channel", as
   preferencesError = null;
   preferencesLoading = false;
   render(<NotificationsSettingsPage />);
+  await customize();
   await userEvent.click(screen.getByRole("combobox", { name: "Chat channel preferences" }));
   await userEvent.click(await screen.findByRole("option", { name: "Telegram" }));
   expect(screen.queryByRole("switch", { name: "Run completed - Slack" })).not.toBeInTheDocument();

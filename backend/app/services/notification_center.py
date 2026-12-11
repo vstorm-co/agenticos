@@ -10,6 +10,7 @@ mark-all-read would otherwise return gate-blind.
 import contextlib
 import logging
 import uuid
+from collections.abc import Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -1276,6 +1277,39 @@ class NotificationCenterService:
             enabled=enabled,
         )
         return PreferenceItem(event_type=event_type, channel=channel, enabled=row.enabled)
+
+    async def update_preferences(
+        self, ctx: AuthContext, changes: Sequence[PreferenceItem]
+    ) -> list[PreferenceItem]:
+        """Upsert several pairs in one transaction - a preset applied from the console.
+
+        Every pair is checked before any is written, so one refused pair leaves the
+        caller's preferences as they were rather than half of a preset applied.
+
+        Raises:
+            BadRequestError: any pair is outside `_TOGGLABLE_PAIRS`, for the reason
+                `update_preference` gives; `details["pairs"]` lists them.
+        """
+        user_id = self._require_caller(ctx)
+        refused = [
+            {"event_type": change.event_type.value, "channel": change.channel.value}
+            for change in changes
+            if (change.event_type, change.channel) not in _TOGGLABLE_PAIRS
+        ]
+        if refused:
+            raise BadRequestError(
+                message="These event types are not preference-controlled here",
+                details={"pairs": refused},
+            )
+        for change in changes:
+            await notification_repo.upsert_channel_preference(
+                self.db,
+                user_id=user_id,
+                event_type=change.event_type.value,
+                channel=change.channel.value,
+                enabled=change.enabled,
+            )
+        return await self.list_preferences(ctx)
 
     @staticmethod
     def _require_caller(ctx: AuthContext) -> uuid.UUID:

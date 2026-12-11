@@ -305,3 +305,70 @@ export function SettingsSection({
     </section>
   );
 }
+
+/**
+ * Settings most people never change, folded into one row that says where they stand.
+ *
+ * Closed, it is a single card: the group's name and a summary of its state ("As your
+ * organization set them", "2 changes"), so a page leads with what matters and still
+ * shows that the rest exists. Open, the group's own cards follow it as siblings rather
+ * than inside it - a card holding cards is the nested box the console does not draw.
+ * The cards stay mounted while folded, so a unified save still sees their fields.
+ */
+export function SettingsFold({
+  title,
+  summary,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  summary: ReactNode;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const panelId = useId();
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <>
+      <section
+        data-slot="settings-fold"
+        className="bg-card border-border min-w-0 rounded-xl border"
+      >
+        <button
+          id={`${panelId}-toggle`}
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
+          data-press-feedback="quiet"
+          className="hover:bg-foreground/[0.03] focus-visible:outline-ring flex w-full items-center gap-4 rounded-xl px-(--card-pad) py-3.5 text-start transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="text-foreground block text-[15px] leading-6 font-semibold">
+              {title}
+            </span>
+            <span className="text-muted-foreground block text-[13px] leading-5">{summary}</span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      </section>
+      <DisclosureContent
+        id={panelId}
+        open={open}
+        triggerId={`${panelId}-toggle`}
+        mountOnOpen={false}
+        onReveal={() => setOpen(true)}
+        // Folded, it is an empty item in the page's column: take back the gap above it.
+        className={cn("min-w-0", !open && "-mt-4")}
+      >
+        <div className="flex min-w-0 flex-col gap-4">{children}</div>
+      </DisclosureContent>
+    </>
+  );
+}

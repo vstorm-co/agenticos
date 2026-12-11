@@ -398,3 +398,9 @@ class NotificationPreferenceUpdate(BaseSchema):
     event_type: NotificationEventType
     channel: NotificationChannel
     enabled: bool
+
+
+class NotificationPreferenceBulkUpdate(BaseSchema):
+    """Several pairs at once - a preset the console applies in one save."""
+
+    items: list[NotificationPreferenceUpdate] = Field(min_length=1, max_length=500)

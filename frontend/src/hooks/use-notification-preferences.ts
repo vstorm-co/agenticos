@@ -8,6 +8,7 @@ import { qk } from "@/lib/query-keys";
 import { getErrorMessage } from "@/lib/api-error";
 import {
   listNotificationPreferences,
+  replaceNotificationPreferences,
   updateNotificationPreference,
   type NotificationChannel,
   type NotificationPreference,
@@ -23,6 +24,10 @@ interface UseNotificationPreferencesResult {
    * meaningful once the read has actually succeeded; a caller with `error`
    * set has no stored value to fall back to and must not trust this. */
   isEnabled: (eventType: string, channel: NotificationChannel) => boolean;
+  /** Write a preset's pairs at once; the stored list becomes the server's answer. */
+  applyPreset: (
+    items: readonly { event_type: string; channel: NotificationChannel; enabled: boolean }[],
+  ) => Promise<void>;
   setPreference: (
     eventType: string,
     channel: NotificationChannel,
@@ -94,6 +99,15 @@ export function useNotificationPreferences(): UseNotificationPreferencesResult {
     [queryClient],
   );
 
+  const applyPreset = useCallback<UseNotificationPreferencesResult["applyPreset"]>(
+    async (items) => {
+      const updated = await replaceNotificationPreferences(items);
+      await queryClient.cancelQueries({ queryKey: qk.notifications.preferences() });
+      queryClient.setQueryData<NotificationPreference[]>(qk.notifications.preferences(), updated);
+    },
+    [queryClient],
+  );
+
   return {
     preferences,
     isLoading,
@@ -103,5 +117,6 @@ export function useNotificationPreferences(): UseNotificationPreferencesResult {
     },
     isEnabled,
     setPreference,
+    applyPreset,
   };
 }

@@ -77,3 +77,11 @@ export async function updateNotificationPreference(input: {
 }): Promise<NotificationPreference> {
   return apiClient.patch<NotificationPreference>(ROOT, input);
 }
+
+/** Several pairs in one transaction - a preset. Answers with the whole list. */
+export async function replaceNotificationPreferences(
+  items: readonly { event_type: string; channel: NotificationChannel; enabled: boolean }[],
+): Promise<NotificationPreference[]> {
+  const data = await apiClient.put<NotificationPreferenceList>(ROOT, { items });
+  return data.items;
+}

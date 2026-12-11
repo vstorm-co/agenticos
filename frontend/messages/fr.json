@@ -29565,5 +29565,23 @@
     "retry": "Réessayer",
     "noteQuoted": "« {note} »",
     "loadMore": "Charger plus"
+  },
+  "settingsFold": {
+    "consoleTitle": "Préférences de la console",
+    "consoleSummary": "Navigation, galeries, accueil du chat et rappels.",
+    "consoleInherited": "Comme défini par votre organisation",
+    "consoleChanged": "{count, plural, one {# modification par rapport à votre organisation} other {# modifications par rapport à votre organisation}}",
+    "passwordTitle": "Mot de passe",
+    "accountMoreTitle": "Autres paramètres du compte",
+    "accountMoreSummary": "Déconnexion partout, activité de sécurité, membres bloqués, application mobile et astuces"
+  },
+  "notificationPresets": {
+    "label": "Ce qui vous parvient",
+    "all": "Tout",
+    "important": "Ce qui me concerne",
+    "custom": "Personnalisé",
+    "allHint": "Chaque événement dans votre boîte, par e-mail et sur votre téléphone.",
+    "importantHint": "Tout reste dans votre boîte ; e-mail et téléphone seulement quand quelque chose vous attend ou échoue.",
+    "customHint": "Choisissez vous-même chaque événement et canal."
   }
 }

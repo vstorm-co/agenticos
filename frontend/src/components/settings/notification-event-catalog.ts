@@ -207,3 +207,64 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     channels: ["in_app", "email", "push"],
   },
 ];
+
+/**
+ * What a preset writes. "all" turns every offered email and push channel on;
+ * "important" keeps only the events that ask something of the person or say something
+ * broke, so a phone buzzes for those alone. The in-app inbox stays on in both - it is
+ * where everything can still be read - and a chat platform's column is left as it is.
+ */
+export type NotificationPreset = "all" | "important";
+export const NOTIFICATION_PRESETS = [
+  "all",
+  "important",
+] as const satisfies readonly NotificationPreset[];
+
+export const IMPORTANT_EVENTS: ReadonlySet<string> = new Set([
+  "run_failed",
+  "mentioned",
+  "budget_warning",
+  "budget_exceeded",
+  "approval_requested",
+  "mcp_server_down",
+  "ingestion_failed",
+  "eval_suite_failed",
+  "workflow_input_requested",
+  "workflow_log_alert",
+  "capability_requested",
+  "artifact_share_requested",
+  "channel_binding_requested",
+  "content_reported",
+  "table_cells_review",
+]);
+
+const PRESET_CHANNELS = [
+  "in_app",
+  "email",
+  "push",
+] as const satisfies readonly NotificationChannel[];
+
+export function presetPairs(
+  preset: NotificationPreset,
+): { event_type: string; channel: NotificationChannel; enabled: boolean }[] {
+  return PREFERENCE_EVENTS.flatMap((event) =>
+    PRESET_CHANNELS.filter((channel) => event.channels.includes(channel)).map((channel) => ({
+      event_type: event.eventType,
+      channel,
+      enabled: channel === "in_app" || preset === "all" || IMPORTANT_EVENTS.has(event.eventType),
+    })),
+  );
+}
+
+/** The preset the stored switches match, or null when somebody set them by hand. */
+export function matchingPreset(
+  isEnabled: (eventType: string, channel: NotificationChannel) => boolean,
+): NotificationPreset | null {
+  return (
+    NOTIFICATION_PRESETS.find((preset) =>
+      presetPairs(preset).every(
+        (pair) => isEnabled(pair.event_type, pair.channel) === pair.enabled,
+      ),
+    ) ?? null
+  );
+}

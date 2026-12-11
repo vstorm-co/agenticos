@@ -1,3 +1,4 @@
+import { ForgetMyself } from "@/components/memory/forget-me";
 import { MyMemory } from "@/components/memory/my-memory";
 
 /** The caller's own memory; organization roles do not gate access to it. */
@@ -13,9 +14,13 @@ export default async function MemoryPage({
       ? params.object
       : undefined;
   return (
-    <MyMemory
-      initialObject={object}
-      initialLibrary={params.library === "organization" ? "organization" : "personal"}
-    />
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <MyMemory
+        initialObject={object}
+        initialLibrary={params.library === "organization" ? "organization" : "personal"}
+      />
+      {/* What agents remember about you sits with the memories, not in the profile. */}
+      <ForgetMyself />
+    </div>
   );
 }

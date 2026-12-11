@@ -31411,5 +31411,23 @@
     "retry": "Tentar novamente",
     "noteQuoted": "“{note}”",
     "loadMore": "Carregar mais"
+  },
+  "settingsFold": {
+    "consoleTitle": "Preferências da consola",
+    "consoleSummary": "Navegação, galerias, início do chat e lembretes.",
+    "consoleInherited": "Como a sua organização definiu",
+    "consoleChanged": "{count, plural, one {# alteração em relação à sua organização} other {# alterações em relação à sua organização}}",
+    "passwordTitle": "Palavra-passe",
+    "accountMoreTitle": "Mais definições da conta",
+    "accountMoreSummary": "Terminar sessão em todo o lado, atividade de segurança, membros bloqueados, app móvel e dicas"
+  },
+  "notificationPresets": {
+    "label": "O que lhe chega",
+    "all": "Tudo",
+    "important": "O que precisa de mim",
+    "custom": "Personalizado",
+    "allHint": "Cada evento na caixa de entrada, por e-mail e no telemóvel.",
+    "importantHint": "Tudo fica na caixa de entrada; e-mail e telemóvel só quando algo precisa de si ou falha.",
+    "customHint": "Escolha cada evento e canal."
   }
 }

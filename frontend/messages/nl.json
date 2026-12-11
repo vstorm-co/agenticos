@@ -31411,5 +31411,23 @@
     "retry": "Opnieuw proberen",
     "noteQuoted": "‘{note}’",
     "loadMore": "Meer laden"
+  },
+  "settingsFold": {
+    "consoleTitle": "Consolevoorkeuren",
+    "consoleSummary": "Navigatie, galerijen, chatstartscherm en herinneringen.",
+    "consoleInherited": "Zoals je organisatie ze instelde",
+    "consoleChanged": "{count, plural, one {# wijziging ten opzichte van je organisatie} other {# wijzigingen ten opzichte van je organisatie}}",
+    "passwordTitle": "Wachtwoord",
+    "accountMoreTitle": "Meer accountinstellingen",
+    "accountMoreSummary": "Overal afmelden, beveiligingsactiviteit, geblokkeerde leden, de mobiele app en tips"
+  },
+  "notificationPresets": {
+    "label": "Wat je bereikt",
+    "all": "Alles",
+    "important": "Wat mij nodig heeft",
+    "custom": "Aangepast",
+    "allHint": "Elke gebeurtenis in je inbox, per e-mail en op je telefoon.",
+    "importantHint": "Alles blijft in je inbox; e-mail en telefoon alleen als iets op jou wacht of misgaat.",
+    "customHint": "Kies zelf elke gebeurtenis en elk kanaal."
   }
 }

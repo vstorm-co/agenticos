@@ -31527,5 +31527,23 @@
     "retry": "Try again",
     "noteQuoted": "“{note}”",
     "loadMore": "Load more"
+  },
+  "settingsFold": {
+    "consoleTitle": "Console preferences",
+    "consoleSummary": "Navigation, galleries, chat home and reminders.",
+    "consoleInherited": "As your organization set them",
+    "consoleChanged": "{count, plural, one {# change from your organization's defaults} other {# changes from your organization's defaults}}",
+    "passwordTitle": "Password",
+    "accountMoreTitle": "More account settings",
+    "accountMoreSummary": "Signing out everywhere, security activity, blocked members, the mobile app and tips"
+  },
+  "notificationPresets": {
+    "label": "What reaches you",
+    "all": "Everything",
+    "important": "What needs me",
+    "custom": "Custom",
+    "allHint": "Every event in your inbox, by email and on your phone.",
+    "importantHint": "Everything stays in your inbox; email and your phone only when something needs you or breaks.",
+    "customHint": "Choose each event and channel yourself."
   }
 }
