@@ -26,12 +26,16 @@ from app.repositories import telephony as telephony_repo
 from app.services.organization import OrganizationService
 
 
-async def end_membership(db: AsyncSession, membership: OrganizationMember) -> None:
+async def end_membership(
+    db: AsyncSession, membership: OrganizationMember, *, actor_user_id: UUID | None
+) -> None:
     """Remove a membership and every credential that acted through it.
 
     Keys and connected apps are revoked with it, in the same transaction. Left
     active, a missing membership only refused them for now - inviting the person
     back would have woken every old key, and any copy of one, under the new role.
+    Each key's revocation is audited as `actor_user_id` removing its holder; `None`
+    when no person did, as for a directory or Discord sync.
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
@@ -39,7 +43,7 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )
-    await api_key_repo.revoke_for_member(
+    revoked = await api_key_repo.revoke_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )
     from app.services.sandbox_workspace import SandboxWorkspaceService
@@ -67,6 +71,9 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     await resource_grant_repo.lower_edit_data(
         db, organization_id=organization_id, owner_user_id=user_id
     )
+    from app.services.api_key import ApiKeyService
+
+    await ApiKeyService(db).audit_member_removed(revoked, actor_user_id=actor_user_id)
 
 
 class MemberService:
@@ -298,7 +305,7 @@ class MemberService:
             )
 
         removed_role = target.role
-        await end_membership(self.db, target)
+        await end_membership(self.db, target, actor_user_id=requester_id)
         await record_audit(
             self.db,
             actor_user_id=requester_id,
@@ -327,7 +334,7 @@ class MemberService:
             if total > 1:
                 raise BadRequestError(message="Transfer ownership before leaving the organization")
 
-        await end_membership(self.db, membership)
+        await end_membership(self.db, membership, actor_user_id=requester_id)
 
     async def transfer_ownership(
         self,

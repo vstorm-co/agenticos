@@ -780,7 +780,11 @@ class SkillVersionService:
             from app.services.housekeeping import HousekeepingService
 
             await HousekeepingService(self.db).reconsider(
-                ctx.organization_id, resource_type="skill_fork", resource_id=fork.id
+                ctx.organization_id,
+                resource_type="skill_fork",
+                resource_id=fork.id,
+                actor_user_id=ctx.subject_id,
+                change=None,
             )
         [read] = await self._fork_reads(ctx, skill, [fork])
         return read

@@ -3989,7 +3989,11 @@ class McpConnectionService:
         housekeeping = HousekeepingService(self.db)
         for organization_id in organizations:
             await housekeeping.reconsider(
-                organization_id, resource_type="mcp_connection", resource_id=connection.id
+                organization_id,
+                resource_type="mcp_connection",
+                resource_id=connection.id,
+                actor_user_id=actor_user_id,
+                change=None,
             )
         return connection
 

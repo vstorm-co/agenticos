@@ -372,11 +372,19 @@ class AgentEnvironmentService:
             # default *is* the deploy every surface naming no environment reads.
             # Publish used to keep the two in step by moving both; now that a
             # publish moves neither, this is where they stay in step.
+            previous = agent.current_version_id
             await agent_repo.update(
                 self.db, agent=agent, update_data={"current_version_id": environment.version_id}
             )
-            await HousekeepingService(self.db).reconsider(
-                agent.organization_id, resource_type="agent", resource_id=agent.id
+            housekeeping = HousekeepingService(self.db)
+            await housekeeping.reconsider(
+                agent.organization_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                actor_user_id=ctx.subject_id,
+                change=lambda: housekeeping.served_change(
+                    agent, served_before=previous, what="deployed"
+                ),
             )
         if version is not None:
             await refuse_unbounded_bindings(

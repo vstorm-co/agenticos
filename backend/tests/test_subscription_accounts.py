@@ -339,7 +339,7 @@ async def test_ending_a_membership_wipes_the_persons_accounts() -> None:
             resource_grant_repo=AsyncMock(),
         ),
     ):
-        await member_module.end_membership(MagicMock(), membership)
+        await member_module.end_membership(MagicMock(), membership, actor_user_id=None)
     wipe.assert_awaited_once()
     assert wipe.await_args.args[1:] == (membership.organization_id, [membership.user_id])
 

@@ -2610,7 +2610,7 @@
       "atLeastDays": "Trzymane co najmniej {days} dni",
       "cappedByDeployment": "Usuwane po {days} dniach - limit wdrożenia",
       "conflictingBounds": "Własne granice tego wdrożenia są sprzeczne dla: {classes}. Administrator musi rozstrzygnąć, która obowiązuje, zanim te okresy cokolwiek znaczą.",
-      "hardDeleteNotice": "Sweep chodzi raz dziennie i usuwa na stałe. To, co wydał usunięty run, dalej liczy się do rachunku miesiąca.",
+      "hardDeleteNotice": "Sweep chodzi raz dziennie i usuwa na stałe, poza dziennikiem audytu: wpisów audytu nic jeszcze nie usuwa. To, co wydał usunięty run, dalej liczy się do rachunku miesiąca.",
       "save": "Zapisz",
       "saving": "Zapisywanie…",
       "saved": "Zapisano",
@@ -7168,14 +7168,23 @@
       "keysSuspended": "Porządki są wyłączone w tej organizacji, więc żaden klucz nie zostanie zgłoszony ani unieważniony, dopóki nie zostaną włączone ponownie.",
       "history": {
         "title": "Historia",
-        "description": "Co postanowiono i zrobiono w porządkach: ustawienia, zachowania, co porządki wstrzymały, unieważniły lub odwołały, oraz każda archiwizacja, usunięcie lub wstrzymanie wykonane, gdy porządki coś podpowiadały.",
-        "descriptionOwn": "Twoje decyzje i działania w porządkach oraz to, co porządki same zrobiły z twoimi kluczami, rutynami i bazami wiedzy.",
+        "description": "Co postanowiono i zrobiono w porządkach: ustawienia, zachowania, co porządki wstrzymały, unieważniły lub odwołały, oraz każda archiwizacja, usunięcie lub wstrzymanie wykonane, gdy porządki coś podpowiadały. Pochodzi z dziennika audytu i jest przechowywana tak długo jak on.",
+        "descriptionOwn": "Twoje decyzje i działania w porządkach oraz to, co porządki same zrobiły z twoimi kluczami, rutynami i bazami wiedzy. Pochodzi z dziennika audytu i jest przechowywana tak długo jak on.",
         "none": "Na razie nic się nie wydarzyło.",
         "loadFailed": "Nie udało się wczytać historii.",
         "count": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
         "by": "Przez: {name}",
         "byYou": "Przez ciebie",
         "byPolicy": "Przez porządki",
+        "bySystem": "Przez system",
+        "via": {
+          "api_key": "{label, select, none {przez klucz API} other {przez klucz API {label}…}}",
+          "assistant": "{label, select, none {przez asystenta} other {przez {label}}}",
+          "ai_client": "przez klienta AI",
+          "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}",
+          "promotion": "przez automatyczną promocję",
+          "member_removed": "przez usunięcie właściciela z organizacji"
+        },
         "byFormer": "Przez byłego członka",
         "open": "Otwórz historię",
         "filterType": "Typ",
@@ -7183,9 +7192,11 @@
         "filterPerson": "Osoba",
         "anyone": "Ktokolwiek",
         "kinds": {
+          "resolved": "Rozwiązano zmianą",
           "settings_updated": "Zmieniono ustawienia",
           "kept": "Zachowano",
           "keep_withdrawn": "Przestano zachowywać",
+          "keep_expired": "Zachowanie wygasło",
           "paused_by_policy": "Wstrzymane przez porządki",
           "revoked_by_policy": "Unieważnione przez porządki",
           "pause_called_off": "Odwołano wstrzymanie",
@@ -7194,7 +7205,14 @@
           "paused": "Wstrzymano",
           "deactivated": "Wyłączono",
           "revoked": "Unieważniono",
-          "changed": "Zmieniono"
+          "changed": "Zmieniono",
+          "restored": "Przywrócono",
+          "resumed": "Wznowiono",
+          "pause_planned": "Zaplanowano wstrzymanie",
+          "revocation_planned": "Zaplanowano unieważnienie",
+          "revocation_withdrawn": "Odwołano unieważnienie",
+          "pause_failed": "Nie udało się wstrzymać",
+          "revoke_failed": "Nie udało się unieważnić"
         },
         "types": {
           "agent": "Agent",
@@ -7214,7 +7232,42 @@
         "calledOff": {
           "kept": "Zostało zachowane",
           "paused": "Wstrzymano ręcznie",
-          "policy_off": "Wyłączono automatyczne wstrzymywanie"
+          "policy_off": "Wyłączono automatyczne wstrzymywanie",
+          "used": "Znów było używane",
+          "gone": "Zostało zarchiwizowane lub usunięte",
+          "waiting": "Podpowiedź już nie obowiązuje"
+        },
+        "revocationWithdrawn": {
+          "kept": "Został zachowany",
+          "used": "Znów był używany",
+          "policy_off": "Wyłączono automatyczne unieważnianie",
+          "later": "Unieważnienie przesunęło się o ponad tydzień"
+        },
+        "dueOn": "Termin: {date}",
+        "until": "Do {date}",
+        "retrying": "Kolejna próba przy następnym nocnym przebiegu",
+        "pausePlannedFor": "Wstrzymanie zaplanowane na {date}",
+        "pausedByHousekeeping": "Wstrzymane przez porządki",
+        "resolvedWhy": "Rozwiązano: {why}",
+        "alsoStopped": "Zatrzymano też: {list}",
+        "switchedOn": "Włączono porządki",
+        "switchedOff": "Wyłączono porządki",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dzień} other {# dni}}",
+          "switch": "{rule}: {before, select, true {wł.} other {wył.}} → {after, select, true {wł.} other {wył.}}"
+        },
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Synchronizacja: {before} → {after}",
+          "schedule": "Harmonogram: {before} → {after}",
+          "sourceRemoved": "Usunięto źródło {name}",
+          "paused": "Wstrzymano",
+          "resumed": "Wznowiono",
+          "published": "Opublikowano nową wersję",
+          "deployed": "Wdrożono nową wersję",
+          "other": "Zmieniono ustawienia",
+          "byHand": "Tylko ręcznie",
+          "unknown": "Nieznane"
         }
       }
     },
@@ -13803,7 +13856,9 @@
       "resolved": "Rozwiązane: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Porządki wstrzymały rutynę „{name}”, tak jak uprzedzały. Wznów ją, jeśli jest nadal potrzebna.} other {Porządki wstrzymały zaplanowane synchronizacje „{name}”, tak jak uprzedzały. Wznów je, jeśli są nadal potrzebne.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Porządki nie wstrzymają już rutyny „{name}”: {reason, select, kept {ktoś ją zachował} paused {wstrzymano ją ręcznie} policy_off {automatyczne wstrzymywanie wyłączono} used {jej wyniki znów ktoś przeczytał} gone {zarchiwizowano ją lub usunięto} other {podpowiedź już jej nie dotyczy}}.} other {Porządki nie wstrzymają już zaplanowanych synchronizacji „{name}”: {reason, select, kept {ktoś ją zachował} paused {wstrzymano je ręcznie} policy_off {automatyczne wstrzymywanie wyłączono} used {znów ją ktoś przeszukał} gone {zarchiwizowano ją lub usunięto} other {podpowiedź już jej nie dotyczy}}.}}",
-      "apiKeyRevocationCalledOff": "Twój klucz API „{key}” nie zostanie już unieważniony: {reason, select, kept {ktoś go zachował} used {znów go użyto} policy_off {automatyczne unieważnianie wyłączono} other {jego unieważnienie przesunęło się o ponad tydzień}}."
+      "housekeepingPauseFailed": "Porządkom nie udało się wstrzymać {kind, select, routine {rutyny „{name}”} other {zaplanowanych synchronizacji „{name}”}}. Spróbują ponownie przy następnym przebiegu.",
+      "apiKeyRevocationCalledOff": "Twój klucz API „{key}” nie zostanie już unieważniony: {reason, select, kept {ktoś go zachował} used {znów go użyto} policy_off {automatyczne unieważnianie wyłączono} other {jego unieważnienie przesunęło się o ponad tydzień}}.",
+      "apiKeyRevokeFailed": "Porządkom nie udało się unieważnić klucza API „{key}”. Spróbują ponownie przy następnym przebiegu."
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"

@@ -2181,6 +2181,68 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def housekeeping_failed(
+        self,
+        *,
+        organization_id: UUID,
+        resource_kind: Literal["routine", "knowledge_base", "api_key"],
+        resource_id: UUID,
+        resource_name: str,
+        at: datetime,
+        recipients: Sequence[UUID] | None = None,
+    ) -> None:
+        """Tell the organization's owners and admins housekeeping could not pause or revoke
+        something it warned about. It tries again on its next pass; one note a night.
+
+        `recipients` is the set `hold_housekeeping_failure_audience` locked, when the
+        caller took it before its audit entries.
+        """
+        if recipients is None:
+            recipients = await member_repo.list_member_ids_by_role(
+                self.db, organization_id=organization_id, roles=_ESCALATION_ROLES
+            )
+        if not recipients:
+            return
+        if resource_kind == "api_key":
+            event_type = NotificationEventType.API_KEY_REVOCATION
+            summary = f"Housekeeping could not revoke the API key {resource_name}."
+            path = "/settings/api-keys"
+            context: dict[str, str] = {
+                "wording": "api_key_revoke_failed",
+                "key_name": resource_name,
+            }
+        else:
+            event_type = NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED
+            what = "routine" if resource_kind == "routine" else "scheduled syncs of"
+            summary = f"Housekeeping could not pause the {what} '{resource_name}'."
+            path = "/routines" if resource_kind == "routine" else "/rag"
+            context = {
+                "wording": "housekeeping_pause_failed",
+                "resource_kind": resource_kind,
+                "resource_name": resource_name,
+            }
+        await self._center.write(
+            recipients=sorted(recipients),
+            event_type=event_type,
+            occurrence_id=f"housekeeping_failed:{resource_id}:{at.date().isoformat()}",
+            summary=f"{summary} It will try again on its next pass.",
+            context_url=self._link(path, organization_id),
+            render_context=context,
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def hold_housekeeping_failure_audience(self, organization_id: UUID) -> list[UUID]:
+        """The owners and admins `housekeeping_failed` writes to, their user rows held, for a
+        caller that may write to them after its first audit entry."""
+        audience = sorted(
+            await member_repo.list_member_ids_by_role(
+                self.db, organization_id=organization_id, roles=_ESCALATION_ROLES
+            )
+        )
+        await user_repo.hold_key_share(self.db, audience)
+        return audience
+
     async def housekeeping_pause_restored(self, action_id: UUID) -> None:
         """A pause called off and planned again: its warning stands, the note saying otherwise goes."""
         warnings = await notification_repo.by_occurrence(

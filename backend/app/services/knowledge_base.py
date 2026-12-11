@@ -1532,6 +1532,7 @@ class KnowledgeBaseService:
         kb = await self.get_for_write(kb_id, ctx=ctx)
         if kb.is_default:
             raise BadRequestError(message="Cannot delete the default knowledge base")
+        await self._audit_archive(kb, ctx=ctx, action="knowledge_base.deleted")
         await self._tear_down(kb)
 
     async def archive_impact(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBaseArchiveImpact:
@@ -1574,7 +1575,11 @@ class KnowledgeBaseService:
                 from app.services.housekeeping import HousekeepingService
 
                 await HousekeepingService(self.db).reconsider(
-                    kb.organization_id, resource_type="knowledge_base", resource_id=kb.id
+                    kb.organization_id,
+                    resource_type="knowledge_base",
+                    resource_id=kb.id,
+                    actor_user_id=ctx.subject_id,
+                    change=None,
                 )
         return kb
 

@@ -40,6 +40,12 @@ def _fires_every_days(fires: RoutineFires) -> Decimal:
     return Decimal(WINDOW_DAYS) / fires.fires
 
 
+def _scheduled_every_days(routine: LiveRoutine) -> Decimal:
+    """How often an interval routine is set to fire, so a retimed one is not judged by the
+    fires of its old cadence; zero for a cron schedule."""
+    return Decimal(routine.interval_seconds or 0) / _DAY
+
+
 def _saving(fires: RoutineFires, current: Decimal, proposed: int) -> Decimal:
     return (fires.cost_usd * (1 - current / proposed)).quantize(Decimal("0.000001"))
 
@@ -149,7 +155,7 @@ class RoutineCadence:
     or read days began to be recorded, at most 60 - and a routine observed for
     less than 30 days is not judged. The proposal is the longest offered cadence
     no longer than the read interval, and only when it is longer than the
-    current one.
+    current one: the observed cadence, or the configured interval when that is longer.
     """
 
     key = "routine_cadence"
@@ -188,7 +194,7 @@ class RoutineCadence:
                 or Decimal(spent.unread) < MIN_UNREAD_SHARE * spent.fires
             ):
                 continue
-            current = _fires_every_days(spent)
+            current = max(_fires_every_days(spent), _scheduled_every_days(routine))
             read_every = max(1, round(observed / reads))
             proposed = max(
                 (days for days in CADENCE_DAYS if current < days <= read_every), default=None

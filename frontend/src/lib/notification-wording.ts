@@ -219,6 +219,8 @@ export function wordedSummary(
       );
     case "api_key_revocation_called_off":
       return t("kind.apiKeyRevocationCalledOff", { key: v("key_name"), reason: v("reason") });
+    case "api_key_revoke_failed":
+      return t("kind.apiKeyRevokeFailed", { key: v("key_name") });
     case "api_key_revoked":
       return t("kind.apiKeyRevoked", { key: v("key_name"), days: Number(v("days")) });
     case "suggestions_ready":
@@ -294,6 +296,11 @@ export function wordedSummary(
         kind: v("resource_kind"),
         name: v("resource_name"),
         reason: v("reason"),
+      });
+    case "housekeeping_pause_failed":
+      return t("kind.housekeepingPauseFailed", {
+        kind: v("resource_kind"),
+        name: v("resource_name"),
       });
     case "housekeeping_digest":
     case "housekeeping_digest_org":

@@ -415,9 +415,11 @@ class HousekeepingMuteList(BaseModel):
 
 
 HousekeepingHistoryKind = Literal[
+    "resolved",
     "settings_updated",
     "kept",
     "keep_withdrawn",
+    "keep_expired",
     "paused_by_policy",
     "revoked_by_policy",
     "pause_called_off",
@@ -427,7 +429,88 @@ HousekeepingHistoryKind = Literal[
     "deactivated",
     "revoked",
     "changed",
+    "restored",
+    "resumed",
+    "pause_planned",
+    "revocation_planned",
+    "revocation_withdrawn",
+    "pause_failed",
+    "revoke_failed",
 ]
+
+
+class HousekeepingChange(BaseModel):
+    """What a person changed on a resource that may settle its suggestions, for History.
+
+    Attributes:
+        what: Which part changed, a key History words: `sync_schedule`, `sync_source`,
+            `source_removed`, `schedule`, `routine`, `paused`, `resumed`, `model`,
+            `published`, `deployed`.
+        before: The value it had, where the change has one.
+        after: The value it has now.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    what: str
+    before: JsonValue = None
+    after: JsonValue = None
+
+
+class HousekeepingSettingChange(BaseModel):
+    """One setting a settings change moved, for History.
+
+    Attributes:
+        setting: The suggestion type, or `enabled` for housekeeping as a whole.
+        value: Which of its values moved: whether it is on, or its threshold in days.
+        before: The value it had, resolved against its default.
+        after: The value it has now.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    setting: str
+    value: Literal["enabled", "days"]
+    before: bool | int
+    after: bool | int
+
+
+def setting_changes(
+    before: HousekeepingSettingsRead, after: HousekeepingSettingsRead
+) -> list[HousekeepingSettingChange]:
+    """Every value that differs between two resolved settings, master switch first."""
+    changes: list[HousekeepingSettingChange] = []
+    if before.enabled != after.enabled:
+        changes.append(
+            HousekeepingSettingChange(
+                setting="enabled", value="enabled", before=before.enabled, after=after.enabled
+            )
+        )
+    for setting in [name for name in HousekeepingSettingsRead.model_fields if name != "enabled"]:
+        old, new = getattr(before, setting), getattr(after, setting)
+        for value in ("enabled", "days"):
+            was, now = getattr(old, value, None), getattr(new, value, None)
+            if was is not None and now is not None and was != now:
+                changes.append(
+                    HousekeepingSettingChange(setting=setting, value=value, before=was, after=now)
+                )
+    return changes
+
+
+class HousekeepingVia(BaseModel):
+    """What a person acted through, when it was not themselves at the console.
+
+    Attributes:
+        kind: An organization API key, an in-app assistant such as the Architect, an AI
+            client connected over OAuth, a routine running as its creator, an
+            environment's automatic promotion of the version they published, or removing
+            the key's holder from the organization.
+        label: The key's prefix, the assistant's name or the routine's name; none for
+            an AI client, or a routine that is gone.
+    """
+
+    kind: Literal["api_key", "assistant", "ai_client", "routine", "promotion", "member_removed"]
+    label: str | None = None
 
 
 class HousekeepingHistoryItem(BaseModel):
@@ -437,11 +520,24 @@ class HousekeepingHistoryItem(BaseModel):
     Attributes:
         actor_user_id: Who did it; `None` when the policy did it on its own.
         actor_name: Their name, never an email.
+        via: What they acted through, when it was not themselves at the console.
+        system: Nobody acted and housekeeping did not write it either: a command run on
+            the server, or a change made for a person who was not named.
         resource_name: As the resource is named now, or as the entry recorded it if it is gone.
-        reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason.
+        reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason;
+            `pause_planned` or `paused_by_housekeeping` when a pause, not a suggestion, was open.
         days: How long the resource had gone unused, where the entry says.
-        params: The suggestion's own figures, which its reason is worded with.
+        params: The suggestion's own figures, which its reason is worded with; for
+            `pause_planned`, the `due_at` it was planned for.
         fields: For a settings change, which settings changed.
+        due_at: For a planned pause or revocation, when it was to happen.
+        until: For a keep, or one that ran out, when it was set to end.
+        stopped: For an archived agent, how many of each kind the archive switched off with it.
+        settings: For a settings change, each value it moved, before and after; empty for
+            an entry recorded before values were.
+        change: For a change that settled a suggestion, which part changed.
+        before: What that part was, where the change has a value.
+        after: What it is now.
     """
 
     id: UUID
@@ -449,6 +545,8 @@ class HousekeepingHistoryItem(BaseModel):
     kind: HousekeepingHistoryKind
     actor_user_id: UUID | None
     actor_name: str | None = None
+    via: HousekeepingVia | None = None
+    system: bool = False
     resource_type: str | None = None
     resource_id: UUID | None = None
     resource_name: str | None = None
@@ -456,6 +554,13 @@ class HousekeepingHistoryItem(BaseModel):
     days: int | None = None
     params: dict[str, JsonValue] = Field(default_factory=dict)
     fields: list[str] = Field(default_factory=list)
+    due_at: datetime | None = None
+    until: datetime | None = None
+    stopped: dict[str, int] = Field(default_factory=dict)
+    settings: list[HousekeepingSettingChange] = Field(default_factory=list)
+    change: str | None = None
+    before: JsonValue = None
+    after: JsonValue = None
 
 
 class HousekeepingHistoryList(BaseModel):

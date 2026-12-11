@@ -188,7 +188,7 @@ class TestWhatCounts:
             "Daily digest",
         )
 
-    async def test_a_base_counts_as_paused_when_a_sync_was_switched_off_not_on(
+    async def test_a_sync_switched_off_pauses_its_base_and_switched_on_resumes_it(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         base = await _base(tenant)
@@ -207,9 +207,9 @@ class TestWhatCounts:
                 },
             )
 
-        [item] = await _history(tenant, tenant.owner)
+        kinds = [(item.kind, item.resource_id) for item in await _history(tenant, tenant.owner)]
 
-        assert (item.kind, item.resource_id) == ("paused", base.id)
+        assert kinds == [("paused", base.id), ("resumed", base.id)]
 
     async def test_a_deleted_resource_keeps_the_name_its_entry_recorded(
         self, db: AsyncSession, tenant: Tenant
@@ -237,7 +237,7 @@ class TestWhatCounts:
         await _pass(tenant)
         await _pass(tenant, 7)
 
-        paused, settings = await _history(tenant, tenant.owner)
+        paused, planned, settings = await _history(tenant, tenant.owner)
 
         assert (paused.kind, paused.actor_user_id, paused.resource_id, paused.days) == (
             "paused_by_policy",
@@ -245,6 +245,13 @@ class TestWhatCounts:
             routine.id,
             207,
         )
+        assert (planned.kind, planned.actor_user_id, planned.system, planned.days) == (
+            "pause_planned",
+            None,
+            False,
+            200,
+        )
+        assert planned.due_at is not None
         assert (settings.kind, settings.actor_user_id, settings.fields) == (
             "settings_updated",
             tenant.owner.user_id,
@@ -310,7 +317,11 @@ class TestCallingOff:
         await db.flush()
 
         await HousekeepingService(db).reconsider(
-            tenant.org.id, resource_type="routine", resource_id=routine_id
+            tenant.org.id,
+            resource_type="routine",
+            resource_id=routine_id,
+            actor_user_id=None,
+            change=None,
         )
 
         row = await self._called_off(db, routine_id)

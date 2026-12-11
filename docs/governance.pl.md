@@ -1,5 +1,5 @@
 ---
-source_sha: "09b08f4dd1b0"
+source_sha: "21e5263717c5"
 ---
 
 # Governance { #governance }
@@ -2717,11 +2717,18 @@ wstrzymana.
 
 Niektóre zmiany zamykają podpowiedź od razu, bo na miejscu oceniają ponownie
 otwarte podpowiedzi zmienionego zasobu: publikacja, wycofanie albo promocja
-agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja źródła synchronizacji
-bazy wiedzy oraz unieważnienie klucza API. Wyłączenie bota kanału, wstrzymanie
-zestawu ewaluacji albo wskazanie profilu modelu lub klucza w vaulcie w dowolnym
-miejscu od razu ukrywa podpowiedź, a następny przebieg ją zamyka. Zmiana nigdy
-nie otwiera nowej podpowiedzi; to też czeka na następny przebieg.
+agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja lub usunięcie źródła
+synchronizacji bazy wiedzy oraz unieważnienie klucza API.
+
+Nowy harmonogram rutyny zamyka jej podpowiedź, by uruchamiała się rzadziej,
+niezależnie od oceny, bo uruchomienia, na których się opierała, szły według
+starego; następny przebieg otworzy ją znowu, jeśli nowy harmonogram wciąż jest
+częstszy niż odczyty.
+
+Wyłączenie bota kanału, wstrzymanie zestawu ewaluacji albo wskazanie profilu
+modelu lub klucza w vaulcie w dowolnym miejscu od razu ukrywa podpowiedź, a
+następny przebieg ją zamyka. Zmiana nigdy nie otwiera nowej podpowiedzi; to też
+czeka na następny przebieg.
 
 ### Progi { #housekeeping-thresholds }
 
@@ -3120,7 +3127,10 @@ modele ukryte przez tę osobę. Zakładka **Ukryte i zachowane**
 [strony Porządki](#housekeeping-page) zbiera jedno i drugie dla wszystkich rodzajów.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
-rodzajów. Trasy są pod `/api/v1/housekeeping`.
+rodzajów i każdą zmienioną wartością, przed i po. Historia opisuje każdą z nich,
+na przykład „Rutyna, której wyników nikt nie czyta: 30 → 14 dni”, a wyłączenie
+lub włączenie porządków pokazuje jako osobny wpis. Trasy są pod
+`/api/v1/housekeeping`.
 
 ### Wstrzymuj automatycznie { #housekeeping-auto-pause }
 
@@ -3195,21 +3205,63 @@ włączenia dla tego, kto zarządza ustawieniami organizacji.
 
 ### Historia { #housekeeping-history }
 
-Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i zrobiono
-w porządkach, od najnowszych: kto, co, z jakim zasobem, kiedy i dlaczego. Nic nie
-jest dla niej zapisywane osobno; czyta dziennik audytu. **Ustawienia organizacji →
-Budżet i zgody → Porządki** zawierają już tylko kartę **Historia** z odnośnikiem do
-niej.
+Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i
+zrobiono w porządkach, od najnowszych: kto, co, z jakim zasobem, kiedy i
+dlaczego. Nic nie jest dla niej zapisywane osobno; czyta dziennik audytu, więc
+trwa tak długo jak wpisy audytu, a tych nic jeszcze nie usuwa
+([Retencja](#retention)). **Ustawienia organizacji → Budżet i zgody → Porządki**
+zawierają już tylko kartę **Historia** z odnośnikiem do niej.
 
-- Zmiana ustawień porządków, zachowanie i zakończenie zachowania.
+- Zmiana ustawień porządków, zachowanie z dniem, w którym miało się skończyć, i
+  zakończenie zachowania. Zachowanie, które wygasło, trafia na listę bez
+  wskazania osoby przy przebiegu, w którym wróciła jego podpowiedź
+  (`housekeeping.keep_expired`); takie, po którym nic nie wróciło, nie trafia.
 - Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
   (`housekeeping.policy_paused`) i unieważniony klucz.
-- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie albo wyłączenie
-  polityki. Każde zapisuje `housekeeping.pause_called_off`.
+- Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z
+  tym, kogo ostrzeżono (`housekeeping.pause_planned`,
+  `housekeeping.key_revocation_planned`).
+- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie, ponowne użycie,
+  archiwizacja lub usunięcie, brak podpowiedzi albo wyłączenie polityki. Każde
+  zapisuje `housekeeping.pause_called_off`. Wycofane ostrzeżenie o kluczu, bo
+  klucz zachowano lub znów go użyto, wyłączono politykę albo unieważnienie
+  przesunęło się o ponad tydzień, zapisuje `housekeeping.key_revocation_withdrawn`.
+- Wstrzymanie lub unieważnienie, którego nie udało się wykonać i które zostanie
+  ponowione przy następnym przebiegu: `housekeeping.policy_pause_failed` lub
+  `housekeeping.key_revoke_failed`, z klasą błędu, nigdy z jego treścią. Reszta
+  przebiegu i tak się wykonuje, a właściciele i administratorzy organizacji
+  dostają powiadomienie.
 - Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
-  harmonogramu zasobu, który miał wtedy otwartą podpowiedź, niezależnie od
-  przycisku. Pokazuje powód podpowiedzi. Przypomnij później jest osobiste i nie
-  trafia na listę.
+  harmonogramu zasobu, który miał wtedy otwartą podpowiedź lub zaplanowane
+  wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi albo
+  wstrzymanie, gdy to ono było otwarte: „Wstrzymanie zaplanowane na 17 gru”, a
+  po jego wykonaniu „Wstrzymane przez porządki”. Archiwizacja agenta mówi też,
+  co zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1
+  powiązanie z kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
+- Klucz unieważniony, bo jego właściciel odszedł z organizacji lub został z niej
+  usunięty, na tych samych zasadach: każdy klucz unieważniony przy usunięciu
+  zapisuje `api_key.revoked` z powodem `member_removed`, z osobą, która usunęła
+  członka, „przez usunięcie właściciela z organizacji”, albo bez osoby, gdy
+  zrobiła to synchronizacja katalogu lub Discorda.
+- Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
+  inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte źródło
+  synchronizacji, usunięte powiązanie, wstrzymany watch. Wersję, którą
+  środowisko wypromowało automatycznie, przypisuje się temu, kto ją opublikował,
+  „przez automatyczną promocję”; gdy nikt, wpisu nie ma. Wpis podaje, kto i co
+  zmienił, z wartością przed i po, jeśli zmiana ją ma, oraz którą podpowiedź
+  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Wstrzymanie lub
+  archiwizacja, które rozwiązały podpowiedź, trafiają na listę raz, jako one
+  same.
+- Przywrócenie lub wznowienie: zarchiwizowany zasób przywrócony, rutyna,
+  synchronizacja, zestaw ewaluacji lub bot kanału włączone ponownie. Trafia na
+  listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo
+  gdy samo rozwiązało podpowiedź. Cofnij w **Przejrzyj** trafia na listę tak samo.
+  Ponowne włączenie bota kanału zapisuje `channel.bot.activated`.
+
+Każdy wpis podaje osobę, która działała, i przez co działała, jeśli nie
+bezpośrednio w konsoli: klucz API, Architect, klienta AI lub rutynę. Wpis bez
+osoby to „Przez porządki”, gdy zapisały go porządki, a w innym przypadku
+„Przez system”, na przykład dla polecenia uruchomionego na serwerze.
 
 Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
 swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i

@@ -7819,7 +7819,7 @@
       "atLeastDays": "Được giữ ít nhất {days} ngày",
       "cappedByDeployment": "Xoá sau {days} ngày - giới hạn của hệ thống",
       "conflictingBounds": "Các giới hạn riêng của hệ thống này mâu thuẫn với nhau đối với: {classes}. Quản trị viên phải quyết định giới hạn nào áp dụng trước khi các khoảng thời gian đó có ý nghĩa.",
-      "hardDeleteNotice": "Một lượt dọn dẹp chạy mỗi ngày một lần và xoá vĩnh viễn. Những gì một run đã bị xoá đã chi vẫn được tính vào hoá đơn của tháng.",
+      "hardDeleteNotice": "Một lượt dọn dẹp chạy mỗi ngày một lần và xoá vĩnh viễn, trừ nhật ký kiểm toán: hiện chưa có gì xoá các mục kiểm toán. Những gì một run đã bị xoá đã chi vẫn được tính vào hoá đơn của tháng.",
       "save": "Lưu",
       "saving": "Đang lưu…",
       "saved": "Đã lưu",
@@ -11273,14 +11273,23 @@
       "keysSuspended": "Dọn dẹp đang tắt cho tổ chức này, nên không khóa nào bị cảnh báo hay thu hồi cho đến khi bật lại.",
       "history": {
         "title": "Lịch sử",
-        "description": "Những gì đã được quyết định và thực hiện về dọn dẹp: cài đặt, mục được giữ lại, những gì nó đã tạm dừng, thu hồi hoặc hủy, và mỗi lần lưu trữ, xóa hay tạm dừng trong khi nó đang gợi ý.",
-        "descriptionOwn": "Những gì bạn đã quyết định và thực hiện về dọn dẹp, và những gì dọn dẹp tự làm với khóa, tác vụ định kỳ và kho tri thức của bạn.",
+        "description": "Những gì đã được quyết định và thực hiện về dọn dẹp: cài đặt, mục được giữ lại, những gì nó đã tạm dừng, thu hồi hoặc hủy, và mỗi lần lưu trữ, xóa hay tạm dừng trong khi nó đang gợi ý. Lịch sử lấy từ nhật ký kiểm toán và được giữ lâu như nhật ký đó.",
+        "descriptionOwn": "Những gì bạn đã quyết định và thực hiện về dọn dẹp, và những gì dọn dẹp tự làm với khóa, tác vụ định kỳ và kho tri thức của bạn. Lịch sử lấy từ nhật ký kiểm toán và được giữ lâu như nhật ký đó.",
         "none": "Chưa có gì xảy ra.",
         "loadFailed": "Không tải được lịch sử.",
         "count": "{count, plural, other {# mục}}",
         "by": "Bởi {name}",
         "byYou": "Bởi bạn",
         "byPolicy": "Bởi dọn dẹp",
+        "bySystem": "Bởi hệ thống",
+        "via": {
+          "api_key": "{label, select, none {qua một khóa API} other {qua khóa API {label}…}}",
+          "assistant": "{label, select, none {qua một trợ lý} other {qua {label}}}",
+          "ai_client": "qua một ứng dụng AI",
+          "routine": "{label, select, none {qua một tác vụ định kỳ} other {qua tác vụ định kỳ {label}}}",
+          "promotion": "qua thăng cấp tự động",
+          "member_removed": "khi xóa người giữ khỏi tổ chức"
+        },
         "byFormer": "Bởi một cựu thành viên",
         "open": "Mở lịch sử",
         "filterType": "Loại",
@@ -11288,9 +11297,11 @@
         "filterPerson": "Người",
         "anyone": "Bất kỳ ai",
         "kinds": {
+          "resolved": "Đã giải quyết bằng một thay đổi",
           "settings_updated": "Đã đổi cài đặt",
           "kept": "Đã giữ lại",
           "keep_withdrawn": "Thôi giữ lại",
+          "keep_expired": "Đã hết hạn giữ lại",
           "paused_by_policy": "Dọn dẹp đã tạm dừng",
           "revoked_by_policy": "Dọn dẹp đã thu hồi",
           "pause_called_off": "Đã hủy tạm dừng",
@@ -11299,7 +11310,14 @@
           "paused": "Đã tạm dừng",
           "deactivated": "Đã tắt",
           "revoked": "Đã thu hồi",
-          "changed": "Đã thay đổi"
+          "changed": "Đã thay đổi",
+          "restored": "Đã khôi phục",
+          "resumed": "Đã tiếp tục",
+          "pause_planned": "Đã lên kế hoạch tạm dừng",
+          "revocation_planned": "Đã lên kế hoạch thu hồi",
+          "revocation_withdrawn": "Đã hủy thu hồi",
+          "pause_failed": "Không thể tạm dừng",
+          "revoke_failed": "Không thể thu hồi"
         },
         "types": {
           "agent": "Agent",
@@ -11319,7 +11337,42 @@
         "calledOff": {
           "kept": "Mục đã được giữ lại",
           "paused": "Mục đã bị tạm dừng thủ công",
-          "policy_off": "Tự động tạm dừng đã bị tắt"
+          "policy_off": "Tự động tạm dừng đã bị tắt",
+          "used": "Mục đã được dùng lại",
+          "gone": "Mục đã được lưu trữ hoặc bị xóa",
+          "waiting": "Gợi ý không còn áp dụng"
+        },
+        "revocationWithdrawn": {
+          "kept": "Khóa đã được giữ lại",
+          "used": "Khóa đã được dùng lại",
+          "policy_off": "Tự động thu hồi đã bị tắt",
+          "later": "Việc thu hồi đã lùi xa hơn một tuần"
+        },
+        "dueOn": "Hạn: {date}",
+        "until": "Đến {date}",
+        "retrying": "Sẽ thử lại ở lượt chạy đêm tiếp theo",
+        "pausePlannedFor": "Đã lên lịch tạm dừng vào {date}",
+        "pausedByHousekeeping": "Đã tạm dừng bởi dọn dẹp",
+        "resolvedWhy": "Đã giải quyết: {why}",
+        "alsoStopped": "Cũng đã dừng {list}",
+        "switchedOn": "Đã bật dọn dẹp",
+        "switchedOff": "Đã tắt dọn dẹp",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, other {# ngày}}",
+          "switch": "{rule}: {before, select, true {bật} other {tắt}} → {after, select, true {bật} other {tắt}}"
+        },
+        "change": {
+          "model": "Mô hình: {before} → {after}",
+          "syncSchedule": "Đồng bộ: {before} → {after}",
+          "schedule": "Lịch chạy: {before} → {after}",
+          "sourceRemoved": "Đã xóa nguồn {name}",
+          "paused": "Đã tạm dừng",
+          "resumed": "Đã tiếp tục",
+          "published": "Đã xuất bản phiên bản mới",
+          "deployed": "Đã triển khai phiên bản mới",
+          "other": "Đã thay đổi cài đặt",
+          "byHand": "Chỉ thủ công",
+          "unknown": "Không rõ"
         }
       }
     },
@@ -12983,7 +13036,9 @@
       "resolved": "Đã xử lý: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Dọn dẹp đã tạm dừng tác vụ định kỳ “{name}” như đã báo trước. Hãy tiếp tục nếu bạn vẫn cần nó.} other {Dọn dẹp đã tạm dừng các lần đồng bộ theo lịch của “{name}” như đã báo trước. Hãy tiếp tục nếu bạn vẫn cần chúng.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Dọn dẹp sẽ không tạm dừng tác vụ định kỳ “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {nó đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {kết quả của nó đã được đọc lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.} other {Dọn dẹp sẽ không tạm dừng các lần đồng bộ theo lịch của “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {chúng đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {nó đã được tìm kiếm lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.}}",
-      "apiKeyRevocationCalledOff": "Khóa API “{key}” của bạn sẽ không bị thu hồi nữa: {reason, select, kept {ai đó đã giữ lại nó} used {nó đã được dùng lại} policy_off {tự động thu hồi đã bị tắt} other {việc thu hồi đã lùi hơn một tuần}}."
+      "housekeepingPauseFailed": "Dọn dẹp không thể tạm dừng {kind, select, routine {tác vụ định kỳ “{name}”} other {các lần đồng bộ đã lên lịch của “{name}”}}. Sẽ thử lại ở lượt chạy tiếp theo.",
+      "apiKeyRevocationCalledOff": "Khóa API “{key}” của bạn sẽ không bị thu hồi nữa: {reason, select, kept {ai đó đã giữ lại nó} used {nó đã được dùng lại} policy_off {tự động thu hồi đã bị tắt} other {việc thu hồi đã lùi hơn một tuần}}.",
+      "apiKeyRevokeFailed": "Dọn dẹp không thể thu hồi khóa API “{key}”. Sẽ thử lại ở lượt chạy tiếp theo."
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"

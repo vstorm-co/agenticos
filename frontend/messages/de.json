@@ -7055,7 +7055,7 @@
       "atLeastDays": "Mindestens {days} Tage aufbewahrt",
       "cappedByDeployment": "Nach {days} Tagen gelöscht - die Grenze des Deployments",
       "conflictingBounds": "Die eigenen Grenzen dieses Deployments widersprechen sich für: {classes}. Eine Administration muss klären, welche gilt, bevor diese Zeiträume etwas bedeuten.",
-      "hardDeleteNotice": "Ein Durchlauf läuft einmal täglich und löscht endgültig. Was ein bereinigter Run ausgegeben hat, zählt weiterhin zur Monatsrechnung.",
+      "hardDeleteNotice": "Ein Durchlauf läuft einmal täglich und löscht endgültig, außer im Audit-Trail: Audit-Einträge löscht noch nichts. Was ein bereinigter Run ausgegeben hat, zählt weiterhin zur Monatsrechnung.",
       "save": "Speichern",
       "saving": "Wird gespeichert …",
       "saved": "Gespeichert",
@@ -11112,14 +11112,23 @@
       "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen.",
       "history": {
         "title": "Verlauf",
-        "description": "Was beim Aufräumen entschieden und getan wurde: Einstellungen, Behaltenes, was es pausiert, widerrufen oder abgesagt hat, und jedes Archivieren, Löschen oder Pausieren, während es etwas vorschlug.",
-        "descriptionOwn": "Was du beim Aufräumen entschieden und getan hast, und was das Aufräumen selbst mit deinen Schlüsseln, Routinen und Wissensdatenbanken getan hat.",
+        "description": "Was beim Aufräumen entschieden und getan wurde: Einstellungen, Behaltenes, was es pausiert, widerrufen oder abgesagt hat, und jedes Archivieren, Löschen oder Pausieren, während es etwas vorschlug. Er stammt aus dem Audit-Trail und wird so lange aufbewahrt wie dieser.",
+        "descriptionOwn": "Was du beim Aufräumen entschieden und getan hast, und was das Aufräumen selbst mit deinen Schlüsseln, Routinen und Wissensdatenbanken getan hat. Er stammt aus dem Audit-Trail und wird so lange aufbewahrt wie dieser.",
         "none": "Bisher ist nichts passiert.",
         "loadFailed": "Der Verlauf konnte nicht geladen werden.",
         "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
         "by": "Von {name}",
         "byYou": "Von dir",
         "byPolicy": "Vom Aufräumen",
+        "bySystem": "Vom System",
+        "via": {
+          "api_key": "{label, select, none {über einen API-Schlüssel} other {über API-Schlüssel {label}…}}",
+          "assistant": "{label, select, none {über einen Assistenten} other {über {label}}}",
+          "ai_client": "über einen KI-Client",
+          "routine": "{label, select, none {über eine Routine} other {über Routine {label}}}",
+          "promotion": "über automatische Hochstufung",
+          "member_removed": "durch Entfernen der Person aus der Organisation"
+        },
         "byFormer": "Von einem ehemaligen Mitglied",
         "open": "Verlauf öffnen",
         "filterType": "Typ",
@@ -11127,9 +11136,11 @@
         "filterPerson": "Person",
         "anyone": "Alle",
         "kinds": {
+          "resolved": "Durch eine Änderung erledigt",
           "settings_updated": "Einstellungen geändert",
           "kept": "Behalten",
           "keep_withdrawn": "Nicht mehr behalten",
+          "keep_expired": "Behalten abgelaufen",
           "paused_by_policy": "Vom Aufräumen pausiert",
           "revoked_by_policy": "Vom Aufräumen widerrufen",
           "pause_called_off": "Pause abgesagt",
@@ -11138,7 +11149,14 @@
           "paused": "Pausiert",
           "deactivated": "Ausgeschaltet",
           "revoked": "Widerrufen",
-          "changed": "Geändert"
+          "changed": "Geändert",
+          "restored": "Wiederhergestellt",
+          "resumed": "Fortgesetzt",
+          "pause_planned": "Pause geplant",
+          "revocation_planned": "Widerruf geplant",
+          "revocation_withdrawn": "Widerruf abgesagt",
+          "pause_failed": "Pausieren fehlgeschlagen",
+          "revoke_failed": "Widerruf fehlgeschlagen"
         },
         "types": {
           "agent": "Agent",
@@ -11158,7 +11176,42 @@
         "calledOff": {
           "kept": "Es wurde behalten",
           "paused": "Es wurde von Hand pausiert",
-          "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
+          "policy_off": "Das automatische Pausieren wurde ausgeschaltet",
+          "used": "Es wurde wieder genutzt",
+          "gone": "Es wurde archiviert oder gelöscht",
+          "waiting": "Sein Vorschlag gilt nicht mehr"
+        },
+        "revocationWithdrawn": {
+          "kept": "Er wurde behalten",
+          "used": "Er wurde wieder genutzt",
+          "policy_off": "Der automatische Widerruf wurde ausgeschaltet",
+          "later": "Sein Widerruf rückte mehr als eine Woche weg"
+        },
+        "dueOn": "Fällig am {date}",
+        "until": "Bis {date}",
+        "retrying": "Neuer Versuch beim nächsten nächtlichen Durchlauf",
+        "pausePlannedFor": "Pause geplant für {date}",
+        "pausedByHousekeeping": "Vom Aufräumen pausiert",
+        "resolvedWhy": "Erledigt: {why}",
+        "alsoStopped": "Außerdem gestoppt: {list}",
+        "switchedOn": "Aufräumen eingeschaltet",
+        "switchedOff": "Aufräumen ausgeschaltet",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# Tag} other {# Tage}}",
+          "switch": "{rule}: {before, select, true {an} other {aus}} → {after, select, true {an} other {aus}}"
+        },
+        "change": {
+          "model": "Modell: {before} → {after}",
+          "syncSchedule": "Synchronisierung: {before} → {after}",
+          "schedule": "Zeitplan: {before} → {after}",
+          "sourceRemoved": "Quelle {name} entfernt",
+          "paused": "Pausiert",
+          "resumed": "Fortgesetzt",
+          "published": "Neue Version veröffentlicht",
+          "deployed": "Neue Version bereitgestellt",
+          "other": "Einstellungen geändert",
+          "byHand": "Nur von Hand",
+          "unknown": "Unbekannt"
         }
       }
     },
@@ -12634,7 +12687,9 @@
       "resolved": "Erledigt: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Das Aufräumen hat die Routine „{name}“ pausiert, wie angekündigt. Setze sie fort, wenn sie noch gebraucht wird.} other {Das Aufräumen hat die geplanten Synchronisierungen von „{name}“ pausiert, wie angekündigt. Setze sie fort, wenn sie noch gebraucht werden.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurde von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {ihre Ergebnisse wurden wieder gelesen} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurden von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {sie wurde wieder durchsucht} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.}}",
-      "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}."
+      "housekeepingPauseFailed": "Das Aufräumen konnte {kind, select, routine {die Routine „{name}“} other {die geplanten Synchronisierungen von „{name}“}} nicht pausieren. Es versucht es beim nächsten Durchlauf erneut.",
+      "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}.",
+      "apiKeyRevokeFailed": "Das Aufräumen konnte den API-Schlüssel „{key}“ nicht widerrufen. Es versucht es beim nächsten Durchlauf erneut."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"

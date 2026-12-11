@@ -22,6 +22,7 @@ from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.dataset import Dataset
 from app.db.models.eval_suite import EvalSuite
@@ -202,6 +203,36 @@ class TestArchiving:
         assert rows["suite"].paused_reason == "agent_archived"  # type: ignore[attr-defined]
         await db.refresh(rows["paused"])
         assert rows["paused"].archived_at is None  # type: ignore[attr-defined]
+
+    async def test_switching_off_a_binding_or_an_embed_is_audited_as_the_archiver(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+
+        await AgentRegistryService(db).archive(_ctx(org, owner), agent.id)
+
+        entries = {
+            row.action: row
+            for row in await db.scalars(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.action.in_(["agent.exposure_paused", "agent.embed_updated"])
+                )
+            )
+        }
+        paused, embed = entries["agent.exposure_paused"], entries["agent.embed_updated"]
+        assert {paused.actor_user_id, embed.actor_user_id} == {owner.id}
+        assert (paused.target_id, embed.target_id) == (str(agent.id), str(agent.id))
+        assert paused.details == {
+            "exposure_id": str(rows["exposure"].id),  # type: ignore[attr-defined]
+            "changes": {"is_active": False},
+            "reason": "agent_archived",
+        }
+        assert embed.details == {
+            "embed_id": str(rows["embed"].id),  # type: ignore[attr-defined]
+            "fields": ["is_active"],
+            "reason": "agent_archived",
+        }
 
     async def test_the_people_whose_routines_went_are_told_and_the_archiver_is_not(
         self, db: AsyncSession

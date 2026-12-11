@@ -7742,7 +7742,7 @@
       "atLeastDays": "Mantido por pelo menos {days} dias",
       "cappedByDeployment": "Excluído após {days} dias - o limite da implantação",
       "conflictingBounds": "Os limites desta implantação se contradizem para: {classes}. Um administrador precisa definir qual se aplica antes que esses períodos tenham efeito.",
-      "hardDeleteNotice": "Uma limpeza é executada uma vez por dia e exclui definitivamente. O que uma execução purgada consumiu continua contando na fatura do mês.",
+      "hardDeleteNotice": "Uma limpeza é executada uma vez por dia e exclui definitivamente, exceto a trilha de auditoria: nada exclui entradas de auditoria ainda. O que uma execução purgada consumiu continua contando na fatura do mês.",
       "save": "Salvar",
       "saving": "Salvando…",
       "saved": "Salvo",
@@ -11196,14 +11196,23 @@
       "keysSuspended": "A arrumação está desligada nesta organização, então nenhuma chave é avisada ou revogada até que seja religada.",
       "history": {
         "title": "Histórico",
-        "description": "O que foi decidido e feito na arrumação: configurações, itens mantidos, o que ela pausou, revogou ou cancelou, e cada arquivamento, exclusão ou pausa feita enquanto ela sugeria algo.",
-        "descriptionOwn": "O que você decidiu e fez na arrumação, e o que a arrumação fez por conta própria com suas chaves, rotinas e bases de conhecimento.",
+        "description": "O que foi decidido e feito na arrumação: configurações, itens mantidos, o que ela pausou, revogou ou cancelou, e cada arquivamento, exclusão ou pausa feita enquanto ela sugeria algo. Ele vem da trilha de auditoria e é mantido enquanto ela for.",
+        "descriptionOwn": "O que você decidiu e fez na arrumação, e o que a arrumação fez por conta própria com suas chaves, rotinas e bases de conhecimento. Ele vem da trilha de auditoria e é mantido enquanto ela for.",
         "none": "Nada aconteceu ainda.",
         "loadFailed": "Não foi possível carregar o histórico.",
         "count": "{count, plural, one {# registro} other {# registros}}",
         "by": "Por {name}",
         "byYou": "Por você",
         "byPolicy": "Pela arrumação",
+        "bySystem": "Pelo sistema",
+        "via": {
+          "api_key": "{label, select, none {via uma chave de API} other {via chave de API {label}…}}",
+          "assistant": "{label, select, none {via um assistente} other {via {label}}}",
+          "ai_client": "via um cliente de IA",
+          "routine": "{label, select, none {via uma rotina} other {via rotina {label}}}",
+          "promotion": "via promoção automática",
+          "member_removed": "ao remover o titular da organização"
+        },
         "byFormer": "Por um ex-membro",
         "open": "Abrir histórico",
         "filterType": "Tipo",
@@ -11211,9 +11220,11 @@
         "filterPerson": "Pessoa",
         "anyone": "Qualquer pessoa",
         "kinds": {
+          "resolved": "Resolvido por uma alteração",
           "settings_updated": "Configurações alteradas",
           "kept": "Mantido",
           "keep_withdrawn": "Não é mais mantido",
+          "keep_expired": "Manutenção expirada",
           "paused_by_policy": "Pausado pela arrumação",
           "revoked_by_policy": "Revogado pela arrumação",
           "pause_called_off": "Pausa cancelada",
@@ -11222,7 +11233,14 @@
           "paused": "Pausado",
           "deactivated": "Desativado",
           "revoked": "Revogado",
-          "changed": "Alterado"
+          "changed": "Alterado",
+          "restored": "Restaurado",
+          "resumed": "Retomado",
+          "pause_planned": "Pausa planejada",
+          "revocation_planned": "Revogação planejada",
+          "revocation_withdrawn": "Revogação cancelada",
+          "pause_failed": "Não foi possível pausar",
+          "revoke_failed": "Não foi possível revogar"
         },
         "types": {
           "agent": "Agent",
@@ -11242,7 +11260,42 @@
         "calledOff": {
           "kept": "Foi mantido",
           "paused": "Foi pausado manualmente",
-          "policy_off": "A pausa automática foi desativada"
+          "policy_off": "A pausa automática foi desativada",
+          "used": "Foi usado de novo",
+          "gone": "Foi arquivado ou excluído",
+          "waiting": "A sugestão já não se aplica"
+        },
+        "revocationWithdrawn": {
+          "kept": "Foi mantida",
+          "used": "Foi usada de novo",
+          "policy_off": "A revogação automática foi desativada",
+          "later": "A revogação passou para mais de uma semana depois"
+        },
+        "dueOn": "Previsto para {date}",
+        "until": "Até {date}",
+        "retrying": "Nova tentativa na próxima passagem noturna",
+        "pausePlannedFor": "Pausa planeada para {date}",
+        "pausedByHousekeeping": "Pausado pela arrumação",
+        "resolvedWhy": "Resolvido: {why}",
+        "alsoStopped": "Também parou {list}",
+        "switchedOn": "Arrumação ativada",
+        "switchedOff": "Arrumação desativada",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dia} other {# dias}}",
+          "switch": "{rule}: {before, select, true {ativado} other {desativado}} → {after, select, true {ativado} other {desativado}}"
+        },
+        "change": {
+          "model": "Modelo: {before} → {after}",
+          "syncSchedule": "Sincronização: {before} → {after}",
+          "schedule": "Agendamento: {before} → {after}",
+          "sourceRemoved": "Fonte {name} removida",
+          "paused": "Pausado",
+          "resumed": "Retomado",
+          "published": "Nova versão publicada",
+          "deployed": "Nova versão implantada",
+          "other": "Configurações alteradas",
+          "byHand": "Apenas manualmente",
+          "unknown": "Desconhecido"
         }
       }
     },
@@ -12906,7 +12959,9 @@
       "resolved": "Resolvido: {text}",
       "housekeepingPauseDone": "{kind, select, routine {A arrumação pausou a rotina “{name}”, como avisou. Retome-a se ainda for precisa.} other {A arrumação pausou as sincronizações agendadas de “{name}”, como avisou. Retome-as se ainda forem precisas.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {A arrumação já não vai pausar a rotina “{name}”: {reason, select, kept {alguém a manteve} paused {foi pausada à mão} policy_off {a pausa automática foi desligada} used {os resultados voltaram a ser lidos} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.} other {A arrumação já não vai pausar as sincronizações agendadas de “{name}”: {reason, select, kept {alguém a manteve} paused {foram pausadas à mão} policy_off {a pausa automática foi desligada} used {voltou a ser pesquisada} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.}}",
-      "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}."
+      "housekeepingPauseFailed": "A arrumação não conseguiu pausar {kind, select, routine {a rotina “{name}”} other {as sincronizações agendadas de “{name}”}}. Tentará de novo na próxima passagem.",
+      "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}.",
+      "apiKeyRevokeFailed": "A arrumação não conseguiu revogar a chave de API “{key}”. Tentará de novo na próxima passagem."
     },
     "needsAttention": "Requer atenção",
     "repeated": "Repetido {count} vezes"

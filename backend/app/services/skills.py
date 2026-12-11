@@ -347,13 +347,21 @@ class SkillService:
 
         housekeeping = HousekeepingService(self.db)
         await housekeeping.reconsider(
-            ctx.organization_id, resource_type="skill", resource_id=skill.id
+            ctx.organization_id,
+            resource_type="skill",
+            resource_id=skill.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
         )
         for fork in await skill_version_repo.list_forks(
             self.db, organization_id=ctx.organization_id, skill_id=skill.id, archived=False
         ):
             await housekeeping.reconsider(
-                ctx.organization_id, resource_type="skill_fork", resource_id=fork.id
+                ctx.organization_id,
+                resource_type="skill_fork",
+                resource_id=fork.id,
+                actor_user_id=ctx.subject_id,
+                change=None,
             )
         return skill
 
@@ -2083,6 +2091,7 @@ class SkillService:
             resource_type=SKILL.key,
             resource_id=skill.id,
         )
+        name = skill.name
         await skill_repo.delete(self.db, skill)
         await record_audit(
             self.db,
@@ -2091,4 +2100,5 @@ class SkillService:
             action="skill.deleted",
             target_type="skill",
             target_id=str(skill_id),
+            details={"name": name},
         )

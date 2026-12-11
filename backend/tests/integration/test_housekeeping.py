@@ -1190,8 +1190,16 @@ class TestSettings:
             )
         )
         assert [entry.details for entry in entries] == [
-            {"fields": ["agent"]},
-            {"fields": ["agent"]},
+            {
+                "fields": ["agent"],
+                "changes": [{"setting": "agent", "value": "days", "before": 60, "after": 90}],
+            },
+            {
+                "fields": ["agent"],
+                "changes": [
+                    {"setting": "agent", "value": "enabled", "before": True, "after": False}
+                ],
+            },
         ]
 
     async def test_settings_of_an_organization_that_is_gone_are_not_found(

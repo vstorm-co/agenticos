@@ -21,8 +21,10 @@ from dataclasses import dataclass
 from typing import cast
 from uuid import UUID
 
+from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentStatus
@@ -210,12 +212,24 @@ class AgentArchiveService:
                 await agent_exposure_repo.update(
                     self.db, exposure=row, update_data={"is_active": False}
                 )
+                await self._switched_off(
+                    ctx,
+                    agent,
+                    "agent.exposure_paused",
+                    {"exposure_id": str(row.id), "changes": {"is_active": False}},
+                )
             elif isinstance(row, _Task):
                 assert row.trigger is not None
                 await AgentTriggerService(self.db).cancel_task_with_agent(row.trigger)
             else:
                 await agent_embed_repo.update(
                     self.db, db_embed=row, update_data={"is_active": False}
+                )
+                await self._switched_off(
+                    ctx,
+                    agent,
+                    "agent.embed_updated",
+                    {"embed_id": str(row.id), "fields": ["is_active"]},
                 )
         await agent_archive_stop_repo.record(
             self.db,
@@ -227,6 +241,19 @@ class AgentArchiveService:
         for item in items:
             counts[item.kind] = counts.get(item.kind, 0) + 1
         return counts
+
+    async def _switched_off(
+        self, ctx: AuthContext, agent: Agent, action: str, details: dict[str, JsonValue]
+    ) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=agent.organization_id,
+            action=action,
+            target_type="agent",
+            target_id=str(agent.id),
+            details=details | {"reason": "agent_archived"},
+        )
 
     async def restore(self, ctx: AuthContext, agent: Agent) -> None:
         """Bring back paused the routines and watches the archive took; the rest stays off.

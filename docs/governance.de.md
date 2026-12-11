@@ -1,5 +1,5 @@
 ---
-source_sha: "09b08f4dd1b0"
+source_sha: "21e5263717c5"
 ---
 
 # Governance { #governance }
@@ -2890,13 +2890,20 @@ ob ihre Ergebnisse gelesen werden, sobald sie pausiert ist.
 Manche Änderungen schließen einen Vorschlag stattdessen sofort, weil sie die
 offenen Vorschläge der geänderten Ressource auf der Stelle neu beurteilen: das
 Veröffentlichen, Zurücksetzen oder Hochstufen eines Agents, das Bearbeiten,
-Pausieren oder Fortsetzen einer Routine, das Bearbeiten der
+Pausieren oder Fortsetzen einer Routine, das Bearbeiten oder Löschen der
 Synchronisationsquelle einer Wissensdatenbank und das Widerrufen eines
-API-Schlüssels. Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite
-oder das Nennen eines Modellprofils oder eines Vault-Schlüssels an irgendeiner
-Stelle blendet den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn.
-Eine Änderung öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den
-nächsten Durchlauf.
+API-Schlüssels.
+
+Ein neuer Zeitplan einer Routine schließt ihren Vorschlag, seltener zu laufen,
+unabhängig von der Bewertung, weil die Läufe dahinter nach dem alten liefen; der
+nächste Durchlauf öffnet ihn wieder, wenn der neue Zeitplan noch häufiger ist,
+als ihre Ausgabe gelesen wird.
+
+Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite oder das Nennen
+eines Modellprofils oder eines Vault-Schlüssels an irgendeiner Stelle blendet
+den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn. Eine Änderung
+öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den nächsten
+Durchlauf.
 
 ### Schwellen { #housekeeping-thresholds }
 
@@ -3339,7 +3346,10 @@ zeigt die Modelle, die eine Person ausgeblendet hat, auf dieselbe Weise. Der Tab
 beides über alle Arten hinweg.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
-der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
+der geänderten Arten und jedem geänderten Wert auf, vorher und nachher. Der
+Verlauf nennt jeden davon, etwa „Routine, deren Ergebnisse niemand liest: 30 → 14
+Tage“, und führt das Aus- oder Einschalten des Aufräumens als eigenen Eintrag.
+Die Routen liegen unter `/api/v1/housekeeping`.
 
 ### Automatisch pausieren { #housekeeping-auto-pause }
 
@@ -3415,22 +3425,70 @@ Link zum Einschalten für alle, die die Einstellungen der Organisation verwalten
 
 ### Verlauf { #housekeeping-history }
 
-Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen entschieden
-und getan wurde, das Neueste zuerst: wer, was, an welcher Ressource, wann und
-warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das Audit-Log.
-**Organisationseinstellungen → Budget und Freigaben → Aufräumen** enthält nur noch
-eine Karte **Verlauf**, die dorthin verlinkt.
+Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen
+entschieden und getan wurde, das Neueste zuerst: wer, was, an welcher Ressource,
+wann und warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das
+Audit-Log und bleibt so lange wie dessen Einträge, die noch nichts löscht
+([Aufbewahrung](#retention)). **Organisationseinstellungen → Budget und
+Freigaben → Aufräumen** enthält nur noch eine Karte **Verlauf**, die dorthin
+verlinkt.
 
-- Eine Änderung der Einstellungen, ein Behalten und dessen Ende.
+- Eine Änderung der Einstellungen, ein Behalten mit dem Tag, an dem es enden
+  sollte, und dessen Ende. Ein abgelaufenes Behalten erscheint ohne genannte
+  Person beim Durchlauf, der seinen Vorschlag zurückbringt
+  (`housekeeping.keep_expired`); eines, nach dem nichts zurückkommt, nicht.
 - Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
   pausierte Routine oder Datenbank (`housekeeping.policy_paused`) und ein
   widerrufener Schlüssel.
-- Eine abgesagte Pause und warum: behalten, von Hand pausiert oder die Richtlinie
-  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`.
-- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
-  Zeitplan an einer Ressource, die da einen offenen Vorschlag hatte, gleich über
-  welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Später erinnern
-  ist persönlich und erscheint nicht.
+- Eine geplante Pause oder ein geplanter Widerruf, mit dem fälligen Tag und wer
+  gewarnt wurde (`housekeeping.pause_planned`,
+  `housekeeping.key_revocation_planned`).
+- Eine abgesagte Pause und warum: behalten, von Hand pausiert, wieder genutzt,
+  archiviert oder gelöscht, nicht mehr vorgeschlagen oder die Richtlinie
+  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`. Eine
+  zurückgenommene Warnung zu einem Schlüssel, weil er behalten oder wieder
+  genutzt wurde, die Richtlinie aus ist oder der Widerruf mehr als eine Woche
+  wegrückte, schreibt `housekeeping.key_revocation_withdrawn`.
+- Eine Pause oder ein Widerruf, der nicht gelang und beim nächsten Durchlauf
+  erneut versucht wird: `housekeeping.policy_pause_failed` oder
+  `housekeeping.key_revoke_failed`, mit der Klasse des Fehlers und nie seiner
+  Meldung. Der Rest des Durchlaufs geht trotzdem weiter, und die Eigentümer und
+  Administratoren der Organisation werden benachrichtigt.
+- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein
+  geänderter Zeitplan an einer Ressource, die da einen offenen Vorschlag oder
+  eine geplante Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt
+  den Grund des Vorschlags oder die Pause, wenn sie offen war: „Pause geplant
+  für 17. Dez.“, nach ihr „Vom Aufräumen pausiert“. Das Archivieren eines Agents
+  nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt: 3 Routinen
+  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nicht.
+- Ein Schlüssel, der widerrufen wurde, weil die Person die Organisation
+  verlassen hat oder aus ihr entfernt wurde, unter denselben Bedingungen: Jeder
+  Schlüssel, den eine Entfernung widerruft, schreibt `api_key.revoked` mit dem
+  Grund `member_removed`, mit der Person, die entfernt hat, „durch Entfernen der
+  Person aus der Organisation“, oder ohne Person, wenn eine Verzeichnis- oder
+  Discord-Synchronisierung es tat.
+- Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
+  anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
+  geändert, eine Synchronisationsquelle gelöscht, eine Bindung entfernt, ein
+  Watch pausiert. Eine Version, die eine Umgebung automatisch hochgestuft hat,
+  wird der Person zugeschrieben, die sie veröffentlicht hat, „über automatische
+  Hochstufung“, und ohne eine solche Person nicht gelistet. Der Eintrag nennt,
+  wer was geändert hat, mit dem Wert davor und danach, wo es einen gibt, und
+  welchen Vorschlag die Änderung erledigt hat. Jede schreibt
+  `housekeeping.finding_resolved`. Eine Pause oder ein Archivieren, die einen
+  Vorschlag erledigt haben, erscheinen einmal, als sie selbst.
+- Ein Wiederherstellen oder Fortsetzen: eine archivierte Ressource zurückgeholt,
+  eine Routine, eine Synchronisierung, eine Eval-Suite oder ein Kanal-Bot wieder
+  eingeschaltet. Es erscheint, wenn ein Eintrag dieser Liste dieselbe Ressource
+  vorher aus dem Betrieb genommen hat oder wenn es selbst einen Vorschlag erledigt
+  hat. Rückgängig in **Prüfen** erscheint genauso. Einen Kanal-Bot wieder
+  einzuschalten schreibt `channel.bot.activated`.
+
+Jeder Eintrag nennt die Person, die gehandelt hat, und worüber, wenn sie nicht
+selbst an der Konsole saß: einen API-Schlüssel, den Architect, einen KI-Client
+oder eine Routine. Ein Eintrag ohne Person heißt „Vom Aufräumen“, wenn das
+Aufräumen ihn geschrieben hat, sonst „Vom System“, etwa bei einem Befehl auf dem
+Server.
 
 Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
 sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen

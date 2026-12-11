@@ -7522,7 +7522,7 @@
       "atLeastDays": "Conservé au moins {days} jours",
       "cappedByDeployment": "Supprimé après {days} jours - la limite du déploiement",
       "conflictingBounds": "Les bornes propres à ce déploiement se contredisent pour : {classes}. Un administrateur doit trancher laquelle s’applique avant que ces durées aient un sens.",
-      "hardDeleteNotice": "Un nettoyage s’exécute une fois par jour et supprime définitivement. Ce qu’un run purgé a dépensé compte toujours dans la facture du mois.",
+      "hardDeleteNotice": "Un nettoyage s’exécute une fois par jour et supprime définitivement, sauf la piste d’audit : rien ne supprime encore les entrées d’audit. Ce qu’un run purgé a dépensé compte toujours dans la facture du mois.",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "saved": "Enregistré",
@@ -10736,14 +10736,23 @@
       "keysSuspended": "Le rangement est désactivé pour cette organisation : aucune clé n'est signalée ni révoquée tant qu'il n'est pas réactivé.",
       "history": {
         "title": "Historique",
-        "description": "Ce qui a été décidé et fait pour le rangement : réglages, conservations, ce qu'il a mis en pause, révoqué ou annulé, et chaque archivage, suppression ou mise en pause faite pendant qu'il suggérait quelque chose.",
-        "descriptionOwn": "Ce que vous avez décidé et fait pour le rangement, et ce que le rangement a fait de lui-même à vos clés, routines et bases de connaissances.",
+        "description": "Ce qui a été décidé et fait pour le rangement : réglages, conservations, ce qu'il a mis en pause, révoqué ou annulé, et chaque archivage, suppression ou mise en pause faite pendant qu'il suggérait quelque chose. Il provient de la piste d’audit et est conservé aussi longtemps qu’elle.",
+        "descriptionOwn": "Ce que vous avez décidé et fait pour le rangement, et ce que le rangement a fait de lui-même à vos clés, routines et bases de connaissances. Il provient de la piste d’audit et est conservé aussi longtemps qu’elle.",
         "none": "Rien ne s'est encore passé.",
         "loadFailed": "Impossible de charger l'historique.",
         "count": "{count, plural, one {# entrée} other {# entrées}}",
         "by": "Par {name}",
         "byYou": "Par vous",
         "byPolicy": "Par le rangement",
+        "bySystem": "Par le système",
+        "via": {
+          "api_key": "{label, select, none {via une clé API} other {via la clé API {label}…}}",
+          "assistant": "{label, select, none {via un assistant} other {via {label}}}",
+          "ai_client": "via un client IA",
+          "routine": "{label, select, none {via une routine} other {via la routine {label}}}",
+          "promotion": "via une promotion automatique",
+          "member_removed": "en retirant son titulaire de l’organisation"
+        },
         "byFormer": "Par un ancien membre",
         "open": "Ouvrir l’historique",
         "filterType": "Type",
@@ -10751,9 +10760,11 @@
         "filterPerson": "Personne",
         "anyone": "Tout le monde",
         "kinds": {
+          "resolved": "Résolu par une modification",
           "settings_updated": "Réglages modifiés",
           "kept": "Conservé",
           "keep_withdrawn": "Plus conservé",
+          "keep_expired": "Conservation expirée",
           "paused_by_policy": "Mis en pause par le rangement",
           "revoked_by_policy": "Révoqué par le rangement",
           "pause_called_off": "Pause annulée",
@@ -10762,7 +10773,14 @@
           "paused": "Mis en pause",
           "deactivated": "Désactivé",
           "revoked": "Révoqué",
-          "changed": "Modifié"
+          "changed": "Modifié",
+          "restored": "Restauré",
+          "resumed": "Repris",
+          "pause_planned": "Pause planifiée",
+          "revocation_planned": "Révocation planifiée",
+          "revocation_withdrawn": "Révocation annulée",
+          "pause_failed": "Mise en pause impossible",
+          "revoke_failed": "Révocation impossible"
         },
         "types": {
           "agent": "Agent",
@@ -10782,7 +10800,42 @@
         "calledOff": {
           "kept": "Il a été conservé",
           "paused": "Il a été mis en pause à la main",
-          "policy_off": "La mise en pause automatique a été désactivée"
+          "policy_off": "La mise en pause automatique a été désactivée",
+          "used": "Il a de nouveau été utilisé",
+          "gone": "Il a été archivé ou supprimé",
+          "waiting": "Sa suggestion ne s’applique plus"
+        },
+        "revocationWithdrawn": {
+          "kept": "Elle a été conservée",
+          "used": "Elle a de nouveau été utilisée",
+          "policy_off": "La révocation automatique a été désactivée",
+          "later": "Sa révocation a été repoussée de plus d’une semaine"
+        },
+        "dueOn": "Prévu le {date}",
+        "until": "Jusqu’au {date}",
+        "retrying": "Nouvel essai lors du prochain passage nocturne",
+        "pausePlannedFor": "Pause prévue le {date}",
+        "pausedByHousekeeping": "Mis en pause par le rangement",
+        "resolvedWhy": "Résolu : {why}",
+        "alsoStopped": "A aussi arrêté {list}",
+        "switchedOn": "Rangement activé",
+        "switchedOff": "Rangement désactivé",
+        "setting": {
+          "days": "{rule} : {before} → {after, plural, one {# jour} other {# jours}}",
+          "switch": "{rule} : {before, select, true {activé} other {désactivé}} → {after, select, true {activé} other {désactivé}}"
+        },
+        "change": {
+          "model": "Modèle : {before} → {after}",
+          "syncSchedule": "Synchronisation : {before} → {after}",
+          "schedule": "Planification : {before} → {after}",
+          "sourceRemoved": "Source {name} supprimée",
+          "paused": "Mis en pause",
+          "resumed": "Repris",
+          "published": "Nouvelle version publiée",
+          "deployed": "Nouvelle version déployée",
+          "other": "Paramètres modifiés",
+          "byHand": "À la main uniquement",
+          "unknown": "Inconnu"
         }
       }
     },
@@ -12329,7 +12382,9 @@
       "resolved": "Résolu : {text}",
       "housekeepingPauseDone": "{kind, select, routine {Le rangement a mis en pause la routine « {name} », comme annoncé. Reprenez-la si elle est encore utile.} other {Le rangement a mis en pause les synchronisations planifiées de « {name} », comme annoncé. Reprenez-les si elles sont encore utiles.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Le rangement ne mettra plus en pause la routine « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elle a été mise en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {ses résultats ont été relus} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.} other {Le rangement ne mettra plus en pause les synchronisations planifiées de « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elles ont été mises en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {elle a de nouveau été interrogée} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.}}",
-      "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}."
+      "housekeepingPauseFailed": "Le rangement n’a pas pu mettre en pause {kind, select, routine {la routine « {name} »} other {les synchronisations planifiées de « {name} »}}. Il réessaiera lors de son prochain passage.",
+      "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}.",
+      "apiKeyRevokeFailed": "Le rangement n’a pas pu révoquer la clé API « {key} ». Il réessaiera lors de son prochain passage."
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"

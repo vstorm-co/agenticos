@@ -2573,11 +2573,16 @@ often a routine or watch runs, or whether its output is read, once it is paused.
 
 Some changes close a suggestion at once instead, because they judge the changed
 resource's open suggestions again on the spot: publishing, rolling back or
-promoting an agent, editing, pausing or resuming a routine, editing a knowledge
-base's sync source, and revoking an API key. Switching off a channel bot,
-pausing an eval suite, or naming a model profile or a vault key somewhere hides
-its suggestion at once, and the next pass closes it. A change never opens a new
-suggestion; that waits for the next pass too.
+promoting an agent, editing, pausing or resuming a routine, editing or deleting
+a knowledge base's sync source, and revoking an API key.
+
+A routine's new schedule closes its suggestion to fire less often whatever it
+judges, because the runs behind it fired on the old one; the next pass raises it
+again if the new schedule is still more often than its output is read.
+
+Switching off a channel bot, pausing an eval suite, or naming a model profile or
+a vault key somewhere hides its suggestion at once, and the next pass closes it.
+A change never opens a new suggestion; that waits for the next pass too.
 
 ### Thresholds { #housekeeping-thresholds }
 
@@ -2957,7 +2962,10 @@ kept** tab of the [Housekeeping page](#housekeeping-page) gathers both across
 every type.
 
 Changing a threshold records `housekeeping.settings_updated` with the names of
-the types that changed. The routes are under `/api/v1/housekeeping`.
+the types that changed and each value it moved, before and after. History words
+each one, for example "Routine whose results nobody reads: 30 → 14 days", and
+lists switching housekeeping off or on as itself. The routes are under
+`/api/v1/housekeeping`.
 
 ### Pause automatically { #housekeeping-auto-pause }
 
@@ -3026,18 +3034,57 @@ switch it on for whoever manages the organization's settings.
 
 The **History** tab of the **Housekeeping** page lists what was decided and done
 about housekeeping, newest first: who did it, what, to which resource, when and
-why. Nothing is stored for it; it reads the audit log. **Organization settings →
-Budget and approvals → Housekeeping** keeps only a **History** card linking to
-it.
+why. Nothing is stored for it; it reads the audit log, so it lasts as long as
+audit entries do, and nothing deletes those yet ([Retention](#retention)).
+**Organization settings → Budget and approvals → Housekeeping** keeps only a
+**History** card linking to it.
 
-- A change to the housekeeping settings, a keep, and a keep stopped.
+- A change to the housekeeping settings, a keep with the day it was set to end,
+  and a keep stopped. A keep that ran out is listed, with nobody named, on the
+  pass whose suggestion it let back (`housekeeping.keep_expired`); one that let
+  nothing back is not.
 - What the policy did on its own, with nobody named: a routine or base it paused
   (`housekeeping.policy_paused`) and a key it revoked.
-- A pause it called off, and why: kept, paused by hand, or the policy switched
-  off. Each writes `housekeeping.pause_called_off`.
+- A pause or revocation it planned, with the day it is due and who was warned
+  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+- A pause it called off, and why: kept, paused by hand, used again, archived or
+  deleted, no longer suggested, or the policy switched off. Each writes
+  `housekeeping.pause_called_off`. A key's warning withdrawn, because the key
+  was kept or used again, the policy was switched off or the revocation moved
+  more than a week away, writes `housekeeping.key_revocation_withdrawn`.
+- A pause or revocation it could not make, which it tries again on its next
+  pass: `housekeeping.policy_pause_failed` or `housekeeping.key_revoke_failed`,
+  with the class of the error and never its message. The rest of the pass still
+  goes ahead, and the organization's owners and admins are notified.
 - An archive, delete, pause, switch-off, revocation or schedule change made on a
-  resource while it had a suggestion open, whichever button made it. It shows the
-  suggestion's reason. Remind me later is personal and is not listed.
+  resource while it had a suggestion or a planned pause open, whichever button
+  made it. It shows the suggestion's reason, or the pause when that is what was
+  open: "Pause planned for Dec 17", or "Paused by housekeeping" once it was
+  made. An agent's archive also says what went with it, for example "Also
+  stopped 3 routines and 1 channel binding". Remind me later is personal and is
+  not listed.
+- A key revoked because its holder left or was removed from the organization, on
+  the same terms: each key a removal revokes writes `api_key.revoked` with the
+  reason `member_removed`, named as whoever removed them, "by removing its
+  holder from the organization", or nobody when a directory or Discord sync did.
+- A change made outside **Review** that settled a suggestion: a new model
+  published, a sync or routine schedule changed, a sync source deleted, a
+  binding dropped, a watch paused. A version an environment promoted
+  automatically is credited to whoever published it, "via automatic promotion",
+  and is not listed when nobody did. It names who made the change and what
+  changed, from the value before to the value after where there is one, and
+  which suggestion it settled. Each writes `housekeeping.finding_resolved`. A
+  pause or archive that settled one is listed once, as itself.
+- A restore or a resume: an archived resource brought back, a routine, sync, eval
+  suite or channel bot switched on again. It is listed when an entry above took
+  the same resource out of use, or when it settled a suggestion itself. Undo in
+  **Review** is listed the same way. Switching a channel bot back on writes
+  `channel.bot.activated`.
+
+Each entry names the person who acted, and what they acted through when it was
+not themselves at the console: an API key, the Architect, an AI client or a
+routine. An entry nobody made reads "By housekeeping" when housekeeping wrote it,
+and "By the system" otherwise, for example a command run on the server.
 
 Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
 what they did, and what the policy did on its own to their own keys, routines and

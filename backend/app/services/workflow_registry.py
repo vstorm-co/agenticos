@@ -1280,7 +1280,11 @@ class WorkflowRegistryService:
         from app.services.housekeeping import HousekeepingService
 
         await HousekeepingService(self.db).reconsider(
-            ctx.organization_id, resource_type="workflow", resource_id=workflow.id
+            ctx.organization_id,
+            resource_type="workflow",
+            resource_id=workflow.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
         )
         return await self._detail(updated, can_edit=False)
 
@@ -1384,6 +1388,7 @@ class WorkflowRegistryService:
             action=action,
             target_type="workflow",
             target_id=str(workflow.id),
+            details={"name": workflow.name},
         )
 
     async def _detail(self, workflow: Workflow, *, can_edit: bool) -> WorkflowDetail:

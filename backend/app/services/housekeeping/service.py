@@ -31,6 +31,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import (
+    agent_repo,
     api_key_repo,
     eval_suite_repo,
     housekeeping_repo,
@@ -44,6 +45,7 @@ from app.repositories.housekeeping import McpHolders
 from app.schemas.housekeeping import (
     AUTO_REVOKE_KEY,
     EvalSuiteUsage,
+    HousekeepingChange,
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
@@ -68,13 +70,14 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     WorkflowUsage,
     resolve_settings,
+    setting_changes,
 )
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.describe import Description, describe
-from app.services.housekeeping.history import read_history
+from app.services.housekeeping.history import KEEP_EXPIRED, RESOLVED, read_history
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -142,6 +145,16 @@ def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
 
 HISTORY_WEEKS = 8
 
+STALE_AFTER: dict[str, frozenset[str]] = {"schedule": frozenset({"routine_cadence"})}
+"""The suggestions a change closes outright: their evidence describes what it replaced.
+
+A routine retimed by hand fired at its old cadence for the whole window the cadence
+rule reads, so judging it again would only refresh the suggestion the edit answered.
+"""
+
+type ChangeOf = HousekeepingChange | Callable[[], Awaitable[HousekeepingChange]]
+"""What a change did, or how to work it out once a suggestion it settled needs it."""
+
 
 def zone_of(name: str | None) -> tzinfo:
     """A member's own time zone; UTC when they set none or one that does not exist."""
@@ -202,7 +215,8 @@ class HousekeepingService:
                 message="Organization not found", details={"organization_id": ctx.organization_id}
             )
         stored: dict[str, JsonValue] = dict(organization.housekeeping_settings or {})
-        was_on = resolve_settings(stored).enabled
+        before = resolve_settings(stored)
+        was_on = before.enabled
         changed: list[str] = []
         if data.enabled is not None and data.enabled != was_on:
             stored["enabled"] = data.enabled
@@ -231,7 +245,10 @@ class HousekeepingService:
                 actor_user_id=ctx.subject_id,
                 now=datetime.now(UTC),
             )
-            details: dict[str, JsonValue] = {"fields": list(changed)}
+            details: dict[str, JsonValue] = {
+                "fields": list(changed),
+                "changes": [change.model_dump() for change in setting_changes(before, resolved)],
+            }
             if "enabled" in changed:
                 details["enabled"] = resolved.enabled
             if resolved.enabled and not was_on:
@@ -282,6 +299,8 @@ class HousekeepingService:
         open findings are left as they are, unserved. `now` is the moment the evidence is judged at;
         `clock`, the time it really is (by default), dates the automatic pause's
         warning and deadline, so a pass that runs late never shortens the notice.
+        A keep whose time ran out is recorded for History once it lets a suggestion
+        back.
         """
         at = now or datetime.now(UTC)
         organization = await organization_repo.get_by_id(self.db, organization_id)
@@ -334,10 +353,57 @@ class HousekeepingService:
             as_of=at,
             now=clock or datetime.now(UTC),
         ).apply()
+        await self._audit_lapsed(organization_id, at=at, opened=set(wanted))
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
 
+    async def _audit_lapsed(
+        self,
+        organization_id: UUID,
+        *,
+        at: datetime,
+        opened: set[tuple[str, UUID, str]],
+    ) -> None:
+        """Record each keep that ran out and so let a suggestion back, with what it let back.
+
+        Once per keep: a suggestion it let back that closes and is raised again later is
+        not the keep running out again.
+        """
+        if not opened:
+            return
+        for keep in await housekeeping_repo.lapsed_keeps(
+            self.db, organization_id=organization_id, now=at, unrecorded_by=KEEP_EXPIRED
+        ):
+            rules = sorted(
+                rule
+                for resource_type, resource_id, rule in opened
+                if (resource_type, resource_id) == (keep.resource_type, keep.resource_id)
+            )
+            if not rules:
+                continue
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action=KEEP_EXPIRED,
+                target_type=keep.resource_type,
+                target_id=str(keep.resource_id),
+                details={
+                    "keep_id": str(keep.id),
+                    "reason": keep.reason,
+                    "expires_at": None if keep.expires_at is None else keep.expires_at.isoformat(),
+                    "rules": rules,
+                },
+            )
+
     async def reconsider(
-        self, organization_id: UUID, *, resource_type: str, resource_id: UUID
+        self,
+        organization_id: UUID,
+        *,
+        resource_type: str,
+        resource_id: UUID,
+        actor_user_id: UUID | None,
+        change: ChangeOf | None,
+        via: str | None = None,
     ) -> int:
         """Judge one changed resource's open findings again, at once, and return how many closed.
 
@@ -348,6 +414,13 @@ class HousekeepingService:
         a flagged one, is closed, the rest refreshed. A finding the change newly
         deserves waits for the nightly pass, which judges every rule at once. A
         routine or base switched off by hand also ends the pause planned for it.
+
+        Each finding closed is recorded for History as `actor_user_id` making
+        `change`; `None` for a change whose own entry History already counts, an
+        archive, a pause or a revocation, so it is not listed twice. A change given as
+        a callable is worked out only when it settled something. `via` names what
+        acted for the person when it was not them, such as `promotion`. A change in
+        `STALE_AFTER` closes the suggestions it names however they judge.
         """
         changed = (resource_type, resource_id)
         if resource_type in RULE_TYPES.values():
@@ -356,6 +429,7 @@ class HousekeepingService:
                 organization_id,
                 resource_type=resource_type,
                 resource_id=resource_id,
+                actor_user_id=actor_user_id,
                 now=datetime.now(UTC),
             )
         if not await housekeeping_repo.open_findings(
@@ -391,13 +465,95 @@ class HousekeepingService:
             flagged_elsewhere={(finding.resource_type, finding.resource_id) for finding in open_now}
             - {changed},
         )
-        closed = 0
+        stale = (
+            STALE_AFTER.get(change.what, frozenset())
+            if isinstance(change, HousekeepingChange)
+            else frozenset()
+        )
+        settled = []
         for finding in findings:
-            candidate = wanted.get((resource_type, resource_id, finding.rule))
+            candidate = (
+                None
+                if finding.rule in stale
+                else wanted.get((resource_type, resource_id, finding.rule))
+            )
             await self._settle(finding, candidate, at=at, evidence_as_of=evidence_as_of)
             if candidate is None:
-                closed += 1
-        return closed
+                settled.append(finding)
+        if change is not None and settled:
+            await self._resolved_by(
+                settled,
+                actor_user_id=actor_user_id,
+                change=change if isinstance(change, HousekeepingChange) else await change(),
+                via=via,
+            )
+        return len(settled)
+
+    async def _resolved_by(
+        self,
+        findings: list[HousekeepingFinding],
+        *,
+        actor_user_id: UUID | None,
+        change: HousekeepingChange,
+        via: str | None,
+    ) -> None:
+        """One History entry per finding a person's change settled, under the lock held."""
+        first = findings[0]
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=first.organization_id,
+            resource_type=first.resource_type,
+            ids=[first.resource_id],
+        )
+        name = housekeeping_repo.resource_name(rows[0]) if rows else None
+        for finding in findings:
+            await record_audit(
+                self.db,
+                actor_user_id=actor_user_id,
+                organization_id=finding.organization_id,
+                action=RESOLVED,
+                target_type=finding.resource_type,
+                target_id=str(finding.resource_id),
+                details={
+                    "finding_id": str(finding.id),
+                    "rule": finding.rule,
+                    "reason": finding.reason_key,
+                    "params": finding.params,
+                    "change": change.what,
+                    "before": change.before,
+                    "after": change.after,
+                    "name": name,
+                }
+                | ({} if via is None else {"via": via}),
+            )
+
+    async def served_change(
+        self, agent: Agent, *, served_before: UUID | None, what: str
+    ) -> HousekeepingChange:
+        """What moving the version that serves `agent` changed, for History: its model by
+        label when that moved, otherwise `what` - `published` or `deployed`."""
+        if served_before == agent.current_version_id:
+            return HousekeepingChange(what=what)
+        labels = {
+            str(profile.id): profile.label
+            for profile in await housekeeping_repo.model_profiles(
+                self.db, organization_id=agent.organization_id
+            )
+        }
+        before, after = [
+            None if version is None else labels.get(str(version.spec.get("model_profile_id")))
+            for version in [
+                None
+                if version_id is None
+                else await agent_repo.get_version(
+                    self.db, version_id, organization_id=agent.organization_id
+                )
+                for version_id in (served_before, agent.current_version_id)
+            ]
+        ]
+        if before != after:
+            return HousekeepingChange(what="model", before=before, after=after)
+        return HousekeepingChange(what=what)
 
     async def freed(self, organization_id: UUID, *, resources: Sequence[tuple[str, UUID]]) -> int:
         """Offer resources an agent just stopped binding for deletion at once, and return how many.
@@ -924,7 +1080,11 @@ class HousekeepingService:
                 )
                 await NotificationService(self.db).housekeeping_pause_restored(action.id)
         await self.reconsider(
-            keep.organization_id, resource_type=keep.resource_type, resource_id=keep.resource_id
+            keep.organization_id,
+            resource_type=keep.resource_type,
+            resource_id=keep.resource_id,
+            actor_user_id=None,
+            change=None,
         )
 
     async def snooze(

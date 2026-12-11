@@ -160,6 +160,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     ),
     "housekeeping_pause_done": (("resource_kind", "resource_name"), ()),
     "housekeeping_pause_called_off": (("resource_kind", "resource_name", "reason"), ()),
+    "housekeeping_pause_failed": (("resource_kind", "resource_name"), ()),
     "housekeeping_digest": (("org_name", "count"), ("saving",)),
     "housekeeping_digest_org": (("org_name", "count"), ("saving",)),
     "mcp_server_recovered": (("server_name",), ()),
@@ -182,6 +183,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "api_key_revocation_warning": (("key_name", "days", "revoke_on"), ("resolved",)),
     "api_key_revocation_called_off": (("key_name", "reason"), ()),
     "api_key_revoked": (("key_name", "days"), ()),
+    "api_key_revoke_failed": (("key_name",), ()),
     "coalesced": (("coalesced",), ()),
 }
 

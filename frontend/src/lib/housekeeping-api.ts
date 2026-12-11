@@ -361,9 +361,11 @@ export async function listPlannedPauses(
 }
 
 export type HousekeepingHistoryKind =
+  | "resolved"
   | "settings_updated"
   | "kept"
   | "keep_withdrawn"
+  | "keep_expired"
   | "paused_by_policy"
   | "revoked_by_policy"
   | "pause_called_off"
@@ -372,7 +374,29 @@ export type HousekeepingHistoryKind =
   | "paused"
   | "deactivated"
   | "revoked"
-  | "changed";
+  | "changed"
+  | "restored"
+  | "resumed"
+  | "pause_planned"
+  | "revocation_planned"
+  | "revocation_withdrawn"
+  | "pause_failed"
+  | "revoke_failed";
+
+/** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
+ * environment's automatic promotion. */
+export interface HousekeepingVia {
+  kind: "api_key" | "assistant" | "ai_client" | "routine" | "promotion" | "member_removed";
+  label: string | null;
+}
+
+/** One setting a settings change moved: `enabled` is housekeeping as a whole. */
+export interface HousekeepingSettingChange {
+  setting: string;
+  value: "enabled" | "days";
+  before: boolean | number;
+  after: boolean | number;
+}
 
 /** One thing decided or done about housekeeping, as the organization's history lists it. */
 export interface HousekeepingHistoryItem {
@@ -383,15 +407,32 @@ export interface HousekeepingHistoryItem {
   actor_user_id: string | null;
   /** Null when the person was erased, or has no name on record. */
   actor_name: string | null;
+  /** What the person acted through, when it was not themselves at the console. */
+  via: HousekeepingVia | null;
+  /** Nobody acted and housekeeping did not write it either. */
+  system: boolean;
   resource_type: HousekeepingResourceType | null;
   resource_id: string | null;
   resource_name: string | null;
-  /** A keep's reason, why a pause was called off, or the suggestion's reason. */
+  /** A keep's reason, why a pause was called off, or the suggestion's reason; `pause_planned` or `paused_by_housekeeping` when a pause, not a suggestion, was open. */
   reason: string | null;
   days: number | null;
   /** The suggestion's own figures, which its reason is worded with. */
   params: Record<string, HousekeepingParam>;
   fields: string[];
+  /** For an archived agent, how many of each kind the archive switched off with it. */
+  stopped: Record<string, number>;
+  /** For a planned pause or revocation, when it was to happen. */
+  due_at: string | null;
+  /** For a keep, or one that ran out, when it was set to end. */
+  until: string | null;
+  /** For a settings change, each value it moved; empty on an entry from before they were kept. */
+  settings: HousekeepingSettingChange[];
+  /** For a change that settled a suggestion: which part changed, e.g. `model`. */
+  change: string | null;
+  /** What that part was and is now, where the change has a value. */
+  before: HousekeepingParam;
+  after: HousekeepingParam;
 }
 
 export interface HousekeepingHistoryPage {

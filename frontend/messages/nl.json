@@ -7742,7 +7742,7 @@
       "atLeastDays": "Minstens {days} dagen bewaard",
       "cappedByDeployment": "Verwijderd na {days} dagen - de limiet van de installatie",
       "conflictingBounds": "De eigen grenzen van deze installatie spreken elkaar tegen voor: {classes}. Een beheerder moet beslissen welke geldt voordat die termijnen iets betekenen.",
-      "hardDeleteNotice": "Eén keer per dag loopt een opruimronde die definitief verwijdert. Wat een verwijderde run uitgaf, telt nog steeds mee voor de factuur van de maand.",
+      "hardDeleteNotice": "Eén keer per dag loopt een opruimronde die definitief verwijdert, behalve het audittrail: auditregels worden nog door niets verwijderd. Wat een verwijderde run uitgaf, telt nog steeds mee voor de factuur van de maand.",
       "save": "Opslaan",
       "saving": "Opslaan…",
       "saved": "Opgeslagen",
@@ -11196,14 +11196,23 @@
       "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat.",
       "history": {
         "title": "Geschiedenis",
-        "description": "Wat er bij Opruimen is besloten en gedaan: instellingen, behouden items, wat het pauzeerde, introk of afblies, en elk archiveren, verwijderen of pauzeren terwijl het iets voorstelde.",
-        "descriptionOwn": "Wat jij bij Opruimen hebt besloten en gedaan, en wat Opruimen zelf met jouw sleutels, routines en kennisbanken deed.",
+        "description": "Wat er bij Opruimen is besloten en gedaan: instellingen, behouden items, wat het pauzeerde, introk of afblies, en elk archiveren, verwijderen of pauzeren terwijl het iets voorstelde. Ze komt uit het audittrail en blijft zo lang bewaard als het audittrail.",
+        "descriptionOwn": "Wat jij bij Opruimen hebt besloten en gedaan, en wat Opruimen zelf met jouw sleutels, routines en kennisbanken deed. Ze komt uit het audittrail en blijft zo lang bewaard als het audittrail.",
         "none": "Er is nog niets gebeurd.",
         "loadFailed": "De geschiedenis kon niet worden geladen.",
         "count": "{count, plural, one {# item} other {# items}}",
         "by": "Door {name}",
         "byYou": "Door jou",
         "byPolicy": "Door opruimen",
+        "bySystem": "Door het systeem",
+        "via": {
+          "api_key": "{label, select, none {via een API-sleutel} other {via API-sleutel {label}…}}",
+          "assistant": "{label, select, none {via een assistent} other {via {label}}}",
+          "ai_client": "via een AI-client",
+          "routine": "{label, select, none {via een routine} other {via routine {label}}}",
+          "promotion": "via automatische promotie",
+          "member_removed": "door de houder uit de organisatie te verwijderen"
+        },
         "byFormer": "Door een voormalig lid",
         "open": "Geschiedenis openen",
         "filterType": "Type",
@@ -11211,9 +11220,11 @@
         "filterPerson": "Persoon",
         "anyone": "Iedereen",
         "kinds": {
+          "resolved": "Opgelost door een wijziging",
           "settings_updated": "Instellingen gewijzigd",
           "kept": "Behouden",
           "keep_withdrawn": "Niet meer behouden",
+          "keep_expired": "Behouden verlopen",
           "paused_by_policy": "Gepauzeerd door opruimen",
           "revoked_by_policy": "Ingetrokken door opruimen",
           "pause_called_off": "Pauze afgeblazen",
@@ -11222,7 +11233,14 @@
           "paused": "Gepauzeerd",
           "deactivated": "Uitgeschakeld",
           "revoked": "Ingetrokken",
-          "changed": "Gewijzigd"
+          "changed": "Gewijzigd",
+          "restored": "Hersteld",
+          "resumed": "Hervat",
+          "pause_planned": "Pauze gepland",
+          "revocation_planned": "Intrekking gepland",
+          "revocation_withdrawn": "Intrekking afgeblazen",
+          "pause_failed": "Pauzeren mislukt",
+          "revoke_failed": "Intrekken mislukt"
         },
         "types": {
           "agent": "Agent",
@@ -11242,7 +11260,42 @@
         "calledOff": {
           "kept": "Het werd behouden",
           "paused": "Het werd met de hand gepauzeerd",
-          "policy_off": "Automatisch pauzeren werd uitgeschakeld"
+          "policy_off": "Automatisch pauzeren werd uitgeschakeld",
+          "used": "Het werd weer gebruikt",
+          "gone": "Het werd gearchiveerd of verwijderd",
+          "waiting": "De suggestie geldt niet meer"
+        },
+        "revocationWithdrawn": {
+          "kept": "Hij werd behouden",
+          "used": "Hij werd weer gebruikt",
+          "policy_off": "Automatisch intrekken werd uitgeschakeld",
+          "later": "De intrekking schoof meer dan een week op"
+        },
+        "dueOn": "Gepland op {date}",
+        "until": "Tot {date}",
+        "retrying": "Nieuwe poging bij de volgende nachtelijke ronde",
+        "pausePlannedFor": "Pauze gepland op {date}",
+        "pausedByHousekeeping": "Gepauzeerd door opruimen",
+        "resolvedWhy": "Opgelost: {why}",
+        "alsoStopped": "Ook gestopt: {list}",
+        "switchedOn": "Opruimen ingeschakeld",
+        "switchedOff": "Opruimen uitgeschakeld",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dag} other {# dagen}}",
+          "switch": "{rule}: {before, select, true {aan} other {uit}} → {after, select, true {aan} other {uit}}"
+        },
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Synchronisatie: {before} → {after}",
+          "schedule": "Planning: {before} → {after}",
+          "sourceRemoved": "Bron {name} verwijderd",
+          "paused": "Gepauzeerd",
+          "resumed": "Hervat",
+          "published": "Nieuwe versie gepubliceerd",
+          "deployed": "Nieuwe versie uitgerold",
+          "other": "Instellingen gewijzigd",
+          "byHand": "Alleen met de hand",
+          "unknown": "Onbekend"
         }
       }
     },
@@ -12906,7 +12959,9 @@
       "resolved": "Afgehandeld: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Opruimen heeft de routine ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat hem als hij nog nodig is.} other {Opruimen heeft de geplande synchronisaties van ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat ze als ze nog nodig zijn.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {hij is met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {de uitvoer is weer gelezen} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {ze zijn met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {hij is weer doorzocht} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.}}",
-      "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}."
+      "housekeepingPauseFailed": "Opruimen kon {kind, select, routine {de routine ‘{name}’} other {de geplande synchronisaties van ‘{name}’}} niet pauzeren. Het probeert het bij de volgende ronde opnieuw.",
+      "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}.",
+      "apiKeyRevokeFailed": "Opruimen kon de API-sleutel ‘{key}’ niet intrekken. Het probeert het bij de volgende ronde opnieuw."
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"

@@ -622,7 +622,9 @@
       "resolved": "Çözüldü: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Temizlik, uyardığı gibi “{name}” rutinini duraklattı. Hâlâ gerekiyorsa sürdürün.} other {Temizlik, uyardığı gibi “{name}” için zamanlanmış eşitlemeleri duraklattı. Hâlâ gerekiyorsa sürdürün.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Temizlik artık “{name}” rutinini duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldı} policy_off {otomatik duraklatma kapatıldı} used {çıktısı yeniden okundu} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.} other {Temizlik artık “{name}” için zamanlanmış eşitlemeleri duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldılar} policy_off {otomatik duraklatma kapatıldı} used {yeniden arama yapıldı} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.}}",
-      "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}."
+      "housekeepingPauseFailed": "Temizlik {kind, select, routine {“{name}” rutinini} other {“{name}” için zamanlanmış eşitlemeleri}} duraklatamadı. Bir sonraki çalışmasında yeniden deneyecek.",
+      "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}.",
+      "apiKeyRevokeFailed": "Temizlik “{key}” API anahtarını iptal edemedi. Bir sonraki çalışmasında yeniden deneyecek."
     },
     "repeated": "{count} kez tekrarlandı"
   },
@@ -2823,7 +2825,7 @@
       "atLeastDays": "En az {days} gün saklanır",
       "cappedByDeployment": "{days} gün sonra silinir; bu dağıtımın belirlediği üst sınırdır",
       "conflictingBounds": "Bu dağıtımın kendi sınırları şu veri türlerinde çelişiyor: {classes}. Bir yönetici, bu süreler uygulanmadan önce hangi sınırın geçerli olacağını belirlemeli.",
-      "hardDeleteNotice": "Temizleme günde bir kez çalışır ve verileri kalıcı olarak siler. Silinmiş bir run için harcanan tutar yine de o ayın faturasına yansır.",
+      "hardDeleteNotice": "Temizleme günde bir kez çalışır ve verileri kalıcı olarak siler; denetim kaydı hariç: denetim girdilerini henüz hiçbir şey silmez. Silinmiş bir run için harcanan tutar yine de o ayın faturasına yansır.",
       "save": "Kaydet",
       "saving": "Kaydediliyor…",
       "saved": "Kaydedildi",
@@ -13623,14 +13625,23 @@
       "keysSuspended": "Bu kuruluşta temizlik kapalı; yeniden açılana kadar hiçbir anahtar için uyarı verilmez veya iptal edilmez.",
       "history": {
         "title": "Geçmiş",
-        "description": "Temizlik için neyin kararlaştırılıp yapıldığı: ayarlar, saklananlar, temizliğin duraklattığı, iptal ettiği ya da vazgeçtiği şeyler ve bir öneri varken yapılan her arşivleme, silme ya da duraklatma.",
-        "descriptionOwn": "Temizlik için sizin kararlaştırıp yaptıklarınız ve temizliğin anahtarlarınıza, rutinlerinize ve bilgi tabanlarınıza kendiliğinden yaptıkları.",
+        "description": "Temizlik için neyin kararlaştırılıp yapıldığı: ayarlar, saklananlar, temizliğin duraklattığı, iptal ettiği ya da vazgeçtiği şeyler ve bir öneri varken yapılan her arşivleme, silme ya da duraklatma. Denetim kaydından gelir ve denetim kaydı ne kadar saklanırsa o kadar saklanır.",
+        "descriptionOwn": "Temizlik için sizin kararlaştırıp yaptıklarınız ve temizliğin anahtarlarınıza, rutinlerinize ve bilgi tabanlarınıza kendiliğinden yaptıkları. Denetim kaydından gelir ve denetim kaydı ne kadar saklanırsa o kadar saklanır.",
         "none": "Henüz bir şey olmadı.",
         "loadFailed": "Geçmiş yüklenemedi.",
         "count": "{count, plural, one {# kayıt} other {# kayıt}}",
         "by": "Yapan: {name}",
         "byYou": "Yapan: siz",
         "byPolicy": "Yapan: temizlik",
+        "bySystem": "Yapan: sistem",
+        "via": {
+          "api_key": "{label, select, none {bir API anahtarıyla} other {{label}… API anahtarıyla}}",
+          "assistant": "{label, select, none {bir asistanla} other {{label} ile}}",
+          "ai_client": "bir yapay zekâ istemcisiyle",
+          "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}",
+          "promotion": "otomatik yükseltmeyle",
+          "member_removed": "sahibini organizasyondan çıkararak"
+        },
         "byFormer": "Yapan: eski bir üye",
         "open": "Geçmişi aç",
         "filterType": "Tür",
@@ -13638,9 +13649,11 @@
         "filterPerson": "Kişi",
         "anyone": "Herkes",
         "kinds": {
+          "resolved": "Bir değişiklikle çözüldü",
           "settings_updated": "Ayarlar değiştirildi",
           "kept": "Saklandı",
           "keep_withdrawn": "Saklama bırakıldı",
+          "keep_expired": "Saklama süresi doldu",
           "paused_by_policy": "Temizlik tarafından duraklatıldı",
           "revoked_by_policy": "Temizlik tarafından iptal edildi",
           "pause_called_off": "Duraklatmadan vazgeçildi",
@@ -13649,7 +13662,14 @@
           "paused": "Duraklatıldı",
           "deactivated": "Kapatıldı",
           "revoked": "İptal edildi",
-          "changed": "Değiştirildi"
+          "changed": "Değiştirildi",
+          "restored": "Geri yüklendi",
+          "resumed": "Sürdürüldü",
+          "pause_planned": "Duraklatma planlandı",
+          "revocation_planned": "İptal planlandı",
+          "revocation_withdrawn": "İptalden vazgeçildi",
+          "pause_failed": "Duraklatılamadı",
+          "revoke_failed": "İptal edilemedi"
         },
         "types": {
           "agent": "Agent",
@@ -13669,7 +13689,42 @@
         "calledOff": {
           "kept": "Saklandı",
           "paused": "Elle duraklatıldı",
-          "policy_off": "Otomatik duraklatma kapatıldı"
+          "policy_off": "Otomatik duraklatma kapatıldı",
+          "used": "Yeniden kullanıldı",
+          "gone": "Arşivlendi veya silindi",
+          "waiting": "Önerisi artık geçerli değil"
+        },
+        "revocationWithdrawn": {
+          "kept": "Saklandı",
+          "used": "Yeniden kullanıldı",
+          "policy_off": "Otomatik iptal kapatıldı",
+          "later": "İptali bir haftadan daha ileri kaydı"
+        },
+        "dueOn": "Tarih: {date}",
+        "until": "Bitiş: {date}",
+        "retrying": "Bir sonraki gece çalışmasında yeniden denenecek",
+        "pausePlannedFor": "Duraklatma {date} için planlandı",
+        "pausedByHousekeeping": "Temizlik tarafından duraklatıldı",
+        "resolvedWhy": "Çözüldü: {why}",
+        "alsoStopped": "Ayrıca durduruldu: {list}",
+        "switchedOn": "Temizlik açıldı",
+        "switchedOff": "Temizlik kapatıldı",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# gün} other {# gün}}",
+          "switch": "{rule}: {before, select, true {açık} other {kapalı}} → {after, select, true {açık} other {kapalı}}"
+        },
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Eşitleme: {before} → {after}",
+          "schedule": "Zamanlama: {before} → {after}",
+          "sourceRemoved": "{name} kaynağı kaldırıldı",
+          "paused": "Duraklatıldı",
+          "resumed": "Sürdürüldü",
+          "published": "Yeni sürüm yayımlandı",
+          "deployed": "Yeni sürüm dağıtıldı",
+          "other": "Ayarları değiştirildi",
+          "byHand": "Yalnızca elle",
+          "unknown": "Bilinmiyor"
         }
       }
     },

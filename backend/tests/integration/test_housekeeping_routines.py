@@ -206,7 +206,11 @@ class TestUnread:
         assert (await service.summary(tenant.owner)).items == []
         assert (await service.findings(tenant.owner, resource_type="routine")).total == 0
         closed = await service.reconsider(
-            tenant.org.id, resource_type="routine", resource_id=routine.id
+            tenant.org.id,
+            resource_type="routine",
+            resource_id=routine.id,
+            actor_user_id=None,
+            change=None,
         )
         assert closed == 1
         assert ("routine", routine.id, "routine_unread") not in await _open(db, tenant.org)

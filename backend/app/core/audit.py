@@ -68,15 +68,20 @@ def set_acting_trigger(trigger_id: UUID, acting_as: UUID) -> None:
     _acting_trigger.set({"id": str(trigger_id), "acting_as": str(acting_as)})
 
 
-def set_api_key(api_key_id: UUID, prefix: str, *, assistant: str | None = None) -> None:
+def set_api_key(
+    api_key_id: UUID, prefix: str, *, assistant: str | None = None, ai_client: bool = False
+) -> None:
     """Record which organization key this request authenticated with, for the audit trail.
 
     `assistant` names the in-app assistant whose run key it is, so an entry says the
     Architect acted for the person rather than reading as the person at their desk.
+    `ai_client` marks a key an AI client was granted over OAuth, for the same reason.
     """
     entry: dict[str, str | bool] = {"id": str(api_key_id), "prefix": prefix}
     if assistant is not None:
         entry |= {"name": assistant, "internal": True}
+    if ai_client:
+        entry |= {"ai_client": True}
     _api_key.set(entry)
 
 

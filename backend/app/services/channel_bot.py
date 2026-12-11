@@ -1575,7 +1575,7 @@ class ChannelBotService:
                     details={"bot_id": bot.id, "role": mapping.role},
                 )
 
-    async def activate(self, bot_id: UUID) -> ChannelBot:
+    async def activate(self, bot_id: UUID, ctx: AuthContext) -> ChannelBot:
         """Set is_active = True, and open the stream it is reached over.
 
         A line that answers people with no account needs its spending ceiling again
@@ -1592,6 +1592,7 @@ class ChannelBotService:
             )
         activated = await self._write(bot, {"is_active": True})
         self._reopen_stream(activated)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.activated", ctx=ctx)
         return activated
 
     async def deactivate(self, bot_id: UUID, ctx: AuthContext) -> ChannelBot:

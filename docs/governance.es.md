@@ -1,5 +1,5 @@
 ---
-source_sha: "09b08f4dd1b0"
+source_sha: "21e5263717c5"
 ---
 
 # Governance { #governance }
@@ -2737,8 +2737,14 @@ vigilancia, o sobre si alguien lee sus resultados, una vez en pausa.
 
 Algunos cambios cierran una sugerencia al momento, porque vuelven a juzgar en el
 acto las sugerencias abiertas del recurso cambiado: publicar, revertir o
-promover un agent, editar, pausar o reanudar una rutina, editar la fuente de
-sincronización de una base de conocimiento y revocar una clave de API.
+promover un agent, editar, pausar o reanudar una rutina, editar o borrar la
+fuente de sincronización de una base de conocimiento y revocar una clave de API.
+
+El nuevo horario de una rutina cierra su sugerencia de ejecutarse menos, juzgue
+lo que juzgue, porque las ejecuciones detrás de ella siguieron el antiguo; la
+siguiente pasada la vuelve a abrir si el nuevo horario sigue siendo más
+frecuente de lo que se lee su resultado.
+
 Desactivar un bot de canal, pausar una suite de evaluación o nombrar un perfil
 de modelo o una clave del vault en algún sitio oculta su sugerencia al momento,
 y la siguiente pasada la cierra. Un cambio nunca abre una sugerencia nueva; eso
@@ -3151,7 +3157,10 @@ que esa persona ocultó. La pestaña **Hidden and kept** de la
 [página Housekeeping](#housekeeping-page) reúne ambas cosas en todos los tipos.
 
 Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
-tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
+tipos que cambiaron y cada valor que movió, antes y después. El historial
+describe cada uno, por ejemplo «Rutina cuyos resultados nadie lee: 30 → 14 días»,
+y muestra apagar o encender la limpieza como una entrada propia. Las rutas están
+bajo `/api/v1/housekeeping`.
 
 ### Pausar automáticamente { #housekeeping-auto-pause }
 
@@ -3225,18 +3234,62 @@ activarla para quien gestiona la configuración de la organización.
 
 La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
 e hizo en la limpieza, lo más reciente primero: quién, qué, sobre qué recurso,
-cuándo y por qué. No se guarda nada aparte para él; lee el registro de auditoría.
-**Organization settings → Budget and approvals → Housekeeping** solo conserva una
-tarjeta **Historial** que enlaza con ella.
+cuándo y por qué. No se guarda nada aparte para él; lee el registro de
+auditoría, así que dura lo que duren sus entradas, y nada las borra todavía
+([Retención](#retention)). **Organization settings → Budget and approvals →
+Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
 
-- Un cambio en la configuración de la limpieza, un conservar y su fin.
+- Un cambio en la configuración de la limpieza, un conservar con el día en que
+  debía terminar, y su fin. Un conservar que expiró aparece, sin nombrar a
+  nadie, en la pasada en que su sugerencia vuelve (`housekeeping.keep_expired`);
+  uno tras el que no vuelve nada, no.
 - Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
   que pausó (`housekeeping.policy_paused`) y una clave que revocó.
-- Una pausa que se canceló, y por qué: se conservó, se pausó a mano o se apagó la
-  política. Cada una escribe `housekeeping.pause_called_off`.
+- Una pausa o una revocación que planificó, con el día previsto y a quién se
+  avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+- Una pausa que se canceló, y por qué: se conservó, se pausó a mano, se volvió a
+  usar, se archivó o se borró, ya no se sugiere o se apagó la política. Cada una
+  escribe `housekeeping.pause_called_off`. Un aviso sobre una clave retirado,
+  porque se conservó o se volvió a usar, se apagó la política o la revocación se
+  alejó más de una semana, escribe `housekeeping.key_revocation_withdrawn`.
+- Una pausa o una revocación que no pudo hacer y que intentará de nuevo en su
+  siguiente pasada: `housekeeping.policy_pause_failed` o
+  `housekeeping.key_revoke_failed`, con la clase del error y nunca su mensaje. El
+  resto de la pasada sigue adelante, y se avisa a los propietarios y
+  administradores de la organización.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
-  recurso que tenía una sugerencia abierta en ese momento, con el botón que sea.
-  Muestra el motivo de la sugerencia. Recordar más tarde es personal y no aparece.
+  recurso que tenía una sugerencia o una pausa planificada abierta en ese
+  momento, con el botón que sea. Muestra el motivo de la sugerencia, o la pausa
+  cuando era eso lo abierto: «Pausa planificada para el 17 dic.», y una vez
+  hecha «Pausado por la limpieza». El archivado de un agente dice además qué se
+  detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
+  canal». Recordar más tarde es personal y no aparece.
+- Una clave revocada porque su titular dejó la organización o fue quitado de
+  ella, en los mismos términos: cada clave que revoca una baja escribe
+  `api_key.revoked` con el motivo `member_removed`, a nombre de quien hizo la
+  baja, «al quitar a su titular de la organización», o de nadie cuando lo hizo
+  una sincronización del directorio o de Discord.
+- Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
+  publicado, un horario de sincronización o de rutina cambiado, una fuente de
+  sincronización borrada, un vínculo quitado, un watch pausado. Una versión que
+  un entorno promovió automáticamente se atribuye a quien la publicó, «vía
+  promoción automática», y no aparece cuando nadie lo hizo. Dice quién hizo el
+  cambio y qué cambió, con el valor de antes y el de después cuando lo hay, y
+  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Una
+  pausa o un archivado que resolvió una sugerencia aparece una vez, como sí
+  mismo.
+- Una restauración o una reanudación: un recurso archivado que vuelve, o una
+  rutina, una sincronización, un conjunto de evaluación o un bot de canal que se
+  enciende de nuevo. Aparece cuando una entrada de esta lista sacó antes de uso
+  el mismo recurso, o cuando resolvió ella misma una sugerencia. Deshacer en
+  **Review** aparece igual. Volver a encender un bot de canal anota
+  `channel.bot.activated`.
+
+Cada entrada nombra a la persona que actuó y a través de qué, cuando no fue ella
+misma en la consola: una clave de API, el Architect, un cliente de IA o una
+rutina. Una entrada sin persona dice que la hizo la limpieza cuando la escribió
+la limpieza, y el sistema en otro caso, por ejemplo una orden ejecutada en el
+servidor.
 
 Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
 pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias
