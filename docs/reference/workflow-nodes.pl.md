@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "4c78527e24b0"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -794,6 +794,22 @@ wątku na Slacku, id posta głównego na Mattermost albo numer tematu forum na T
 Wiadomość trafia do wątku, nigdy jako cytowana odpowiedź. Pusty `thread_id` wysyła na
 sam kanał. Id kanału lub wątku zawierające `:` albo wątek Telegrama, który nie jest
 liczbą, kończy krok błędem `CHANNEL_TARGET_INVALID` przed wysłaniem czegokolwiek.
+
+Bot Teams ma dwa własne kroki i nic do nasłuchiwania: przepływ pracy może publikować
+jako bot Teams, ale taki bot go nie uruchomi. **Wyślij wiadomość** (`teams.message.send`)
+publikuje `text` jako Markdown na kanale zespołu i przekazuje dalej `message_id`
+nadany przez Teams, razem z `conversation_id` kanału i `thread_id` wątku, w którym
+odpowiedział, jeśli taki był. **Zaktualizuj wiadomość** (`teams.message.update`)
+przyjmuje te trzy identyfikatory i zastępuje tekst wiadomości; ustawienie tego samego
+tekstu dwa razy zostawia tę samą wiadomość, więc krok jest ponawiany.
+
+Kanał to
+identyfikator z listy `GET /channels/teams-conversations`, kanał zespołu, w którym jest
+bot kroku: kanał innego bota, czat grupowy albo kanał, który według Teams bot opuścił,
+kończy krok błędem `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` odpowiada w wątku posta na
+kanale, podając jego `message_id`; identyfikator wiadomości nieznany Teams kończy krok
+błędem `CHANNEL_MESSAGE_NOT_FOUND`. Boty nie mogą dodawać reakcji emoji w Teams, więc
+nie ma kroku reakcji.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

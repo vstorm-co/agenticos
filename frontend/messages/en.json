@@ -21943,6 +21943,14 @@
         "name": "Save a record",
         "description": "Create or update the record with an external id."
       },
+      "teams_message_send": {
+        "name": "Send a message",
+        "description": "Post a message to a Teams channel, or a thread in it, as one of your bots, and get its id back."
+      },
+      "teams_message_update": {
+        "name": "Update a message",
+        "description": "Replace the text of a message one of your Teams bots posted."
+      },
       "telegram_members_list": {
         "name": "List administrators",
         "description": "List the administrators of a Telegram chat - all a bot is told."
@@ -24428,6 +24436,52 @@
           "values": {
             "title": "Values",
             "description": "Cell values keyed by column id or label"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Teams bot",
+            "description": "Which of the organization's Teams bots this step acts as"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams channel",
+            "description": "The channel's id as GET /channels/teams-conversations lists it"
+          },
+          "text": {
+            "title": "Message"
+          },
+          "reply_to": {
+            "title": "Reply to",
+            "description": "A thread's first message id, to answer in its thread; empty posts a new one"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Teams bot",
+            "description": "Which of the organization's Teams bots this step acts as"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams channel",
+            "description": "The channel's id as GET /channels/teams-conversations lists it"
+          },
+          "message_id": {
+            "title": "Message",
+            "description": "The id a Send step returned"
+          },
+          "text": {
+            "title": "New text"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "The thread_id the Send step returned, for a message posted as a reply"
           }
         }
       },

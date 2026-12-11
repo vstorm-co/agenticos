@@ -21710,6 +21710,14 @@
         "name": "Zapisz rekord",
         "description": "Utwórz lub zaktualizuj rekord o danym identyfikatorze zewnętrznym."
       },
+      "teams_message_send": {
+        "name": "Wyślij wiadomość",
+        "description": "Opublikuj wiadomość na kanale Teams lub w jego wątku jako jeden z Twoich botów i otrzymaj jej identyfikator."
+      },
+      "teams_message_update": {
+        "name": "Zaktualizuj wiadomość",
+        "description": "Zastąp tekst wiadomości opublikowanej przez jednego z Twoich botów Teams."
+      },
       "telegram_members_list": {
         "name": "Wypisz administratorów",
         "description": "Wypisz administratorów czatu Telegrama - tylko tyle bot może się dowiedzieć."
@@ -24195,6 +24203,52 @@
           "values": {
             "title": "Wartości",
             "description": "Wartości komórek według identyfikatora lub etykiety kolumny"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Jako który z botów Teams organizacji działa ten krok"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Kanał Teams",
+            "description": "Identyfikator kanału, tak jak podaje go GET /channels/teams-conversations"
+          },
+          "text": {
+            "title": "Wiadomość"
+          },
+          "reply_to": {
+            "title": "Odpowiedz na",
+            "description": "Identyfikator pierwszej wiadomości wątku, by odpowiedzieć w tym wątku; puste publikuje nową wiadomość"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Jako który z botów Teams organizacji działa ten krok"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Kanał Teams",
+            "description": "Identyfikator kanału, tak jak podaje go GET /channels/teams-conversations"
+          },
+          "message_id": {
+            "title": "Wiadomość",
+            "description": "Identyfikator zwrócony przez krok wysyłania"
+          },
+          "text": {
+            "title": "Nowy tekst"
+          },
+          "thread_id": {
+            "title": "Wątek",
+            "description": "thread_id zwrócony przez krok wysyłania, dla wiadomości opublikowanej jako odpowiedź"
           }
         }
       },

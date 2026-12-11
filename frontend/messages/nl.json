@@ -21823,6 +21823,14 @@
         "name": "Een record opslaan",
         "description": "Maak het record met een externe id aan of werk het bij."
       },
+      "teams_message_send": {
+        "name": "Een bericht versturen",
+        "description": "Plaats een bericht in een Teams-kanaal, of in een thread daarin, als een van je bots en krijg het id ervan terug."
+      },
+      "teams_message_update": {
+        "name": "Een bericht bijwerken",
+        "description": "Vervang de tekst van een bericht dat een van je Teams-bots plaatste."
+      },
       "telegram_members_list": {
         "name": "Beheerders weergeven",
         "description": "Toon de beheerders van een Telegram-chat - meer krijgt een bot niet te horen."
@@ -24289,6 +24297,52 @@
           "values": {
             "title": "Waarden",
             "description": "Celwaarden per kolom-ID of label"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Teams-bot",
+            "description": "Als welke Teams-bot van de organisatie deze stap handelt"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams-kanaal",
+            "description": "Het id van het kanaal zoals GET /channels/teams-conversations het toont"
+          },
+          "text": {
+            "title": "Bericht"
+          },
+          "reply_to": {
+            "title": "Antwoord op",
+            "description": "Het id van het eerste bericht van een thread, om in die thread te antwoorden; leeg plaatst een nieuw bericht"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Teams-bot",
+            "description": "Als welke Teams-bot van de organisatie deze stap handelt"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams-kanaal",
+            "description": "Het id van het kanaal zoals GET /channels/teams-conversations het toont"
+          },
+          "message_id": {
+            "title": "Bericht",
+            "description": "Het id dat een verzendstap teruggaf"
+          },
+          "text": {
+            "title": "Nieuwe tekst"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "De thread_id die de verzendstap teruggaf, voor een bericht dat als antwoord is geplaatst"
           }
         }
       },

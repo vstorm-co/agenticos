@@ -1,0 +1,385 @@
+"""The Teams steps: post as a Teams bot, hand on the message's id, edit it later.
+
+The adapter is the real `TeamsAdapter`; only its HTTP layer is a stand-in, so
+what is under test is the request Teams would receive - which conversation,
+which thread, which activity - and how each of Teams' refusals reads.
+"""
+
+import json
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, create_autospec
+
+import httpx
+import pytest
+
+from app.core.permissions import AuthContext, OrgRoleName
+from app.services.channels.teams import TeamsAdapter
+from app.services.channels.teams_auth import TeamsCredentials
+from app.services.workflow_execution import context
+from app.workflows._registry import REGISTRY, load_builtins
+from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef
+from app.workflows.contracts.results import Completed, Failed
+from app.workflows.graph.errors import GraphValidationError
+from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
+from app.workflows.graph.validate import validate_graph
+from app.workflows.nodes import _channels, _teams
+from app.workflows.nodes._channels import WORKFLOW_PLATFORMS, ChannelBotConfig, check_listening_bot
+from app.workflows.nodes.teams_message_send._handler import TeamsMessageSendInput
+from app.workflows.nodes.teams_message_send._handler import handle as send
+from app.workflows.nodes.teams_message_update._handler import TeamsMessageUpdateInput
+from app.workflows.nodes.teams_message_update._handler import handle as update
+
+pytestmark = pytest.mark.anyio
+
+BOT_ID = uuid.uuid4()
+ORGANIZATION = uuid.uuid4()
+CONVERSATION = uuid.uuid4()
+TEAMS_ID = "19:finance@thread.tacv2"
+SERVICE = "https://smba.trafficmanager.net/emea/"
+CONFIG = ChannelBotConfig(bot_id=BOT_ID)
+
+
+def _dispatch(organization_id: uuid.UUID) -> context.DispatchContext:
+    return context.DispatchContext(
+        organization_id=organization_id,
+        workflow_run_id=uuid.uuid4(),
+        node_run_id=uuid.uuid4(),
+        node_instance_id=uuid.uuid4(),
+        attempt_no=1,
+        auth=AuthContext(user_id=uuid.uuid4(), organization_id=organization_id, role="owner"),
+        resumed_agent_run_id=None,
+    )
+
+
+class Teams:
+    """The Bot Connector stand-in: records each request, answers with `status`."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.status = 200
+        self.answer: dict[str, Any] = {"id": "1700000000001"}
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return httpx.Response(self.status, json=self.answer)
+
+
+@pytest.fixture
+def teams(monkeypatch: pytest.MonkeyPatch) -> Teams:
+    """A usable Teams bot, in the channel `CONVERSATION`, behind a stand-in Connector."""
+    connector = Teams()
+    adapter = TeamsAdapter()
+    adapter._client = httpx.AsyncClient(transport=httpx.MockTransport(connector))
+    monkeypatch.setattr(adapter.auth, "access_token", AsyncMock(return_value="access"))
+
+    @asynccontextmanager
+    async def session() -> AsyncIterator[MagicMock]:
+        yield MagicMock()
+
+    bot = MagicMock(platform="teams", api_base_url=None)
+    row = MagicMock(
+        organization_id=ORGANIZATION,
+        bot_id=BOT_ID,
+        conversation_id=TEAMS_ID,
+        service_url=SERVICE,
+        conversation_type="channel",
+        tenant_id="tenant",
+    )
+    row.name = "Finance"
+    # Autospecced, so a change to the repository's signature fails here and not in production.
+    connector.get_by_id = create_autospec(
+        _teams.teams_conversation_repo.get_by_id, return_value=row
+    )
+    monkeypatch.setattr(_channels, "get_worker_db_context", session)
+    monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=bot))
+    monkeypatch.setattr(_channels, "teams_adapter", lambda: adapter)
+    monkeypatch.setattr(
+        _channels,
+        "unseal_bot_token",
+        lambda _bot: TeamsCredentials("app", "tenant", "secret").encode(),
+    )
+    monkeypatch.setattr(_teams.teams_conversation_repo, "get_by_id", connector.get_by_id)
+    connector.row = row
+    return connector
+
+
+async def _run(handle, node_input) -> Any:
+    with context.dispatching_as(_dispatch(ORGANIZATION)):
+        return await handle(CONFIG, node_input)
+
+
+class TestSend:
+    async def test_the_message_is_posted_to_the_channel_and_its_id_handed_on(self, teams):
+        result = await _run(
+            send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="**Needs review**")
+        )
+
+        assert isinstance(result, Completed)
+        assert result.output.model_dump() == {
+            "conversation_id": CONVERSATION,
+            "message_id": "1700000000001",
+            "thread_id": None,
+        }
+        (request,) = teams.requests
+        assert request.method == "POST"
+        assert request.url.raw_path.decode() == f"/emea/v3/conversations/{TEAMS_ID}/activities"
+        assert request.headers["Authorization"] == "Bearer access"
+        assert json.loads(request.content) == {
+            "type": "message",
+            "text": "**Needs review**",
+            "textFormat": "markdown",
+        }
+
+    async def test_a_reply_goes_into_the_thread_of_its_first_message(self, teams):
+        result = await _run(
+            send,
+            TeamsMessageSendInput(
+                conversation_id=CONVERSATION, text="Booked", reply_to="1700000000000"
+            ),
+        )
+
+        assert isinstance(result, Completed)
+        assert result.output.thread_id == "1700000000000"
+        (request,) = teams.requests
+        assert request.url.raw_path.decode() == (
+            f"/emea/v3/conversations/{TEAMS_ID};messageid=1700000000000/activities"
+        )
+
+    async def test_a_channel_of_another_organization_is_refused_before_teams(self, teams):
+        teams.row.organization_id = uuid.uuid4()
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        _db, conversation = teams.get_by_id.await_args.args
+        assert conversation == CONVERSATION
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_IN_CONVERSATION"
+        assert teams.requests == []
+
+    @pytest.mark.parametrize("conversation_type", ["groupChat", "personal"])
+    async def test_a_chat_that_is_not_a_team_channel_is_refused_before_teams(
+        self, teams, conversation_type
+    ):
+        teams.row.conversation_type = conversation_type
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_IN_CONVERSATION"
+        assert teams.requests == []
+
+    async def test_a_channel_unknown_to_the_organization_is_refused_before_teams(self, teams):
+        teams.get_by_id.return_value = None
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_IN_CONVERSATION"
+        assert teams.requests == []
+
+    async def test_a_channel_another_bot_is_in_is_refused_before_teams(self, teams):
+        teams.row.bot_id = uuid.uuid4()
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_IN_CONVERSATION"
+        assert teams.requests == []
+
+    @pytest.mark.parametrize("reply_to", ["1/../2", "a?b", "x;messageid=1", "a:b"])
+    async def test_a_reply_to_that_is_not_a_message_id_sends_nothing(self, teams, reply_to):
+        result = await _run(
+            send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x", reply_to=reply_to)
+        )
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_TARGET_INVALID"
+        assert teams.requests == []
+
+    async def test_a_bot_teams_says_left_the_channel_is_not_in_it(self, teams):
+        teams.status = 403
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_IN_CONVERSATION"
+
+    async def test_a_thread_teams_does_not_know_is_message_not_found(self, teams):
+        teams.status = 404
+        result = await _run(
+            send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x", reply_to="1")
+        )
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_MESSAGE_NOT_FOUND"
+
+    async def test_any_other_teams_error_is_a_retryable_call_failure(self, teams):
+        teams.status = 502
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_CALL_FAILED"
+        assert result.error.retryable
+
+    async def test_a_post_teams_returns_no_id_for_fails(self, teams):
+        teams.answer = {}
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_CALL_FAILED"
+
+    async def test_a_bot_that_is_not_usable_stops_the_step(self, teams, monkeypatch):
+        monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=None))
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_USABLE"
+        assert "Teams bot" in result.error.message
+
+    async def test_a_step_without_its_config_says_so(self):
+        result = await send(None, None)
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_CONFIGURED"
+
+
+class TestUpdate:
+    async def test_the_message_send_returned_is_replaced_in_the_same_conversation(self, teams):
+        sent = await _run(
+            send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="Needs review")
+        )
+        result = await _run(
+            update,
+            TeamsMessageUpdateInput(
+                **sent.output.model_dump(), text="✅ Booked by Ann on 2026-12-10"
+            ),
+        )
+
+        assert isinstance(result, Completed)
+        assert result.output == sent.output
+        posted, edited = teams.requests
+        assert edited.method == "PUT"
+        assert edited.url.raw_path.decode() == (f"{posted.url.raw_path.decode()}/1700000000001")
+        assert json.loads(edited.content) == {
+            "type": "message",
+            "text": "✅ Booked by Ann on 2026-12-10",
+            "textFormat": "markdown",
+            "id": "1700000000001",
+        }
+
+    async def test_a_reply_is_edited_inside_its_thread(self, teams):
+        await _run(
+            update,
+            TeamsMessageUpdateInput(
+                conversation_id=CONVERSATION, message_id="2", thread_id="1", text="x"
+            ),
+        )
+        (request,) = teams.requests
+        assert request.url.raw_path.decode() == (
+            f"/emea/v3/conversations/{TEAMS_ID};messageid=1/activities/2"
+        )
+
+    async def test_a_message_teams_does_not_know_is_message_not_found(self, teams):
+        teams.status = 404
+        result = await _run(
+            update, TeamsMessageUpdateInput(conversation_id=CONVERSATION, message_id="9", text="x")
+        )
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_MESSAGE_NOT_FOUND"
+
+    @pytest.mark.parametrize(
+        "ids", [{"message_id": "../x"}, {"message_id": "1", "thread_id": "a b"}]
+    )
+    async def test_an_id_that_is_not_a_message_id_changes_nothing(self, teams, ids):
+        result = await _run(
+            update, TeamsMessageUpdateInput(conversation_id=CONVERSATION, text="x", **ids)
+        )
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_TARGET_INVALID"
+        assert teams.requests == []
+
+    async def test_a_channel_of_another_bot_is_refused(self, teams):
+        teams.row.bot_id = uuid.uuid4()
+        result = await _run(
+            update, TeamsMessageUpdateInput(conversation_id=CONVERSATION, message_id="1", text="x")
+        )
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_IN_CONVERSATION"
+
+    async def test_a_step_without_its_config_says_so(self):
+        result = await update(None, None)
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_NOT_CONFIGURED"
+
+
+class TestTheCatalog:
+    def test_teams_has_a_send_and_an_update_step_and_nothing_to_listen_with(self):
+        load_builtins()
+        assert {key for key in REGISTRY if key.startswith("teams.")} == {
+            "teams.message.send",
+            "teams.message.update",
+        }
+        assert "teams" not in WORKFLOW_PLATFORMS
+        send_step = REGISTRY["teams.message.send"][1]
+        assert (send_step.retry_guarantee, send_step.category) == ("none", "teams")
+        assert REGISTRY["teams.message.update"][1].retry_guarantee == "idempotent"
+        field = send_step.config_schema.model_json_schema()["properties"]["bot_id"]
+        assert (field["x-platform"], field["title"]) == ("teams", "Teams bot")
+
+    async def test_a_workflow_still_cannot_listen_to_a_teams_bot(self, monkeypatch):
+        monkeypatch.setattr(
+            _channels, "_usable_bot", AsyncMock(return_value=MagicMock(platform="teams"))
+        )
+        problems = await check_listening_bot(MagicMock(), MagicMock(), CONFIG)
+        assert problems and "cannot listen to a Teams bot" in problems[0][1]
+
+
+def _node(definition_id: str, config: dict[str, Any]) -> NodeInstance:
+    return NodeInstance(
+        id=uuid.uuid4(),
+        definition_id=definition_id,
+        definition_version=1,
+        config=config,
+        layout=NodePosition(x=0, y=0),
+    )
+
+
+def _send_then_update() -> WorkflowGraph:
+    """Send a message, then edit it with the id the Send step returned."""
+    config = {"bot_id": str(BOT_ID)}
+    first, second = _node("teams.message.send", config), _node("teams.message.update", config)
+    edge = Edge(
+        id=uuid.uuid4(),
+        source_node_id=first.id,
+        source_port="out",
+        target_node_id=second.id,
+        target_port="in",
+    )
+
+    def literal(node: NodeInstance, field: str, value: Any) -> Binding:
+        return Binding(target_node_id=node.id, target_field=field, source=LiteralValue(value=value))
+
+    def from_send(field: str) -> Binding:
+        return Binding(
+            target_node_id=second.id,
+            target_field=field,
+            source=NodeOutputRef(node_id=first.id, port="out", field_path=(field,)),
+        )
+
+    return WorkflowGraph(
+        entry_node_id=first.id,
+        nodes=(first, second),
+        edges=(edge,),
+        bindings=(
+            literal(first, "conversation_id", str(CONVERSATION)),
+            literal(first, "text", "Invoice needs review"),
+            from_send("conversation_id"),
+            from_send("message_id"),
+            literal(second, "text", "✅ Booked"),
+        ),
+    )
+
+
+class TestTheGraph:
+    def _ctx(self) -> AuthContext:
+        return AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+        )
+
+    async def test_send_then_update_by_its_id_is_a_valid_graph(self, monkeypatch):
+        monkeypatch.setattr(
+            _channels, "_usable_bot", AsyncMock(return_value=MagicMock(platform="teams"))
+        )
+        graph = await validate_graph(MagicMock(), self._ctx(), _send_then_update())
+        assert {node.definition_id for node in graph.nodes} == {
+            "teams.message.send",
+            "teams.message.update",
+        }
+
+    async def test_a_bot_that_is_not_an_active_teams_bot_is_refused_at_publish(self, monkeypatch):
+        monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=None))
+        with pytest.raises(GraphValidationError) as excinfo:
+            await validate_graph(MagicMock(), self._ctx(), _send_then_update())
+        assert any(
+            "not an active Teams bot" in problem["message"]
+            for problem in excinfo.value.details["fields"]
+        )
+
+
+async def test_a_platform_adapter_that_is_not_teams_is_a_call_failure(teams, monkeypatch):
+    monkeypatch.setattr(_channels, "teams_adapter", lambda: MagicMock())
+    result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+    assert isinstance(result, Failed) and result.error.code == "CHANNEL_CALL_FAILED"
+    assert teams.requests == []
