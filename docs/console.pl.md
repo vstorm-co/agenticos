@@ -1,5 +1,5 @@
 ---
-source_sha: "5d14cc00ec03"
+source_sha: "2f3deee3b361"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1187,7 +1187,7 @@ okresie oraz trzech najczęstszych agentów.
 
 ### Reakcje i akcje wiadomości { #reactions }
 
-Każda wiadomość jest dymkiem: wiadomość agenta w odcieniu koloru jego awatara, członka zespołu na białym tle, a twoja w kolorze tuszu, na jednolitym, lekko przyciemnionym tle. Godzina pojawia się nad pierwszą wiadomością, przy każdym nowym dniu i po godzinie bez wiadomości, a nie pod każdą wiadomością.
+Każda wiadomość jest dymkiem: wiadomość agenta w jasnym odcieniu koloru jego awatara z cienką obwódką w tym kolorze, członka zespołu na białym tle, a twoja na jasnoszarym, na jednolitym tle. Godzina pojawia się nad pierwszą wiadomością, przy każdym nowym dniu i po godzinie bez wiadomości, a nie pod każdą wiadomością.
 
 Najedź na wiadomość, żeby zareagować jednym z sześciu emoji (**+** pokazuje więcej), wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
 

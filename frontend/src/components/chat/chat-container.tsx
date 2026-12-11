@@ -1676,8 +1676,6 @@ function ChatUIContent({
         <div
           className={cn(
             "@container/chat relative flex h-full min-w-0 flex-1 flex-col",
-            // The messenger's flat tint behind a conversation's bubbles (#3959).
-            !compact && !showWorkspaceHome && messages.length > 0 && "chat-paper",
             showWorkspaceHome && "chat-home-column overflow-y-auto",
             showDailyBriefing && "chat-home-timeline",
           )}

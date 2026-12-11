@@ -1,5 +1,5 @@
 ---
-source_sha: "5d14cc00ec03"
+source_sha: "2f3deee3b361"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1268,7 +1268,7 @@ Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
 ### Reaktionen und Nachrichtenaktionen { #reactions }
 
-Jede Nachricht ist eine Sprechblase: die eines Agenten in einem Ton seiner Avatarfarbe, die eines Teammitglieds auf Weiß und Ihre eigene in Tinte, auf einem einfarbigen, leicht getönten Hintergrund. Die Uhrzeit steht über der ersten Nachricht, bei jedem neuen Tag und nach einer Stunde ohne Nachrichten, statt unter jeder Nachricht.
+Jede Nachricht ist eine Sprechblase: die eines Agenten in einem hellen Ton seiner Avatarfarbe mit einer feinen Linie darin, die eines Teammitglieds auf Weiß und Ihre eigene in sanftem Grau, auf einem einfarbigen Hintergrund. Die Uhrzeit steht über der ersten Nachricht, bei jedem neuen Tag und nach einer Stunde ohne Nachrichten, statt unter jeder Nachricht.
 
 Zeigen Sie auf eine Nachricht, um mit einem von sechs Emoji zu reagieren (**+** bietet mehr), **Antworten** zu wählen oder **⋯** zu öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort. Auf dem Smartphone halten Sie einen Finger auf eine Nachricht für dieselben Reaktionen und Aktionen und ziehen sie zur Seite, um zu antworten.
 
