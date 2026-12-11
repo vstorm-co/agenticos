@@ -1,4 +1,4 @@
-"""A listen-only notetaker that joins a Google Meet or Microsoft Teams call and keeps its live captions."""
+"""A listen-only notetaker that joins a Google Meet call and keeps its live captions."""
 
 from app.agents.capabilities._registry import CapabilityBuildContext, CapabilityToolInfo, register
 from app.schemas.meeting import GoogleMeetConfig
@@ -10,14 +10,14 @@ __all__ = ["GoogleMeet"]
 
 @register(
     id="google_meet",
-    name="Meeting notetaker",
+    name="Google Meet notetaker",
     category="channels",
-    description="Send a visible, listen-only notetaker into a Google Meet or Microsoft Teams call to keep its live captions as a transcript.",
+    description="Send a visible, listen-only notetaker into a Google Meet call to keep its live captions as a transcript.",
     config_schema=GoogleMeetConfig,
     tools=(
         CapabilityToolInfo(
             id="meet_join",
-            description="Send a listen-only notetaker into a Google Meet or Microsoft Teams call to keep its live captions.",
+            description="Send a listen-only notetaker into a Google Meet call to keep its live captions.",
             side_effecting=True,
         ),
         CapabilityToolInfo(

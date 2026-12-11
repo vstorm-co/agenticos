@@ -57,21 +57,19 @@ class GoogleMeetTools:
         url: Annotated[str, Field(min_length=1, max_length=2048)],
         duration_minutes: Annotated[int, Field(ge=5, le=1440)] | None = None,
     ) -> str:
-        """Send a listen-only notetaker into a Google Meet or Microsoft Teams call to keep its live captions.
+        """Send a listen-only notetaker into a Google Meet call to keep its live captions.
 
-        The bot joins with no camera or microphone and never speaks. Into Google
-        Meet it joins as the member's Google account when they kept a Google
-        sign-in in the agent's web browser that Google still accepts and this is
-        their private chat, otherwise as a visible guest; into Teams always as a
-        guest. meet_status says which once it is let in. Once let in, it writes
+        The bot joins with no camera or microphone and never speaks. It joins as
+        the member's Google account when they kept a Google sign-in in the agent's
+        web browser that Google still accepts and this is their private chat,
+        otherwise as a visible guest. meet_status says which once it is let in. Once let in, it writes
         in the call's chat that the call is being transcribed.
         The host usually has to let it in, so it starts as `joining` or
         `waiting`; check meet_status before saying it is in the call. Sending it
         again to the same call returns the meeting it is already in.
 
         Args:
-            url: The meeting link the member gave, such as https://meet.google.com/abc-defg-hij
-                or a Teams meeting's Join link.
+            url: The meeting link the member gave, such as https://meet.google.com/abc-defg-hij.
             duration_minutes: Leave after this long. Defaults to the agent's configured
                 longest stay, which is also the most it can be.
 

@@ -437,6 +437,24 @@ class TestJoining:
         assert sink.as_account == [False]
         assert sink.captions_reported == [(True, False)]
 
+    async def test_join_now_that_lands_in_the_lobby_reports_waiting_before_it_is_let_in(self):
+        """A meeting that holds even a Join now press for the host reports the wait it starts."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)})
+        page.on_click[p(gm._JOIN_NOW)] = reveal(page, gm._LOBBY)
+
+        def admit() -> None:
+            page.shown.discard(p(gm._LOBBY))
+            page.admitted = True
+
+        clock.at(20, admit)
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, clock, max_seconds=60).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert sink.events == ["waiting", "admitted"]
+
     async def test_a_signed_in_bot_meet_shows_the_account_to_reports_joining_as_it(self):
         clock = Clock()
         page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)

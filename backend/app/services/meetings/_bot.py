@@ -1,8 +1,7 @@
 """What every meeting bot shares: the page it drives, how it reports, its caption buffer and its stay.
 
-A platform's bot - :class:`~app.services.meetings.google_meet.GoogleMeetBot`,
-:class:`~app.services.meetings.teams.TeamsBot` - says how to join its call and
-read its page; :class:`MeetingBot` decides when it is in, when to turn captions
+A platform's bot - :class:`~app.services.meetings.google_meet.GoogleMeetBot` -
+says how to join its call and read its page; :class:`MeetingBot` decides when it is in, when to turn captions
 back on and when to leave, the same way on every platform. Nothing here touches
 the database; :class:`MeetingSink` is how a run reports, and how it learns that
 someone asked it to leave.
@@ -442,11 +441,12 @@ class MeetingBot:
     chat: ClassVar[Chat]
 
     def start_url(self) -> str:
-        return self.settings.url
+        """The address the browser opens before the platform's pre-join steps."""
+        raise NotImplementedError
 
     def observes_from_start(self) -> bool:
         """Whether captions are read from admission on, rather than once a language is picked."""
-        return True
+        raise NotImplementedError
 
     async def _join(self, deadline: float) -> bool:
         """The platform's pre-join steps until it asked to join. True when it must wait to be let in."""
@@ -620,7 +620,7 @@ class MeetingBot:
                 last_probe = now
                 lobby = await self._shown(self.lobby)
                 if lobby and not waiting:
-                    # Asked to join with the same button that joins outright, as on Teams.
+                    # Asked to join with a button that may also join outright.
                     waiting = True
                     await self.sink.waiting()
                 if not lobby and await self.page.evaluate(self.admitted_js) is True:

@@ -57,7 +57,7 @@ def upgrade() -> None:
         ),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
-            "platform IN ('google_meet', 'teams')", name=op.f("meetings_ck_meetings_platform_check")
+            "platform IN ('google_meet')", name=op.f("meetings_ck_meetings_platform_check")
         ),
         sa.CheckConstraint(
             "status IN ('joining', 'waiting', 'in_call', 'ended', 'failed')",

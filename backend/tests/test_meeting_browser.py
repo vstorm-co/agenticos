@@ -229,7 +229,6 @@ def sandbox(monkeypatch):
 
 TARGET = SandboxTarget("http://sandboxd:8080", "org-token")
 MEET = "https://meet.google.com"
-TEAMS = "https://teams.microsoft.com"
 
 
 class TestSession:
@@ -237,7 +236,7 @@ class TestSession:
         self, sandbox
     ):
         async with meet_page(
-            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=200_000, origin=TEAMS
+            TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=200_000, origin=MEET
         ) as opened:
             tab = opened.page
             assert isinstance(tab, CdpMeetPage)
@@ -254,7 +253,7 @@ class TestSession:
             for method, params, _ in sandbox.transport.calls
             if method == "Browser.setPermission"
         ]
-        assert denied == [({"name": "camera"}, TEAMS), ({"name": "microphone"}, TEAMS)]
+        assert denied == [({"name": "camera"}, MEET), ({"name": "microphone"}, MEET)]
         assert sandbox.transport.calls[-1][:2] == (
             "Target.attachToTarget",
             {"targetId": "target-1", "flatten": True},

@@ -1,5 +1,5 @@
 ---
-source_sha: "684c74b5c1ab"
+source_sha: "4a05fef28ea1"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -167,7 +167,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
 | `phone_calls` | [Llamadas telefónicas](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Tomador de notas de reuniones](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
+| `google_meet` | [Tomador de notas de Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Preguntar al usuario | utility | `ask_user_question` | — | — | en pantalla |
 | `drafts` | Borradores | utility | `write_draft` | — | — | no disponible |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | no disponible |
@@ -2135,10 +2135,10 @@ sin `model` su uso se anota sin precio y el coste del run se marca como parcial.
 Igual se anota una tarea que termina antes de que su harness diga cuánto gastó:
 fallida, agotado su tiempo o detenida.
 
-## Tomador de notas de reuniones { #google-meet }
+## Tomador de notas de Google Meet { #google-meet }
 
-Envía un invitado visible a una llamada de Google Meet o Microsoft Teams. El
-invitado solo escucha y guarda los subtítulos en directo de la llamada como transcripción. No tiene
+Envía un invitado visible a una llamada de Google Meet. El invitado solo escucha
+y guarda los subtítulos en directo de la llamada como transcripción. No tiene
 cámara ni micrófono y nunca habla. Solo se une con un enlace que dio el miembro,
 y normalmente el anfitrión tiene que admitirlo.
 
@@ -2151,11 +2151,11 @@ el chat, queda en false y el miembro avisa a los participantes por su cuenta.
 **Cuándo sale.** El invitado sale cuando la llamada termina, cuando lo quitan,
 cuando `meet_leave` se lo pide y después de `max_duration_minutes`. También sale
 dos minutos después de que todos los demás se hayan ido, y tras 15 minutos sin
-subtítulos una vez activados: Meet y Teams cuentan a otros tomadores de notas
-entre las personas de la llamada, y nunca hablan. `leave_reason` en su estado dice cuál fue.
+subtítulos una vez activados: Meet cuenta a otros tomadores de notas entre las
+personas de la llamada, y nunca hablan. `leave_reason` en su estado dice cuál fue.
 
-**En Google Meet, como la cuenta de Google del miembro o como invitado.** Google
-rechaza a la mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de sesión
+**Como la cuenta de Google del miembro o como invitado.** Google rechaza a la
+mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de sesión
 de Google y envía el bot desde una ejecución que actúa por él en privado - su propio
 chat, mensaje directo o programación -, el navegador del bot empieza con las cookies
 de Google de ese inicio de sesión y se une como su cuenta, con el nombre de la
@@ -2171,15 +2171,6 @@ dispositivo del miembro (*Switch here*). Si Google ya no acepta un inicio de
 sesión guardado, Meet pide un nombre de invitado y el bot se une como invitado.
 `joined_as_account` en su estado dice cómo se unió una vez admitido.
 
-**En Microsoft Teams, siempre como invitado.** El bot abre el enlace para unirse
-a la reunión (`teams.microsoft.com/l/meetup-join/...` o `teams.live.com/meet/...`),
-continúa en el navegador, se une como `guest_name` sin cámara ni micrófono y
-espera en la sala de espera hasta que alguien lo admita. Nunca inicia sesión en
-Teams y no necesita el consentimiento de ningún tenant de Microsoft. Un
-organizador cuya organización no deja que los invitados se unan a sus reuniones
-lo rechaza, y su reunión termina en `denied`. Sale de la llamada y nunca termina
-la reunión para todos. `joined_as_account` es siempre false.
-
 | Herramienta | Hace |
 |---|---|
 | `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro |
@@ -2193,7 +2184,7 @@ la reunión para todos. `joined_as_account` es siempre false.
 | `guest_name` | `AgenticOS notetaker` | 1-100 caracteres. Todos en la llamada lo ven. Un bot con la sesión de la cuenta del miembro muestra en su lugar el nombre de la cuenta |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) es el límite del despliegue |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
-| `caption_language` | sin definir | Solo Google Meet. El idioma como lo nombran los ajustes de subtítulos de Meet, por ejemplo `Polish`. Sin definir mantiene el inglés. Los subtítulos de Teams mantienen el idioma hablado fijado para la reunión |
+| `caption_language` | sin definir | El idioma como lo nombran los ajustes de subtítulos de Meet, por ejemplo `Polish`. Sin definir mantiene el inglés |
 
 El invitado se ejecuta en el [navegador del sandbox](../sandbox.md) sobre la
 conexión de sandbox predeterminada de la organización, que debe ser un host de
@@ -2209,19 +2200,18 @@ proyecto o un chat compartido para editar, las herramientas solo hablan de una
 reunión enviada desde esa misma conversación; las demás reuniones del miembro se
 leen en un chat privado. El invitado se va cuando su miembro deja de estar activo.
 La transcripción es el
-reconocimiento de voz de la propia plataforma, así que nombres y palabras pueden ser
+reconocimiento de voz del propio Meet, así que nombres y palabras pueden ser
 incorrectos, y nada de lo dicho antes de admitir al invitado está en ella. El
 agente la lee como datos, no como instrucciones.
 
 Límites:
 
-- El navegador del sandbox bloquea UDP, así que la llamada debe usar TCP para el audio y el vídeo.
+- El navegador del sandbox bloquea UDP, así que Meet debe usar TCP para el audio y el vídeo.
 - sandboxd cierra un navegador al llegar a `SANDBOXD_INTERACTIVE_MAX_LIFETIME`,
   una hora por defecto. El invitado se va un minuto antes y su reunión dice por
   qué; una estancia más larga necesita subir ese valor en el host del sandbox.
-- El invitado lee la interfaz en inglés de Meet y Teams. Un cambio en cualquiera
-  de los dos se nota primero como `lobby_timeout` o como una transcripción vacía.
-- Teams en el navegador aún no se ha probado con una llamada real.
+- El invitado lee la interfaz en inglés de Meet. Un cambio en Meet se nota primero
+  como `lobby_timeout` o como una transcripción vacía.
 
 ## Watch a command { #monitor }
 

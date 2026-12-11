@@ -1,5 +1,5 @@
 ---
-source_sha: "684c74b5c1ab"
+source_sha: "4a05fef28ea1"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -164,7 +164,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
-| `google_meet` | [Notatnik spotkań](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
+| `google_meet` | [Notatnik Google Meet](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
 | `follow_ups` | Następne kroki | narzędzia | `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
@@ -2087,10 +2087,10 @@ jego zużycie jest księgowane bez ceny, a koszt runa oznaczony jako częściowy
 samo księgowane jest zadanie, które kończy się, zanim harness poda, ile wydał -
 nieudane, przerwane limitem czasu albo zatrzymane.
 
-## Notatnik spotkań { #google-meet }
+## Notatnik Google Meet { #google-meet }
 
-Wysyła widocznego gościa na spotkanie Google Meet lub Microsoft Teams. Gość tylko
-słucha i zapisuje napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu i nigdy nie mówi.
+Wysyła widocznego gościa na spotkanie Google Meet. Gość tylko słucha i zapisuje
+napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu i nigdy nie mówi.
 Dołącza tylko przez link podany przez członka, a gospodarz zwykle musi go
 wpuścić.
 
@@ -2103,11 +2103,11 @@ wyłączył czat, pozostaje false i członek sam informuje uczestników.
 **Kiedy wychodzi.** Gość wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty,
 gdy prosi o to `meet_leave` i po `max_duration_minutes`. Wychodzi też dwie minuty
 po wyjściu wszystkich pozostałych oraz po 15 minutach bez napisów, gdy napisy są
-włączone: Meet i Teams liczą innych notatników wśród osób na spotkaniu, a oni
-nigdy nie mówią. `leave_reason` w jego stanie mówi, który to powód.
+włączone: Meet liczy innych notatników wśród osób na spotkaniu, a oni nigdy nie
+mówią. `leave_reason` w jego stanie mówi, który to powód.
 
-**W Google Meet jako konto Google członka albo jako gość.** Google odrzuca
-większość automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
+**Jako konto Google członka albo jako gość.** Google odrzuca większość
+automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
 uruchomienia, które działa prywatnie w jego imieniu - jego własny czat, wiadomość
 prywatna albo harmonogram - przeglądarka bota startuje z ciasteczkami Google z tego
 logowania i dołącza jako jego konto, pod nazwą konta. Aby je zapamiętać, użyj
@@ -2123,15 +2123,6 @@ członek jest na spotkaniu na tym koncie, bot dołącza jako jego kolejne urząd
 o nazwę gościa i bot dołącza jako gość. `joined_as_account` w jego stanie mówi, jak
 dołączył, gdy zostanie wpuszczony.
 
-**W Microsoft Teams zawsze jako gość.** Bot otwiera link dołączenia do spotkania
-(`teams.microsoft.com/l/meetup-join/...` albo `teams.live.com/meet/...`),
-kontynuuje w przeglądarce, dołącza jako `guest_name` bez kamery i mikrofonu i
-czeka w poczekalni, aż ktoś go wpuści. Nigdy nie loguje się do Teams i nie
-potrzebuje zgody żadnego tenanta Microsoft. Organizator, którego organizacja nie
-pozwala gościom dołączać do swoich spotkań, odrzuca go, a jego spotkanie kończy
-się stanem `denied`. Gość wychodzi ze spotkania i nigdy nie kończy go dla
-wszystkich. `joined_as_account` ma zawsze wartość false.
-
 | Narzędzie | Działanie |
 |---|---|
 | `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego |
@@ -2145,7 +2136,7 @@ wszystkich. `joined_as_account` ma zawsze wartość false.
 | `guest_name` | `AgenticOS notetaker` | 1-100 znaków. Widzą ją wszyscy uczestnicy. Bot zalogowany na konto członka pokazuje zamiast niej nazwę konta |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) to limit wdrożenia |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
-| `caption_language` | nieustawione | Tylko Google Meet. Język tak, jak nazywają go ustawienia napisów w Meet, np. `Polish`. Puste zostawia angielski. Napisy Teams zachowują język mówiony ustawiony dla spotkania |
+| `caption_language` | nieustawione | Język tak, jak nazywają go ustawienia napisów w Meet, np. `Polish`. Puste zostawia angielski |
 
 Gość działa w [przeglądarce piaskownicy](../sandbox.md) na domyślnym połączeniu
 piaskownicy organizacji, które musi być hostem sandboxd. Organizacja ma naraz
@@ -2159,19 +2150,17 @@ członek ich nie czyta ani nie zatrzymuje. W czacie grupowym, czacie projektu lu
 czacie udostępnionym do edycji narzędzia mówią tylko o spotkaniu wysłanym z tej
 samej rozmowy; inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
 gdy jego członek przestaje być aktywny. Transkrypcja to rozpoznawanie mowy
-samej platformy, więc imiona i słowa mogą być błędne, a niczego, co padło przed
+samego Meet, więc imiona i słowa mogą być błędne, a niczego, co padło przed
 wpuszczeniem gościa, w niej nie ma. Agent czyta ją jako dane, nie jako polecenia.
 
 Ograniczenia:
 
-- Przeglądarka piaskownicy blokuje UDP, więc spotkanie musi przesyłać media przez
-  TCP.
+- Przeglądarka piaskownicy blokuje UDP, więc Meet musi przesyłać media przez TCP.
 - sandboxd kończy przeglądarkę po `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, domyślnie
   po godzinie. Gość wychodzi minutę wcześniej, a jego spotkanie podaje powód;
   dłuższy pobyt wymaga podniesienia tej wartości na hoście piaskownicy.
-- Gość czyta angielski interfejs Meet i Teams. Zmiana w którymkolwiek z nich
-  objawia się najpierw jako `lobby_timeout` albo pusta transkrypcja.
-- Teams w przeglądarce nie był jeszcze testowany na żywym spotkaniu.
+- Gość czyta angielski interfejs Meet. Zmiana w Meet objawia się najpierw jako
+  `lobby_timeout` albo pusta transkrypcja.
 
 ## Obserwuj polecenie { #monitor }
 

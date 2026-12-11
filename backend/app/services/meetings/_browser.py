@@ -139,8 +139,8 @@ class CdpMeetPage:
 async def _deny_devices(transport: CDPTransport, context_id: str, origin: str) -> None:
     """Tell the meeting's site up front there is no camera or microphone to have.
 
-    The sandbox's Chromium has neither, and a denied permission makes Meet and
-    Teams offer to continue without them instead of waiting on a prompt nobody
+    The sandbox's Chromium has neither, and a denied permission makes Meet
+    offer to continue without them instead of waiting on a prompt nobody
     answers. A browser that refuses the command still works: the bot dismisses
     the dialog.
     """
