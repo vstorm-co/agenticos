@@ -981,7 +981,7 @@ class EvalSuiteService:
             action=action,
             target_type="agent",
             target_id=str(suite.agent_id),
-            details={"suite_id": str(suite.id), **details},
+            details={"suite_id": str(suite.id), "name": suite.name, **details},
         )
 
     async def estimate(

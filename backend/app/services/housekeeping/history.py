@@ -312,6 +312,11 @@ async def read_history(
             ids=[resource_id for kind, resource_id in keys if kind == resource_type],
         ):
             names[(resource_type, row.id)] = getattr(row, "name", None)
+    newest_recorded: dict[tuple[str, UUID], str] = {}
+    for item in entries:
+        recorded = _details(item.row).get("name")
+        if item.resource_type and item.resource_id and isinstance(recorded, str):
+            newest_recorded.setdefault((item.resource_type, item.resource_id), recorded)
     actors = await user_repo.get_many(
         db, sorted({row.actor_user_id for row in rows if row.actor_user_id}, key=str)
     )
@@ -343,7 +348,8 @@ async def read_history(
                 resource_type=item.resource_type,
                 resource_id=item.resource_id,
                 resource_name=(names.get(key) if key else None)
-                or (recorded if isinstance(recorded, str) else None),
+                or (recorded if isinstance(recorded, str) else None)
+                or (newest_recorded.get(key) if key else None),
                 reason=why.reason,
                 days=why.days,
                 params=why.params,

@@ -1815,7 +1815,11 @@ class AgentTriggerService:
             action=_update_action(changes),
             target_type="agent",
             target_id=str(agent_id),
-            details={"trigger_id": str(trigger.id), "changes": _audit_changes(changes)},
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "changes": _audit_changes(changes),
+            },
         )
         await HousekeepingService(self.db).reconsider(
             ctx.organization_id,
@@ -1980,7 +1984,7 @@ class AgentTriggerService:
                 action="agent.trigger_archived",
                 target_type="agent",
                 target_id=str(trigger.agent_id),
-                details={"trigger_id": str(trigger.id)},
+                details={"trigger_id": str(trigger.id), "name": trigger.name},
             )
         return await self._managed_read(trigger)
 
@@ -1998,7 +2002,11 @@ class AgentTriggerService:
             action="agent.trigger_archived",
             target_type="agent",
             target_id=str(trigger.agent_id),
-            details={"trigger_id": str(trigger.id), "reason": "agent_archived"},
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "reason": "agent_archived",
+            },
         )
 
     async def cancel_task_with_agent(self, trigger: AgentTrigger) -> None:
@@ -2077,7 +2085,11 @@ class AgentTriggerService:
             action="agent.trigger_unarchived",
             target_type="agent",
             target_id=str(trigger.agent_id),
-            details={"trigger_id": str(trigger.id), "delivery_mode": trigger.delivery_mode},
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "delivery_mode": trigger.delivery_mode,
+            },
         )
         return await self._managed_read(trigger)
 
@@ -2153,6 +2165,7 @@ class AgentTriggerService:
             await ProactiveService(self.db).queue_context_change(
                 ctx.organization_id, trigger.created_by_user_id
             )
+        name = trigger.name
         await agent_trigger_repo.delete(self.db, trigger)
         await record_audit(
             self.db,
@@ -2161,7 +2174,7 @@ class AgentTriggerService:
             action="agent.trigger_deleted",
             target_type="agent",
             target_id=str(agent_id),
-            details={"trigger_id": str(trigger_id)},
+            details={"trigger_id": str(trigger_id), "name": name},
         )
 
     def _merged_preset_config(

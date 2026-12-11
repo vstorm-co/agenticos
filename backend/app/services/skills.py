@@ -2091,6 +2091,7 @@ class SkillService:
             resource_type=SKILL.key,
             resource_id=skill.id,
         )
+        name = skill.name
         await skill_repo.delete(self.db, skill)
         await record_audit(
             self.db,
@@ -2099,4 +2100,5 @@ class SkillService:
             action="skill.deleted",
             target_type="skill",
             target_id=str(skill_id),
+            details={"name": name},
         )

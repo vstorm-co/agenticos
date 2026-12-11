@@ -1388,6 +1388,7 @@ class WorkflowRegistryService:
             action=action,
             target_type="workflow",
             target_id=str(workflow.id),
+            details={"name": workflow.name},
         )
 
     async def _detail(self, workflow: Workflow, *, can_edit: bool) -> WorkflowDetail:

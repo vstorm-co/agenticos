@@ -14,6 +14,7 @@ from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
 )
 from app.schemas.sync_source import SyncSourceUpdate
+from app.services.agent_registry import AgentRegistryService
 from app.services.channel_bot import ChannelBotService
 from app.services.housekeeping import HousekeepingService
 from app.services.knowledge_base import KnowledgeBaseService
@@ -346,3 +347,38 @@ class TestRestores:
 
         assert [item.kind for item in agents.items] == ["restored", "archived"]
         assert routines.items == []
+
+
+class TestNames:
+    async def test_an_archive_records_the_agent_s_name(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+
+        await AgentRegistryService(db).archive(tenant.owner, agent.id)
+
+        [row] = await _actions(db, "agent.archived")
+        assert row.details == {"name": agent.name}
+
+    async def test_a_gone_resource_s_earlier_entries_borrow_the_name_a_later_one_recorded(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        name = agent.name
+        await _suggest(tenant, "agent", agent.id)
+        await _audit(
+            tenant, "agent.archived", actor=tenant.owner, target_type="agent", target_id=agent.id
+        )
+        await _audit(
+            tenant,
+            "agent.deleted",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=agent.id,
+            details={"name": name},
+        )
+        await db.delete(agent)
+        await db.flush()
+
+        listed = [(item.kind, item.resource_name) for item in await _history(tenant, tenant.owner)]
+        assert listed == [("deleted", name), ("archived", name)]

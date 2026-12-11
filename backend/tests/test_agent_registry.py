@@ -3795,7 +3795,7 @@ class TestArchiveAndDelete:
             archived = await AgentRegistryService(_db()).archive(ctx, agent.id)
 
         cascade.assert_awaited_once()
-        assert audit.call_args.kwargs["details"] == {"stopped": {"routine": 2}}
+        assert audit.call_args.kwargs["details"] == {"name": "Support", "stopped": {"routine": 2}}
         written = update.call_args.kwargs["update_data"]
         assert written["status"] == AgentStatus.ARCHIVED.value
         assert written["archived_at"].tzinfo is not None
