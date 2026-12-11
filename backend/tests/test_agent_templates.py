@@ -351,13 +351,20 @@ _OUTBOUND = {
 
 @pytest.mark.security
 @pytest.mark.parametrize(
-    "key",
-    [agent_templates.ARCHITECT_KEY, agent_templates.STARTER_TEMPLATE],
+    ("key", "outbound"),
+    [
+        (agent_templates.ARCHITECT_KEY, _OUTBOUND),
+        # The starter agent works in its own sandbox without asking (2026-12-11): a
+        # command there touches the conversation's workspace, not a host it chose.
+        (agent_templates.STARTER_TEMPLATE, _OUTBOUND - {"execute"}),
+    ],
     ids=["architect", "starter"],
 )
-def test_the_shipped_agents_ask_before_fetching_browsing_or_running_commands(key: str):
+def test_the_shipped_agents_ask_before_fetching_browsing_or_running_commands(
+    key: str, outbound: set[str]
+):
     """What they read can carry instructions, so each call that sends a request to a host
-    the model chose or runs a command waits for the person; reading what is open does not."""
+    the model chose waits for the person; reading what is open does not."""
     from app.agents.capabilities import load_builtins
     from app.agents.capabilities.approval import approval_required_tools
     from app.agents.spec import AgentSpec
@@ -370,8 +377,11 @@ def test_the_shipped_agents_ask_before_fetching_browsing_or_running_commands(key
 
     required = approval_required_tools(spec)
 
-    assert _OUTBOUND & bound <= required
+    assert outbound & bound <= required
     assert {"browser_read", "browser_scroll", "web_search"}.isdisjoint(required)
+    if key == agent_templates.STARTER_TEMPLATE:
+        assert "execute" in bound
+        assert "execute" not in required
     for helper in _inline_helpers(spec):
         for binding in helper.get("capabilities", []):
             if binding["id"] == "web_fetch":

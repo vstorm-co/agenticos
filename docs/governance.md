@@ -1578,7 +1578,8 @@ including omitted approval and stored `default`, keep their previous policy.
 Some tools ask without anyone choosing it:
 
 - **The shipped agents.** The Architect and the starter agent ask before every
-  `web_fetch` and before `execute` in their sandbox. The starter agent also asks
+  `web_fetch`, and the Architect before `execute` in its sandbox; the starter agent
+  runs commands in its own sandbox without asking. The starter agent also asks
   before the browser tools that open, navigate, click, type or select, before
   `computer_act` and before `run_coding_agent`. An edited copy takes this through
   **Review built-in update**.

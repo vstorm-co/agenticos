@@ -1,5 +1,5 @@
 ---
-source_sha: "7c5535a1c700"
+source_sha: "66c4be773750"
 ---
 
 # Governance { #governance }
@@ -1689,7 +1689,8 @@ empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approva
 Algunas herramientas preguntan sin que nadie lo elija:
 
 - **Los agents incluidos.** El Architect y el agent inicial preguntan antes de cada
-  `web_fetch` y antes de `execute` en su sandbox. El agent inicial también pregunta
+  `web_fetch`, y el Architect también antes de `execute` en su sandbox; el agent
+  inicial ejecuta comandos en su propio sandbox sin preguntar. El agent inicial también pregunta
   antes de las herramientas del navegador que abren, navegan, hacen clic, escriben o
   seleccionan, antes de `computer_act` y antes de `run_coding_agent`. Una copia
   editada lo recibe mediante **Review built-in update**.

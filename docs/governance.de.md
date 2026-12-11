@@ -1,5 +1,5 @@
 ---
-source_sha: "7c5535a1c700"
+source_sha: "66c4be773750"
 ---
 
 # Governance { #governance }
@@ -1778,7 +1778,8 @@ Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalt
 Manche Tools fragen, ohne dass jemand es gewählt hat:
 
 - **Die mitgelieferten Agents.** Der Architect und der Starter-Agent fragen vor
-  jedem `web_fetch` und vor `execute` in ihrer Sandbox. Der Starter-Agent fragt
+  jedem `web_fetch`, der Architect auch vor `execute` in seiner Sandbox; der
+  Starter-Agent führt Befehle in seiner eigenen Sandbox ohne Rückfrage aus. Der Starter-Agent fragt
   außerdem vor den Browser-Tools, die öffnen, navigieren, klicken, tippen oder
   auswählen, vor `computer_act` und vor `run_coding_agent`. Eine bearbeitete Kopie
   übernimmt das über **Integriertes Update prüfen**.

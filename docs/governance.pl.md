@@ -1,5 +1,5 @@
 ---
-source_sha: "7c5535a1c700"
+source_sha: "66c4be773750"
 ---
 
 # Governance { #governance }
@@ -1677,7 +1677,8 @@ w tym pominięte approval i zapisane `default`, zachowują wcześniejszą polity
 Niektóre narzędzia pytają, choć nikt tego nie wybrał:
 
 - **Agenci dostarczani z platformą.** Architekt i agent startowy pytają przed każdym
-  `web_fetch` i przed `execute` w swoim sandboxie. Agent startowy pyta też przed
+  `web_fetch`, a Architekt także przed `execute` w swoim sandboxie; agent startowy
+  uruchamia komendy we własnym sandboxie bez pytania. Agent startowy pyta też przed
   narzędziami przeglądarki, które otwierają, nawigują, klikają, wpisują lub
   zaznaczają, przed `computer_act` i przed `run_coding_agent`. Edytowana kopia
   przejmuje to przez **Przejrzyj wbudowaną aktualizację**.

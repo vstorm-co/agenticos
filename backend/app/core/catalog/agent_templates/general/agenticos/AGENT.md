@@ -12,8 +12,6 @@ capabilities:
     backend: service
     runtime: desktop
     include_execute: true
-  tool_approval:
-    execute: required
 - id: subagents
   config:
     mode: auto
