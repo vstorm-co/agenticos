@@ -1,5 +1,5 @@
 ---
-source_sha: "f83c0fcabb2b"
+source_sha: "8ca2c6d61c08"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -1280,6 +1280,8 @@ Puedes crear tareas de proyecto desde conversaciones privadas fuera del proyecto
 Las tareas se gestionan en **Tables** (`/tables`). **Trabajo en segundo plano** (`/work`) muestra los chats en ejecución y su historial. Una tarea es un registro de Virtual Table con un chat de trabajo y un caso de Inbox cuando requiere atención. Tabla, Kanban y API comparten la misma revisión, sin otra lista TODO sincronizada.
 
 Se crea una tabla de tareas al primer uso para una **persona**, **proyecto**, **grupo** u **organización** y luego se reutiliza. Projects y Groups ofrecen **Tareas**; Tables abre la tabla privada. La instalación y las nuevas membresías no crean tablas vacías. La primera creación requiere `tables:create`. Los permisos actuales del proyecto y las membresías del grupo también se comprueban en la API de tablas, enlaces y vistas guardadas. Las tareas privadas permanecen ocultas incluso para otro propietario de la organización. Las tablas propias existentes y los ajustes de seguimiento de proyectos no se convierten automáticamente.
+
+La pestaña **Tareas** de un proyecto muestra su tabla solo como kanban. **Nueva tarea** ocupa en la cabecera del proyecto el lugar de **Nuevo chat**, y **Triggers** y las acciones propias de la tabla son opciones del menú **…** junto a la vista guardada.
 
 Una tarea contiene título, notas de texto enriquecido, estado, relaciones separadas de **Persona** y **Agente**, **Siguiente paso**, **Inicio** y **Vencimiento**. El vencimiento no inicia trabajo. El inicio de una tarea personal programa un recordatorio en Inbox sin llamar a un modelo. El de un agente programa una ejecución de una versión fijada mediante el runner de routines existente; sin inicio, comienza ahora. Siguen vigentes las fuentes revisadas, permisos actuales, presupuestos y aprobaciones. Asignar no da acceso a cuentas ajenas. El resultado espera revisión en el chat vinculado o uno privado nuevo; los errores bloquean la tarea.
 

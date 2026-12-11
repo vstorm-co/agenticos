@@ -15,7 +15,14 @@ import type { Project } from "@/types/projects";
  * opens, without its own header. A project with no board yet offers to start
  * one to whoever may create tables and use the project.
  */
-export function ProjectTasks({ project }: { project: Project }) {
+export function ProjectTasks({
+  project,
+  actionsSlot = null,
+}: {
+  project: Project;
+  /** The page header's place for the board's New task. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useTranslations("durableTasks");
   const { can } = usePermissions();
   const { boards, ensure } = useDurableTasks();
@@ -23,7 +30,7 @@ export function ProjectTasks({ project }: { project: Project }) {
     (entry) => entry.scope_kind === "project" && entry.scope_id === project.id,
   );
 
-  if (board) return <TableDetail id={board.table_id} embedded />;
+  if (board) return <TableDetail id={board.table_id} embedded actionsSlot={actionsSlot} />;
   const canStart = project.can_use && can(Perm.tablesCreate);
   return (
     <ListCard namedByPage fill title={t("tasks")} empty={!boards.isLoading && !boards.error}>

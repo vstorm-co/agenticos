@@ -1,5 +1,5 @@
 ---
-source_sha: "f83c0fcabb2b"
+source_sha: "8ca2c6d61c08"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -1356,6 +1356,8 @@ Sie können Projektaufgaben aus privaten Unterhaltungen außerhalb des Projekts 
 Aufgaben werden in **Tables** (`/tables`) verwaltet. **Hintergrundarbeit** (`/work`) zeigt laufende Hintergrundchats und ihren Verlauf. Eine Aufgabe ist ein Virtual-Table-Datensatz mit Arbeitschat und einem Inbox-Fall, wenn Aufmerksamkeit nötig ist. Tabelle, Kanban und Aufgaben-API verwenden dieselbe Revision, ohne eine zweite synchronisierte TODO-Liste.
 
 Eine Aufgabentabelle entsteht bei der ersten Nutzung für eine **Person**, ein **Projekt**, eine **Gruppe** oder eine **Organisation** und wird wiederverwendet. Projects und Groups bieten **Aufgaben**; Tables öffnet die private Tabelle. Installation und neue Mitgliedschaften erzeugen keine leeren Tabellen. Die erste Erstellung erfordert `tables:create`. Aktuelle Projektberechtigungen und Gruppenmitgliedschaften gelten auch für Tabellen-API, Verknüpfungen und gespeicherte Ansichten. Private Aufgaben bleiben selbst vor einem anderen Organisationseigentümer verborgen. Eigene bestehende Aufgabentabellen und Projektverfolgungs-Presets werden nicht automatisch umgewandelt.
+
+Der Tab **Aufgaben** eines Projekts zeigt seine Tabelle nur als Kanban. **Neue Aufgabe** steht im Kopf des Projekts an der Stelle von **Neuer Chat**, und **Trigger** sowie die Aktionen der Tabelle selbst sind Einträge im Menü **…** neben der gespeicherten Ansicht.
 
 Eine Aufgabe hat Titel, Rich-Text-Notizen, Status, getrennte Verknüpfungen für **Person** und **Agent**, **Nächster Schritt**, **Startzeit** und **Frist**. Die Frist startet keine Arbeit. Ein Personen-Start plant eine Inbox-Erinnerung ohne Modellaufruf. Ein Agenten-Start plant genau eine Ausführung einer festgelegten Version über den bestehenden Routine-Runner; ohne Startzeit beginnt sie sofort. Geprüfte Quellen, aktuelle Rechte, Budgets und Freigaben gelten weiterhin. Eine Zuweisung gewährt keinen Zugriff auf fremde Konten. Ergebnisse warten im verknüpften Arbeitschat oder einem neuen privaten Chat auf Prüfung; Fehler blockieren die Aufgabe.
 

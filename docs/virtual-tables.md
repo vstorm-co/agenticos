@@ -1227,6 +1227,10 @@ boards remain private even to another organization owner. These checks also appl
 through generic table APIs, links and saved views. Existing custom task tables and
 project-tracking presets are not automatically converted.
 
+A project's **Tasks** tab shows its board as a kanban and nothing else. **New task**
+takes the place of **New chat** in the project's header, and **Triggers** and the
+table's own actions are rows of the **…** menu beside the saved view.
+
 Tasks have a title, rich-text **Notes**, state, linked **Person** and **Agent**,
 **Next step** (person or agent), **Start at** and **Due at**. Keep the human owner
 while an agent prepares work; the next step returns to the person for review. Due at is only a deadline.

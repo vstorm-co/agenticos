@@ -3,6 +3,7 @@
 import { TABLE_SYSTEM_COLUMNS } from "@/lib/table-system-columns";
 
 import { Fragment, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth-store";
@@ -195,7 +196,16 @@ function defaultTimeline(
  * Tasks tab draws it `embedded`, where the project is the page and the table's
  * name, breadcrumbs and badges would be a second header inside it.
  */
-export function TableDetail({ id, embedded = false }: { id: string; embedded?: boolean }) {
+export function TableDetail({
+  id,
+  embedded = false,
+  actionsSlot = null,
+}: {
+  id: string;
+  embedded?: boolean;
+  /** Where an embedded board puts its primary action: the page header that hosts it. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useTranslations("pages.tables.detail");
   const tViews = useTranslations("pages.tables.views");
   const meId = useAuthStore((state) => state.user?.id ?? null);
@@ -296,8 +306,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const defaultView = useTableDefaultView(id);
   const effectiveViewId = viewIdParam ?? table?.default_view_id;
   const requestedView = views.find((view) => view.id === effectiveViewId) ?? null;
-  const tab =
-    tabParam === null
+  // A project's Tasks tab is a board and nothing else: its other formats were
+  // five buttons over one way of working.
+  const tab: ViewKind = embedded
+    ? "kanban"
+    : tabParam === null
       ? (requestedView?.kind ?? (narrowScreen ? "list" : "table"))
       : parseTab(tabParam);
   const activeView = requestedView?.kind === tab ? requestedView : null;
@@ -703,15 +716,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     }),
   };
 
-  // Inside a project tab on a phone, Triggers is a row of "…" and New task is
-  // the one button: three in a row was a toolbar over a toolbar.
-  const foldedOnPhone = embedded ? "max-sm:hidden" : undefined;
   const secondaryActions = (
     <>
       <Button
         variant="outline"
         size="sm"
-        className={foldedOnPhone}
         data-tour="table-triggers"
         onClick={() => setTriggersOpen(true)}
       >
@@ -725,7 +734,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           key={key}
           variant="outline"
           size="sm"
-          className={embedded ? "hidden" : "md:hidden"}
+          className="md:hidden"
           disabled={disabled}
           onClick={onSelect}
         >
@@ -737,7 +746,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           <Button
             variant="outline"
             size="sm"
-            className={embedded ? undefined : "max-md:hidden"}
+            className="max-md:hidden"
             aria-label={t("more")}
             title={t("more")}
             data-tour="table-columns"
@@ -755,14 +764,6 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             titleField.current.focus();
           }}
         >
-          {embedded && (
-            <>
-              <DropdownMenuItem className="sm:hidden" onSelect={() => setTriggersOpen(true)}>
-                <Zap className="h-4 w-4" /> {tTriggers("button")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="sm:hidden" />
-            </>
-          )}
           {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
             <Fragment key={key}>
               {(key === "archive" || (key === "share" && canManage)) && <DropdownMenuSeparator />}
@@ -776,21 +777,38 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     </>
   );
   const primaryAction = canEdit && (
-    <Button size="sm" onClick={() => (taskBoard ? setCreatingTask(true) : addRecord())}>
+    <Button
+      size={embedded ? "default" : "sm"}
+      onClick={() => (taskBoard ? setCreatingTask(true) : addRecord())}
+    >
       <Plus className="h-4 w-4" /> {taskBoard ? tTasks("newTask") : t("addRecord")}
     </Button>
   );
+  // Embedded, the board has no header of its own: Triggers and the table's
+  // actions are rows of the view's "…", and its New task is the page's button.
+  const boardItems = embedded ? (
+    <>
+      <DropdownMenuItem onSelect={() => setTriggersOpen(true)}>
+        <Zap className="h-4 w-4" /> {tTriggers("button")}
+      </DropdownMenuItem>
+      {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
+        <Fragment key={key}>
+          {key === "archive" && <DropdownMenuSeparator />}
+          <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+            <Icon className="h-4 w-4" /> {label}
+          </DropdownMenuItem>
+        </Fragment>
+      ))}
+    </>
+  ) : undefined;
 
   const content = (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Embedded in a project's Tasks tab the project is the page: the
-          table's name and breadcrumbs would be a second header inside it, so
-          only its actions stay, above the records. */}
+          table's name and breadcrumbs would be a second header inside it, and
+          a row of its own buttons a toolbar over the toolbar. */}
       {embedded ? (
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {secondaryActions}
-          {primaryAction}
-        </div>
+        actionsSlot && primaryAction && createPortal(primaryAction, actionsSlot)
       ) : (
         <PageHeader
           className="mb-4"
@@ -858,59 +876,63 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             saved view at its end - where three stacked bands used to be. */}
         <div className="bg-background/40 flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-4">
           <div className="contents">
-            <div className="flex flex-col gap-1" data-tour="table-view-tabs">
-              <span id="table-format-label" className="sr-only">
-                {t("formatLabel")}
-              </span>
-              <div className="sm:hidden">
-                <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
-                  <SelectTrigger aria-label={t("formatLabel")} className="w-24 text-[13px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
+            {!embedded && (
+              <div className="flex flex-col gap-1" data-tour="table-view-tabs">
+                <span id="table-format-label" className="sr-only">
+                  {t("formatLabel")}
+                </span>
+                <div className="sm:hidden">
+                  <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
+                    <SelectTrigger aria-label={t("formatLabel")} className="w-24 text-[13px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {VIEW_TABS.map(({ kind, icon: Icon }) => (
+                        <SelectItem key={kind} value={kind}>
+                          <span className="flex items-center gap-1.5">
+                            <Icon aria-hidden className="hidden size-3.5 shrink-0 sm:block" />
+                            {t(`tabs.${kind}`)}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Tabs
+                  value={tab}
+                  onValueChange={(next) => changeFormat(parseTab(next))}
+                  className="hidden sm:block"
+                >
+                  <TabsList
+                    aria-labelledby="table-format-label"
+                    className="bg-foreground/[0.04] h-9 gap-0.5 rounded-lg p-0.5 shadow-none"
+                  >
                     {VIEW_TABS.map(({ kind, icon: Icon }) => (
-                      <SelectItem key={kind} value={kind}>
-                        <span className="flex items-center gap-1.5">
-                          <Icon aria-hidden className="hidden size-3.5 shrink-0 sm:block" />
+                      <TabsTrigger
+                        key={kind}
+                        value={kind}
+                        title={t(`tabs.${kind}`)}
+                        className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                      >
+                        <Icon aria-hidden="true" className="size-3.5" />
+                        {/* Only the open format is named; the rest are icons with
+                          their name on hover and for a screen reader. */}
+                        <span className="[[data-state=inactive]_&]:sr-only">
                           {t(`tabs.${kind}`)}
                         </span>
-                      </SelectItem>
+                      </TabsTrigger>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </TabsList>
+                </Tabs>
               </div>
-              <Tabs
-                value={tab}
-                onValueChange={(next) => changeFormat(parseTab(next))}
-                className="hidden sm:block"
-              >
-                <TabsList
-                  aria-labelledby="table-format-label"
-                  className="bg-foreground/[0.04] h-9 gap-0.5 rounded-lg p-0.5 shadow-none"
-                >
-                  {VIEW_TABS.map(({ kind, icon: Icon }) => (
-                    <TabsTrigger
-                      key={kind}
-                      value={kind}
-                      title={t(`tabs.${kind}`)}
-                      className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
-                    >
-                      <Icon aria-hidden="true" className="size-3.5" />
-                      {/* Only the open format is named; the rest are icons with
-                          their name on hover and for a screen reader. */}
-                      <span className="[[data-state=inactive]_&]:sr-only">{t(`tabs.${kind}`)}</span>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </div>
+            )}
             {/* On a phone the format and the saved view are the first row and
                 search sits with its filter, sort and settings on the second -
                 where search alone took a row and the icons a third. */}
             <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[calc(100%-6.5rem)] max-sm:justify-end">
               <ViewSelect
                 kind={tab}
-                views={views}
+                views={embedded ? views.filter((view) => view.kind === "kanban") : views}
                 activeViewId={activeView?.id ?? null}
                 onSelect={(value) => {
                   const next = views.find((view) => view.id === value)?.kind ?? tab;
@@ -925,6 +947,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                 }}
                 canCreate={canEdit}
                 matching={matching}
+                extraItems={boardItems}
                 onCreate={async (name, visibility) => {
                   const created = await createView.mutateAsync({
                     name,

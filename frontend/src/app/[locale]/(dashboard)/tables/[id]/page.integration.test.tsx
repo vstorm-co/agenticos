@@ -2084,16 +2084,24 @@ describe("the table's own controls", () => {
       expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
     });
 
-    it("leaves renaming to the project's page when embedded in it", async () => {
+    it("is a board in a project's tab, its actions in the view's menu and the page header", async () => {
       serve();
       signIn([BOARD]);
       const user = userEvent.setup();
-      render(<TableDetail id="t1" embedded />, { wrapper });
+      const header = document.createElement("div");
+      document.body.append(header);
+      render(<TableDetail id="t1" embedded actionsSlot={header} />, { wrapper });
 
-      await screen.findByRole("button", { name: "New task" });
-      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(await within(header).findByRole("button", { name: "New task" })).toBeInTheDocument();
+      expect(screen.queryByRole("tablist", { name: "Format" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Triggers" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Views" }));
+      expect(screen.getByRole("menuitem", { name: "Triggers" })).toBeInTheDocument();
       expect(screen.getByRole("menuitem", { name: "Archive table" })).toBeInTheDocument();
+      // The project's page owns the name.
       expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+      header.remove();
     });
   });
 

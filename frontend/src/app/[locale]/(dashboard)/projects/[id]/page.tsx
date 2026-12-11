@@ -2,7 +2,7 @@
 
 import { ProjectAvatar, splitLeadingEmoji } from "@/components/projects/project-avatar";
 
-import { use, useId } from "react";
+import { use, useId, useState } from "react";
 import Link from "next/link";
 import { Plus, AppWindow, Layers, ListChecks, ListTodo, Settings } from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
@@ -52,6 +52,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const chatsCounted = project !== undefined && (chatCount ?? 0) > 0;
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "chats";
+  // The Tasks tab puts its board's New task here, in place of New chat.
+  const [taskActions, setTaskActions] = useState<HTMLElement | null>(null);
 
   // A missing or private project is a way back to the list, not "Something went
   // wrong" with nowhere to go.
@@ -106,17 +108,21 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         }
         actions={
           project ? (
-            <>
-              {project.can_use &&
-                !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
-                  <Button asChild>
-                    <Link href={ROUTES.PROJECT_CHAT(project.id)} data-tour="project-new-chat">
-                      <Plus className="h-4 w-4" />
-                      {t("newChat")}
-                    </Link>
-                  </Button>
-                )}
-            </>
+            tab === "tasks" ? (
+              <span ref={setTaskActions} className="contents" />
+            ) : (
+              <>
+                {project.can_use &&
+                  !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
+                    <Button asChild>
+                      <Link href={ROUTES.PROJECT_CHAT(project.id)} data-tour="project-new-chat">
+                        <Plus className="h-4 w-4" />
+                        {t("newChat")}
+                      </Link>
+                    </Button>
+                  )}
+              </>
+            )
           ) : (
             <Skeleton className="h-9 w-28" />
           )
@@ -185,7 +191,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         </TabsList>
         <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectTasks project={project} />
+            <ProjectTasks project={project} actionsSlot={taskActions} />
           ) : (
             <LoadingState variant="skeleton-list" rows={4} />
           )}

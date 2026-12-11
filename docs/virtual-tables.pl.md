@@ -1,5 +1,5 @@
 ---
-source_sha: "f83c0fcabb2b"
+source_sha: "8ca2c6d61c08"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -1262,6 +1262,8 @@ Zadanie projektowe można utworzyć z prywatnej rozmowy spoza projektu. Pozostaw
 Zadaniami zarządzasz w **Tables** (`/tables`). **Praca w tle** (`/work`) pokazuje uruchomione rozmowy w tle i ich historię. Zadanie jest rekordem Virtual Table z odnośnikiem do rozmowy roboczej i jedną sprawą w Inbox, gdy potrzebna jest reakcja. Tabela, Kanban i API używają tej samej rewizji; nie ma osobnej synchronizowanej listy TODO.
 
 Tabela zadań powstaje przy pierwszym użyciu dla **osoby**, **projektu**, **grupy** lub **organizacji** i jest używana ponownie. Projects i Groups mają akcję **Zadania**, a Tables otwiera prywatną tabelę. Instalacja ani nowe członkostwo nie tworzą pustych tabel. Pierwsze utworzenie wymaga `tables:create`. Dostęp projektowy i członkostwo grupowe są sprawdzane na bieżąco; prywatne zadania są ukryte również przed innym właścicielem organizacji. Dotyczy to także zwykłego API tabel, odnośników i zapisanych widoków. Istniejące własne tabele zadań i presety śledzenia projektu nie są automatycznie konwertowane.
+
+Zakładka **Zadania** projektu pokazuje jego tablicę wyłącznie jako kanban. **Nowe zadanie** zajmuje w nagłówku projektu miejsce **Nowego czatu**, a **Wyzwalacze** i akcje samej tabeli są pozycjami menu **…** obok zapisanego widoku.
 
 Zadanie ma tytuł, notatki rich text, stan, osobne relacje **Osoba** i **Agent**, **Następny krok**, czas **Rozpocznij** i **Termin**. Termin jest wyłącznie datą wykonania. Rozpoczęcie zadania osoby planuje przypomnienie w Inbox bez modelu. Rozpoczęcie zadania agenta planuje jedno wykonanie przypiętej wersji przez obecny runner routines; brak czasu oznacza teraz. Nadal obowiązują sprawdzone źródła, aktualne uprawnienia, budżety i zgody. Przypisanie nie udostępnia kont innej osoby. Wynik agenta trafia do powiązanej rozmowy roboczej albo nowej prywatnej rozmowy i czeka na sprawdzenie. Błąd blokuje zadanie.
 

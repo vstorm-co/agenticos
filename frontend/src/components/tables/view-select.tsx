@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   Input,
   Select,
   SelectContent,
@@ -154,6 +155,7 @@ export function ViewSelect({
   meId,
   canCreate,
   matching,
+  extraItems,
 }: {
   kind: ViewKind;
   views: TableViewRead[];
@@ -173,6 +175,12 @@ export function ViewSelect({
    * is known; counting every view would be a request per view nobody asked for.
    */
   matching?: RecordCount | null;
+  /**
+   * Rows for the table itself, after the view's own: where the table has no
+   * header of its own (a project's Tasks tab), its actions share this one menu
+   * rather than a second "…" beside it.
+   */
+  extraItems?: ReactNode;
 }) {
   const t = useTranslations("pages.tables.views");
   const [createOpen, setCreateOpen] = useState(false);
@@ -183,7 +191,8 @@ export function ViewSelect({
   const active = views.find((view) => view.id === activeViewId) ?? null;
   // New, share, rename and delete live in one menu beside the picker: four
   // buttons of their own wrapped the toolbar onto a second row.
-  const menu = canCreate || Boolean(active?.can_manage) || Boolean(active?.can_delete);
+  const viewItems = canCreate || Boolean(active?.can_manage) || Boolean(active?.can_delete);
+  const menu = viewItems || Boolean(extraItems);
 
   return (
     <div className="min-w-0 flex-1 sm:flex-none">
@@ -277,6 +286,12 @@ export function ViewSelect({
                     <Trash2 className="size-4" />
                     {t("delete")}
                   </DropdownMenuItem>
+                )}
+                {extraItems && (
+                  <>
+                    {viewItems && <DropdownMenuSeparator />}
+                    {extraItems}
+                  </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
