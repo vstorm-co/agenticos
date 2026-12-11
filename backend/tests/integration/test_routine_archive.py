@@ -491,6 +491,46 @@ class TestArchivingARoutine:
         assert restored.delivery_mode == "manual"
         assert restored.archived_at is None
 
+    async def test_a_connection_the_restorer_cannot_reach_restores_it_manual(
+        self, db: AsyncSession
+    ):
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        connection = await _connection(db, org)
+        trigger = await _trigger(
+            db,
+            org,
+            agent,
+            user,
+            trigger_type="event",
+            interval_seconds=None,
+            next_fire_at=None,
+            event_source="github",
+            event_config={"event": "issues", "ignore_login": "acme-bot"},
+            event_secret_encrypted="sealed",
+            secret_key_version=1,
+            connection_id=connection.id,
+            portal_key="github",
+            delivery_mode="manual",
+            provider_target="acme/repo",
+            is_active=False,
+            archived_at=datetime.now(UTC),
+        )
+        service = AgentTriggerService(db)
+        service.connections = MagicMock(
+            webhook_access_token=AsyncMock(
+                side_effect=NotFoundError(message="MCP connection not found")
+            )
+        )
+
+        with patch.object(service, "_unseal_event_secret", return_value="secret"):
+            restored = await service.unarchive(_owner(org, user), agent.id, trigger.id)
+
+        assert restored.delivery_mode == "manual"
+        assert restored.archived_at is None
+        row = await agent_trigger_repo.get_by_id(db, trigger.id, fresh=True)
+        assert row.provider_webhook_id is None
+
     @pytest.mark.security
     async def test_restoring_restarts_the_months_budget(self, db: AsyncSession):
         org, user = await _org(db)

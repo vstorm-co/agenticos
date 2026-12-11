@@ -2102,7 +2102,11 @@ class AgentTriggerService:
         return await self._managed_read(trigger)
 
     async def _restore_hook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
-        """Register the hook an archive took down, when the routine still names where it was."""
+        """Register the hook an archive took down, when the routine still names where it was.
+
+        A connection the restorer cannot reach leaves the routine `manual`, as a refusing
+        provider does: the restore is theirs to make, the credential is not theirs to use.
+        """
         if (
             trigger.provider_webhook_id is not None
             or trigger.portal_key is None
@@ -2113,14 +2117,20 @@ class AgentTriggerService:
         portal = portal_catalog.get_portal(trigger.portal_key)
         if portal is None or portal.delivery is not DeliveryMode.AUTO_WEBHOOK:
             return
-        await self._auto_register_webhook(
-            ctx,
-            trigger,
-            portal=portal,
-            connection_id=trigger.connection_id,
-            target=trigger.provider_target,
-            secret=self._unseal_event_secret(trigger),
-        )
+        try:
+            await self._auto_register_webhook(
+                ctx,
+                trigger,
+                portal=portal,
+                connection_id=trigger.connection_id,
+                target=trigger.provider_target,
+                secret=self._unseal_event_secret(trigger),
+            )
+        except NotFoundError:
+            logger.info(
+                "trigger_webhook_manual_fallback",
+                extra={"trigger_id": str(trigger.id), "portal": portal.key},
+            )
 
     async def _managed_read(self, trigger: AgentTrigger) -> TriggerRead:
         await self.db.refresh(trigger)
