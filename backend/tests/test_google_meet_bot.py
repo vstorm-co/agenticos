@@ -607,6 +607,28 @@ class TestJoining:
         assert page.clicks.count(p(gm._ASK_TO_JOIN)) == 3
         assert page.typed == ["Notes"]
 
+    @pytest.mark.parametrize(
+        ("signed_in", "asked_for_a_name", "error"),
+        [
+            (False, True, gm.GUEST_REFUSED),
+            (True, False, gm.SIGNED_IN_REFUSED),
+            (True, True, gm.EXPIRED_SIGN_IN_REFUSED),
+        ],
+    )
+    async def test_a_refusal_says_whether_the_kept_sign_in_still_works(
+        self, signed_in, asked_for_a_name, error
+    ):
+        """A sign-in Google stopped accepting is the member's to renew, not the host's doing."""
+        clock = Clock()
+        shown = {p(gm._ASK_TO_JOIN)} | ({p(gm._NAME_FIELD)} if asked_for_a_name else set())
+        page = FakePage(shown=shown)
+        page.on_click[p(gm._ASK_TO_JOIN)] = lambda: setattr(page, "denied", True)
+
+        outcome = await bot(page, FakeSink(), clock, signed_in=signed_in).run()
+
+        assert outcome.reason is MeetingLeaveReason.DENIED
+        assert outcome.error == error
+
     async def test_the_no_devices_dialog_is_declined(self):
         clock = Clock()
         page = FakePage(shown={p(gm._NO_DEVICES), p(gm._JOIN_NOW)}, admitted=True)

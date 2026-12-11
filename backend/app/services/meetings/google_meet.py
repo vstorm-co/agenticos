@@ -86,6 +86,11 @@ GUEST_REFUSED = (
     "the sign-in, and send the bot from that chat to join as that account."
 )
 SIGNED_IN_REFUSED = "Meet refused the join: the host denied it, or Google refused the account."
+EXPIRED_SIGN_IN_REFUSED = (
+    "Meet refused the join: Google no longer accepts the kept sign-in, so the bot asked as a guest, and "
+    "the host denied it or Google turned the guest away. Sign in to Google again in the agent's web "
+    "browser in a private chat, keep the sign-in, and send the bot from that chat."
+)
 
 
 _OBSERVER_JS = r"""
@@ -291,7 +296,9 @@ class GoogleMeetBot(MeetingBot):
         return not self.settings.caption_language
 
     def _refused(self) -> str:
-        return SIGNED_IN_REFUSED if self.settings.signed_in else GUEST_REFUSED
+        if not self.settings.signed_in:
+            return GUEST_REFUSED
+        return EXPIRED_SIGN_IN_REFUSED if self._named else SIGNED_IN_REFUSED
 
     async def _dismiss(self) -> None:
         await self._press(_CLOSE_NOTICE)
