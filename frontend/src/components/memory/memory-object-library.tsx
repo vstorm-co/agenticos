@@ -363,7 +363,7 @@ function ObjectTimeline({
       ) : !timeline.data?.items.length ? (
         <ListCardEmpty icon={Brain} title={t("emptyTimeline")} />
       ) : (
-        <div className="divide-border min-h-0 flex-1 divide-y overflow-auto px-3">
+        <div className="divide-border relative min-h-0 flex-1 divide-y overflow-auto px-3">
           {timeline.data.items.map((claim) => (
             <TimelineClaim
               key={claim.id}
@@ -470,7 +470,7 @@ export function MemoryObjectLibrary({
       ) : !objects.data?.items.length ? (
         <ListCardEmpty icon={Box} title={t("emptyObjects")} />
       ) : (
-        <ul className="divide-border min-h-0 flex-1 divide-y overflow-auto">
+        <ul className="divide-border relative min-h-0 flex-1 divide-y overflow-auto">
           {objects.data.items.map((item) => (
             <MemoryRow
               key={item.id}
@@ -535,7 +535,7 @@ export function SharedMemoryClaims() {
       ) : !page.data?.items.length ? (
         <ListCardEmpty icon={Brain} title={t("emptyClaims")} />
       ) : (
-        <div className="divide-border min-h-0 flex-1 divide-y overflow-auto px-3">
+        <div className="divide-border relative min-h-0 flex-1 divide-y overflow-auto px-3">
           {page.data.items.map((claim) => (
             <TimelineClaim
               key={claim.id}
@@ -577,7 +577,7 @@ export function SharedMemoryNotes() {
       ) : !page.data?.items.length ? (
         <ListCardEmpty icon={FileText} title={t("emptyNotes")} />
       ) : (
-        <div className="divide-border min-h-0 flex-1 divide-y overflow-auto px-3">
+        <div className="divide-border relative min-h-0 flex-1 divide-y overflow-auto px-3">
           {page.data.items.map((note) => (
             <details className="space-y-2 py-3" key={note.id}>
               <summary className="cursor-pointer text-sm wrap-anywhere">{note.name}</summary>

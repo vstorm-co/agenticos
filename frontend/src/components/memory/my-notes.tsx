@@ -73,7 +73,7 @@ export function MyNotes({
           description={view(q ? "tryFilters" : "emptyNotesHint")}
         />
       ) : (
-        <ul className="divide-foreground/5 min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
+        <ul className="divide-foreground/5 relative min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
           {page.items.map((item) => (
             <MemoryRow
               key={item.id}

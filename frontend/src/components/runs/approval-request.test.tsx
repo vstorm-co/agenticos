@@ -38,6 +38,18 @@ describe("ToolMark - what is asking", () => {
 });
 
 describe("ApprovalDetails - the evidence, folded", () => {
+  it("shows a command as a code block of its own, its lines kept", async () => {
+    const command = "pwd && ls -la\npython - <<'PY'\nprint(1)\nPY";
+    const { container } = inIntl(
+      <ApprovalDetails toolName="execute" args={{ command, timeout: 120 }} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    const block = container.querySelector("pre");
+    expect(block).not.toBeNull();
+    expect(block!.textContent).toBe(command);
+    expect(screen.getByText("120").closest("pre")).toBeNull();
+  });
+
   it("formats the text of a decided channel message under Details", async () => {
     inIntl(
       <ApprovalDetails
