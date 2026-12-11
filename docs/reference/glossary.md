@@ -45,6 +45,10 @@ rename.
 | Chat | The web conversation with an agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix or WhatsApp, where people reach an agent | `channel_bot` |
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
+| Archived (knowledge base) | A knowledge base put away without deleting anything: read-only, its scheduled syncs stopped, skipped by the agents that bind it; **Restore** brings it back as it was | `archived_at` |
+| Archived (skill) | A skill put away without deleting anything: read-only, not loaded by the agents that bind it, its open improvement sessions and checks cancelled; **Restore** brings it back as it was | `archived_at` |
+| Archived (MCP connection) | An MCP account put away without deleting anything: read-only, its credential and bindings kept, its tools left out of every run; **Restore** brings it back on or off as it was | `archived_at` |
+| Archived (routine) | A routine put away as no longer needed: stopped, out of the default list, its provider webhook removed; **Restore** brings it back paused | `archived_at` |
 | Eval suite | A dataset an agent is held to, run on a schedule, on publish or promotion, or after a change | `eval_suite` |
 | Run | One time an agent answered, with its cost and steps | `agent_run` |
 | Environment | A named stage, such as production, pointing at one version | `environment` |
@@ -72,6 +76,11 @@ rename.
 | Guardrails | Checks that redact or block what flows through a run | `guardrails` |
 | Vault | Where keys and tokens are stored, sealed and never shown again | `secret` |
 | Evaluation helpers | Code-defined grading, generation and improvement pipelines configured on a dataset | `scoring.judge`, `helper_settings` |
+| Housekeeping | The nightly look for what nobody uses any more, which suggests archiving it, or deleting what stayed archived a long time; a person decides each | `/housekeeping` |
+| To review | The filter on each list that shows what housekeeping suggests | `?show=review` |
+| Keep | A record that a resource is needed, so housekeeping stops suggesting it until the Keep ends | `housekeeping_keep` |
+| Remind me later | Hides one suggestion from you alone, for a week or a month | `snoozed_until` |
+| Never | Hides every suggestion about one resource from you alone, until you undo it on its Usage card | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## How it is tested
 

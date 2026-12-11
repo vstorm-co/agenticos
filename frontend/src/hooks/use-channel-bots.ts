@@ -44,6 +44,7 @@ export function useChannelBots(enabled: boolean) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: qk.channelBots.list() }),
         queryClient.invalidateQueries({ queryKey: qk.exposures.all() }),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
       ]),
     [queryClient],
   );

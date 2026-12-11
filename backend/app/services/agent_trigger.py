@@ -49,7 +49,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
 from app.core import event_prompt
-from app.core.audit import current_impersonator, record_audit, set_acting_trigger
+from app.core.audit import (
+    DeferredAudit,
+    current_impersonator,
+    hold_housekeeping_then_audit,
+    record_audit,
+    set_acting_trigger,
+)
 from app.core.background import spawn_after_commit, spawn_after_rollback
 from app.core.cron import cron_has_next
 from app.core.cron import schedule_next as _next_fire
@@ -80,6 +86,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
+    agent_archive_stop_repo,
     agent_environment_repo,
     agent_repo,
     agent_run_repo,
@@ -119,6 +126,7 @@ from app.schemas.agent_trigger import (
 )
 from app.schemas.change_event import ChangeEvent
 from app.schemas.connected_account import ConnectedAccountRead
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.local_target import LocalTarget
 from app.schemas.portal import PortalPresetRead, PortalRead
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
@@ -138,6 +146,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import in_group_chat, post_to_teams
 from app.services.conversation import ConversationService
+from app.services.housekeeping import HousekeepingService, answer_fingerprint
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
@@ -188,7 +197,7 @@ def _connection_state(
     """
     if connection.auth_type == "oauth" and connection.oauth_payload is None:
         return "needs_authorization"
-    if not connection.is_enabled:
+    if not connection.usable:
         return "disabled"
     if connection.last_status == "error":
         return "error"
@@ -359,10 +368,74 @@ def _audit_changes(changes: dict[str, Any]) -> dict[str, Any]:
     return cast(dict[str, Any], jsonable_encoder(changes))
 
 
+def _cadence(trigger: AgentTrigger) -> dict[str, JsonValue]:
+    """When a schedule fires, as the routine read carries it, for History to word."""
+    return {
+        "schedule_kind": trigger.schedule_kind,
+        "interval_seconds": trigger.interval_seconds,
+        "cron_expression": trigger.cron_expression,
+        "time_zone": trigger.time_zone,
+    }
+
+
+def _housekeeping_change(
+    changes: dict[str, Any], *, before: dict[str, JsonValue], after: dict[str, JsonValue]
+) -> HousekeepingChange | None:
+    """What an edit changed, for a suggestion it settles; none for a pause or a resume
+    alone, which History already counts as the routine's own entry."""
+    if changes.get("is_active") is False:
+        return None
+    if before != after:
+        return HousekeepingChange(what="schedule", before=before, after=after)
+    if changes.get("is_active") is True:
+        return None
+    return HousekeepingChange(what="routine")
+
+
 def _refuse_past_end(ends_at: datetime | None) -> None:
     """A routine that ends before it begins is a mistake, not a schedule."""
     if ends_at is not None and ends_at <= datetime.now(UTC):
         raise BadRequestError(message="The end must be in the future", details={"field": "ends_at"})
+
+
+_CREATOR_RESUMES = (
+    "Only the person who made this routine can resume it, reset its failures, "
+    "change its end date or raise its limits while it acts as them. Turn off "
+    "Run as me first."
+)
+
+
+def _refuse_manual_run(ctx: AuthContext, trigger: AgentTrigger) -> None:
+    """Hold a paused routine's Run now to the rules that resuming it follows.
+
+    A run by hand on a paused routine spends what a resume would: a routine that
+    acts as its creator runs by hand for them alone, and one the platform paused
+    after repeated failures is resumed, with its failures looked at, before it runs
+    again, as is one waiting for its sources to be reviewed. One its creator holds
+    for review after confirming their address is refused by `_refuse_held_for_review`.
+
+    Raises:
+        AuthorizationError: Someone other than the creator runs a routine that acts as them.
+        RoutineSourcesRequired: The routine waits for its sources to be reviewed.
+        ConflictError: The routine stopped itself after repeated failures.
+    """
+    if trigger.runs_as_creator and not _acts_as_themselves(ctx, trigger.created_by_user_id):
+        raise AuthorizationError(
+            message=_CREATOR_RESUMES,
+            details={"trigger_id": str(trigger.id), "reason": "acts_as_creator"},
+        )
+    if trigger.setup_required:
+        raise RoutineSourcesRequired(
+            details={"trigger_id": str(trigger.id), "reason": "sources_review"}
+        )
+    if trigger.auto_stopped_at is not None:
+        raise ConflictError(
+            message=(
+                "This routine stopped itself after failing several times in a row. "
+                "Check its last runs and resume it before running it again."
+            ),
+            details={"trigger_id": str(trigger.id), "reason": "auto_stopped"},
+        )
 
 
 def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:
@@ -500,6 +573,19 @@ def _update_action(changes: dict[str, Any]) -> str:
     return "agent.trigger_updated"
 
 
+def _run_by_hand(trigger: AgentTrigger, run: AgentRun) -> bool:
+    """Whether a run was started with Run now on its paused routine, which is not archived since."""
+    return trigger.archived_at is None and (run.routine_policy or {}).get("manual") is True
+
+
+def _refuse_archived(trigger: AgentTrigger) -> None:
+    if trigger.archived_at is not None:
+        raise BadRequestError(
+            message="This routine is archived. Restore it first",
+            details={"trigger_id": trigger.id},
+        )
+
+
 def _is_auto_webhook(trigger: AgentTrigger) -> bool:
     """Whether the platform registered this trigger's webhook at its provider.
 
@@ -558,8 +644,12 @@ class AgentTriggerService:
         self.connections = McpConnectionService(db)
         self.sources = RoutineSourceService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[TriggerRead]:
+    async def list_for_agent(
+        self, ctx: AuthContext, agent_id: UUID, *, include_archived: bool = False
+    ) -> list[TriggerRead]:
         """Every schedule on this agent, each flagged whether this caller manages it.
+
+        Archived ones only when asked for: they are kept, not shown by default.
 
         Requires only `agents:view` (the registry's default): seeing when an agent
         runs itself is part of understanding what it is. `can_manage` mirrors what
@@ -574,7 +664,11 @@ class AgentTriggerService:
         rows = await agent_trigger_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
-        rows = [row for row in rows if row.one_shot is not True]
+        rows = [
+            row
+            for row in rows
+            if row.one_shot is not True and (include_archived or row.archived_at is None)
+        ]
         can_run = await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
         can_edit = await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
         reads: list[TriggerRead] = []
@@ -751,7 +845,12 @@ class AgentTriggerService:
         return TriggerAttemptRead.model_validate(attempt)
 
     async def list_for_organization(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self,
+        ctx: AuthContext,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        include_archived: bool = False,
     ) -> tuple[list[TriggerRead], int]:
         """Every schedule and trigger in the organization the caller may see.
 
@@ -784,6 +883,7 @@ class AgentTriggerService:
             shared_ids=visible or [],
             skip=skip,
             limit=limit,
+            include_archived=include_archived,
         )
         triggers: list[TriggerRead] = []
         # `agents:run` and `agents:edit` resolved once per agent, not once per
@@ -983,7 +1083,7 @@ class AgentTriggerService:
             return []
         if portal.delivery is DeliveryMode.APP_WEBHOOK:
             grant = await self.connections.get_org_portal_connection(ctx, connection_id)
-            if grant.portal_key != portal.key or not grant.is_enabled:
+            if grant.portal_key != portal.key or not grant.usable:
                 return []
             token = await self.connections.github_app_access_token(grant)
         else:
@@ -1442,15 +1542,18 @@ class AgentTriggerService:
         user = await user_repo.get_by_id(self.db, ctx.user_id)
         return user.time_zone if user is not None else None
 
-    async def _deregister_webhook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+    async def _deregister_webhook(self, ctx: AuthContext, trigger: AgentTrigger) -> bool:
         """Remove a trigger's provider webhook, best-effort, before it is deleted.
 
         Never blocks the delete: an orphaned hook that now 401s on delivery is
         harmless, but a delete that fails because the provider is down is not. A
         manual or schedule trigger has no hook and this is a no-op.
+
+        Returns:
+            Whether no hook of this trigger's is left at the provider.
         """
         if not _is_auto_webhook(trigger):
-            return
+            return True
         # `_is_auto_webhook` guarantees these three are set together; the casts
         # annotate what the guard already proved, the same idiom `_unseal_event_secret`
         # uses for a field the shape CHECK guarantees.
@@ -1458,13 +1561,16 @@ class AgentTriggerService:
         portal = portal_catalog.get_portal(portal_key)
         adapter = portals.get_adapter(portal_key)
         if portal is None or adapter is None:
-            return
+            return False
         try:
             token = await self.connections.webhook_access_token(
-                ctx, cast(UUID, trigger.connection_id), required_scopes=portal.webhook_admin_scopes
+                ctx,
+                cast(UUID, trigger.connection_id),
+                required_scopes=portal.webhook_admin_scopes,
+                deregistering=True,
             )
             if token is None:
-                return
+                return False
             await adapter.delete_webhook(
                 access_token=token,
                 target=trigger.provider_target,
@@ -1475,6 +1581,8 @@ class AgentTriggerService:
                 "trigger_webhook_deregister_failed",
                 extra={"trigger_id": str(trigger.id)},
             )
+            return False
+        return True
 
     async def release_polled_connection(
         self, *, organization_id: UUID, connection_id: UUID
@@ -1554,6 +1662,7 @@ class AgentTriggerService:
         source pauses the routine until its creator reviews the new source.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        _refuse_archived(trigger)
         changes = writable(data, over=AgentTrigger)
         template = changes.get("event_prompt_template", trigger.event_prompt_template)
         if changes.get("event_prompt_template") == trigger.event_prompt_template:
@@ -1669,6 +1778,7 @@ class AgentTriggerService:
         # than written through the shape CHECK as a 500.
         cadence_keys = ("schedule_kind", "interval_seconds", "cron_expression", "time_zone")
         touches_cadence = any(key in changes for key in cadence_keys)
+        cadence_before = _cadence(trigger)
         if touches_cadence and trigger.trigger_type != TriggerType.SCHEDULE.value:
             raise BadRequestError(
                 message="only a schedule has a cadence to change",
@@ -1788,6 +1898,16 @@ class AgentTriggerService:
             await self.sources.require_current(
                 creator, updated, expected_id=read_policy(updated.approved_sources).id
             )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id,
+            resource_type="routine",
+            resource_id=updated.id,
+            actor_user_id=ctx.subject_id,
+            change=_housekeeping_change(changes, before=cadence_before, after=_cadence(updated)),
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -1795,7 +1915,11 @@ class AgentTriggerService:
             action=_update_action(changes),
             target_type="agent",
             target_id=str(agent_id),
-            details={"trigger_id": str(trigger.id), "changes": _audit_changes(changes)},
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "changes": _audit_changes(changes),
+            },
         )
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(updated, "can_manage", True)  # noqa: B010
@@ -1833,14 +1957,9 @@ class AgentTriggerService:
         acting = changes.get("runs_as_creator", trigger.runs_as_creator)
         extended = _extended_reach(trigger, changes)
         if extended and acting and not themselves:
-            message = (
-                "Only the person who made this routine can resume it, reset its failures, "
-                "change its end date or raise its limits while it acts as them. Turn off "
-                "Run as me first."
-            )
             raise AuthorizationError(
-                message=message,
-                details=field_details(extended[0], message, trigger_id=str(trigger.id)),
+                message=_CREATOR_RESUMES,
+                details=field_details(extended[0], _CREATOR_RESUMES, trigger_id=str(trigger.id)),
             )
         if acting and not themselves and "max_failures" in changes:
             for field in ("health_reset_at", "consecutive_failures"):
@@ -1929,7 +2048,178 @@ class AgentTriggerService:
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineAccessUpdate
     ) -> RoutineAccessReview:
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         return await RoutineAccessService(self.db).replace(ctx, trigger, data)
+
+    async def archive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
+        """Put away a routine nobody needs any more, keeping its runs and history.
+
+        Unlike a pause, the provider hook goes too: an archived routine is not
+        expected back, and a hook left registered keeps the provider delivering to
+        it. Taking it down is best-effort, as on delete. Once the provider confirms
+        it, the routine is left `manual` with its portal, account and target kept,
+        so a restore can register the hook again; a hook it could not remove stays
+        recorded, and the routine, being inactive, answers its deliveries with
+        nothing. Who may archive is who may pause (`_owned`). Archiving one already
+        archived changes nothing.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        if trigger.archived_at is None:
+            await self._archive_row(ctx, trigger)
+            # Archived by hand: restoring the agent must not undo that decision.
+            await agent_archive_stop_repo.forget_item(
+                self.db, organization_id=trigger.organization_id, kind="routine", item_id=trigger.id
+            )
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_archived",
+                target_type="agent",
+                target_id=str(trigger.agent_id),
+                details={"trigger_id": str(trigger.id), "name": trigger.name},
+            )
+        return await self._managed_read(trigger)
+
+    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> DeferredAudit:
+        """Archive a routine because its agent is being archived, by whoever archives it.
+
+        The agent's archive has already checked `agents:edit`, the permission that
+        manages anybody's routine on it, so no per-routine check is repeated. Returns
+        the audit entry, for the archive to write after every notice it sends.
+        """
+        await self._archive_row(ctx, trigger)
+
+        async def record() -> None:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_archived",
+                target_type="agent",
+                target_id=str(trigger.agent_id),
+                details={
+                    "trigger_id": str(trigger.id),
+                    "name": trigger.name,
+                    "reason": "agent_archived",
+                },
+            )
+
+        return record
+
+    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> DeferredAudit:
+        """Turn off a planned task's one-shot routine because its agent is being archived.
+
+        Its task is cancelled, not left planned: the archived agent would refuse the
+        run. Returns the audit entry, naming `agent_archived` as the reason, for the
+        archive to write after every notice it sends.
+        """
+        await self._turn_off(trigger, reason="agent_archived")
+        return lambda: self._record_disabled(trigger, reason="agent_archived")
+
+    async def pause_unread(self, trigger: AgentTrigger) -> None:
+        """Pause a routine nobody reads, for the organization's housekeeping policy.
+
+        The same pause a person makes - nothing is archived and the provider hook
+        stays - with no actor and no audit entry here: housekeeping records its own.
+        """
+        trigger.is_active = False
+        await self.db.flush()
+        await self.db.refresh(trigger)
+        await device_wait_repo.cancel_for_trigger(
+            self.db, trigger_id=trigger.id, reason="routine_changed"
+        )
+
+    async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        # A hook the provider did not confirm removing stays recorded: restore then
+        # keeps it rather than registering a second one beside it.
+        if _is_auto_webhook(trigger) and await self._deregister_webhook(ctx, trigger):
+            trigger.provider_webhook_id = None
+            trigger.delivery_mode = "manual"
+        trigger.is_active = False
+        trigger.archived_at = datetime.now(UTC)
+        await self.db.flush()
+        await device_wait_repo.cancel_for_trigger(self.db, trigger_id=trigger.id, reason="archived")
+        await OutcomeService(self.db).resolve_routine_attention(
+            organization_id=trigger.organization_id,
+            user_id=trigger.created_by_user_id,
+            routine_id=trigger.id,
+            routine_kind="trigger",
+        )
+        await HousekeepingService(self.db).reconsider(
+            trigger.organization_id,
+            resource_type="routine",
+            resource_id=trigger.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
+        )
+
+    async def unarchive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
+        """Bring an archived routine back paused, for a person to switch on deliberately.
+
+        Its failure count is cleared and its month's budget counts from now. A
+        routine whose provider hook the archive took down has it registered again,
+        because a paused routine keeps its hook; a provider that refuses leaves it
+        `manual`, the same fallback creating it has.
+
+        Raises:
+            BadRequestError: The routine is not archived.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        if trigger.archived_at is None:
+            raise BadRequestError(
+                message="This routine is not archived", details={"trigger_id": trigger.id}
+            )
+        now = datetime.now(UTC)
+        trigger.archived_at = None
+        trigger.restored_at = now
+        trigger.consecutive_failures = 0
+        trigger.health_reset_at = now
+        trigger.auto_stopped_at = None
+        await self.db.flush()
+        await self._restore_hook(ctx, trigger)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="agent.trigger_unarchived",
+            target_type="agent",
+            target_id=str(trigger.agent_id),
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "delivery_mode": trigger.delivery_mode,
+            },
+        )
+        return await self._managed_read(trigger)
+
+    async def _restore_hook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        """Register the hook an archive took down, when the routine still names where it was."""
+        if (
+            trigger.provider_webhook_id is not None
+            or trigger.portal_key is None
+            or trigger.connection_id is None
+            or trigger.event_secret_encrypted is None
+        ):
+            return
+        portal = portal_catalog.get_portal(trigger.portal_key)
+        if portal is None or portal.delivery is not DeliveryMode.AUTO_WEBHOOK:
+            return
+        await self._auto_register_webhook(
+            ctx,
+            trigger,
+            portal=portal,
+            connection_id=trigger.connection_id,
+            target=trigger.provider_target,
+            secret=self._unseal_event_secret(trigger),
+        )
+
+    async def _managed_read(self, trigger: AgentTrigger) -> TriggerRead:
+        await self.db.refresh(trigger)
+        read = TriggerRead.model_validate(trigger)
+        read.can_manage = True
+        await self._mark_spend([(read, trigger)])
+        return read
 
     async def delete(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> None:
         """Remove a schedule entirely - the agent stops running itself."""
@@ -1975,6 +2265,7 @@ class AgentTriggerService:
             await ProactiveService(self.db).queue_context_change(
                 ctx.organization_id, trigger.created_by_user_id
             )
+        name = trigger.name
         await agent_trigger_repo.delete(self.db, trigger)
         await record_audit(
             self.db,
@@ -1983,7 +2274,7 @@ class AgentTriggerService:
             action="agent.trigger_deleted",
             target_type="agent",
             target_id=str(agent_id),
-            details={"trigger_id": str(trigger_id)},
+            details={"trigger_id": str(trigger_id), "name": name},
         )
 
     def _merged_preset_config(
@@ -2111,6 +2402,7 @@ class AgentTriggerService:
         somebody rotates again, which is exactly the action that repairs it.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         if trigger.trigger_type != TriggerType.EVENT.value:
             raise BadRequestError(
                 message="only an event trigger has a secret to rotate",
@@ -2219,8 +2511,14 @@ class AgentTriggerService:
         The caller needs `agents:run` on the agent - the floor for scheduling it
         at all, checked by `_owned`. The fire runs as the trigger's creator, the
         same subject a heartbeat or a delivered event uses, so a trigger always
-        runs as one identity however it was set off. A paused trigger is respected
-        - `fire` no-ops on an inactive one - so this is offered only on a live one.
+        runs as one identity however it was set off. On a paused trigger it runs
+        once and leaves it paused: `is_active`, `paused_at` and `next_fire_at` are
+        untouched, so the heartbeat keeps skipping it. That is how a routine is run
+        by hand only. It follows the resume rules: a paused routine that acts as its
+        creator runs by hand for them alone, and one that stopped itself after
+        repeated failures, waits for its sources to be reviewed, or was set up before
+        its creator confirmed their address and waits for their review, is refused
+        until it is resumed. An archived one is refused.
 
         The run itself is attributed to the creator, but *who pressed the button*
         is a separate fact and a spend, so it is audited under the caller: without
@@ -2245,6 +2543,10 @@ class AgentTriggerService:
         independent browser/worker clocks cannot settle the wrong dispatch.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
+        if not trigger.is_active:
+            _refuse_manual_run(ctx, trigger)
+            await self._refuse_held_for_review(trigger)
         if not await self._polled_source_current(trigger):
             raise RoutineSourcesRequired()
         admitted_policy = read_policy(trigger.approved_sources).id
@@ -2263,6 +2565,7 @@ class AgentTriggerService:
             organization_id=trigger.organization_id,
             source_policy_id=admitted_policy,
             activation_id=activation_id,
+            manual=not trigger.is_active,
         )
         if (
             job_id is None
@@ -2280,6 +2583,28 @@ class AgentTriggerService:
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(trigger, "can_manage", True)  # noqa: B010
         return TriggerDispatch(trigger=trigger, activation_id=activation_id, job_id=job_id)
+
+    async def _refuse_held_for_review(self, trigger: AgentTrigger) -> None:
+        """Keep a routine paused for its creator's address review from running by hand.
+
+        `PreConfirmationService.hold` pauses what an account set up before its
+        address was confirmed, and only the owner's review turns each back on.
+
+        Raises:
+            ConflictError: The routine waits for that review.
+        """
+        if trigger.created_by_user_id is None:
+            return
+        creator = await user_repo.get_by_id(self.db, trigger.created_by_user_id)
+        cutoff = creator.pre_confirmation_cutoff if creator is not None else None
+        if cutoff is not None and trigger.created_at < cutoff:
+            raise ConflictError(
+                message=(
+                    "This routine was set up before its creator confirmed their address. "
+                    "It runs again once they turn it back on in their review."
+                ),
+                details={"trigger_id": str(trigger.id), "reason": "address_review"},
+            )
 
     async def activation_status(
         self,
@@ -2899,6 +3224,7 @@ class AgentTriggerService:
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
+        manual: bool = False,
     ) -> UUID | None:
         """Queue one fired run of `trigger_id`, in this unit of work's transaction.
 
@@ -2907,7 +3233,8 @@ class AgentTriggerService:
         `fire-trigger` job on the agent pool, capped and isolated from whatever
         asked, and none as an agent run competing with request handling on the
         API's loop. `claimed_at` is the scheduled claim's ticket (see `fire`);
-        only `claim_and_advance` has one.
+        only `claim_and_advance` has one. `manual` marks a Run now on a paused
+        routine, which runs once although the routine is not active.
         """
         activation_id = activation_id or uuid4()
         trigger = await agent_trigger_repo.get_by_id(
@@ -3010,6 +3337,7 @@ class AgentTriggerService:
                 event_source_id=event_source_id,
                 event_prompt_key=event_prompt_key,
                 claimed_at=claimed_at,
+                manual=manual,
             ),
             organization_id=organization_id,
             dedupe_key=dedupe_key,
@@ -3235,6 +3563,7 @@ class AgentTriggerService:
             claimed_at=payload.claimed_at,
             activation_id=activation_id,
             source_policy_id=payload.source_policy_id,
+            manual=payload.manual,
         )
 
         attempt = await agent_trigger_repo.attempt_for_activation(
@@ -3258,6 +3587,7 @@ class AgentTriggerService:
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
+        manual: bool = False,
     ) -> None:
         """Run the agent this trigger fires, as the member who created it.
 
@@ -3340,6 +3670,7 @@ class AgentTriggerService:
                 event_prompt_key=event_prompt_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
+                manual=manual,
             )
             return
         # The ticket the marker currently holds, renewed in place while the run
@@ -3358,6 +3689,7 @@ class AgentTriggerService:
                 event_prompt_key=event_prompt_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
+                manual=manual,
             )
             completed = True
         finally:
@@ -3441,10 +3773,11 @@ class AgentTriggerService:
         event_source_id: UUID | None = None,
         event_prompt_key: str | None = None,
         source_policy_id: UUID | None = None,
+        manual: bool = False,
     ) -> None:
         """The fire itself, once the row is loaded - split out so `fire` can clear the
         scheduled path's in-flight marker in a `finally` around every path through it."""
-        if not trigger.is_active:
+        if (not trigger.is_active and not manual) or trigger.archived_at is not None:
             logger.info("trigger_fire_skipped", extra={"trigger_id": str(trigger.id)})
             return
         if trigger.ends_at is not None and trigger.ends_at <= datetime.now(UTC):
@@ -3565,6 +3898,7 @@ class AgentTriggerService:
                         organization_id=trigger.organization_id,
                         event_context=event_context,
                         event_source_id=event_source_id,
+                        manual=manual,
                         event_prompt_key=event_prompt_key,
                     )
                     return
@@ -3582,7 +3916,7 @@ class AgentTriggerService:
             current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
             if (
                 current is None
-                or not current.is_active
+                or not (current.is_active or (manual and current.archived_at is None))
                 or activation_intent(current) != intent
                 or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
             ):
@@ -3627,7 +3961,7 @@ class AgentTriggerService:
                         reason="routine_changed",
                     )
                 return
-        ctx = replace(ctx, routine_dispatch_id=activation_id)
+        ctx = replace(ctx, routine_dispatch_id=activation_id, routine_manual=manual)
         conversation_id = (
             await self._run_chat(trigger, agent_name=agent.name)
             if trigger.chat_mode == "per_run"
@@ -3835,8 +4169,10 @@ class AgentTriggerService:
             return
         trigger = current
         await self._expire_if_ended(trigger)
-        delivery_allowed = trigger.is_active and (
-            trigger.ends_at is None or trigger.ends_at > datetime.now(UTC)
+        delivery_allowed = (
+            (trigger.is_active or manual)
+            and trigger.archived_at is None
+            and (trigger.ends_at is None or trigger.ends_at > datetime.now(UTC))
         )
 
         if (
@@ -3856,7 +4192,9 @@ class AgentTriggerService:
         delivery = AnswerDelivery(TriggerDeliveryStatus.NOT_COMPLETED)
         if run.status == RunStatus.COMPLETED.value:
             delivery = (
-                await self._deliver(trigger, agent=agent, run=run, answer=answer)
+                await self._deliver(
+                    trigger, agent=agent, run=run, answer=answer, while_paused=manual
+                )
                 if answer and delivery_allowed
                 else AnswerDelivery(
                     TriggerDeliveryStatus.NO_ANSWER
@@ -3892,6 +4230,8 @@ class AgentTriggerService:
             )
         trigger.last_delivery_status = delivery.recorded.value
         trigger.last_run_id = run.id
+        if run.status == RunStatus.COMPLETED.value and answer:
+            run.answer_fingerprint = answer_fingerprint(answer)
         # And the run says which trigger made it: with `user_id`, "trigger X,
         # acting as member Y" rather than a run that reads as the member's own.
         run.trigger_id = trigger.id
@@ -3996,7 +4336,7 @@ class AgentTriggerService:
             or run.user_id is None
             or run.user_id != trigger.created_by_user_id
             or run.user_id != receipt.owner_user_id
-            or not trigger.is_active
+            or not (trigger.is_active or _run_by_hand(trigger, run))
             or (trigger.ends_at is not None and trigger.ends_at <= datetime.now(UTC))
         ):
             await routine_delivery_repo.settle(
@@ -4005,9 +4345,16 @@ class AgentTriggerService:
             if trigger is not None and trigger.last_run_id == run_id:
                 trigger.last_delivery_status = TriggerDeliveryStatus.UNAVAILABLE.value
             return
+        if receipt.answer:
+            run.answer_fingerprint = answer_fingerprint(receipt.answer)
         delivered = (
             await self._deliver(
-                trigger, agent=agent, run=run, answer=receipt.answer, retry_database_errors=True
+                trigger,
+                agent=agent,
+                run=run,
+                answer=receipt.answer,
+                retry_database_errors=True,
+                while_paused=_run_by_hand(trigger, run),
             )
             if receipt.answer
             else AnswerDelivery(TriggerDeliveryStatus.NO_ANSWER)
@@ -4149,6 +4496,10 @@ class AgentTriggerService:
         notification to an admin is the plan's deferred fast-follow, batched with
         the run-completed notification, since both need the email-template build.)
         """
+        await self._turn_off(trigger, reason=reason)
+        await self._record_disabled(trigger, reason=reason)
+
+    async def _turn_off(self, trigger: AgentTrigger, *, reason: str) -> None:
         trigger.is_active = False
         if trigger.one_shot is True:
             from app.services.task_execution import TaskExecution
@@ -4163,6 +4514,8 @@ class AgentTriggerService:
                 routine_id=trigger.id,
                 routine_kind="trigger",
             )
+
+    async def _record_disabled(self, trigger: AgentTrigger, *, reason: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=None,
@@ -4331,12 +4684,14 @@ class AgentTriggerService:
         run: AgentRun,
         answer: str,
         retry_database_errors: bool = False,
+        while_paused: bool = False,
     ) -> AnswerDelivery:
         """Deliver using the creator's current access, without repeating a completed run.
 
         An unavailable console destination leaves the result in the run log. Expected
         access loss and database delivery failures are isolated in a savepoint so
-        recording the completed fire remains possible.
+        recording the completed fire remains possible. `while_paused` delivers the
+        answer of a run started by hand on a paused routine, unless it was archived.
         """
         mode = (run.routine_policy or {}).get("chat_mode")
         if mode == "shared":
@@ -4359,7 +4714,8 @@ class AgentTriggerService:
                 current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
                 if (
                     current is None
-                    or not current.is_active
+                    or not (current.is_active or while_paused)
+                    or current.archived_at is not None
                     or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
                 ):
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)

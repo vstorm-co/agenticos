@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TriggerRow } from "./trigger-row";
 import { TriggerRunsView } from "./trigger-runs-view";
 import { apiClient } from "@/lib/api-client";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores";
 import { qk } from "@/lib/query-keys";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -200,7 +201,7 @@ describe("TriggerRow run list", () => {
     await user.unhover(screen.getByRole("button", { name: "Edit" }));
     fireEvent.focus(screen.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Pause"));
-    rerender(<TriggerRow trigger={trigger({ is_active: false })} />);
+    rerender(<TriggerRow trigger={trigger({ is_active: false, setup_required: true })} />);
     expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
     await user.hover(screen.getByRole("button", { name: "Run now" }).parentElement!);
     await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Run now"));
@@ -248,6 +249,42 @@ describe("TriggerRow run list", () => {
     await userEvent.click(screen.getByRole("button", OPEN));
 
     expect(within(await screen.findByRole("dialog")).getByText(/\$0\.0042/)).toBeVisible();
+  });
+
+  it("rounds a fire's cost to cents rather than printing the stored decimal", async () => {
+    serveRuns([run({ cost_usd: "0.090000" })]);
+    render(<TriggerRow trigger={trigger()} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    const sheet = await screen.findByRole("dialog");
+    expect(await within(sheet).findByText(/\$0\.09$/)).toBeVisible();
+    expect(within(sheet).queryByText(/0\.090000/)).toBeNull();
+  });
+
+  it("reviews the routine's suggestion in the sheet's Usage card", async () => {
+    serveRuns([run()]);
+    const finding: HousekeepingFinding = {
+      id: "f1",
+      resource_type: "routine",
+      resource_id: "t1",
+      resource_name: "Morning digest",
+      rule: "routine_unchanged",
+      reason_key: "same_answer",
+      params: { runs: 5 },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-06T03:00:00Z",
+      first_seen_at: "2026-12-06T03:00:00Z",
+      snoozed_until: null,
+    };
+    render(<TriggerRow trigger={trigger()} finding={finding} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    const usage = within(await screen.findByRole("dialog")).getByRole("region", { name: "Usage" });
+    expect(usage).toHaveTextContent("Same answer 5 times");
+    expect(within(usage).getByRole("button", { name: "Review" })).toBeVisible();
   });
 
   it("links each fire to its own run detail and execution chat", async () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "2e8b9a4ae096"
 ---
 
 # Skille { #skills }
@@ -501,9 +501,15 @@ wystartował.
   a do forka trafiają, gdy dogania main.
 - **Archive** sprawia, że fork nie przyjmuje nowych wersji. Zachowuje swoje wersje
   i nigdy nie jest usuwany. Fork, którego żaden run nie czytał od 30 dni, jest
-  proponowany do archiwizacji; nic nie archiwizuje się samo. Starsza wersja agenta,
+  proponowany do archiwizacji, na liście forków i w filtrze **Do przejrzenia**
+  biblioteki; nic nie archiwizuje się samo. Starsza wersja agenta,
   która wciąż czyta zarchiwizowany fork, nie zostanie promowana do środowiska:
   przesuń agenta na inną wersję i promuj wersję, która się opublikuje.
+- **Przywróć** przywraca zarchiwizowany fork pod jego własną nazwą, z sekcji
+  **Zarchiwizowane forki** na karcie Agenci skilla
+  (`POST /skills/{id}/forks/{fork_id}/unarchive`, z prawem edycji skilla). Fork
+  znowu przyjmuje nowe wersje i można na niego przenosić agentów. Fork
+  zarchiwizowanego skilla przywraca się po przywróceniu skilla.
 
 ### Którą wersję czyta agent { #which-version-an-agent-reads }
 
@@ -623,6 +629,41 @@ odrzucana, gdy main albo fork ma nowszą wersję niż ta, którą odczytało sca
 a sesja, której linie poszły dalej, gdy czekała, kończy się jako nieaktualna: zacznij
 nową, żeby objąć nowszą wersję.
 
+### Archiwizowanie skilla { #archiving-a-skill }
+
+Nieużywany skill można zarchiwizować zamiast go usuwać
+(`POST /skills/{id}/archive`, z prawem edycji). Nic nie jest usuwane: wersje,
+forki, pliki i historia zostają. Dopóki skill jest zarchiwizowany:
+
+- agenty, które go wiążą, zachowują powiązanie i go nie wczytują, niezależnie
+  od tego, czy czytają main, przypiętą wersję czy fork. Ich spec się nie
+  zmienia, a publikacja z tym powiązaniem jest dozwolona. Builder i strona
+  agenta mówią, że skill jest zarchiwizowany, i oferują **Przywróć** oraz
+  **Odepnij**;
+- jest tylko do odczytu. Edycja skilla, jego plików i wersji, start
+  sprawdzenia lub sesji ulepszania i przeniesienie agenta na inną jego wersję
+  są odrzucane z komunikatem „Restore it first”. Czytanie i usuwanie zostają
+  dostępne;
+- biblioteka, selektory i narzędzia platformy go pomijają;
+  `GET /skills?archived=true` listuje zarchiwizowane skille, a filtr
+  **Zarchiwizowane** w bibliotece je pokazuje.
+
+Archiwizacja anuluje otwarte sesje ulepszania skilla i zatrzymuje jego trwające
+sprawdzenia. `GET /skills/{id}/archive-impact` mówi, ile ich jest, zanim
+potwierdzisz, i wymienia żywe agenty wiążące skill spośród tych, które możesz
+podejrzeć, a resztę liczy. Wpis audytu `skill.archived` zapisuje, co anulowano.
+`POST /skills/{id}/unarchive` przywraca skill w niezmienionym stanie: agenty
+wczytują go przy następnym runie. Zarchiwizowany skill nadal trzyma swoją nazwę,
+więc instalacja skilla z galerii o tej nazwie zgłasza go jako już obecny.
+
+Porządki podpowiadają archiwizację skilla, którego żaden run nie wczytał przez
+próg dla skilli, domyślnie 60 dni, chyba że w tym czasie miał run agent, który
+go wiąże. Podpowiadają usunięcie skilla długo leżącego w archiwum, gdy nie wiąże
+go już żaden żywy agent, a usunięcie prosi o wpisanie nazwy skilla. Filtr **Do
+przejrzenia** biblioteki pokazuje te skille razem z forkami, których nikt nie
+czyta, a strona skilla mówi, kiedy run ostatnio go wczytał. Zobacz
+[Porządki](governance.md#housekeeping).
+
 ### Usuwanie skilla { #deleting-a-skill }
 
 Skilla, którego używa agent, nie można usunąć. Chodzi o skill związany przez
@@ -666,7 +707,7 @@ czyimś imieniu albo kończy się decyzją, którą ta osoba podejmuje sama.
 | `POST /api/v1/skills/{id}/versions` | Zapisuje edycję na main albo na forku, względem `base_version_id` |
 | `POST /api/v1/skills/{id}/versions/{version_id}/restore` | Przywraca wersję na jej własną linię |
 | `GET`, `POST /api/v1/skills/{id}/forks` | Wymienia forki albo zakłada fork z wersji main |
-| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive` | Zmienia nazwę forka albo go archiwizuje |
+| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive`, `POST …/unarchive` | Zmienia nazwę forka, archiwizuje go albo przywraca |
 | `GET /api/v1/skills/{id}/agents` | Agenci skilla, wersja, którą czyta każdy z nich, i liczba ukrytych |
 | `PUT /api/v1/skills/{id}/agents/{agent_id}/binding` | Przesuwa agenta na main, wersję main albo fork |
 | `GET /api/v1/skills/behind-main` | Przypięci agenci i forki, które main wyprzedził, w całej organizacji |

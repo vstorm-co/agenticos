@@ -1,5 +1,5 @@
 ---
-source_sha: "59f31cc713d1"
+source_sha: "f0c58ef73e6c"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -242,6 +242,13 @@ porque desarchivarlos restaura la versión que servían. El rechazo los marca co
 `archived`: un agent archivado no puede publicar, así que bórralo, o
 restáuralo y muévelo. Las versiones antiguas que nada sirve no cuentan. Mueve
 primero los demás agents a otro modelo. Para cambiar solo la clave, edita el perfil.
+
+Un perfil que nada ha usado en los 30 días desde su creación se sugiere para
+borrar a quien tiene `connections:manage`. La sugerencia aparece en la lista de
+modelos guardados del panel Model de un agent y en la pestaña **AI & services**
+de la organización, y borrar desde ella pide el nombre del perfil. Housekeeping
+también sugiere un modelo más barato para un agent que rara vez se ejecuta en
+uno caro, y nunca lo cambia. Consulta [Housekeeping](governance.md#housekeeping).
 
 ### Fallbacks { #fallbacks }
 

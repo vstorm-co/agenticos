@@ -261,12 +261,12 @@ describe("the organization's channel bots", () => {
 
     await result.current.setActive.mutateAsync({ botId: "b-1", isActive: false });
     expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b-1/deactivate", {});
-    expect(toast.success).toHaveBeenCalledWith("Acme deactivated");
+    expect(toast.success).toHaveBeenCalledWith("Acme paused");
 
     vi.mocked(apiClient.post).mockResolvedValue({ id: "b-1", name: "Acme", is_active: true });
     await result.current.setActive.mutateAsync({ botId: "b-1", isActive: true });
     expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b-1/activate", {});
-    expect(toast.success).toHaveBeenCalledWith("Acme activated");
+    expect(toast.success).toHaveBeenCalledWith("Acme resumed");
   });
 
   it("removes a bot", async () => {

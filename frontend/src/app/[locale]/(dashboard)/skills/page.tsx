@@ -16,6 +16,8 @@ import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
 import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu";
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
+import { SkillsReview, useSkillsReview } from "@/components/skills/skills-review";
+import { HIDDEN, HiddenByYou, HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
 import { categoryLabel } from "@/components/skills/category-input";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -78,6 +80,8 @@ function Chip({
   );
 }
 
+const SKILL_REVIEW_TYPES = ["skill", "skill_fork"] as const;
+
 export default function SkillsPage() {
   const [selectedSkill, skillView] = useUrlOverlay("skill");
   const t = useTranslations("pages.skills");
@@ -94,8 +98,28 @@ export default function SkillsPage() {
   // In the address, so a group's skills are a link somebody can send.
   const [groupId, setGroupId] = useUrlState("group");
   const [arrangeParam, setArrangeParam] = useUrlState("arrange");
+  // Archived skills are a flat list of their own: the sections arrange the ones in use.
+  // What housekeeping suggests reviewing is read from its suggestions instead.
+  // `?show=` as on every other tab; links made before still say `?view=`.
+  const [showParam, setShowParam] = useUrlState("show");
+  const [legacyView, setLegacyView] = useUrlState("view");
+  const viewParam = showParam ?? legacyView;
+  const showArchived = viewParam === "archived";
+  const reviewing = viewParam === "review";
+  const hiding = viewParam === HIDDEN;
+  const review = useSkillsReview(search, reviewing);
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none";
+  const arranged = arrange !== "none" && !showArchived && !reviewing && !hiding;
+  // Suggestions carry no group or category, so the review takes neither filter.
+  const showView = (next: string | null) => {
+    if (next === "review" || next === HIDDEN) {
+      setGroupId(null);
+      setSelectedCategories([]);
+    }
+    if (legacyView !== null) setLegacyView(null);
+    setShowParam(next);
+    setPage(0);
+  };
   const flat = useSkills({
     search,
     categories: selectedCategories,
@@ -103,7 +127,8 @@ export default function SkillsPage() {
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
     groupId,
-    enabled: !arranged,
+    archived: showArchived,
+    enabled: !arranged && !reviewing,
   });
   const sectioned = useSkillSections({
     arrange: arranged ? arrange : "agent",
@@ -198,10 +223,27 @@ export default function SkillsPage() {
         placeholder={t("searchSkills")}
         className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
+      <ReviewFilter
+        className="max-md:order-last max-md:w-full"
+        value={reviewing || hiding ? viewParam : showArchived ? "archived" : "all"}
+        onValueChange={(next) => showView(next === "all" ? null : next)}
+        options={[
+          { value: "all", label: t("viewFilterAll") },
+          { value: "archived", label: t("viewFilterArchived") },
+        ]}
+        resourceTypes={SKILL_REVIEW_TYPES}
+        hidden
+        aria-label={t("viewFilterLabel")}
+        data-tour="skills-archived"
+      />
       <ListFilters
         compact
         mobilePopover
-        active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
+        active={
+          reviewing || hiding
+            ? 0
+            : selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")
+        }
         desktopInline={{
           active: Number(arrange !== "none"),
           controls: (
@@ -228,7 +270,7 @@ export default function SkillsPage() {
                   It appears only once somebody has categorized something -
                   a filter over one shelf filters nothing. */}
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
-            {categories.length > 0 && (
+            {!reviewing && categories.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   {/* Drawn like every other filter in the console - the
@@ -276,35 +318,39 @@ export default function SkillsPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
+            {!reviewing && (
+              <GroupFilter
+                value={groupId}
+                onChange={(next) => {
+                  setGroupId(next);
+                  setPage(0);
+                }}
+              />
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-muted-foreground text-xs">{t("sort")}</span>
-            <Chip
-              active={sort === "name"}
-              onClick={() => {
-                setSort("name");
-                setPage(0);
-              }}
-            >
-              {t("name")}
-            </Chip>
-            <Chip
-              active={sort === "updated"}
-              onClick={() => {
-                setSort("updated");
-                setPage(0);
-              }}
-            >
-              {t("recentlyUpdated")}
-            </Chip>
-          </div>
+          {!reviewing && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground text-xs">{t("sort")}</span>
+              <Chip
+                active={sort === "name"}
+                onClick={() => {
+                  setSort("name");
+                  setPage(0);
+                }}
+              >
+                {t("name")}
+              </Chip>
+              <Chip
+                active={sort === "updated"}
+                onClick={() => {
+                  setSort("updated");
+                  setPage(0);
+                }}
+              >
+                {t("recentlyUpdated")}
+              </Chip>
+            </div>
+          )}
         </div>
       </ListFilters>
     </div>
@@ -318,6 +364,12 @@ export default function SkillsPage() {
           list is a thing to browse. Absent entirely when nothing is waiting. */}
       <ProposedChanges canEdit={canCreate} />
 
+      <HousekeepingBanner
+        list="skills"
+        resourceTypes={SKILL_REVIEW_TYPES}
+        onReview={() => showView("review")}
+      />
+
       <ListCard
         layout="grid"
         fill
@@ -326,11 +378,25 @@ export default function SkillsPage() {
         title={t("skills")}
         // The count is a claim about the organization, and a failed request has
         // made none - so an error draws the skeleton, not "0 skills".
-        counted={isBusy || error ? null : t("skillCount", { count: total })}
+        counted={
+          hiding
+            ? null
+            : reviewing
+              ? review.reading || review.error
+                ? null
+                : t("skillCount", { count: review.cards.length })
+              : isBusy || error
+                ? null
+                : t("skillCount", { count: total })
+        }
         controls={controls}
       >
         <div className="space-y-4">
-          {isBusy ? (
+          {hiding ? (
+            <HiddenByYou resourceTypes={SKILL_REVIEW_TYPES} />
+          ) : reviewing ? (
+            <SkillsReview review={review} search={search} onOpen={skillView.open} />
+          ) : isBusy ? (
             <CatalogLoading kind="document" />
           ) : error ? (
             // Not the empty state: "no skills yet" and "the request failed" are
@@ -357,16 +423,24 @@ export default function SkillsPage() {
                   : undefined
               }
               icon={BookOpen}
-              title={isFiltering ? t("noSkillMatches") : t("noSkillsYet")}
+              title={
+                showArchived
+                  ? t("noArchivedSkills")
+                  : isFiltering
+                    ? t("noSkillMatches")
+                    : t("noSkillsYet")
+              }
               description={
-                isFiltering
-                  ? t("namesDescriptionsPickedCategories")
-                  : canCreate
-                    ? t("writeDownSomethingYour")
-                    : t("nobodyHasWrittenSkill")
+                showArchived
+                  ? undefined
+                  : isFiltering
+                    ? t("namesDescriptionsPickedCategories")
+                    : canCreate
+                      ? t("writeDownSomethingYour")
+                      : t("nobodyHasWrittenSkill")
               }
               cta={
-                canCreate && !isFiltering
+                canCreate && !isFiltering && !showArchived
                   ? {
                       label: (
                         <>

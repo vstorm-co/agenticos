@@ -14,6 +14,8 @@ import {
   OrgApprovalWaiver,
   OrgRoutineTrust,
   OrgAssistant,
+  OrgHousekeeping,
+  OrgKeyAutoRevoke,
   OrgPublicAttribution,
   OrgPublicLiveData,
   OrgProactivity,
@@ -55,6 +57,7 @@ import {
 import { Perm } from "@/types/permissions";
 import type { OrganizationMember } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { ModelsToReview } from "@/components/agents/model-review";
 import { OrgAttachmentReader } from "@/components/teams/org-attachment-reader";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
@@ -111,7 +114,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const canSettings = can(Perm.orgSettings);
   const tenantId = useTenantId();
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
-  const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
+  const { org, tab, tabParam, canConfigureAssistant, canSystemServices, canAssistantSettings } =
     useOrganizationSettings();
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
@@ -428,9 +431,15 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
+          {org && <OrgHousekeeping org={org} />}
         </SettingsDrafts>
       </section>
-      {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}
+      {tab === "security" && org && canSettings && (
+        <>
+          <OrgMfaPolicy org={org} />
+          <OrgKeyAutoRevoke org={org} />
+        </>
+      )}
       {tab === "reports" && <ContentReportsSection key={id} />}
       {tab === "account-activity" && <MemberAccountActivitySection key={id} organizationId={id} />}
       <section
@@ -438,27 +447,30 @@ export default function OrgMembersPage({ params }: PageProps) {
         aria-label={t("tabAssistant")}
         className="flex flex-1 flex-col gap-4"
       >
-        <SettingsDrafts>
-          <div className="space-y-4">
-            <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
-            {canConfigureAssistant && <OrgAssistant orgId={id} />}
-            <div data-tour="org-proactivity">
-              {org && (
-                <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+        {can(Perm.connectionsManage) && <ModelsToReview alone={!canAssistantSettings} />}
+        {canAssistantSettings && (
+          <SettingsDrafts>
+            <div className="space-y-4">
+              <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
+              {canConfigureAssistant && <OrgAssistant orgId={id} />}
+              <div data-tour="org-proactivity">
+                {org && (
+                  <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+                )}
+              </div>
+              {org && canSettings && (
+                <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
               )}
             </div>
-            {org && canSettings && (
-              <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
+            {org && canSystemServices && (
+              <section className="space-y-4" aria-label={t("backgroundServices")}>
+                <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
+                <OrgSystemAgents org={org} excludeBriefing />
+              </section>
             )}
-          </div>
-          {org && canSystemServices && (
-            <section className="space-y-4" aria-label={t("backgroundServices")}>
-              <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
-              <OrgSystemAgents org={org} excludeBriefing />
-            </section>
-          )}
-          {org && canSettings && <OrgChatHomeSettings org={org} />}
-        </SettingsDrafts>
+            {org && canSettings && <OrgChatHomeSettings org={org} />}
+          </SettingsDrafts>
+        )}
       </section>
       {tab === "members" && memberDetails && (
         <MemberDetails

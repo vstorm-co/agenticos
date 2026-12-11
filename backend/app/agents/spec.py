@@ -1764,7 +1764,10 @@ class AgentSpec(BaseModel):
 
     collection_ids: list[UUID] = Field(
         default_factory=list,
-        description="Knowledge collections this agent may search",
+        description=(
+            "Knowledge collections this agent may search. One that is archived stays "
+            "bound and is skipped at run time until it is restored"
+        ),
         json_schema_extra={"x-resource": "collection"},
     )
     skill_ids: list[UUID] = Field(
@@ -1773,7 +1776,8 @@ class AgentSpec(BaseModel):
             "Skills this agent may read. Checked at publish against the "
             "publisher's own access: binding a skill hands its body and its files "
             "to every run of the agent, so it can only lend what the publisher "
-            "could read themselves."
+            "could read themselves. One that is archived stays bound and is not "
+            "loaded until it is restored."
         ),
         json_schema_extra={"x-resource": "skill"},
     )
@@ -1802,7 +1806,8 @@ class AgentSpec(BaseModel):
             "organization's connections or to each person's own account on a "
             "catalog service. A member's connection is never bound directly: a "
             "published agent names the service, and whose account answers is the "
-            "binding's kind."
+            "binding's kind. An organization connection that is archived stays "
+            "bound and its tools are left out until it is restored."
         ),
     )
 

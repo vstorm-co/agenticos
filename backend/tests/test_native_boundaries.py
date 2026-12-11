@@ -153,6 +153,7 @@ async def test_native_portal_choices_are_filtered_by_binding_authority(
         authorization_expired=False,
         created_at=datetime.now(UTC),
         is_enabled=enabled,
+        usable=enabled,
         auth_type="odoo",
         last_status="ok",
     )

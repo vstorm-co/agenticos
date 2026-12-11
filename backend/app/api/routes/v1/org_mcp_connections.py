@@ -19,16 +19,18 @@ this organization, and nothing here ever returns it.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agents.mcp_oauth import OAuthError
 from app.api.deps import Auth, McpConnectionSvc, require
-from app.api.public_api import PUBLIC
+from app.api.public_api import ASSISTANT, PUBLIC
 from app.core.permissions import Perm
 from app.schemas.mcp_connection import (
     GithubAppInstall,
     GithubOAuthStart,
+    McpConnectionArchiveImpact,
     McpConnectionRead,
+    McpConnectionRestored,
     McpConnectionTestResult,
     McpOAuthStartResult,
     McpToolCallList,
@@ -49,9 +51,13 @@ router = APIRouter()
     response_model=OrgMcpConnectionList,
     dependencies=[PUBLIC, Depends(require(Perm.MCP_MANAGE))],
 )
-async def list_org_mcp_connections(service: McpConnectionSvc, ctx: Auth) -> Any:
+async def list_org_mcp_connections(
+    service: McpConnectionSvc,
+    ctx: Auth,
+    include_archived: bool = Query(False, description="Also list archived servers"),
+) -> Any:
     """The MCP servers this organization has connected."""
-    items, total = await service.list_for_org(ctx)
+    items, total = await service.list_for_org(ctx, include_archived=include_archived)
     used = await service.used_by(ctx, items)
     return OrgMcpConnectionList(
         items=[
@@ -265,4 +271,44 @@ async def test_org_mcp_connection(connection_id: UUID, service: McpConnectionSvc
         ok=error is None,
         error=error,
         tools=[McpToolRead.model_validate(t, from_attributes=True) for t in tools],
+    )
+
+
+@router.get(
+    "/{connection_id}/archive-impact",
+    response_model=McpConnectionArchiveImpact,
+    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+)
+async def org_mcp_connection_archive_impact(
+    connection_id: UUID, service: McpConnectionSvc, ctx: Auth
+) -> Any:
+    """What archiving this server reaches: agents binding it, routines and watches."""
+    return await service.archive_impact_for_org(ctx, connection_id=connection_id)
+
+
+@router.post(
+    "/{connection_id}/archive",
+    response_model=McpConnectionRead,
+    dependencies=[ASSISTANT, Depends(require(Perm.MCP_MANAGE))],
+)
+async def archive_org_mcp_connection(
+    connection_id: UUID, service: McpConnectionSvc, ctx: Auth
+) -> Any:
+    """Put a server away: kept whole, its bindings kept, used by nothing until restored."""
+    connection = await service.archive_for_org(ctx, connection_id=connection_id)
+    return McpConnectionRead.from_model(connection)
+
+
+@router.post(
+    "/{connection_id}/unarchive",
+    response_model=McpConnectionRestored,
+    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+)
+async def unarchive_org_mcp_connection(
+    connection_id: UUID, service: McpConnectionSvc, ctx: Auth
+) -> Any:
+    """Restore a server and check it once; `needs_reconnect` says the check failed."""
+    connection, needs_reconnect = await service.unarchive_for_org(ctx, connection_id=connection_id)
+    return McpConnectionRestored(
+        **McpConnectionRead.from_model(connection).model_dump(), needs_reconnect=needs_reconnect
     )

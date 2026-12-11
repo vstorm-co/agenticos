@@ -24,7 +24,11 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // assertions below name message keys, not English copy.
 vi.mock("next-intl", async () => ({
   useTranslations: (await import("@/test-utils/intl")).keyTranslations((ns, key) => `${ns}.${key}`),
+  useLocale: () => "en",
 }));
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => router }));
 
 const perms = new Set<string>();
 vi.mock("@/hooks/use-permissions", () => ({
@@ -143,6 +147,208 @@ describe("write controls are gated on collections:edit (#31)", () => {
     expect(
       screen.queryByRole("button", { name: "pages.kb.createKnowledgeBase" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("archived knowledge bases", () => {
+  it("are left out of the list", async () => {
+    mockApi([
+      kb("kb-1", "Handbook", "handbook"),
+      { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+    ]);
+
+    render(<RAGPage />, { wrapper });
+
+    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
+    expect(screen.queryByText("Old policies")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])(
+    "are shown under Archived, with Restore where the base may be written (%s)",
+    async (canEdit, offered) => {
+      // A grant on this one base, not the role, decides it: the role here lacks
+      // collections:edit.
+      mockApi([
+        kb("kb-1", "Handbook", "handbook"),
+        { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+      ]);
+      const listed = vi.mocked(apiClient.get).getMockImplementation();
+      vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) =>
+        endpoint === "/kb/kb-2"
+          ? Promise.resolve({ id: "kb-2", can_edit: canEdit })
+          : listed?.(endpoint, options as never)) as typeof apiClient.get);
+      vi.mocked(apiClient.post).mockResolvedValue({});
+      const user = userEvent.setup();
+
+      render(<RAGPage />, { wrapper });
+      await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+      await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
+
+      await waitFor(() => expect(screen.getByText("Old policies")).toBeInTheDocument());
+      expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
+      expect(screen.getByText("pages.kb.archivedBadge")).toBeInTheDocument();
+      if (!offered) {
+        await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-2"));
+        expect(screen.queryByRole("button", { name: "pages.kb.restore" })).toBeNull();
+        return;
+      }
+      await user.click(await screen.findByRole("button", { name: "pages.kb.restore" }));
+
+      expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-2/unarchive");
+    },
+  );
+});
+
+describe("knowledge bases housekeeping suggests reviewing", () => {
+  const SUGGESTION = {
+    id: "f1",
+    resource_type: "knowledge_base",
+    resource_id: "kb-2",
+    rule: "knowledge_unsearched",
+    reason_key: "not_searched",
+    params: { days: 75 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-12T00:00:00Z",
+    snoozed_until: null,
+  };
+
+  function withSuggestions(
+    findings: unknown[] | Error,
+    bases = [kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Old policies", "old_policies")],
+  ) {
+    mockApi(bases);
+    const listed = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) => {
+      if (endpoint === "/housekeeping/findings") {
+        return findings instanceof Error
+          ? Promise.reject(findings)
+          : Promise.resolve({ items: findings, total: findings.length, as_of: null });
+      }
+      if (endpoint === "/housekeeping/summary") {
+        return Promise.resolve({
+          as_of: "2026-12-01T00:00:00Z",
+          money_visible: false,
+          items: [
+            {
+              resource_type: "knowledge_base",
+              count: findings instanceof Error ? 0 : findings.length,
+              oldest_since: "2026-11-12T00:00:00Z",
+              newest_since: "2026-11-12T00:00:00Z",
+              estimated_monthly_usd: null,
+            },
+          ],
+        });
+      }
+      return listed?.(endpoint, options as never);
+    }) as typeof apiClient.get);
+  }
+
+  it("keeps an archived base a suggestion names in All, as the banner counts it", async () => {
+    withSuggestions(
+      [{ ...SUGGESTION, rule: "knowledge_archived_long", reason_key: "archived_long" }],
+      [
+        kb("kb-1", "Handbook", "handbook"),
+        { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-06-30T00:00:00Z" },
+        { ...kb("kb-3", "Older drafts", "older_drafts"), archived_at: "2026-11-30T00:00:00Z" },
+      ],
+    );
+    render(<RAGPage />, { wrapper });
+
+    expect(await screen.findByText("Old policies")).toBeInTheDocument();
+    expect(screen.getByText("Handbook")).toBeInTheDocument();
+    expect(screen.queryByText("Older drafts")).toBeNull();
+    expect(screen.getByText("housekeeping.reasons.archived_long")).toBeInTheDocument();
+    expect(screen.queryByText("pages.kb.archivedBadge")).toBeNull();
+  });
+
+  it("lists only the bases to review, from the banner, and opens one to review it", async () => {
+    withSuggestions([SUGGESTION]);
+    const user = userEvent.setup();
+    render(<RAGPage />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: "housekeeping.banner.review" }));
+
+    await waitFor(() => expect(screen.queryByText("Handbook")).not.toBeInTheDocument());
+    expect(screen.getByText("Old policies")).toBeInTheDocument();
+    expect(screen.getByText("housekeeping.reasons.not_searched")).toBeInTheDocument();
+    const url = new URLSearchParams(window.location.search);
+    expect(url.get("show")).toBe("review");
+    expect(url.get("view")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "housekeeping.review" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "housekeeping.actions.openToReview" }),
+    );
+    expect(router.push).toHaveBeenCalledWith("/rag/kb-2");
+  });
+
+  it("shows a pause housekeeping plans for a base on its card, and none once it is made", async () => {
+    withSuggestions([SUGGESTION]);
+    const listed = vi.mocked(apiClient.get).getMockImplementation();
+    const pause = (resourceId: string, doneAt: string | null) => ({
+      id: `p-${resourceId}`,
+      resource_type: "knowledge_base",
+      resource_id: resourceId,
+      warned_at: "2026-12-10T00:00:00Z",
+      due_at: "2026-12-17T00:00:00Z",
+      done_at: doneAt,
+      source_ids: [],
+    });
+    vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) =>
+      endpoint === "/housekeeping/planned-actions"
+        ? Promise.resolve({ items: [pause("kb-2", null), pause("kb-1", "2026-12-09T00:00:00Z")] })
+        : listed?.(endpoint, options as never)) as typeof apiClient.get);
+    render(<RAGPage />, { wrapper });
+
+    const card = (await screen.findByText("Old policies")).closest("[data-slot=resource-card]");
+    await waitFor(() =>
+      expect(within(card as HTMLElement).getByTestId("planned-pause")).toBeInTheDocument(),
+    );
+    const other = screen.getByText("Handbook").closest("[data-slot=resource-card]");
+    expect(within(other as HTMLElement).queryByTestId("planned-pause")).toBeNull();
+    expect(screen.getAllByTestId("planned-pause")).toHaveLength(1);
+  });
+
+  it("says there is nothing to review rather than that every base is archived", async () => {
+    withSuggestions([]);
+    const user = userEvent.setup();
+    render(<RAGPage />, { wrapper });
+
+    await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(
+      await screen.findByRole("option", { name: /^housekeeping\.filter\.toReview/ }),
+    );
+
+    expect(await screen.findByText("pages.kb.noBasesToReview")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
+    expect(new URLSearchParams(window.location.search).get("show")).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("view")).toBe("archived");
+  });
+
+  it("shows a failed read of the suggestions as an error, and reads them again", async () => {
+    withSuggestions(new Error("Bad gateway"));
+    const user = userEvent.setup();
+    render(<RAGPage />, { wrapper });
+
+    expect(await screen.findByText("Handbook")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(
+      await screen.findByRole("option", { name: /^housekeeping\.filter\.toReview/ }),
+    );
+
+    expect(await screen.findByText("pages.kb.listFailedTitle")).toBeInTheDocument();
+    const reads = () =>
+      vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === "/housekeeping/findings")
+        .length;
+    const before = reads();
+    await user.click(screen.getByRole("button", { name: "pages.kb.retry" }));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });
 

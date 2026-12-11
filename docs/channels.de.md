@@ -1,5 +1,5 @@
 ---
-source_sha: "05752e158371"
+source_sha: "2b6a1a8779ae"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2635,6 +2635,22 @@ die sauber endete, beginnt die Leiter von vorn. Die Zeile, die vor jedem Warten
 protokolliert wird, benennt die Verzögerung, die sie gleich abwartet, und dieselbe
 Schleife bedient jede dieser Plattformen, sodass die Regel zwischen ihnen nicht
 auseinanderlaufen kann.
+
+## Ein Bot, dem niemand schreibt { #idle-bot }
+
+Jeder Bot hält fest, wann er zuletzt ausgeschaltet wurde, auf jedem Weg, der ihn
+pausiert oder fortsetzt, und löscht diese Zeit, sobald er wieder eingeschaltet
+wird. Das [Aufräumen](governance.md#housekeeping) liest sie: Ein eingeschalteter
+Bot ohne Nachricht in irgendeinem Chat während der Schwelle für Kanal-Bots,
+standardmäßig 60 Tage, wird zum Deaktivieren vorgeschlagen, und einer, der
+länger als die Löschschwelle ausgeschaltet ist, zum Löschen. Bots, die beim
+Einführen schon aus waren, zählen ab dem Upgrade, daher wird keiner sofort zum
+Löschen angeboten.
+
+Unter **Kanäle** sehen Mitglieder mit `channels:manage` die Vorschläge in einem
+Banner und unter **Anzeigen → Zu prüfen**. Die Einstellungen eines Bots zeigen,
+wann er zuletzt eine Nachricht bekam, wie viele Chats in 30 Tagen eine hatten
+und als welcher Agent er antwortet.
 
 ---
 

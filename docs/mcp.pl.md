@@ -1,5 +1,5 @@
 ---
-source_sha: "088ab6bb2f6c"
+source_sha: "a865bf53d828"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,6 +38,7 @@ niczego do konfigurowania.
 | `auth_token` | Zapieczętowany w [vaulcie](secrets.md), nigdy nie zwracany przez żaden endpoint |
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
+| `archived_at` | Kiedy zostało [zarchiwizowane](#archiving-a-connection), albo null |
 | `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
 | `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
@@ -577,7 +578,10 @@ pustego, żeby go wyczyścić; nowa ścieżka na tym samym hoście go zachowuje.
 **Wyłączone połączenie nie wydaje tokenów nigdzie.** Ścieżka narzędzi agenta je
 pomija i portale triggerów też — wywołujący, który zachował `connection_id`
 triggera, nie będzie dalej wyliczał repozytoriów ani rejestrował hooków
-poświadczeniem, które administrator wyłączył.
+poświadczeniem, które administrator wyłączył. Run, który już trwa, czyta
+połączenie ponownie przed każdym wywołaniem narzędzia: gdy je wyłączono albo
+zarchiwizowano, następne wywołanie kończy się błędem narzędzia i nic nie trafia
+do serwera.
 
 **Usunięcie połączenia zwalnia to, co przez nie zarejestrowano.** Każdy
 [trigger zdarzeniowy](triggers.md), którego webhook u providera zarejestrowano
@@ -928,6 +932,64 @@ listę, a wywołania sprzed tej zmiany nie są pokazywane wcale. API: `used_by` 
 **Dodaj do agenta** wpina konto w wersję roboczą wybranego agenta, a
 podłączenie konta kluczem lub zakończenie logowania proponuje to samo.
 
+### Archiwizowanie połączenia { #archiving-a-connection }
+
+Konto, z którego nikt nie korzysta, można zarchiwizować zamiast usuwać:
+**Archiwizuj** w menu konta na stronie serwerów MCP. Konta organizacji wymagają
+`mcp:manage`; członek archiwizuje tylko własne. Nic nie jest usuwane:
+poświadczenie, lista dozwolonych narzędzi i każde powiązanie z kontem zostają.
+Dopóki jest zarchiwizowane:
+
+- agenty, które je wpinają, zachowują powiązanie i pomijają jego narzędzia, tak
+  jak przy koncie wyłączonym. Ich speci się nie zmieniają, a publikacja z tym
+  powiązaniem jest dozwolona. Strona agenta i okno publikacji mówią, że konto
+  jest zarchiwizowane, każdemu, kto może czytać konfigurację agenta, z
+  **Przywróć** dla posiadacza `mcp:manage` i **Odepnij** dla tego, kto może
+  edytować agenta. `GET /agents/{id}/archived-connections` wymienia
+  zarchiwizowane konta, które wpina ten agent, i żadnych innych;
+- gdy ktoś ma kilka kont jednego serwera, powiązanie z *własnym kontem każdej
+  osoby* pomija zarchiwizowane i bierze następne;
+- jest tylko do odczytu. Edycja, sprawdzenie, ponowne logowanie i podłączenie
+  konta o tej samej nazwie są odrzucane z „Restore it first”. Usunięcie zostaje
+  dostępne, a nazwa pozostaje zajęta;
+- domyślne listy, wybierak w Builderze, krok workflow **MCP call** i okresowe
+  sprawdzanie zdrowia je pomijają. Archiwizacja zamyka otwartą awarię, więc nie
+  przychodzi po niej **Serwer MCP znów odpowiada**. Watche, które je czytają,
+  zatrzymują się jako **Połączenie zarchiwizowane** i wracają po przywróceniu.
+  Aktywna rutyna, która dostaje przez nie zdarzenia albo czyta je jako źródło,
+  nie uruchamia się, dopóki jest zarchiwizowane, i działa znów po przywróceniu.
+  Nic nowego nie da się przez nie skonfigurować.
+
+`GET /mcp-connections/{id}/archive-impact` (i to samo pod `/me/mcp-connections`)
+wymienia żywe agenty wpinające konto albo używające go jako systemu testowego
+środowiska spośród tych, które możesz oglądać, liczy pozostałe oraz liczy aktywne
+rutyny i watche, do których sięga, oraz opublikowane workflowy, których krok **MCP
+call** go używa; pokazuje to potwierdzenie.
+
+`POST …/archive` odkłada konto z wpisem audytu `mcp_connection.archived`.
+`POST …/unarchive` przywraca je włączone albo wyłączone, jak było, zapisuje
+`mcp_connection.unarchived` i raz sprawdza konto włączone: `needs_reconnect` w
+odpowiedzi i ostrzeżenie w konsoli mówią, że sprawdzenie się nie udało.
+`GET /mcp-connections?include_archived=true` pokazuje zarchiwizowane konta obok
+pozostałych; stan **Zarchiwizowane** w filtrze strony serwerów MCP pokazuje je do
+przywrócenia albo usunięcia.
+
+Porządki podpowiadają archiwizację serwera organizacji, którego żaden agent
+dawno nie wywołał, i usunięcie serwera długo leżącego w archiwum. To samo
+podpowiadają członkowi o jego własnych połączeniach, tylko jemu; zobacz
+[Porządki](governance.md#housekeeping). Stan **Do przejrzenia** w filtrze
+pokazuje serwery organizacji członkom z `mcp:manage`, a własne połączenia
+członka, każde na karcie swojego serwera, temu członkowi. Strona trzyma filtr stanu w
+swoim adresie, jako `?show=review` albo `?show=archived`.
+
+W oknie połączeń serwera konto organizacji mówi, kiedy agent ostatnio go
+wywołał, jak często sprawdza go kontrola stanu i ile alertów o awarii zgłosił w
+30 dni. Własne konto czytającego mówi, kiedy ostatnio je wywołał, i pokazuje
+swoją podpowiedź. Wywołanie własnego połączenia członka zapisuje to połączenie,
+w organizacji, w której wywołanie padło; wywołania sprzed tego zapisu liczą się
+jako żadne, więc własne połączenie, którego od tego czasu nikt nie wywołał,
+liczy się od aktualizacji, która zaczęła je zapisywać.
+
 ## Katalog { #the-catalog }
 
 Lista wyboru, która startuje pusta i prosi o URL, to lista, z której nikt nie
@@ -961,7 +1023,8 @@ działa, że opis jest uczciwy — a odbity rejestr takiej obietnicy złożyć n
 ### Rejestr jest na tej samej liście i w bazie danych { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Lustro jest więc dostarczane razem z nim, a **/mcp to jedna lista ich
-wszystkich** — najpierw wyselekcjonowany katalog, potem odbity rejestr, stronicowane:
+wszystkich** — najpierw wyselekcjonowany katalog, potem własne serwery organizacji, potem
+odbity rejestr, stronicowane:
 ponad 4700 serwerów, tyle, ile pokazuje galeria. Nie wyselekcjonowana siatka z wyszukiwarką sięgającą dalej: jedna
 lista, jeden pager, jeden licznik.
 
@@ -1487,7 +1550,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run` i `personal:consent` albo własny prywatny czat) |
 | `publish_agent` | `agents:publish` na tym agencie |
 | `discard_agent_draft` | `agents:edit`, dla twojego draftu, który nigdy nie był opublikowany |
 | `run_agent` | `agents:run` |
@@ -1524,7 +1587,17 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `get_eval_run` | `runs:view` |
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` i dostęp do edycji bazy wiedzy tematu |
 | `list_watches`, `delete_watch` | własne obserwacje wywołującego |
-| `create_watch`, `update_watch` | sama osoba - zalogowana, przez wydany przez nią klucz lub token MCP albo w jej prywatnym czacie; `agents:run` przy wyborze agenta |
+| `create_watch`, `update_watch`, `archive_watch` | sama osoba - zalogowana, przez wydany przez nią klucz lub token MCP albo w jej prywatnym czacie; `agents:run` przy wyborze agenta |
+| `list_housekeeping_suggestions` | — (wymienia tylko to, z czym wywołujący może coś zrobić; kwoty wymagają `runs:view` albo `budgets:manage`) |
+| `archive_agent` | `agents:edit` na tym agencie |
+| `archive_routine` | twórca rutyny albo `agents:edit` na jej agencie |
+| `archive_knowledge_base`, `update_knowledge_source` | prawo zapisu do tej bazy wiedzy |
+| `archive_skill` | `skills:edit` na tym skillu |
+| `archive_skill_fork` | `skills:edit` na skillu forka |
+| `deactivate_channel_bot` | `channels:manage` |
+| `archive_workflow` | `workflows:edit` na tym workflow |
+| `archive_mcp_connection` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run` i `personal:consent` albo własny prywatny czat) |
+| `keep_resource` | dostęp, który pokazuje podpowiedź dla zasobu |
 
 Narzędzie platformy `read_conversation` pomija tury odrzucone przez guardrail
 i cytaty odpowiedzi. `list_conversations` pomija rozmowy zawierające odrzucone
@@ -1538,6 +1611,19 @@ kluczowi API organizacji odmawiają tak jak trasa konsoli. To akcje samego
 sprawdzenia, a Architekt używa tych, które coś zmieniają, tylko na prośbę. Klient MCP
 też może uruchamiać, przyjmować, publikować i kończyć sesje; tam zamiast karty
 Architekta decyduje własne okno zgody klienta.
+
+Narzędzia porządków działają na podpowiedziach
+[Porządków](governance.md#housekeeping). `list_housekeeping_suggestions` je
+czyta; narzędzia archiwizacji, `deactivate_channel_bot`,
+`update_knowledge_source` i `keep_resource`
+pytają o zgodę przy każdym wywołaniu, także przy stałej zgodzie, podobnie jak
+`update_routine`, `update_watch` i `update_eval_suite`, które wstrzymują rutynę,
+obserwację albo zestaw ewaluacji. Żadne narzędzie porządków nie usuwa:
+podpowiedź usunięcia wykonuje się w konsoli. Tak jak narzędzia Popraw, trasy
+podpowiedzi, Zostaw, wyłączania botów kanałów i archiwizacji serwerów MCP
+odpowiadają Architektowi w
+aplikacji i klientowi MCP zalogowanemu przez OAuth, a nie kluczowi API
+organizacji.
 
 Wyszukiwanie przez `list_projects` zwraca tylko ID i nazwy projektów.
 Instrukcje i konfigurację wybranego projektu odczytuje `get_project`.

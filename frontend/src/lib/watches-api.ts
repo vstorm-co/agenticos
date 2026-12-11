@@ -9,7 +9,8 @@ import type { RoutineNotificationChannel, WatchReportMode } from "@/types/routin
 import { apiClient } from "./api-client";
 
 /** Why a watch that is on is not being read. */
-export type WatchStopped = "watches_off" | "connection_disabled" | "needs_agent";
+export type WatchStopped =
+  "watches_off" | "connection_archived" | "connection_disabled" | "needs_agent";
 
 export type WatchAttemptStatus =
   | "completed"
@@ -24,6 +25,10 @@ export interface Watch {
   integration_product_id?: string | null;
   consecutive_failures?: number;
   auto_stopped_at?: string | null;
+  /** When it last stopped running; null while it runs. */
+  paused_at?: string | null;
+  /** Set when it was archived: off and out of the default listing. */
+  archived_at?: string | null;
   max_failures?: number | null;
   notification_channels?: RoutineNotificationChannel[] | null;
   report_mode?: WatchReportMode;
@@ -103,8 +108,9 @@ interface Listed<T> {
   total: number;
 }
 
-export async function listWatches(): Promise<Watch[]> {
-  return (await apiClient.get<Listed<Watch>>("/me/watches")).items;
+export async function listWatches(includeArchived = false): Promise<Watch[]> {
+  const path = includeArchived ? "/me/watches?include_archived=true" : "/me/watches";
+  return (await apiClient.get<Listed<Watch>>(path)).items;
 }
 
 export async function listWatchPresets(): Promise<WatchPreset[]> {
@@ -117,6 +123,14 @@ export async function createWatch(draft: WatchDraft): Promise<Watch> {
 
 export async function updateWatch(id: string, changes: WatchChanges): Promise<Watch> {
   return apiClient.patch<Watch>(`/me/watches/${id}`, changes);
+}
+
+export async function archiveWatch(id: string): Promise<Watch> {
+  return apiClient.post<Watch>(`/me/watches/${id}/archive`, {});
+}
+
+export async function unarchiveWatch(id: string): Promise<Watch> {
+  return apiClient.post<Watch>(`/me/watches/${id}/unarchive`, {});
 }
 
 export async function deleteWatch(id: string): Promise<void> {

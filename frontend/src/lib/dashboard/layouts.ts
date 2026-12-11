@@ -45,6 +45,12 @@ export interface WidgetOptions {
    * options are sanitized, so no widget declares it.
    */
   groupId?: string;
+  /**
+   * The Me tab's own Housekeeping card, which the page mounts for a reader with no
+   * Organization tab. Never stored: only `viewLayout` sets it, so the card may take no
+   * space where a card the person placed would say why it is empty.
+   */
+  personal?: boolean;
 }
 
 export interface LayoutEntry {
@@ -277,7 +283,8 @@ const DEFAULT_SECTIONS: SectionDef[] = [
   },
   // What a person can act on now: three cards that are short when there is
   // nothing to do. The notifications stay in the bell; a card here listed the
-  // same rows a second time.
+  // same rows a second time. Housekeeping takes a row of its own and no space
+  // at all when there is nothing to review, so the three keep theirs.
   {
     id: "attention",
     titleKey: "attention",
@@ -285,6 +292,7 @@ const DEFAULT_SECTIONS: SectionDef[] = [
       { widget: "approvals", span: "s4", rows: "r3" },
       { widget: "recent-failures", span: "s4", rows: "r3" },
       { widget: "budget-headroom", span: "s4", rows: "r3" },
+      { widget: "housekeeping", span: "s12", rows: "r4" },
     ],
   },
   {
@@ -411,14 +419,44 @@ export const LAYOUTS: Record<AudienceId, SectionDef[]> = {
   viewer: DEFAULT_SECTIONS,
 };
 
-/** The fixed layout of a view other than the organization's arrangeable one. */
+/**
+ * The Me tab with the Housekeeping card under the reader's figures, for a reader with
+ * no Organization tab to find it on. It takes no space while nothing is theirs to review.
+ */
+function withHousekeeping(sections: SectionDef[]): SectionDef[] {
+  return sections.map((section) => ({
+    ...section,
+    entries: section.entries.flatMap((entry) =>
+      entry.widget === "my-summary"
+        ? [
+            entry,
+            {
+              widget: "housekeeping" as const,
+              span: "s12" as const,
+              rows: "r4" as const,
+              options: { personal: true },
+            },
+          ]
+        : [entry],
+    ),
+  }));
+}
+
+/**
+ * The fixed layout of a view other than the organization's arrangeable one.
+ * `orgOpen` says whether the reader may open the Organization tab, which holds the
+ * Housekeeping card; without it, the Me tab holds that card instead.
+ */
 export function viewLayout(
   view: Exclude<DashboardView, "org">,
   audience: AudienceId,
+  orgOpen = true,
 ): SectionDef[] {
   switch (view) {
-    case "me":
-      return audience === "viewer" ? forViewer(ME_SECTIONS) : ME_SECTIONS;
+    case "me": {
+      const personal = orgOpen ? ME_SECTIONS : withHousekeeping(ME_SECTIONS);
+      return audience === "viewer" ? forViewer(personal) : personal;
+    }
     case "group":
       return GROUP_SECTIONS;
     case "deployment":

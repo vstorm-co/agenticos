@@ -558,10 +558,11 @@ class ToolCall(Base):
         started_at: When the tool call started
         completed_at: When the tool call completed
         duration_ms: Execution time in milliseconds
-        mcp_connection_id: The organization's MCP connection that served the
-            call, when one did - what a server's call log reads (#2072). Not
-            inferred from the tool name: a member's own connection can share
-            the server's name and so its prefix.
+        mcp_connection_id: The MCP connection that served the call, the
+            organization's or the member's own, when one did - what a server's
+            call log and the last-use copy read (#2072). Not inferred from the
+            tool name: a member's own connection can share the server's name
+            and so its prefix.
         script_calls: For a `run_code` call, every call its script made, as
             `{"calls": [...], "omitted": n}` - what an eval scores and a recording
             answers. Not separate rows, so nothing that lists a turn's calls
@@ -569,6 +570,14 @@ class ToolCall(Base):
     """
 
     __tablename__ = "tool_calls"
+    __table_args__ = (
+        Index(
+            "ix_tool_calls_connection_started",
+            "mcp_connection_id",
+            "started_at",
+            postgresql_where=text("mcp_connection_id IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     message_id: Mapped[uuid.UUID] = mapped_column(

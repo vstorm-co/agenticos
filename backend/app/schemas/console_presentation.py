@@ -27,6 +27,7 @@ NavigationEntry = Literal[
     "documents",
     "activity",
     "backgroundWork",
+    "housekeeping",
     "mcpServers",
     "channels",
     "remoteAgents",
@@ -69,6 +70,14 @@ class StoredConsolePreferences(ConsoleNotices):
     skill_gallery: CatalogPolicy | None = None
     model_config = ConfigDict(extra="ignore")
     navigation: list[str] | None = None
+
+
+class MemberConsolePreferences(ConsolePreferences):
+    housekeeping_hint_seen: StrictBool | None = None
+
+
+class StoredMemberConsolePreferences(StoredConsolePreferences):
+    housekeeping_hint_seen: bool | None = None
 
 
 class RoleConsoleUpdate(BaseSchema):
@@ -122,7 +131,9 @@ class ConsolePresentationRead(BaseSchema):
     )
     navigation: list[NavigationEntry] = Field(default_factory=lambda: list(NAVIGATION_ENTRIES))
     settings_in_search: bool = True
-    preferences: StoredConsolePreferences = Field(default_factory=StoredConsolePreferences)
+    preferences: StoredMemberConsolePreferences = Field(
+        default_factory=StoredMemberConsolePreferences
+    )
     notices_available: ConsoleNotices = Field(default_factory=ConsoleNotices)
     organization_notices: ConsoleNotices = Field(default_factory=ConsoleNotices)
     desktop_install_prompt: bool = True
@@ -133,7 +144,7 @@ def resolve_console_presentation(
     available: StoredConsolePreferences,
     role: StoredRoleConsole,
     notices: ConsoleNotices,
-    personal: StoredConsolePreferences,
+    personal: StoredMemberConsolePreferences,
 ) -> ConsolePresentationRead:
     """Organization/deployment ceilings are intersections; empty lists stay empty."""
     ceiling = [

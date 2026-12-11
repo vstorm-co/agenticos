@@ -951,7 +951,7 @@ class WorkflowExecutionService:
             grant = await service.get_org_portal_grant(
                 ctx, "google" if expectation.provider == "google" else "microsoft"
             )
-            if grant is None or grant.id != expectation.connection_id or not grant.is_enabled:
+            if grant is None or grant.id != expectation.connection_id or not grant.usable:
                 raise NotFoundError(message="The selected mailbox is unavailable")
             generation = grant.authorization_generation
         corrected = ReplyExpectation(

@@ -46,6 +46,26 @@ async def insert_notification_if_new(db: AsyncSession, notification: Notificatio
     return result.first() is not None
 
 
+async def recipients_with_occurrences(
+    db: AsyncSession,
+    *,
+    event_type: str,
+    recipient_ids: list[uuid.UUID],
+    occurrence_ids: list[str],
+) -> set[tuple[uuid.UUID, str]]:
+    """Which `(recipient, occurrence)` pairs of `event_type` already have a row."""
+    if not recipient_ids:
+        return set()
+    result = await db.execute(
+        select(Notification.recipient_user_id, Notification.occurrence_id).where(
+            Notification.recipient_user_id.in_(recipient_ids),
+            Notification.event_type == event_type,
+            Notification.occurrence_id.in_(occurrence_ids),
+        )
+    )
+    return {(row[0], row[1]) for row in result.all()}
+
+
 async def insert_delivery(
     db: AsyncSession, *, notification_id: uuid.UUID, channel: str, route_id: uuid.UUID | None = None
 ) -> NotificationDelivery:
@@ -265,6 +285,40 @@ async def get_own(
             )
         )
     return await db.scalar(select(Notification).where(*conditions))
+
+
+async def by_occurrence(
+    db: AsyncSession, *, event_type: str, occurrence_id: str, prefix: bool = False
+) -> list[Notification]:
+    """Every recipient's row of one occurrence, or of every occurrence starting with it."""
+    column = Notification.occurrence_id
+    result = await db.execute(
+        select(Notification)
+        .where(
+            Notification.event_type == event_type,
+            column.startswith(occurrence_id, autoescape=True)
+            if prefix
+            else column == occurrence_id,
+        )
+        .order_by(Notification.recipient_user_id)
+    )
+    return list(result.scalars().all())
+
+
+async def set_resolved(
+    db: AsyncSession, *, notifications: Sequence[Notification], outcome: str | None, at: datetime
+) -> None:
+    """Record how what these rows warned about ended, read as of `at`; None takes it back."""
+    for notification in notifications:
+        context = dict(notification.render_context or {})
+        if outcome is None:
+            context.pop("resolved", None)
+        else:
+            context["resolved"] = outcome
+            if notification.read_at is None:
+                notification.read_at = at
+        notification.render_context = context
+    await db.flush()
 
 
 async def mark_read(

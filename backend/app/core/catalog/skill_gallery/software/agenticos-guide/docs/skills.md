@@ -482,10 +482,15 @@ version it started from.
 - A fork's files are the files of the version it was made from. Files are edited
   on main only, and reach a fork when it catches up.
 - **Archive** stops a fork from taking new versions. It keeps its versions and is
-  never deleted. A fork that no run has read for 30 days is offered for archiving;
-  nothing is archived automatically. An older version of an agent that still reads
+  never deleted. A fork that no run has read for 30 days is offered for archiving,
+  in the fork list and under the library's **To review** filter; nothing is
+  archived automatically. An older version of an agent that still reads
   an archived fork is not promoted to an environment: move the agent to another
   version, and promote the version that publishes.
+- **Restore** brings an archived fork back under its own name, from **Archived
+  forks** on the skill's Agents tab (`POST /skills/{id}/forks/{fork_id}/unarchive`,
+  with edit access to the skill). It takes new versions again and agents can be
+  moved onto it. A fork of an archived skill is restored after the skill.
 
 ### Which version an agent reads
 
@@ -602,6 +607,38 @@ Accepting is refused once main or the fork has a newer version than the merge
 read, and a session whose lines moved on while it waited ends as stale: start a new
 one to include the newer version.
 
+### Archiving a skill { #archiving-a-skill }
+
+A skill nobody uses can be archived instead of deleted
+(`POST /skills/{id}/archive`, with edit access to it). Nothing is deleted: its
+versions, forks, files and history are kept. While it is archived:
+
+- agents that bind it keep the binding and do not load it, whether they read
+  main, a pinned version or a fork. Their specs are not changed, and publishing
+  with the binding is allowed. The Builder and the agent page say the skill is
+  archived and offer **Restore** and **Unbind**;
+- it is read-only. Editing it, its files and its versions, starting a check or an
+  improvement session, and moving an agent to another of its versions are refused
+  with "Restore it first". Reading and deleting it stay open;
+- the library, the pickers and the platform tools leave it out;
+  `GET /skills?archived=true` lists the archived skills, and the library's
+  **Archived** filter shows them.
+
+Archiving cancels the skill's open improvement sessions and stops its running
+checks. `GET /skills/{id}/archive-impact` says how many before you confirm, and
+names the live agents that bind the skill among those you may inspect, counting
+the rest. The audit entry `skill.archived` records what was cancelled.
+`POST /skills/{id}/unarchive` restores the skill as it was: agents load it on
+their next run. An archived skill still holds its name, so installing a gallery
+skill of that name reports it as already there.
+
+Housekeeping suggests archiving a skill no run has loaded for the skill
+threshold, 60 days by default, unless an agent that binds it ran in that time.
+It suggests deleting a skill archived for long once no live agent binds it, and
+the delete asks for the skill's name. The library's **To review** filter lists
+these skills with the forks nobody reads, and a skill's page says when a run
+last loaded it. See [Housekeeping](https://vstorm-co.github.io/agenticos/governance/#housekeeping).
+
 ### Deleting a skill
 
 A skill that an agent uses cannot be deleted. That is a skill bound by a live
@@ -641,7 +678,7 @@ make.
 | `POST /api/v1/skills/{id}/versions` | Saves an edit on main or on a fork, against `base_version_id` |
 | `POST /api/v1/skills/{id}/versions/{version_id}/restore` | Restores a version onto its own line |
 | `GET`, `POST /api/v1/skills/{id}/forks` | Lists forks, or starts one from a main version |
-| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive` | Renames a fork, or archives it |
+| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive`, `POST …/unarchive` | Renames a fork, archives it or restores it |
 | `GET /api/v1/skills/{id}/agents` | The skill's agents, the version each reads, and how many are hidden |
 | `PUT /api/v1/skills/{id}/agents/{agent_id}/binding` | Moves an agent to main, a main version or a fork |
 | `GET /api/v1/skills/behind-main` | Pinned agents and forks that main has moved past, across the organization |

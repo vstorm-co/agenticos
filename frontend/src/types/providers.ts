@@ -177,6 +177,8 @@ export interface Skill {
   forks?: number;
   /** Whether the caller may edit the skill, restore its versions and fork it. */
   can_edit?: boolean;
+  /** Set while archived: read-only, and not loaded by the agents that bind it. */
+  archived_at?: string | null;
   visibility: string;
   owner_user_id: string | null;
   /**
@@ -190,6 +192,8 @@ export interface Skill {
 export interface SkillSummary {
   /** Effective edit access in listings; absent on older deployments or write responses. */
   can_edit?: boolean;
+  /** Set while archived; agents that bind it do not load it until it is restored. */
+  archived_at?: string | null;
   id: string;
   name: string;
   description: string;
@@ -389,4 +393,12 @@ export interface TemplateInstallResult {
   skills_installed: string[];
   attach: string[];
   suggested_mcp: string[];
+}
+
+/** What archiving a skill reaches: live agents binding it, and the work it cancels. */
+export interface SkillArchiveImpact {
+  agents: AgentUsage[];
+  hidden_agents: number;
+  sessions_cancelled: number;
+  checks_cancelled: number;
 }

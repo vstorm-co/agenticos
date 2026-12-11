@@ -40,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.subagents import SubagentsConfig
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.agents.system_agents import JUDGE, refuse_system_agent
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import DeferredAudit, current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.cron import cron_fires, cron_next
@@ -108,6 +108,7 @@ from app.services.eval_comparison import Attempt
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_suite_threshold import judge
 from app.services.monetary import MonetaryService
+from app.services.personal_model_surfaces import refuse_archived_agent
 from app.worker.jobs import CHECK_EVAL_SUITES, Tick
 
 logger = logging.getLogger(__name__)
@@ -662,6 +663,7 @@ class EvalSuiteService:
     ) -> EvalSuiteRead:
         """Set a suite up; it runs as the caller from now on."""
         agent = await self._editable(ctx, agent_id)
+        refuse_archived_agent(agent)
         await self.datasets.get(ctx, data.dataset_id, perm=Perm.DATASETS_RUN)
         if data.environment_id is not None:
             await self._check_environment(ctx, agent, data.environment_id)
@@ -708,6 +710,8 @@ class EvalSuiteService:
     ) -> EvalSuiteRead:
         """Change, pause or resume a suite. The caller becomes its owner."""
         agent = await self._editable(ctx, agent_id)
+        if data.is_active:
+            refuse_archived_agent(agent)
         suite = await self._suite(ctx, agent.id, suite_id)
         # Held for the write, so a pin moved meanwhile is not left on another dataset.
         await eval_suite_repo.lock(self.db, suite.id, organization_id=ctx.organization_id)
@@ -753,6 +757,9 @@ class EvalSuiteService:
         if "schedule" in fields or resuming:
             schedule = data.schedule if "schedule" in fields else _schedule(suite)
             values.update(self._schedule_columns(schedule, now=now))
+        if resuming:
+            # A paused suite hears no dependency change, so what it reads may have moved.
+            values["changed_at"] = now
         guards = await self._guarding_change(ctx, suite, data=data, values=values)
         if guards and "dataset_id" in values and dataset.latest_version == 0:
             raise refused_field(
@@ -974,7 +981,7 @@ class EvalSuiteService:
             action=action,
             target_type="agent",
             target_id=str(suite.agent_id),
-            details={"suite_id": str(suite.id), **details},
+            details={"suite_id": str(suite.id), "name": suite.name, **details},
         )
 
     async def estimate(
@@ -1288,6 +1295,17 @@ class EvalSuiteService:
                     )
         moved = {env.id for env in environments if env.version_id == version.id}
         default = next((env.id for env in environments if env.is_default), None)
+        await self._mark_changed(
+            [
+                suite
+                for suite in await eval_suite_repo.list_for_agents(
+                    self.db, [agent.id], organization_id=org
+                )
+                if (suite.environment_id or default) in moved
+            ],
+            organization_id=org,
+            at=now,
+        )
         for suite in await eval_suite_repo.list_watching(
             self.db, organization_id=org, flag="on_promotion", agent_id=agent.id
         ):
@@ -1314,11 +1332,22 @@ class EvalSuiteService:
             self.db, replaced_version_id, organization_id=agent.organization_id
         )
         now = datetime.now(UTC)
+        default = environment.id if environment.is_default else None
+        await self._mark_changed(
+            [
+                suite
+                for suite in await eval_suite_repo.list_for_agents(
+                    self.db, [agent.id], organization_id=agent.organization_id
+                )
+                if (suite.environment_id or default) == environment.id
+            ],
+            organization_id=agent.organization_id,
+            at=now,
+        )
         for suite in await eval_suite_repo.list_watching(
             self.db, organization_id=agent.organization_id, flag="on_promotion", agent_id=agent.id
         ):
-            watched = suite.environment_id or (environment.id if environment.is_default else None)
-            if watched != environment.id:
+            if (suite.environment_id or default) != environment.id:
                 continue
             await self._enqueue(
                 suite,
@@ -1356,10 +1385,17 @@ class EvalSuiteService:
         a document upload of thirty files, a skill and its resources - is one
         run, on the content as it ends up.
         """
-        due = datetime.now(UTC) + timedelta(seconds=settings.EVAL_SUITE_DEPENDENCY_DEBOUNCE_SECONDS)
-        for suite, version in await self.watching(
+        now = datetime.now(UTC)
+        due = now + timedelta(seconds=settings.EVAL_SUITE_DEPENDENCY_DEBOUNCE_SECONDS)
+        reading = await self._reading(
             organization_id=organization_id, kind=kind, resource_id=resource_id, fork_id=fork_id
-        ):
+        )
+        await self._mark_changed(
+            [suite for suite, _ in reading], organization_id=organization_id, at=now
+        )
+        for suite, version in reading:
+            if not suite.on_dependency_change:
+                continue
             await self._enqueue(
                 suite,
                 trigger=EvalSuiteTrigger.DEPENDENCY,
@@ -1368,20 +1404,51 @@ class EvalSuiteService:
                 detail={"kind": kind, "id": str(resource_id)},
             )
 
-    async def watching(
+    async def _reading(
         self,
         *,
         organization_id: UUID,
         kind: DependencyKind,
         resource_id: UUID,
-        fork_id: UUID | None = None,
+        fork_id: UUID | None,
     ) -> list[tuple[EvalSuite, AgentVersion]]:
-        """The suites a change to this resource queues, each with the version it checks."""
-        return [
-            (suite, version)
-            for suite, version in await self.watchers(organization_id=organization_id)
-            if reaches(AgentSpec.model_validate(version.spec), kind, resource_id, fork_id)
-        ]
+        """The suites a change to this resource concerns whose checked version reads it."""
+        specs: dict[UUID, AgentSpec] = {}
+        found: list[tuple[EvalSuite, AgentVersion]] = []
+        for suite, version in await eval_suite_repo.list_reading_dependencies(
+            self.db, organization_id=organization_id
+        ):
+            spec = specs.get(version.id)
+            if spec is None:
+                spec = specs[version.id] = AgentSpec.model_validate(version.spec)
+            if reaches(spec, kind, resource_id, fork_id):
+                found.append((suite, version))
+        return found
+
+    async def _after_change(self, suite: EvalSuite, version: AgentVersion) -> bool | None:
+        """Whether a run of `version` checks something the suite's previous run did not.
+
+        A queued run checks the version frozen when it was queued, so a promotion
+        while it waited is not something it saw: the versions are compared, and
+        `changed_at` against the start covers what the version reads.
+        """
+        previous = await eval_suite_repo.last_checked(
+            self.db, suite.id, organization_id=suite.organization_id
+        )
+        if previous is None:
+            return None
+        started_at, checked_version_id = previous
+        return checked_version_id != version.id or (
+            suite.changed_at is not None and suite.changed_at > started_at
+        )
+
+    async def _mark_changed(
+        self, suites: list[EvalSuite], *, organization_id: UUID, at: datetime
+    ) -> None:
+        """Record that what these suites check changed: the one place `changed_at` is written."""
+        await eval_suite_repo.mark_changed(
+            self.db, [suite.id for suite in suites], organization_id=organization_id, at=at
+        )
 
     async def watchers(self, *, organization_id: UUID) -> list[tuple[EvalSuite, AgentVersion]]:
         """Every suite set to run when a dependency changes, with the version it checks."""
@@ -1424,8 +1491,10 @@ class EvalSuiteService:
         due_at: datetime,
         baseline_version: int | None = None,
         detail: dict[str, str] | None = None,
+        after_change: bool | None = None,
     ) -> dict[str, Any]:
         return {
+            "after_change": after_change,
             "suite_id": suite.id,
             "trigger": trigger.value,
             "trigger_detail": detail,
@@ -1448,6 +1517,7 @@ class EvalSuiteService:
         due_at: datetime,
         baseline_version: int | None = None,
         detail: dict[str, str] | None = None,
+        after_change: bool | None = None,
     ) -> EvalSuiteResult | None:
         result = await eval_suite_repo.add_result(
             self.db,
@@ -1459,6 +1529,7 @@ class EvalSuiteService:
                 due_at=due_at,
                 baseline_version=baseline_version,
                 detail=detail,
+                after_change=after_change,
             ),
         )
         if result is not None:
@@ -1503,7 +1574,11 @@ class EvalSuiteService:
                 )
                 continue
             await self._enqueue(
-                suite, trigger=EvalSuiteTrigger.SCHEDULE, version=version, due_at=now
+                suite,
+                trigger=EvalSuiteTrigger.SCHEDULE,
+                version=version,
+                due_at=now,
+                after_change=await self._after_change(suite, version),
             )
             fired += 1
         return fired
@@ -2044,14 +2119,28 @@ class EvalSuiteService:
         if suite.is_active and suite.owner_user_id == result.run_as_user_id:
             await self._pause(suite, reason=reason)
 
+    async def pause_with_agent(self, suite: EvalSuite) -> DeferredAudit:
+        """Pause a suite because its agent is being archived; resuming it is a person's call.
+
+        Returns the audit entry, for the archive to write after every notice it sends.
+        """
+        await self._stop(suite, reason="agent_archived")
+        return lambda: self._record_paused(suite, reason="agent_archived")
+
     async def _pause(self, suite: EvalSuite, *, reason: str) -> None:
         """Stop a suite the platform can no longer run as its owner, saying why."""
+        await self._stop(suite, reason=reason)
+        await self._record_paused(suite, reason=reason)
+
+    async def _stop(self, suite: EvalSuite, *, reason: str) -> None:
         await eval_suite_repo.update(
             self.db, suite=suite, values={"is_active": False, "paused_reason": reason}
         )
         await eval_suite_repo.discard_pending(
             self.db, suite.id, organization_id=suite.organization_id
         )
+
+    async def _record_paused(self, suite: EvalSuite, *, reason: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=None,

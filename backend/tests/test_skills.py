@@ -7,6 +7,7 @@ it - by name and by content both.
 """
 
 import uuid
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -93,6 +94,7 @@ def _skill(name="refunds", resources=None, *, ctx=None, owner_user_id=None):
     skill.content = "# Refunds\n\nCheck the order first."
     skill.version = 1
     skill.resources = resources or []
+    skill.archived_at = None
     return skill
 
 
@@ -470,6 +472,27 @@ class TestSkillManagement:
         assert shared_ids.await_count == 0
         assert list_visible.call_args.kwargs["see_all"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == []
+
+    @pytest.mark.anyio
+    async def test_named_skills_narrow_the_listing_and_never_widen_a_section(self):
+        """A review's cards ask for its skills by id, under every other filter."""
+        ctx = _ctx(OrgRoleName.OWNER)
+        named, other, outside = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+        with patch(
+            "app.services.skills.skill_repo.list_visible",
+            new=AsyncMock(return_value=([], 0)),
+        ) as list_visible:
+            await SkillService(_db()).list_skills(ctx, ids=[named, outside])
+            assert list_visible.call_args.kwargs["only_ids"] == [named, outside]
+
+            await SkillService(_db()).list_skills(
+                ctx, section_ids=[named, other], ids=[named, outside]
+            )
+            assert list_visible.call_args.kwargs["only_ids"] == [named]
+
+            await SkillService(_db()).list_skills(ctx)
+            assert list_visible.call_args.kwargs["only_ids"] is None
 
     @pytest.mark.anyio
     async def test_a_narrower_role_lists_only_theirs_plus_what_was_shared(self):
@@ -1044,6 +1067,34 @@ class TestSkillLibrary:
             await SkillService(_db()).install_from_library(ctx, "code-review")
 
         assert add_resource.await_count == 0
+
+
+@pytest.mark.anyio
+async def test_the_library_sync_leaves_an_archived_copy_and_refreshes_the_rest():
+    """An archived copy is read-only: the sync passes over it instead of stopping."""
+    ctx = _ctx(OrgRoleName.OWNER)
+    archived, live = _row("refunds"), _row("incidents")
+    archived.archived_at = datetime.now(UTC)
+    refresh = AsyncMock()
+
+    with (
+        patch(
+            f"{SKILLS_PATH}.audit_log_repo.installed_skill_keys",
+            new=AsyncMock(return_value=set()),
+        ),
+        patch(
+            f"{SKILLS_PATH}.skill_library.library",
+            return_value=[_bundled("refunds"), _bundled("incidents")],
+        ),
+        patch(
+            f"{SKILLS_PATH}.skill_repo.get_by_name",
+            new=AsyncMock(side_effect=[archived, live]),
+        ),
+        patch.object(SkillService, "_refresh_bundled", refresh),
+    ):
+        await SkillService(_db()).synchronize_library(ctx)
+
+    assert [call.args[2] for call in refresh.await_args_list] == [live]
 
 
 class TestResourceNames:

@@ -1,6 +1,7 @@
 """Knowledge Base repository (PostgreSQL async)."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -87,6 +88,7 @@ async def get_accessible(
     see_all_org: bool,
     shared_org_ids: Sequence[UUID],
     shared_with_me: bool = False,
+    include_archived: bool = True,
 ) -> list[KnowledgeBase]:
     """All KBs visible to this user: personal + reachable org rows + app.
 
@@ -100,6 +102,8 @@ async def get_accessible(
             whatever the role's scope. Personal rows are the caller's by
             construction and app rows are the deployment's, so both are
             excluded: neither was shared *with* anybody.
+        include_archived: False leaves archived bases out, for a picker
+            choosing what to bind or write into.
 
     The predicate form of :func:`app.services.collection_access.readable_kb`;
     the two must keep agreeing, or a listing hides a base its detail route
@@ -119,9 +123,10 @@ async def get_accessible(
                 shared_ids=shared_org_ids,
             )
         )
-        result = await db.execute(
-            select(KnowledgeBase).where(shared_cond).order_by(KnowledgeBase.created_at)
-        )
+        query = select(KnowledgeBase).where(shared_cond)
+        if not include_archived:
+            query = query.where(KnowledgeBase.archived_at.is_(None))
+        result = await db.execute(query.order_by(KnowledgeBase.created_at))
         return list(result.scalars().all())
 
     conditions = [
@@ -141,9 +146,10 @@ async def get_accessible(
                 shared_ids=shared_org_ids,
             )
         conditions.append(org_cond)
-    result = await db.execute(
-        select(KnowledgeBase).where(or_(*conditions)).order_by(KnowledgeBase.created_at)
-    )
+    query = select(KnowledgeBase).where(or_(*conditions))
+    if not include_archived:
+        query = query.where(KnowledgeBase.archived_at.is_(None))
+    result = await db.execute(query.order_by(KnowledgeBase.created_at))
     return list(result.scalars().all())
 
 
@@ -249,6 +255,16 @@ async def update(
         db_kb.embedding_endpoint_id = embedding_endpoint_id
     if set_embedding_base_url:
         db_kb.embedding_base_url = embedding_base_url
+    await db.flush()
+    await db.refresh(db_kb)
+    return db_kb
+
+
+async def set_archived(
+    db: AsyncSession, *, db_kb: KnowledgeBase, archived_at: datetime | None
+) -> KnowledgeBase:
+    """Archive a base at `archived_at`, or restore it with `None`."""
+    db_kb.archived_at = archived_at
     await db.flush()
     await db.refresh(db_kb)
     return db_kb

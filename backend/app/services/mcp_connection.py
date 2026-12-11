@@ -39,7 +39,7 @@ import secrets
 from collections import Counter
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -58,6 +58,7 @@ from app.agents.mcp import (
     McpSourceIdentity,
     McpToolInfo,
     ToolOrigins,
+    UsableChecked,
     fitted_tool_name,
     platform_spec,
     prefix_collisions,
@@ -75,7 +76,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import (
@@ -103,13 +104,17 @@ from app.db.models.resource_grant import Visibility
 from app.db.session import get_db_context, get_worker_db_context
 from app.db.updates import writable
 from app.repositories import (
+    agent_trigger_repo,
     conversation_repo,
     mcp_connection_repo,
     mcp_registry_server_repo,
     organization_secret_repo,
     resource_grant_repo,
+    watch_repo,
 )
+from app.repositories import workflow as workflow_repo
 from app.schemas.mcp_connection import (
+    McpConnectionArchiveImpact,
     McpConnectionCreate,
     McpConnectionUpdate,
     McpSignInProbeResult,
@@ -128,7 +133,7 @@ from app.services.notifications import NotificationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.portals import github_app, github_oauth, google_oauth, microsoft_oauth
 from app.services.portals.github_app import GitHubAppPortalAdapter
-from app.services.resource_usage import agents_using_mcp
+from app.services.resource_usage import agents_binding_mcp, agents_using_mcp
 from app.services.sharing import SharingService
 
 logger = logging.getLogger(__name__)
@@ -575,6 +580,7 @@ def _same_refresh_target(expected: McpConnection, live: McpConnection) -> bool:
         and expected.url == live.url
         and expected.auth_type == live.auth_type
         and expected.is_enabled == live.is_enabled
+        and expected.archived_at == live.archived_at
         and expected.purpose == live.purpose
         and expected.authorization_generation == live.authorization_generation
         and set(expected.granted_scopes or []) == set(live.granted_scopes or [])
@@ -841,6 +847,8 @@ async def record_reachability(
         )
 
 
+HEALTH_CHECK_EVERY = timedelta(minutes=15)
+"""How often the scheduled sweep dials every enabled organization server."""
 _HEALTH_CHECK_BATCH = 64
 _HEALTH_CHECK_CONCURRENCY = 8
 
@@ -962,6 +970,19 @@ def account_source_organization(account: McpConnection) -> UUID | None:
     return None if payload is None else payload.account_source_organization_id
 
 
+def refuse_archived_connection(connection: McpConnection) -> None:
+    """Refuse to change or use an archived connection; it is restored first.
+
+    Raises:
+        BadRequestError: If the connection is archived.
+    """
+    if connection.archived_at is not None:
+        raise BadRequestError(
+            message="This connection is archived. Restore it first.",
+            details={"connection_id": connection.id},
+        )
+
+
 class McpConnectionService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -998,8 +1019,13 @@ class McpConnectionService:
         payload = _decode_payload(account, account.oauth_payload or account.oauth_pending_payload)
         return "agenticos" if payload is not None and payload.bridge_url else "own"
 
-    async def list_for_user(self, *, user_id: UUID) -> tuple[list[McpConnection], int]:
-        return await mcp_connection_repo.list_for_user(self.db, user_id=user_id)
+    async def list_for_user(
+        self, *, user_id: UUID, include_archived: bool = False
+    ) -> tuple[list[McpConnection], int]:
+        """One member's own connections, archived ones only when asked for."""
+        rows, _ = await mcp_connection_repo.list_for_user(self.db, user_id=user_id)
+        kept = [row for row in rows if include_archived or row.archived_at is None]
+        return kept, len(kept)
 
     async def create(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
         """Add one of the member's own connections, and put it on their account's trail."""
@@ -1039,6 +1065,7 @@ class McpConnectionService:
         url = await _checked_url(data.url)
         existing = await mcp_connection_repo.get_by_name(self.db, user_id=user_id, name=data.name)
         if existing is not None:
+            refuse_archived_connection(existing)
             raise AlreadyExistsError(
                 message="MCP connection with this name already exists",
                 details={"name": data.name},
@@ -1095,6 +1122,7 @@ class McpConnectionService:
         db_connection = await self._get_owned(
             user_id=user_id, connection_id=connection_id, for_update=True
         )
+        refuse_archived_connection(db_connection)
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
@@ -1226,6 +1254,7 @@ class McpConnectionService:
     ) -> tuple[McpConnection, list[McpToolInfo], str | None]:
         """Probe the server, persist the result, and return discovered tools."""
         db_connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
+        refuse_archived_connection(db_connection)
         return await self._probe(db_connection)
 
     async def _probe(
@@ -1551,6 +1580,7 @@ class McpConnectionService:
         name collision with a bearer row is a genuine conflict.
         """
         if existing is not None:
+            refuse_archived_connection(existing)
             if existing.auth_type != "oauth" and not upgrade:
                 raise AlreadyExistsError(
                     message="A connection with this name already exists",
@@ -3560,12 +3590,15 @@ class McpConnectionService:
             )
         return db_connection
 
-    async def list_for_org(self, ctx: AuthContext) -> tuple[list[McpConnection], int]:
+    async def list_for_org(
+        self, ctx: AuthContext, *, include_archived: bool = False
+    ) -> tuple[list[McpConnection], int]:
         """The organization's servers the caller reaches: every one not narrowed to
-        groups, and those narrowed to theirs (#2072)."""
+        groups, and those narrowed to theirs (#2072). Archived ones only when asked for."""
         rows, _ = await mcp_connection_repo.list_org_scoped(
             self.db, organization_id=ctx.organization_id
         )
+        rows = [row for row in rows if include_archived or row.archived_at is None]
         narrowed = [row for row in rows if row.visibility != Visibility.ORG.value]
         reached = await accessible_ids(
             self.db, ctx, narrowed, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
@@ -3575,8 +3608,8 @@ class McpConnectionService:
 
     async def list_usable(self, ctx: AuthContext) -> list[McpConnection]:
         """The organization servers a workflow step may bind, disabled ones included
-        (a step can still name one): the same set the step's publish check resolves
-        (`get_org_connection`), which needs no `mcp:manage`."""
+        (a step can still name one) and archived ones left out: the set the step's
+        publish check resolves (`get_org_connection`), which needs no `mcp:manage`."""
         rows, _ = await self.list_for_org(ctx)
         return rows
 
@@ -3652,6 +3685,7 @@ class McpConnectionService:
             self.db, organization_id=ctx.organization_id, name=data.name
         )
         if existing is not None:
+            refuse_archived_connection(existing)
             raise AlreadyExistsError(
                 message="This organization already has an MCP server with that name",
                 details={"name": data.name},
@@ -3710,6 +3744,7 @@ class McpConnectionService:
     ) -> McpConnection:
         # Locked from the read - same reason as `update` above.
         db_connection = await self._get_org(ctx, connection_id, for_update=True)
+        refuse_archived_connection(db_connection)
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
@@ -3836,10 +3871,162 @@ class McpConnectionService:
     ) -> tuple[McpConnection, list[McpToolInfo], str | None]:
         """Probe an organization server, persist the result, return its tools."""
         db_connection = await self._get_org(ctx, connection_id)
+        refuse_archived_connection(db_connection)
         return await self._probe(db_connection)
 
+    async def archive_impact_for_org(
+        self, ctx: AuthContext, *, connection_id: UUID
+    ) -> McpConnectionArchiveImpact:
+        """What archiving an organization connection reaches: the agents binding it, the
+        routines set up through it, the watches reading it and the published workflows
+        calling it."""
+        connection = await self._get_org(ctx, connection_id)
+        agents, hidden = await agents_binding_mcp(self.db, ctx, connection_id=connection.id)
+        return McpConnectionArchiveImpact(
+            agents=agents,
+            hidden_agents=hidden,
+            routines=await agent_trigger_repo.count_active_for_connection(
+                self.db, connection_id=connection.id, organization_id=ctx.organization_id
+            ),
+            watches=await watch_repo.count_active_for_connection(
+                self.db, connection_id=connection.id
+            ),
+            workflows=await workflow_repo.count_published_calling_mcp(
+                self.db, organization_id=ctx.organization_id, connection_id=connection.id
+            ),
+        )
+
+    async def archive_for_org(self, ctx: AuthContext, *, connection_id: UUID) -> McpConnection:
+        """Put an organization connection away without deleting it.
+
+        Nothing uses it while it is archived: runs leave its tools out and the
+        health and token sweeps skip it. An open outage is closed and an
+        unfinished consent dropped, so nothing reports on a connection nobody
+        uses. Its credential, tools and bindings are kept, and its name stays
+        taken.
+        """
+        connection = await self._get_org(ctx, connection_id, for_update=True)
+        return await self._archive(connection, actor_user_id=ctx.subject_id)
+
+    async def unarchive_for_org(
+        self, ctx: AuthContext, *, connection_id: UUID
+    ) -> tuple[McpConnection, bool]:
+        """Restore an organization connection, and check it once.
+
+        Returns the connection and whether that check failed, which means it is
+        connected again before an agent can use it.
+        """
+        connection = await self._get_org(ctx, connection_id, for_update=True)
+        return await self._unarchive(connection, actor_user_id=ctx.subject_id)
+
+    async def archive_impact(
+        self, *, user_id: UUID, connection_id: UUID
+    ) -> McpConnectionArchiveImpact:
+        """What archiving one of a member's own connections reaches: their watches on it.
+
+        No agent binds a personal connection by id, so none is listed.
+        """
+        connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
+        return McpConnectionArchiveImpact(
+            agents=[],
+            hidden_agents=0,
+            routines=0,
+            watches=await watch_repo.count_active_for_connection(
+                self.db, connection_id=connection.id
+            ),
+            workflows=0,
+        )
+
+    async def archive(self, *, user_id: UUID, connection_id: UUID) -> McpConnection:
+        """Put one of a member's own connections away; see `archive_for_org`."""
+        connection = await self._get_owned(
+            user_id=user_id, connection_id=connection_id, for_update=True
+        )
+        return await self._archive(connection, actor_user_id=user_id)
+
+    async def unarchive(self, *, user_id: UUID, connection_id: UUID) -> tuple[McpConnection, bool]:
+        """Restore one of a member's own connections; see `unarchive_for_org`."""
+        connection = await self._get_owned(
+            user_id=user_id, connection_id=connection_id, for_update=True
+        )
+        return await self._unarchive(connection, actor_user_id=user_id)
+
+    async def _archive(self, connection: McpConnection, *, actor_user_id: UUID) -> McpConnection:
+        if connection.archived_at is not None:
+            return connection
+        connection = await mcp_connection_repo.update(
+            self.db,
+            db_connection=connection,
+            update_data={
+                "archived_at": datetime.now(UTC),
+                "unreachable_since": None,
+                "oauth_state": None,
+                "oauth_pending_payload": None,
+            },
+        )
+        from app.repositories import member_repo
+        from app.services.housekeeping import HousekeepingService
+
+        # A member's own connection belongs to no organization, and only its owner
+        # archives it; each of the owner's organizations judges it.
+        organizations = (
+            [connection.organization_id]
+            if connection.organization_id is not None
+            else await member_repo.list_organization_ids(self.db, user_id=actor_user_id)
+        )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=organizations, audit_organization_id=connection.organization_id
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=actor_user_id,
+            organization_id=connection.organization_id,
+            action="mcp_connection.archived",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"name": connection.name},
+        )
+        housekeeping = HousekeepingService(self.db)
+        for organization_id in organizations:
+            await housekeeping.reconsider(
+                organization_id,
+                resource_type="mcp_connection",
+                resource_id=connection.id,
+                actor_user_id=actor_user_id,
+                change=None,
+            )
+        return connection
+
+    async def _unarchive(
+        self, connection: McpConnection, *, actor_user_id: UUID
+    ) -> tuple[McpConnection, bool]:
+        if connection.archived_at is None:
+            return connection, False
+        connection = await mcp_connection_repo.update(
+            self.db, db_connection=connection, update_data={"archived_at": None}
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=actor_user_id,
+            organization_id=connection.organization_id,
+            action="mcp_connection.unarchived",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"name": connection.name},
+        )
+        # A switched-off connection is restored switched off, and is not reached.
+        if not connection.usable:
+            return connection, False
+        connection, _tools, error = await self._probe(connection)
+        return connection, error is not None
+
     async def webhook_access_token(
-        self, ctx: AuthContext, connection_id: UUID, *, required_scopes: Sequence[str]
+        self,
+        ctx: AuthContext,
+        connection_id: UUID,
+        *,
+        required_scopes: Sequence[str],
+        deregistering: bool = False,
     ) -> str | None:
         """A live token for an org connection that consented to `required_scopes`.
 
@@ -3849,13 +4036,17 @@ class McpConnectionService:
         the scope, or its token cannot be refreshed - is the signal to fall back
         to manual setup, never an error. A connection in another tenant is still
         a `NotFoundError`, because a bad id is a client mistake, not a fallback.
+
+        `deregistering` also hands back the token of an archived connection, so a
+        hook registered through it can still be removed at the provider before
+        the connection is deleted.
         """
         connection = await self._get_org(ctx, connection_id)
         # Disabled means disabled everywhere: the agent tool path already skips a
         # disabled row, and a caller who kept a trigger's connection_id must not
         # be able to keep enumerating repositories or registering hooks with a
         # credential an administrator switched off.
-        if not connection.is_enabled:
+        if not (connection.usable or (deregistering and connection.is_enabled)):
             return None
         if not set(required_scopes).issubset(connection.granted_scopes or ()):
             return None
@@ -3886,7 +4077,7 @@ class McpConnectionService:
         grant = await mcp_connection_repo.get_portal_grant(
             self.db, organization_id=organization_id, portal_key=portal_key
         )
-        if grant is None or not grant.is_enabled:
+        if grant is None or not grant.usable:
             return None
         return await _oauth_access_token(grant)
 
@@ -3908,7 +4099,7 @@ class McpConnectionService:
         if (
             grant is None
             or grant.id != connection.id
-            or not connection.is_enabled
+            or not connection.usable
             or (
                 authorization_generation is not None
                 and connection.authorization_generation != authorization_generation
@@ -4261,8 +4452,8 @@ class ResolvedMcpToolsets:
     sources: dict[UUID, McpSourceIdentity] = field(default_factory=dict)
     """The concrete accounts admitted by reachable bindings, without credentials."""
     origins: dict[str, UUID] = field(default_factory=dict)
-    """Each tool an organization connection serves, by the name the model calls,
-    mapped to that connection. Filled as the run lists its tools, so read it once
+    """Each tool a connection serves, by the name the model calls, mapped to that
+    connection. Filled as the run lists its tools, so read it once
     the run has run - it is what the transcript records each call against."""
 
 
@@ -4400,7 +4591,7 @@ async def build_toolsets_for_agent(
             if (
                 recheck_sources
                 and overrides[ref.connection_id] is not None
-                and (production is None or not production.is_enabled)
+                and (production is None or not production.usable)
             ):
                 raise AuthorizationError(
                     message="The production MCP account is no longer available"
@@ -4417,7 +4608,7 @@ async def build_toolsets_for_agent(
                 bindings[id(spec)] = f"the connection {spec.name!r}"
             continue
         connection = found.get(ref.connection_id)
-        if connection is None or not connection.is_enabled:
+        if connection is None or not connection.usable:
             # Deleted, disabled or moved out of the organization since publish.
             # A binding that was already broken is refused at publish, where
             # somebody can still fix it; one that broke afterwards narrows the
@@ -4538,7 +4729,12 @@ async def build_toolsets_for_agent(
         )
     toolsets: list[Any] = []
     for spec, toolset in attached:
-        guarded = _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names)
+        guarded = _usable_checked(
+            _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names), spec
+        )
+        if spec.connection_id is not None:
+            guarded = ToolOrigins(guarded, connection_id=spec.connection_id, seen=origins)
+        # Outermost, so a source refused on recheck lists no tools and records no use.
         if (recheck_sources or spec.recheck_source) and spec.source_connection_id is not None:
             guarded = AuthorityChecked(
                 wrapped=guarded,
@@ -4546,11 +4742,7 @@ async def build_toolsets_for_agent(
                     spec, organization_id=organization_id, user_id=sender_user_id
                 ),
             )
-        toolsets.append(
-            guarded
-            if spec.connection_id is None
-            else ToolOrigins(guarded, connection_id=spec.connection_id, seen=origins)
-        )
+        toolsets.append(guarded)
     return ResolvedMcpToolsets(
         toolsets=toolsets,
         unavailable=unavailable,
@@ -4581,7 +4773,7 @@ def _delegated_source_check(
             connection = await mcp_connection_repo.get_by_id(db, spec.source_connection_id)
             if (
                 connection is None
-                or not connection.is_enabled
+                or not connection.usable
                 or connection.purpose != "mcp"
                 or connection.url != spec.url
                 or connection.authorization_generation != spec.authorization_generation
@@ -4625,7 +4817,7 @@ def _delegated_source_check(
                 ceiling = await mcp_connection_repo.get_by_id(db, ceiling_id)
                 if (
                     ceiling is None
-                    or not ceiling.is_enabled
+                    or not ceiling.usable
                     or ceiling.purpose != "mcp"
                     or ceiling.scope != "org"
                     or ceiling.organization_id != organization_id
@@ -4644,6 +4836,22 @@ def _delegated_source_check(
                     )
 
     return check
+
+
+def _usable_checked(toolset: Any, spec: McpServerSpec) -> Any:
+    """`toolset`, refusing each call once the connection it reaches is off or archived.
+
+    The platform's own server has no connection row and is returned as it is.
+    """
+    connection_id = spec.source_connection_id
+    if connection_id is None:
+        return toolset
+
+    async def usable() -> bool:
+        async with get_db_context() as db:
+            return await mcp_connection_repo.is_usable(db, connection_id)
+
+    return UsableChecked(wrapped=toolset, server=spec.name, usable=usable)
 
 
 def _guarded(
@@ -4683,7 +4891,7 @@ async def _test_spec(
     does the binding's.
     """
     test = found.get(test_id) if test_id is not None else None
-    if test is None or not test.is_enabled:
+    if test is None or not test.usable:
         logger.warning(
             "MCP connection %s is switched off in this environment: its test connection "
             "is gone or disabled",
@@ -4740,6 +4948,7 @@ class _OwnAccount:
 
     spec: McpServerSpec
     label: str
+    connection_id: UUID
 
 
 async def _personal_specs(
@@ -4845,10 +5054,13 @@ async def _own_specs(
             # Named on an approval wherever it is a question: one of several accounts
             # on the service, or one its person labelled.
             account=_account_name(account) if len(owned) > 1 else account.label,
+            connection_id=account.id,
             source_connection_id=account.id,
             authorization_generation=account.authorization_generation,
         )
-        accounts.append(_OwnAccount(spec=spec, label=_account_name(account)))
+        accounts.append(
+            _OwnAccount(spec=spec, label=_account_name(account), connection_id=account.id)
+        )
     return accounts or "unauthorized"
 
 
@@ -4920,7 +5132,11 @@ def _extra_prefix(catalog_key: str, account: McpConnection) -> str:
 
 
 async def connect_personal_toolset(
-    ref: PersonalMcpServerRef, *, user_id: UUID, taken_names: Mapping[str, str] | None = None
+    ref: PersonalMcpServerRef,
+    *,
+    user_id: UUID,
+    origins: dict[str, UUID],
+    taken_names: Mapping[str, str] | None = None,
 ) -> ServiceOutcome:
     """A person's own connection to this service, read again once they say they made it.
 
@@ -4930,7 +5146,8 @@ async def connect_personal_toolset(
     committed by another request after this run's transaction began. An OAuth
     refresh spent on the way is committed with that session. `taken_names` keeps
     it off the run's other tools' names, as `build_toolsets_for_agent` keeps the
-    servers it attached (#2890).
+    servers it attached (#2890). `origins` is the run's own
+    `ResolvedMcpToolsets.origins`, so the calls are recorded against the account.
     """
     async with get_db_context() as db:
         own = await _own_specs(db, ref, user_id=user_id)
@@ -4941,9 +5158,11 @@ async def connect_personal_toolset(
     ((spec, toolset),) = await probe_toolsets([own[0].spec])
     if toolset is None:
         return "unreachable"
-    return _guarded(
-        toolset, spec, binding=f"each person's own {ref.catalog_key}", taken=taken_names
+    checked = _usable_checked(
+        _guarded(toolset, spec, binding=f"each person's own {ref.catalog_key}", taken=taken_names),
+        spec,
     )
+    return ToolOrigins(checked, connection_id=own[0].connection_id, seen=origins)
 
 
 def presented_tool_names(

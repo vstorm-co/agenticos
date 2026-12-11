@@ -33,6 +33,7 @@ from app.db.models.background_schedule import BackgroundSchedule
 from app.repositories import background_job as job_repo
 from app.repositories import background_schedule as schedule_repo
 from app.services.background_jobs import enqueue
+from app.services.mcp_connection import HEALTH_CHECK_EVERY
 from app.worker import jobs
 from app.worker.jobs import Task, Tick
 
@@ -119,7 +120,7 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("whatsapp-nudges", jobs.WHATSAPP_NUDGES, timedelta(minutes=5)),
     # Renew OAuth tokens near expiry and dial every organization server: often
     # enough that a dead grant is noticed within a coffee break.
-    Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, timedelta(minutes=15)),
+    Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, HEALTH_CHECK_EVERY),
     # A gap is read by a person deciding what to write, so a quarter-hour's delay
     # costs nothing. A knowledge base with no new misses embeds nothing.
     Schedule("group-knowledge-gaps", jobs.GROUP_KNOWLEDGE_GAPS, timedelta(minutes=15)),
@@ -141,6 +142,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     # in their morning, so what it proposes is waiting when they start.
     Schedule("send-diagnostics", jobs.SEND_DIAGNOSTICS, _HOUR),
     Schedule("proactive-sweep", jobs.PROACTIVE_SWEEP, _HOUR),
+    # Each member's weekly housekeeping digest, on Monday morning in their own time zone.
+    Schedule("send-housekeeping-digests", jobs.PLAN_HOUSEKEEPING_DIGESTS, _HOUR),
     Schedule("expire-invitations", jobs.EXPIRE_INVITATIONS, _HOUR),
     # Spent refresh tokens are kept only as long as a session may live.
     Schedule("sweep-refresh-history", jobs.SWEEP_REFRESH_HISTORY, _HOUR),
@@ -155,6 +158,9 @@ SCHEDULES: tuple[Schedule, ...] = (
     # nobody's business.
     Schedule("sweep-sandbox-operations", jobs.SWEEP_SANDBOX_OPERATIONS, _DAY),
     Schedule("apply-retention", jobs.APPLY_RETENTION, _DAY),
+    # Housekeeping's "unused for N days" reads what this copies; retention also
+    # copies an organization's uses itself before deleting its runs.
+    Schedule("aggregate-resource-last-uses", jobs.AGGREGATE_RESOURCE_LAST_USES, _DAY),
     Schedule("sweep-notifications", jobs.SWEEP_NOTIFICATIONS, _DAY),
     Schedule("sweep-background-jobs", jobs.SWEEP_BACKGROUND_JOBS, _DAY),
     Schedule("expire-case-key-drafts", jobs.EXPIRE_CASE_KEY_DRAFTS, _DAY),

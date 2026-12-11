@@ -7,6 +7,8 @@ import { BotAgentCell } from "./bot-agent-cell";
 import type { PublishAnswer } from "./unbind-slot";
 import { ChannelDiagnosticsDialog } from "./channel-diagnostics-dialog";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
+import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import { ReviewSlot } from "@/components/housekeeping/review-slot";
 import {
   ActionTooltip,
   Badge,
@@ -15,6 +17,7 @@ import {
   TooltipProvider,
   type Column,
 } from "@/components/ui";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import type { BotAgent, ChannelBot, ChannelPlatform } from "@/types/channels";
 import { useTranslations } from "next-intl";
@@ -59,6 +62,17 @@ interface ChannelBotsTableProps {
   onUnbind?: (bot: ChannelBot, agent: BotAgent) => void;
   /** Which agents the viewer may publish, once the agents read has answered. */
   mayPublish?: PublishAnswer;
+  /**
+   * A bot's housekeeping suggestion and what its Review menu offers; passed only to
+   * somebody who may act on one. Its chip goes by the name, its Review first in the
+   * actions.
+   */
+  review?: (bot: ChannelBot) => BotReviewing | undefined;
+}
+
+interface BotReviewing {
+  finding: HousekeepingFinding;
+  actions: FindingAction[];
 }
 
 /**
@@ -96,9 +110,16 @@ function missingCredential(
   return null;
 }
 
-/** Dims a paused bot's row, cell by cell, since the table styles rows itself. */
-function paused(bot: ChannelBot): string | false {
-  return !bot.is_active && "opacity-60";
+/**
+ * Dims a paused bot's row, cell by cell, since the table styles rows itself. A bot
+ * paused long enough to be suggested for deletion is marked by its chip alone.
+ */
+function paused(bot: ChannelBot, chip: boolean): string | false {
+  return !bot.is_active && !chip && "opacity-60";
+}
+
+function pausedChip(reviewing: BotReviewing | undefined): boolean {
+  return reviewing?.finding.reason_key === "deactivated_long";
 }
 
 /**
@@ -122,6 +143,7 @@ export function ChannelBotsTable({
   onBind,
   onUnbind,
   mayPublish,
+  review,
 }: ChannelBotsTableProps) {
   const t = useTranslations("pages.channels");
 
@@ -134,22 +156,42 @@ export function ChannelBotsTable({
         key: "bot",
         header: t("columnBot"),
         className: "pl-5",
-        cell: (bot) => (
-          <div className={cn("flex items-center gap-3", paused(bot))}>
-            <ChannelPlatformIcon platform={bot.platform} />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{bot.name}</p>
-              <p className="text-muted-foreground truncate text-xs">
-                {/* The server, where a platform has one of its own.
-                    Mattermost is self-hosted, so "Mattermost" alone does
-                    not say which of them this row is about. */}
-                {bot.api_base_url
-                  ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
-                  : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
-              </p>
+        cell: (bot) => {
+          const reviewing = review?.(bot);
+          return (
+            <div className="flex items-center gap-3">
+              <span className={cn("shrink-0", paused(bot, pausedChip(review?.(bot))))}>
+                <ChannelPlatformIcon platform={bot.platform} />
+              </span>
+              <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <p
+                    className={cn(
+                      "truncate text-sm font-medium",
+                      paused(bot, pausedChip(review?.(bot))),
+                    )}
+                  >
+                    {bot.name}
+                  </p>
+                  {reviewing && <FindingBadge finding={reviewing.finding} />}
+                </div>
+                <p
+                  className={cn(
+                    "text-muted-foreground truncate text-xs",
+                    paused(bot, pausedChip(review?.(bot))),
+                  )}
+                >
+                  {/* The server, where a platform has one of its own.
+                      Mattermost is self-hosted, so "Mattermost" alone does
+                      not say which of them this row is about. */}
+                  {bot.api_base_url
+                    ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
+                    : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
+                </p>
+              </div>
             </div>
-          </div>
-        ),
+          );
+        },
       },
       {
         key: "delivery",
@@ -157,7 +199,12 @@ export function ChannelBotsTable({
         cell: (bot) => {
           const missing = missingCredential(bot);
           return (
-            <div className={cn("flex flex-col items-start gap-1", paused(bot))}>
+            <div
+              className={cn(
+                "flex flex-col items-start gap-1",
+                paused(bot, pausedChip(review?.(bot))),
+              )}
+            >
               <Badge variant="outline">{bot.webhook_mode ? t("webhook") : t("polling")}</Badge>
               {missing && <Badge variant="secondary">{t(missing)}</Badge>}
               {/* A live WhatsApp bot with no template holds any answer that
@@ -180,7 +227,9 @@ export function ChannelBotsTable({
               {bot.platform === "whatsapp" && bot.access_policy.answer_unlinked_direct === true && (
                 <Badge variant="outline">{t("publicLineBadge")}</Badge>
               )}
-              {!bot.is_active && <Badge variant="secondary">{t("paused")}</Badge>}
+              {!bot.is_active && !pausedChip(review?.(bot)) && (
+                <Badge variant="secondary">{t("paused")}</Badge>
+              )}
             </div>
           );
         },
@@ -191,7 +240,7 @@ export function ChannelBotsTable({
         cell: (bot) => (
           <BotAgentCell
             bot={bot}
-            className={paused(bot) || undefined}
+            className={paused(bot, pausedChip(review?.(bot))) || undefined}
             busy={busy}
             onBind={onBind}
             onUnbind={onUnbind}
@@ -204,93 +253,105 @@ export function ChannelBotsTable({
         header: t("columnActions"),
         align: "right",
         className: "w-40 pr-5 @max-md/table:text-left",
-        cell: (bot) => (
-          <TooltipProvider>
-            <div className={cn("flex justify-end gap-1 @max-md/table:justify-start", paused(bot))}>
-              {bot.platform === "whatsapp" && onCustomers && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  data-tour="channels-customers"
-                  aria-label={t("customersOf", { bot: bot.name })}
-                  onClick={() => onCustomers(bot)}
-                >
-                  <Users className="h-4 w-4" />
-                </Button>
-              )}
-              <ActionTooltip label={t("diagnostics.open", { bot: bot.name })} disabled={busy}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  data-tour="channels-diagnostics"
-                  aria-label={t("diagnostics.open", { bot: bot.name })}
-                  onClick={() => setDiagnosticBot(bot)}
-                >
-                  <Stethoscope className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("editBot", { bot: bot.name })} disabled={busy}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={t("editBot", { bot: bot.name })}
-                  onClick={() => onEdit(bot)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              {onMapRoles && bot.platform === "discord" && (
-                <ActionTooltip label={t("mapDiscordRoles", { bot: bot.name })} disabled={busy}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+        cell: (bot) => {
+          const reviewing = review?.(bot);
+          return (
+            <TooltipProvider>
+              <div className="flex items-center justify-end gap-1 @max-md/table:justify-start">
+                {review && (
+                  <ReviewSlot>
+                    {reviewing && (
+                      <FindingActions finding={reviewing.finding} actions={reviewing.actions} />
+                    )}
+                  </ReviewSlot>
+                )}
+                <div className={cn("flex gap-1", paused(bot, pausedChip(review?.(bot))))}>
+                  {bot.platform === "whatsapp" && onCustomers && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      data-tour="channels-customers"
+                      aria-label={t("customersOf", { bot: bot.name })}
+                      onClick={() => onCustomers(bot)}
+                    >
+                      <Users className="h-4 w-4" />
+                    </Button>
+                  )}
+                  <ActionTooltip label={t("diagnostics.open", { bot: bot.name })} disabled={busy}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={busy}
+                      data-tour="channels-diagnostics"
+                      aria-label={t("diagnostics.open", { bot: bot.name })}
+                      onClick={() => setDiagnosticBot(bot)}
+                    >
+                      <Stethoscope className="h-4 w-4" />
+                    </Button>
+                  </ActionTooltip>
+                  <ActionTooltip label={t("editBot", { bot: bot.name })} disabled={busy}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={busy}
+                      aria-label={t("editBot", { bot: bot.name })}
+                      onClick={() => onEdit(bot)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  </ActionTooltip>
+                  {onMapRoles && bot.platform === "discord" && (
+                    <ActionTooltip label={t("mapDiscordRoles", { bot: bot.name })} disabled={busy}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy}
+                        data-tour="channels-discord-roles"
+                        aria-label={t("mapDiscordRoles", { bot: bot.name })}
+                        onClick={() => onMapRoles(bot)}
+                      >
+                        <Users className="h-4 w-4" />
+                      </Button>
+                    </ActionTooltip>
+                  )}
+                  <ActionTooltip
+                    label={
+                      bot.is_active
+                        ? t("pauseBot", { bot: bot.name })
+                        : t("resumeBot", { bot: bot.name })
+                    }
                     disabled={busy}
-                    data-tour="channels-discord-roles"
-                    aria-label={t("mapDiscordRoles", { bot: bot.name })}
-                    onClick={() => onMapRoles(bot)}
                   >
-                    <Users className="h-4 w-4" />
-                  </Button>
-                </ActionTooltip>
-              )}
-              <ActionTooltip
-                label={
-                  bot.is_active
-                    ? t("pauseBot", { bot: bot.name })
-                    : t("resumeBot", { bot: bot.name })
-                }
-                disabled={busy}
-              >
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={
-                    bot.is_active
-                      ? t("pauseBot", { bot: bot.name })
-                      : t("resumeBot", { bot: bot.name })
-                  }
-                  onClick={() => onToggleActive(bot)}
-                >
-                  {bot.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("removeBot", { bot: bot.name })} disabled={busy}>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={t("removeBot", { bot: bot.name })}
-                  onClick={() => onDelete(bot)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-            </div>
-          </TooltipProvider>
-        ),
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={busy}
+                      aria-label={
+                        bot.is_active
+                          ? t("pauseBot", { bot: bot.name })
+                          : t("resumeBot", { bot: bot.name })
+                      }
+                      onClick={() => onToggleActive(bot)}
+                    >
+                      {bot.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                    </Button>
+                  </ActionTooltip>
+                  <ActionTooltip label={t("removeBot", { bot: bot.name })} disabled={busy}>
+                    <Button
+                      variant="destructive-ghost"
+                      size="icon"
+                      disabled={busy}
+                      aria-label={t("removeBot", { bot: bot.name })}
+                      onClick={() => onDelete(bot)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </ActionTooltip>
+                </div>
+              </div>
+            </TooltipProvider>
+          );
+        },
       },
     ],
     [
@@ -303,6 +364,7 @@ export function ChannelBotsTable({
       onBind,
       onUnbind,
       mayPublish,
+      review,
       t,
     ],
   );

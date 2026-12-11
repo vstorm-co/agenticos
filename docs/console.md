@@ -285,6 +285,8 @@ The personal Briefing aligns each title and source with its actions. Discover fo
 
 Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include the reader’s tool approvals, parked chat questions and open Inbox proposals.
 
+**Housekeeping**, last in the Needs attention band and open to every member, counts the [housekeeping](governance.md#housekeeping-dashboard) suggestions you may act on and what they would save, draws them by type and over the last eight weeks, opens the [Housekeeping page](governance.md#housekeeping-page) with **Review all**, and takes no space on the page while there is nothing to review.
+
 The organization's view shows the cards that answer with data, grouped into
 bands. The rest - integrations, channels, routines, knowledge sync, departments,
 members, sandboxes - wait in the catalog, one click away under **Customize**:
@@ -394,6 +396,15 @@ event, with its configured tools; runs appear in Activity. **My watches** only
 reads your personal connected accounts and sends findings to your private Inbox.
 Each check makes at most 30 model requests, with long results trimmed, so a watch
 on a large workspace stays cheap. Each tab has its own creation controls. `/routines?tab=watches` opens watches.
+
+The Routines list shows [housekeeping](triggers.md#housekeeping) suggestions: a badge and a **Review**
+menu on each routine concerned, a banner counting them, and a **To review** filter beside **All** and
+**Archived** (`/routines?show=review`).
+
+The Agents gallery shows [housekeeping](governance.md#housekeeping) suggestions the same way: a
+badge and a **Review** menu on each agent concerned, a banner counting them, and **To review** in the
+status filter (`/agents?show=review`). An agent's **Availability** tab shows when it last ran. The
+adoption card counts the agents to review and links there.
 
 Organization → AI & services shows individual cards with switches and expandable settings. Daily briefing & suggestions uses one model, budget and delivery schedule; monitoring and welcome messages have their own cards. Changes in any of them wait for the page's save bar, which saves or discards them together.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "76744da2d9b9"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -710,7 +710,9 @@ Durchsucht Wissens-Collections nach einer gebundenen `query` und gibt die
 Passagen als typisierte Quellen zurück, die beste zuerst. Ein leeres Ergebnis ist
 eine erfolgreiche Suche. Eine Collection, die nicht mehr existiert oder die der
 Principal des Runs nicht mehr lesen darf, lässt den Schritt mit
-`COLLECTION_NOT_ACCESSIBLE` fehlschlagen. Der Schritt durchsucht nie weniger
+`COLLECTION_NOT_ACCESSIBLE` fehlschlagen. Eine archivierte Collection wird
+übersprungen, wie ein Agent sie überspringt, und ein Schritt, dessen Collections
+alle archiviert sind, findet nichts; sonst durchsucht der Schritt nie weniger
 Collections, als der Graph nennt.
 
 Collections mit demselben Collection-Namen werden gemeinsam durchsucht, jede in
@@ -733,7 +735,8 @@ Organisation und einer Ingestion, die eingereiht statt abgewartet wird. Ein Text
 wird als `<title>.md` gespeichert, und ein Dokument gleichen Namens wird ersetzt
 statt doppelt angelegt, sodass eine Wiederholung es aktualisiert. Eine Sammlung,
 der der Principal nichts hinzufügen darf, lässt den Schritt mit
-`KNOWLEDGE_ADD_REFUSED` fehlschlagen.
+`KNOWLEDGE_ADD_REFUSED` fehlschlagen, eine archivierte mit der Ablehnung, ihr
+etwas hinzuzufügen.
 
 ::: app.workflows.nodes.knowledge_add._handler.KnowledgeAddConfig
 

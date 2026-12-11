@@ -1,5 +1,5 @@
 ---
-source_sha: "53ffcf631f77"
+source_sha: "6914d42ea33c"
 ---
 
 # Glosario { #glossary }
@@ -50,6 +50,10 @@ tal como se ven en pantalla.
 | Chat | La conversación web con un agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix o WhatsApp, donde las personas hablan con un agent | `channel_bot` |
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
+| Archivada (base de conocimiento) | Una base de conocimiento apartada sin borrar nada: de solo lectura, con sus sincronizaciones programadas detenidas y omitida por los agents que la vinculan; **Restaurar** la devuelve tal como estaba | `archived_at` |
+| Archivado (skill) | Un skill apartado sin borrar nada: de solo lectura, sin cargarse en los agents que lo vinculan y con sus sesiones de mejora y comprobaciones abiertas canceladas; **Restaurar** lo devuelve tal como estaba | `archived_at` |
+| Archivada (conexión MCP) | Una cuenta MCP apartada sin borrar nada: de solo lectura, con su credencial y sus vínculos conservados y sus herramientas fuera de cada run; **Restaurar** la devuelve encendida o apagada, como estaba | `archived_at` |
+| Archivada (rutina) | Una rutina apartada porque ya no se necesita: detenida, fuera de la lista por defecto, con su webhook eliminado en el proveedor; **Restaurar** la devuelve en pausa | `archived_at` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |
 | Environment | Una etapa con nombre, como producción, que apunta a una versión | `environment` |
@@ -77,6 +81,11 @@ tal como se ven en pantalla.
 | Guardrails | Comprobaciones que redactan o bloquean lo que pasa por un run | `guardrails` |
 | Vault | Donde se guardan claves y tokens, sellados y nunca más mostrados | `secret` |
 | Ayudantes de evaluación | Procesos de calificación, generación y mejora definidos en código y configurados en el dataset | `scoring.judge`, `helper_settings` |
+| Housekeeping | La revisión nocturna de lo que ya nadie usa: sugiere archivarlo, o eliminar lo que lleva mucho tiempo archivado; una persona decide cada sugerencia | `/housekeeping` |
+| To review | El filtro de cada lista que muestra lo que sugiere housekeeping | `?show=review` |
+| Keep | Un registro de que un recurso hace falta, para que housekeeping no lo sugiera mientras dure | `housekeeping_keep` |
+| Remind me later | Oculta una sugerencia solo para usted, durante una semana o un mes | `snoozed_until` |
+| Never | Oculta solo para usted cada sugerencia sobre un recurso, hasta que lo deshaga en su tarjeta Usage | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## Cómo se prueba { #how-it-is-tested }
 

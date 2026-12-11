@@ -8,12 +8,18 @@ exactly the kind of thing a mock cannot show.
 """
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 
+from app.core.secret_kinds import SecretKind
 from app.db.models.agent import Agent
+from app.db.models.channel_bot import ChannelBot
+from app.db.models.credential import ModelProfile
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.user import User
 from app.repositories import organization_secret as organization_secret_repo
 
@@ -127,6 +133,157 @@ async def test_no_secret_ids_asks_nothing(db: Any) -> None:
     org = await _org(db)
     assert (
         await organization_secret_repo.agents_using_for_secrets(
+            db, organization_id=org.id, secret_ids=[]
+        )
+        == {}
+    )
+
+
+async def _secret(
+    db: Any, org: Organization, kind: SecretKind, **fields: Any
+) -> OrganizationSecret:
+    secret = OrganizationSecret(
+        organization_id=org.id,
+        name=f"key-{uuid.uuid4().hex[:8]}",
+        kind=kind.value,
+        sealed_secret="sealed",
+        **fields,
+    )
+    db.add(secret)
+    await db.flush()
+    return secret
+
+
+async def _profile(db: Any, org: Organization, secret: OrganizationSecret) -> ModelProfile:
+    profile = ModelProfile(
+        organization_id=org.id,
+        label=f"profile-{uuid.uuid4().hex[:8]}",
+        provider="openai",
+        model="gpt-4.1",
+        secret_id=secret.id,
+    )
+    db.add(profile)
+    await db.flush()
+    return profile
+
+
+async def _named(db: Any, org: Organization, name: str, spec: dict[str, Any]) -> Agent:
+    agent = Agent(
+        id=uuid.uuid4(),
+        organization_id=org.id,
+        slug=f"{name.lower()}-{uuid.uuid4().hex[:8]}",
+        name=name,
+        draft_spec=spec,
+    )
+    db.add(agent)
+    await db.flush()
+    return agent
+
+
+def _connection(org: Organization, name: str, url: str, **fields: Any) -> McpConnection:
+    values: dict[str, Any] = {
+        "organization_id": org.id,
+        "scope": "org",
+        "purpose": "mcp",
+        "name": name,
+        "url": url,
+        "auth_type": "oauth",
+    }
+    values.update(fields)
+    return McpConnection(**values)
+
+
+async def test_an_agent_counts_wherever_its_draft_names_a_profile_paid_with_the_key(
+    db: Any,
+) -> None:
+    org = await _org(db)
+    key = await _secret(db, org, SecretKind.API_KEY)
+    profile = await _profile(db, org, key)
+    own = await _named(db, org, "Own", {"model_profile_id": str(profile.id)})
+    reviewer = await _named(
+        db, org, "Reviewed", {"reviewers": [{"name": "r", "model_profile_id": str(profile.id)}]}
+    )
+    await _named(db, org, "Quoting", {"instructions": f"Never use {profile.id} here"})
+    other = await _org(db)
+    await _named(db, other, "Theirs", {"model_profile_id": str(profile.id)})
+
+    users = await organization_secret_repo.other_users_of_secrets(
+        db, organization_id=org.id, secret_ids=[key.id]
+    )
+
+    assert users[key.id] == [("agent", own.id, "Own"), ("agent", reviewer.id, "Reviewed")]
+
+
+async def test_a_channel_bot_counts_for_the_key_it_transcribes_with(db: Any) -> None:
+    org = await _org(db)
+    key = await _secret(db, org, SecretKind.API_KEY)
+    unused = await _secret(db, org, SecretKind.API_KEY)
+    bot = ChannelBot(
+        organization_id=org.id,
+        platform="telegram",
+        name="Support",
+        token_encrypted="sealed",
+        secret_key_version=1,
+        speech_to_text_provider="openai",
+        speech_to_text_model="whisper-1",
+        speech_to_text_secret_id=key.id,
+    )
+    db.add(bot)
+    await db.flush()
+
+    users = await organization_secret_repo.other_users_of_secrets(
+        db, organization_id=org.id, secret_ids=[key.id, unused.id]
+    )
+
+    assert users == {key.id: [("channel_bot", bot.id, "Support")], unused.id: []}
+
+
+async def test_an_oauth_client_counts_the_organization_connections_signing_in_to_its_server(
+    db: Any,
+) -> None:
+    org = await _org(db)
+    other = await _org(db)
+    client = await _secret(
+        db, org, SecretKind.MCP_OAUTH_CLIENT, mcp_oauth_server="https://linear.example/mcp"
+    )
+    owner = (await db.get(Organization, org.id)).created_by_user_id
+    labelled = _connection(org, "linear", "https://linear.example/mcp", label="Linear (eng)")
+    plain = _connection(org, "linear-2", "https://LINEAR.example/mcp")
+    db.add_all(
+        [
+            labelled,
+            plain,
+            _connection(org, "bearer", "https://linear.example/mcp", auth_type="bearer"),
+            _connection(org, "elsewhere", "https://notion.example/mcp"),
+            _connection(org, "broken", "not a url"),
+            _connection(org, "gone", "https://linear.example/mcp", archived_at=datetime.now(UTC)),
+            _connection(
+                org,
+                "mine",
+                "https://linear.example/mcp",
+                scope="user",
+                organization_id=None,
+                user_id=owner,
+            ),
+            _connection(other, "theirs", "https://linear.example/mcp"),
+        ]
+    )
+    await db.flush()
+
+    users = await organization_secret_repo.other_users_of_secrets(
+        db, organization_id=org.id, secret_ids=[client.id]
+    )
+
+    assert users[client.id] == [
+        ("mcp_connection", labelled.id, "Linear (eng)"),
+        ("mcp_connection", plain.id, "linear-2"),
+    ]
+
+
+async def test_no_secret_ids_asks_nothing_of_other_users(db: Any) -> None:
+    org = await _org(db)
+    assert (
+        await organization_secret_repo.other_users_of_secrets(
             db, organization_id=org.id, secret_ids=[]
         )
         == {}

@@ -649,6 +649,9 @@ CALLS: tuple[Call, ...] = (
     Call("DELETE", "/mcp-connections/{connection_id}", Perm.MCP_MANAGE),
     Call("GET", "/mcp-connections/{connection_id}/calls", Perm.MCP_MANAGE),
     Call("POST", "/mcp-connections/{connection_id}/test", Perm.MCP_MANAGE),
+    Call("GET", "/mcp-connections/{connection_id}/archive-impact", Perm.MCP_MANAGE),
+    Call("POST", "/mcp-connections/{connection_id}/archive", Perm.MCP_MANAGE),
+    Call("POST", "/mcp-connections/{connection_id}/unarchive", Perm.MCP_MANAGE),
     # Knowledge bases: the collection routes carry the role gate; every
     # per-resource route hands the decision to the service, which resolves the
     # caller's scope and grants against the row - `readable_kb`/`writable_kb`.

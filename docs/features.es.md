@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5830169f5d"
+source_sha: "f8430bda7f1f"
 ---
 
 # Funciones { #features }
@@ -212,6 +212,16 @@ ya decidida se rechaza — lo que suena obvio hasta que has visto la race condit
 que lo hace necesario.
 
 [Governance →](governance.md)
+
+## Housekeeping que solo sugiere { #housekeeping-that-only-suggests }
+
+Cada noche la plataforma busca agents, rutinas, bases de conocimiento, skills,
+claves y el resto que ya nadie usa, y los lista en **To review** en su propia
+página y en el dashboard, con lo que ahorraría archivarlos. Nada se archiva ni
+se elimina hasta que lo hace una persona; **Keep** indica que un recurso hace
+falta, y un resumen semanal le dice a cada miembro qué le toca revisar.
+
+[Housekeeping →](governance.md#housekeeping)
 
 ## Permisos en el código, roles compuestos a partir de ellos { #permissions-in-code-roles-composed-from-them }
 

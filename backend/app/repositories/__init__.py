@@ -58,6 +58,9 @@ from app.repositories import discord_role_mapping as discord_role_mapping_repo
 from app.repositories import skill as skill_repo
 from app.repositories import skill_version as skill_version_repo
 from app.repositories import api_key as api_key_repo
+from app.repositories import resource_last_use as resource_last_use_repo
+from app.repositories import agent_archive_stop as agent_archive_stop_repo
+from app.repositories import housekeeping as housekeeping_repo
 from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
 from app.repositories import artifact_share_request as artifact_share_request_repo
@@ -103,6 +106,7 @@ from app.repositories import mcp_connection as mcp_connection_repo
 from app.repositories import mcp_registry_server as mcp_registry_server_repo
 from app.repositories import mcp_server_check as mcp_server_check_repo
 from app.repositories import organization_secret as organization_secret_repo
+from app.repositories import secret_references as secret_references_repo
 
 from app.repositories import notification as notification_repo
 from app.repositories import oidc_username as oidc_username_repo
@@ -148,6 +152,7 @@ __all__ = [
     "mcp_registry_server_repo",
     "mcp_server_check_repo",
     "organization_secret_repo",
+    "secret_references_repo",
     "resource_grant_repo",
     "group_repo",
     "directory_mapping_repo",
@@ -176,6 +181,9 @@ __all__ = [
     "skill_repo",
     "skill_version_repo",
     "api_key_repo",
+    "resource_last_use_repo",
+    "agent_archive_stop_repo",
+    "housekeeping_repo",
     "oauth_repo",
     "artifact_repo",
     "context_proposal_repo",

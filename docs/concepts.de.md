@@ -1,5 +1,5 @@
 ---
-source_sha: "927faafdcf24"
+source_sha: "e7b11069c1c6"
 ---
 
 # Begriffe { #concepts }
@@ -209,6 +209,48 @@ Bei Channels sind zwei Regeln für sich genommen erwähnenswert:
   unverknüpfte Chat-Identität wird abgelehnt, statt ohne Rolle ausgeführt zu
   werden, denn ein Run, für den niemand zur Rechenschaft gezogen werden kann, ist
   schlimmer als ein Run, der nicht stattgefunden hat.
+
+### Einen Agent archivieren { #archiving-an-agent }
+
+Das Archivieren eines Agents stoppt, was für ihn läuft, denn ein archivierter
+Agent lehnt jeden Run ab: Seine Routinen und Beobachtungen werden archiviert
+(Webhooks beim Anbieter entfernt), seine Eval-Suiten pausiert und seine
+Kanalbindungen und Embeds ausgeschaltet. Die Bestätigung listet vorher auf, was
+anhält. Nur was eingeschaltet war, wird angefasst, und jedes Element wird
+festgehalten. Wer sonst eine Routine oder Beobachtung damit verliert, erfährt es
+in der App. Eine Beobachtung gehört ihrem Eigentümer, daher zählen die Bestätigung
+und die Karte unten Beobachtungen anderer Mitglieder, ohne sie zu nennen.
+
+Solange er archiviert ist, lässt sich für ihn keine Routine, keine
+Kanalbindung, kein Embed und keine Eval-Suite anlegen oder einschalten; erst
+muss er wiederhergestellt werden.
+
+Delegieren andere Agents an einen Agent, schlagen ihre Runs fehl, solange er
+archiviert ist. Die Bestätigung und die Nutzungskarte des Agents nennen diese
+Agents, jeden als Link; einer, dessen Konfiguration Sie nicht lesen dürfen,
+wird gezählt, nie genannt.
+
+Seine geplanten Aufgaben werden abgebrochen statt pausiert, denn der Agent würde
+sie ablehnen: Die Bestätigung zählt sie, jede Aufgabe zeigt **Abgebrochen**, und
+das Wiederherstellen des Agents plant sie nicht neu. Die Karte unten listet sie,
+jede mit einem Link zu ihrem Board, wo sie neu geplant werden kann. Eine Aufgabe
+auf einem Board, das Sie nicht sehen, wird dort gezählt, aber nicht genannt. Eine
+Aufgabe, die ein früheres Archivieren geplant gelassen hat, wird zu ihrem Termin
+abgebrochen.
+
+Das Wiederherstellen des Agents stellt den Agent wieder her. Seine Routinen und
+Beobachtungen kommen pausiert zurück - eine Beobachtung, deren Eigentümer schon
+die erlaubte Zahl hat, bleibt archiviert -, alles andere bleibt aus. Die Seite
+des Agents zeigt dann die Karte **Beim Archivieren ausgeschaltet**: Haken Sie an,
+was noch gebraucht wird, und schalten Sie es ein, oder schalten Sie alles ein.
+Jedes Element durchläuft seine eigenen Prüfungen, sodass eine Routine, die als
+ihr Ersteller handelt, auf ihn wartet und eine Bindung oder ein Embed die
+Berechtigung zum Veröffentlichen des Agents braucht.
+
+[Aufräumen](governance.md#housekeeping) schlägt vor, einen veröffentlichten
+Agent zu archivieren, den 60 Tage niemand ausgeführt hat, und einen nie
+veröffentlichten Entwurf oder einen lange archivierten, nie genutzten Agent zu
+löschen. Die Seite Agents zeigt sie unter **Zu prüfen**.
 
 ## Trigger { #trigger }
 
@@ -597,6 +639,11 @@ eines Skills sagen sollte, **wann er zutrifft**, statt was darin steht.
 Der praktische Unterschied: Retrieval kostet einen Embedding-Aufruf je Suche und
 liefert Fragmente. Ein Skill kostet nichts, bis er geöffnet wird, und liefert
 dann das ganze Dokument.
+
+Eine archivierte Wissensdatenbank oder ein archivierter Skill bleibt an die
+Agents gebunden, die sie nennen, und ihre Runs überspringen sie, wie sie
+Gelöschtes überspringen. Das Wiederherstellen wirkt ab dem nächsten Run, ohne
+Veröffentlichung dazwischen.
 
 Siehe [Skills](skills.md) für das Format und den vollständigen Vergleich.
 

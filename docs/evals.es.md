@@ -1,5 +1,5 @@
 ---
-source_sha: "0fb5738d2707"
+source_sha: "2a6171468922"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -715,11 +715,23 @@ Cualquier combinación de:
   es lo que detecta el horario.
 - **Ejecutar ahora** - a mano, como quien lo pulsa.
 
+Un run programado solo comprueba algo nuevo cuando la versión o lo que lee
+cambió desde el último run de la suite. Por eso cada suite registra cuándo
+ocurrió eso por última vez - una publicación o una promoción que mueve la
+versión que comprueba, o un cambio en una dependencia que esa versión lee, se
+ejecute o no la suite con ese cambio - y cada resultado programado registra si
+siguió a un cambio así. La limpieza sugiere **Run on change only** para una
+suite cuyos runs programados casi nunca siguieron a ninguno; vea
+[Limpieza](governance.md#housekeeping). Los resultados de la suite muestran
+cuántos de sus runs programados en 30 días siguieron a un cambio.
+
 Una suite que espera comprobar una versión absorbe el siguiente disparador para
 esa misma versión, así que una publicación seguida de la promoción de esa
 versión es una sola ejecución. Una suite ejecuta un eval run a la vez; un
 cambio que llega mientras tanto espera al siguiente. Una suite en pausa no se
-ejecuta, ni por un disparador ni a mano.
+ejecuta, ni por un disparador ni a mano. Archivar su agent también la pausa, y
+restaurar el agent la deja en pausa hasta que alguien la reanude (consulta
+[Archivar un agent](concepts.md#archiving-an-agent)).
 
 Una suite que **guarda un entorno** también se ejecuta antes de una promoción a
 él - en la versión a punto de promocionarse, al lado de la que el entorno sirve -

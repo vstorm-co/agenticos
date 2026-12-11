@@ -191,6 +191,42 @@ Channels have two rules worth stating on their own:
   is refused rather than run with no role, because a run nobody can be held to is
   worse than a run that did not happen.
 
+### Archiving an agent { #archiving-an-agent }
+
+Archiving an agent stops what runs for it, because an archived agent refuses
+every run: its routines and watches are archived (provider webhooks removed), its
+eval suites are paused, and its channel bindings and embeds are switched off. The
+confirmation lists what will stop before you confirm. Only what was on is
+touched, and each item is recorded. Somebody else whose routine or watch went
+with it is told in the app. A watch belongs to its owner, so the confirmation and
+the card below count other members' watches without naming them.
+
+While it is archived, no routine, channel binding, embed or eval suite can be
+created for it or turned on; restore it first.
+
+An agent other agents delegate to fails their runs while it is archived. The
+confirmation and the agent's Usage card name those agents, each a link to it;
+one whose configuration you cannot read is counted, never named.
+
+Its planned tasks are cancelled rather than paused, since the agent would refuse
+them: the confirmation counts them, each task shows **Cancelled**, and restoring
+the agent does not schedule them again. The card below lists them, each with a
+link to its board, where it can be scheduled again. A task on a board you cannot
+see is counted there, never named. A task left planned by an earlier archive is
+cancelled when it comes due.
+
+Restoring the agent restores the agent. Its routines and watches come back
+paused - a watch whose owner already has as many as allowed stays archived - and
+everything else stays off. The agent's page then shows a **Turned off when
+archived** card: tick what is still needed and turn it on, or turn all on. Each
+item goes through its own checks, so a routine acting as its creator waits for
+them, and a binding or an embed needs permission to publish the agent.
+
+[Housekeeping](https://vstorm-co.github.io/agenticos/governance/#housekeeping) suggests archiving a published agent
+nobody has run for 60 days, and deleting a draft that was never published or an
+agent archived long ago that was never used. The Agents page lists them under
+**To review**.
+
 ## Trigger
 
 **When an agent runs with nobody at the keyboard.**
@@ -541,6 +577,10 @@ applies** rather than what is inside it.
 The practical difference: retrieval costs an embedding call per search and returns
 fragments. A skill costs nothing until it is opened, and then returns the whole
 document.
+
+An archived knowledge base or skill stays bound to the agents that name it, and
+their runs skip it as they skip one that is gone. Restoring it takes effect on the
+next run, with no publish in between.
 
 See [Skills](skills.md) for the format and the comparison in full.
 

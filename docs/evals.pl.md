@@ -1,5 +1,5 @@
 ---
-source_sha: "0fb5738d2707"
+source_sha: "2a6171468922"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -715,11 +715,22 @@ Dowolne połączenie:
   modelu po stronie providera wyłapuje harmonogram.
 - **Uruchom teraz** - ręcznie, jako osoba, która to kliknie.
 
+Zaplanowany run sprawdza coś nowego tylko wtedy, gdy wersja albo to, co czyta,
+zmieniło się od ostatniego runu suity. Dlatego każda suita zapisuje, kiedy to
+ostatnio nastąpiło - publikacja albo promocja, która przesuwa sprawdzaną
+wersję, albo zmiana zależności czytanej przez tę wersję, niezależnie od tego,
+czy suita uruchamia się na tę zmianę - a każdy zaplanowany wynik zapisuje, czy
+poprzedziła go taka zmiana. Porządki podpowiadają **Uruchamiaj tylko po
+zmianie** dla suity, której zaplanowanych runów zwykle nie poprzedziła żadna;
+zobacz [Porządki](governance.md#housekeeping). Wyniki suity pokazują, ile jej
+zaplanowanych runów w 30 dni poprzedziła zmiana.
+
 Suita czekająca na sprawdzenie wersji wchłania następny trigger dla tej samej
 wersji, więc publikacja, a po niej promocja tej wersji, to jeden run. Suita
 prowadzi jeden run ewaluacji naraz; zmiana, która przyjdzie w trakcie, czeka na
 następny. Wstrzymana suita nie uruchamia się ani z żadnego triggera, ani
-ręcznie.
+ręcznie. Archiwizacja jej agenta też ją wstrzymuje, a przywrócenie agenta zostawia
+ją wstrzymaną, aż ktoś ją wznowi (zobacz [Archiwizowanie agenta](concepts.md#archiving-an-agent)).
 
 Suita, która **strzeże środowiska**, uruchamia się też przed promocją na nie -
 na wersji, która ma zostać wypromowana, obok tej, którą środowisko serwuje - a

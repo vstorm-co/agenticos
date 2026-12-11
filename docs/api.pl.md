@@ -1,5 +1,5 @@
 ---
-source_sha: "97d581c60c24"
+source_sha: "0e6923fe51c0"
 ---
 
 # API HTTP { #the-http-api }
@@ -51,7 +51,8 @@ błędu. Listy pokazują jego prefiks (`aos_1a2b3c4d`) — i tak samo wpis audyt
 nazywa klucz, który zadziałał: każdy wpis zapisany w trakcie żądania
 uwierzytelnionego kluczem niesie w szczegółach `via_api_key`. Klucz może mieć datę
 wygaśnięcia, a jego unieważnienie (`DELETE /api/v1/api-keys/{id}`) działa od
-następnego żądania.
+następnego żądania. Organizacja może też unieważniać klucze, których nikt nie
+używa: zobacz [Klucze API i klucze w vaulcie](governance.md#housekeeping-keys).
 
 W konsoli klucze są przed instrukcją połączenia, a aktywne pojawiają się pierwsze.
 Szukaj po nazwie, prefiksie lub autorze; na telefonie karty pokazują wygaśnięcie

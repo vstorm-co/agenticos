@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -67,6 +68,8 @@ class _Server:
             name="crm",
             label="Acme CRM",
             is_enabled=True,
+            archived_at=None,
+            usable=True,
             visibility="org",
             allowed_tools=None,
             last_tools=[{"name": "find_lead"}, {"name": "create_lead"}],
@@ -274,7 +277,10 @@ async def test_a_tool_the_server_does_not_offer_fails_rather_than_asking(server)
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("connection", [None, SimpleNamespace(is_enabled=False, visibility="org")])
+@pytest.mark.parametrize(
+    "connection",
+    [None, SimpleNamespace(is_enabled=False, archived_at=None, usable=False, visibility="org")],
+)
 async def test_a_server_that_is_not_the_organizations_or_is_off_is_not_reached(server, connection):
     server.connection = connection
 
@@ -487,6 +493,8 @@ class TestPublishing:
         state = SimpleNamespace(
             connection=SimpleNamespace(
                 is_enabled=True,
+                archived_at=None,
+                usable=True,
                 visibility="org",
                 allowed_tools=None,
                 last_tools=[{"name": "find_lead"}],
@@ -669,6 +677,20 @@ async def test_publish_refuses_a_cached_tool_outside_the_connections_allowlist(s
     ]
 
 
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"archived_at": datetime.now(UTC)}, "This MCP server is archived"),
+        ({"is_enabled": False}, "This MCP server is turned off"),
+    ],
+)
+async def test_publish_names_a_server_that_is_put_away_or_off(server, change, problem):
+    for name, value in change.items():
+        setattr(server.connection, name, value)
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    assert await node.check_resources(MagicMock(), ctx, _config()) == [("connection_id", problem)]
+
+
 class TestIdempotencyKey:
     def _keyed(self, server, **overrides: Any) -> node.McpCallConfig:
         server.tools = [_keyed_tool()]
@@ -793,6 +815,8 @@ class TestPublishingAKeyArgument:
         state = SimpleNamespace(
             connection=SimpleNamespace(
                 is_enabled=True,
+                archived_at=None,
+                usable=True,
                 visibility="org",
                 allowed_tools=None,
                 last_tools=[{"name": "create_lead", "input_schema": _KEYED}],

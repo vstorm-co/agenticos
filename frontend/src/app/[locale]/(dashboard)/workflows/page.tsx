@@ -13,6 +13,7 @@ import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { HIDDEN, HiddenByYou, HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
 import {
   Button,
   ListCard,
@@ -30,21 +31,30 @@ import { WorkflowCard } from "@/components/workflows/workflow-card";
 import { WorkflowImportEntryDialog } from "@/components/workflows/bundle-import-dialog";
 import { WorkflowTemplateDialog } from "@/components/workflows/workflow-template-dialog";
 import { WorkflowCreateDialog } from "@/components/workflows/workflow-create-dialog";
+import {
+  DeleteWorkflowDialog,
+  useWorkflowReviewActions,
+} from "@/components/workflows/workflow-review";
 import type { WorkflowCreateChoice } from "@/components/workflows/workflow-create-dialog";
 import { usePermissions, useWorkflowActions, useWorkflows } from "@/hooks";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { StatusDot } from "@/components/agents/status-badge";
 import { ROUTES } from "@/lib/constants";
+import { stillApplies } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { WorkflowRead, WorkflowStatus } from "@/lib/workflows/types";
 
-type Filter = "all" | WorkflowStatus;
+/** A status, or what housekeeping suggests reviewing - the one kept in the URL as `?show=review`. */
+type Filter = "all" | WorkflowStatus | "review" | "hidden";
 type Sort = "edited" | "name" | "created";
 
-const FILTERS: readonly Filter[] = ["all", "draft", "published", "archived"];
+const STATES: readonly WorkflowStatus[] = ["draft", "published", "archived"];
+const STATUSES: readonly Filter[] = ["all", ...STATES];
 const SORTS: readonly Sort[] = ["edited", "name", "created"];
-const FILTER_DOT: Record<Exclude<Filter, "all">, string> = {
+const WORKFLOW_TYPES = ["workflow"] as const;
+const FILTER_DOT: Record<WorkflowStatus, string> = {
   published: "bg-success",
   draft: "bg-warning",
   archived: "bg-muted-foreground/50",
@@ -52,7 +62,7 @@ const FILTER_DOT: Record<Exclude<Filter, "all">, string> = {
 const ALL_TAGS = "__all__";
 
 function parseFilter(value: string | null): Filter {
-  return FILTERS.includes(value as Filter) ? (value as Filter) : "all";
+  return STATUSES.includes(value as Filter) ? (value as Filter) : "all";
 }
 
 function parseSort(value: string | null): Sort {
@@ -96,26 +106,44 @@ export default function WorkflowsPage() {
   const [sortParam, setSortParam] = useUrlState("sort");
   const [tagParam, setTagParam] = useUrlState("tag");
   const [queryParam, setQueryParam] = useUrlState("q");
-  const filter = parseFilter(filterParam);
+  const [shown, setShown] = useUrlState("show");
+  const reviewing = shown === "review";
+  const hiding = shown === HIDDEN;
+  const filter: Filter = reviewing || hiding ? shown : parseFilter(filterParam);
   const sort = parseSort(sortParam);
   const [createOpen, setCreateOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [initial, setInitial] = useState<WorkflowCreateChoice>();
   const [importOpen, setImportOpen] = useState(false);
+  const reviewActions = useWorkflowReviewActions();
+  const suggestions = useHousekeepingFindings(WORKFLOW_TYPES);
+  const [pendingDelete, setPendingDelete] = useState<WorkflowRead | null>(null);
+  // A workflow is never paused by housekeeping, only archived.
+  const findingOf = (workflow: WorkflowRead) => {
+    const finding = suggestions.findingFor("workflow", workflow.id);
+    return finding &&
+      stillApplies(finding, {
+        active: true,
+        archived: workflow.status === "archived",
+        published: workflow.current_version_id !== null,
+      })
+      ? finding
+      : undefined;
+  };
 
   const tags = useMemo(
     () => [...new Set(workflows.flatMap((workflow) => workflow.tags))].sort(),
     [workflows],
   );
   // Status and tag narrow the list before the search does; the order is applied last.
-  const narrowed = useMemo(
-    () =>
-      workflows
-        .filter((workflow) => filter === "all" || workflow.status === filter)
-        .filter((workflow) => tagParam === null || workflow.tags.includes(tagParam))
-        .sort(compare(sort)),
-    [workflows, filter, tagParam, sort],
-  );
+  const narrowed = workflows
+    .filter((workflow) =>
+      reviewing
+        ? findingOf(workflow) !== undefined
+        : filter === "all" || workflow.status === filter,
+    )
+    .filter((workflow) => tagParam === null || workflow.tags.includes(tagParam))
+    .sort(compare(sort));
 
   // Search and paging both run over the *whole* registry the hook walked, so a
   // search still finds a workflow on what would have been a later page (#1787).
@@ -132,11 +160,15 @@ export default function WorkflowsPage() {
     projectId !== null || filter !== "all" || tagParam !== null || (queryParam ?? "") !== "";
 
   const onFilter = (value: Filter) => {
-    setFilterParam(value === "all" ? null : value);
+    setShown(value === "review" || value === HIDDEN ? value : null);
+    if (value !== "review" && value !== HIDDEN) setFilterParam(value === "all" ? null : value);
     list.setPage(0);
   };
+  const nothingToReview =
+    reviewing && projectId === null && tagParam === null && (queryParam ?? "") === "";
   const clearFilters = () => {
     setProjectId(null);
+    setShown(null);
     setFilterParam(null);
     setTagParam(null);
     setQueryParam(null);
@@ -168,6 +200,27 @@ export default function WorkflowsPage() {
         }}
         placeholder={t("searchPlaceholder")}
       />
+      <ReviewFilter
+        className="max-md:order-last max-md:w-full"
+        value={filter}
+        onValueChange={(value) => onFilter(value as Filter)}
+        options={[
+          { value: "all", label: t("filter.all") },
+          // The colours of the cards' rings: the filter is their legend.
+          ...STATES.map((value) => ({
+            value,
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <StatusDot className={cn("size-2", FILTER_DOT[value])} />
+                {t(`filter.${value}`)}
+              </span>
+            ),
+          })),
+        ]}
+        resourceTypes={WORKFLOW_TYPES}
+        hidden
+        aria-label={t("filterByStatus")}
+      />
       <ListFilters
         compact
         mobilePopover
@@ -175,28 +228,8 @@ export default function WorkflowsPage() {
           controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
           active: Number(projectId !== null),
         }}
-        active={Number(filter !== "all") + Number(tagParam !== null) + Number(sort !== "edited")}
+        active={Number(tagParam !== null) + Number(sort !== "edited")}
       >
-        <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>
-          <SelectTrigger size="sm" className="w-36" aria-label={t("filterByStatus")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FILTERS.map((value) => (
-              <SelectItem key={value} value={value}>
-                {value === "all" ? (
-                  t(`filter.${value}`)
-                ) : (
-                  // The colours of the cards' rings: the filter is their legend.
-                  <span className="inline-flex items-center gap-2">
-                    <StatusDot className={cn("size-2", FILTER_DOT[value])} />
-                    {t(`filter.${value}`)}
-                  </span>
-                )}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         {tags.length > 0 && (
           <Select
             value={tagParam ?? ALL_TAGS}
@@ -290,6 +323,12 @@ export default function WorkflowsPage() {
         }
       />
 
+      <HousekeepingBanner
+        list="workflows"
+        resourceTypes={WORKFLOW_TYPES}
+        onReview={() => onFilter("review")}
+      />
+
       <ListCard
         fill
         aria-label={t("catalog")}
@@ -297,7 +336,7 @@ export default function WorkflowsPage() {
         layout="grid"
         title={t("catalog")}
         counted={
-          loading
+          loading || hiding
             ? null
             : list.matched === list.total
               ? t("shownCount", { count: list.total })
@@ -305,10 +344,25 @@ export default function WorkflowsPage() {
         }
         controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
-        {loading ? (
+        {hiding ? (
+          <HiddenByYou resourceTypes={WORKFLOW_TYPES} />
+        ) : loading || (reviewing && suggestions.isLoading) ? (
           <CatalogLoading kind="resource" />
-        ) : error && workflows.length === 0 ? (
-          <ListCardEmpty error={error} onRetry={() => void refetch()} />
+        ) : (error && workflows.length === 0) || (reviewing && suggestions.error) ? (
+          <ListCardEmpty
+            error={error ?? suggestions.error}
+            onRetry={() => {
+              void refetch();
+              if (reviewing) suggestions.refetch();
+            }}
+          />
+        ) : list.matched === 0 && nothingToReview ? (
+          <ListCardEmpty
+            onClearFilters={clearFilters}
+            icon={Workflow}
+            title={t("nothingToReview")}
+            description={t("nothingToReviewDescription")}
+          />
         ) : list.matched === 0 ? (
           <ListCardEmpty
             onClearFilters={filtersActive ? clearFilters : undefined}
@@ -325,19 +379,31 @@ export default function WorkflowsPage() {
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {list.visible.map((workflow) => (
-                <WorkflowCard
-                  key={workflow.id}
-                  workflow={workflow}
-                  canCreate={canCreate}
-                  canEdit={canEdit}
-                  busy={duplicate.isPending && duplicate.variables?.sourceId === workflow.id}
-                  onDuplicate={() => onDuplicate(workflow)}
-                  onArchive={() => actions.archive.mutate(workflow.id)}
-                  onRestore={() => actions.unarchive.mutate(workflow.id)}
-                  onDelete={() => actions.remove.mutateAsync(workflow.id)}
-                />
-              ))}
+              {list.visible.map((workflow) => {
+                const finding = findingOf(workflow);
+                return (
+                  <WorkflowCard
+                    key={workflow.id}
+                    workflow={workflow}
+                    canCreate={canCreate}
+                    canEdit={canEdit}
+                    busy={duplicate.isPending && duplicate.variables?.sourceId === workflow.id}
+                    review={
+                      finding && {
+                        finding,
+                        actions: reviewActions(finding, {
+                          onArchive: () => actions.archive.mutate(workflow.id),
+                          onDelete: () => setPendingDelete(workflow),
+                        }),
+                      }
+                    }
+                    onDuplicate={() => onDuplicate(workflow)}
+                    onArchive={() => actions.archive.mutate(workflow.id)}
+                    onRestore={() => actions.unarchive.mutate(workflow.id)}
+                    onDelete={() => actions.remove.mutateAsync(workflow.id)}
+                  />
+                );
+              })}
             </div>
             {list.pageCount > 1 && (
               <Pager
@@ -353,6 +419,16 @@ export default function WorkflowsPage() {
         )}
       </ListCard>
 
+      {pendingDelete && (
+        <DeleteWorkflowDialog
+          name={pendingDelete.name}
+          pending={actions.remove.isPending}
+          onClose={() => setPendingDelete(null)}
+          onConfirm={() =>
+            actions.remove.mutate(pendingDelete.id, { onSettled: () => setPendingDelete(null) })
+          }
+        />
+      )}
       <WorkflowImportEntryDialog open={importOpen} onOpenChange={setImportOpen} />
       <WorkflowTemplateDialog
         open={templatesOpen}

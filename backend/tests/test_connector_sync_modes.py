@@ -173,7 +173,10 @@ async def _syncing(
             "_source_knowledge_base",
             new=AsyncMock(
                 return_value=MagicMock(
-                    id=KB_ID, ingestion_config={}, embedding_model=EMBEDDING_MODEL
+                    id=KB_ID,
+                    ingestion_config={},
+                    embedding_model=EMBEDDING_MODEL,
+                    archived_at=None,
                 )
             ),
         ),
@@ -299,6 +302,21 @@ class TestAScheduledRun:
         sources.open_sync_log.assert_awaited_once()
         assert sources.open_sync_log.await_args.kwargs == {"collection_name": "docs"}
         sources.trigger_sync.assert_not_called()
+
+
+class TestWhatASyncSpent:
+    @pytest.mark.parametrize("given", [True, False], ids=["manual", "scheduled"])
+    async def test_it_is_booked_against_the_log_of_that_sync(self, given: bool):
+        log_id = str(uuid.uuid4())
+        async with _syncing(mode="full", listing=[], connector=_connector(), replaced=None) as _:
+            sources = rag_tasks.SyncSourceService.return_value  # ty: ignore[unresolved-attribute]
+            sources.open_sync_log = AsyncMock(return_value=MagicMock(id=uuid.UUID(log_id)))
+            with patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()) as spend:
+                await rag_tasks._run_source_sync(
+                    str(uuid.uuid4()), sync_log_id=log_id if given else None
+                )
+
+        assert spend.await_args.kwargs["sync_log_id"] == log_id
 
 
 class TestAnUnchangedFile:
@@ -669,7 +687,9 @@ class TestAListingTheStoreCannotAnswer:
             patch.object(
                 rag_tasks,
                 "_source_knowledge_base",
-                new=AsyncMock(return_value=MagicMock(id=KB_ID, ingestion_config={})),
+                new=AsyncMock(
+                    return_value=MagicMock(id=KB_ID, ingestion_config={}, archived_at=None)
+                ),
             ),
             patch.object(rag_tasks, "IngestionConfigService") as config_service,
             patch.object(rag_tasks.IngestionService, "ingest_file", new=ingest),
@@ -799,6 +819,7 @@ class TestTheLocalDirectorySync:
             vector_scope=scope,
             ingestion_config={},
             embedding_model="text-embedding-3-small",
+            archived_at=None,
         )
         (tmp_path / "handbook.md").write_text("body")
 
@@ -835,6 +856,7 @@ class TestTheLocalDirectorySync:
     ):
         kb = MagicMock(
             id=uuid.uuid4(),
+            archived_at=None,
             organization_id=uuid.uuid4(),
             vector_scope=VectorScope(tenant=None, knowledge_base_id=uuid.uuid4()),
             ingestion_config={},

@@ -1,5 +1,5 @@
 ---
-source_sha: "bb27ce4f16a9"
+source_sha: "bd1fcc7f8c3b"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -300,6 +300,8 @@ Das persönliche Briefing richtet Titel und Quelle an den Aktionen aus. Discover
 
 Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Customize** verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
 
+**Aufräumen**, die letzte Karte im Band Needs attention und für jedes Mitglied verfügbar, zählt die [Aufräum-Vorschläge](governance.md#housekeeping-dashboard), mit denen Sie etwas tun dürfen, und was sie sparen würden, zeigt sie nach Typ und über die letzten acht Wochen, öffnet mit **Alle prüfen** die [Seite Aufräumen](governance.md#housekeeping-page) und nimmt keinen Platz auf der Seite ein, solange es nichts zu prüfen gibt.
+
 Die Ansicht der Organisation zeigt die Karten, die mit Daten antworten, in
 Gruppen. Der Rest - Integrationen, Kanäle, Routinen, Wissens-Sync, Abteilungen,
 Mitglieder, Sandboxes - wartet im Katalog, einen Klick entfernt unter **Customize**:
@@ -417,6 +419,15 @@ Ergebnisse in den privaten Posteingang. Jeder Tab hat eigene Erstellungsaktionen
 `/routines?tab=watches` öffnet die Beobachtungen. Eine Prüfung stellt höchstens
 30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
 eines großen Workspace günstig.
+
+Die Liste der Routinen zeigt Vorschläge zum [Aufräumen](triggers.md#housekeeping): ein Badge und ein
+Menü **Prüfen** an jeder betroffenen Routine, ein Banner, das sie zählt, und einen Filter **Zu
+prüfen** neben **Alle** und **Archiviert** (`/routines?show=review`).
+
+Die Galerie der Agents zeigt Vorschläge zum [Aufräumen](governance.md#housekeeping) genauso: ein
+Badge und ein Menü **Prüfen** an jedem betroffenen Agent, ein Banner, das sie zählt, und **Zu prüfen**
+im Statusfilter (`/agents?show=review`). Der Tab **Verfügbarkeit** eines Agents zeigt, wann er zuletzt
+lief. Die Adoption-Karte zählt die Agents zum Prüfen und verlinkt dorthin.
 
 Organisation → KI & Dienste zeigt einzelne Funktionskarten mit Schaltern und aufklappbaren Einstellungen. Tägliches Briefing und Vorschläge teilen ein Modell, Budget und einen Zustellungsplan; Monitoring und Begrüßungsnachrichten haben eigene Karten. Änderungen in jeder davon warten auf die Speicherleiste der Seite, die sie gemeinsam speichert oder verwirft.
 

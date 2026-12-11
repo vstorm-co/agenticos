@@ -192,6 +192,7 @@ EXEMPT: dict[str, str] = {
     "tests/integration/test_usage_stats_sql.py::TestPendingApprovals::test_counts_the_callers_parked_runs_not_their_approvals": "counts the caller's parked runs for the dashboard, reporting, no refusal",
     "tests/integration/test_vault_usage_batch.py::test_it_groups_agents_by_the_secret_their_draft_binds": "groups agents using each secret, usage query, no refusal",
     "tests/integration/test_vault_usage_batch.py::test_no_secret_ids_asks_nothing": "empty secret-id input returns empty, edge case, no refusal",
+    "tests/integration/test_vault_usage_batch.py::test_no_secret_ids_asks_nothing_of_other_users": "empty secret-id input returns empty, edge case, no refusal",
     "tests/integration/test_vault_usage_batch.py::test_the_same_secret_bound_twice_counts_the_agent_once": "dedups an agent that binds a secret twice, usage query, no refusal",
     "tests/test_agent_chat.py::TestWhatTheTurnCost::test_an_agent_whose_budget_block_names_no_amount_has_no_cap": "reports no cap when the budget names no amount, reporting, no refusal",
     "tests/test_agent_chat.py::TestWhatTheTurnCost::test_an_agent_with_no_budget_block_reports_no_cap_of_its_own": "reports no agent cap when the budget block is absent, reporting, no refusal",

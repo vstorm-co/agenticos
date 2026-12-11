@@ -31,6 +31,7 @@ Atlassian works alongside a streamable-HTTP one with nothing to configure.
 | `auth_token` | Sealed in the [vault](secrets.md), never returned by any endpoint |
 | `allowed_tools` | An allowlist, or null for "everything the server offers". A binding narrows within it — see below |
 | `is_enabled` | Off without losing the credential |
+| `archived_at` | When it was [archived](#archiving-a-connection), or null |
 | `include_instructions` | Add the server's own `initialize` instructions to the agent's. Off by default - they are the server operator's text, read as the agent's own - and switched on in the connection's Edit dialog |
 | `mcp_apps` | Show the page a tool comes with ([MCP Apps](#pages-a-tool-comes-with)) under the answer in web chat, and let it call this server's tools. Off by default - the page is the server operator's code - and switched on in the connection's Edit dialog |
 | `last_status` | What the last probe found, and when |
@@ -550,7 +551,9 @@ a new path on the same host keeps it.
 **A disabled connection hands out no tokens anywhere.** The agent tool path skips
 it, and the trigger portals do too — a caller who kept a trigger's `connection_id`
 cannot keep enumerating repositories or registering hooks with a credential an
-administrator switched off.
+administrator switched off. A run already in progress reads the connection again
+before each of its tool calls: once it is disabled or archived, the next call
+fails as a tool error and nothing is sent to the server.
 
 **Deleting a connection releases what was registered through it.** Any
 [event trigger](triggers.md) whose provider webhook was auto-registered with this
@@ -883,6 +886,62 @@ that was recorded are not listed at all. API: `used_by` on `GET /api/v1/mcp-conn
 **Add to an agent** binds an account into a chosen agent's draft, and connecting
 one with a key, or finishing its sign-in, offers the same.
 
+### Archiving a connection { #archiving-a-connection }
+
+An account nobody uses can be archived instead of deleted: **Archive** in the
+account's menu on the MCP servers page. The organization's accounts need
+`mcp:manage`; a member archives only their own. Nothing is deleted: the
+credential, the tool allowlist and every binding to it are kept. While it is
+archived:
+
+- agents that bind it keep the binding and leave its tools out, as they do for an
+  account that is switched off. Their specs are not changed, and publishing with
+  the binding is allowed. The agent page and the publish dialog say the account is
+  archived to anyone who may read the agent's configuration, with **Restore** for
+  whoever holds `mcp:manage` and **Unbind** for whoever may edit the agent.
+  `GET /agents/{id}/archived-connections` names the archived accounts that agent
+  binds, and no others;
+- where a person has several accounts of one server, a binding to *each person's
+  own* skips the archived one and uses the next;
+- it is read-only. Editing it, checking it, signing in to it again and connecting
+  an account of the same name are refused with "Restore it first". Deleting it
+  stays open, and its name stays taken;
+- the default listings, the Builder's picker, the workflow **MCP call** step and
+  the scheduled health check leave it out. Archiving closes an open outage, so no
+  **MCP server answering again** follows. Watches reading it stop as **Connection
+  archived** and resume on restore. An active routine that receives its events
+  through it, or reads it as a source, does not run while it is archived and runs
+  again on restore. Nothing new can be set up through it.
+
+`GET /mcp-connections/{id}/archive-impact` (and the same under
+`/me/mcp-connections`) names the live agents that bind the account, or use it as
+an environment's test system, among those you may inspect, counts the rest, and
+counts the active routines and watches it reaches and the published workflows whose
+**MCP call** step uses it; the confirmation shows it.
+
+`POST …/archive` puts it away, with the audit entry `mcp_connection.archived`. `POST …/unarchive` restores it to whichever of on
+or off it was in, writes `mcp_connection.unarchived`, and checks an account that
+is on once: `needs_reconnect` in the answer, and a warning in the console, say the
+check failed. `GET /mcp-connections?include_archived=true` lists archived accounts
+beside the rest; the MCP servers page's **Archived** state filter lists them to
+restore or delete.
+
+Housekeeping suggests archiving an organization server no agent has called for
+a while, and deleting one archived a long time. It suggests the same to a member
+about their own connections, to that member alone; see
+[Housekeeping](governance.md#housekeeping). The state filter's **To review**
+lists the organization's servers to members with `mcp:manage`, and each member's
+own connections, each on its server's card, to that member. The page keeps the state
+filter in its address, as `?show=review` or `?show=archived`.
+
+In the server's connections dialog, an organization account says when an agent
+last called it, how often the health check reaches it and how many outage alerts
+it raised in 30 days. The reader's own account says when they last called it and
+carries its suggestion. A call on a member's own connection records that
+connection, in the organization the call was made in; calls made before that
+was recorded count as none, so an own connection nobody called since counts from
+the upgrade that began recording them.
+
 ## The catalog
 
 A picker that starts empty and asks for a URL is a picker nobody uses, so the common
@@ -916,7 +975,8 @@ Each scheduled check takes at most 64 enabled organization servers, oldest check
 ### The registry is in the same list, and in the database
 
 So the mirror is shipped too, and **/mcp is one list of all of them** — the
-curated catalog first, then the mirrored registry, paged: 4,700+ servers, the
+curated catalog first, then the organization's own servers, then the mirrored
+registry, paged: 4,700+ servers, the
 count the gallery shows. Not a curated grid
 with a search that reaches further: one list, one pager, one count.
 
@@ -1470,7 +1530,17 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `get_eval_run` | `runs:view` |
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` and edit access to the topic's knowledge base |
 | `list_watches`, `delete_watch` | the caller’s own watches |
-| `create_watch`, `update_watch` | the person themselves - signed in, through a key or MCP token they issued, or in their private chat; `agents:run` when selecting an agent |
+| `create_watch`, `update_watch`, `archive_watch` | the person themselves - signed in, through a key or MCP token they issued, or in their private chat; `agents:run` when selecting an agent |
+| `list_housekeeping_suggestions` | — (lists only what the caller may act on; amounts need `runs:view` or `budgets:manage`) |
+| `archive_agent` | `agents:edit` on that agent |
+| `archive_routine` | the routine's creator, or `agents:edit` on its agent |
+| `archive_knowledge_base`, `update_knowledge_source` | write access to that knowledge base |
+| `archive_skill` | `skills:edit` on that skill |
+| `archive_skill_fork` | `skills:edit` on the fork's skill |
+| `deactivate_channel_bot` | `channels:manage` |
+| `archive_workflow` | `workflows:edit` on that workflow |
+| `archive_mcp_connection` | `mcp:manage` (organization); own personal connections (key: `agents:run` and `personal:consent`, or your own private chat) |
+| `keep_resource` | the access that shows the resource's suggestion |
 
 The platform’s `read_conversation` tool omits guardrail-refused turns and quoted
 reply excerpts. `list_conversations` omits conversations containing refused turns,
@@ -1484,6 +1554,18 @@ refuse an organization API key as a console route does. They are the
 apply, and the Architect uses the ones that change something only when asked.
 An MCP client can start, accept, publish and end sessions too; there, the
 client's own approval prompt stands where the Architect's card does.
+
+The housekeeping tools work on [Housekeeping](governance.md#housekeeping)
+suggestions. `list_housekeeping_suggestions` reads them; the archive tools,
+`deactivate_channel_bot`, `update_knowledge_source` and `keep_resource` ask for
+approval on every call,
+under standing consent too, and so do `update_routine`, `update_watch` and
+`update_eval_suite`, which pause a routine, a watch or an eval suite. No
+housekeeping tool deletes: a suggestion to delete is done in the console. Like
+the Improve tools, the suggestion, Keep, channel bot switch-off and MCP server
+archive routes answer
+the in-app Architect and an MCP client signed in with OAuth, not an
+organization API key.
 
 Project discovery with `list_projects` returns only project ids and names.
 Read a selected project's instructions and configuration with `get_project`.

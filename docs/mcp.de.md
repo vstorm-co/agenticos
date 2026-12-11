@@ -1,5 +1,5 @@
 ---
-source_sha: "088ab6bb2f6c"
+source_sha: "a865bf53d828"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,6 +38,7 @@ konfigurieren wäre.
 | `auth_token` | Im [Vault](secrets.md) versiegelt, von keinem Endpunkt je zurückgegeben |
 | `allowed_tools` | Eine Allowlist, oder null für „alles, was der Server anbietet“. Ein Binding grenzt darin weiter ein — siehe unten |
 | `is_enabled` | Aus, ohne die Zugangsdaten zu verlieren |
+| `archived_at` | Wann sie [archiviert](#archiving-a-connection) wurde, sonst null |
 | `include_instructions` | Fügt die eigenen `initialize`-Anweisungen des Servers zu denen des Agenten hinzu. Standardmäßig aus - es ist der Text des Serverbetreibers, gelesen als Anweisungen des Agenten - und im Edit-Dialog der Verbindung eingeschaltet |
 | `mcp_apps` | Zeigt die Seite, die ein Tool mitbringt ([MCP Apps](#pages-a-tool-comes-with)), im Web-Chat unter der Antwort an und lässt sie die Tools dieses Servers aufrufen. Standardmäßig aus - die Seite ist Code des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `last_status` | Was die letzte Prüfung ergeben hat, und wann |
@@ -605,7 +606,9 @@ behält es.
 Agents überspringt sie, und die Trigger-Portale tun es auch — wer die
 `connection_id` eines Triggers behalten hat, kann nicht weiter Repositories
 aufzählen oder Hooks registrieren, mit Zugangsdaten, die ein Administrator
-abgeschaltet hat.
+abgeschaltet hat. Ein bereits laufender Run liest die Connection vor jedem
+Tool-Aufruf erneut: Ist sie deaktiviert oder archiviert, scheitert der nächste
+Aufruf als Tool-Fehler, und nichts wird an den Server gesendet.
 
 **Eine Connection zu löschen gibt frei, was über sie registriert wurde.** Jeder
 [Event-Trigger](triggers.md), dessen Provider-Webhook mit dem Token dieses Kontos
@@ -976,6 +979,69 @@ Aufrufe aus der Zeit davor erscheinen gar nicht. API: `used_by` an
 Agents, und das Verbinden eines Kontos per Schlüssel oder das Abschließen seiner
 Anmeldung bietet dasselbe an.
 
+### Eine Verbindung archivieren { #archiving-a-connection }
+
+Ein Konto, das niemand nutzt, lässt sich archivieren statt löschen:
+**Archivieren** im Menü des Kontos auf der Seite der MCP-Server. Die Konten der
+Organisation brauchen `mcp:manage`; ein Mitglied archiviert nur seine eigenen.
+Nichts wird gelöscht: die Zugangsdaten, die Tool-Allowlist und jede Bindung an das
+Konto bleiben. Solange es archiviert ist:
+
+- Agents, die es binden, behalten die Bindung und lassen seine Tools weg, wie bei
+  einem ausgeschalteten Konto. Ihre Specs ändern sich nicht, und Veröffentlichen
+  mit der Bindung ist erlaubt. Die Seite des Agents und der
+  Veröffentlichungsdialog sagen jedem, der die Konfiguration des Agents lesen
+  darf, dass das Konto archiviert ist, mit **Wiederherstellen** für Inhaber von
+  `mcp:manage` und **Lösen** für alle, die den Agent bearbeiten dürfen.
+  `GET /agents/{id}/archived-connections` nennt die archivierten Konten, die
+  dieser Agent bindet, und keine anderen;
+- hat eine Person mehrere Konten eines Servers, überspringt eine Bindung an *das
+  eigene Konto jeder Person* das archivierte und nimmt das nächste;
+- es ist schreibgeschützt. Bearbeiten, Prüfen, erneutes Anmelden und das
+  Verbinden eines Kontos mit demselben Namen werden mit „Restore it first“
+  abgelehnt. Löschen bleibt möglich, und der Name bleibt belegt;
+- die Standardlisten, die Auswahl im Builder, der Workflow-Schritt **MCP call**
+  und die regelmäßige Statusprüfung lassen es weg. Archivieren schließt einen
+  offenen Ausfall, sodass kein **MCP-Server antwortet wieder** folgt. Watches, die
+  es lesen, halten als **Verbindung archiviert** an und laufen nach dem
+  Wiederherstellen weiter. Eine aktive Routine, die ihre Ereignisse darüber
+  empfängt oder es als Quelle liest, läuft nicht, solange es archiviert ist, und
+  läuft nach dem Wiederherstellen wieder. Darüber lässt sich nichts Neues
+  einrichten.
+
+`GET /mcp-connections/{id}/archive-impact` (und dasselbe unter
+`/me/mcp-connections`) nennt die aktiven Agents, die das Konto binden oder es als
+Testsystem einer Umgebung nutzen, unter denen, die du ansehen darfst, zählt die
+übrigen und zählt die aktiven Routinen und Watches, die es erreicht, sowie die
+veröffentlichten Workflows, deren Schritt **MCP call** es nutzt; die Bestätigung
+zeigt das.
+
+`POST …/archive` legt es weg, mit dem Audit-Eintrag `mcp_connection.archived`.
+`POST …/unarchive` stellt es an oder aus wieder her, wie es war, schreibt
+`mcp_connection.unarchived` und prüft ein eingeschaltetes Konto einmal:
+`needs_reconnect` in der Antwort und eine Warnung in der Konsole sagen, dass die
+Prüfung fehlschlug. `GET /mcp-connections?include_archived=true` listet archivierte
+Konten neben den übrigen; der Zustand **Archiviert** im Filter der Seite der
+MCP-Server listet sie zum Wiederherstellen oder Löschen.
+
+Aufräumen schlägt vor, einen Server der Organisation zu archivieren, den lange
+kein Agent aufgerufen hat, und einen lange archivierten zu löschen. Dasselbe
+schlägt es einem Mitglied für seine eigenen Verbindungen vor, nur ihm; siehe
+[Aufräumen](governance.md#housekeeping). Der Zustand **Zu prüfen** im Filter
+listet die Server der Organisation für Mitglieder mit `mcp:manage` und die
+eigenen Verbindungen eines Mitglieds, jeweils auf der Karte ihres Servers, für dieses
+Mitglied. Die Seite hält den Zustandsfilter in ihrer Adresse, als
+`?show=review` oder `?show=archived`.
+
+Im Verbindungsdialog des Servers sagt ein Konto der Organisation, wann ein Agent
+es zuletzt aufgerufen hat, wie oft die Prüfung es erreicht und wie viele
+Ausfallalarme es in 30 Tagen auslöste. Das eigene Konto des Lesers sagt, wann
+er es zuletzt aufgerufen hat, und zeigt seinen Vorschlag. Ein Aufruf einer
+eigenen Verbindung eines Mitglieds erfasst diese Verbindung, in der
+Organisation, in der der Aufruf erfolgte; Aufrufe von vor dieser Erfassung
+zählen als keine, sodass eine eigene Verbindung, die seitdem niemand aufgerufen
+hat, ab dem Upgrade zählt, das mit der Erfassung begann.
+
 ## Der Katalog { #the-catalog }
 
 Eine Auswahl, die leer beginnt und nach einer URL fragt, ist eine Auswahl, die
@@ -1011,7 +1077,8 @@ angesehen hat, dass der Auth-Flow funktioniert, dass die Beschreibung ehrlich is
 ### Die Registry steht in derselben Liste, und in der Datenbank { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Der Spiegel wird also mitgeliefert, und **/mcp ist eine Liste über alle** — die
-kuratierte Katalog zuerst, dann das gespiegelte Register, seitenweise: über 4.700
+kuratierte Katalog zuerst, dann die eigenen Server der Organisation, dann das
+gespiegelte Register, seitenweise: über 4.700
 Server, die Zahl, die die Galerie zeigt. Kein
 kuratiertes Raster mit einer Suche, die weiter reicht: eine Liste, ein Pager, eine
 Zählung.
@@ -1556,7 +1623,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
-| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run`) |
+| `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run` und `personal:consent` oder Ihr eigener privater Chat) |
 | `publish_agent` | `agents:publish` auf diesem Agent |
 | `discard_agent_draft` | `agents:edit`, für Ihren eigenen, nie veröffentlichten Entwurf |
 | `run_agent` | `agents:run` |
@@ -1593,7 +1660,17 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `get_eval_run` | `runs:view` |
 | `estimate_knowledge_draft`, `draft_knowledge_topic` | `runs:view` und Bearbeitungszugriff auf die Wissensdatenbank des Themas |
 | `list_watches`, `delete_watch` | eigene Beobachtungen des Aufrufers |
-| `create_watch`, `update_watch` | die Person selbst - angemeldet, über einen von ihr ausgestellten Schlüssel oder ein MCP-Token oder in ihrem privaten Chat; `agents:run` bei der Agentenwahl |
+| `create_watch`, `update_watch`, `archive_watch` | die Person selbst - angemeldet, über einen von ihr ausgestellten Schlüssel oder ein MCP-Token oder in ihrem privaten Chat; `agents:run` bei der Agentenwahl |
+| `list_housekeeping_suggestions` | — (listet nur, womit der Aufrufer etwas tun darf; Beträge brauchen `runs:view` oder `budgets:manage`) |
+| `archive_agent` | `agents:edit` auf diesem Agent |
+| `archive_routine` | wer die Routine angelegt hat, oder `agents:edit` auf ihrem Agent |
+| `archive_knowledge_base`, `update_knowledge_source` | Schreibzugriff auf diese Wissensdatenbank |
+| `archive_skill` | `skills:edit` auf diesem Skill |
+| `archive_skill_fork` | `skills:edit` auf dem Skill des Forks |
+| `deactivate_channel_bot` | `channels:manage` |
+| `archive_workflow` | `workflows:edit` auf diesem Workflow |
+| `archive_mcp_connection` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run` und `personal:consent` oder Ihr eigener privater Chat) |
+| `keep_resource` | der Zugriff, der den Vorschlag zur Ressource zeigt |
 
 Das Plattform-Tool `read_conversation` lässt durch Guardrails abgelehnte Züge
 und zitierte Antwortauszüge aus. `list_conversations` lässt Unterhaltungen mit
@@ -1608,6 +1685,18 @@ wie eine Konsolenroute. Es sind die eigenen Aktionen des
 Prüfungen, und der Architekt nutzt die ändernden nur auf Bitte. Auch ein
 MCP-Client kann Sitzungen starten, übernehmen, veröffentlichen und beenden; dort
 tritt die eigene Freigabeabfrage des Clients an die Stelle der Karte des Architekten.
+
+Die Aufräum-Tools arbeiten mit den Vorschlägen des
+[Aufräumens](governance.md#housekeeping). `list_housekeeping_suggestions` liest
+sie; die Archiv-Tools, `deactivate_channel_bot`, `update_knowledge_source` und
+`keep_resource` fragen bei
+jedem Aufruf nach Freigabe, auch mit stehender Zustimmung, ebenso
+`update_routine`, `update_watch` und `update_eval_suite`, die eine Routine, eine
+Beobachtung oder eine Eval-Suite pausieren. Kein Aufräum-Tool löscht: ein
+Vorschlag zum Löschen wird in der Konsole umgesetzt. Wie die Verbessern-Tools
+antworten die Routen für Vorschläge, Behalten, das Ausschalten von Kanal-Bots
+und das Archivieren von MCP-Servern dem Architekten in der App und einem per OAuth angemeldeten
+MCP-Client, nicht einem API-Schlüssel der Organisation.
 
 Die Suche mit `list_projects` liefert nur Projekt-IDs und Namen.
 `get_project` liest die Anweisungen und Konfiguration eines ausgewählten Projekts.

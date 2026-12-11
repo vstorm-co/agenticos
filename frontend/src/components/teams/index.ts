@@ -10,5 +10,6 @@ export { OrgAgentsPerChat } from "./org-agents-per-chat";
 export { OrgRoutineTrust } from "./org-routine-trust";
 export { OrgPublicAttribution } from "./org-public-attribution";
 export { OrgPublicLiveData } from "./org-public-live-data";
+export { OrgHousekeeping, OrgKeyAutoRevoke } from "./org-housekeeping";
 export { OrgVoiceSettings } from "./org-voice-settings";
 export { OrgAssistant } from "./org-assistant";

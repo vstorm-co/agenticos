@@ -1,5 +1,5 @@
 ---
-source_sha: "6f569f108f8c"
+source_sha: "f4faed3e1eef"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -134,6 +134,80 @@ Kafelek dashboardu można dodać z `Customize` i jest na domyślnym układzie po
 **Needs attention**. Czyta tę samą listę obejmującą całą organizację, więc ten,
 kto może widzieć agentów, widzi ich rutyny; wynik i koszt w każdym wierszu
 wymagają `runs:view` i po prostu ich nie ma bez tego uprawnienia.
+
+## Wstrzymywanie i archiwizowanie rutyny { #pausing-and-archiving }
+
+Rutyna, która nie działa, jest w jednym z dwóch stanów i każdy znaczy co innego.
+
+**Wstrzymana** to stan tymczasowy. Rutyna zostaje na liście z plakietką **Wstrzymana**, a rutyna
+zdarzeniowa zachowuje webhook u dostawcy, więc wznowienie to jedno kliknięcie. Rutynę wstrzymuje
+człowiek, a platforma wstrzymuje ją sama po kolejnych błędach, w dniu jej końca albo gdy jej twórca
+nie może już uruchamiać agenta.
+
+**Zarchiwizowana** znaczy, że nie jest już potrzebna. Rutyna się zatrzymuje, znika z domyślnej listy
+(filtr **Zarchiwizowane** na stronie Rutyny i **Pokaż zarchiwizowane** w panelu agenta znów ją
+pokazują), a webhook zarejestrowany automatycznie zostaje usunięty u dostawcy. Nic nie jest kasowane:
+jej runy, log runów, sekret i konfiguracja zostają. Zarchiwizowanej rutyny nie można edytować ani
+uruchomić teraz; najpierw trzeba ją przywrócić. Obserwacje (watche) archiwizuje się tak samo.
+
+**Przywróć** sprowadza ją z powrotem jako wstrzymaną, nigdy działającą, żeby ktoś włączył ją
+świadomie. Przywrócenie zeruje licznik błędów i zaczyna jej miesięczny budżet od nowa: wydatki sprzed
+archiwizacji nie liczą się do miesiąca, w którym wraca. Webhook usunięty przy archiwizacji jest
+rejestrowany ponownie; jeśli dostawca odmówi, rutyna przechodzi na dostarczanie ręczne i pokazuje URL
+do wklejenia.
+
+Rutynę może zarchiwizować lub przywrócić ten, kto może ją wstrzymać lub wznowić: jej twórca albo
+każdy z `agents:edit` na agencie. Obserwację archiwizuje osoba, do której należy. API to
+`POST /agents/{agent_id}/triggers/{trigger_id}/archive` i `/unarchive` oraz
+`POST /me/watches/{watch_id}/archive` i `/unarchive`; listy pomijają zarchiwizowane wiersze, chyba
+że poprosi się o nie przez `include_archived=true`.
+
+Baza danych zapisuje, kiedy każda rutyna i obserwacja ostatnio przestała działać (`paused_at`),
+niezależnie od tego, co ją zatrzymało.
+
+Archiwizacja agenta archiwizuje też jego rutyny i obserwacje, a jego przywrócenie sprowadza je
+wstrzymane; zobacz [Archiwizowanie agenta](concepts.md#archiving-an-agent).
+
+## Porządki w rutynach { #housekeeping }
+
+[Porządki](governance.md#housekeeping) podpowiadają, co zrobić z rutyną, której chyba nikt nie
+potrzebuje: wstrzymać albo zarchiwizować taką, której wyników nikt nie czyta, zarchiwizować długo
+wstrzymaną, usunąć długo zarchiwizowaną, a rzadziej uruchamiać taką, która działa znacznie częściej,
+niż ktoś czyta jej wyniki, albo za każdym razem daje tę samą odpowiedź.
+
+Podpowiedź widać na wierszu rutyny jako plakietkę z powodem. Jej menu **Przejrzyj** zawiera akcje
+samego wiersza dla tego powodu - **Zmień częstotliwość** otwiera edytor harmonogramu na proponowanym
+rytmie, **Uruchamiaj tylko ręcznie** wstrzymuje rutynę, **Zamień na obserwację** otwiera nową
+obserwację z zadaniem rutyny i pasującym odstępem i wstrzymuje rutynę, gdy obserwacja powstanie, a
+**Usuń** prosi o potwierdzenie - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
+później**.
+
+Menu widzi tylko ktoś, kto może działać na rutynie, a szacowaną oszczędność tylko ktoś, kto może
+widzieć wydatki. **Zamień na obserwację** pojawia się tylko wtedy, gdy organizacja ma włączone
+obserwacje, a ty masz własne połączenie do obserwowania.
+
+Baner nad listą liczy rutyny czekające na przejrzenie i podaje, od kiedy czekają, a komuś, kto może
+widzieć wydatki, także mniej więcej, ile miesięcznie warte jest zajęcie się nimi. **Przejrzyj**
+otwiera filtr **Do przejrzenia**, który pokazuje tylko je. Zamknięcie banera ukrywa go w tej
+przeglądarce, dopóki nocny przebieg nie zgłosi nowej podpowiedzi.
+
+Panel uruchomień każdej rutyny ma
+kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni w ciągu 60 je czytano,
+ile razy działała i ile to kosztowało w 30 dni, zachowanie, które wstrzymuje jej podpowiedzi, oraz
+podpowiedź dotyczącą rutyny z jej menu **Przejrzyj**. Okno ustawień obserwacji ma taką samą kartę
+dla obserwacji.
+
+Gdy organizacja włączy [automatyczne wstrzymywanie](governance.md#housekeeping-auto-pause), rutyna,
+której wyników nikt nie czyta, pokazuje dzień, w którym porządki ją wstrzymają, z **Zachowaj** i
+**Wstrzymaj teraz**. Po wstrzymaniu jej wiersz podaje, że wstrzymały ją porządki, dopóki ktoś jej nie
+wznowi.
+
+**Run now** działa na wstrzymanej rutynie: uruchamia ją raz, a rutyna pozostaje wstrzymana, więc
+rutyna uruchamiana tylko ręcznie jest o jedno kliknięcie. Obowiązują zasady wznawiania: wstrzymaną
+rutynę, która działa jako jej twórca, ręcznie uruchamia tylko on, a rutyna zatrzymana po kolejnych
+porażkach albo czekająca na przegląd źródeł uruchomi się dopiero po wznowieniu. Tak samo rutyna
+utworzona, zanim twórca potwierdził adres, dopóki nie włączy jej z powrotem w tym przeglądzie.
+Zarchiwizowanej rutyny nie można uruchomić, dopóki nie zostanie przywrócona.
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 
@@ -935,7 +1009,8 @@ przekaźnika - nie widzą twojej maszyny. Dwa sposoby, żeby to obejść:
   uruchamia swój bazowy prompt **bez kontekstu dostarczenia, bez podpisu i bez udziału
   webhooka**. To najszybszy sposób, żeby potwierdzić, że agent, jego prompt i jego
   budżet zachowują się jak trzeba, bez konfigurowania jakiegokolwiek providera.
-  Nieaktywny (wstrzymany) trigger jest respektowany - _Run now_ nic mu nie robi. Jego
+  Wstrzymany trigger uruchamia się raz i pozostaje wstrzymany, według zasad wznawiania; zarchiwizowany jest
+  odrzucany, dopóki nie zostanie przywrócony. Jego
   jedyną luką jest to, że nie ćwiczy ścieżki podpisu ani prawdziwego payloadu, więc nie
   wyłapie złego sekretu ani źle nazwanego pola.
 

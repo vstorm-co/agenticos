@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.skills import SkillBody, SkillBodyFile
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.core import catalog
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -63,6 +63,7 @@ from app.schemas.skill import (
     GalleryInstallResult,
     GallerySkillPreview,
     GallerySkillRead,
+    SkillArchiveImpact,
     SkillArrangement,
     SkillGallery,
     SkillList,
@@ -92,6 +93,7 @@ from app.services.access import (
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
     SkillBindings,
+    agents_binding,
     agents_drafting_skills,
     agents_serving_skills,
     agents_using_skill,
@@ -101,7 +103,7 @@ from app.services.resource_usage import (
     skill_bindings,
 )
 from app.services.sharing import SharingService
-from app.services.skill_versions import SkillVersionService
+from app.services.skill_versions import SkillVersionService, refuse_archived_skill
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +155,7 @@ def _summary(
         gallery_industry=skill_library.gallery_industries().get(skill.name),
         architect=skill.name in architect_names,
         excerpt=excerpt(skill.content),
+        archived_at=skill.archived_at,
     )
 
 
@@ -172,6 +175,7 @@ class _ListingScope(TypedDict):
     shared_ids: list[UUID]
     shared_with_me: bool
     only_ids: Sequence[UUID] | None
+    archived: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,14 +273,119 @@ class SkillService:
         self.versions = SkillVersionService(db)
 
     async def get(
-        self, ctx: AuthContext, skill_id: UUID, *, perm: Perm = Perm.SKILLS_VIEW
+        self,
+        ctx: AuthContext,
+        skill_id: UUID,
+        *,
+        perm: Perm = Perm.SKILLS_VIEW,
+        archived_ok: bool = False,
     ) -> Skill:
+        """The skill, or 404. Asked for `skills:edit`, an archived one is refused unless
+        `archived_ok`: it is read-only until restored."""
         skill = await skill_repo.get(self.db, skill_id, organization_id=ctx.organization_id)
         if skill is None:
             raise NotFoundError(message="Skill not found", details={"skill_id": str(skill_id)})
         if not await resolve_access(self.db, ctx, skill, perm, resource_type=SKILL):
             raise NotFoundError(message="Skill not found", details={"skill_id": str(skill_id)})
+        if perm == Perm.SKILLS_EDIT and not archived_ok:
+            refuse_archived_skill(skill)
         return skill
+
+    async def archive_impact(self, ctx: AuthContext, skill_id: UUID) -> SkillArchiveImpact:
+        """What archiving this skill reaches: the live agents binding it, named where the
+        caller may see them, and the work it would cancel.
+
+        Needs what archiving needs, edit access to the skill.
+        """
+        from app.repositories import skill_check_repo, skill_improvement_repo
+
+        skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT, archived_ok=True)
+        agents, hidden = await agents_binding(self.db, ctx, kind="skill", resource_id=skill.id)
+        sessions = await skill_improvement_repo.open_for_skill(
+            self.db, organization_id=skill.organization_id, skill_id=skill.id
+        )
+        checks = await skill_check_repo.running_for_skill(
+            self.db, organization_id=skill.organization_id, skill_id=skill.id
+        )
+        return SkillArchiveImpact(
+            agents=agents,
+            hidden_agents=hidden,
+            sessions_cancelled=len(sessions),
+            checks_cancelled=len(checks),
+        )
+
+    async def archive(self, ctx: AuthContext, skill_id: UUID) -> Skill:
+        """Archive a skill: kept whole and read-only, and not loaded by agents until restored.
+
+        Its open improvement sessions are cancelled and its running checks stopped,
+        and the audit entry says how many. Agents binding it keep the binding.
+        Archiving an archived skill changes nothing.
+        """
+        from app.services.skill_check import SkillCheckService
+        from app.services.skill_improvement import SkillImprovementService
+
+        skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT, archived_ok=True)
+        # Locked as an edit locks it, so no check or session starts while it is archived.
+        skill = await skill_repo.lock(self.db, skill.id) or skill
+        if skill.archived_at is not None:
+            return skill
+        sessions = await SkillImprovementService(self.db).cancel_for_archive(ctx, skill)
+        checks = await SkillCheckService(self.db).stop_for_archive(skill)
+        skill = await skill_repo.update(
+            self.db, skill=skill, update_data={"archived_at": datetime.now(UTC)}
+        )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
+        await self._audit_archive(
+            ctx,
+            skill,
+            "skill.archived",
+            {"sessions_cancelled": sessions, "checks_cancelled": checks},
+        )
+        from app.services.housekeeping import HousekeepingService
+
+        housekeeping = HousekeepingService(self.db)
+        await housekeeping.reconsider(
+            ctx.organization_id,
+            resource_type="skill",
+            resource_id=skill.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
+        )
+        for fork in await skill_version_repo.list_forks(
+            self.db, organization_id=ctx.organization_id, skill_id=skill.id, archived=False
+        ):
+            await housekeeping.reconsider(
+                ctx.organization_id,
+                resource_type="skill_fork",
+                resource_id=fork.id,
+                actor_user_id=ctx.subject_id,
+                change=None,
+            )
+        return skill
+
+    async def unarchive(self, ctx: AuthContext, skill_id: UUID) -> Skill:
+        """Restore an archived skill as it was; agents binding it load it on their next run."""
+        skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT, archived_ok=True)
+        if skill.archived_at is None:
+            return skill
+        skill = await skill_repo.update(self.db, skill=skill, update_data={"archived_at": None})
+        await self._audit_archive(ctx, skill, "skill.unarchived", {})
+        return skill
+
+    async def _audit_archive(
+        self, ctx: AuthContext, skill: Skill, action: str, extra: dict[str, int]
+    ) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action=action,
+            target_type="skill",
+            target_id=str(skill.id),
+            details={"name": skill.name, **extra},
+        )
 
     async def usage(self, ctx: AuthContext, skill_id: UUID, *, days: int) -> SkillUsageRead:
         """How often each agent used the skill over the last `days`, as the skill page shows it.
@@ -364,6 +473,8 @@ class SkillService:
         categories: Sequence[str] | None = None,
         group_id: UUID | None = None,
         section_ids: Sequence[UUID] | None = None,
+        ids: Sequence[UUID] | None = None,
+        archived: bool = False,
         sort: SkillSort = "name",
         skip: int = 0,
         limit: int = 50,
@@ -377,10 +488,17 @@ class SkillService:
         narrows to what was deliberately shared with the caller - org-visible
         or explicitly granted, and not their own. `group_id` narrows to the
         skills shared with one group, and `section_ids` to one section of an
-        arranged listing, which was itself drawn from that narrowed set.
+        arranged listing, which was itself drawn from that narrowed set. `ids`
+        narrows to the named skills on top of every other filter. `archived`
+        lists the archived skills instead of the ones in use.
         """
         scope = await self._listing_scope(
-            ctx, shared_with_me=shared_with_me, group_id=group_id, section_ids=section_ids
+            ctx,
+            shared_with_me=shared_with_me,
+            group_id=group_id,
+            section_ids=section_ids,
+            ids=ids,
+            archived=archived,
         )
         return await skill_repo.list_visible(
             self.db,
@@ -399,6 +517,8 @@ class SkillService:
         shared_with_me: bool,
         group_id: UUID | None,
         section_ids: Sequence[UUID] | None = None,
+        ids: Sequence[UUID] | None = None,
+        archived: bool = False,
     ) -> _ListingScope:
         """Who the listing is for, as the repository's predicate takes it.
 
@@ -424,17 +544,21 @@ class SkillService:
                 subject_user_id=ctx.subject_id,
                 resource_type=SKILL.key,
             )
+        only_ids = (
+            section_ids
+            if section_ids is not None
+            else await shared_with_group(self.db, ctx, resource_type=SKILL, group_id=group_id)
+        )
+        if ids is not None:
+            only_ids = list(ids) if only_ids is None else [one for one in only_ids if one in ids]
         return _ListingScope(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
             see_all=shared is None,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
-            only_ids=(
-                section_ids
-                if section_ids is not None
-                else await shared_with_group(self.db, ctx, resource_type=SKILL, group_id=group_id)
-            ),
+            only_ids=only_ids,
+            archived=archived,
         )
 
     async def list_readable(
@@ -446,6 +570,8 @@ class SkillService:
         categories: Sequence[str] | None = None,
         group_id: UUID | None = None,
         section: str | None = None,
+        ids: Sequence[UUID] | None = None,
+        archived: bool = False,
         sort: SkillSort = "name",
         skip: int = 0,
         limit: int = 50,
@@ -465,6 +591,7 @@ class SkillService:
 
         `section` pages through one section of :meth:`list_sections` - same
         filters, same order - so a section's "show all" is an ordinary page.
+        `ids` lists just the named skills, as cards, under the same rules.
 
         The listing used to top itself up, copying in any bundled skill the
         organization did not have. That made a deleted one come back on the
@@ -503,6 +630,8 @@ class SkillService:
             categories=categories,
             group_id=group_id,
             section_ids=section_ids,
+            ids=ids,
+            archived=archived,
             sort=sort,
             skip=skip,
             limit=limit,
@@ -516,7 +645,7 @@ class SkillService:
                 else await self._card_bindings(ctx, arranged, [item.id for item in items]),
             ),
             total=total,
-            categories=await self.list_categories(ctx),
+            categories=await self.list_categories(ctx, archived=archived),
             suggested_categories=list(SUGGESTED_CATEGORIES),
         )
 
@@ -686,15 +815,18 @@ class SkillService:
             for skill in skills
         ]
 
-    async def list_categories(self, ctx: AuthContext) -> list[str]:
+    async def list_categories(self, ctx: AuthContext, *, archived: bool = False) -> list[str]:
         """Every distinct category among the skills this caller may see, for the listing's filter.
 
         Scoped like the listing itself, so a chip never names a shelf whose
         skills the caller cannot open - and never leads to an empty page. One
         choice per shelf: spellings differing only in letter case are one shelf,
-        which the filter matches in any case.
+        which the filter matches in any case. `archived` draws them from the
+        archived skills instead, as the Archived view lists them.
         """
-        scope = await self._listing_scope(ctx, shared_with_me=False, group_id=None)
+        scope = await self._listing_scope(
+            ctx, shared_with_me=False, group_id=None, archived=archived
+        )
         return skill_sections.fold_categories(
             await skill_repo.list_categories(self.db, **scope),
             SUGGESTED_CATEGORIES,
@@ -773,6 +905,9 @@ class SkillService:
                     skill_id,
                     ctx.organization_id,
                 )
+                continue
+            if skill.archived_at is not None:
+                # Archived: kept, and not loaded until restored - the spec still binds it.
                 continue
             binding = pinned.get(skill_id) if body is None else None
             served = skill if binding is None else await self._as_bound(skill, binding)
@@ -1064,6 +1199,8 @@ class SkillService:
         Called by the trusted shipped-agent installer as the organization's owner.
         Installation receipts distinguish a never-delivered skill from one somebody
         deleted. Edited and untracked copies retain the normal refresh protection.
+        An archived copy is read-only and is left as it is; the first sync after its
+        restore brings it up to date.
         """
         installed = await audit_log_repo.installed_skill_keys(
             self.db, organization_id=ctx.organization_id
@@ -1073,6 +1210,8 @@ class SkillService:
                 self.db, bundled.name, organization_id=ctx.organization_id
             )
             if existing is None and bundled.key in installed:
+                continue
+            if existing is not None and existing.archived_at is not None:
                 continue
             await self._refresh_bundled(
                 ctx, bundled, existing, replace_edited=False, wait_for_check=True
@@ -1891,7 +2030,7 @@ class SkillService:
                 `reason: agents_changed` when an agent started using it while the
                 agents were being locked.
         """
-        skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
+        skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT, archived_ok=True)
         locked: set[UUID] = set()
         if remove_from_agents:
             # The skill first, then its agents, then the skill for the delete: the order a
@@ -1952,6 +2091,7 @@ class SkillService:
             resource_type=SKILL.key,
             resource_id=skill.id,
         )
+        name = skill.name
         await skill_repo.delete(self.db, skill)
         await record_audit(
             self.db,
@@ -1960,4 +2100,5 @@ class SkillService:
             action="skill.deleted",
             target_type="skill",
             target_id=str(skill_id),
+            details={"name": name},
         )

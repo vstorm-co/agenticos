@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { botPatch, EditChannelDialog, type ChannelBotDraft } from "./edit-channel-dialog";
 import type { ChannelBot } from "@/types/channels";
 
+vi.mock("@/components/housekeeping", () => ({ UsageCard: () => null }));
+
 vi.mock("@/hooks/use-channel-bots", () => ({
   useCopySlackManifest: () => ({ mutate: vi.fn(), isPending: false }),
   useDownloadTeamsPackage: () => ({ mutate: vi.fn(), isPending: false }),

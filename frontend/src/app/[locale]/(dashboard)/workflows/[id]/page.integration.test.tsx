@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { WorkflowDetail } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 import type { ResourceSharing, Visibility } from "@/types/sharing";
@@ -37,6 +38,8 @@ const state = vi.hoisted(() => ({
   noWorkflow: false,
   refetchWorkflow: vi.fn(),
   refetchCatalog: vi.fn(),
+  finding: null as HousekeepingFinding | null,
+  push: vi.fn(),
 }));
 const exporting = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
 const actions = vi.hoisted(() => ({
@@ -48,10 +51,18 @@ const actions = vi.hoisted(() => ({
     ),
     isPending: false,
   },
+  archive: { mutate: vi.fn() },
+  remove: {
+    mutate: vi.fn((_id: string, options?: { onSuccess?: () => void; onSettled?: () => void }) => {
+      options?.onSuccess?.();
+      options?.onSettled?.();
+    }),
+    isPending: false,
+  },
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: state.push }),
   usePathname: () => "/workflows/w1",
   useParams: () => ({ id: "w1" }),
 }));
@@ -98,6 +109,22 @@ const SHARING: ResourceSharing = {
 };
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), patch: vi.fn() } }));
+
+vi.mock("@/hooks/use-housekeeping-findings", async () => ({
+  ...(await vi.importActual<typeof import("@/hooks/use-housekeeping-findings")>(
+    "@/hooks/use-housekeeping-findings",
+  )),
+  useHousekeepingFindings: () => ({
+    findingFor: (_type: string, id: string) =>
+      state.finding?.resource_id === id ? state.finding : undefined,
+  }),
+  useHousekeepingDecisions: () => ({ snooze: { mutateAsync: vi.fn() } }),
+}));
+vi.mock("@/components/housekeeping/usage-card", () => ({
+  UsageCard: ({ resourceId }: { resourceId: string }) => (
+    <div data-testid="usage-card" data-resource={resourceId} />
+  ),
+}));
 
 vi.mock("@/hooks", async () => ({
   useSharing: (await import("@/hooks/use-sharing")).useSharing,
@@ -235,6 +262,7 @@ beforeEach(() => {
   state.workflowError = null;
   state.catalogError = null;
   state.noWorkflow = false;
+  state.finding = null;
   vi.clearAllMocks();
 });
 
@@ -612,5 +640,102 @@ describe("a workflow's settings", () => {
       screen.queryByRole("combobox", { name: "Add a person or group" }),
     ).not.toBeInTheDocument();
     expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+});
+
+function suggestion(reason: string): HousekeepingFinding {
+  return {
+    id: "f1",
+    resource_type: "workflow",
+    resource_id: "w1",
+    resource_name: "My Workflow",
+    rule: reason,
+    reason_key: reason,
+    params: { days: 74 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-01T00:00:00Z",
+    snoozed_until: null,
+  };
+}
+
+describe("housekeeping on the workflow editor", () => {
+  it("badges a workflow nothing starts and archives it from the review menu", async () => {
+    state.live = true;
+    state.status = "published";
+    state.finding = suggestion("no_run");
+    await renderPage();
+
+    expect(await screen.findByText("No run in 74 days")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+
+    expect(actions.archive.mutate).toHaveBeenCalledWith("w1");
+  });
+
+  it("deletes a draft nobody published after a plain confirmation, then leaves for the list", async () => {
+    state.finding = suggestion("never_published");
+    await renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(actions.remove.mutate).toHaveBeenCalledWith("w1", expect.anything());
+    expect(state.push).toHaveBeenCalledWith("/workflows");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes the delete confirmation without deleting", async () => {
+    state.finding = suggestion("never_published");
+    await renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(actions.remove.mutate).not.toHaveBeenCalled();
+  });
+
+  it("shows no suggestion to a caller who may not edit it", async () => {
+    state.canEdit = false;
+    state.finding = suggestion("never_published");
+    await renderPage();
+
+    await screen.findByRole("heading", { name: "My Workflow" });
+    expect(screen.queryByText("Never published")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
+  });
+
+  it("drops a suggestion to delete once the workflow is restored", async () => {
+    state.finding = suggestion("archived_long");
+    await renderPage();
+
+    await screen.findByRole("heading", { name: "My Workflow" });
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
+  });
+
+  it("shows an editor the Usage card in Settings", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(SHARING);
+    await renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+
+    expect(await screen.findByTestId("usage-card")).toHaveAttribute("data-resource", "w1");
+  });
+
+  it("shows a reader no Usage card in Settings", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(SHARING);
+    state.canEdit = false;
+    await renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+
+    await screen.findByRole("combobox", { name: "General access" });
+    expect(screen.queryByTestId("usage-card")).toBeNull();
   });
 });

@@ -69,7 +69,13 @@ from app.services.rag.provenance import iso_doc_date
 from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
 from app.services.spend import assert_organization_within_budget
-from app.services.sync_source import PAUSED_SOURCE, SyncSourceService, SyncState, sync_fingerprint
+from app.services.sync_source import (
+    ARCHIVED_BASE,
+    PAUSED_SOURCE,
+    SyncSourceService,
+    SyncState,
+    sync_fingerprint,
+)
 from app.worker.attempt import is_final_attempt
 from app.worker.jobs import (
     IngestDocument,
@@ -199,7 +205,11 @@ async def _ingestion_service(
 
 
 async def _record_embedding_spend(
-    ledger: SpendLedger, *, organization_id: UUID | None, rag_document_id: UUID | None
+    ledger: SpendLedger,
+    *,
+    organization_id: UUID | None,
+    rag_document_id: UUID | None,
+    sync_log_id: str | None = None,
 ) -> None:
     """Persist what a metering window spent, if it spent anything.
 
@@ -219,6 +229,7 @@ async def _record_embedding_spend(
                 db,
                 organization_id=organization_id,
                 rag_document_id=rag_document_id,
+                sync_log_id=None if sync_log_id is None else UUID(sync_log_id),
                 model=model_name,
                 input_tokens=sum(entry.input_tokens for entry in entries),
                 output_tokens=sum(entry.output_tokens for entry in entries),
@@ -268,6 +279,11 @@ async def _untracked_by_others(
     except Exception:
         logger.warning("Could not check who tracks %s; keeping it", vector_document_id)
         return False
+
+
+ARCHIVED_UPLOAD = (
+    "The knowledge base was archived before this document was read. Restore it, then retry."
+)
 
 
 async def _still_ingestable(document_id: str, collection_name: str) -> bool:
@@ -749,6 +765,14 @@ async def _run_ingestion(
             else None
         )
         scope = kb.vector_scope if kb is not None else VectorScope(tenant=None)
+        archived = kb is not None and kb.archived_at is not None
+
+    if archived:
+        logger.info("Ingestion of %s refused: its knowledge base is archived", source_path)
+        await _fail_document(
+            rag_document_id, error_message=ARCHIVED_UPLOAD, attempt=attempt, final=True
+        )
+        return {"status": "refused", "filename": source_path, "message": ARCHIVED_UPLOAD}
 
     ledger = SpendLedger(organization_id=organization_id)
     async with (
@@ -928,6 +952,11 @@ async def _run_sync(
                 sync_log_id, status="error", error_message=reason
             )
             return {"status": "error", "message": reason}
+        if kb is not None and kb.archived_at is not None:
+            await RAGSyncService(db).complete_sync(
+                sync_log_id, status="error", error_message=ARCHIVED_BASE
+            )
+            return {"status": "error", "message": ARCHIVED_BASE}
         organization_id = None if kb is None else kb.organization_id
         scope = VectorScope(tenant=None) if kb is None else kb.vector_scope
         resolved_kb_id = None if kb is None else kb.id
@@ -980,7 +1009,10 @@ async def _run_sync(
                 if sync_log_check.status == "cancelled":
                     logger.info("Sync %s cancelled by user", sync_log_id)
                     await _record_embedding_spend(
-                        ledger, organization_id=organization_id, rag_document_id=None
+                        ledger,
+                        organization_id=organization_id,
+                        rag_document_id=None,
+                        sync_log_id=sync_log_id,
                     )
                     return {
                         "status": "cancelled",
@@ -1111,7 +1143,9 @@ async def _run_sync(
                     )
                     break
 
-        await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
+        await _record_embedding_spend(
+            ledger, organization_id=organization_id, rag_document_id=None, sync_log_id=sync_log_id
+        )
 
         async with get_worker_db_context() as db:
             sync_svc = RAGSyncService(db)
@@ -1854,18 +1888,25 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                 source_id, "error", message, expected_knowledge_base_id=status_target_id
             )
             return {"status": "error", "message": message}
-        if not source.is_active:
+        refusal = (
+            PAUSED_SOURCE
+            if not source.is_active
+            else ARCHIVED_BASE
+            if knowledge_base.archived_at is not None
+            else None
+        )
+        if refusal is not None:
             await _notify_sync_start_failure(
                 db,
                 source=source,
                 sync_log_id=sync_log_id,
                 started_at=attempt_started_at,
-                message=PAUSED_SOURCE,
+                message=refusal,
             )
             await source_svc.update_after_sync(
-                source_id, "error", PAUSED_SOURCE, expected_knowledge_base_id=status_target_id
+                source_id, "error", refusal, expected_knowledge_base_id=status_target_id
             )
-            return {"status": "error", "message": PAUSED_SOURCE}
+            return {"status": "error", "message": refusal}
         sync_mode = source.sync_mode
         organization_id = source.organization_id
         stored_state = source.sync_state
@@ -2342,7 +2383,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         finally:
             await connector.aclose()
 
-    await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
+    await _record_embedding_spend(
+        ledger, organization_id=organization_id, rag_document_id=None, sync_log_id=log_id
+    )
 
     async with get_worker_db_context() as db:
         sync_svc = RAGSyncService(db)

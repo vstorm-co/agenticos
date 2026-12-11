@@ -188,7 +188,7 @@ describe("the list of knowledge bases", () => {
     const { result } = renderHook(() => useKnowledgeBases(), { wrapper });
 
     await waitFor(() => expect(result.current.kbs).toHaveLength(1));
-    expect(apiClient.get).toHaveBeenCalledWith("/kb");
+    expect(apiClient.get).toHaveBeenCalledWith("/kb", { params: { include_archived: "true" } });
   });
 
   it("keeps a collection created in one organization out of another's list", async () => {
@@ -1057,6 +1057,20 @@ describe("the sync sources feeding a collection", () => {
     expect(toast.success).toHaveBeenCalledWith("Sync source updated");
   });
 
+  it("refreshes housekeeping after an edit, which judged the base's suggestions again", async () => {
+    serveDetail({ sources: [{ id: "s-1", name: "Drive" }] });
+    client.setQueryData(qk.housekeeping.summary(null), { items: [] });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "s-1", name: "Drive" });
+
+    await act(async () => {
+      await result.current.updateSyncSource("s-1", { schedule_minutes: 1440 });
+    });
+
+    expect(client.getQueryState(qk.housekeeping.summary(null))?.isInvalidated).toBe(true);
+  });
+
   it("raises a refused edit without announcing it", async () => {
     // Same contract as the create: the wizard marks the field the refusal names.
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
@@ -1070,7 +1084,9 @@ describe("the sync sources feeding a collection", () => {
 
   it("leaves an unread source list unread after an edit", async () => {
     // Nothing cached to replace a row in, and inventing a one-row list would
-    // say the collection has one source.
+    // say the collection has one source. The hook's own read stays unanswered,
+    // so only what the edit writes can fill the cache.
+    vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
     client.removeQueries({ queryKey: qk.kb.syncSources("kb-1") });
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "s-1", name: "Drive v2" });

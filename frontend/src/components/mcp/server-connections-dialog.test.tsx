@@ -6,6 +6,35 @@ import { ServerConnectionsDialog } from "./server-connections-dialog";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import type { McpServerRow } from "@/lib/mcp-servers";
 
+vi.mock("@/components/housekeeping", () => ({
+  UsageCard: ({
+    resourceId,
+    review,
+  }: {
+    resourceId: string;
+    review?: { actions: { label: string; onSelect: () => void }[] };
+  }) => (
+    <div data-testid={`usage-${resourceId}`}>
+      {review?.actions.map((action) => (
+        <button key={action.label} type="button" onClick={action.onSelect}>
+          {`usage ${resourceId} ${action.label}`}
+        </button>
+      ))}
+    </div>
+  ),
+  FindingBadge: ({ finding }: { finding: { reason_key: string } }) => (
+    <span>{`badge ${finding.reason_key}`}</span>
+  ),
+}));
+const suggested = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useHousekeepingFindings: () => ({
+    findingFor: (_type: string, id: string) =>
+      suggested.ids.includes(id)
+        ? { reason_key: "personal_not_called", resource_id: id, personal: id.startsWith("p") }
+        : undefined,
+  }),
+}));
 vi.mock("./mcp-call-log", () => ({
   McpCallLog: ({ connection, onClose }: { connection: { id: string }; onClose: () => void }) => (
     <button type="button" onClick={onClose}>{`calls of ${connection.id}`}</button>
@@ -29,6 +58,21 @@ vi.mock("@/components/watches/watch-dialog", () => ({
     onOpenChange: (open: boolean) => void;
   }) => (
     <button type="button" onClick={() => onOpenChange(false)}>{`watch ${connectionId}`}</button>
+  ),
+}));
+vi.mock("./archive-mcp-connection-dialog", () => ({
+  ArchiveMcpConnectionDialog: ({
+    scope,
+    connection,
+    onOpenChange,
+  }: {
+    scope: string;
+    connection: { id: string };
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <button type="button" onClick={() => onOpenChange(false)}>
+      {`archive ${scope} ${connection.id}`}
+    </button>
   ),
 }));
 vi.mock("@/components/sharing/sharing-panel", () => ({
@@ -159,6 +203,18 @@ describe("what an organization server is used for (#2072)", () => {
     expect(screen.getByText(/Writer/)).toBeInTheDocument();
   });
 
+  it("shows how the organization's server is used to those who manage it", () => {
+    open([connection({ id: "c1" })]);
+
+    expect(screen.getByTestId("usage-c1")).toBeInTheDocument();
+  });
+
+  it("keeps the usage away from somebody who cannot manage the server", () => {
+    open([connection({ id: "c1" })], false);
+
+    expect(screen.queryByTestId("usage-c1")).not.toBeInTheDocument();
+  });
+
   it("opens and closes the server's call log", async () => {
     open([connection({ id: "c1" })]);
 
@@ -206,5 +262,49 @@ describe("one action in sight, the rest in the account's menu", () => {
     expect(screen.getByRole("button", { name: "Authorize" })).toBeInTheDocument();
     await menuOf("ledger");
     expect(screen.getByRole("menuitem", { name: "Tools" })).toBeInTheDocument();
+  });
+});
+
+describe("putting an account away", () => {
+  it("archives the organization's account and a person's own under their own scope", async () => {
+    open([connection({ id: "c1" })]);
+
+    await menuOf("ledger");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    // Outside the open dialog, so hidden from the accessibility tree and from pointer events.
+    fireEvent.click(screen.getByText("archive organization c1"));
+    expect(screen.queryByText("archive organization c1")).toBeNull();
+
+    await menuOf("mine");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    expect(screen.getByText("archive personal p1")).toBeInTheDocument();
+  });
+});
+
+describe("one's own account nobody calls", () => {
+  it("shows its usage and the suggestion on the reader's own row alone", () => {
+    suggested.ids = ["p1", "c1"];
+    open([connection({ id: "c1" })], false);
+
+    expect(screen.getByTestId("usage-p1")).toBeInTheDocument();
+    expect(screen.getAllByText("badge personal_not_called")).toHaveLength(1);
+    suggested.ids = [];
+  });
+
+  it("reviews each account from its Usage card", async () => {
+    suggested.ids = ["p1", "c1"];
+    open([connection({ id: "c1" })]);
+
+    fireEvent.click(screen.getByRole("button", { name: "usage c1 Archive" }));
+    expect(screen.getByText("archive organization c1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "usage p1 Archive" }));
+    expect(screen.getByText("archive personal p1")).toBeInTheDocument();
+    suggested.ids = [];
+  });
+
+  it("offers no Review menu on an account with nothing suggested", () => {
+    open([connection({ id: "c1" })]);
+
+    expect(screen.queryByRole("button", { name: /^usage / })).toBeNull();
   });
 });

@@ -290,11 +290,7 @@ async def require_bound_sources(
 
     for identifier, expected in policy.mirage_accounts.items():
         account = await mcp_connection_repo.get_account(db, identifier)
-        if (
-            account is None
-            or not account.is_enabled
-            or account.authorization_generation != expected
-        ):
+        if account is None or not account.usable or account.authorization_generation != expected:
             raise RoutineSourcesRequired()
     for identifier, expected in policy.secret_sources.items():
         if (
@@ -366,7 +362,7 @@ async def require_bound_sources(
         account = await mcp_connection_repo.get_by_id(db, identifier, fresh=True)
         if (
             account is None
-            or not account.is_enabled
+            or not account.usable
             or hashlib.sha256(account.url.encode()).hexdigest() != expected_account.endpoint_hash
             or account.authorization_generation != expected_account.authorization_generation
         ):
@@ -571,7 +567,7 @@ class RoutineSourceService:
                         current_client = await organization_secret_repo.authorization_generation(
                             self.db, client[1], organization_id=ctx.organization_id
                         )
-                        if not account.is_enabled or current_client != client[2]:
+                        if not account.usable or current_client != client[2]:
                             unavailable.add(f"Terminal account · {account.id}")
                             continue
                         mirage_accounts[account.id] = account.authorization_generation
@@ -688,7 +684,7 @@ class RoutineSourceService:
                 name = account.label or account.name
                 names.add(f"{name} · {account.id}")
                 items.append(RoutineSourceItem(kind="mcp_account", id=str(account.id), name=name))
-                if not account.is_enabled or account.last_tools is None:
+                if not account.usable or account.last_tools is None:
                     unavailable.add(name)
                     optional_unavailable.add(name)
                     continue
@@ -776,7 +772,7 @@ class RoutineSourceService:
                         and connection.account_source_organization_id == ctx.organization_id
                     )
                 )
-                or not connection.is_enabled
+                or not connection.usable
             ):
                 unavailable.add("event source")
                 required_unavailable.add("event source")

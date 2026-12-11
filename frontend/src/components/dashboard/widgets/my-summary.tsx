@@ -82,7 +82,11 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             tone="amber"
             label={onlyWaitingKind ? t(`waitingLabel.${onlyWaitingKind}`) : t("waiting")}
             value={<AnimatedTally value={waiting.reduce((sum, [, count]) => sum + count, 0)} />}
-            caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : undefined}
+            caption={
+              waiting.length > 0 ? (
+                <WaitingParts waiting={waiting} deadlinesHref={others.deadlinesHref} />
+              ) : undefined
+            }
           />
           <Figure
             tone="violet"
@@ -103,8 +107,14 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
   );
 }
 
-/** What waits, as one list, its tool calls a link to the approvals that decide them. */
-function WaitingParts({ waiting }: { waiting: [WaitingKind, number][] }) {
+/** What waits, as one list, each part a link to where it is decided. */
+function WaitingParts({
+  waiting,
+  deadlinesHref,
+}: {
+  waiting: [WaitingKind, number][];
+  deadlinesHref: string;
+}) {
   const t = useTranslations("dashboard.greeting.waiting");
   const locale = useLocale();
   const parts = new Intl.ListFormat(locale, { type: "conjunction" }).formatToParts(
@@ -117,7 +127,13 @@ function WaitingParts({ waiting }: { waiting: [WaitingKind, number][] }) {
     return (
       <Link
         key={index}
-        href={kind === "approvals" ? `${ROUTES.RUNS}?tab=approvals` : ROUTES.INBOX}
+        href={
+          kind === "approvals"
+            ? `${ROUTES.RUNS}?tab=approvals`
+            : kind === "deadlines"
+              ? deadlinesHref
+              : ROUTES.INBOX
+        }
         className="hover:text-foreground underline underline-offset-2"
       >
         {part.value}

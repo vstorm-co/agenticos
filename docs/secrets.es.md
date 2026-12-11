@@ -1,5 +1,5 @@
 ---
-source_sha: "98e879557684"
+source_sha: "f94dca291777"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -354,7 +354,9 @@ guardada antes de que existieran los propósitos, se acepta. Mira
 [el catálogo de capabilities](reference/capabilities.md#what-a-binding-may-change).
 
 **Conexiones MCP.** Bearer tokens y cargas útiles de OAuth, selladas a la
-organización o al miembro. Mira [MCP](mcp.md#authentication).
+organización o al miembro. Mira [MCP](mcp.md#authentication). Una conexión
+[archivada](mcp.md#archiving-a-connection) conserva su credencial sellada y
+descarta un inicio de sesión en curso; borrarla elimina la credencial.
 
 <a id="connected-accounts"></a>
 
@@ -465,6 +467,10 @@ organización, un Member solo los suyos. Un secreto también se puede compartir 
 un miembro o un agent concretos mediante una concesión sobre el recurso, que
 amplía el acceso a esa única fila sin ascender a nadie. Mira
 [Permisos](permissions.md).
+
+Una clave a la que nada hace referencia se sugiere para eliminar una vez
+guardada hace 30 días. Consulta
+[Claves de API y claves del vault](governance.md#housekeeping-keys).
 
 Rotar una credencial de la bóveda que usa un perfil de modelo con precios
 personalizados requiere también `budgets:manage`.

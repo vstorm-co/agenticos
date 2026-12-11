@@ -240,6 +240,24 @@ async def update(
     return org
 
 
+async def set_housekeeping_settings(
+    db: AsyncSession, org: Organization, *, settings: dict[str, JsonValue] | None
+) -> Organization:
+    org.housekeeping_settings = settings
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def list_ids(db: AsyncSession) -> list[UUID]:
+    """Every organization's id, for a nightly pass that runs once per tenant.
+
+    Deliberately unscoped, like :func:`list_all`.
+    """
+    result = await db.execute(select(Organization.id).order_by(Organization.created_at))
+    return list(result.scalars().all())
+
+
 async def set_member_setup(
     db: AsyncSession, org: Organization, *, policy: dict[str, JsonValue] | None
 ) -> Organization:

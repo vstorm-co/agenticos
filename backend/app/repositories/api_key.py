@@ -91,6 +91,33 @@ async def list_for_organization(
     return [(key, email) for key, email in result.all()]
 
 
+async def live_issued(db: AsyncSession, *, organization_id: UUID, now: datetime) -> list[ApiKey]:
+    """Keys people issued that still work and nothing unfinished acts with: not revoked,
+    not expired, not the platform's own, not an OAuth client's access token, and not
+    behind queued or running work that would fail if the key stopped working."""
+    result = await db.execute(
+        select(ApiKey).where(
+            ApiKey.organization_id == organization_id,
+            ApiKey.oauth_grant_id.is_(None),
+            ApiKey.internal.is_(False),
+            ApiKey.revoked_at.is_(None),
+            (ApiKey.expires_at.is_(None)) | (ApiKey.expires_at > now),
+            ~_backs_unfinished_run(),
+        )
+    )
+    return list(result.scalars().all())
+
+
+async def get_unrevoked_for_update(db: AsyncSession, key_id: UUID) -> ApiKey | None:
+    result = await db.execute(
+        select(ApiKey)
+        .where(ApiKey.id == key_id, ApiKey.revoked_at.is_(None))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def update(db: AsyncSession, *, key: ApiKey, update_data: dict[str, Any]) -> ApiKey:
     for field, value in update_data.items():
         setattr(key, field, value)
@@ -194,9 +221,10 @@ async def delete_expired_internal(db: AsyncSession, *, user_id: UUID, before: da
 
 async def revoke_for_member(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID, at: datetime
-) -> None:
-    """Revoke every key one person holds in one organization, a connected app's included."""
-    await db.execute(
+) -> list[ApiKey]:
+    """Revoke every key one person holds in one organization, a connected app's included,
+    and return the keys revoked."""
+    result = await db.scalars(
         sql_update(ApiKey)
         .where(
             ApiKey.organization_id == organization_id,
@@ -204,8 +232,11 @@ async def revoke_for_member(
             ApiKey.revoked_at.is_(None),
         )
         .values(revoked_at=at)
+        .returning(ApiKey)
     )
+    revoked = list(result.all())
     await db.flush()
+    return revoked
 
 
 async def list_live_issued_by(

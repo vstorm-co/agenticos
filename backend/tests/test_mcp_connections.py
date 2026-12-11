@@ -47,6 +47,7 @@ from app.agents.mcp import (
     McpToolInfo,
     ResilientMcpToolset,
     ToolOrigins,
+    UsableChecked,
     _answered,
     _make_toolset,
     _mcp_transport,
@@ -145,10 +146,19 @@ class _AnyIdMap(dict):
         return self._value
 
 
+def _unchecked(toolset: object) -> object:
+    """`toolset` without the per-call check that its connection is still usable, nor
+    the wrapper noting which connection its tools came from."""
+    if isinstance(toolset, ToolOrigins):
+        toolset = toolset.wrapped
+    return toolset.wrapped if isinstance(toolset, UsableChecked) else toolset
+
+
 def _attached(resolved: mcp_connection_service.ResolvedMcpToolsets) -> list[object]:
-    """The toolsets attached, without the wrapper noting an org server's tools."""
+    """The toolsets attached, without the wrappers noting an org server's tools and
+    rechecking its connection."""
     return [
-        toolset.wrapped if isinstance(toolset, ToolOrigins) else toolset
+        _unchecked(toolset.wrapped if isinstance(toolset, ToolOrigins) else toolset)
         for toolset in resolved.toolsets
     ]
 
@@ -2080,18 +2090,19 @@ class TestEachPersonsOwnAccount:
         ]
 
     @pytest.mark.anyio
-    async def test_only_the_organization_server_notes_the_connection_its_calls_are_logged_under(
+    async def test_each_connection_notes_itself_as_what_its_calls_are_logged_under(
         self, monkeypatch
     ):
-        """A server's call log reads the connection recorded on each call (#2072),
-        so the organization's server notes its own, sharing one mapping per run,
-        and a person's own account notes nothing - its calls are not the server's."""
+        """A server's call log and the last-use copy read the connection recorded on
+        each call (#2072), so the organization's server and a person's own account
+        each note their own row, sharing one mapping per run."""
         self._capture(monkeypatch)
         shared = _connection(name="linear", url="https://org.example/mcp", scope="org")
         monkeypatch.setattr(
             mcp_connection_service.mcp_connection_repo, "get_org_scoped_by_ids", _batch(shared)
         )
-        self._owns(monkeypatch, [_connection(name="my-notion", catalog_key="notion")])
+        mine = _connection(name="my-notion", catalog_key="notion")
+        self._owns(monkeypatch, [mine])
 
         resolved = await mcp_connection_service.build_toolsets_for_agent(
             AsyncMock(),
@@ -2104,7 +2115,10 @@ class TestEachPersonsOwnAccount:
         assert isinstance(organization, ToolOrigins)
         assert organization.connection_id == shared.id
         assert organization.seen is resolved.origins
-        assert personal == "notion"
+        assert isinstance(personal, ToolOrigins)
+        assert personal.connection_id == mine.id
+        assert personal.seen is resolved.origins
+        assert _unchecked(personal.wrapped) == "notion"
 
     @pytest.mark.anyio
     async def test_the_lookup_is_scoped_to_the_sender_and_the_service(self, monkeypatch):
@@ -2444,10 +2458,12 @@ class TestConnectingOneMidRun:
         person = uuid4()
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=person
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=person,
+            origins={},
         )
 
-        assert outcome == "notion"
+        assert _unchecked(outcome) == "notion"
         assert [(spec.name, spec.url) for spec in seen] == [
             ("notion", "https://mine.example.com/mcp")
         ]
@@ -2467,11 +2483,13 @@ class TestConnectingOneMidRun:
         outcome = await mcp_connection_service.connect_personal_toolset(
             PersonalMcpServerRef(account="personal", catalog_key="notion"),
             user_id=uuid4(),
+            origins={},
             taken_names=taken,
         )
 
-        assert isinstance(outcome, LeftOutOnClash)
-        assert (outcome.wrapped, outcome.binding, outcome.taken) == (
+        guarded = _unchecked(outcome)
+        assert isinstance(guarded, LeftOutOnClash)
+        assert (guarded.wrapped, guarded.binding, guarded.taken) == (
             "notion",
             "each person's own notion",
             taken,
@@ -2486,7 +2504,9 @@ class TestConnectingOneMidRun:
         seen = self._probe(monkeypatch, answers=True)
 
         await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert [spec.include_instructions for spec in seen] == [True]
@@ -2510,7 +2530,9 @@ class TestConnectingOneMidRun:
         seen = self._probe(monkeypatch, answers=True)
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert outcome == gap
@@ -2531,11 +2553,33 @@ class TestConnectingOneMidRun:
         seen = self._probe(monkeypatch, answers=True)
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
-        assert outcome == "notion"
+        assert _unchecked(outcome) == "notion"
         assert [spec.url for spec in seen] == ["https://work/mcp"]
+
+    @pytest.mark.anyio
+    async def test_its_calls_are_recorded_against_the_account_in_the_runs_own_mapping(
+        self, monkeypatch
+    ):
+        self._session(monkeypatch)
+        mine = _connection(catalog_key="notion")
+        self._owns(monkeypatch, [mine])
+        self._probe(monkeypatch, answers=True)
+        origins: dict = {}
+
+        outcome = await mcp_connection_service.connect_personal_toolset(
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins=origins,
+        )
+
+        assert isinstance(outcome, ToolOrigins)
+        assert outcome.connection_id == mine.id
+        assert outcome.seen is origins
 
     @pytest.mark.anyio
     async def test_a_server_that_does_not_answer_is_unreachable(self, monkeypatch):
@@ -2544,7 +2588,9 @@ class TestConnectingOneMidRun:
         self._probe(monkeypatch, answers=False)
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert outcome == "unreachable"
@@ -2981,6 +3027,32 @@ class TestRefreshUnderLock:
         refresh = self._locked(monkeypatch, None)
 
         assert await resolve_auth_headers(self._expired()) is None
+        refresh.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_a_connection_archived_while_the_turn_waited_is_not_refreshed(self, monkeypatch):
+        """An archived connection is used by nothing: a turn holding the copy from
+        before the archive must not write a new token into it."""
+        archived = self._expired()
+        archived.archived_at = datetime.now(UTC)
+        refresh = self._locked(monkeypatch, archived)
+
+        assert await mcp_connection_service._refresh_under_lock(self._expired()) is None
+        refresh.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_a_disabled_connection_archived_while_the_turn_waited_is_not_refreshed(
+        self, monkeypatch
+    ):
+        """Switched off before and after, the archive is still a change of target."""
+        archived = self._expired()
+        archived.is_enabled = False
+        archived.archived_at = datetime.now(UTC)
+        refresh = self._locked(monkeypatch, archived)
+        stale = self._expired()
+        stale.is_enabled = False
+
+        assert await mcp_connection_service._refresh_under_lock(stale) is None
         refresh.assert_not_awaited()
 
     @pytest.mark.anyio
@@ -6545,6 +6617,44 @@ class TestWebhookAccessToken:
         )
         assert token is None
 
+    @pytest.mark.anyio
+    async def test_an_archived_connection_yields_its_token_only_to_take_a_hook_down(
+        self, monkeypatch
+    ):
+        """Deleting an archived connection removes the hooks registered through it
+        first, and that needs its token; nothing else may use it."""
+        service = McpConnectionService(AsyncMock())
+        conn = _connection(scope="org", granted_scopes=["repo", "admin:repo_hook"])
+        conn.archived_at = datetime.now(UTC)
+        monkeypatch.setattr(McpConnectionService, "_get_org", AsyncMock(return_value=conn))
+        monkeypatch.setattr(
+            mcp_connection_service, "_oauth_access_token", AsyncMock(return_value="live-token")
+        )
+
+        registering = await service.webhook_access_token(
+            self._ctx(), uuid4(), required_scopes=["admin:repo_hook"]
+        )
+        removing = await service.webhook_access_token(
+            self._ctx(), uuid4(), required_scopes=["admin:repo_hook"], deregistering=True
+        )
+
+        assert registering is None
+        assert removing == "live-token"
+
+    @pytest.mark.anyio
+    async def test_a_disabled_connection_yields_no_token_even_to_take_a_hook_down(
+        self, monkeypatch
+    ):
+        service = McpConnectionService(AsyncMock())
+        conn = _connection(
+            scope="org", granted_scopes=["repo", "admin:repo_hook"], is_enabled=False
+        )
+        monkeypatch.setattr(McpConnectionService, "_get_org", AsyncMock(return_value=conn))
+        token = await service.webhook_access_token(
+            self._ctx(), uuid4(), required_scopes=["admin:repo_hook"], deregistering=True
+        )
+        assert token is None
+
 
 class TestPortalGrantLookup:
     @pytest.mark.anyio
@@ -6973,7 +7083,9 @@ class TestPolledPortalOAuth:
         """One grant per portal per organization: a second row would be two mailboxes
         with nothing to choose between them."""
         repo.get_portal_grant = AsyncMock(
-            return_value=MagicMock(auth_type="oauth", id=uuid4(), secret_key_version=1)
+            return_value=MagicMock(
+                auth_type="oauth", id=uuid4(), secret_key_version=1, archived_at=None
+            )
         )
 
         await service.oauth_start_for_polled_portal(ctx, portal_key="google")

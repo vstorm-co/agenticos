@@ -389,7 +389,8 @@
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
     "more": "Daha fazla",
-    "reports": "Bildirimler"
+    "reports": "Bildirimler",
+    "housekeeping": "Temizlik"
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -565,6 +566,9 @@
       "mentioned": "{by} sizi {titled, select, yes {“{title}”} other {bir sohbet}} içinde andı.",
       "mcpServerDown": "{server} MCP sunucusu yanıt vermeyi bıraktı. Ona bağlı agent'lar, geri gelene kadar araçları olmadan çalışır.",
       "mcpServerRecovered": "{server} MCP sunucusu yeniden yanıt veriyor.",
+      "housekeepingPausePlanned": "{kind, select, routine {Temizlik “{name}” rutinini {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse çıktısını okumadı. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.} other {Temizlik “{name}” için zamanlanmış eşitlemeleri {day} tarihinde duraklatacak: {days, plural, one {# gündür} other {# gündür}} kimse arama yapmadı. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.}}",
+      "housekeepingDigest": "Temizlik: {org} içinde gözden geçirilecek {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}{dated, select, yes {, {asOf} itibarıyla} other {}}.",
+      "housekeepingDigestOrg": "Temizlik: {org} genelinde bakılacak {count, plural, one {# öğe} other {# öğe}}{priced, select, yes {, ayda yaklaşık {saving}} other {}}{dated, select, yes {, {asOf} itibarıyla} other {}}.",
       "verdict": {
         "passed": "geçti",
         "failed": "kaldı",
@@ -614,7 +618,16 @@
         "configurationChanged": "Dağıtımın ayarları bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla kez değiştirildi. Her değişiklik denetim kaydında.",
         "backgroundTaskPaused": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla türde arka plan işi duraklatıldı. Hepsi Arka plan işleri sayfasında."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}"
+      "routineMovedWithAgent": "{moved, select, restored {{actor}, {agent} agent’ını geri yükledi; {routine} duraklatılmış olarak geri döndü.} other {{actor}, {agent} agent’ını arşivledi; {routine} de onunla birlikte arşivlendi.}}",
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}",
+      "apiKeyRevocationWarning": "“{key}” API anahtarınız {days, plural, other {# gündür}} kullanılmadı ve {date} tarihinde iptal edilecek. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "apiKeyRevoked": "“{key}” API anahtarınız {days, plural, other {# gün}} kullanılmadığı için iptal edildi.",
+      "resolved": "Çözüldü: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Temizlik, uyardığı gibi “{name}” rutinini duraklattı. Hâlâ gerekiyorsa sürdürün.} other {Temizlik, uyardığı gibi “{name}” için zamanlanmış eşitlemeleri duraklattı. Hâlâ gerekiyorsa sürdürün.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Temizlik artık “{name}” rutinini duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldı} policy_off {otomatik duraklatma kapatıldı} used {çıktısı yeniden okundu} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.} other {Temizlik artık “{name}” için zamanlanmış eşitlemeleri duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldılar} policy_off {otomatik duraklatma kapatıldı} used {yeniden arama yapıldı} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.}}",
+      "housekeepingPauseFailed": "Temizlik {kind, select, routine {“{name}” rutinini} other {“{name}” için zamanlanmış eşitlemeleri}} duraklatamadı. Bir sonraki çalışmasında yeniden deneyecek.",
+      "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}.",
+      "apiKeyRevokeFailed": "Temizlik “{key}” API anahtarını iptal edemedi. Bir sonraki çalışmasında yeniden deneyecek."
     },
     "repeated": "{count} kez tekrarlandı"
   },
@@ -721,7 +734,18 @@
     "updated": "Bilgi tabanı güncellendi",
     "uploadFailed": "Yükleme başarısız oldu",
     "uploaded": "{name} yüklendi",
-    "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı"
+    "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı",
+    "archived": "Bilgi tabanı arşivlendi",
+    "restored": "Bilgi tabanı geri yüklendi",
+    "archive": {
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Belgeleri, dosyaları ve eşitleme kaynakları korunur, salt okunur olur, zamanlanmış eşitlemeleri durur ve agent’lar geri yüklenene kadar onu atlar. Bilgi tabanları → Arşivlenenler bölümünden geri yükleyebilirsiniz.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu tabanı atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu tabanı atlarlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
+      "impactFailed": "Bu tabanı hangi agent'ların bağladığı okunamadı. Bunu kapatıp yeniden deneyin."
+    },
+    "failedResumeSource": "Kaynak sürdürülemedi"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -927,7 +951,12 @@
         "instructions": "Talimatlar",
         "files": "Dosyalar",
         "noFiles": "Dosya yok."
-      }
+      },
+      "archivedBadge": "Arşivlendi",
+      "archive": "Arşivle",
+      "restore": "Geri yükle",
+      "archivedTitle": "Bu skill arşivlendi",
+      "archivedDescription": "Salt okunurdur ve onu bağlayan agent’lar onu yüklemez. Yeniden kullanmak için geri yükleyin."
     },
     "reviewUpdates": {
       "title": "Skill güncellemeleri",
@@ -972,6 +1001,27 @@
       "text": "Metin",
       "download": "Dosyayı indir",
       "binaryHelp": "İkili dosyalar aynen korunur. Dosyayı indirin veya yükleyerek değiştirin."
+    },
+    "archivedBadge": "Arşivlendi",
+    "archive": {
+      "archived": "Skill arşivlendi",
+      "restored": "Skill geri yüklendi",
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Sürümleri, fork’ları, dosyaları ve geçmişi korunur, salt okunur olur ve agent’lar geri yüklenene kadar onu atlar. Skill'ler → Arşivlenenler bölümünden geri yükleyebilirsiniz.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu skill’i atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu skill’i atlarlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
+      "cancels": "Arşivlemek, sürmekte olan {sessions, plural, =0 {hiçbir iyileştirme oturumunu} =1 {1 iyileştirme oturumunu} other {# iyileştirme oturumunu}} ve {checks, plural, =0 {hiçbir denetimi} =1 {1 denetimi} other {# denetimi}} iptal eder.",
+      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin.",
+      "forkArchived": "Fork arşivlendi",
+      "forkRestored": "Fork geri yüklendi"
+    },
+    "archivedForks": {
+      "title": "Arşivlenmiş forklar",
+      "loading": "Arşivlenmiş forklar yükleniyor…",
+      "none": "Bu skill'in arşivlenmiş forku yok.",
+      "archivedOn": "Arşivlenme: {date}",
+      "restore": "Geri yükle"
     }
   },
   "workflows": {
@@ -2820,7 +2870,7 @@
       "atLeastDays": "En az {days} gün saklanır",
       "cappedByDeployment": "{days} gün sonra silinir; bu dağıtımın belirlediği üst sınırdır",
       "conflictingBounds": "Bu dağıtımın kendi sınırları şu veri türlerinde çelişiyor: {classes}. Bir yönetici, bu süreler uygulanmadan önce hangi sınırın geçerli olacağını belirlemeli.",
-      "hardDeleteNotice": "Temizleme günde bir kez çalışır ve verileri kalıcı olarak siler. Silinmiş bir run için harcanan tutar yine de o ayın faturasına yansır.",
+      "hardDeleteNotice": "Temizleme günde bir kez çalışır ve verileri kalıcı olarak siler; denetim kaydı hariç: denetim girdilerini henüz hiçbir şey silmez. Silinmiş bir run için harcanan tutar yine de o ayın faturasına yansır.",
       "save": "Kaydet",
       "saving": "Kaydediliyor…",
       "saved": "Kaydedildi",
@@ -3221,7 +3271,7 @@
       "syncSources": "Kaynakları eşitle",
       "syncSourcesFailedDescription": "Bu bilgi tabanının eşitleme kaynakları isteği başarısız oldu; bu nedenle kaynak olup olmadığı bilinmiyor.",
       "syncSourcesFailedTitle": "Eşitleme kaynakları yüklenemedi",
-      "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için etkinleştirin.",
+      "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için sürdürün.",
       "triggerSyncNow": "Eşitlemeyi şimdi başlat",
       "triggerSyncNow2": "Eşitlemeyi şimdi başlat",
       "typeSize": "Tür / boyut",
@@ -3242,7 +3292,21 @@
       "revertPendingChanges": "Geri al",
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
-      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
+      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir.",
+      "restore": "Geri yükle",
+      "archiveKnowledgeBase": "Bilgi tabanını arşivle",
+      "archivedTitle": "Bu bilgi tabanı arşivlendi",
+      "archivedDescription": "Salt okunurdur, zamanlanmış eşitlemeleri çalışmaz ve agent’lar onda arama yapmaz. Yeniden kullanmak için geri yükleyin.",
+      "noArchivedBases": "Arşivlenmiş bilgi tabanı yok",
+      "noBasesToReview": "İncelenecek bilgi tabanı yok",
+      "everyBaseArchived": "Tüm bilgi tabanları arşivlendi",
+      "archivedBadge": "Arşivlendi",
+      "viewFilterLabel": "Göster",
+      "viewFilterAll": "Tümü",
+      "viewFilterArchived": "Arşivlenenler",
+      "paused": "Duraklatıldı",
+      "pausedSince": "{date} tarihinden beri duraklatıldı",
+      "resumeSource": "Sürdür"
     },
     "orgs": {
       "memberDetails": "{name} kişisinin ayrıntıları",
@@ -3502,8 +3566,8 @@
       "addOneBecomesBindable": "Bir tane kaydedin; agentları Availability sekmesinden burada kullanılabilir hâle getirebilirsiniz.",
       "appLevelToken": "Uygulama düzeyinde token",
       "appLevelTokenHint": "Geliştirmede Socket Mode için kullanılan xapp- tokenı. İsteğe bağlı.",
-      "botActivated": "{bot} etkinleştirildi",
-      "botDeactivated": "{bot} devre dışı bırakıldı",
+      "botActivated": "{bot} sürdürüldü",
+      "botDeactivated": "{bot} duraklatıldı",
       "botRegistered": "{bot} kaydedildi; artık agentları burada kullanıma açabilirsiniz",
       "botRemoved": "Bot kaldırıldı",
       "botToken": "Bot tokenı",
@@ -3662,7 +3726,11 @@
       "mattermostPluginOrganization": "Kuruluş kimliği: <code>{id}</code>",
       "mattermostPluginInstructions": "Eklenti ve kurulum talimatları",
       "mattermostPluginFinishHint": "Mattermost bağlantısından sonra buradaki kanalları yenileyin. Sohbetten önce herkes kendi AgenticOS hesabını bağlamalıdır.",
-      "mattermostPluginRefresh": "Kanalları yenile"
+      "mattermostPluginRefresh": "Kanalları yenile",
+      "showLabel": "Göster",
+      "showAll": "Tüm botlar",
+      "reviewEmptyTitle": "İncelenecek bot yok",
+      "showAllBots": "Tüm botları göster"
     },
     "agents": {
       "shippedUpdate": {
@@ -3780,8 +3848,8 @@
       "shownOfTotal": "{total} içinden {visible} tanesi gösteriliyor",
       "spendsWithoutCeilingIts": "Kendi harcama sınırı yok",
       "squareImagesLookBest": "Kare görseller en iyi sonucu verir. En fazla 2 MB.",
-      "stopsAnsweringEverywhereAvailable": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; daha sonra geri yüklenebilir.",
-      "stopsAnsweringEverywhereAvailable2": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; daha sonra geri yüklenebilir.",
+      "stopsAnsweringEverywhereAvailable": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; Agent'lar → Arşivlendi bölümünden geri yüklenebilir.",
+      "stopsAnsweringEverywhereAvailable2": "Agent, kullanılabildiği her yerde yanıt vermeyi bırakır. Sürümleri, runları ve geçmişi korunur; Agent'lar → Arşivlendi bölümünden geri yüklenebilir.",
       "surfaceApi": "HTTP API",
       "surfaceChat": "Kontrol paneli sohbeti",
       "surfaceSocket": "WebSocket",
@@ -3821,7 +3889,11 @@
       "speechUseOrganizationDefaults": "Organizasyon varsayılanlarını kullan",
       "speechOrganizationDefaultsHint": "Organizasyonun sağlayıcı, model, ses ve anahtarını birlikte kullanın. Bu ajanın kendi sesini yapılandırmak için kapatın.",
       "improveFromGaps": "İyileştir",
-      "background": "Arka plan"
+      "background": "Arka plan",
+      "filterToReview": "İncelenecek",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir agent önermiyor.",
+      "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır."
     },
     "tables": {
       "title": "Tablolar",
@@ -4100,6 +4172,12 @@
       "prefMcpServerDownTrigger": "Kuruluşun MCP sunucusu denetimine veya bir runa yanıt vermeyi bıraktı. Kesinti başına bir kez yöneticilere ve sunucuya bağlı agentların sahiplerine bildirilir.",
       "prefMcpServerRecovered": "MCP sunucusu yeniden yanıt veriyor",
       "prefMcpServerRecoveredTrigger": "Yanıt vermeyi bırakan sunucu yeniden çalışıyor; ona bağlı agentlar araçlarını tekrar kullanabilir.",
+      "prefHousekeepingPausePlanned": "Temizliğin planladığı duraklatmalar",
+      "prefHousekeepingPausePlannedTrigger": "Sorumlu olduğunuz bir rutin veya bilgi tabanı, kimse kullanmadığı için bir hafta içinde duraklatılacak.",
+      "prefHousekeepingDigest": "Haftalık temizlik özeti",
+      "prefHousekeepingDigestTrigger": "Her pazartesi sabahı: kimse kullanmadığı için temizleyebileceğiniz şeyler ve bunun ne kadar tasarruf sağlayacağı.",
+      "prefRoutineMovedWithAgent": "Agent'ıyla arşivlenen rutinler",
+      "prefRoutineMovedWithAgentTrigger": "Sorumlu olduğunuz bir rutin, agent'ı arşivlendiği veya geri yüklendiği için onunla birlikte arşivlendi ya da geri yüklendi.",
       "prefArtifactShareRequested": "Sayfa istekleri",
       "prefArtifactShareRequestedTrigger": "Birisi sahibi olduğunuz sayfayı açmayı veya paylaşmayı ister ya da sayfanın gösterdiği verileri değiştirir.",
       "agentContext": {
@@ -4171,7 +4249,9 @@
       "openMobileApp": "Mobil uygulamayı kur",
       "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
       "prefContentReported": "Bildirilen mesajlar",
-      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir."
+      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
+      "prefApiKeyRevocation": "Kullanılmayan API anahtarları",
+      "prefApiKeyRevocationTrigger": "API anahtarlarınızdan biri kimse kullanmadığı için iptal edilmek üzere ya da iptal edildi."
     },
     "rag": {
       "active": "Etkin",
@@ -4235,7 +4315,13 @@
       "skills2": "Skills",
       "sort": "Sırala",
       "writeDownSomethingYour": "Tekrarlanan bir süreci skill olarak kaydedin: inceleme listesi, rapor biçimi veya destek prosedürü. İhtiyacı olan agent’lara ekleyin.",
-      "youCannotSeeOrganization": "Bu kuruluşun skills bölümünü göremezsiniz"
+      "youCannotSeeOrganization": "Bu kuruluşun skills bölümünü göremezsiniz",
+      "viewFilterLabel": "Göster",
+      "viewFilterAll": "Tümü",
+      "viewFilterArchived": "Arşivlenenler",
+      "noArchivedSkills": "Arşivlenmiş skill yok",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik, hiçbir run'ın yüklemediği skill'leri ve kimsenin okumadığı fork'ları önerir. Şu an bekleyen yok."
     },
     "vault": {
       "accessTo": "{name} erişimi",
@@ -4350,7 +4436,12 @@
           }
         }
       },
-      "connectAccount": "Hesap bağla"
+      "connectAccount": "Hesap bağla",
+      "filterLabel": "Göster",
+      "filterAll": "Tüm anahtarlar",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDetail": "Düzenleyebildiğiniz her anahtar kullanımda ya da 30 günden kısa süre önce kaydedildi.",
+      "deleteUnreferenced": "Bu anahtara hiçbir şey başvurmuyor. Silmek onu vault'tan kalıcı olarak kaldırır."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspace içerikleri yüklenemedi",
@@ -5050,7 +5141,9 @@
       "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
       "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar.",
       "runApprovalsTitle": "Kararınızı bekliyor",
-      "runApprovalsFailed": "Onaylar yüklenemedi."
+      "runApprovalsFailed": "Onaylar yüklenemedi.",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir workflow önermiyor."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
@@ -5538,7 +5631,37 @@
     "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
-    "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın."
+    "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın.",
+    "archive": {
+      "action": "Arşivle",
+      "filter": "Arşivlenenler",
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Kimlik bilgisi, araçları ve bağlamaları korunur, hiçbir şey onu kullanmaz ve geri yüklenene ya da silinene kadar adı alınmış kalır. Entegrasyonlar → Arşivlenenler bölümünden geri yükleyebilirsiniz.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlamayı korur ve araçlarını dışarıda bırakır:} other {# etkin agent onu bağlıyor. Bağlamayı korurlar ve araçlarını dışarıda bırakırlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğin 1 agent} other {ve göremediğin # agent}}",
+      "routines": "{count, plural, =1 {1 rutin webhook'unu bunun üzerinden kaydetti. Geri yüklenene kadar bunun üzerinden yeni bir şey kurulamaz.} other {# rutin webhook'larını bunun üzerinden kaydetti. Geri yüklenene kadar bunun üzerinden yeni bir şey kurulamaz.}}",
+      "watches": "{count, plural, =1 {1 izleme onu okuyor ve geri yüklenene kadar duraklar.} other {# izleme onu okuyor ve geri yüklenene kadar duraklar.}}",
+      "workflows": "{count, plural, =1 {1 yayımlanmış iş akışı onu çağırıyor. MCP call adımları geri yüklenene kadar başarısız olur.} other {# yayımlanmış iş akışı onu çağırıyor. MCP call adımları geri yüklenene kadar başarısız olur.}}",
+      "archived": "Bağlantı arşivlendi",
+      "restored": "Bağlantı geri yüklendi",
+      "restoredNeedsReconnect": "Bağlantı geri yüklendi ama ulaşılamadı. Bir agent kullanmadan önce yeniden bağla.",
+      "deleted": "Bağlantı silindi",
+      "none": "Arşivlenmiş bağlantı yok",
+      "noneHint": "Menüsünden arşivlenen bir hesap, geri yüklemek ya da silmek için burada listelenir.",
+      "ownerOrganization": "Kuruluşun",
+      "ownerPersonal": "Senin",
+      "archivedOn": "{date} tarihinde arşivlendi",
+      "restore": "Geri yükle",
+      "restoreNamed": "{name} geri yükle",
+      "delete": "Sil",
+      "deleteNamed": "{name} sil",
+      "deleteTitle": "{name} silinsin mi?",
+      "deleteDescription": "Bağlantı ve kimlik bilgisi kalıcı olarak kaldırılır. Onu bağlayan agent'lar bu sunucuyu kaybeder.",
+      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
+    },
+    "nothingToReview": "İncelenecek bir şey yok",
+    "nothingToReviewDescription": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı MCP sunucularını önerir; kuruluşunkileri ve sizinkileri. Şu anda bekleyen yok."
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -8509,6 +8632,53 @@
     "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}",
     "keyNotStoredForEndpoint": "Bu anahtar bu uç nokta için kaydedilmedi, bu yüzden buraya hiç gönderilmez. Anahtarı vault'ta açıp bu adresi ekleyin ya da bu adres için kaydedilmiş bir anahtar seçin.",
     "endpointBeforeKey": "Önce uç noktayı girin: anahtar o adres için kaydedilir ve başka hiçbir yere gönderilmez.",
+    "archiveStops": {
+      "title": "Arşivlenirken kapatılanlar",
+      "description": "Bu agent’ı arşivlemek bunları kapattı. Hâlâ gerekeni açın; her biri kendi denetimlerinden geçer.",
+      "select": "{name} seç",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Watch",
+        "eval_suite": "Eval paketi",
+        "exposure": "Kanal",
+        "embed": "Embed",
+        "task": "Görev"
+      },
+      "blocked": {
+        "creator_only": "Yalnızca oluşturanı açabilir",
+        "owner_at_limit": "Hâlâ arşivde: sahibi izin verilen en fazla watch sayısına ulaştı",
+        "not_permitted": "Agent’ı yayımlama izni gerekir",
+        "task_cancelled": "Agent arşivlenince iptal edildi"
+      },
+      "turnAllOn": "Tümünü aç",
+      "turnSelectedOn": "{count, plural, =0 {Seçilenleri aç} =1 {Seçilen 1 öğeyi aç} other {Seçilen # öğeyi aç}}",
+      "turnedOn": "Yeniden açıldı",
+      "othersWatches": "{count, plural, =1 {Başka bir üyenin 1 watch’u da kapalı; yalnızca sahibi açabilir} other {Diğer üyelerin # watch’u da kapalı; yalnızca sahipleri açabilir}}",
+      "someRefused": "{count, plural, =1 {1 öğe açılamadı} other {# öğe açılamadı}}",
+      "scheduleAgain": "Yeniden planla",
+      "hiddenTasks": "{count, plural, =1 {Göremediğiniz bir panodaki 1 görev de iptal edildi} other {Göremediğiniz panolardaki # görev de iptal edildi}}"
+    },
+    "archiveImpact": {
+      "stops": "Ayrıca durdurur: {list}.",
+      "failed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin.",
+      "routine": "{count, plural, =1 {1 routine} other {# routine}}",
+      "watch": "{count, plural, =1 {1 watch} other {# watch}}",
+      "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
+      "exposure": "{count, plural, =1 {1 kanal bağlantısı} other {# kanal bağlantısı}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embed}}",
+      "task": "{count, plural, =1 {1 planlanmış görev} other {# planlanmış görev}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent ona görev devrediyor}}} other {Ona görev devreden agent'lar: <names></names>{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}}}}. Arşivde kaldığı sürece run'ları başarısız olur."
+    },
+    "archivedBinding": {
+      "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",
+      "restore": "Geri yükle",
+      "unbind": "Bağlantıyı kaldır",
+      "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}",
+      "skillNotice": "»{name}« skill’i arşivlendi — agent onu kullanmıyor",
+      "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}",
+      "connectionNotice": "»{name}« MCP bağlantısı arşivlendi — agent araçlarını kullanmıyor",
+      "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}"
+    },
     "onePerLine": "Satır başına bir tane",
     "enableIntegrationTool": "{tool} etkinleştir",
     "attachmentReader": "Sohbet eklerini okuma",
@@ -8650,7 +8820,8 @@
         "approvals": "{count, plural, other {onay bekleyen # işlem}}",
         "review": "{count, plural, =1 {incelenecek 1 yanıt} other {incelenecek # yanıt}}",
         "suites": "{count, plural, =1 {başarısız 1 test paketi} other {başarısız # test paketi}}",
-        "suggestions": "{count, plural, other {Gelen Kutusunda # öneri}}"
+        "suggestions": "{count, plural, other {Gelen Kutusunda # öneri}}",
+        "deadlines": "{count, plural, other {bu hafta # planlı duraklatma veya iptal}}"
       },
       "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
       "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
@@ -8787,9 +8958,9 @@
           "description": "Bu kuruluşta henüz hiçbir şey yayımlanmadı.",
           "title": "Yayımlanmış agent yok"
         },
-        "idle": "Yayımlandı ancak bu dönemde kullanılmadı:",
         "title": "Agentlar: kullanılanlar ve unutulanlar",
-        "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu."
+        "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu.",
+        "toReview": "İncelenecek {count, plural, other {# agent}}"
       },
       "approvals": {
         "empty": {
@@ -9317,7 +9488,8 @@
         "waitingLabel": {
           "approvals": "Onay bekleyen işlemler",
           "questions": "Yanıt bekleyen sorular",
-          "suggestions": "Agent önerileri"
+          "suggestions": "Agent önerileri",
+          "deadlines": "Bu hafta"
         }
       },
       "projects": {
@@ -9419,6 +9591,48 @@
       "background-tasks": {
         "description": "Devrettiğiniz işler ve sonuçları",
         "title": "Arka plan konuları"
+      },
+      "housekeeping": {
+        "title": "Temizlik",
+        "description": "Kimse kullanmadığı için arşivleyebileceğiniz veya yavaşlatabileceğiniz şeyler, bunun türe göre ve son sekiz haftada ne kadar tasarruf sağlayacağı ve incelenecek her öneri.",
+        "empty": "İncelenecek bir şey yok.",
+        "toReview": "{count, plural, one {İncelenecek # öğe} other {İncelenecek # öğe}}",
+        "amount": "ayda yaklaşık {amount}",
+        "typeNames": {
+          "agent": "Agent'lar",
+          "workflow": "Workflow'lar",
+          "routine": "Rutinler",
+          "watch": "İzlemeler",
+          "knowledge_base": "Bilgi tabanları",
+          "skill": "Skill'ler",
+          "skill_fork": "Skill fork'ları",
+          "mcp_connection": "MCP sunucuları",
+          "channel_bot": "Kanal botları",
+          "api_key": "API anahtarları",
+          "secret": "Vault anahtarları",
+          "eval_suite": "Test paketleri",
+          "model_profile": "Modeller"
+        },
+        "open": "Aç",
+        "unnamed": "Adsız rutin",
+        "measure": {
+          "label": "Göster",
+          "count": "Sayı",
+          "amount": "Tasarruf"
+        },
+        "noAmount": "tutar yok",
+        "byType": "Türe göre",
+        "otherTypes": "{count, plural, other {# diğer tür}}",
+        "otherBar": "Diğer",
+        "typeWithCount": "{type} · {count}",
+        "trend": "Son 8 hafta",
+        "trendCaption": "Her haftanın sonunda açık öneriler",
+        "trendCaptionAmount": "Her haftanın sonunda olası aylık tasarruf",
+        "first": "Önce bakılmaya değer",
+        "reviewAll": "Tümünü incele",
+        "history": "Geçmiş",
+        "off": "Temizlik kapalı.",
+        "switchOn": "Aç"
       }
     },
     "actions": {
@@ -10518,6 +10732,58 @@
         "title": "Adım adım veya arama",
         "body": "Adım adım, her denemede bir kez değişiklik önerir. Varyant arama, skill metninin birçok sürümünü yazar, bunları tek bir agent'ın eğitim sorularında puanlar ve en iyisini Değişiklikler'e getirir."
       },
+      "mcp-archived": {
+        "title": "Bir bağlantıyı kaldır",
+        "body": "Kimsenin kullanmadığı bir hesap menüsünden arşivlenebilir: kimlik bilgisini ve bağlamalarını korur, agent'lar araçlarını dışarıda bırakır ve izlemeleri duraklar. Arşivlenenler onları yeniden Geri yükle ve Sil ile gösterir."
+      },
+      "routines-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Artık kimsenin ihtiyaç duymadığı bir routine arşivlenebilir: durur, bu listeden çıkar ve geçmişini korur. Arşivlenenler onları yeniden gösterir, Geri yükle ise birini duraklatılmış olarak geri getirir. İncelenecek, Temizlik'in bakmayı önerdiklerini gösterir."
+      },
+      "org-housekeeping": {
+        "title": "Temizlik",
+        "body": "Konsolun arşivlemeyi önermesi için kaç gün kullanılmaması gerektiği ve silmeyi önermeden önce bir şeyin ne kadar arşivde kalacağı. Önerilmesini istemediğiniz türü kapatın."
+      },
+      "org-housekeeping-history": {
+        "title": "Temizlik geçmişi",
+        "body": "Ayarları kimin değiştirdiği, temizlik önerirken neyi kimin sakladığı, arşivlediği, sildiği ya da duraklattığı ve temizliğin kendiliğinden ne yaptığı. Kuruluş ayarları yetkiniz yoksa kendi payınızı görürsünüz. Geçmişi aç, onu Temizlik sayfasında gösterir."
+      },
+      "org-key-auto-revoke": {
+        "title": "Kullanılmayan API anahtarları",
+        "body": "Bu kadar gün kimsenin kullanmadığı API anahtarlarını iptal eder. Siz açana kadar kapalıdır, anahtarı oluşturan kişi bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez."
+      },
+      "routines-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, sonuçlarını kimsenin okumadığı, uzun süre duraklatılmış ya da gerekenden sık çalışan rutinleri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "knowledge-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, kimsenin aramadığı ya da gerekenden sık eşitlenen bilgi tabanlarını sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "agent-archive-stops": {
+        "title": "Arşivlemenin kapattıkları",
+        "body": "Geri yüklemeden sonra arşivlemenin durdurduğu routine, watch, paket, kanal ve embed’ler burada listelenir. Hâlâ gerekeni yeniden açın."
+      },
+      "knowledge-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Kimsenin kullanmadığı bir bilgi tabanı arşivlenebilir: her şeyini korur, eşitlenmeyi bırakır ve agent’lar onu atlar. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
+      },
+      "skills-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Kimsenin kullanmadığı bir skill arşivlenebilir: her şeyini korur, agent’lar onu yüklemeyi bırakır ve açık oturumları ile denetimleri iptal edilir. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
+      },
+      "agents-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, uzun süredir kimsenin çalıştırmadığı agentları, hiç yayımlanmamış taslakları ve uzun süredir arşivde duran agentları sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "skills-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, uzun süredir hiçbir run'ın yüklemediği skill'leri, kimsenin okumadığı fork'ları ve uzun süredir arşivde duran skill'leri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "mcp-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, araçlarını bir süredir hiçbir agent'ın çağırmadığı kuruluş MCP sunucularıını ve uzun süredir arşivde olanları sayar. İncele onları gösterir; siz karar verene kadar hiçbir şey değişmez."
+      },
       "integration-provider-setup": {
         "title": "Kuruluş entegrasyonları",
         "body": "Bir yönetici Google, Microsoft veya Slack'i burada yapılandırır. Üyeler hesaplarını Entegrasyonlar bölümünden veya sohbetten bağlar."
@@ -10537,6 +10803,50 @@
       "workflow-run-approvals": {
         "title": "Run'ın beklediğine karar verin",
         "body": "Bu run'ın adımlarının ve agent'larının beklediği, karar verebileceğiniz onaylar. Burada karar vermek run'ın devam etmesini sağlar."
+      },
+      "channels-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Düzenleme, bir süredir kimsenin yazmadığı botları ve uzun süredir kapalı olanları sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "api-keys-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, uzun süredir kimsenin kullanmadığı anahtarlarınızı sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez — kuruluşunuz kullanılmayan anahtarları iptal ediyorsa bir hafta önceden uyarılırsınız."
+      },
+      "secrets-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, hiçbir şeyin başvurmadığı anahtarları sayar: hiçbir agent, bağlantı, workflow veya run. İncele bunları gösterir; siz onaylamadan hiçbir şey silinmez."
+      },
+      "evals-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, run'ları çoğunlukla agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmeyen zamanlanmış test paketlerini sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "evals-suites": {
+        "title": "İncelenecek test paketleri",
+        "body": "Temizliğin yalnızca bir değişiklikten sonra çalıştırmayı önerdiği zamanlanmış test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır; İncele burada işlem yapar."
+      },
+      "housekeeping-summary": {
+        "title": "Temizliğin buldukları",
+        "body": "Olası tasarruf önerileri toplar ve her türün çubuğu listeyi süzer. Bu hafta, temizliğin neyi ne zaman duraklatacağını veya iptal edeceğini gösterir; Kenara ayrılan ise ertelediklerinizi, susturduklarınızı ve tuttuklarınızı sayar."
+      },
+      "housekeeping-tabs": {
+        "title": "İncele, kenara ayır, geçmişe bak",
+        "body": "İncelenecek, her kaynak için bir kart gösterir; en büyük kazançlar önce gelir. Gizlenen ve tutulan, ertelediklerinizi, susturduklarınızı ve tuttuklarınızı; Geçmiş ise kimin neye karar verdiğini ve temizliğin ne yaptığını listeler."
+      },
+      "housekeeping-detail": {
+        "title": "Tüm hikâye için bir kart açın",
+        "body": "Kart listenin yanında açılır: kaynağın hafta hafta ne yaptığı, neden önerildiği, sırada ne olduğu ve her eylemin neyi değiştirdiği. Ok tuşları sonraki karta geçer."
+      },
+      "workflows-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, bir süredir hiçbir şeyin başlatmadığı yayımlanmış workflow'ları ve kimsenin yayımlamadığı taslakları sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "skill-archived-forks": {
+        "title": "Arşivlenen forklar",
+        "body": "Kimsenin kullanmadığı bir fork arşivlenebilir. Arşivlenenleri görmek ve birini geri yüklemek için bu listeyi açın: yeniden yeni sürümler alır ve agent'lar tekrar ona taşınabilir."
+      },
+      "models-review-banner": {
+        "title": "Hiçbir şeyin kullanmadığı modeller",
+        "body": "Temizlik, oluşturulduğundan beri hiçbir agent, workflow veya run'ın kullanmadığı modelleri listeler. Birini adını yazarak silin, saklayın veya sonra dönün."
       }
     }
   },
@@ -11454,6 +11764,14 @@
       "readingAcpModels": "ACP model seçenekleri okunuyor",
       "approveAcceptImprovement": "{agent} için {attempt}. denemeyi kabul et ({verdict, select, better {daha iyi} criteria_better {kriterlerde daha iyi} no_change {değişiklik yok} criteria_worse {kriterlerde daha kötü} regression {daha kötü} inconclusive {belirsiz} other {ölçülmedi}}) {publish, select, yes {ve yayınla} other {taslak olarak}}",
       "approvePublishAgent": "{agent} agent'ını yayınla",
+      "approveArchiveAgent": "{agent} agent'ını arşivle",
+      "approveArchiveRoutine": "{agent} agent'ının {named, select, yes {{routine} rutinini} other {bir rutinini}} arşivle",
+      "approveArchiveKnowledgeBase": "{name} bilgi tabanını arşivle{bound, select, named {. Onu kullanan agent'lar onu atlayacak: {agents}} hidden {. Onu kullanan agent'lar onu atlayacak} other {}}",
+      "approveArchiveSkill": "{name} skill'ini arşivle{bound, select, named {. Onu kullanan agent'lar onu atlayacak: {agents}} hidden {. Onu kullanan agent'lar onu atlayacak} other {}}",
+      "approveArchiveMcpConnection": "{name} MCP sunucusunu arşivle{bound, select, named {. Onu kullanan agent'lar onu atlayacak: {agents}} hidden {. Onu kullanan agent'lar onu atlayacak} other {}}",
+      "approveArchiveWorkflow": "{workflow} workflow'unu arşivle",
+      "approveUpdateKnowledgeSource": "{base} için {source} senkronizasyon kaynağını değiştir",
+      "approveKeepResource": "{name} kaynağını {duration, select, 3m {3 ay sakla} 6m {6 ay sakla} other {biri durdurana kadar sakla}}",
       "approveChangeSkillVersion": "{state, select, main {{agent} agent'ını {skill} ana hattına taşı} pinned {{agent} agent'ını {skill} v{version} sürümüne sabitle} other {{agent} agent'ını {skill} için {fork} fork'una taşı}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Geliştirilmiş {skill} skill'ini uygula} apply_and_pin {Geliştirilmiş {skill} skill'ini uygula ve zarar göreceği agent'ları sabitle} fork_for_helped {Yardım ettiği agent'lar için bir {skill} fork'u oluştur} fork_for_chosen {Şu agent'lar için bir {skill} fork'u oluştur: {agents}} catch_up {{skill} fork'unu main ile güncelle} other {{skill} fork'unu main'e geri döndür}}",
       "approveStartEvalRun": "{agent} agent'ını {dataset} dataset'inin v{version} sürümünde test et",
@@ -11469,7 +11787,10 @@
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
       "documentPicture": "Belge görseli",
-      "documentPictureFrom": "{document}, sayfa {page}"
+      "documentPictureFrom": "{document}, sayfa {page}",
+      "approveArchiveSkillFork": "{skill} skill'inin {fork} forkunu arşivle",
+      "approveDeactivateChannelBot": "{bot} kanal botunu kapat",
+      "approveArchiveWatch": "{watch} watch'unuzu arşivle"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -12523,7 +12844,13 @@
     "permissionPlaceholder": "İzinlerde ara…",
     "noPermissions": "Bu aramayla eşleşen izin yok.",
     "permissionDetails": "{count, plural, =1 {1 izni görüntüle} other {# izni görüntüle}}",
-    "couldNotLoadScopes": "Kullanılabilir izinler yüklenemedi"
+    "couldNotLoadScopes": "Kullanılabilir izinler yüklenemedi",
+    "usageLastUsed": "Son kullanım {used} · {created} tarihinde {issuer} oluşturdu",
+    "usageNeverUsed": "Hiç kullanılmadı · {created} tarihinde {issuer} oluşturdu",
+    "filterLabel": "Göster",
+    "filterAll": "Tüm anahtarlar",
+    "nothingToReview": "İncelenecek bir şey yok",
+    "nothingToReviewDescription": "İptal önerilecek kadar uzun süredir kullanılmayan bir anahtarınız yok."
   },
   "kb": {
     "addIntegration": "Entegrasyon ekle",
@@ -13191,7 +13518,7 @@
     "fireCount": "{count, plural, =0 {run yok} =1 {1 run} other {# run}}",
     "fireStarting": "Başlatılıyor…",
     "fireNotStarted": "İstek sona erdi. Geçmişte kullanılabilir bir ajan çalışması yok.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run’ı aç",
     "fireStatus": {
       "completed": "başarılı",
@@ -13308,6 +13635,20 @@
     "openExecutionChat": "Sohbeti aç",
     "deliveryPending": "Son yanıt sohbete gönderiliyor",
     "budgetLabel": "Aylık bütçe ({currency}, isteğe bağlı)",
+    "archive": "Arşivle",
+    "restore": "Geri yükle",
+    "archivedBadge": "Arşivlendi",
+    "archivedToast": "Routine arşivlendi",
+    "restoredToast": "Routine geri yüklendi. Siz devam ettirene kadar duraklatılmış kalır",
+    "listFilter": {
+      "label": "Routine’leri göster",
+      "all": "Tümü",
+      "archived": "Arşivlenenler"
+    },
+    "archivedEmptyTitle": "Arşivlenmiş routine yok",
+    "showArchived": "{count, plural, =1 {Arşivlenmiş 1 routine’i göster} other {Arşivlenmiş # routine’i göster}}",
+    "hideArchived": "Arşivlenmiş routine’leri gizle",
+    "reviewEmptyTitle": "İncelenecek bir şey yok",
     "access": {
       "label": "Rutin erişimi",
       "title": "{named, select, yes {Rutin erişimi: {name}} other {Rutin erişimi}}",
@@ -13576,6 +13917,122 @@
     "agentsPerChatCount": "{count, plural, other {# ajan}}",
     "agentsPerChatSaved": "Bir sohbette artık en fazla {count} ajan olabilir",
     "agentsPerChatFailed": "Bir sohbetteki ajan sayısı değiştirilemedi",
+    "housekeeping": {
+      "title": "Temizlik",
+      "description": "Neyin temizlenebileceğini önerir: bir süredir kimsenin kullanmadığı şeyleri arşivlemek, uzun süre arşivde kalanları silmek, sonuçlarını kimsenin okumadığı rutinleri ve eşitlemeleri duraklatmak ve onları daha seyrek çalıştırmak. Otomatik duraklatma açıkken temizlik, bir hafta önceden haber vererek bazılarını kendisi duraklatır. Her kuralın kendi eşiği vardır ve kapatılabilir.",
+      "readOnly": "Bu eşikleri yalnızca kuruluş ayarlarını değiştirebilen kişiler değiştirebilir.",
+      "loadFailed": "Temizlik eşikleri yüklenemedi.",
+      "days": "gün",
+      "daysRange": "{min} ile {max} arasında tam bir gün sayısı girin.",
+      "saved": "Temizlik eşikleri kaydedildi",
+      "keysTitle": "Kullanılmayan API anahtarları",
+      "keysDescription": "Bir süredir kimsenin kullanmadığı API anahtarlarını iptal eder. Anahtarı verenler bir hafta önceden uyarılır ve iptal edilen bir anahtar geri getirilemez.",
+      "keysSaved": "Kullanılmayan anahtar iptali kaydedildi",
+      "rules": {
+        "agent": "Gerçek run'ı olmayan agent",
+        "workflow": "Çalıştırılmamış iş akışı",
+        "routine_unread": "Sonuçlarını kimsenin okumadığı rutin",
+        "routine_paused": "Duraklatılmış rutin",
+        "knowledge_base": "Kimsenin aramadığı bilgi tabanı",
+        "skill": "Hiçbir agent'ın yüklemediği skill",
+        "mcp_connection": "Çağrı yapılmayan MCP bağlantısı",
+        "channel_bot": "Mesajı olmayan kanal botu",
+        "api_access_unused": "Kullanılmayan API anahtarı",
+        "api_access_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
+        "vault_key": "Oluşturulduğundan beri hiçbir şeyin kullanmadığı vault anahtarı",
+        "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi",
+        "routine_cadence": "Okunduğundan daha sık çalışan rutin",
+        "routine_unchanged": "Hep aynı yanıtı veren rutin",
+        "kb_sync_cadence": "Arandığından sık eşitlenen bilgi tabanı",
+        "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı",
+        "key_auto_revoke_policy": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır",
+        "eval_schedule_unchanged": "Run'ları değişen hiçbir şeyi kontrol etmeyen zamanlanmış test paketi",
+        "model_profile": "Eklendiğinden beri hiç kullanılmamış model",
+        "agent_expensive_model": "En pahalı modellerden birinde nadiren kullanılan agent",
+        "auto_pause": "Okunmayan rutinleri ve aranmayan eşitlemeleri otomatik olarak duraklat"
+      },
+      "autoPauseHint": "Açılana kadar kapalıdır. Bir rutinin çıktısını eşiği boyunca kimse okumadığında veya bir bilgi tabanında kimse arama yapmadığında, sorumlu kişi uyarılır ve biri daha önce saklamaz ya da kullanmazsa bir hafta sonra duraklatılır. Temizlik hiçbir şeyi arşivlemez veya silmez; olağan anahtar onu yeniden başlatır.",
+      "keyAutoRevokeHint": "Açılana kadar kapalıdır. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "customise": "Kuralları özelleştir",
+      "offHint": "Kapalıyken hiçbir şey önerilmez, hiçbir şey duraklatılmaz ve hiçbir API anahtarı iptal edilmez. Açık öneriler yeniden açtığınızda geri gelir.",
+      "keysSuspended": "Bu kuruluşta temizlik kapalı; yeniden açılana kadar hiçbir anahtar için uyarı verilmez veya iptal edilmez.",
+      "history": {
+        "title": "Geçmiş",
+        "description": "Temizlik için neyin kararlaştırılıp yapıldığı: ayarlar, saklananlar, temizliğin duraklattığı, iptal ettiği ya da vazgeçtiği şeyler ve bir öneri varken yapılan her arşivleme, silme ya da duraklatma. Denetim kaydından gelir ve denetim kaydı ne kadar saklanırsa o kadar saklanır.",
+        "descriptionOwn": "Temizlik için sizin kararlaştırıp yaptıklarınız ve temizliğin anahtarlarınıza, rutinlerinize ve bilgi tabanlarınıza kendiliğinden yaptıkları. Denetim kaydından gelir ve denetim kaydı ne kadar saklanırsa o kadar saklanır.",
+        "none": "Henüz bir şey olmadı.",
+        "loadFailed": "Geçmiş yüklenemedi.",
+        "count": "{count, plural, one {# kayıt} other {# kayıt}}",
+        "via": {
+          "api_key": "{label, select, none {bir API anahtarıyla} other {{label}… API anahtarıyla}}",
+          "assistant": "{label, select, none {bir asistanla} other {{label} ile}}",
+          "ai_client": "bir yapay zekâ istemcisiyle",
+          "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}",
+          "promotion": "otomatik yükseltmeyle",
+          "member_removed": "sahibini organizasyondan çıkararak",
+          "member_left": "organizasyondan ayrılarak"
+        },
+        "open": "Geçmişi aç",
+        "filterType": "Tür",
+        "anyType": "Her tür",
+        "filterPerson": "Kişi",
+        "anyone": "Herkes",
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Rutin",
+          "watch": "İzleme",
+          "knowledge_base": "Bilgi tabanı",
+          "skill": "Skill",
+          "skill_fork": "Skill fork'u",
+          "mcp_connection": "MCP sunucusu",
+          "channel_bot": "Kanal botu",
+          "api_key": "API anahtarı",
+          "secret": "Vault anahtarı",
+          "eval_suite": "Test paketi",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "Saklandı",
+          "paused": "Elle duraklatıldı",
+          "policy_off": "Otomatik duraklatma kapatıldı",
+          "used": "Yeniden kullanıldı",
+          "gone": "Arşivlendi veya silindi",
+          "waiting": "Önerisi artık geçerli değil"
+        },
+        "revocationWithdrawn": {
+          "kept": "Saklandı",
+          "used": "Yeniden kullanıldı",
+          "policy_off": "Otomatik iptal kapatıldı",
+          "later": "İptali bir haftadan daha ileri kaydı"
+        },
+        "dueOn": "Tarih: {date}",
+        "until": "Bitiş: {date}",
+        "suggestedAgain": "{date} tarihinde yeniden önerildi",
+        "retrying": "Bir sonraki gece çalışmasında yeniden denenecek",
+        "pausePlannedFor": "Duraklatma {date} için planlandı",
+        "pausedByHousekeeping": "Temizlik tarafından duraklatıldı",
+        "resolvedWhy": "Çözüldü: {why}",
+        "alsoStopped": "Ayrıca durduruldu: {list}",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# gün} other {# gün}}",
+          "switch": "{rule}: {before, select, true {açık} other {kapalı}} → {after, select, true {açık} other {kapalı}}"
+        },
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Eşitleme: {before} → {after}",
+          "schedule": "Zamanlama: {before} → {after}",
+          "sourceRemoved": "{name} kaynağı kaldırıldı",
+          "paused": "Duraklatıldı",
+          "resumed": "Sürdürüldü",
+          "published": "Yeni sürüm yayımlandı",
+          "deployed": "Yeni sürüm dağıtıldı",
+          "other": "Ayarları değiştirildi",
+          "byHand": "Yalnızca elle",
+          "unknown": "Bilinmiyor"
+        }
+      }
+    },
     "routineTrust": "Rutinler agent'larına güvenebilir",
     "routineTrustDescription": "Bir rutinin, oluşturan kişi yeniden incelemeden agent'ının gelecekteki araç ve kaynaklarını kullanıp kullanamayacağı.",
     "routineTrustHint": "Bu açıkken onay kararı verebilen biri, zamanlanmış bir rutinin agent'ını izlemesine izin verebilir: agent'ın daha sonra kazandığı organizasyon hesapları, araçlar ve kaynaklar yeni bir inceleme olmadan kullanılır. Kişisel hesaplar yine de inceleme gerektirir ve erişim genişlediğinde oluşturan kişiye bildirim gider. Varsayılan olarak kapalı.",
@@ -14803,7 +15260,9 @@
     "dropboxUnreachable": "Yetkilendirmeyi tamamlamak için Dropbox’a ulaşılamadı. Baştan başlayın.",
     "dropboxPreviousKept": "Önceki Dropbox yetkilendirmesi geçerli bırakıldı, çünkü buradaki başka bir kimlik bilgisi onu kullanıyor.",
     "dropboxPreviousRevoking": "AgenticOS, Dropbox’tan önceki yetkilendirmeyi iptal etmesini istiyor. Dropbox bunu onaylamazsa bu kuruluşun yöneticilerine, yetkilendirmeyi Dropbox’ta sonlandırmaları bildirilir.",
-    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister."
+    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP bağlantısı} channel_bot {kanal botu} other {}})",
+    "usedByMore": "+{count}"
   },
   "portals": {
     "backToServices": "Hizmetlere dön",
@@ -15383,6 +15842,7 @@
     "urgentBadge": "Hemen önemli",
     "stopped": {
       "watches_off": "Kuruluş için kapalı",
+      "connection_archived": "Bağlantı arşivlendi",
       "connection_disabled": "Bağlantı kapalı"
     },
     "activeLabel": "{title} öğesini izle",
@@ -15519,7 +15979,11 @@
     "accountNamed": "{server} ({account})",
     "createdWhere": "Routines altında bulunur; buldukları gelen kutunuza düşer.",
     "seeIt": "Görüntüle",
-    "watchAndInform": "İzle ve bildir"
+    "watchAndInform": "İzle ve bildir",
+    "archiveLabel": "{title} arşivle",
+    "restoreLabel": "{title} geri yükle",
+    "archived": "Watch arşivlendi",
+    "restored": "Watch geri yüklendi. Siz açana kadar duraklatılmış kalır"
   },
   "inbox": {
     "title": "Gelen kutusu",
@@ -26801,6 +27265,7 @@
       "saved": "Test paketi kaydedildi",
       "resumedToast": "Test paketi sürdürüldü",
       "pausedToast": "Test paketi duraklatıldı",
+      "onChangeOnlyToast": "Yalnızca kontrol ettiği bir şey değişince çalışır",
       "runningToast": "Test paketi başlatıldı",
       "pinMoved": "Koruma artık dataset'i mevcut haliyle kontrol ediyor",
       "pin": {
@@ -26982,7 +27447,15 @@
         "title": "Henüz eval run'ı yok",
         "body": "Bir agent’ın Değerlendirmeler sekmesinden veya bir veri kümesinden başlatın.",
         "cta": "Dataset'leri aç"
-      }
+      },
+      "showLabel": "Göster",
+      "showRunsOption": "Run'lar",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik, run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış test paketlerini önerir. Şu an bekleyen yok.",
+      "showRuns": "Run'ları göster",
+      "suitesTitle": "İncelenecek test paketleri",
+      "suitesDescription": "Tüm agent'ların run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış eval test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır.",
+      "suiteCount": "{count, plural, one {# test paketi} other {# test paketi}}"
     },
     "changedSinceBaseline": "Temel ölçüm yanıtlandıktan sonra {count, plural, =1 {1 vaka değişti} other {# vaka değişti}}, bu yüzden {count, plural, =1 {karşılaştırılmadı} other {karşılaştırılmadılar}}.",
     "baselineNotRerun": "Temel ölçüme bu vakalar yeniden sorulmadı, bu yüzden değişiklikler doğrulanmadı.",
@@ -27072,7 +27545,8 @@
       "details": "Test yöntemi · ölçütler, maliyet ve ayrıntılar",
       "answers": "Yanıtları inceleyin",
       "answersHint": "Yanıtı ve değerlendirmesini görmek için bir soru açın."
-    }
+    },
+    "comparingModels": "Onu {models} üzerinde yan yana çalıştırır; her birinin kendi başarı oranı, maliyeti ve gecikmesi olur."
   },
   "knowledgeGaps": {
     "workspace": {
@@ -27621,6 +28095,565 @@
     "revoked": "{count, plural, =0 {İptal edilecek bir şey yok} =1 {1 kimlik bilgisi iptal edildi} other {# kimlik bilgisi iptal edildi}}",
     "failedRevoke": "İptal edilemedi. Yeniden deneyin.",
     "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Sonuçları kimse okumuyor",
+      "paused_long": "{days, plural, other {# gündür}} duraklatılmış",
+      "fires_more_than_read": "Okunduğundan daha sık çalışıyor",
+      "same_answer": "{runs} kez aynı yanıt",
+      "archived_long": "{days, plural, other {# gündür}} arşivde",
+      "never_published": "Hiç yayımlanmadı",
+      "other": "İncelenecek",
+      "not_searched": "{days, plural, other {# gündür}} aranmadı",
+      "synced_more_than_searched": "Arandığından sık eşitleniyor",
+      "syncs_change_nothing": "Eşitlemeler hiçbir şey değiştirmiyor",
+      "no_real_run": "{days, plural, other {# gündür}} gerçek run yok",
+      "not_loaded": "{days, plural, other {# gündür}} yüklenmedi",
+      "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor",
+      "not_called": "{days, plural, other {# gündür}} çağrılmadı",
+      "personal_not_called": "{days, plural, other {# gündür}} sizin tarafınızdan çağrılmadı",
+      "no_message": "{days, plural, other {# gündür}} mesaj yok",
+      "deactivated_long": "{days, plural, other {# gündür}} duraklatıldı",
+      "unused": "{days, plural, other {# gündür}} kullanılmıyor",
+      "never_used": "{days, plural, other {# gündür}} hiç kullanılmadı",
+      "unreferenced": "Hiçbir şey kullanmıyor",
+      "schedule_unchanged": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra",
+      "no_run": "{days, plural, other {# gündür}} run yok",
+      "model_never_used": "Hiç kullanılmadı",
+      "expensive_model": "Pahalı model, 30 günde {runs, plural, one {# run} other {# run}}",
+      "archived_bindings": "{count, plural, other {# arşivlenmiş öğe}} kullanıyor"
+    },
+    "details": {
+      "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
+      "paused_long": "{days, plural, other {# gündür}} duraklatılmış.",
+      "fires_more_than_read": "30 günde {fires, plural, other {# kez}} çalıştı; sonuçları yaklaşık {readEvery, plural, one {her gün} other {# günde bir}} okunuyor.",
+      "same_answer": "Son {runs} çalıştırma aynı yanıtı verdi.",
+      "archived_long": "{days, plural, other {# gündür}} arşivde.",
+      "never_published": "Oluşturuldu ve hiç yayımlanmadı.",
+      "not_searched": "{days, plural, other {# gündür}} kimse içinde arama yapmadı; zamanlanmış eşitlemeleri ise çalışmaya devam ediyor.",
+      "synced_more_than_searched": "30 günde {syncs, plural, other {# kez}} eşitlendi ve {searchDays, plural, other {# gün}} arandı. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
+      "syncs_change_nothing": "30 gündeki {syncs, plural, other {# eşitlemenin}} {unchanged} tanesi hiçbir şey değiştirmedi. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
+      "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz.",
+      "not_loaded": "{days, plural, other {# gündür}} hiçbir run onu yüklemedi ve onu bağlayan hiçbir agent bu sürede çalışmadı. Builder testleri ve evals sayılmaz.",
+      "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
+      "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}",
+      "personal_not_called": "{days, plural, other {# gündür}} araçlarını çağırmadınız ve bu sürede bu hizmet için kendi hesabınızı kullanan hiçbir agent sizin için çalışmadı. Arşivlendiğinde, geri yükleyene kadar sohbetlerinizden ve agent'larınızdan kaldırılır.",
+      "no_message": "{days, plural, other {# gündür}} kimse ona yazmadı. Duraklatmak yanıt vermesini durdurur; ayarları ve agent'ı kalır.",
+      "deactivated_long": "{days, plural, other {# gündür}} duraklatılmış durumda.",
+      "unused": "Bu anahtarı {days, plural, other {# gündür}} kimse kullanmadı.",
+      "never_used": "{days, plural, other {# gün}} önce oluşturuldu ve hiç kullanılmadı.",
+      "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi.",
+      "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
+      "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır.",
+      "model_never_used": "Bu model eklendiğinden bu yana geçen {days, plural, one {# günde} other {# günde}} hiçbir şey onu kullanmadı: hiçbir agent, workflow, bilgi tabanı veya run onu adlandırmıyor.",
+      "expensive_model": "{profile} üzerinde {days} günde {runs, plural, one {# run} other {# run}}{perRun, select, none {} other { (run başına yaklaşık {perRun})}}. {source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{cheaper} modeli, aynı token sayılarıyla {cheaperPerRun, select, none {daha ucuz} other {run başına yaklaşık {cheaperPerRun}}}. Modeli değiştirene kadar hiçbir şey değişmez.",
+      "archived_bindings": "Hâlâ {count, plural, other {# arşivlenmiş skill, bilgi tabanı veya MCP sunucusu}} kullanıyor. Bunları agent'tan kaldırıp yayımlayın."
+    },
+    "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
+    "spends": "Ayda yaklaşık {amount} tutuyor",
+    "review": "İncele",
+    "snoozed": "O zamana kadar sizden gizlendi",
+    "muted": "Bu konuda artık hatırlatma almayacaksınız",
+    "unmuted": "Bu konuda yeniden hatırlatma alacaksınız",
+    "actions": {
+      "changeFrequency": "Sıklığı değiştir",
+      "runManually": "Yalnızca elle çalıştır",
+      "pause": "Duraklat",
+      "archive": "Arşivle",
+      "delete": "Sil…",
+      "switchToWatch": "İzlemeye dönüştür",
+      "keep": "Sakla…",
+      "remindLater": "Daha sonra hatırlat",
+      "remindWeek": "Bir hafta sonra",
+      "remindMonth": "Bir ay sonra",
+      "remindNever": "Asla",
+      "pauseSync": "Zamanlanmış eşitlemeleri duraklat",
+      "changeSchedule": "Zamanlamayı değiştir",
+      "openToReview": "İncelemek için aç",
+      "archiveFork": "Fork'u arşivle",
+      "deactivate": "Duraklat",
+      "runOnChangeOnly": "Yalnızca değişiklikte çalıştır",
+      "openModelSettings": "Model ayarlarını aç",
+      "removeFromAgent": "{name} öğesini agent'tan kaldır"
+    },
+    "keep": {
+      "title": "Sakla",
+      "description": "Saklama sürdükçe kuruluşta kimseye bununla ilgili yeniden öneri gelmez.",
+      "reason": "Neden",
+      "reasons": {
+        "seasonal": "Yalnızca belirli dönemlerde gerekiyor",
+        "used_outside_platform": "Konsol dışında kullanılıyor",
+        "other": "Başka bir neden"
+      },
+      "duration": "Ne kadar süre",
+      "durations": {
+        "3m": "3 ay",
+        "6m": "6 ay",
+        "never": "Biri durdurana kadar"
+      },
+      "note": "Not (isteğe bağlı)",
+      "notePlaceholder": "Sonraki kişinin bilmesi gerekenler",
+      "save": "Sakla",
+      "saved": "Saklandı",
+      "descriptionPersonal": "Saklama sürdükçe size bununla ilgili yeniden öneri gelmez.",
+      "notePlaceholderPersonal": "Bununla ilgili hatırlamak istedikleriniz",
+      "durationsPersonal": {
+        "never": "Siz durdurana kadar"
+      }
+    },
+    "delete": {
+      "title": "{name} silinsin mi?",
+      "routineDescription": "Rutin ve zamanlaması silinir. Geçmiş çalıştırmalar ve sonuçları geçmişte kalır. Onaylamak için adını yazın.",
+      "watchDescription": "İzleme kalıcı olarak durur ve silinir. Şimdiye kadar bulduğu bulgularda kalır. Onaylamak için adını yazın.",
+      "confirm": "Sil",
+      "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın.",
+      "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın.",
+      "personalServerDescription": "Bağlantınız, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir rutininiz veya izlemeniz onu kullanmıyor. Onaylamak için adını yazın.",
+      "botDescription": "Bot, sohbetleri ve agent bağlantısıyla birlikte silinir. Konuşmaları saklama süresi boyunca kalır ve denetim günlüğü kayıtlarını tutar. Onaylamak için adını yazın.",
+      "workflowDescription": "Workflow; sürümleri, run'ları, saklanan dosyaları ve paylaşımlarıyla birlikte silinir. Denetim kayıtları kalır. Onaylamak için adını yazın.",
+      "modelDescription": "Model bu organizasyondan silinir. Hiçbir şey onu kullanmadı, bu yüzden hiçbir agent değişmez. Onaylamak için adını yazın."
+    },
+    "kb": {
+      "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
+      "scheduleDescription": "Kaynak şu an {current, select, hourly {saatte bir} sixHours {altı saatte bir} daily {günde bir} weekly {haftada bir} other {kendi zamanlamasıyla}} eşitleniyor; bundan sonra {proposed, select, hourly {saatte bir} sixHours {altı saatte bir} daily {günde bir} weekly {haftada bir} other {daha seyrek}} eşitlenecek. Bilgi tabanında zaten olanlar değişmez.",
+      "scheduleConfirm": "Zamanlamayı değiştir",
+      "pauseTitle": "{name} için zamanlanmış eşitlemeler duraklatılsın mı?",
+      "pauseDescription": "{count, plural, other {Zamanlanmış # kaynak}} artık eşitlenmeyecek. Bilgi tabanında zaten olanlar aranabilir kalır; bir kaynağı istediğiniz zaman sürdürebilir ya da elle eşitleyebilirsiniz.",
+      "pauseConfirm": "Eşitlemeleri duraklat"
+    },
+    "usage": {
+      "title": "Kullanım",
+      "you": "siz",
+      "lastRead": "Sonuçlar en son {when} okundu",
+      "lastReadBy": "Sonuçlar en son {when} {name} tarafından okundu",
+      "neverRead": "{since} tarihinden beri sonuçları kimse okumadı",
+      "fires": "30 günde {count, plural, other {# çalıştırma}}",
+      "readDays": "60 günün {count, plural, other {# gününde}} okundu",
+      "cost": "30 günde {amount} harcandı",
+      "noCost": "30 günde harcama yok",
+      "kept": "{until} tarihine kadar saklanıyor",
+      "keptForever": "Biri durdurana kadar saklanıyor",
+      "keptBy": "{reason}. {name} tarafından {date} tarihinde saklandı.",
+      "keptByYou": "{reason}. Sizin tarafınızdan {date} tarihinde saklandı.",
+      "keptOn": "{reason}. {date} tarihinde saklandı.",
+      "revoke": "Saklamayı bırak",
+      "revoked": "Artık saklanmıyor",
+      "muted": "Bu konuda hiç hatırlatma almamayı seçtiniz",
+      "unmute": "Geri al",
+      "neverSearched": "{since} tarihinden beri kimse arama yapmadı",
+      "lastSearched": "En son {when} arandı",
+      "lastSearchedBy": "En son {when} {name} tarafından arandı",
+      "syncs": "30 günde {count, plural, other {# eşitleme}}",
+      "searchDays": "60 günün {count, plural, other {# gününde}} arandı",
+      "noAgents": "Hiçbir agent kullanmıyor",
+      "agents": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent tarafından kullanılıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # agent}} tarafından kullanılıyor}}",
+      "neverRun": "{since} tarihinden beri kimse çalıştırmadı",
+      "lastRun": "Son run {when}",
+      "lastRunBy": "Son run {when}, {name} tarafından",
+      "neverLoaded": "{since} tarihinden beri hiçbir run onu yüklemedi",
+      "lastLoaded": "Son yükleme {when}",
+      "lastLoadedBy": "Son yükleme {when}, {name} tarafından",
+      "neverCalled": "{since} tarihinden beri hiçbir agent araçlarını çağırmadı",
+      "lastCalled": "Son çağrı {when}",
+      "lastCalledBy": "Son çağrı {when}, {name}",
+      "checks": "{count, plural, =0 {Kapalıyken kontrol edilmez} other {Günde en fazla # kez kontrol edilir}}",
+      "outageAlerts": "{count, plural, =0 {30 günde kesinti uyarısı yok} other {30 günde # kesinti uyarısı}}",
+      "heldBy": "Ayrıca kullananlar: {routines, plural, =0 {rutin yok} other {# rutin}}, {watches, plural, =0 {izleme yok} other {# izleme}} ve {workflows, plural, =0 {yayımlanmış workflow yok} other {# yayımlanmış workflow}}",
+      "neverMessaged": "{since} tarihinden beri kimse ona yazmadı",
+      "lastMessaged": "Son mesaj {when}",
+      "chats": "30 günde {count, plural, =0 {sohbet yok} other {# sohbet}}",
+      "neverChecked": "{since} tarihinden beri çalışmadı",
+      "lastChecked": "Son çalışma {when}",
+      "suiteRuns": "30 günde {count, plural, =0 {hiç run yok} other {# run}}",
+      "scheduledAfterChange": "{scheduled, plural, other {# zamanlanmış run}} içinden {changed} tanesi bir değişiklikten sonra",
+      "checksAgent": "{named, plural, =0 {Göremediğiniz bir agent'ı kontrol eder} other {{name} agent'ını kontrol eder}}",
+      "workflowRuns": "30 günde {count, plural, =0 {hiç run yok} other {# run}}",
+      "lastStartedBy": "son başlatan: {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent veya tabloyu kullanıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}} kullanıyor}}",
+      "usesNothing": "Hiçbir agent veya tablo kullanmıyor",
+      "delegatedBy": "Ona görev devreden agent'lar: <names></names>",
+      "neverReadEver": "Hiç okunmadı · {since} tarihinde oluşturuldu",
+      "neverSearchedEver": "Hiç arama yapılmadı · {since} tarihinde oluşturuldu",
+      "neverRunEver": "Hiç çalıştırılmadı · {since} tarihinde oluşturuldu",
+      "neverLoadedEver": "Hiçbir run yüklemedi · {since} tarihinde oluşturuldu",
+      "neverCalledEver": "Hiçbir agent araçlarını çağırmadı · {since} tarihinde oluşturuldu",
+      "neverMessagedEver": "Kimse yazmadı · {since} tarihinde oluşturuldu",
+      "neverCheckedEver": "Hiç çalışmadı · {since} tarihinde oluşturuldu",
+      "evalCost": "30 günde değerlendirmelere {amount}"
+    },
+    "banner": {
+      "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
+      "basesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# bilgi tabanı}}",
+      "amount": "ayda yaklaşık {amount}",
+      "review": "İncele",
+      "allSuggestions": "Tüm öneriler",
+      "dismiss": "Kapat",
+      "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
+      "hintDismiss": "Anladım",
+      "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
+      "skillsToReview": "{since} tarihinden beri incelenecek {shape, select, second {{forks, plural, other {# fork}}} both {{skills, plural, other {# skill}} ve {forks, plural, other {# fork}}} other {{skills, plural, other {# skill}}}}",
+      "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# entegrasyon}}",
+      "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
+      "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
+      "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
+      "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
+      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}",
+      "modelsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# model}}"
+    },
+    "autoPause": {
+      "planned": "Temizlik bunu {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "badge": "{date} tarihinde duraklar",
+      "pauseNow": "Şimdi duraklat",
+      "pausedBy": "{date} tarihinde temizlik tarafından duraklatıldı",
+      "revokePlanned": "Temizlik bu anahtarı {date} tarihinde iptal edecek. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "revokeBadge": "{date} tarihinde iptal"
+    },
+    "modelSwitch": {
+      "switchTo": "{model} modeline geç",
+      "addAndSwitch": "{model} modelini ekle ve ona geç",
+      "switched": "{model} taslakta ayarlandı. Yayına almak için yayımlayın.",
+      "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin.",
+      "compare": "Bir eval ile karşılaştır",
+      "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>."
+    },
+    "filter": {
+      "toReview": "İncelenecek",
+      "toReviewCount": "İncelenecek ({count})",
+      "hidden": "Gizledikleriniz"
+    },
+    "kept": {
+      "label": "{until, select, never {Saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { (siz)} nobody {} other { ({name})}}",
+      "stop": "Saklamayı bırak",
+      "stopped": "Artık saklanmıyor"
+    },
+    "undo": "Geri al",
+    "removedFromDraft": "Taslaktan kaldırıldı. Run'ların bunu kullanmayı bırakması için agent'ı yayımlayın.",
+    "openAgent": "Agent'ı aç",
+    "hidden": {
+      "until": "{date} tarihine kadar gizli",
+      "remindNow": "Şimdi hatırlat",
+      "empty": "Gizlediğiniz bir şey yok"
+    },
+    "page": {
+      "title": "Temizlik",
+      "subtitle": "{organization} içinde kullanılmayanlar ve sırada ne olacağı",
+      "asOf": "{date} itibarıyla",
+      "loadFailed": "Temizlik yüklenemedi.",
+      "off": "Temizlik kapalı, bu yüzden hiçbir şey önerilmiyor veya planlanmıyor.",
+      "switchOn": "Aç",
+      "tabs": {
+        "review": "İncelenecek",
+        "hidden": "Gizlenen ve tutulan",
+        "history": "Geçmiş"
+      },
+      "review": {
+        "loadFailed": "Öneriler yüklenemedi.",
+        "empty": "İncelenecek bir şey yok",
+        "emptyHint": "Temizliğin üzerinde işlem yapabileceğiniz bir önerisi yok. Kenara koyduklarınız Gizlenen ve tutulan sekmesinde.",
+        "unnamed": "Adsız kaynak",
+        "openList": "{list} aç",
+        "organization": "Organizasyon",
+        "aMonth": "aylık",
+        "noSaving": "tasarruf yok",
+        "moreReasons": "{count, plural, other {+# daha}}",
+        "biggestWins": "Önce en büyük kazançlar",
+        "biggestWinsCount": "{total} içinden {shown} · tasarruf sağlar veya vadesi gelir",
+        "all": "Tüm öneriler",
+        "otherTypes": "Diğer",
+        "countSaving": "{count} · aylık {amount}",
+        "dueThisWeek": "Bu hafta vadesi gelen",
+        "removeFilter": "{filter} filtresini kaldır",
+        "noMatch": "Bu filtrelerle eşleşen öneri yok",
+        "clearFilters": "Filtreleri temizle",
+        "showOthers": "{count, plural, other {Diğer #'i göster}}",
+        "yours": "Siz",
+        "filters": {
+          "type": "Tür",
+          "anyType": "Her tür",
+          "owner": "Sahip",
+          "anyOwner": "Her sahip",
+          "reason": "Neden",
+          "anyReason": "Her neden",
+          "otherReason": "Başka bir neden"
+        },
+        "sort": {
+          "label": "Sırala",
+          "saving": "Tasarruf",
+          "waiting": "En uzun bekleyen",
+          "due": "Vade tarihi"
+        },
+        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}"
+      },
+      "hidden": {
+        "loadFailed": "Kenara koyduklarınız yüklenemedi.",
+        "empty": "Gizlenen veya tutulan bir şey yok",
+        "emptyHint": "Ertelediğiniz öneriler, hatırlatılmak istemediğiniz kaynaklar ve üzerinde işlem yapabildiklerinizdeki tutmalar burada görünür.",
+        "filter": {
+          "snoozed": "Ertelenenler",
+          "muted": "Asla hatırlatma",
+          "kept": "Tutulanlar",
+          "all": "Tümü",
+          "label": "Göster"
+        },
+        "comesBack": "{date} tarihinde geri gelir",
+        "since": "{date} tarihinden beri",
+        "until": "{until, select, never {Biri durdurana kadar} other {{until} tarihine kadar}}{who, select, you { · sizin tarafınızdan} nobody {} other { · {name} tarafından}}",
+        "note": "“{note}”",
+        "noMatch": "Kenara ayrılanlardan eşleşen yok"
+      },
+      "row": {
+        "member": "Üye",
+        "owner": "Sahibi: {name}"
+      },
+      "sections": {
+        "agents": "Agent'lar",
+        "knowledgeBases": "Bilgi tabanları",
+        "routines": "Rutinler",
+        "workflows": "Workflow'lar",
+        "integrations": "Entegrasyonlar (MCP)",
+        "skills": "Skill'ler",
+        "channelBots": "Kanal botları",
+        "apiKeys": "API anahtarları",
+        "models": "Modeller",
+        "evalSuites": "Test paketleri",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Uzun süredir arşivde",
+        "no_history": "Hiç yayımlanmamış taslak",
+        "agent_unused": "Kimsenin kullanmadığı agent",
+        "agent_expensive_model": "Pahalı bir modelde nadiren kullanılan agent",
+        "agent_archived_bindings": "Arşivlenmiş kaynaklara bağlı agent",
+        "workflow_no_history": "Hiç yayımlanmamış workflow",
+        "workflow_unused": "Hiç çalışmayan workflow",
+        "routine_unread": "Kimsenin okumadığı rutin",
+        "routine_paused": "Uzun süredir duraklatılmış rutin",
+        "routine_cadence": "Okunduğundan daha sık çalışan rutin",
+        "routine_unchanged": "Hep aynı yanıtı veren rutin",
+        "knowledge_unsearched": "Kimsenin aramadığı bilgi tabanı",
+        "kb_sync_cadence": "Arandığından daha sık eşitlenen bilgi tabanı",
+        "kb_noop_sync": "Hiçbir şey değiştirmeyen bilgi tabanı eşitlemeleri",
+        "skill_unused": "Hiçbir agent'ın yüklemediği skill",
+        "fork_unused": "Kimsenin kullanmadığı skill fork'u",
+        "mcp_unused": "Hiçbir şeyin çağırmadığı MCP sunucusu",
+        "mcp_personal_unused": "Hiç çağırmadığınız kişisel MCP sunucusu",
+        "bot_unused": "Kimsenin mesaj atmadığı kanal botu",
+        "api_key_unused": "Kimsenin kullanmadığı API anahtarı",
+        "secret_unreferenced": "Hiçbir şeyin başvurmadığı vault anahtarı",
+        "eval_schedule_unchanged": "Değişiklik olmadan yinelenen zamanlanmış test",
+        "model_profile_no_history": "Hiçbir şeyin kullanmadığı model"
+      },
+      "rail": {
+        "couldSave": "Olası tasarruf",
+        "toReview": "İncelenecek",
+        "aMonth": "aylık",
+        "suggestionsPriced": "{count, plural, one {# öneri} other {# öneri}} · {priced, plural, =0 {hiçbirinin fiyatı yok} one {# tanesinin fiyatı var} other {# tanesinin fiyatı var}}",
+        "thisWeek": "Bu hafta",
+        "plannedCount": "Bu hafta · {count} planlı",
+        "showInList": "Listede göster",
+        "weekFailed": "Bu haftanın planı yüklenemedi.",
+        "nothingPlanned": "Temizlik, sizin olan hiçbir şey için bir şey planlamıyor.",
+        "firstDue": "İlk: {name}, {date} tarihinde {kind, select, revoke {iptal ediliyor} other {duraklatılıyor}}",
+        "pauses": "Duraklatılır",
+        "revokes": "İptal edilir",
+        "keepToCallOff": "Eylemini iptal etmek için kaynağı tutun.",
+        "setAside": "Kenara ayrılan",
+        "open": "Aç",
+        "nothingSetAside": "Hiçbir şeyi ertelemediniz, susturmadınız veya tutmadınız."
+      },
+      "header": {
+        "rules": "Kurallar ve anahtarlar"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Bir değişiklikle çözüldü <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Ayarlar değiştirildi",
+          "kept": "<actor>{actor}</actor> · Saklandı <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Saklama bırakıldı <resource></resource>",
+          "keep_expired": "Saklama süresi doldu <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Duraklatıldı <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · İptal edildi <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Duraklatmadan vazgeçildi <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Arşivlendi <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Silindi <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Duraklatıldı <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Kapatıldı <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · İptal edildi <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Değiştirildi <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Geri yüklendi <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Sürdürüldü <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Duraklatma planlandı <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · İptal planlandı <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · İptalden vazgeçildi <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Duraklatılamadı <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · İptal edilemedi <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Bir daha hatırlatılmaması seçildi <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Hatırlatmalar yeniden açıldı <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Sonraya ertelendi <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Şimdi geri getirildi <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Temizlik açıldı",
+          "switchedOff": "<actor>{actor}</actor> · Temizlik kapatıldı"
+        },
+        "actor": "{who, select, you {Siz} policy {Temizlik} system {Sistem} former {Eski bir üye} other {{name}}}",
+        "caption": "kim neye karar verdi ve temizlik ne yaptı",
+        "today": "Bugün",
+        "yesterday": "Dün"
+      }
+    },
+    "detail": {
+      "label": "Öneri ayrıntıları",
+      "unnamed": "Adsız kaynak",
+      "open": "{type, select, agent {Agent'ı aç} workflow {Workflow'u aç} routine {Rutini aç} watch {İzlemeyi aç} knowledge_base {Bilgi tabanını aç} skill {Skill'i aç} skill_fork {Skill'i aç} mcp_connection {Entegrasyonu aç} channel_bot {Kanalı aç} api_key {API anahtarlarını aç} secret {Vault'u aç} eval_suite {Test paketini aç} model_profile {Modelleri aç} other {Kaynağı aç}}",
+      "noSaving": "tasarruf yok",
+      "couldSave": "aylık tasarruf edilebilir",
+      "resize": "Ayrıntıları yeniden boyutlandır",
+      "back": "Öneriler",
+      "stepPrevious": "Önceki öneri",
+      "stepNext": "Sonraki öneri",
+      "next": {
+        "title": "Sırada ne var",
+        "planned": "Temizlik bunu <b>{date}</b> tarihinde {kind, select, revoke {iptal ediyor} other {duraklatıyor}} · {days, plural, =0 {bugün} one {# gün sonra} other {# gün sonra}}",
+        "undoable": "Geri alınabilir",
+        "notUndoable": "Geri alınamaz",
+        "consequence": {
+          "pause": "Biri sürdürene kadar durur; hiçbir şey silinmez.",
+          "revoke": "Bu anahtarı hâlâ gönderen her şey reddedilir ve yeni bir anahtar gerekir."
+        },
+        "nothing": "Planlanan bir şey yok",
+        "member": "Temizlik, sizin olan hiçbir şey için bir şey planlamıyor.",
+        "nothingFor": {
+          "agent": "Temizlik bir agent'ı asla kendiliğinden arşivlemez. Biri karar verene kadar olduğu gibi kalır.",
+          "workflow": "Temizlik bir workflow'u asla kendiliğinden arşivlemez.",
+          "routine": "Temizlik bir zamanlamayı asla kendiliğinden değiştirmez. Biri karar verene kadar çalışmaya devam eder.",
+          "watch": "Temizlik bir izlemeyi asla kendiliğinden duraklatmaz.",
+          "knowledge_base": "Temizlik eşitlemeleri yalnızca ilgili kural açıksa kendiliğinden duraklatır.",
+          "skill": "Temizlik bir skill'i asla kendiliğinden arşivlemez.",
+          "skill_fork": "Temizlik bir fork'u asla kendiliğinden arşivlemez.",
+          "mcp_connection": "Temizlik bir entegrasyonu asla kendiliğinden arşivlemez.",
+          "channel_bot": "Temizlik bir kanalı asla kendiliğinden kapatmaz.",
+          "api_key": "Temizlik bir anahtarı yalnızca ilgili kural açıksa ve bir uyarıdan sonra kendiliğinden iptal eder.",
+          "secret": "Temizlik bir vault anahtarını asla kendiliğinden silmez.",
+          "eval_suite": "Temizlik bir test paketini asla kendiliğinden duraklatmaz.",
+          "model_profile": "Temizlik bir modeli asla kendiliğinden kaldırmaz."
+        },
+        "kept": "{until, select, never {Biri durdurana kadar saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { · sizin tarafınızdan} nobody {} other { · {name} tarafından}}",
+        "muted": "Bu konuda hiç hatırlatma almamayı seçtiniz.",
+        "snoozed": "{date} tarihine kadar ertelendi."
+      },
+      "notInList": "Bu listede değil",
+      "position": "{index} / {total} · {title}",
+      "close": "Kapat",
+      "notFound": "Bu öneri artık yok ya da onu görme yetkiniz yok.",
+      "loadFailed": "Ayrıntılar yüklenemedi.",
+      "footer": "<key>←</key> <key>→</key> önceki / sonraki öneri · <key>Esc</key> kapat",
+      "activity": {
+        "title": "Etkinlik",
+        "window": "son 90 gün, haftalık",
+        "chart": "Haftalık etkinlik",
+        "flagged": "{model, select, none {Pahalı modelde} other {{model} modelinde}}",
+        "measure": {
+          "runs": "Run'lar",
+          "fires": "Run'lar",
+          "opened_days": "Sonuçların açıldığı günler",
+          "read_days": "Sonuçların okunduğu günler",
+          "syncs": "Eşitlemeler",
+          "search_days": "Arama yapılan günler",
+          "uses": "Kullanımlar",
+          "messages": "Mesajlar",
+          "calls": "Araç çağrıları",
+          "eval_runs": "Eval run'ları",
+          "other": "Diğer modellerde"
+        },
+        "events": "Olaylar",
+        "empty": {
+          "agent": "Bu 90 günde kimse çalıştırmadı",
+          "routine": "Bu 90 günde çalışmadı",
+          "watch": "Bu 90 günde çalışmadı",
+          "workflow": "Bu 90 günde çalışmadı",
+          "knowledge_base": "Bu 90 günde eşitlenmedi ve içinde arama yapılmadı",
+          "skill": "Bu 90 günde hiçbir agent kullanmadı",
+          "channel_bot": "Bu 90 günde kimse ona yazmadı",
+          "mcp_connection": "Bu 90 günde hiçbir agent çağırmadı",
+          "model_profile": "Bu 90 günde hiçbir run kullanmadı",
+          "eval_suite": "Bu 90 günde çalışmadı"
+        },
+        "gap": {
+          "created": "{date} haftasında oluşturuldu; öncesinde bir şey yok.",
+          "retention": "Önceki haftalar artık saklanmıyor. Grafik {date} tarihinde başlıyor.",
+          "tracking_started": "Okuma ilk kez {date} haftasında kaydedildi."
+        },
+        "before": "← Son kullanım {date}",
+        "notKept": "Veri tutulmuyor",
+        "spent": "{amount} harcandı",
+        "week": "{date} haftası",
+        "lastUsedOn": "Son kullanım {date}",
+        "modelChange": "{model, select, none {Model değişti} other {{model} modeline geçildi}} · {date}",
+        "figures": {
+          "failed": "Başarısız",
+          "callers": "Çağıran agent'lar",
+          "people": "Yazan kişiler",
+          "agents": "Kullanan agent'lar",
+          "lastUsed": "Son kullanım",
+          "notUsed": "Kayıtta yok"
+        }
+      },
+      "months": {
+        "title": "Aylık maliyet",
+        "soFar": "{month} (şu ana kadar)",
+        "incomplete": "eksik",
+        "compare": "Öneriyi uygulamak, ayda {cost} tutan maliyetin yaklaşık <b>{saving}</b> kadarını tasarruf ettirir."
+      },
+      "timeline": {
+        "title": "Hakkında bilinenler",
+        "lead": {
+          "api_key": "API anahtarları kullanımı gün gün kaydetmez, bu yüzden grafik yok. Kaydedilenler şunlar.",
+          "secret": "Vault kullanımı gün gün kaydetmez, bu yüzden grafik yok. Kaydedilenler şunlar.",
+          "skill_fork": "Bir fork'un kullanımı gün gün kaydedilmez, bu yüzden grafik yok. Kaydedilenler şunlar."
+        },
+        "kind": {
+          "created": "Oluşturuldu",
+          "first_published": "İlk yayımlanma",
+          "last_used": "Son kullanım",
+          "last_changed": "Son değişiklik",
+          "suggestion_raised": "İlk öneri",
+          "action_planned": "Temizliğin işlem günü",
+          "kept_until": "Saklama bitişi",
+          "expires": "Sona erme"
+        },
+        "neverUsed": "Kayıtlı kullanım yok"
+      },
+      "why": {
+        "title": "Neden burada",
+        "saving": "Ayda {amount}",
+        "first": "İlk öneri: {date}"
+      },
+      "actions": {
+        "title": "Neler yapabilirsiniz",
+        "effect": {
+          "archive": "Arşivler. Ayarları ve geçmişi kalır; geri yüklenebilir.",
+          "pause": "Çalışmasını durdurur. Ayarları kalır; istediğiniz zaman sürdürebilirsiniz.",
+          "deactivate": "Kapatır. Yeniden açılana kadar yanıt vermez.",
+          "open": "Değiştirmek için bulunduğu yerde açar."
+        },
+        "saves": "Ayda yaklaşık {amount} tasarruf sağlar.",
+        "keepEffect": "Saklama bitene kadar kuruluşta kimseye bununla ilgili yeniden sorulmaz; nedenini ve ne kadar süreceğini siz belirtirsiniz.",
+        "keepPersonal": "Saklama bitene kadar size bununla ilgili yeniden sorulmaz.",
+        "callsOff": "{kind, select, revoke {Planlanan iptalden} other {Planlanan duraklatmadan}} vazgeçilir.",
+        "remindEffect": "Bir hafta ya da bir ay gizler, sonra buraya geri gelir.",
+        "stillHappens": "{date} tarihindeki {kind, select, revoke {iptal} other {duraklatma}} yine gerçekleşir.",
+        "never": "Asla hatırlatma",
+        "neverEffect": "Bununla ilgili önerileri durdurur; bunu Gizlenen ve tutulan sekmesinde geri alabilirsiniz.",
+        "remindNowEffect": "Öneriyi hemen İncelenecek sekmesine geri getirir.",
+        "unmuteEffect": "Önerileri bir sonraki taramadan itibaren yeniden görünür.",
+        "stopKeepingEffect": "Saklamayı bitirir; bir sonraki taramadan itibaren yeniden önerilebilir."
+      },
+      "history": {
+        "title": "Geçmiş",
+        "all": "Geçmiş'te tümü ({count})",
+        "none": "Henüz onunla ilgili bir şey olmadı."
+      }
+    }
   },
   "accountActivity": {
     "title": "Son güvenlik etkinliği",

@@ -45,9 +45,10 @@ export function useTriggers(agentId: string | null) {
   const tErrors = useTranslations("errors");
   const base = `/agents/${agentId}/triggers`;
 
+  // One read with the archived ones, split below: every row's own hook shares it.
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.triggers.list(agentId ?? ""),
-    queryFn: () => apiClient.get<TriggerList>(base),
+    queryFn: () => apiClient.get<TriggerList>(`${base}?include_archived=true`),
     enabled: !!agentId,
     refetchInterval: (query) =>
       query.state.data?.items.some((trigger) => trigger.is_active && trigger.local_target != null)
@@ -88,7 +89,10 @@ export function useTriggers(agentId: string | null) {
     mutationFn: ({ triggerId, patch }: { triggerId: string; patch: TriggerUpdate }) =>
       apiClient.patch<Trigger>(`${base}/${triggerId}`, patch),
     onSuccess: (trigger, { patch }) =>
-      invalidateSubscribers("source_id" in patch ? undefined : (trigger.source_id ?? null)),
+      Promise.all([
+        invalidateSubscribers("source_id" in patch ? undefined : (trigger.source_id ?? null)),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+      ]),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
@@ -99,7 +103,10 @@ export function useTriggers(agentId: string | null) {
       // environment somebody rebound in between.
       apiClient.patch<Trigger>(`${base}/${triggerId}`, { is_active: isActive }),
     onSuccess: async (trigger) => {
-      await invalidateSubscribers(trigger.source_id ?? null);
+      await Promise.all([
+        invalidateSubscribers(trigger.source_id ?? null),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+      ]);
       toast.success(trigger.is_active ? t("resumedToast") : t("pausedToast"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
@@ -124,6 +131,25 @@ export function useTriggers(agentId: string | null) {
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
+  const archive = useMutation({
+    mutationFn: (triggerId: string) => apiClient.post<Trigger>(`${base}/${triggerId}/archive`, {}),
+    onSuccess: async (trigger) => {
+      await invalidateSubscribers(trigger.source_id ?? null);
+      toast.success(t("archivedToast"));
+    },
+    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+  });
+
+  const unarchive = useMutation({
+    mutationFn: (triggerId: string) =>
+      apiClient.post<Trigger>(`${base}/${triggerId}/unarchive`, {}),
+    onSuccess: async (trigger) => {
+      await invalidateSubscribers(trigger.source_id ?? null);
+      toast.success(t("restoredToast"));
+    },
+    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+  });
+
   const rotateSecret = useMutation({
     // `TriggerCreated` for the same reason `create` is: the response carries the
     // new signing secret in `reveal_secret`, shown exactly once, which no read
@@ -138,8 +164,10 @@ export function useTriggers(agentId: string | null) {
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
+  const items = data?.items ?? [];
   return {
-    triggers: data?.items ?? [],
+    triggers: items.filter((trigger) => trigger.archived_at == null),
+    archived: items.filter((trigger) => trigger.archived_at != null),
     isLoading,
     error,
     refetch,
@@ -148,6 +176,8 @@ export function useTriggers(agentId: string | null) {
     setActive,
     runNow,
     remove,
+    archive,
+    unarchive,
     rotateSecret,
   };
 }
@@ -192,6 +222,7 @@ export function useTriggerActivation(
             exact: true,
           }),
           queryClient.invalidateQueries({ queryKey: qk.triggers.orgList(), exact: true }),
+          queryClient.invalidateQueries({ queryKey: qk.triggers.orgList(true), exact: true }),
         ]);
       }
       return status;

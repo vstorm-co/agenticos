@@ -393,6 +393,33 @@ describe("what a specialist can do", () => {
     expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ collection_ids: ["kb1"] })]);
   });
 
+  it("keeps an archived collection listed only while the specialist still names it", () => {
+    const collection = (id: string, name: string, archived_at: string | null) =>
+      ({
+        id,
+        organization_id: "org-1",
+        name,
+        description: null,
+        embedding_model: "text-embedding-3-small",
+        embedding_provider: "openrouter",
+        embedding_secret_id: null,
+        embedding_endpoint_id: null,
+        document_count: 1,
+        indexed_count: 1,
+        chunk_count: 1,
+        is_default: false,
+        archived_at,
+      }) as KnowledgeBase;
+    state.collections = [
+      collection("kb-named", "Old policies", "2026-11-30T00:00:00Z"),
+      collection("kb-other", "Old wiki", "2026-11-30T00:00:00Z"),
+    ];
+    mount({ specialists: [specialist({ collection_ids: ["kb-named"] })] });
+
+    expect(screen.getByRole("checkbox", { name: "Old policies" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Old wiki" })).toBeNull();
+  });
+
   it("offers a specialist no app-scoped collection, which it could not bind", () => {
     const base = {
       organization_id: "org-1",

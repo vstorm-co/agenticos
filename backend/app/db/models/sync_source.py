@@ -3,12 +3,22 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    FetchedValue,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.routine_pause import track_source_paused_at
 
 
 class SyncSource(TimestampMixin, Base):
@@ -40,6 +50,8 @@ class SyncSource(TimestampMixin, Base):
             "schedule_minutes IS NULL OR schedule_minutes > 0", name="schedule_minutes_positive"
         ),
     )
+    # `paused_at` is written by a row trigger, so an update has to read it back.
+    __mapper_args__ = {"eager_defaults": True}
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -90,6 +102,14 @@ class SyncSource(TimestampMixin, Base):
     sync_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="new_only")
     schedule_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # When the source was last switched off, kept by a row trigger like a routine's
+    # (`app.db.routine_pause`); null while it is on. Never written by the application.
+    paused_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        server_default=FetchedValue(),
+        server_onupdate=FetchedValue(),
+    )
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_sync_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -105,3 +125,6 @@ class SyncSource(TimestampMixin, Base):
     # skipped as current (#987). `None` for a connector that cannot answer
     # `remote_version`, and for a source that has not finished a run yet.
     sync_state: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
+
+
+track_source_paused_at(SyncSource.__table__, SyncSource.__tablename__)

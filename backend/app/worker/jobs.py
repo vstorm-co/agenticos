@@ -281,6 +281,20 @@ class Tick(Payload):
     scheduled_for: datetime
 
 
+class ComputeHousekeeping(Payload):
+    """One organization's nightly housekeeping pass, over usage aggregated through `as_of`."""
+
+    organization_id: UUID
+    as_of: datetime
+
+
+class SendHousekeepingDigest(Payload):
+    """One organization's weekly housekeeping digests, for the members due one at `scheduled_for`."""
+
+    organization_id: UUID
+    scheduled_for: datetime
+
+
 class IngestDocument(Payload):
     rag_document_id: UUID
     collection_name: str
@@ -361,6 +375,8 @@ class FireTrigger(Payload):
     event_prompt_key: str | None = Field(default=None, exclude_if=lambda key: key is None)
     claimed_at: datetime | None = None
     """The `fire_in_flight_since` the scheduled claim stamped - its claim ticket."""
+    manual: bool = Field(default=False, exclude_if=lambda manual: not manual)
+    """Run now on a paused routine: it runs once although the routine is not active."""
 
 
 class DeliverRoutineAnswer(Payload):
@@ -1196,6 +1212,25 @@ SWEEP_TEARDOWN_RESERVATIONS = _sweep("sweep-teardown-reservations")
 SWEEP_RAG_SCRATCH = _sweep("sweep-rag-scratch")
 APPLY_RETENTION = _sweep("apply-retention", timeout=timedelta(hours=2))
 SWEEP_NOTIFICATIONS = _sweep("sweep-notifications")
+AGGREGATE_RESOURCE_LAST_USES = _sweep("aggregate-resource-last-uses")
+PLAN_HOUSEKEEPING = _sweep("plan-housekeeping")
+COMPUTE_HOUSEKEEPING = Task(
+    kind="compute-housekeeping",
+    payload_type=ComputeHousekeeping,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=15),
+    priority=Priority.SCHEDULED,
+)
+PLAN_HOUSEKEEPING_DIGESTS = _sweep("plan-housekeeping-digests")
+SEND_HOUSEKEEPING_DIGEST = Task(
+    kind="send-housekeeping-digest",
+    payload_type=SendHousekeepingDigest,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=15),
+    priority=Priority.SCHEDULED,
+)
 SWEEP_BACKGROUND_JOBS = _sweep("sweep-background-jobs")
 CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
@@ -1506,6 +1541,11 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_RAG_SCRATCH,
         APPLY_RETENTION,
         SWEEP_NOTIFICATIONS,
+        AGGREGATE_RESOURCE_LAST_USES,
+        PLAN_HOUSEKEEPING,
+        COMPUTE_HOUSEKEEPING,
+        PLAN_HOUSEKEEPING_DIGESTS,
+        SEND_HOUSEKEEPING_DIGEST,
         SWEEP_BACKGROUND_JOBS,
         CONSOLIDATE_MEMORY,
         REAP_VOICE_CALLS,

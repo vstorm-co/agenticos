@@ -1558,6 +1558,28 @@ class SkillImprovementService:
         await self._discard_checks(ctx, run)
         return await self._read(ctx, run, line)
 
+    async def cancel_for_archive(self, ctx: AuthContext, skill: Skill) -> int:
+        """Cancel the skill's open sessions, as its archive does, whoever started them.
+
+        Archiving needs edit access to the skill, and an archived skill takes no
+        session further; what each session already checked stays readable.
+
+        Returns:
+            How many were cancelled.
+        """
+        runs = await skill_improvement_repo.open_for_skill(
+            self.db, organization_id=skill.organization_id, skill_id=skill.id
+        )
+        for run in runs:
+            stage = None if run.stage is None else Stage(run.stage)
+            await self._move(
+                run, rules.Transition(Status.CANCELLED, stage), actor_user_id=ctx.subject_id
+            )
+            await self._stop_requests(run)
+            await self._stop_check(run)
+            await self._discard_checks(ctx, run)
+        return len(runs)
+
     async def discard(
         self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: ImprovementDiscard
     ) -> SkillImprovementRead:

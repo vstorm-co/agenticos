@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { FlaskConical, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EvalRunRow } from "@/components/evals/run-row";
+import { SUITE_TYPES } from "@/components/evals/suites/suites-review";
+import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { ListCard, ListCardEmpty, Pager } from "@/components/ui";
 import { useAgents, usePermissions } from "@/hooks";
 import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
+import { useUrlState } from "@/hooks/use-url-state";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
@@ -21,7 +24,9 @@ const PAGE = 20;
 /**
  * Every eval run the reader may see, across agents, newest first - where the
  * dashboard's Eval runs card goes on "See all". Each row opens the run; an agent's
- * Evals tab and a dataset's hold the same runs narrowed to one of them.
+ * Evals tab and a dataset's hold the same runs narrowed to one of them. To review
+ * opens the suites housekeeping suggests running on change only, on a page of
+ * their own; a link from before still names it `?show=review` here.
  */
 export default function EvalRunsPage() {
   const t = useTranslations("evals.all");
@@ -38,6 +43,11 @@ export default function EvalRunsPage() {
   } = usePermissions();
   const [page, setPage] = useState(0);
   const mayRead = can(Perm.runsView);
+  const [shown] = useUrlState("show");
+  useEffect(() => {
+    if (shown === REVIEW) router.replace(ROUTES.EVALS_SUITES);
+  }, [shown, router]);
+  const review = () => router.push(ROUTES.EVALS_SUITES);
   const { runs, total, isLoading, error, refetch } = useRecentEvalRuns(PAGE, {
     skip: page * PAGE,
     enabled: mayRead,
@@ -81,6 +91,7 @@ export default function EvalRunsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {header}
+      {mayRead && <HousekeepingBanner list="evals" resourceTypes={SUITE_TYPES} onReview={review} />}
       <ListCard
         fill
         headerTour="evals-all"
@@ -88,6 +99,17 @@ export default function EvalRunsPage() {
         title={t("title")}
         counted={error || isLoading ? null : tEvals("runCount", { count: total })}
         empty={!isLoading && !isLoadingPermissions && !error && total === 0}
+        controls={
+          mayRead && (
+            <ReviewFilter
+              value="runs"
+              onValueChange={(v) => v === REVIEW && review()}
+              options={[{ value: "runs", label: t("showRunsOption") }]}
+              resourceTypes={SUITE_TYPES}
+              aria-label={t("showLabel")}
+            />
+          )
+        }
       >
         {isLoading || isLoadingPermissions ? (
           <LoadingState variant="skeleton-list" rows={4} />

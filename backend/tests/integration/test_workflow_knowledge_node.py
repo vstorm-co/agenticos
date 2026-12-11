@@ -8,14 +8,17 @@ ranking, which the RAG suites cover.
 """
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.exceptions import ExternalServiceError
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization
+from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRunStatus
 from app.services.rag.filters import TenantScope
@@ -175,6 +178,25 @@ async def test_passages_come_back_as_typed_sources_the_output_carries(
     assert second["page"] is None, "a Markdown hit names no page (#2482)"
 
 
+async def test_a_search_that_answers_is_recorded_as_a_use_of_its_collection(
+    engine: AsyncEngine, retrieval
+):
+    member = await _member(engine)
+    kb_id = await _collection(engine, member[1], member[0])
+    retrieval([])
+    graph, _search = _graph([kb_id])
+
+    run = await drive(await seed_run(engine, graph, run_input={"q": "x"}, member=member))
+
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    async with async_sessionmaker(engine)() as db:
+        use = await db.scalar(select(ResourceLastUse).where(ResourceLastUse.resource_id == kb_id))
+    assert use is not None
+    assert (use.organization_id, use.resource_type) == (member[1].id, "knowledge_base")
+    assert use.last_used_by_user_id == member[0].id
+    assert use.last_used_at is not None
+
+
 async def test_no_results_is_an_answer_not_a_failure(engine: AsyncEngine, retrieval):
     member = await _member(engine)
     kb_id = await _collection(engine, member[1], member[0])
@@ -248,6 +270,11 @@ async def test_a_store_failure_is_retryable_and_says_nothing_of_the_provider(
     run = await drive(await seed_run(engine, graph, run_input={"q": "x"}, member=member))
 
     assert run.status == WorkflowRunStatus.WAITING_RETRY.value
+    async with async_sessionmaker(engine)() as db:
+        assert (
+            await db.scalar(select(ResourceLastUse).where(ResourceLastUse.resource_id == kb_id))
+            is None
+        )
 
 
 async def test_an_account_of_what_is_wrong_is_passed_through(engine: AsyncEngine, retrieval):
@@ -407,3 +434,44 @@ async def test_search_stops_between_collections_at_the_organization_budget(
     assert final.error is not None and final.error["code"] == "BUDGET_EXCEEDED"
     assert store.search.await_count == 1
     assert final.spent_cost == Decimal("0.002")
+
+
+async def _archive(engine: AsyncEngine, kb_id: uuid.UUID) -> None:
+    async with async_sessionmaker(engine, expire_on_commit=False)() as db:
+        kb = await db.get(KnowledgeBase, kb_id)
+        assert kb is not None
+        kb.archived_at = datetime.now(UTC)
+        await db.commit()
+
+
+async def test_an_archived_collection_is_skipped_and_the_rest_searched(
+    engine: AsyncEngine, retrieval
+):
+    member = await _member(engine)
+    kept = await _collection(engine, member[1], member[0])
+    archived = await _collection(engine, member[1], member[0])
+    await _archive(engine, archived)
+    service = retrieval([_hit("a.pdf", 0.5)])
+    graph, _search = _graph([kept, archived])
+
+    run = await drive(await seed_run(engine, graph, run_input={"q": "x"}, member=member))
+
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    ((method, call),) = service.calls
+    assert method == "retrieve" and call["collection_name"].startswith("kb_")
+
+
+async def test_a_search_of_only_archived_collections_finds_nothing_and_succeeds(
+    engine: AsyncEngine, retrieval
+):
+    member = await _member(engine)
+    archived = await _collection(engine, member[1], member[0])
+    await _archive(engine, archived)
+    service = retrieval([_hit("a.pdf", 0.5)])
+    graph, _search = _graph([archived])
+
+    run = await drive(await seed_run(engine, graph, run_input={"q": "x"}, member=member))
+
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    assert run.output is not None and run.output["sources"] == []
+    assert service.calls == []

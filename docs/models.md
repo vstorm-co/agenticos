@@ -225,6 +225,13 @@ delete it, or restore it and move it. Old versions that nothing serves do not
 count. Move the other agents to another model first. To change only the key, edit the profile
 instead.
 
+A profile that nothing has used for 30 days after it was created is suggested
+for deletion, to whoever holds `connections:manage`. The suggestion shows in
+the agent Model panel's list of saved models and on the organization's **AI &
+services** tab, and deleting from it asks for the profile's name. Housekeeping
+also suggests a cheaper model for an agent that rarely runs on an expensive
+one, and never switches it. See [Housekeeping](governance.md#housekeeping).
+
 ### Fallbacks
 
 A profile may list fallback profiles, tried in order. Only the first three are

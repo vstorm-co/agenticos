@@ -1,5 +1,5 @@
 ---
-source_sha: "f88f0ed4cd88"
+source_sha: "efe139c494b2"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -275,6 +275,17 @@ API zapisuje `0` jako `null` i odrzuca wartość ujemną.
     niego ręczne wyzwolenie (CLI, API lub interfejs) też kolejkuje swoją
     synchronizację, która również czeka na workera. Jedno źródło nigdy nie ma
     dwóch synchronizacji naraz.
+
+Źródło synchronizowane częściej, niż baza potrzebuje, wydaje na embeddingi na
+próżno. [Porządki](../governance.md#housekeeping) podpowiadają rzadszy
+harmonogram, gdy źródło synchronizuje się częściej, niż ktoś przeszukuje bazę,
+albo gdy niemal żadna z jego zaplanowanych synchronizacji nie zmienia pliku.
+Podpowiadają też wstrzymanie zaplanowanych synchronizacji bazy, której nikt nie
+przeszukuje. Podpowiedź pojawia się na stronie bazy wiedzy i nic się nie zmienia,
+dopóki ktoś jej tam nie potwierdzi, chyba że organizacja włączyła
+[automatyczne wstrzymywanie](../governance.md#housekeeping-auto-pause). Wtedy
+strona bazy pokazuje dzień, w którym jej zaplanowane źródła zostaną wstrzymane,
+a każde tak wstrzymane źródło jest oznaczone, dopóki ktoś go nie włączy.
 
 ## Konfiguracja Google Drive { #google-drive-setup }
 
@@ -994,7 +1005,9 @@ odłącza je od każdej bazy, a źródło bez bazy nie synchronizuje.
 
 Ustaw `is_active` na `false`, aby wstrzymać źródło bez usuwania go.
 Wstrzymane źródło nie uruchamia się według harmonogramu ani na żądanie przez
-API lub CLI. Konsola wyłącza przycisk synchronizacji. Zadanie w kolejce sprawdza
+API lub CLI. Konsola oznacza je jako **Wstrzymane** z dniem wstrzymania, wyłącza
+przycisk synchronizacji i pokazuje **Wznów**, które ustawia `is_active` z powrotem
+na `true`; API zwraca ten dzień jako `paused_at`. Zadanie w kolejce sprawdza
 stan ponownie przed pobraniem plików i kończy się błędem, jeśli źródło
 wstrzymano podczas oczekiwania. Wstrzymanie nie przerywa już rozpoczętej
 synchronizacji. Ustaw `is_active` na `true`, aby zezwolić na nowe synchronizacje.

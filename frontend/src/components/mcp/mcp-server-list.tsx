@@ -31,6 +31,17 @@ import {
 import { StatusDot } from "@/components/agents/status-badge";
 import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
+import { ArchivedMcpConnections } from "@/components/mcp/archived-mcp-connections";
+import { serverKeyOf, useMcpFindingActions } from "@/components/mcp/mcp-review";
+import {
+  FindingActions,
+  FindingSlot,
+  HIDDEN,
+  HiddenByYou,
+  HousekeepingBanner,
+  ReviewFilter,
+} from "@/components/housekeeping";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
 import {
@@ -44,6 +55,7 @@ import { useCreatedToast } from "@/hooks/use-created-toast";
 import {
   MCP_PAGE_SIZE,
   useMcpCatalog,
+  useMcpCatalogEvery,
   useMcpCatalogPage,
   useMcpServerEntry,
 } from "@/hooks/use-mcp-servers";
@@ -104,6 +116,28 @@ const CONNECT_PARAM = "connect";
  * accounts rather than on the list (#2301).
  */
 const SERVER_PARAM = "server";
+
+/** Which servers the list shows, in the URL like the other pages' To review filters. */
+const SHOW_PARAM = "show";
+const NO_TYPES = [] as const;
+type ListState = McpServerStateFilter | "archived" | "review" | "hidden";
+const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
+const LIST_STATES: readonly ListState[] = [
+  "all",
+  "connected",
+  "not-connected",
+  "archived",
+  "review",
+  HIDDEN,
+];
+
+function bookmarkedState(persisted: boolean): ListState {
+  /* v8 ignore next -- an SSR guard, and the test environment is jsdom */
+  if (typeof window === "undefined") return "all";
+  if (!persisted) return "all";
+  const shown = new URL(window.location.href).searchParams.get(SHOW_PARAM);
+  return LIST_STATES.find((each) => each === shown) ?? "all";
+}
 
 /** Where a consent started here comes back to: this page, with the server open. */
 function serverReturn(key: string): string {
@@ -208,7 +242,39 @@ export function McpServerList({
   const onboarding = presentation === "onboarding";
   const featured = onboarding && !browsing;
   const [category, setCategory] = useState<string>("all");
-  const [state, setState] = useState<McpServerStateFilter>("all");
+  // "archived" lists the archived connections instead of the catalog: they hold
+  // no server row of their own, since every listing behind the catalog leaves
+  // them out. "review" lists the servers housekeeping suggests reviewing: the
+  // organization's for whoever manages them, and the reader's own.
+  const [state, setShownState] = useState<ListState>(() => bookmarkedState(persistSelection));
+  const setState = (next: ListState) => {
+    setShownState(next);
+    // Suggestions carry no integration type, category or auth kind, so the review
+    // takes none of those filters.
+    if (next === "review") {
+      setKind("all");
+      setCategory("all");
+      setAuth("all");
+    }
+    if (persistSelection) setUrlParam(SHOW_PARAM, next === "all" ? null : next);
+  };
+  const archivedView = state === "archived";
+  const reviewView = state === "review";
+  const hiddenView = state === HIDDEN;
+  // A server housekeeping suggests reviewing says why on its card, as on every other tab.
+  const suggestions = useHousekeepingFindings(
+    allowMcpServers && !onboarding ? SERVER_REVIEW_TYPES : NO_TYPES,
+  );
+  // A suggestion names a connection, and a card holds its server's connections: a custom
+  // server's card is keyed by its address, not by any one connection.
+  const findingOf = (row: McpServerRow) =>
+    suggestions.findings.find((each) =>
+      [...row.organizations, ...row.personals].some((one) => one.id === each.resource_id),
+    );
+  const findingActions = useMcpFindingActions();
+  // A suggestion is about a connection, so the review pages through connected servers
+  // only and keeps the cards a suggestion names.
+  const catalogState = archivedView || hiddenView ? "all" : reviewView ? "connected" : state;
   // What a server asks for, asked of the server like the category: the mirror's
   // rows say it only where the catalog check found it out (#2103).
   const [auth, setAuth] = useState<McpAuthKind | "all">("all");
@@ -223,23 +289,37 @@ export function McpServerList({
   const showMcp = allowMcpServers && kind !== "built-in";
   const showBuiltIn = includeBuiltIn && kind !== "mcp";
   const catalogReady = allowMcpServers && (!includeBuiltIn || !accountsLoading);
-  const builtIn = useBuiltInCatalog({ enabled: showBuiltIn, query, category, auth, state });
-  const loadingBuiltIn = showBuiltIn && builtIn.isLoading && state !== "all";
+  const builtIn = useBuiltInCatalog({
+    enabled: showBuiltIn && !archivedView && !reviewView && !hiddenView,
+    query,
+    category,
+    auth,
+    state: catalogState,
+  });
+  const loadingBuiltIn = showBuiltIn && builtIn.isLoading && catalogState !== "all";
   // Built-ins take the first slots on the first page, so the server offset on
   // later pages excludes those slots.
   const visibleBuiltIn = page === 0 ? builtIn.entries : [];
-  const listing = useMcpCatalogPage(
+  const paged = useMcpCatalogPage(
     query,
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    showMcp && !featured && !loadingBuiltIn,
-    state,
+    showMcp && !featured && !loadingBuiltIn && !archivedView && !reviewView && !hiddenView,
+    catalogState,
     {
       skip: Math.max(0, page * MCP_PAGE_SIZE - builtIn.entries.length),
       limit: MCP_PAGE_SIZE - visibleBuiltIn.length,
     },
   );
+  const every = useMcpCatalogEvery(
+    query,
+    category === "all" ? "" : category,
+    auth === "all" ? "" : auth,
+    showMcp && reviewView,
+    catalogState,
+  );
+  const listing = reviewView ? every : paged;
 
   // The API groups accessible accounts and applies every filter before paging,
   // including saved custom servers and connected entries outside this page.
@@ -746,7 +826,18 @@ export function McpServerList({
         changingMixedPage ||
         loadingBuiltIn ||
         (includeBuiltIn && accountsLoading));
-  const loadedMcpRows = !loadError && !loading ? rows : [];
+  const reviewing = reviewView && (loading || suggestions.isLoading);
+  const loadedMcpRows =
+    loadError || loading || reviewing
+      ? []
+      : reviewView
+        ? rows.filter((row) => findingOf(row) !== undefined)
+        : rows;
+  const archivedSuggestions = suggestions.findings.filter(
+    (finding) =>
+      serverKeyOf(finding) === null &&
+      finding.resource_name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
 
   return (
     <>
@@ -760,6 +851,16 @@ export function McpServerList({
             {t("onboarding.customServer")}
           </Button>
         </div>
+      )}
+      {!onboarding && (
+        <HousekeepingBanner
+          list="mcp"
+          resourceTypes={SERVER_REVIEW_TYPES}
+          onReview={() => {
+            setState("review");
+            setPage(0);
+          }}
+        />
       )}
       <ListCard
         fill
@@ -781,94 +882,98 @@ export function McpServerList({
                   includeBuiltIn ? integrationText("searchIntegrations") : t("searchServers")
                 }
               />
-              <ListFilters
-                compact
-                active={
-                  Number(kind !== "all") +
-                  Number(category !== "all") +
-                  Number(auth !== "all") +
-                  Number(state !== "all")
-                }
-              >
-                <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
-                  {includeBuiltIn && allowMcpServers && (
-                    <Select
-                      value={kind}
-                      onValueChange={(value) => {
-                        if (value !== "all" && value !== "built-in" && value !== "mcp") return;
-                        setKind(value);
-                        setPage(0);
-                      }}
-                    >
-                      <SelectTrigger
-                        className="w-full min-w-0"
-                        aria-label={integrationText("integrationType")}
+              <ReviewFilter
+                className="max-sm:order-last max-sm:w-full"
+                value={state}
+                onValueChange={(value) => {
+                  setState(value as ListState);
+                  setPage(0);
+                }}
+                options={[
+                  { value: "all", label: t("anyState") },
+                  {
+                    value: "connected",
+                    // The colours of the cards' rings: the filter is their legend.
+                    label: (
+                      <span className="inline-flex items-center gap-2">
+                        <StatusDot className="bg-success size-2" />
+                        {t("connected")}
+                      </span>
+                    ),
+                  },
+                  { value: "not-connected", label: t("notConnected") },
+                  { value: "archived", label: t("archive.filter") },
+                ]}
+                resourceTypes={SERVER_REVIEW_TYPES}
+                hidden
+                aria-label={t("connectionState")}
+                data-tour="mcp-archived"
+              />
+              {!reviewView && !hiddenView && (
+                <ListFilters
+                  compact
+                  active={
+                    Number(kind !== "all") + Number(category !== "all") + Number(auth !== "all")
+                  }
+                >
+                  <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+                    {includeBuiltIn && allowMcpServers && (
+                      <Select
+                        value={kind}
+                        onValueChange={(value) => {
+                          if (value !== "all" && value !== "built-in" && value !== "mcp") return;
+                          setKind(value);
+                          setPage(0);
+                        }}
                       >
+                        <SelectTrigger
+                          className="w-full min-w-0"
+                          aria-label={integrationText("integrationType")}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{integrationText("allIntegrations")}</SelectItem>
+                          <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
+                          <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <Select value={category} onValueChange={narrow}>
+                      <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">{integrationText("allIntegrations")}</SelectItem>
-                        <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
-                        <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
+                        <SelectItem value="all">{t("allCategories")}</SelectItem>
+                        {categories.map((entry) => (
+                          <SelectItem key={entry} value={entry}>
+                            {categoryLabel(entry)}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
-                  )}
-                  <Select value={category} onValueChange={narrow}>
-                    <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("allCategories")}</SelectItem>
-                      {categories.map((entry) => (
-                        <SelectItem key={entry} value={entry}>
-                          {categoryLabel(entry)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select
-                    value={auth}
-                    onValueChange={(value) => {
-                      setAuth(value as McpAuthKind | "all");
-                      setPage(0);
-                    }}
-                  >
-                    <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("anyAuth")}</SelectItem>
-                      {(["oauth", "token", "none"] as const).map((kind) => (
-                        <SelectItem key={kind} value={kind}>
-                          {t(MCP_AUTH_LABEL[kind])}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select
-                    value={state}
-                    onValueChange={(value) => {
-                      setState(value as McpServerStateFilter);
-                      setPage(0);
-                    }}
-                  >
-                    <SelectTrigger className="w-full min-w-0" aria-label={t("connectionState")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("anyState")}</SelectItem>
-                      {/* The colours of the cards' rings: the filter is their legend. */}
-                      <SelectItem value="connected">
-                        <span className="inline-flex items-center gap-2">
-                          <StatusDot className="bg-success size-2" />
-                          {t("connected")}
-                        </span>
-                      </SelectItem>
-                      <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </ListFilters>
+                    <Select
+                      value={auth}
+                      onValueChange={(value) => {
+                        setAuth(value as McpAuthKind | "all");
+                        setPage(0);
+                      }}
+                    >
+                      <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("anyAuth")}</SelectItem>
+                        {(["oauth", "token", "none"] as const).map((kind) => (
+                          <SelectItem key={kind} value={kind}>
+                            {t(MCP_AUTH_LABEL[kind])}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </ListFilters>
+              )}
               {canManageOrganization && allowMcpServers && (
                 // Beside Filters on a phone, as a mark: spelled out, it wrapped
                 // to a row of its own under the search.
@@ -885,7 +990,9 @@ export function McpServerList({
                 </Button>
               )}
               <div className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto">
-                {loading || loadError || loadingBuiltIn ? (
+                {archivedView || reviewView || hiddenView ? null : loading ||
+                  loadError ||
+                  loadingBuiltIn ? (
                   <Skeleton className="h-4 w-24" />
                 ) : includeBuiltIn ? (
                   integrationText("integrationCount", { count: total })
@@ -898,180 +1005,230 @@ export function McpServerList({
         }
         contentClassName="space-y-4 p-0 pt-2"
       >
-        {showBuiltIn && builtIn.error && (
+        {hiddenView ? (
+          <HiddenByYou resourceTypes={SERVER_REVIEW_TYPES} />
+        ) : archivedView ? (
+          <ArchivedMcpConnections canManageOrganization={canManageOrganization} />
+        ) : reviewView && suggestions.error ? (
           <ErrorState
-            description={getErrorMessage(builtIn.error, tErrors)}
-            cta={{ label: tc("retry"), onClick: () => void builtIn.refetch() }}
+            description={getErrorMessage(suggestions.error, tErrors)}
+            cta={{ label: tc("retry"), onClick: suggestions.refetch }}
           />
-        )}
-        {loadError && (
-          <ErrorState
-            title={t("catalogLoadFailed")}
-            description={getErrorMessage(loadError, tErrors)}
-            cta={{
-              label: tc("retry"),
-              onClick: () => {
-                if (!featured) void listing.refetch();
-                if (featured || includeBuiltIn) void retry();
-              },
-            }}
-          />
-        )}
-        {(loading || loadingBuiltIn) &&
-          !loadError &&
-          visibleBuiltIn.length === 0 &&
-          loadedMcpRows.length === 0 && <LoadingState variant="skeleton-cards" />}
-        {!loadError &&
-          !loading &&
-          !(showBuiltIn && (builtIn.error || builtIn.isLoading)) &&
-          loadedMcpRows.length === 0 &&
-          visibleBuiltIn.length === 0 && (
-            <ListCardEmpty
-              icon={Plug}
-              title={t("noServersMatch")}
-              description={t("noServersMatchHint")}
-              onClearFilters={
-                query || kind !== "all" || category !== "all" || auth !== "all" || state !== "all"
-                  ? () => {
-                      setQuery("");
-                      setKind("all");
-                      setCategory("all");
-                      setAuth("all");
-                      setState("all");
-                      setPage(0);
-                    }
-                  : undefined
-              }
-            />
-          )}
-        {(visibleBuiltIn.length > 0 || loadedMcpRows.length > 0) && (
+        ) : (
           <>
-            {/*
-             * One grid over the whole catalog, and no per-category sections.
-             *
-             * The categories were headings until it was a grid, and a grid made the
-             * arithmetic obvious: this catalog has six entries under six distinct
-             * categories, so every section held exactly one card and the page was a
-             * column of headings down the left quarter of the screen. A category that
-             * groups one thing is not a group - so it moves onto the card, where it
-             * still says what the server is for without claiming to sort anything.
-             *
-             * Three columns at a normal window, four on a wide one. Six to a dozen
-             * cards then land in two or three rows with no scrolling, which is the
-             * only reason to lay a catalog out as a grid rather than as rows.
-             */}
-            <div
-              className={
-                featured
-                  ? "divide-y"
-                  : "rise-in grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-              }
-            >
-              {showBuiltIn && (
-                <BuiltInIntegrationCards catalog={{ ...builtIn, entries: visibleBuiltIn }} />
-              )}
-              {loadedMcpRows.map((row, index) => (
-                <McpServerCard
-                  key={row.key}
-                  presentation={featured ? "onboarding" : "card"}
-                  name={row.name}
-                  icon={row.entry?.icon ?? null}
-                  category={row.category}
-                  url={row.url}
-                  // Nobody here checked a registry server: the description is the
-                  // publisher's and there is no token hint, which is worth knowing
-                  // before pasting a credential into it.
-                  badge={
-                    isReviewed(row) ? null : (
-                      <Badge variant="secondary" className="shrink-0" title={t("fromRegistryHint")}>
-                        {t("fromRegistry")}
-                      </Badge>
-                    )
+            {showBuiltIn && builtIn.error && (
+              <ErrorState
+                description={getErrorMessage(builtIn.error, tErrors)}
+                cta={{ label: tc("retry"), onClick: () => void builtIn.refetch() }}
+              />
+            )}
+            {loadError && (
+              <ErrorState
+                title={t("catalogLoadFailed")}
+                description={getErrorMessage(loadError, tErrors)}
+                cta={{
+                  label: tc("retry"),
+                  onClick: () => {
+                    if (!featured) void listing.refetch();
+                    if (featured || includeBuiltIn) void retry();
+                  },
+                }}
+              />
+            )}
+            {(loading || loadingBuiltIn || reviewing) &&
+              !loadError &&
+              visibleBuiltIn.length === 0 &&
+              loadedMcpRows.length === 0 && <LoadingState variant="skeleton-cards" />}
+            {!loadError &&
+              !loading &&
+              !reviewing &&
+              !(showBuiltIn && (builtIn.error || builtIn.isLoading)) &&
+              loadedMcpRows.length === 0 &&
+              visibleBuiltIn.length === 0 &&
+              (!reviewView || archivedSuggestions.length === 0) && (
+                <ListCardEmpty
+                  icon={Plug}
+                  title={reviewView && !query ? t("nothingToReview") : t("noServersMatch")}
+                  description={
+                    reviewView && !query ? t("nothingToReviewDescription") : t("noServersMatchHint")
                   }
-                  description={rowDescription(row, t)}
-                  dataTour={index === 0 ? "mcp-connect" : undefined}
-                  ring={rowRing(row, t)}
-                  // A server somebody holds an account on opens its accounts.
-                  onOpen={connectionCount(row) > 0 ? () => manage(row.key) : undefined}
-                  // Configure and Connect on every card, and Manage where it holds accounts.
-                  actions={
-                    featured ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busyId === row.key}
-                        onClick={() =>
-                          connectionCount(row) > 0
-                            ? manage(row.key)
-                            : connect(defaultScope(row, canManageOrganization), row)
+                  onClearFilters={
+                    query ||
+                    kind !== "all" ||
+                    category !== "all" ||
+                    auth !== "all" ||
+                    state !== "all"
+                      ? () => {
+                          setQuery("");
+                          setKind("all");
+                          setCategory("all");
+                          setAuth("all");
+                          setState("all");
+                          setPage(0);
                         }
-                      >
-                        {busyId === row.key
-                          ? t("redirecting")
-                          : connectionCount(row) > 0
-                            ? t("onboarding.manage")
-                            : t("connectAction")}
-                      </Button>
-                    ) : (
-                      <>
-                        {/* The accounts a card holds, from the keyboard as well as by
-                            clicking the card - where its status line used to lead. */}
-                        {connectionCount(row) > 0 && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => manage(row.key)}
-                            aria-label={t("manageConnectionsOn", {
-                              name: row.name,
-                              count: connectionCount(row),
-                            })}
-                          >
-                            {t("onboarding.manage")}
-                          </Button>
-                        )}
-                        <Button
-                          size="icon-sm"
-                          variant="ghost"
-                          onClick={() =>
-                            openDraft(defaultScope(row, canManageOrganization), row, null)
-                          }
-                          disabled={busyId === row.key}
-                          title={t("configureNamed", { name: row.name })}
-                          aria-label={t("configureNamed", { name: row.name })}
-                        >
-                          <Settings2 aria-hidden />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => connect(defaultScope(row, canManageOrganization), row)}
-                          disabled={busyId === row.key}
-                        >
-                          <Plug className="mr-1 h-3.5 w-3.5" />
-                          {busyId === row.key ? t("redirecting") : t("connectAction")}
-                        </Button>
-                      </>
-                    )
+                      : undefined
                   }
                 />
-              ))}
-            </div>
+              )}
+            {(visibleBuiltIn.length > 0 || loadedMcpRows.length > 0) && (
+              <>
+                {/*
+                 * One grid over the whole catalog, and no per-category sections.
+                 *
+                 * The categories were headings until it was a grid, and a grid made the
+                 * arithmetic obvious: this catalog has six entries under six distinct
+                 * categories, so every section held exactly one card and the page was a
+                 * column of headings down the left quarter of the screen. A category that
+                 * groups one thing is not a group - so it moves onto the card, where it
+                 * still says what the server is for without claiming to sort anything.
+                 *
+                 * Three columns at a normal window, four on a wide one. Six to a dozen
+                 * cards then land in two or three rows with no scrolling, which is the
+                 * only reason to lay a catalog out as a grid rather than as rows.
+                 */}
+                <div
+                  className={
+                    featured
+                      ? "divide-y"
+                      : "rise-in grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  }
+                >
+                  {showBuiltIn && (
+                    <BuiltInIntegrationCards catalog={{ ...builtIn, entries: visibleBuiltIn }} />
+                  )}
+                  {loadedMcpRows.map((row, index) => {
+                    const finding = findingOf(row);
+                    return (
+                      <McpServerCard
+                        key={row.key}
+                        presentation={featured ? "onboarding" : "card"}
+                        name={row.name}
+                        icon={row.entry?.icon ?? null}
+                        category={row.category}
+                        url={row.url}
+                        // Nobody here checked a registry server: the description is the
+                        // publisher's and there is no token hint, which is worth knowing
+                        // before pasting a credential into it.
+                        badge={
+                          isReviewed(row) ? null : (
+                            <Badge
+                              variant="secondary"
+                              className="shrink-0"
+                              title={t("fromRegistryHint")}
+                            >
+                              {t("fromRegistry")}
+                            </Badge>
+                          )
+                        }
+                        suggestion={finding && <FindingSlot finding={finding} />}
+                        description={rowDescription(row, t)}
+                        dataTour={index === 0 ? "mcp-connect" : undefined}
+                        ring={rowRing(row, t)}
+                        // A server somebody holds an account on opens its accounts.
+                        onOpen={connectionCount(row) > 0 ? () => manage(row.key) : undefined}
+                        // Configure and Connect on every card, and Manage where it holds accounts.
+                        actions={
+                          featured ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busyId === row.key}
+                              onClick={() =>
+                                connectionCount(row) > 0
+                                  ? manage(row.key)
+                                  : connect(defaultScope(row, canManageOrganization), row)
+                              }
+                            >
+                              {busyId === row.key
+                                ? t("redirecting")
+                                : connectionCount(row) > 0
+                                  ? t("onboarding.manage")
+                                  : t("connectAction")}
+                            </Button>
+                          ) : (
+                            <>
+                              {finding && (
+                                <FindingActions
+                                  finding={finding}
+                                  actions={findingActions.actionsFor(finding)}
+                                />
+                              )}
+                              {/* The accounts a card holds, from the keyboard as well as by
+                            clicking the card - where its status line used to lead. */}
+                              {connectionCount(row) > 0 && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => manage(row.key)}
+                                  aria-label={t("manageConnectionsOn", {
+                                    name: row.name,
+                                    count: connectionCount(row),
+                                  })}
+                                >
+                                  {t("onboarding.manage")}
+                                </Button>
+                              )}
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  openDraft(defaultScope(row, canManageOrganization), row, null)
+                                }
+                                disabled={busyId === row.key}
+                                title={t("configureNamed", { name: row.name })}
+                                aria-label={t("configureNamed", { name: row.name })}
+                              >
+                                <Settings2 aria-hidden />
+                              </Button>
+                              {connectionCount(row) === 0 && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    connect(defaultScope(row, canManageOrganization), row)
+                                  }
+                                  disabled={busyId === row.key}
+                                >
+                                  <Plug className="mr-1 h-3.5 w-3.5" />
+                                  {busyId === row.key ? t("redirecting") : t("connectAction")}
+                                </Button>
+                              )}
+                            </>
+                          )
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {reviewView && !reviewing && archivedSuggestions.length > 0 && (
+              <ArchivedMcpConnections
+                canManageOrganization={canManageOrganization}
+                findings={archivedSuggestions}
+                actionsFor={findingActions.actionsFor}
+              />
+            )}
+            {findingActions.dialogs}
+            {!featured &&
+              !reviewView &&
+              !loadError &&
+              (loadedMcpRows.length > 0 || changingMixedPage) && (
+                <Pager
+                  page={page}
+                  pageCount={pageCount}
+                  matched={total}
+                  total={total}
+                  isLoading={loading}
+                  onPage={setPage}
+                  counted={
+                    includeBuiltIn
+                      ? integrationText("integrationCount", { count: total })
+                      : t("serverCount", { count: listing.total })
+                  }
+                />
+              )}
           </>
-        )}
-        {!featured && !loadError && (loadedMcpRows.length > 0 || changingMixedPage) && (
-          <Pager
-            page={page}
-            pageCount={pageCount}
-            matched={total}
-            total={total}
-            isLoading={loading}
-            onPage={setPage}
-            counted={
-              includeBuiltIn
-                ? integrationText("integrationCount", { count: total })
-                : t("serverCount", { count: listing.total })
-            }
-          />
         )}
       </ListCard>
 

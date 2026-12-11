@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Archive,
+  ArchiveRestore,
   ChevronDown,
   Loader2,
   Pencil,
@@ -30,7 +32,8 @@ import type { KnowledgeBase } from "@/types";
  * Every write control follows the server's effective access to this base.
  * That is presentation and never enforcement - the routes behind these buttons
  * resolve access per row on the server - but offering a Viewer an action that
- * can only refuse is worse than not offering it.
+ * can only refuse is worse than not offering it. An archived base is read-only:
+ * it offers Restore and Delete, and nothing that adds to it or changes it.
  */
 export function KBDetailHeader({
   kb,
@@ -42,6 +45,8 @@ export function KBDetailHeader({
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
+  onArchive,
+  onRestore,
 }: {
   kb: KnowledgeBase;
   mayEdit: boolean;
@@ -55,8 +60,13 @@ export function KBDetailHeader({
   onChooseFiles: () => void;
   /** Asks for the deletion; the page owns the confirmation and the call. */
   onDelete: () => void;
+  /** Asks for the archive; the page owns the confirmation. */
+  onArchive: () => void;
+  onRestore: () => void;
 }) {
   const t = useTranslations("pages.kb");
+  const archived = kb.archived_at != null;
+  const writable = mayEdit && !archived;
   const tCommon = useTranslations("common");
   return (
     <PageHeader
@@ -67,13 +77,19 @@ export function KBDetailHeader({
       descriptionMode="summary"
       secondaryActions={
         <>
-          {mayEdit && (
+          {writable && (
             <Button variant="outline" onClick={onEdit} data-tour="kb-edit">
               <Pencil className="h-4 w-4" />
               {tCommon("edit")}
             </Button>
           )}
-          <AddToAgent resource={{ kind: "collection", id: kb.id }} name={kb.name} size="default" />
+          {!archived && (
+            <AddToAgent
+              resource={{ kind: "collection", id: kb.id }}
+              name={kb.name}
+              size="default"
+            />
+          )}
           <ShareResourceButton
             resourceType="collection"
             resourceId={kb.id}
@@ -92,6 +108,13 @@ export function KBDetailHeader({
           onSelect: onRefresh,
           disabled: isLoading,
         },
+        writable &&
+          !kb.is_default && {
+            kind: "item",
+            label: t("archiveKnowledgeBase"),
+            icon: Archive,
+            onSelect: onArchive,
+          },
         // Not offered for the default collection, which
         // `KnowledgeBaseService.delete` refuses outright - it could only answer 400.
         // Its name and description stay editable.
@@ -105,38 +128,45 @@ export function KBDetailHeader({
           },
       ]}
       actions={
-        mayEdit && (
-          // The per-upload departures sit on the action they modify, behind the
-          // arrow: the collection's own settings are the header's Settings, and a
-          // one-off is the exception, not the way settings are changed.
-          <div className="flex items-center">
-            <Button onClick={onChooseFiles} disabled={isUploading} className="rounded-r-none">
-              {isUploading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="h-4 w-4" />
-              )}
-              {isUploading ? t("uploading") : t("upload")}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon"
-                  disabled={isUploading}
-                  className="border-primary-foreground/20 rounded-l-none border-l"
-                  aria-label={t("uploadOptions")}
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={onUploadWithSettings}>
-                  <SlidersHorizontal className="h-4 w-4" />
-                  {t("uploadWithDifferentSettings")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+        mayEdit && archived ? (
+          <Button variant="outline" onClick={onRestore}>
+            <ArchiveRestore className="h-4 w-4" />
+            {t("restore")}
+          </Button>
+        ) : (
+          writable && (
+            // The per-upload departures sit on the action they modify, behind the
+            // arrow: the collection's own settings are the header's Settings, and a
+            // one-off is the exception, not the way settings are changed.
+            <div className="flex items-center">
+              <Button onClick={onChooseFiles} disabled={isUploading} className="rounded-r-none">
+                {isUploading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="h-4 w-4" />
+                )}
+                {isUploading ? t("uploading") : t("upload")}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon"
+                    disabled={isUploading}
+                    className="border-primary-foreground/20 rounded-l-none border-l"
+                    aria-label={t("uploadOptions")}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={onUploadWithSettings}>
+                    <SlidersHorizontal className="h-4 w-4" />
+                    {t("uploadWithDifferentSettings")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )
         )
       }
     />

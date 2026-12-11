@@ -8,12 +8,16 @@ request's commit raise anyway (#20).
 
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
+import app.core.audit as audit_module
 from app.core.audit import (
     _acting_trigger,
+    add_details_hook,
     chain_hash,
     current_impersonator,
     record_audit,
@@ -76,6 +80,33 @@ class TestTheEntry:
         db = _CapturingDB()
         await record_audit(db, actor_user_id=uuid.uuid4(), action="settings.updated")
         assert db.added[0].target_id is None
+
+    async def test_a_details_hook_added_twice_adds_its_details_once(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(audit_module, "_details_hooks", [])
+        calls: list[str] = []
+
+        async def counted(
+            db: AsyncSession,
+            *,
+            organization_id: uuid.UUID,
+            action: str,
+            target_id: str | None,
+            details: dict[str, Any],
+        ) -> dict[str, Any] | None:
+            calls.append(action)
+            return {"counted": True}
+
+        add_details_hook(counted)
+        add_details_hook(counted)
+        db = _CapturingDB()
+        await record_audit(
+            db, actor_user_id=uuid.uuid4(), organization_id=uuid.uuid4(), action="agent.deleted"
+        )
+
+        assert calls == ["agent.deleted"]
+        assert db.added[0].details == {"counted": True}
 
 
 class TestTheChain:

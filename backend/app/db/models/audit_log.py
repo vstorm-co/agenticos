@@ -17,7 +17,16 @@ class AppAdminAuditLog(Base, TimestampMixin):
     # The chain is read and verified per organization in `seq` order, so that pair
     # is the index the head-read (`ORDER BY seq DESC LIMIT 1`) and `audit-verify`
     # both walk.
-    __table_args__ = (Index("app_admin_audit_logs_org_seq_idx", "organization_id", "seq"),)
+    __table_args__ = (
+        Index("app_admin_audit_logs_org_seq_idx", "organization_id", "seq"),
+        Index(
+            "ix_app_admin_audit_logs_target",
+            "organization_id",
+            "target_type",
+            "target_id",
+            "created_at",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # Null is "no session behind it", which three writers can mean: the approval

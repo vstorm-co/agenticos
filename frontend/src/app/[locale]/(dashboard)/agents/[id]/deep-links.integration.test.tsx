@@ -67,6 +67,16 @@ vi.mock("@/components/agents/agent-access-page", () => ({
   AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
 }));
 
+const archive = vi.hoisted(() => ({
+  bound: vi.fn(),
+  all: vi.fn(),
+}));
+vi.mock("@/lib/mcp-connection-archive-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/mcp-connection-archive-api")>()),
+  listAgentArchivedConnections: archive.bound,
+  listArchivedMcpConnections: archive.all,
+}));
+
 vi.mock("@/hooks/use-usage-stats", () => ({
   useAgentAttention: () => ({ agents: page.attention }),
 }));
@@ -464,6 +474,47 @@ describe("embedded organization MCP management", () => {
       }
     },
   );
+});
+
+describe("an archived organization connection the agent binds", () => {
+  const OLD = { id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" };
+  const NOTICE = "MCP connection »Old ledger« is archived — the agent doesn't use its tools";
+
+  beforeEach(() => {
+    page.agent = {
+      ...AGENT,
+      can_edit: true,
+      can_publish: true,
+      draft_spec: {
+        ...AGENT.draft_spec,
+        mcp_servers: [{ account: "organization", connection_id: "c-old" }],
+      },
+    };
+    archive.bound.mockResolvedValue([OLD]);
+    archive.all.mockResolvedValue([{ ...OLD, url: "https://ledger.example.com/mcp" }]);
+  });
+
+  it("is named to a member without mcp:manage, read from the agent, with no Restore", async () => {
+    allowed = new Set();
+    page.params = "tab=mcp";
+    await mount();
+
+    expect(await screen.findByText(NOTICE)).toBeVisible();
+    expect(archive.bound).toHaveBeenCalledWith("a1");
+    expect(archive.all).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Unbind" })).toBeVisible();
+  });
+
+  it("is offered back to whoever may manage MCP servers", async () => {
+    allowed = new Set([Perm.mcpManage]);
+    page.params = "tab=mcp";
+    await mount();
+
+    expect(await screen.findByText(NOTICE)).toBeVisible();
+    expect(archive.bound).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Restore" })).toBeVisible();
+  });
 });
 
 describe("the dots on the tabs that hold what needs attention", () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "f88f0ed4cd88"
+source_sha: "efe139c494b2"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -278,6 +278,20 @@ La API guarda `0` como `null` y rechaza un valor negativo.
     manual (CLI, API o la interfaz) también encola su sincronización, que
     igualmente espera a un worker. Una fuente nunca tiene dos sincronizaciones a
     la vez.
+
+Una fuente que se sincroniza más a menudo de lo que la base necesita gasta en
+embeddings para nada. La
+[limpieza](../governance.md#housekeeping) sugiere un horario menos frecuente
+cuando una fuente se sincroniza más a menudo de lo que se consulta la base, o
+cuando casi ninguna de sus sincronizaciones programadas cambia un archivo.
+También sugiere pausar las sincronizaciones programadas de una base que nadie
+consulta. La sugerencia aparece en la página de la base de conocimiento, y nada
+cambia hasta que alguien la confirma allí, salvo que la organización haya
+activado [la pausa automática](../governance.md#housekeeping-auto-pause).
+
+Con la pausa automática, la página de la base muestra el día en que se pausarán sus fuentes
+programadas, y cada fuente pausada así queda marcada hasta que alguien la vuelve
+a activar.
 
 ## Configurar Google Drive { #google-drive-setup }
 
@@ -1004,7 +1018,9 @@ sincroniza.
 
 Pon `is_active` en `false` para pausar una fuente sin borrarla. Una fuente
 pausada no se ejecuta por programación ni se puede activar mediante la API o la
-CLI. La consola desactiva su botón de sincronización. Un trabajo en cola vuelve
+CLI. La consola la marca como **Paused** con el día en que se pausó, desactiva su
+botón de sincronización y ofrece **Resume**, que vuelve a poner `is_active` en
+`true`; la API devuelve ese día como `paused_at`. Un trabajo en cola vuelve
 a comprobar el estado antes de descargar archivos y termina con un error si la
 fuente se pausó mientras esperaba. La pausa no interrumpe una sincronización ya
 iniciada; pon `is_active` en `true` para permitir nuevas sincronizaciones.

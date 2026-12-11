@@ -71,6 +71,8 @@ export interface McpConnectionRecord {
    * Absent on a personal connection, and null where the listing did not ask.
    */
   used_by?: AgentUsage[] | null;
+  /** Set while the connection is archived: kept whole, used by nothing. */
+  archived_at?: string | null;
   created_at: string;
   updated_at: string | null;
 }

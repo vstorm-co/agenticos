@@ -34,6 +34,7 @@ from app.schemas.console_experience import (
 from app.schemas.console_presentation import (
     ConsoleNotices,
     StoredConsolePreferences,
+    StoredMemberConsolePreferences,
     StoredRoleConsole,
     resolve_console_presentation,
     stored_role_defaults,
@@ -250,7 +251,7 @@ class ConsoleExperienceService:
                     member.role, StoredRoleConsole()
                 ),
                 ConsoleNotices.model_validate(organization.console_notices or {}),
-                StoredConsolePreferences.model_validate(member.console_preferences or {}),
+                StoredMemberConsolePreferences.model_validate(member.console_preferences or {}),
             ),
             costs=resolve_chat_costs(
                 deployment.chat_costs_available if deployment else None,

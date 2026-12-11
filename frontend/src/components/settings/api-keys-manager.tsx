@@ -4,7 +4,17 @@ import { useMemo, useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ApiKeyCard, STATUS_VARIANT } from "@/components/settings/api-key-card";
+import {
+  type FindingAction,
+  FindingActions,
+  FindingBadge,
+  HousekeepingBanner,
+  PlannedActionBadge,
+  PlannedActionMenu,
+  REVIEW,
+  ReviewFilter,
+} from "@/components/housekeeping";
+import { ApiKeyCard, KeyUsage, STATUS_VARIANT } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
@@ -20,12 +30,16 @@ import {
   type Column,
 } from "@/components/ui";
 import { useApiKeys, usePermissions } from "@/hooks";
+import { useHousekeepingFindings, usePlannedPauses } from "@/hooks/use-housekeeping-findings";
+import { useUrlState } from "@/hooks/use-url-state";
+import { useAuthStore } from "@/stores/auth-store";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey } from "@/types/api-keys";
 import { Perm } from "@/types/permissions";
 import { SectionCard } from "@/components/settings/settings-section";
 
 const apiKeyRowId = (key: ApiKey): string => key.id;
+const API_KEY_TYPES = ["api_key"] as const;
 
 /**
  * The caller's organization API keys - every key in the organization for
@@ -46,10 +60,33 @@ export function ApiKeysManager() {
     useApiKeys({ canCreate });
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
+  const [shown, setShown] = useUrlState("show");
+  const reviewing = shown === "review";
+  const suggestions = useHousekeepingFindings(API_KEY_TYPES);
+  const { findingFor } = suggestions;
+  const findingOf = (key: ApiKey) =>
+    key.status === "active" ? findingFor("api_key", key.id) : undefined;
+  const revocationOf = usePlannedPauses("api_key");
+  const me = useAuthStore((state) => state.user?.id);
+  // Whoever manages keys is told before the policy revokes one; the suggestion stays its owner's.
+  const plannedOf = (key: ApiKey) => {
+    const revocation =
+      key.status === "active" && !findingOf(key) ? revocationOf(key.id) : undefined;
+    return revocation && { revocation, mine: key.user_id === me };
+  };
+  const reviewActions = (key: ApiKey): FindingAction[] => [
+    { key: "revoke", label: t("revoke"), destructive: true, onSelect: () => setRevoking(key) },
+  ];
 
   const ordered = useMemo(
-    () => [...keys].sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active")),
-    [keys],
+    () =>
+      [...keys]
+        .filter(
+          (key) =>
+            !reviewing || (key.status === "active" && findingFor("api_key", key.id) !== undefined),
+        )
+        .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active")),
+    [keys, reviewing, findingFor],
   );
   const list = useListControls({
     items: ordered,
@@ -62,12 +99,30 @@ export function ApiKeysManager() {
     {
       key: "name",
       header: t("name"),
-      cell: (key) => (
-        <div className="min-w-0">
-          <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">{key.name}</p>
-          <p className="text-muted-foreground font-mono text-xs">{key.prefix}…</p>
-        </div>
-      ),
+      cell: (key) => {
+        const finding = findingOf(key);
+        const planned = plannedOf(key);
+        return (
+          <div className="min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
+                {key.name}
+              </p>
+              {finding && <FindingBadge finding={finding} />}
+              {finding?.planned_action && <PlannedActionBadge planned={finding.planned_action} />}
+              {planned && (
+                <PlannedActionMenu planned={planned.revocation} personal={planned.mine} />
+              )}
+            </div>
+            <p className="text-muted-foreground font-mono text-xs">{key.prefix}…</p>
+            {finding && (
+              <div className="mt-1.5">
+                <KeyUsage apiKey={key} />
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "scopes",
@@ -120,12 +175,15 @@ export function ApiKeysManager() {
       key: "actions",
       header: "",
       align: "right",
-      cell: (key) =>
-        key.status === "active" ? (
+      cell: (key) => {
+        const finding = findingOf(key);
+        if (finding) return <FindingActions finding={finding} actions={reviewActions(key)} />;
+        return key.status === "active" ? (
           <Button size="sm" variant="outline" onClick={() => setRevoking(key)}>
             {t("revoke")}
           </Button>
-        ) : null,
+        ) : null;
+      },
     },
   ];
 
@@ -153,6 +211,11 @@ export function ApiKeysManager() {
             cta={{ label: tc("retry"), onClick: () => void retryCatalog() }}
           />
         )}
+        <HousekeepingBanner
+          list="api-keys"
+          resourceTypes={API_KEY_TYPES}
+          onReview={() => setShown("review")}
+        />
         {!isLoading && !error && keys.length === 0 ? (
           <EmptyState
             icon={KeyRound}
@@ -163,19 +226,34 @@ export function ApiKeysManager() {
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-4">
             {(isLoading || keys.length > 0) && !error && (
-              <SearchInput
-                value={list.query}
-                onChange={list.setQuery}
-                placeholder={t("search")}
-                className="w-full sm:max-w-sm"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchInput
+                  value={list.query}
+                  onChange={list.setQuery}
+                  placeholder={t("search")}
+                  className="w-full sm:max-w-sm"
+                />
+                <ReviewFilter
+                  value={reviewing ? REVIEW : "all"}
+                  onValueChange={(value) => setShown(value === REVIEW ? REVIEW : null)}
+                  options={[{ value: "all", label: t("filterAll") }]}
+                  resourceTypes={API_KEY_TYPES}
+                  aria-label={t("filterLabel")}
+                />
+              </div>
             )}
-            {error ? (
+            {error || (reviewing && suggestions.error) ? (
               <ErrorState
                 title={t("couldNotLoad")}
-                cta={{ label: tc("retry"), onClick: () => void refetch() }}
+                cta={{
+                  label: tc("retry"),
+                  onClick: () => {
+                    void refetch();
+                    if (reviewing) suggestions.refetch();
+                  },
+                }}
               />
-            ) : isLoading ? (
+            ) : isLoading || (reviewing && suggestions.isLoading) ? (
               <>
                 <DataTable
                   fillHeight
@@ -205,10 +283,15 @@ export function ApiKeysManager() {
               </>
             ) : list.visible.length === 0 ? (
               <ListCardEmpty
-                onClearFilters={() => list.setQuery("")}
+                onClearFilters={() => {
+                  list.setQuery("");
+                  setShown(null);
+                }}
                 icon={Search}
-                title={t("noMatches")}
-                description={t("searchHint")}
+                title={reviewing && !list.query ? t("nothingToReview") : t("noMatches")}
+                description={
+                  reviewing && !list.query ? t("nothingToReviewDescription") : t("searchHint")
+                }
               />
             ) : (
               <>
@@ -221,14 +304,19 @@ export function ApiKeysManager() {
                 />
                 <div className="min-h-0 flex-1 overflow-auto md:hidden">
                   <ul className="space-y-3">
-                    {list.visible.map((key) => (
-                      <ApiKeyCard
-                        key={key.id}
-                        apiKey={key}
-                        manages={manages}
-                        onRevoke={setRevoking}
-                      />
-                    ))}
+                    {list.visible.map((key) => {
+                      const finding = findingOf(key);
+                      return (
+                        <ApiKeyCard
+                          key={key.id}
+                          apiKey={key}
+                          manages={manages}
+                          onRevoke={setRevoking}
+                          review={finding && { finding, actions: reviewActions(key) }}
+                          planned={plannedOf(key)}
+                        />
+                      );
+                    })}
                   </ul>
                 </div>
                 <Pager

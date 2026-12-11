@@ -23,6 +23,7 @@ import type {
   SyncSourceUpdate,
 } from "@/lib/rag-api";
 import { retryKBDocument } from "@/lib/rag-api";
+import { listKnowledgeBases } from "@/lib/knowledge-bases";
 import { overrideSize } from "@/lib/ingestion-config";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "./use-permissions";
@@ -34,14 +35,10 @@ import type {
   KBIngestion,
   KnowledgeBase,
   KnowledgeBaseDetail,
-  KnowledgeBaseList,
   KnowledgeBaseUpdateInput,
 } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useCreatedToast } from "./use-created-toast";
-
-const listKnowledgeBases = async (): Promise<KnowledgeBase[]> =>
-  (await apiClient.get<KnowledgeBaseList>("/kb")).items;
 
 /**
  * The knowledge base holding a collection, for a surface that knows only the name.
@@ -701,11 +698,24 @@ export function useKBDetail(id: string | null) {
               }
             : prev,
         );
+        void queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       }
       toast.success(t("syncSourceUpdated"));
       return updated;
     },
     [id, activeOrgId, stillSameTenant, queryClient, t],
+  );
+
+  /** Resume a paused source; a refusal is toasted, as nothing else reads it. */
+  const resumeSyncSource = useCallback(
+    async (sourceId: string) => {
+      try {
+        await updateSyncSource(sourceId, { is_active: true });
+      } catch (e) {
+        toast.error(getErrorMessage(e, tErrors, t("failedResumeSource")));
+      }
+    },
+    [updateSyncSource, t, tErrors],
   );
 
   const cloneSyncSource = useCallback(
@@ -816,6 +826,7 @@ export function useKBDetail(id: string | null) {
     createSyncSource,
     checkSyncSource,
     updateSyncSource,
+    resumeSyncSource,
     cloneSyncSource,
     triggerSyncSource,
     deleteSyncSource,

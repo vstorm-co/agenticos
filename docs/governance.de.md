@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "64f55dac93e5"
 ---
 
 # Governance { #governance }
@@ -1175,7 +1175,7 @@ gefragt:
 
 | Frage | Child-Zeilen |
 | --- | --- |
-| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet an, ihn zu archivieren. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
+| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile und wirkt ungenutzt. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
 | `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
 
 Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
@@ -2344,7 +2344,8 @@ hat, die Ingestion eines Dokuments, die
 **scheitert**, die eigene Gesamtzahl eines Konnektor-Laufs, und die eigene
 Ankündigung eines App-Admins - `POST /admin/announcements`, noch keine
 Console-Seite - adressiert nach Organisation und, optional, nach Rolle, und
-beschränkt auf einen oder beide Kanäle.
+beschränkt auf einen oder beide Kanäle. Auch die wöchentliche
+[Aufräum-Übersicht](#housekeeping-digest) kommt dort an.
 
 Ein Dokument, das sauber indexiert wurde, schreibt nichts, und das ist Absicht.
 Früher schrieb es je eine Zeile, was im Normalfall - ein Ordner Dateien, auf
@@ -2888,6 +2889,16 @@ Klasse und den Zähler nennt und sonst nichts: ein Audit-Eintrag, der zitierte, 
 er gelöscht hat, hielte den Inhalt über die Aufbewahrung hinaus, die ihn entfernt
 hat.
 
+**Die letzte Nutzung jeder Ressource.** Bevor er die Runs und Unterhaltungen
+einer Organisation löscht, kopiert der Durchlauf nach `resource_last_uses`, wann
+jeder Agent, jeder Skill, jede Wissensbasis, jede MCP-Verbindung, jeder
+Kanal-Bot, jede Routine und jede Beobachtung zuletzt genutzt wurde - dieselbe
+Kopie, die ein täglicher Job für jede Organisation macht. Das Aufräumen zählt
+„seit N Tagen ungenutzt“ davon, sodass eine kurz vor der Grenze genutzte
+Ressource nicht ungenutzt wird, wenn die Runs gehen, die die Nutzung festhielten.
+Schlägt die Kopie fehl, wird in diesem Durchlauf nichts dieser Organisation
+gelöscht, und der Eintrag nennt `usage`.
+
 ### Wenn es fehlschlägt { #when-it-fails }
 
 Pro Klasse, nicht pro Sweep. Ein ausgefallener Vector Store darf nicht
@@ -2919,6 +2930,848 @@ Background jobs sichtbar. Ein Rollback der Löschung lässt die Dateien intakt.
   und das Löschen einer Person quer durch eine Organisation, das ist
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). Diese Seite handelt
   vom Alter; jene handeln von einer Person.
+
+## Aufräumen { #housekeeping }
+
+Ein nächtlicher Durchlauf sucht, was niemand mehr nutzt, und schlägt vor, es zu
+archivieren, und was lange archiviert ist, und schlägt vor, es zu löschen. Er
+schlägt nur vor: Nichts wird archiviert oder gelöscht, bevor ein Mensch es tut.
+
+Der Durchlauf startet, nachdem die tägliche Kopie der letzten Nutzung jeder
+Ressource festgeschrieben ist, und rechnet mit den Daten, die diese Kopie
+abdeckt. Jeder Vorschlag gilt daher zu einem genannten Datum. Ein Vorschlag,
+der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf. Bis dahin wird
+ein Vorschlag zu einer Ressource, die inzwischen jemand archiviert hat, nicht
+mehr angezeigt, es sei denn, er schlägt vor, die archivierte Ressource zu löschen.
+Ebenso wenig ein Vorschlag dazu, wie oft eine Routine oder eine Beobachtung läuft oder
+ob ihre Ergebnisse gelesen werden, sobald sie pausiert ist.
+
+Manche Änderungen schließen einen Vorschlag stattdessen sofort, weil sie die
+offenen Vorschläge der geänderten Ressource auf der Stelle neu beurteilen: das
+Veröffentlichen, Zurücksetzen oder Hochstufen eines Agents, das Bearbeiten,
+Pausieren oder Fortsetzen einer Routine, das Bearbeiten oder Löschen der
+Synchronisationsquelle einer Wissensdatenbank und das Widerrufen eines
+API-Schlüssels.
+
+Ein neuer Zeitplan einer Routine schließt ihren Vorschlag, seltener zu laufen,
+unabhängig von der Bewertung, weil die Läufe dahinter nach dem alten liefen; der
+nächste Durchlauf öffnet ihn wieder, wenn der neue Zeitplan noch häufiger ist,
+als ihre Ausgabe gelesen wird.
+
+Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite oder das Nennen
+eines Modellprofils oder eines Vault-Schlüssels an irgendeiner Stelle blendet
+den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn. Eine Änderung
+öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den nächsten
+Durchlauf.
+
+### Schwellen { #housekeeping-thresholds }
+
+Sie werden unter **Organisationseinstellungen → Budget und Freigaben →
+Aufräumen** gesetzt, mit `org:settings`. Wer den Tab sonst öffnet, sieht sie
+schreibgeschützt. Jede Art hat ihre eigene Zahl von Tagen und lässt sich
+abschalten. Sie liegen unter **Regeln anpassen**, zugeklappt, bis Sie es öffnen.
+
+Ein Schalter **Aufräumen** im Kopf der Karte schaltet die ganze Funktion für die
+Organisation ein oder aus; er ist an, bis ihn jemand ausschaltet. Ausgeschaltet
+bewertet der nächtliche Durchlauf nichts, kein Vorschlag wird irgendwo gezeigt
+(die Karte im Dashboard, die Banner und Abzeichen auf den Seiten, die
+Nutzungskarte einer Ressource, die wöchentliche Zusammenfassung und der
+Architect), nichts wird automatisch pausiert, und kein API-Schlüssel wird gewarnt
+oder widerrufen. Angekündigte, noch nicht ausgeführte Pausen werden abgesagt.
+
+Offene Vorschläge werden ausgeblendet statt geschlossen, mit ihren
+Zurückstellungen und ihrem Verlauf, und kommen zurück, wenn der Schalter wieder
+eingeschaltet wird; das stellt zugleich einen Durchlauf in die Warteschlange. Die
+Karte im Dashboard sagt, dass Aufräumen aus ist, mit einem Link zur Einstellung
+für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
+
+| Art | Standard | Erlaubt |
+|---|---|---|
+| Agent ohne echte Runs | 60 Tage | 7–730 |
+| Workflow ohne Ausführungen | 60 Tage | 7–730 |
+| Routine, deren Ergebnisse niemand liest | 30 Tage | 7–730 |
+| Pausierte Routine | 30 Tage | 7–730 |
+| Wissensdatenbank, die niemand durchsucht | 60 Tage | 7–730 |
+| Skill, den kein Agent lädt | 60 Tage | 7–730 |
+| MCP-Verbindung ohne Aufrufe | 60 Tage | 7–730 |
+| Kanal-Bot ohne Nachrichten | 60 Tage | 7–730 |
+| Modell, das nichts genutzt hat | 30 Tage | 7–730 |
+| Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
+| API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
+| Vault-Schlüssel, auf den seit dem Speichern nichts verweist | 30 Tage | 7–730 |
+| API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
+| Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
+
+Die Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten:
+
+| Typ | Standard |
+|---|---|
+| Routine, die viel öfter läuft, als ihre Ergebnisse gelesen werden | Ein |
+| Routine, die jedes Mal dieselbe Antwort gibt | Ein |
+| Wissensdatenbank, die nach Zeitplan öfter synchronisiert als durchsucht wird | Ein |
+| Wissensdatenbank, deren geplante Syncs nichts ändern | Ein |
+| Geplante Eval-Suite, deren Runs nichts Geändertes prüfen | Ein |
+| Selten genutzter Agent auf einem der teuersten Modelle | Ein |
+
+Heute entstehen diese Vorschläge:
+
+- **Löschen** einer archivierten Routine, Beobachtung, eines Workflows, Agents,
+  einer Wissensdatenbank, eines Skills oder eines MCP-Servers der Organisation,
+  sobald sie länger als die letzte Schwelle archiviert sind. Ein Agent wird nur
+  vorgeschlagen, wenn er nie genutzt wurde; ein Agent mit Verlauf bleibt
+  archiviert. Die Standard-Wissensdatenbank lässt sich nicht löschen und wird
+  nie vorgeschlagen, ebenso wenig ein Skill, den ein aktiver Agent noch bindet,
+  da das Löschen diesen Agent verändern würde. Dasselbe gilt für einen
+  MCP-Server, den ein aktiver Agent bindet oder gegen den er testet, oder den
+  eine aktive Routine, eine aktive Beobachtung oder ein veröffentlichter
+  Workflow nutzt.
+- **Löschen** eines Kanal-Bots, der länger als dieselbe letzte Schwelle
+  ausgeschaltet ist. Ein Bot hat keinen archivierten Zustand, daher lautet der
+  Vorschlag „Seit N Tagen pausiert“ und zählt ab dem letzten Ausschalten.
+  Das Löschen entfernt den Bot, seine Chats und seine Agent-Bindung; seine
+  Unterhaltungen bleiben, solange die Aufbewahrung sie hält, und das Audit-Log
+  behält seine Einträge.
+- **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
+  wurde, sobald er älter als die Schwelle für Agents ist. **Löschen** bekommt
+  nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
+  bekommt **Archivieren**.
+- **Archivieren** eines veröffentlichten Agents, den niemand während der
+  Schwelle für Agents ausgeführt hat, frühestens ab seiner ersten
+  Veröffentlichung gezählt. Nur ein echter Run zählt: ein Test im Builder, ein
+  Eval, ein Improve-Run, ein Folgevorschlag oder eine proaktive Prüfung nicht,
+  ein delegierter Run und der Run einer Routine oder Beobachtung schon.
+  System-Agents, der AI Architect und ein Agent, der zu einem Workflow-Schritt
+  gehört, werden nie vorgeschlagen. Der Betrag ist, was das Evaluieren des Agents in den letzten
+  30 Tagen gekostet hat; sein Archivieren stoppt das. Seine Routinen werden
+  nicht eigens vorgeschlagen, solange er es ist, denn sein Archivieren
+  archiviert sie.
+- Ein Agent, der angelegt wurde, bevor dieses Deployment Nutzungen aufzeichnete,
+  wird nie zum Löschen vorgeschlagen, weder archiviert noch als Entwurf: Ob er
+  genutzt wurde, ist nicht bekannt.
+- **Archivieren** eines veröffentlichten Workflows, den innerhalb der
+  Workflow-Schwelle nichts gestartet hat, frühestens ab seiner ersten
+  Veröffentlichung oder der letzten Änderung seiner Laufaufbewahrung gezählt,
+  je nachdem, was später war. Ein Testlauf aus dem Editor zählt nicht; ein
+  fehlgeschlagener Lauf zählt, ebenso ein Lauf, den die Aufbewahrung entfernt,
+  dessen Kosten sie aber behalten hat. Ein Workflow, dessen Aufbewahrung
+  innerhalb der Schwelle einen Lauf entfernt haben kann, wird nicht bewertet, da
+  sie von einem kostenlosen Lauf keine Spur behält. Es gibt keinen Betrag: Ein
+  Workflow, der nicht lief, hat nichts ausgegeben. Sein Archivieren pausiert
+  seine Trigger.
+- **Löschen** eines Workflow-Entwurfs, der nie veröffentlicht wurde und nie lief,
+  auch nicht als Test, sobald er älter als die Workflow-Schwelle ist. Ein
+  Entwurf, dessen Einstellungen der Aufbewahrung das Entfernen von Läufen
+  erlauben oder dessen Laufaufbewahrung sich innerhalb der Schwelle geändert
+  hat, wird nicht vorgeschlagen.
+- **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
+  deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
+- **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle
+  pausiert ist.
+- **Seltener ausführen** einer geplanten Routine, die in 30 Tagen mindestens
+  8-mal ausgelöst hat, wobei mindestens 75 % dieser Läufe nach dem letzten
+  Lesen ihrer Ergebnisse endeten, und deren Ergebnisse in 60 Tagen mindestens
+  einmal gelesen wurden. Der vorgeschlagene Takt ist der längste, den der
+  Zeitplan-Editor anbietet (1, 3, 7, 14 oder 30 Tage), der nicht länger ist als
+  der Abstand zwischen den Lesevorgängen. Gezählt wird über die Tage seit dem
+  Anlegen der Routine oder seit Beginn der Aufzeichnung der Lesevorgänge,
+  höchstens 60; eine Routine mit weniger als 30 solchen Tagen wird nicht
+  bewertet. **Nur von Hand ausführen** pausiert sie stattdessen.
+- **Seltener ausführen oder in eine Beobachtung umwandeln**, wenn die letzten 5
+  abgeschlossenen Läufe einer Routine dieselbe Antwort gaben.
+- **Geplante Syncs pausieren oder archivieren** bei einer Wissensdatenbank mit
+  einer aktiven, geplanten Sync-Quelle, die innerhalb der Schwelle für
+  Wissensdatenbanken niemand durchsucht hat. Solange ein Agent, der die
+  Datenbank nutzt, selbst zur Prüfung vorgeschlagen ist, warten ihre Vorschläge
+  hinter ihm: Entscheide zuerst über den Agent. Eine Datenbank, die nur genutzte
+  Agents verwenden, wird für sich vorgeschlagen, und ihr Archivieren lässt deren
+  Bindung bestehen, während sie die Datenbank überspringen. Die
+  Standard-Wissensdatenbank wird nie zum Archivieren vorgeschlagen.
+- **Seltener synchronisieren**, wenn eine Quelle, die öfter als täglich
+  synchronisiert, in 30 Tagen mehr geplante Syncs lief, als es Tage gab, an
+  denen die Datenbank durchsucht wurde. Vorgeschlagen wird täglich, oder
+  wöchentlich, wenn die Datenbank an 4 Tagen oder weniger durchsucht wurde. Eine
+  Datenbank, die vor weniger als 30 Tagen angelegt wurde oder seit Beginn der
+  Aufzeichnung von Suchen beobachtet wird, wird nicht bewertet.
+- **Archivieren** eines Skills, den während der Skill-Schwelle kein Run geladen
+  hat. Ein Run lädt einen Skill, wenn er seinen Inhalt oder eine seiner Dateien
+  liest, und es zählen dieselben Runs wie bei einem Agent. Ein Skill, der an
+  einen Agent gebunden ist, der innerhalb der Schwelle lief, wird nie
+  vorgeschlagen, da der Agent ihn beim nächsten Run laden kann; anders als bei
+  einer Wissensdatenbank, deren geplante Syncs Geld kosten, egal wer sie nutzt.
+  Solange ein Agent, der den Skill bindet, selbst vorgeschlagen ist, wartet der
+  Skill hinter ihm.
+- **Archivieren** eines Skill-Forks, der älter als 30 Tage ist, in dem in den
+  letzten 30 Tagen kein Run bedient wurde und den kein Agent liest, weder in
+  einer bedienten Version noch in seinem Entwurf. Er folgt dem Schalter der
+  Skill-Schwelle und behält seine eigenen festen 30 Tage. Ein Fork wartet,
+  solange sein Skill vorgeschlagen ist, und wird nie zum Löschen vorgeschlagen.
+- **Archivieren** eines MCP-Servers der Organisation, dessen Tools kein Agent
+  während der Schwelle für MCP-Verbindungen aufgerufen hat. Nur ein Tool-Aufruf
+  in einem Run, der für einen Agent zählt, zählt. Ein Server, der an einen
+  Agent gebunden ist, der innerhalb der Schwelle lief, auch an einen Agent,
+  dessen Umgebung ihn als Testsystem nutzt, wird nie vorgeschlagen, ebenso wenig
+  einer, den eine aktive Routine, eine aktive Beobachtung oder der Schritt
+  **MCP call** eines veröffentlichten Workflows nutzt: Diese Nutzungen rufen
+  keine Tools auf. Solange ein Agent, der den Server bindet, selbst
+  vorgeschlagen ist, wartet der Server hinter ihm. Einen Betrag gibt es nicht;
+  der Vorschlag sagt, wie oft die Prüfung den Server höchstens erreicht und wie viele
+  Ausfallalarme er in 30 Tagen auslöste, was das Archivieren beendet. Die
+  Postfachkonten, die Routinen und Beobachtungen lesen, werden nicht
+  vorgeschlagen.
+- **Archivieren** einer eigenen MCP-Verbindung eines Mitglieds, die ihr
+  Eigentümer während der Schwelle für MCP-Verbindungen nicht aufgerufen hat;
+  den Vorschlag sieht nur er. Ein Aufruf in jeder Organisation zählt, ab dem
+  Zeitpunkt, seit dem Aufrufe eigener Verbindungen von Mitgliedern erfasst
+  werden: Das Upgrade, das sie erfasst, startet die Zählung, sodass keine eigene
+  Verbindung vorgeschlagen wird, bevor danach die Schwelle verstrichen ist. Eine
+  Verbindung, die eine aktive Routine oder Beobachtung in irgendeiner
+  Organisation liest, wird nie vorgeschlagen, ebenso wenig eine, deren Dienst
+  ein Agent an das eigene Konto jedes Mitglieds bindet, wenn ihr Eigentümer
+  diesen Agent innerhalb der Schwelle ausgeführt hat. Eine Organisation stellt
+  den Vorschlag: die, in der der Eigentümer sie zuletzt aufgerufen hat, solange
+  er ihr noch angehört; sonst die Standardorganisation des Deployments, wenn er
+  ihr angehört, dann seine eigene persönliche Organisation, dann die, der er
+  zuerst beigetreten ist. Ist sie länger als die letzte Schwelle archiviert,
+  schlägt dieselbe Organisation vor, sie zu löschen, ebenfalls nur dem
+  Eigentümer. Einen Betrag gibt es nicht.
+- **Pausieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
+  für Kanal-Bots niemand geschrieben hat. Eine Nachricht in irgendeinem seiner
+  Chats zählt, und ein Bot, dem nie jemand schrieb, zählt ab seiner Anlage.
+  Solange der Agent, als der der Bot antwortet, selbst vorgeschlagen ist, wartet
+  der Bot hinter ihm; das Archivieren des Agents löst die Bindung, und danach
+  wird der Bot für sich beurteilt. Einen Betrag gibt es nicht.
+- **Seltener synchronisieren**, wenn eine Quelle in 30 Tagen mindestens 10
+  geplante Syncs lief und mindestens 90 % davon ohne Fehler endeten, ohne eine
+  Datei aufzunehmen, zu aktualisieren, zu entfernen oder daran zu scheitern.
+  Vorgeschlagen wird der Zeitplan aus dem Sync-Formular (stündlich, alle 6
+  Stunden, täglich oder wöchentlich), der am nächsten über dem Median des
+  Abstands zwischen den Syncs liegt, die etwas geändert haben, oder wöchentlich
+  bei weniger als zwei solchen. Er wird nur vorgeschlagen, wenn er länger als
+  der aktuelle Zeitplan ist.
+- **Nur bei Änderung ausführen** für eine Eval-Suite mit Zeitplan, die in 30
+  Tagen mindestens 4 geplante Runs hatte, von denen mindestens 75 % auf keine
+  Änderung an der geprüften Version oder an dem folgten, was diese Version
+  liest. Der Vorschlag lautet „N Runs, M nach einer Änderung“. Die Aktion
+  beendet den Zeitplan und lässt die Suite stattdessen laufen, wenn sich die
+  geprüfte Version (eine Veröffentlichung, der ihre Umgebung folgt, oder eine
+  Promotion) oder eine Abhängigkeit ändert; **Pausieren** wird ebenfalls
+  angeboten. Der Betrag ist,
+  was die Runs ohne vorherige Änderung gekostet haben. Ein geplanter Run zählt
+  nur, wenn die Suite schon vorher lief. Solange der Agent der Suite selbst zur
+  Prüfung vorgeschlagen ist, wartet die Suite hinter ihm. Siehe
+  [Wann eine Suite läuft](evals.md#when-a-suite-runs).
+- **Löschen** eines Modellprofils, das nichts genutzt hat, sobald es älter als
+  die Schwelle für Modelle ist. Nichts darf es nennen: kein Entwurf und keine
+  Version eines Agents, alte Versionen archivierter Agents eingeschlossen, kein
+  Workflow, keine Routine, Wissensdatenbank, kein Dataset, keine Eval-Suite und
+  kein Eval-Run, kein Improve-Run, kein Systemagent, keine Einstellung der
+  Organisation und keine Fallback-Liste eines anderen Modells. Kein Run darf seit seiner Erstellung sein Label tragen, und es
+  darf nie umbenannt worden sein, denn alte Runs tragen das alte Label. Es gibt
+  keinen Betrag: Ein Modell, das nichts genutzt hat, hat nichts gekostet.
+- **Archivierte Ressourcen entfernen**, die ein laufender Agent noch bindet:
+  einen archivierten Skill, eine Wissensdatenbank oder einen MCP-Server der
+  Organisation, den sein Entwurf oder eine ausgelieferte Version nennt. Seine
+  Runs überspringen sie, und nichts Gebundenes wird zum Löschen vorgeschlagen.
+  Ein Vorschlag je Agent nennt jede Bindung, und auf der Seite **Agents** bietet
+  **Prüfen** für jede **Aus dem Agent entfernen** an, das sie aus dem Entwurf
+  nimmt, auch aus seinen eingebetteten Spezialisten; wirksam wird es mit dem
+  Veröffentlichen. Er folgt dem Schalter der Agent-Schwelle und hat keinen Betrag.
+- **Modell prüfen** bei einem veröffentlichten Agent, der vor mindestens 30
+  Tagen zuerst veröffentlicht wurde und in den letzten 30 Tagen 1 bis 20 echte
+  Runs auf seinem eigenen Modell hatte, wenn der Ausgabepreis dieses Modells im
+  teuersten Viertel der bepreisten Chat-Modelle der Organisation mit Schlüssel
+  liegt. Der Vorschlag nennt ein günstigeres Modell, das die Organisation
+  ausführen kann, und was ein Run auf jedem bei den Token-Zahlen des Agents
+  gekostet hat. Er sucht zuerst unter den anderen Modellen der Organisation vom
+  Anbieter des Agents, dann unter den aktuellen Modellen dieses Anbieters, die
+  noch niemand hinzugefügt hat und die mit dem Schlüssel des Agents liefen, und
+  zuletzt unter den Modellen eines anderen Anbieters, für den die Organisation
+  einen Schlüssel hat. Aus der ersten dieser Gruppen mit einem günstigeren
+  Modell nimmt er das teuerste, das noch günstiger ist: den kleinsten Schritt
+  nach unten. Der Betrag ist der Unterschied über 30 Tage. Im Model-Panel des
+  Agents bietet **Prüfen** **In einem Eval vergleichen**, das die
+  veröffentlichte Version auf beiden Modellen nebeneinander ausführt, und
+  **Zu … wechseln**, das das Modell in den Entwurf setzt; nichts ändert sich,
+  bis Sie veröffentlichen. Ein Modell, das noch niemand hinzugefügt hat, fügt
+  zuerst jemand, der Verbindungen verwaltet, mit dem Schlüssel des Agents hinzu.
+  Ein Run speichert seine Tokens als eine Summe, deshalb bleibt ein Agent außen
+  vor, dessen Version noch ein anderes Modell nennt, für einen Reviewer, einen
+  Spezialisten oder eine Capability.
+
+Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
+ein Vorschlag auf der Seite Routinen erscheint, beschreibt
+[Aufräumen bei Routinen](triggers.md#housekeeping).
+
+Auf der Seite **Wissen**
+zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
+Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion. Auf der Seite
+**Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag. Die
+Seite eines Skills zeigt über ihren Tabs seine Nutzung: wann ein Run ihn zuletzt
+geladen hat, mit dem Vorschlag zum Skill oder sonst zu einem seiner Forks, und
+dem Menü **Prüfen**. In jeder Liste
+ist **Zu prüfen** die letzte Option der Ansichtsauswahl neben der Suche und nennt,
+wie viele dort warten, gezählt wie im Banner.
+
+Der Banner jeder Liste hat außerdem **Alle Vorschläge**, das
+die [Seite Aufräumen](#housekeeping-page) öffnet.
+
+Auf der Seite
+**MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem
+Vorschlag denen, die sie verwalten, und die eigenen Verbindungen eines
+Mitglieds, jeweils auf der Karte ihres Servers, diesem Mitglied, unabhängig von seiner Rolle.
+Der Verbindungsdialog eines Servers sagt, wann jedes Konto zuletzt aufgerufen
+wurde, mit dem Vorschlag zum Konto und seinem Menü **Prüfen**, und markiert das
+eigene Konto des Lesers, das einen Vorschlag hat. Auf der Seite **Kanäle** grenzt
+**Zu prüfen** die Bot-Liste auf die Bots mit einem Vorschlag ein, und die
+Einstellungen eines Bots sagen, wann er zuletzt eine Nachricht bekam und in wie
+vielen Chats in 30 Tagen, mit seinem Vorschlag und dem Menü **Prüfen**.
+
+Die Modelle, die nichts genutzt hat, stehen im Reiter **KI und Dienste** der
+Organisation, im Banner, der sie zählt, mit **Löschen…** hinter dem
+Namen des Modells. Dieser Banner hat weder **Prüfen** noch Schließen, denn die
+Zeilen sind die Prüfung.
+
+Ein Mitglied, das Modelle mit `connections:manage` verwaltet,
+aber keine Einstellungen der Organisation, etwa ein Builder, sieht in diesem
+Reiter nur die Modelle. Banner und **Zu prüfen** der Seite **Agents** zählen nur
+Agents. Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
+einem teuren Modell ist dort ebenfalls markiert, mit **Modelleinstellungen
+öffnen** statt **Archivieren**; sein Model-Panel zeigt beide Modelle und was ein
+Run auf jedem kostet.
+
+Auf der Seite **Workflows** zeigt **Zu prüfen** die Workflows mit einem
+Vorschlag, und das Löschen eines davon über sein Menü **Prüfen** bittet um
+Bestätigung. Die **Einstellungen** eines Workflows sagen, wann er zuletzt lief,
+wie viele Läufe er in 30 Tagen hatte, was den letzten gestartet hat und welche
+Agents und Tabellen seine veröffentlichte Version nutzt; genannt werden nur
+die, die du sehen darfst.
+
+Auf der Seite **Eval-Runs** öffnen **Prüfen** im Banner und **Zu prüfen**
+**Suites zum Prüfen**, eine eigene Seite unter `/evals/suites`, sodass die Seite
+der Runs weiter Runs zeigt. Sie listet die Suites mit einem Vorschlag, jede mit
+einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der Suite den
+Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs in 30 Tagen
+auf eine Änderung folgten, mit dem Vorschlag und seinem Menü **Prüfen**.
+
+Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
+öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
+Lesens fest, höchstens einen pro Routine und Tag, und bewahrt sie 90 Tage auf.
+Um Antworten zu vergleichen, speichert jeder abgeschlossene Lauf einen
+sha256-Hash seiner Schlussantwort, mit zusammengefassten Leerzeichen. Die
+Antwort selbst wird nicht kopiert, und aus dem Hash lässt sie sich nicht
+zurückgewinnen.
+
+Eine Wissensdatenbank gilt als durchsucht, wenn der Run eines Agents sie
+durchsucht, wenn jemand sie über `POST /api/v1/rag/search` durchsucht (die Suche
+auf der Seite Wissen nutzt es auch) und wenn der Wissenssuche-Schritt eines
+Workflows es tut. Suchtage werden wie Lesetage festgehalten. Die Schätzung für
+eine Wissensdatenbank stammt aus den Embedding-Kosten, die in den letzten 30
+Tagen mit ihren Syncs verknüpft sind: was eine nicht durchsuchte Datenbank
+ausgegeben hat, oder der Anteil davon, den ein seltenerer Zeitplan spart. Eine
+Datenbank, deren Syncs keine verknüpften Kosten haben, zeigt keinen Betrag.
+
+### API-Schlüssel und Vault-Schlüssel { #housekeeping-keys }
+
+**Widerrufen** eines API-Schlüssels, den niemand während der Schwelle
+*Ungenutzter API-Schlüssel* verwendet hat, oder eines Schlüssels, der seit der
+Erstellung während der Schwelle *nie genutzt* unbenutzt blieb. Vorgeschlagen
+werden nur Schlüssel, die Personen ausgestellt haben: die eigenen Schlüssel der
+Plattform, OAuth-Zugriffstoken einer App und bereits widerrufene oder
+abgelaufene Schlüssel nie. Ein Schlüssel ist persönlich, daher geht der
+Vorschlag nur an die Person, die ihn ausgestellt hat, und **API-Schlüssel → Zu
+prüfen** listet ihre Schlüssel. Dort zu widerrufen ist derselbe Widerruf wie
+überall sonst. Wie auf der Seite der API-Schlüssel handelt nur eine angemeldete
+Sitzung darauf: Ein API-Schlüssel sieht oder behält nie einen anderen
+Schlüssel. Ein Schlüssel, mit dem wartende oder laufende Arbeit handelt, wird
+nicht vorgeschlagen, bis diese Arbeit endet.
+
+**Löschen** eines Vault-Schlüssels, auf den nichts verweist, sobald er
+länger als seine Schwelle (standardmäßig 30 Tage) gespeichert ist. Die
+Verwendung eines Schlüssels wird nirgends
+aufgezeichnet, daher zählen nur Verweise: Ein Schlüssel, den eine Agent-Spec,
+eine veröffentlichte Version, ein Workflow, eine Verbindung, ein Modellprofil,
+eine Wissensdatenbank oder die Einstellungen der Organisation nennen, wird nie
+vorgeschlagen, ebenso wenig einer, den ein Run, ein Sprachanruf oder ein
+ML-Dienstaufruf je verwendet hat. Ein Vorschlag entfällt, sobald etwas auf
+seinen Schlüssel verweist, ohne auf den nächsten nächtlichen Lauf zu warten.
+
+Arten, die nach Art, URL oder Name gefunden
+werden (Zugangsdaten von OAuth-Apps, MCP-OAuth-Clients, das Token der lokalen
+Sandbox), werden nie vorgeschlagen. Solange die Organisation eine
+Ereignisquelle hat, auch die Arten `api_key` und Webhook-Zugangsdaten nicht,
+weil die versiegelte Konfiguration einer Quelle einen solchen Schlüssel nennen
+kann. **Vault → Zu prüfen** listet sie für alle, die sie bearbeiten dürfen;
+der Vorschlag zu einem privaten Schlüssel geht nur an dessen Eigentümer.
+**Löschen** fragt nach dem Namen des Schlüssels.
+
+Eine Organisation kann ungenutzte Schlüssel auch widerrufen lassen. Die Regel
+ist standardmäßig aus; schalte sie unter **Organisationseinstellungen →
+Sicherheit → Ungenutzte API-Schlüssel** ein, mit `org:settings`, und wähle 30
+bis 365 Tage. Eine Woche bevor ein Schlüssel dieses Alter erreicht, erhält
+die ausstellende Person die Benachrichtigung **Ungenutzte API-Schlüssel**, und
+der Schlüssel wird erst widerrufen, wenn diese Warnung eine Woche alt ist, auch
+wenn er beim Einschalten der Regel schon über der Grenze lag.
+
+Ab der Warnung
+steht der Schlüssel unabhängig von den Schwellen der Vorschläge in
+**API-Schlüssel → Zu prüfen**, sodass die ausstellende Person ihn behalten oder
+sofort widerrufen kann. Die Benachrichtigung nennt, wie lange der Schlüssel
+ungenutzt ist, und das Datum des Widerrufs; dasselbe Datum zeigen das Menü
+**Prüfen** des Schlüssels und sein Badge. Ein widerrufener Schlüssel kann
+nicht wiederhergestellt werden, und **Später erinnern** hält den Widerruf nicht
+auf. Wer `api_keys:manage` hat, sieht dasselbe Datum in der Zeile des Schlüssels
+auf der Seite der API-Schlüssel und kann ihn dort behalten; der Vorschlag selbst
+bleibt der Person, die ihn ausgestellt hat.
+
+Eine Nutzung nach
+der Warnung, **Behalten** für den Schlüssel, das Abschalten der Regel oder eine
+längere Grenze, die den Widerruf mehr als eine Woche hinausschiebt, zieht die
+Warnung zurück, und eine spätere beginnt die Woche von vorn. Wer den Schlüssel
+ausgestellt hat, erfährt dann, dass der Widerruf nicht kommt und warum, und die
+Warnung wird als erledigt markiert, wie nach einem Widerruf. Ein Schlüssel, mit
+dem wartende oder laufende Arbeit handelt, bleibt unberührt, bis diese Arbeit
+endet. Der
+Widerruf wird als `api_key.revoked` ohne Akteur aufgezeichnet, mit dem Namen
+der Regel und den Tagen in den Details; eine Änderung der Regel zeichnet ihre
+Werte in `housekeeping.settings_updated` auf.
+
+### Wer einen Vorschlag sieht { #housekeeping-visibility }
+
+Einen Vorschlag sieht, wer mit seiner Ressource etwas tun darf: `agents:edit`
+oder eine Bearbeitungsfreigabe für einen Agent, `workflows:edit` oder eine
+Bearbeitungsfreigabe für einen Workflow, der Eigentümer für eine Beobachtung,
+und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
+`agents:edit` für ihren Agent. Für eine Wissensdatenbank ist es, wer in sie
+schreiben darf: `collections:edit` oder eine Bearbeitungsfreigabe für eine
+Datenbank der Organisation, und der Eigentümer für eine persönliche. Für einen
+Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
+`skills:edit` oder eine Bearbeitungsfreigabe.
+
+Für einen MCP-Server der
+Organisation ist es, wer `mcp:manage` hat und diesen Server verwalten darf, wie
+es die Seite MCP-Server erlaubt. Für eine eigene MCP-Verbindung eines Mitglieds
+ist es nur dieses Mitglied, selbst angemeldet: kein API-Schlüssel, kein
+Administrator, der als es handelt, und niemand sonst in irgendeiner
+Organisation, unabhängig von der Rolle.
+
+Für einen Kanal-Bot ist es, wer `channels:manage` hat. Für ein Modellprofil ist es, wer `connections:manage`
+hat. Für eine Eval-Suite ist es, wer die Suite ändern darf:
+eine selbst angemeldete Person, kein API-Schlüssel und kein Administrator, der
+in ihrem Namen handelt, mit `runs:view` sowie `agents:edit` und `agents:run`
+für ihren Agent. Wer auf den Vorschlag reagiert, speichert die Suite und wird
+damit ihr Eigentümer.
+
+Geschätzte Beträge sehen nur Mitglieder mit `runs:view` oder
+`budgets:manage`; die anderen sehen den Vorschlag ohne sie.
+Ein API-Key erreicht den Vorschlag zu einer Beobachtung nur, wenn er sowohl für
+`agents:run` als auch für `personal:consent` ausgestellt wurde, wie es die
+Seiten der Beobachtungen verlangen.
+
+### Behalten oder später erinnern { #housekeeping-keep }
+
+**Behalten** hält für die ganze Organisation fest, dass eine Ressource gebraucht
+wird: einen Grund (saisonal, außerhalb der Plattform genutzt oder anderer), eine
+optionale Notiz und wie lange es gilt - 3 Monate, 6 Monate oder bis zum
+Widerruf. Es schließt die offenen Vorschläge der Ressource, und nach Ablauf
+schlägt der nächste Durchlauf sie nur dann erneut vor, wenn der Vorschlag noch
+zutrifft. Widerrufen kann es sein Autor oder jeder, der mit der Ressource etwas
+tun darf, mit **Nicht mehr behalten** oder dem **Rückgängig** der Meldung, die es
+bestätigt hat. Der Widerruf gibt sofort zurück, was das Behalten geschlossen hat:
+Die Vorschläge öffnen sich mit ihren ursprünglichen Daten wieder, sofern sie noch
+zutreffen, und eine geplante Pause kehrt mit ihrem Tag und ihrer Warnung zurück,
+solange dieser Tag noch bevorsteht und die Einstellungen das Pausieren noch erlauben. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
+`housekeeping.keep_revoked` ohne die Notiz auf, die personenbezogen ist und
+geleert wird, wenn ihr Autor gelöscht wird.
+
+**Später erinnern** blendet einen Vorschlag für die Person aus, die geklickt
+hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts. Die
+Meldung, die **Behalten…**, **Später erinnern** oder **Nie** bestätigt, bietet
+**Rückgängig**.
+
+Die Option **Nie** blendet für diese Person jeden Vorschlag zu der Ressource
+dauerhaft aus, gleich welche Regel ihn erhebt und wie oft der nächtliche Lauf
+ihn erneut erhebt. Die Ressource verschwindet aus ihrem Dashboard-Widget, den
+Bannern, den Zählern, dem Wochentrend und dem Digest sowie aus den Vorschlägen,
+die der Architect ihr auflistet. Die Karte Nutzung der Ressource sagt ihr, dass
+sie das gewählt hat, mit **Rückgängig**, um wieder erinnert zu werden. Für alle
+anderen ändert sich nichts, und das Löschen ihres Kontos entfernt die Wahl.
+
+Die Wahl gilt in der Organisation, in der sie getroffen wurde. Eine eigene
+MCP-Verbindung beurteilt die Organisation, in der die Person sie zuletzt genutzt
+hat; wechselt diese, kann der Vorschlag wiederkommen.
+
+**Von dir ausgeblendet**, die letzte Ansicht im Prüfungsfilter einer Liste,
+sammelt, was diese Person dort ausgeblendet hat: jeden zurückgestellten Vorschlag
+mit dem Tag seiner Rückkehr und **Jetzt erinnern**, und jede Ressource, für die
+sie **Nie** gewählt hat, mit **Rückgängig**. Organisation → **KI und Dienste**
+zeigt die Modelle, die eine Person ausgeblendet hat, auf dieselbe Weise. Der Tab
+**Ausgeblendet und behalten** der [Seite Aufräumen](#housekeeping-page) sammelt
+beides über alle Arten hinweg.
+
+Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
+der geänderten Arten und jedem geänderten Wert auf, vorher und nachher. Der
+Verlauf nennt jeden davon, etwa „Routine, deren Ergebnisse niemand liest: 30 → 14
+Tage“, und führt das Aus- oder Einschalten des Aufräumens als eigenen Eintrag.
+Die Routen liegen unter `/api/v1/housekeeping`.
+
+### Automatisch pausieren { #housekeeping-auto-pause }
+
+Eine Organisation kann das Aufräumen zwei Dinge selbst pausieren lassen: eine
+Routine, deren Ergebnisse niemand liest, und die geplanten Syncs einer
+Wissensdatenbank, die niemand durchsucht. Standardmäßig ist das aus.
+Eingeschaltet wird es mit **Ungelesene Routinen und nicht durchsuchte
+Synchronisierungen automatisch pausieren** unter den Schwellen, was
+`org:settings` verlangt.
+
+Der erste Durchlauf, der einen solchen Vorschlag erhebt, warnt, wer für die
+Ressource einsteht - die erstellende Person der Routine oder die Eigentümerin
+der Datenbank, solange sie noch darüber verfügen darf, sonst die Owner und Admins
+der Organisation, die es dürfen - und plant die Pause eine Woche später. Die Zeile der Ressource
+nennt den Tag. **Behalten** sagt die Pause ab; ebenso ein Lesen oder eine Suche,
+von Hand pausieren, archivieren oder löschen und das Ausschalten der Richtlinie
+oder der Art des Vorschlags. **Später erinnern** tut das nicht: Es blendet den
+Vorschlag nur für die Person aus, die geklickt hat.
+
+Eine Routine, die hinter dem Vorschlag ihres Agents
+wartet, wird nicht pausiert: Den Agent zu archivieren pausiert sie bereits.
+
+Am geplanten Tag pausiert der Durchlauf die Ressource nur, wenn der Vorschlag
+noch besteht. Pausiert wird eine Routine; bei einer Datenbank jede aktive Quelle
+mit Zeitplan. Nichts wird archiviert oder gelöscht, und keine andere Einstellung
+ändert sich. Die Zeile sagt dann **Vom Aufräumen pausiert** und an welchem Tag,
+und das Audit-Log zeichnet `housekeeping.policy_paused` mit der Regel, den Tagen
+ohne Nutzung, der Schwelle und den pausierten Quellen auf.
+
+Wer gewarnt wurde,
+erfährt, dass pausiert wurde, oder dass die Pause abgesagt ist und warum, und die
+Warnung wird als erledigt markiert.
+In ihrer letzten Woche zählt eine Pause oder ein Widerruf zu einem Ihrer eigenen
+Vorschläge auf dem Tab Ich als auf Sie wartend, im Gruß und in **Ihr Zeitraum**,
+mit einem Link zu der Liste, die ihn zeigt. Ein zurückgestellter oder mit **Nie**
+ausgeblendeter Vorschlag zählt nicht.
+
+Von Hand fortsetzen
+beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.
+Was jemand vor dem Tag von Hand pausiert hat, ist nicht Sache des Aufräumens: Wird es
+wieder eingeschaltet, solange der Vorschlag noch gilt, kommt beim nächsten Lauf eine
+neue Warnung.
+Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
+sie gehören, darf sie ändern.
+
+### Die Seite Aufräumen { #housekeeping-page }
+
+**Aufräumen**, unter **Überwachung** in der Seitenleiste, sammelt auf einer
+Seite, was das Aufräumen in der ganzen Organisation vorschlägt und plant. Jedes
+Mitglied kann sie öffnen, und sie zeigt nur, worum es sich kümmern darf.
+Solange Aufräumen ausgeschaltet ist, sagt die Seite das, mit einem Link zum
+Einschalten für alle, die die Einstellungen der Organisation verwalten; für
+sie verlinkt die Kopfzeile auch auf **Regeln und Schalter**.
+
+Drei Tabs stehen neben einer Spalte aus drei Karten, die in einem schmalen
+Fenster zu einem Streifen über den Tabs wird:
+
+- **Mögliche Ersparnis** summiert, was es im Monat sparen würde, sich um die
+  Vorschläge zu kümmern, wenn dir Beträge angezeigt werden, und zählt sie sonst,
+  mit einem Balken je Typ: die sieben größten, dann **Sonstige**. Ein Balken
+  filtert **Zu prüfen** auf seinen Typ.
+- **Diese Woche** listet nach Tagen die Pausen und Schlüsselwiderrufe, die das
+  Aufräumen für alles geplant hat, was du verwaltest, die Schlüssel eines
+  Mitglieds eingeschlossen für alle, die sie verwalten, jeweils mit dem Menü zum
+  Behalten der Ressource. **In der Liste zeigen** filtert Zu prüfen auf sie.
+- **Zurückgestellt** zählt, was verschoben, stummgeschaltet und behalten ist,
+  und öffnet diesen Tab.
+
+Die Tabs:
+
+- **Zu prüfen** zeigt eine Karte pro Ressource, mit dem Grund und seinem Beleg,
+  der monatlichen Ersparnis, **+1 weitere**, wenn sie mehrere Vorschläge hat,
+  dem Tag einer geplanten Pause oder eines Widerrufs, dem Eigentümer, wenn die
+  Liste mehr als einen umfasst, und dem Menü **Prüfen**. Bei mehr als 15
+  Ressourcen und ohne Filter zeigt sie zuerst die größten Gewinne, also was
+  etwas spart oder diese Woche fällig ist, und **Die anderen N zeigen** listet
+  den Rest. Filter grenzen sie nach Typ, Eigentümer und Grund ein, eine Suche
+  nach Name, und sortiert wird nach Ersparnis, Wartezeit oder Fälligkeit.
+- **Ausgeblendet und behalten** zeigt eine Karte für alles, was du
+  zurückgestellt hast, mit dem Tag seiner Rückkehr und **Jetzt erinnern**; für
+  alles, wofür du **Nie** gewählt hast, mit **Rückgängig**; und für jedes
+  Behalten von etwas, worum du dich kümmern darfst, mit Grund oder Notiz, bis
+  wann, wer es behalten hat und **Nicht mehr behalten**. Ein Filter mit Zahlen
+  wählt eines der drei, eine Suche grenzt nach Name ein. Jeder Name öffnet die
+  Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
+- **Verlauf** ist unten beschrieben.
+
+### Das Detailpanel { #housekeeping-detail }
+
+Ein Klick auf eine Karte oder Enter auf ihr öffnet die Ressource in einem Panel
+neben der Liste, in dem die Pfeile zur nächsten Karte und zurück wechseln; eine
+Karte unter **Ausgeblendet und behalten** und die Ressource eines Eintrags im
+**Verlauf** öffnen es auch. Die Adresse trägt `?item=<typ>:<id>`, sodass ein
+Link dasselbe Panel öffnet, und so verlinkt die wöchentliche Übersicht jede
+Ressource, die sie auflistet. Das Panel zeigt:
+
+- die Vorschläge zur Ressource, die du sehen würdest, auch wenn du für sie
+  **Nie** gewählt hast, mit einer geplanten Pause oder einem Widerruf und einem
+  Behalten;
+- was sie in jeder der letzten 13 Wochen getan hat, Montag bis Sonntag in der
+  Zeitzone deines Profils: die Runs eines Agenten, wobei die auf dem Modell
+  markiert sind, um das es in einem Kostenvorschlag geht; die Runs einer
+  Routine oder Beobachtung und die Tage, an denen ihre Ausgabe geöffnet oder
+  gelesen wurde; die Runs eines Workflows, mit wie vielen der noch
+  aufbewahrten fehlgeschlagen sind; die Synchronisierungen einer Wissensbasis
+  und die Tage, an denen sie durchsucht wurde; die Nutzungen eines Skills und
+  wie viele Agenten ihn genutzt haben; die Nachrichten, die Menschen
+  an einen Kanal-Bot geschickt haben, und wie viele Personen geschrieben haben;
+  die Aufrufe, die ein MCP-Server in dieser Organisation beantwortet hat, und
+  wie viele Agenten sie gemacht haben; die Runs eines Modellprofils; die Runs
+  einer Eval-Suite. Ein Run zählt so wie die letzte Nutzung: ein Test im
+  Builder, ein Eval und ein Improve-Kandidat sind keine Nutzung. Das Diagramm
+  markiert den Tag der letzten Nutzung und den letzten Wechsel eines Agenten
+  zu einem anderen Modellprofil. Ein API-Schlüssel, ein Vault-Schlüssel und ein
+  Skill-Fork haben kein Diagramm, nur die Daten unten;
+- eine Woche, deren Datensätze die Plattform nicht mehr hat, als nicht
+  aufbewahrt statt als null, mit dem Grund: die Ressource gab es noch nicht,
+  die [Aufbewahrung](#retention) oder die eigene Einstellung eines Workflows,
+  wie lange er Runs behält, hat diese Runs oder Chats entfernt, oder Lesetage
+  wurden noch nicht erfasst. Es nennt das Datum, ab dem die Wochen aufbewahrt
+  sind, nie die Aufbewahrungsfrist. Zwei Lücken zeigt es nicht: die
+  aufbewahrten Wochen folgen der jetzt eingestellten Frist, sodass nach einer
+  Verlängerung die unter der kürzeren entfernten Wochen als null erscheinen, bis
+  die längere verstrichen ist; und das Diagramm eines Kanal-Bots liest die
+  Chats, auf denen seine Sitzungen jetzt sind, sodass ein Chat, den jemand mit
+  `/new` neu begonnen hat, seine früheren Nachrichten, Personen und Kosten
+  auslässt;
+- für wen Beträge sehen darf (`runs:view` oder `budgets:manage`), was sie in
+  den letzten 30 Tagen und in jedem der letzten drei Monate und im laufenden
+  bis heute ausgegeben hat, wobei ein Monat, in den die Aufbewahrung
+  eingeschnitten hat, als unvollständig markiert ist, ebenso der Monat einer
+  Eval-Suite, deren Bewertung durch sie einen Preis verloren hat. Die Wochen
+  eines Agenten,
+  einer Routine, einer Beobachtung, eines Workflows und eines Modellprofils
+  tragen auch ihre Kosten. Ein Skill, ein MCP-Server, ein API-Schlüssel, ein
+  Vault-Schlüssel und ein Skill-Fork haben keine eigenen Kosten;
+- Daten: erstellt, zuerst veröffentlicht, zuletzt genutzt, zuletzt geändert,
+  zuerst vorgeschlagen, eine geplante Aktion fällig, ein Behalten endet und ein
+  Schlüssel läuft ab. Zuletzt geändert ist der neueste Audit-Eintrag zur
+  Ressource, den nicht das Aufräumen geschrieben hat;
+- die fünf neuesten Einträge ihres **Verlaufs**, mit einem Link zum Rest.
+
+Eine Ressource, um die du dich nicht kümmern darfst, antwortet so, wie eine
+nicht vorhandene antworten würde. Das Panel liest
+`GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
+### Verlauf { #housekeeping-history }
+
+Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen
+entschieden und getan wurde, das Neueste zuerst und unter einer Überschrift je
+Tag, als Sätze: wer was an welcher Ressource getan hat, daneben wann und warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das
+Audit-Log und bleibt so lange wie dessen Einträge, die noch nichts löscht
+([Aufbewahrung](#retention)). **Organisationseinstellungen → Budget und
+Freigaben → Aufräumen** enthält nur noch eine Karte **Verlauf**, die dorthin
+verlinkt.
+
+- Eine Änderung der Einstellungen, ein Behalten mit dem Tag, an dem es enden
+  sollte, und dessen Ende. Ein abgelaufenes Behalten erscheint ohne genannte
+  Person beim Durchlauf, der seinen Vorschlag zurückbringt
+  (`housekeeping.keep_expired`); eines, nach dem nichts zurückkommt, nicht.
+- Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
+  pausierte Routine oder Datenbank (`housekeeping.policy_paused`) und ein
+  widerrufener Schlüssel.
+- Eine geplante Pause oder ein geplanter Widerruf, mit dem fälligen Tag und wer
+  gewarnt wurde (`housekeeping.pause_planned`,
+  `housekeeping.key_revocation_planned`). Solange die Warnung eines Schlüssels
+  gilt, nennt sein Eintrag den Tag, an dem der Schlüssel jetzt widerrufen wird,
+  denselben, den die Seite der API-Schlüssel zeigt: Ein um weniger als eine
+  Woche angehobenes Limit verschiebt diesen Tag ohne zweite Warnung.
+- Eine abgesagte Pause und warum: behalten, von Hand pausiert, wieder genutzt,
+  archiviert oder gelöscht, nicht mehr vorgeschlagen oder die Richtlinie
+  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`. Eine
+  zurückgenommene Warnung zu einem Schlüssel, weil er behalten oder wieder
+  genutzt wurde, die Richtlinie aus ist oder der Widerruf mehr als eine Woche
+  wegrückte, schreibt `housekeeping.key_revocation_withdrawn`.
+- Eine Pause oder ein Widerruf, der nicht gelang und beim nächsten Durchlauf
+  erneut versucht wird: `housekeeping.policy_pause_failed` oder
+  `housekeeping.key_revoke_failed`, mit der Klasse des Fehlers und nie seiner
+  Meldung. Der Rest des Durchlaufs geht trotzdem weiter, und die Eigentümer und
+  Administratoren der Organisation werden benachrichtigt.
+- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein
+  geänderter Zeitplan an einer Ressource, die da einen offenen Vorschlag oder
+  eine geplante Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt
+  den Grund des Vorschlags oder die Pause, wenn sie offen war: „Pause geplant
+  für 17. Dez.“, nach ihr „Vom Aufräumen pausiert“. Das Archivieren eines Agents
+  nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt: 3 Routinen
+  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nur als
+  letzter Punkt unten. Der Eintrag hält unter `housekeeping` in seinen Details
+  die ID und die Regel des Vorschlags oder der geplanten Pause fest und bleibt
+  so gelistet, wenn der Vorschlag mit dem Konto seiner Person gelöscht wird.
+- Ein Schlüssel, der widerrufen wurde, weil die Person die Organisation
+  verlassen hat oder aus ihr entfernt wurde, unter denselben Bedingungen: Jeder
+  Schlüssel, den eine Entfernung widerruft, schreibt `api_key.revoked` mit dem
+  Grund `member_removed`, mit der Person, die entfernt hat, „durch Entfernen der
+  Person aus der Organisation“ (ist sie selbst gegangen: „durch Verlassen der
+  Organisation“, mit dem Grund `member_left`), oder ohne Person, wenn eine
+  Verzeichnis- oder Discord-Synchronisierung es tat.
+- Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
+  anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
+  geändert, eine Synchronisationsquelle gelöscht, eine Bindung entfernt, ein
+  Watch pausiert. Eine Version, die eine Umgebung automatisch hochgestuft hat,
+  wird der Person zugeschrieben, die sie veröffentlicht hat, „über automatische
+  Hochstufung“, und ohne eine solche Person nicht gelistet. Der Eintrag nennt,
+  wer was geändert hat, mit dem Wert davor und danach, wo es einen gibt, und
+  welchen Vorschlag die Änderung erledigt hat. Jede schreibt
+  `housekeeping.finding_resolved`. Bringt ein späterer nächtlicher Lauf
+  denselben Vorschlag erneut, weil der neue Wert die Grenze der Regel noch
+  überschreitet, ergänzt der Eintrag „Erneut vorgeschlagen am“ und den Tag. Eine
+  Pause oder ein Archivieren, die einen Vorschlag erledigt haben, erscheinen
+  einmal, als sie selbst.
+- Ein Wiederherstellen oder Fortsetzen: eine archivierte Ressource zurückgeholt,
+  eine Routine, eine Synchronisierung, eine Eval-Suite oder ein Kanal-Bot wieder
+  eingeschaltet. Es erscheint, wenn ein Eintrag dieser Liste dieselbe Ressource
+  vorher aus dem Betrieb genommen hat oder wenn es selbst einen Vorschlag erledigt
+  hat. Rückgängig in **Prüfen** erscheint genauso. Einen Kanal-Bot wieder
+  einzuschalten schreibt `channel.bot.activated`.
+- **Nie** für eine Ressource und **Später erinnern** für einen Vorschlag, mit
+  ihrem **Rückgängig** und **Jetzt erinnern**, die `housekeeping.muted`,
+  `housekeeping.unmuted`, `housekeeping.snoozed` und `housekeeping.unsnoozed`
+  schreiben. Ein verschobener Vorschlag zeigt den Tag seiner Rückkehr. Sie
+  erscheinen nur im eigenen Teil des Verlaufs der Person, die sie gewählt hat;
+  die vollständige Liste der Organisation lässt sie aus.
+
+Jeder Eintrag nennt die Person, die gehandelt hat, und worüber, wenn sie nicht
+selbst an der Konsole saß: einen API-Schlüssel, den Architect, einen KI-Client
+oder eine Routine. Ein Eintrag ohne Person heißt „Vom Aufräumen“, wenn das
+Aufräumen ihn geschrieben hat, sonst „Vom System“, etwa bei einem Befehl auf dem
+Server.
+
+Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
+sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen
+Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
+`GET /api/v1/housekeeping/history`.
+
+Der Tab grenzt die Liste auf einen Ressourcentyp ein und, für wen alles liest, auf
+eine Person: `resource_type` und `actor_user_id` in der API. Zusammen mit
+`resource_type` grenzt `resource_id` sie auf eine Ressource ein, wie es der Link
+des Detailpanels tut: die Einträge einer Routine und einer Eval-Suite, die auf
+ihrem Agenten erfasst sind, die eines Forks auf seinem Skill und die der
+Synchronisierungsquellen einer Wissensbasis, auch gelöschter. Eine Routine, die
+zu einem anderen Agenten verschoben wurde, behält ihre früheren Einträge auf dem
+Agenten, den sie verlassen hat, und sie werden für sie nicht gelistet. Keiner der
+Filter erweitert, was ein Mitglied liest.
+
+Jede Person findet ihren eigenen Teil auch über das Aufräumen-Widget. Solange
+etwas auf Prüfung wartet, öffnet **Alle prüfen** der Karte die Seite Aufräumen,
+auf der **Verlauf** ein Tab ist. Ist nichts mehr zu prüfen, nimmt die Karte auf dem Tab Organisation
+keinen Platz ein. Auf **Ich** bleibt die eigene Karte eines Mitglieds, mit einem
+Link **Verlauf**, solange sein Verlauf einen Eintrag aus den letzten sieben
+Tagen hat. Wer `org:settings` hat, liest ihn hier jederzeit vollständig. Ältere
+Einträge liefert immer die API: `own=true` gibt den ganzen Teil der aufrufenden
+Person zurück, wer sie auch ist.
+
+### Aufräumen mit dem Architect { #housekeeping-architect }
+
+Fragen Sie den Architect, was sich aufräumen lässt, und er listet die
+Vorschläge, mit denen Sie etwas tun dürfen: ihre Gründe, die Zahlen dahinter,
+einen Betrag, wenn Ihnen Beträge gezeigt werden, und einen Link zur Liste, die
+sie zeigt. Das Auflisten ändert nichts.
+
+Auf Ihre Bitte archiviert er einen
+Agent, eine Routine, eine Beobachtung, eine Wissensdatenbank, einen Skill, einen
+Fork eines Skills, einen Workflow oder einen MCP-Server, schaltet einen
+Kanal-Bot aus, pausiert eine Routine, eine Beobachtung, eine Eval-Suite oder
+eine Synchronisationsquelle, lässt etwas seltener laufen oder hält ein Behalten
+fest. Jede dieser Aktionen fragt auf einer eigenen Karte nach Ihrer Freigabe,
+auch wenn Sie dem Architect Änderungen ohne Rückfrage erlaubt haben. Die Karte
+eines Agents nennt, was sein Archivieren außerdem stoppt; die Karte einer
+Wissensdatenbank, eines Skills oder eines MCP-Servers nennt die Agents, die ihn
+überspringen werden.
+
+Außerdem setzt der Architect ein günstigeres Modell in den Entwurf eines teuren
+Agents und fügt das Modell zuerst hinzu, wenn es noch niemand hinzugefügt hat;
+die Änderung am Entwurf wird erst mit dem Veröffentlichen wirksam.
+
+Der Architect löscht nie. Auf einen Vorschlag zum Löschen oder eine Bitte zu
+löschen antwortet er mit dem Filter Archiviert in der Liste der Ressource.
+Verbundene KI-Clients bekommen dieselben Tools ([MCP](mcp.md#agenticos-as-an-mcp-server)).
+
+### Auf dem Dashboard { #housekeeping-dashboard }
+
+Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
+Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots,
+API-Schlüsseln, Vault-Schlüsseln, Eval-Suites und Modellen, die Sie sehen dürfen,
+mit dem monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt
+werden. Unter der Summe stehen zwei Diagramme:
+
+- **Nach Typ**, ein Balken je Art, der größte zuerst. Jeder Balken öffnet den
+  Filter Zu prüfen dieser Art. Ab der fünften Art teilen sich die kleinsten
+  einen Balken, und die Seite Aufräumen listet sie auf.
+- **Letzte 8 Wochen**, wie viele Ressourcen am Ende jeder Woche warteten. Wochen
+  beginnen am Montag in Ihrer eigenen Zeitzone. Die aktuelle Woche ist die Summe
+  darüber. Eine frühere Woche zählt, was an ihrem Ende offen war, auch
+  zurückgestellte Vorschläge. Ein Vorschlag zu einer inzwischen gelöschten
+  Ressource zählt für ihren persönlichen Eigentümer oder, wenn sie keinen hatte,
+  für Mitglieder, die die Einstellungen der Organisation verwalten.
+
+Ein Mitglied, das Beträge sehen darf, schaltet beide Diagramme gemeinsam
+zwischen **Anzahl** und **Ersparnis** um. Unter **Ersparnis** sagt eine Art,
+deren Vorschläge keinen Betrag nennen, das.
+
+**Alle prüfen** öffnet die [Seite Aufräumen](#housekeeping-page). Ist die Karte
+hoch genug, nennt sie außerdem die drei, die sich zuerst lohnen, einen je
+Ressource.
+
+Jedes Menü **Prüfen** bietet **Behalten…** und **Später erinnern** und, wo der
+Vorschlag eine rückgängig zu machende Aktion hat, diese Aktion, mit derselben
+Bestätigung wie auf der Seite der Ressource:
+
+- **Archivieren** für einen Agent, einen Workflow, eine Wissensdatenbank, einen
+  Skill, einen Fork oder einen MCP-Server, den niemand nutzt.
+- **Pausieren** oder **Archivieren** für eine Routine oder Beobachtung, deren
+  Ergebnisse niemand liest.
+- **Pausieren** für einen Kanal-Bot, dem niemand schreibt.
+- **Pausieren** für eine Eval-Suite, deren Ergebnisse sich nie ändern.
+
+**Öffnen** führt zur Ressource, wo über Löschen, das
+Widerrufen eines Schlüssels und Änderungen an Zeitplan oder Modell entschieden
+wird. **Öffnen** bei einem Agent auf einem teuren Modell führt zu seinem
+Model-Panel, wo **Prüfen** die beiden Modelle vergleicht und wechselt. Gibt es nichts zu prüfen, nimmt die Karte keinen
+Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
+
+Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.
+Sie steht nur bei diesem Besuch da, und **Verstanden** blendet sie sofort aus;
+so oder so kommt sie für Sie in dieser Organisation auf keinem Gerät wieder.
+
+### Wöchentliche Übersicht { #housekeeping-digest }
+
+Jeden Montag ab 08:00 in der eigenen Zeitzone eines Mitglieds, oder in UTC, wenn
+es keine eingestellt hat, schickt ihm das Aufräumen eine Übersicht in den
+Posteingang und per E-Mail. Sie sagt, wie viele Ressourcen auf seine Prüfung
+warten und, wenn ihm Beträge angezeigt werden, was das im Monat sparen würde.
+Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede und einem Link zu ihrem [Detailpanel](#housekeeping-detail), und zählt
+den Rest nach Art. Jede Art verlinkt den Filter **Zu prüfen** ihres Tabs. Was
+es mit **Später erinnern** zurückgestellt oder mit **Nie** ausgeblendet hat,
+fehlt.
+
+Ihre Zahlen sind die eigene Karte **Aufräumen** des Mitglieds im Dashboard zum
+Zeitpunkt des Versands, und sie nennt den Tag, an dem gezählt wurde: Die Karte
+zeigt schon, was seitdem behalten, zurückgestellt oder aufgeräumt wurde. Ihr
+Link öffnet die Seite **Aufräumen**, wenn das Mitglied Runs lesen darf; alle anderen landen auf der Liste mit dem
+Vorschlag, der sich zuerst lohnt. Ein Mitglied ohne den Tab Organisation findet
+die Karte auf seinem Tab **Ich**, solange etwas auf seine Prüfung wartet oder
+seine Historie einen Eintrag aus den letzten sieben Tagen hat. Solange das
+Aufräumen aus ist, nimmt diese Karte keinen Platz ein.
+
+Besitzer und Admins bekommen auch den Teil der Organisation: Vorschläge nach Art
+in der ganzen Organisation, die mögliche Gesamtersparnis und wie viele
+Behalten-Entscheidungen in den nächsten sieben Tagen enden. Persönliche
+Vorschläge, etwa die Beobachtung eines anderen Mitglieds, fehlen dort: Nur
+dieses Mitglied kann sie prüfen. Ein Mitglied ohne etwas zu prüfen bekommt keine Übersicht.
+Ein Besitzer oder Admin bekommt eine, wenn der Teil der Organisation etwas
+enthält.
+
+Ein Mitglied bekommt pro Woche eine Übersicht aus jeder Organisation, der es
+angehört, per E-Mail und im Posteingang, beide in der Sprache, die es für die
+Konsole gewählt hat. Jeden Kanal schalten Sie unter **Einstellungen →
+Benachrichtigungen → Wöchentliche Aufräum-Übersicht** ab.
 
 ## Was all das nicht abdeckt { #what-none-of-this-covers }
 
@@ -2967,6 +3820,8 @@ Routinen und Beobachtungen pausieren standardmäßig nach **drei aufeinanderfolg
 Jede Aktivierung erhält genau eine dauerhafte Zustandsbeobachtung. Wiederholungen erhöhen den Zähler nicht; verspätete Abschlüsse werden in Aktivierungsreihenfolge ausgewertet. Die automatische Pause stoppt künftige Aktivierungen; eine laufende Modellanfrage kann noch enden.
 
 Der bestehende Vorfall des Eigentümers vermerkt die Pause, seine Benachrichtigung verwendet gemeinsame Einstellungen und gewählte Ziele. Ein unbestätigter Vorfall erhält eine Pausenmeldung, die den früheren Inbox-Eintrag ersetzt. Fortsetzen oder eine Richtlinienänderung macht wartende Pausenmeldungen ungültig. Die Bestätigung des Vorfalls setzt weder den Ausführungszustand zurück noch die Routine fort. Nach der Fehlerbehebung startet ausdrückliches Fortsetzen ein neues Fehlerfenster. Eine Änderung des Limits startet ebenfalls ein neues Fenster.
+
+Eine archivierte Routine oder Beobachtung fällt ganz aus dieser Zählung: Sie läuft nie und sammelt daher keine Fehler. Das Wiederherstellen aus dem Archiv setzt ihren Zähler zurück und bringt sie pausiert zurück, sodass ihr nächstes Fenster beginnt, wenn jemand sie fortsetzt (siehe [Eine Routine pausieren und archivieren](triggers.md#pausing-and-archiving)).
 
 Die Liste zeigt automatische Pause und Fehlerzahl. Höchstens 50 Beobachtungen pro Routine bleiben gespeichert, ohne Quelltexte oder Anbieterfehler. Sie gehören zum größenbegrenzten persönlichen Datenexport und werden mit Eigentümer oder Routine kaskadierend gelöscht. Migration `0275_routine_health.py` aktiviert den Standard auch für bestehende Routinen: API und Worker gemeinsam aktualisieren. Ein Downgrade entfernt Metadaten und Richtlinie, lässt die Routine jedoch pausiert.
 

@@ -11,6 +11,7 @@ import hashlib
 import logging
 import secrets
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -1501,7 +1502,7 @@ class ChannelBotService:
             value = update_data.get(field)
             if value is not None and hasattr(value, "model_dump"):
                 update_data[field] = value.model_dump()
-        updated = await channel_bot_repo.update(self.db, db_bot=bot, update_data=update_data)
+        updated = await self._write(bot, update_data)
         if answers_now != answered_before:
             await self._audit_public_line(updated, answers=answers_now, actor_user_id=actor_user_id)
         if answered_before and not answers_now:
@@ -1511,6 +1512,16 @@ class ChannelBotService:
             await void_for_closed_line(self.db, organization_id=self._org_id, channel_bot_id=bot.id)
         self._reopen_stream(updated)
         return updated
+
+    async def _write(self, bot: ChannelBot, update_data: dict[str, Any]) -> ChannelBot:
+        """Apply an update, recording when the bot is switched off or clearing it when on.
+
+        Every change to `is_active` goes through here, so `deactivated_at`, which
+        housekeeping counts a bot's time off from, never disagrees with it.
+        """
+        if "is_active" in update_data and update_data["is_active"] != bot.is_active:
+            update_data["deactivated_at"] = None if update_data["is_active"] else datetime.now(UTC)
+        return await channel_bot_repo.update(self.db, db_bot=bot, update_data=update_data)
 
     async def delete(self, bot_id: UUID, ctx: AuthContext) -> None:
         """Delete a channel bot, and close the connection it was reached over.
@@ -1538,6 +1549,7 @@ class ChannelBotService:
         await self._refuse_unless_mappings_removable(bot, ctx)
         platform = bot.platform
         await channel_bot_repo.delete(self.db, bot_id, organization_id=self._org_id)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.deleted", ctx=ctx)
         # After the commit, and read out first: the row is gone by then, so the
         # platform has to be a string this coroutine already holds.
         spawn_after_commit(
@@ -1570,7 +1582,7 @@ class ChannelBotService:
                     details={"bot_id": bot.id, "role": mapping.role},
                 )
 
-    async def activate(self, bot_id: UUID) -> ChannelBot:
+    async def activate(self, bot_id: UUID, ctx: AuthContext) -> ChannelBot:
         """Set is_active = True, and open the stream it is reached over.
 
         A line that answers people with no account needs its spending ceiling again
@@ -1585,13 +1597,12 @@ class ChannelBotService:
                 spec=await bot_served_spec(self.db, bot.id),
                 channel_bot_id=bot.id,
             )
-        activated = await channel_bot_repo.update(
-            self.db, db_bot=bot, update_data={"is_active": True}
-        )
+        activated = await self._write(bot, {"is_active": True})
         self._reopen_stream(activated)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.activated", ctx=ctx)
         return activated
 
-    async def deactivate(self, bot_id: UUID) -> ChannelBot:
+    async def deactivate(self, bot_id: UUID, ctx: AuthContext) -> ChannelBot:
         """Set is_active = False, and close the stream, so it stops now.
 
         The mirror of `activate`, and the worse of the two to get wrong: a bot
@@ -1611,11 +1622,23 @@ class ChannelBotService:
                     message="End all telephone calls before deactivating this SMS bot"
                 )
         bot = await self.get(bot_id, for_update=True)
-        deactivated = await channel_bot_repo.update(
-            self.db, db_bot=bot, update_data={"is_active": False}
-        )
+        deactivated = await self._write(bot, {"is_active": False})
         self._reopen_stream(deactivated)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.deactivated", ctx=ctx)
         return deactivated
+
+    async def _audit_switch(
+        self, bot_id: UUID, *, name: str, action: str, ctx: AuthContext
+    ) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.user_id,
+            organization_id=self._org_id,
+            action=action,
+            target_type="channel_bot",
+            target_id=str(bot_id),
+            details={"name": name},
+        )
 
     def get_decrypted_token(self, bot: ChannelBot) -> str:
         """Return the bot's token in the clear, for an immediate platform call."""

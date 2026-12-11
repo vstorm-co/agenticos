@@ -197,6 +197,16 @@ which sounds obvious until you have seen the race that makes it necessary.
 
 [Governance →](governance.md)
 
+## Housekeeping that only suggests
+
+Every night the platform looks for agents, routines, knowledge bases, skills,
+keys and the rest that nobody uses any more, and lists them under **To review**
+on their own page and on the dashboard, with what archiving them would save.
+Nothing is archived or deleted until a person does it; **Keep** says a resource
+is needed, and a weekly digest tells each member what is theirs to look at.
+
+[Housekeeping →](governance.md#housekeeping)
+
 ## Permissions in code, roles composed from them
 
 Call sites check permissions, never role names. A role is a set of permissions

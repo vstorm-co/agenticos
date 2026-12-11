@@ -1,5 +1,5 @@
 ---
-source_sha: "6f569f108f8c"
+source_sha: "f4faed3e1eef"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -140,6 +140,84 @@ Die Dashboard-Karte lässt sich über `Customize` hinzufügen und liegt in der
 Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationsweite
 Liste, wer also die Agents sehen darf, sieht ihre Routinen; Ausgang und Kosten in
 jeder Zeile brauchen `runs:view` und fehlen ohne es schlicht.
+
+## Eine Routine pausieren und archivieren { #pausing-and-archiving }
+
+Eine Routine, die nicht läuft, ist in einem von zwei Zuständen, und beide bedeuten etwas anderes.
+
+**Pausiert** ist vorübergehend. Die Routine bleibt mit dem Badge **Pausiert** in der Liste, und eine
+Ereignisroutine behält ihren Webhook beim Anbieter, sodass Fortsetzen ein Klick ist. Eine Person
+pausiert eine Routine, und die Plattform pausiert sie selbst nach wiederholten Fehlern, an ihrem
+Enddatum oder wenn ihr Ersteller den Agent nicht mehr ausführen darf.
+
+**Archiviert** heißt, sie wird nicht mehr gebraucht. Die Routine hält an, verschwindet aus der
+Standardliste (der Filter **Archiviert** auf der Seite Routinen und **Archivierte anzeigen** im Panel
+des Agents zeigen sie wieder an), und ein automatisch registrierter Webhook wird beim Anbieter
+entfernt. Nichts wird gelöscht: ihre Runs, ihr Run-Log, ihr Secret und ihre Konfiguration bleiben.
+Eine archivierte Routine lässt sich weder bearbeiten noch sofort ausführen; zuerst wiederherstellen.
+Beobachtungen (Watches) werden genauso archiviert.
+
+**Wiederherstellen** bringt sie pausiert zurück, nie laufend, damit jemand sie bewusst einschaltet.
+Das Wiederherstellen setzt den Fehlerzähler zurück und startet ihr Monatsbudget neu: Ausgaben vor der
+Archivierung zählen nicht mehr für den Monat, in dem sie zurückkommt. Ein Webhook, den die
+Archivierung entfernt hat, wird erneut registriert; lehnt der Anbieter ab, fällt die Routine auf
+manuelle Zustellung zurück und zeigt die URL zum Einfügen.
+
+Archivieren oder wiederherstellen darf, wer die Routine pausieren oder fortsetzen darf: ihr Ersteller
+oder jeder mit `agents:edit` auf dem Agent. Eine Beobachtung archiviert die Person, der sie gehört.
+Die API ist `POST /agents/{agent_id}/triggers/{trigger_id}/archive` und `/unarchive` sowie
+`POST /me/watches/{watch_id}/archive` und `/unarchive`; die Listen lassen archivierte Zeilen weg,
+außer sie werden mit `include_archived=true` angefragt.
+
+Die Datenbank hält fest, wann jede Routine und jede Beobachtung zuletzt angehalten wurde
+(`paused_at`), gleich was sie angehalten hat.
+
+Das Archivieren eines Agents archiviert auch seine Routinen und Beobachtungen, und sein Wiederherstellen
+bringt sie pausiert zurück; siehe [Einen Agent archivieren](concepts.md#archiving-an-agent).
+
+## Aufräumen bei Routinen { #housekeeping }
+
+[Aufräumen](governance.md#housekeeping) schlägt vor, was mit einer Routine geschehen soll, die
+offenbar niemand braucht: eine pausieren oder archivieren, deren Ergebnisse niemand liest, eine lange
+pausierte archivieren, eine lange archivierte löschen, und eine seltener ausführen, die viel öfter
+läuft, als ihre Ergebnisse gelesen werden, oder die immer dieselbe Antwort gibt.
+
+Ein Vorschlag erscheint in der Zeile der Routine als Badge mit dem Grund. Sein Menü **Prüfen**
+enthält die eigenen Aktionen der Zeile für diesen Grund - **Häufigkeit ändern** öffnet den
+Zeitplan-Editor mit dem vorgeschlagenen Takt, **Nur von Hand ausführen** pausiert die Routine, **In
+eine Beobachtung umwandeln** öffnet eine neue Beobachtung mit der Aufgabe der Routine und einem
+passenden Intervall und pausiert die Routine, sobald die Beobachtung angelegt ist, und **Löschen**
+fragt nach einer Bestätigung - sowie zwei, die jeder Vorschlag hat: **Behalten** und **Später
+erinnern**.
+
+Das Menü sieht nur, wer auf die Routine einwirken darf, und die geschätzte Ersparnis nur, wer
+Ausgaben sehen darf. **In eine Beobachtung umwandeln** erscheint nur, wenn die Organisation
+Beobachtungen eingeschaltet hat und Sie eine eigene Verbindung zum Beobachten haben.
+
+Ein Banner über der Liste zählt die Routinen, die auf Prüfung warten, und seit wann, und zeigt jemandem,
+der Ausgaben sehen darf, ungefähr, was es im Monat wert ist, sich um sie zu kümmern. **Prüfen** öffnet
+den Filter **Zu prüfen**, der nur sie auflistet. Wer das Banner schließt, blendet es in diesem Browser
+aus, bis der nächtliche Durchlauf einen neuen Vorschlag erzeugt.
+
+Das Lauf-Panel jeder Routine hat eine
+Karte **Nutzung**: wann und von wem ihre Ergebnisse zuletzt gelesen wurden, an wie vielen von 60 Tagen
+sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, das Behalten, das ihre
+Vorschläge zurückhält, und den Vorschlag zur Routine mit seinem Menü **Prüfen**. Der
+Einstellungsdialog einer Beobachtung hat dieselbe Karte für die Beobachtung.
+
+Hat die Organisation [das automatische Pausieren](governance.md#housekeeping-auto-pause)
+eingeschaltet, zeigt eine Routine, deren Ergebnisse niemand liest, den Tag, an dem das Aufräumen sie
+pausiert, mit **Behalten** und **Jetzt pausieren**. Nach der Pause sagt ihre Zeile, dass das
+Aufräumen sie pausiert hat, bis jemand sie fortsetzt.
+
+**Run now** funktioniert bei einer pausierten Routine: Sie läuft einmal und bleibt pausiert, sodass
+eine Routine, die Sie nur von Hand ausführen, einen Klick entfernt bleibt. Es gelten die Regeln fürs
+Fortsetzen: Eine pausierte Routine, die als ihre erstellende Person handelt, führt nur diese Person
+von Hand aus, und eine, die sich nach wiederholten Fehlschlägen selbst gestoppt hat oder auf die
+Prüfung ihrer Quellen wartet, läuft erst nach dem Fortsetzen wieder. Ebenso eine, die eingerichtet
+wurde, bevor ihre erstellende Person ihre Adresse bestätigt hat, bis diese sie in dieser Prüfung
+wieder einschaltet. Eine archivierte Routine lässt sich erst ausführen, wenn sie wiederhergestellt
+ist.
 
 ## Wiederverwendbare Ereignisquellen { #reusable-event-sources }
 
@@ -987,8 +1065,9 @@ hindurch:
   Testauslösung: der Agent läuft mit seinem Basis-Prompt, **ohne Zustellkontext,
   ohne Signatur und ohne beteiligten Webhook**. Es ist der schnellste Weg, sich zu
   vergewissern, dass der Agent, sein Prompt und sein Budget sich wie erwartet
-  verhalten, ganz ohne eingerichteten Provider. Ein inaktiver (pausierter) Trigger
-  wird respektiert - _Run now_ tut einem solchen nichts. Seine eine Lücke ist, dass
+  verhalten, ganz ohne eingerichteten Provider. Ein pausierter Trigger läuft einmal
+  und bleibt pausiert, nach den Regeln fürs Fortsetzen; ein archivierter wird abgelehnt, bis er wiederhergestellt ist.
+  Seine eine Lücke ist, dass
   es weder den Signaturpfad noch eine echte Payload ausübt, es wird also weder ein
   falsches Secret noch ein falsch benanntes Feld aufdecken.
 

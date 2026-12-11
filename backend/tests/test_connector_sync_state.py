@@ -211,6 +211,7 @@ async def _sync(
     queued_status: str = "running",
 ) -> _Run:
     source = MagicMock(
+        archived_at=None,
         id=SOURCE_ID,
         knowledge_base_id=KB_ID,
         is_active=active,
@@ -342,6 +343,7 @@ async def _sync(
             "get_by_id",
             AsyncMock(
                 return_value=MagicMock(
+                    archived_at=None,
                     collection_name="docs",
                     organization_id=ORG_ID,
                     knowledge_base_id=queued_target,
@@ -355,6 +357,7 @@ async def _sync(
             new=AsyncMock(
                 return_value=MagicMock(
                     id=KB_ID,
+                    archived_at=None,
                     ingestion_config={},
                     embedding_model="openai:text-embedding-3-small",
                     vector_scope=VectorScope(tenant=None, knowledge_base_id=KB_ID),

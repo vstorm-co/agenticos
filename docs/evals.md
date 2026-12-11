@@ -665,10 +665,20 @@ Any combination of:
   schedule catches.
 - **Run now** - by hand, as whoever presses it.
 
+A scheduled run checks something new only when the version or what it reads
+changed since the suite last ran. So each suite records when that last
+happened - a publish or a promotion that moves the version it checks, or a
+change to a dependency that version reads, whether the suite runs on that
+change or not - and each scheduled result records whether it followed such a
+change. Housekeeping suggests **Run on change only** for a suite whose
+scheduled runs mostly followed none; see
+[Housekeeping](governance.md#housekeeping). The suite's results show how many
+of its scheduled runs in 30 days followed a change.
+
 A suite waiting to check a version absorbs the next trigger for the same
 version, so a publish followed by the promotion of that version is one run. A
 suite runs one eval run at a time; a change that arrives while it runs waits
-for the next one. A paused suite does not run, by any trigger or by hand.
+for the next one. A paused suite does not run, by any trigger or by hand. Archiving its agent pauses a suite too, and restoring the agent leaves it paused for somebody to resume (see [Archiving an agent](concepts.md#archiving-an-agent)).
 
 A suite that **guards an environment** also runs before a promotion onto it -
 on the version about to be promoted, beside the one the environment serves -

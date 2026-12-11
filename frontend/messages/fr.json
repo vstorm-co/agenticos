@@ -1252,7 +1252,54 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Un serveur d’analyse qui n’est plus disponible",
     "attachmentReaderOrganization": "Comme dans l’organisation",
-    "attachmentReaderHint": "Ce qui lit les documents joints dans les chats de cet agent, au lieu du choix de l’organisation. Un serveur d’analyse est vérifié à la publication de l’agent."
+    "attachmentReaderHint": "Ce qui lit les documents joints dans les chats de cet agent, au lieu du choix de l’organisation. Un serveur d’analyse est vérifié à la publication de l’agent.",
+    "archiveStops": {
+      "title": "Désactivé à l’archivage",
+      "description": "L’archivage de cet agent a désactivé ces éléments. Réactivez ce qui sert encore ; chacun passe ses propres vérifications.",
+      "select": "Sélectionner {name}",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Veille",
+        "eval_suite": "Suite d’évaluation",
+        "exposure": "Canal",
+        "embed": "Embed",
+        "task": "Tâche"
+      },
+      "blocked": {
+        "creator_only": "Seul son créateur peut la réactiver",
+        "owner_at_limit": "Toujours archivée : son propriétaire a atteint le nombre de veilles autorisé",
+        "not_permitted": "Nécessite le droit de publier l’agent",
+        "task_cancelled": "Annulée à l’archivage de l’agent"
+      },
+      "turnAllOn": "Tout réactiver",
+      "turnSelectedOn": "{count, plural, =0 {Réactiver la sélection} =1 {Réactiver 1 élément sélectionné} other {Réactiver # éléments sélectionnés}}",
+      "turnedOn": "Réactivé",
+      "othersWatches": "{count, plural, =1 {1 veille d’un autre membre est aussi désactivée ; seul son propriétaire peut la réactiver} other {# veilles d’autres membres sont aussi désactivées ; seuls leurs propriétaires peuvent les réactiver}}",
+      "someRefused": "{count, plural, =1 {1 élément n’a pas pu être réactivé} other {# éléments n’ont pas pu être réactivés}}",
+      "scheduleAgain": "Replanifier",
+      "hiddenTasks": "{count, plural, =1 {1 tâche sur un tableau que vous ne voyez pas a aussi été annulée} other {# tâches sur des tableaux que vous ne voyez pas ont aussi été annulées}}"
+    },
+    "archiveImpact": {
+      "stops": "Arrête aussi {list}.",
+      "failed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez.",
+      "routine": "{count, plural, =1 {1 routine} other {# routines}}",
+      "watch": "{count, plural, =1 {1 veille} other {# veilles}}",
+      "eval_suite": "{count, plural, =1 {1 suite d’évaluation} other {# suites d’évaluation}}",
+      "exposure": "{count, plural, =1 {1 liaison de canal} other {# liaisons de canal}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
+      "task": "{count, plural, =1 {1 tâche planifiée} other {# tâches planifiées}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que vous ne voyez pas lui délègue des tâches} other {# agents que vous ne voyez pas lui délèguent des tâches}}} other {Agents qui lui délèguent des tâches : <names></names>{hidden, plural, =0 {} other { et # autres que vous ne voyez pas}}}}. Leurs runs échouent tant qu'il est archivé."
+    },
+    "archivedBinding": {
+      "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
+      "restore": "Restaurer",
+      "unbind": "Délier",
+      "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}",
+      "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
+      "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}",
+      "connectionNotice": "La connexion MCP »{name}« est archivée — l’agent n’utilise pas ses outils",
+      "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -2341,6 +2388,14 @@
       },
       "approveAcceptImprovement": "Accepter la tentative {attempt} pour {agent} ({verdict, select, better {meilleure} criteria_better {meilleure selon les critères} no_change {sans changement} criteria_worse {pire selon les critères} regression {pire} inconclusive {non concluante} other {non mesurée}}) {publish, select, yes {et la publier} other {comme brouillon}}",
       "approvePublishAgent": "Publier {agent}",
+      "approveArchiveAgent": "Archiver l’agent {agent}",
+      "approveArchiveRoutine": "Archiver {named, select, yes {la routine {routine}} other {une routine}} de {agent}",
+      "approveArchiveKnowledgeBase": "Archiver la base de connaissances {name}{bound, select, named {. Les agents qui l’utilisent l’ignoreront : {agents}} hidden {. Les agents qui l’utilisent l’ignoreront} other {}}",
+      "approveArchiveSkill": "Archiver le skill {name}{bound, select, named {. Les agents qui l’utilisent l’ignoreront : {agents}} hidden {. Les agents qui l’utilisent l’ignoreront} other {}}",
+      "approveArchiveMcpConnection": "Archiver le serveur MCP {name}{bound, select, named {. Les agents qui l’utilisent l’ignoreront : {agents}} hidden {. Les agents qui l’utilisent l’ignoreront} other {}}",
+      "approveArchiveWorkflow": "Archiver le workflow {workflow}",
+      "approveUpdateKnowledgeSource": "Modifier la source de synchronisation {source} de {base}",
+      "approveKeepResource": "Conserver {name} {duration, select, 3m {pendant 3 mois} 6m {pendant 6 mois} other {jusqu’à ce que quelqu’un l’arrête}}",
       "approveChangeSkillVersion": "{state, select, main {Passer {agent} sur la ligne principale de {skill}} pinned {Épingler {agent} à {skill} v{version}} other {Passer {agent} sur le fork {fork} de {skill}}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Appliquer le skill amélioré {skill}} apply_and_pin {Appliquer le skill amélioré {skill} et épingler les agents qu’il pénaliserait} fork_for_helped {Créer un fork de {skill} pour les agents qu’il a aidés} fork_for_chosen {Créer un fork de {skill} pour : {agents}} catch_up {Mettre le fork de {skill} à jour avec main} other {Ramener le fork de {skill} sur main}}",
       "approveStartEvalRun": "Tester {agent} sur le dataset {dataset} v{version}",
@@ -2358,7 +2413,10 @@
       "presentedFile": "Fichier affiché",
       "openingPicture": "Ouverture d’une image",
       "documentPicture": "Image du document",
-      "documentPictureFrom": "{document}, page {page}"
+      "documentPictureFrom": "{document}, page {page}",
+      "approveArchiveSkillFork": "Archiver le fork {fork} du skill {skill}",
+      "approveDeactivateChannelBot": "Désactiver le bot de canal {bot}",
+      "approveArchiveWatch": "Archiver votre veille {watch}"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -3258,9 +3316,9 @@
           "description": "Rien n’a encore été publié dans cette organisation.",
           "title": "Aucun agent publié"
         },
-        "idle": "Publiés mais inactifs sur cette période :",
         "title": "Agents : adoptés et oubliés",
-        "description": "Quels agents sont adoptés, et lesquels sont oubliés."
+        "description": "Quels agents sont adoptés, et lesquels sont oubliés.",
+        "toReview": "{count, plural, one {# agent} other {# agents}} à examiner"
       },
       "approvals": {
         "empty": {
@@ -3827,7 +3885,10 @@
         "finished": "Terminés",
         "waiting": "À examiner",
         "spent": "Dépensé",
-        "spentLabel": "{amount} dépensés"
+        "spentLabel": "{amount} dépensés",
+        "waitingLabel": {
+          "deadlines": "Prévu cette semaine"
+        }
       },
       "eval-runs": {
         "title": "Runs d’éval",
@@ -4028,6 +4089,48 @@
         "empty": "Aucune source d’événements pour le moment",
         "active": "Active",
         "paused": "En pause"
+      },
+      "housekeeping": {
+        "title": "Rangement",
+        "description": "Ce que vous pourriez archiver ou ralentir parce que personne ne l'utilise, ce que cela économiserait par type et sur les huit dernières semaines, et chaque suggestion à examiner.",
+        "empty": "Rien à examiner.",
+        "toReview": "{count, plural, one {# élément à examiner} other {# éléments à examiner}}",
+        "amount": "environ {amount} par mois",
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Routines",
+          "watch": "Surveillances",
+          "knowledge_base": "Bases de connaissances",
+          "skill": "Skills",
+          "skill_fork": "Forks de skills",
+          "mcp_connection": "Serveurs MCP",
+          "channel_bot": "Bots de canal",
+          "api_key": "Clés API",
+          "secret": "Clés du vault",
+          "eval_suite": "Suites d'évaluation",
+          "model_profile": "Modèles"
+        },
+        "open": "Ouvrir",
+        "unnamed": "Routine sans nom",
+        "measure": {
+          "label": "Afficher",
+          "count": "Nombre",
+          "amount": "Économie"
+        },
+        "noAmount": "aucun montant",
+        "byType": "Par type",
+        "otherTypes": "{count, plural, one {# autre type} other {# autres types}}",
+        "otherBar": "Autres",
+        "typeWithCount": "{type} · {count}",
+        "trend": "8 dernières semaines",
+        "trendCaption": "Suggestions ouvertes à la fin de chaque semaine",
+        "trendCaptionAmount": "Économie mensuelle possible à la fin de chaque semaine",
+        "first": "À examiner en premier",
+        "reviewAll": "Tout examiner",
+        "history": "Historique",
+        "off": "Le rangement est désactivé.",
+        "switchOn": "L'activer"
       }
     },
     "edit": {
@@ -4209,7 +4312,8 @@
         "approvals": "{count, plural, one {# action à approuver} other {# actions à approuver}}",
         "review": "{count, plural, =1 {1 réponse à revoir} other {# réponses à revoir}}",
         "suites": "{count, plural, =1 {1 suite en échec} other {# suites en échec}}",
-        "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}"
+        "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}",
+        "deadlines": "{count, plural, one {# mise en pause ou révocation prévue cette semaine} other {# mises en pause ou révocations prévues cette semaine}}"
       },
       "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}",
       "help": "Votre journée en un coup d'œil : ce qu'ont fait vos agents, ce qui vous attend et ce qui reste à configurer. Les onglets passent de votre travail à l'organisation et au déploiement."
@@ -4900,7 +5004,18 @@
     "updated": "Base de connaissances mise à jour",
     "uploadFailed": "Échec du téléversement",
     "uploaded": "{name} téléversé",
-    "documentIndexingQueued": "Indexation du document mise en attente"
+    "documentIndexingQueued": "Indexation du document mise en attente",
+    "archived": "Base de connaissances archivée",
+    "restored": "Base de connaissances restaurée",
+    "archive": {
+      "title": "Archiver {name} ?",
+      "description": "Rien n’est supprimé. Ses documents, fichiers et sources de synchronisation sont conservés, elle passe en lecture seule, ses synchronisations planifiées s’arrêtent et les agents l’ignorent jusqu’à sa restauration. Restaurez-la depuis Bases de connaissances → Archivées.",
+      "confirm": "Archiver",
+      "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore cette base :} other {# agents actifs la lient. Ils gardent la liaison et ignorent cette base :}}",
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
+      "impactFailed": "Impossible de lire quels agents lient cette base. Fermez cette fenêtre et réessayez."
+    },
+    "failedResumeSource": "Impossible de reprendre la source"
   },
   "layout": {
     "breadcrumb": "Fil d’Ariane",
@@ -5264,7 +5379,37 @@
     "showServerPages": "Afficher les pages propres du serveur dans le chat",
     "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
     "serverPageDomains": "Origines autorisées des pages",
-    "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes."
+    "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes.",
+    "archive": {
+      "action": "Archiver",
+      "filter": "Archivées",
+      "title": "Archiver {name} ?",
+      "description": "Rien n'est supprimé. Ses identifiants, outils et liaisons sont conservés, rien ne l'utilise, et son nom reste pris jusqu'à ce qu'elle soit restaurée ou supprimée. Restaurez-la depuis Intégrations → Archivées.",
+      "confirm": "Archiver",
+      "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore ses outils :} other {# agents actifs la lient. Ils gardent la liaison et ignorent ses outils :}}",
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
+      "routines": "{count, plural, =1 {1 routine a enregistré son webhook par son intermédiaire. Rien de nouveau ne peut être configuré par elle avant sa restauration.} other {# routines ont enregistré leurs webhooks par son intermédiaire. Rien de nouveau ne peut être configuré par elle avant sa restauration.}}",
+      "watches": "{count, plural, =1 {1 veille la lit et est en pause jusqu'à sa restauration.} other {# veilles la lisent et sont en pause jusqu'à sa restauration.}}",
+      "workflows": "{count, plural, =1 {1 workflow publié l'appelle. Ses étapes MCP call échouent jusqu'à sa restauration.} other {# workflows publiés l'appellent. Leurs étapes MCP call échouent jusqu'à sa restauration.}}",
+      "archived": "Connexion archivée",
+      "restored": "Connexion restaurée",
+      "restoredNeedsReconnect": "Connexion restaurée, mais injoignable. Reconnectez-la avant qu'un agent ne l'utilise.",
+      "deleted": "Connexion supprimée",
+      "none": "Aucune connexion archivée",
+      "noneHint": "Un compte archivé depuis son menu apparaît ici, pour être restauré ou supprimé.",
+      "ownerOrganization": "De l'organisation",
+      "ownerPersonal": "La vôtre",
+      "archivedOn": "Archivée le {date}",
+      "restore": "Restaurer",
+      "restoreNamed": "Restaurer {name}",
+      "delete": "Supprimer",
+      "deleteNamed": "Supprimer {name}",
+      "deleteTitle": "Supprimer {name} ?",
+      "deleteDescription": "La connexion et ses identifiants sont définitivement supprimés. Les agents qui la lient perdent ce serveur.",
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
+    },
+    "nothingToReview": "Rien à examiner",
+    "nothingToReviewDescription": "Le rangement suggère les serveurs MCP dont aucun agent n’a appelé les outils depuis longtemps, ceux de l’organisation et les vôtres. Rien n’attend pour l’instant."
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -5388,7 +5533,8 @@
     "developerAccess": "API et MCP",
     "eventSources": "Sources d’événements",
     "more": "Plus",
-    "reports": "Signalements"
+    "reports": "Signalements",
+    "housekeeping": "Rangement"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -6121,6 +6267,10 @@
         "title": "Agents système",
         "body": "Les agents que la plateforme exécute elle-même, regroupés selon leur rôle : les juges qui notent les réponses d’éval, le générateur de cas, le rédacteur et classificateur de lacunes, et l’assistant de création. Ouvrez-en un pour modifier ses instructions, son modèle ou son budget ; un dataset choisit son juge dans son onglet Notation, et Nouvel agent ajoute un autre juge."
       },
+      "agents-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les agents que personne n’a exécutés depuis longtemps, les brouillons jamais publiés et les agents archivés depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
       "dataset-judge": {
         "title": "Le juge",
         "body": "Choisissez un modèle enregistré avec la recherche, ou ajoutez un modèle si vous en avez la permission. Définissez les critères et la comparaison à la référence. Les anciens scores conservent la configuration de notation utilisée."
@@ -6348,6 +6498,14 @@
       "evals-all": {
         "title": "Toutes les runs d’éval",
         "body": "Les runs de tous les agents que vous pouvez voir, du plus récent au plus ancien. Chacun s’ouvre sur son verdict ; l’onglet Évals d’un agent contient les mêmes runs pour cet agent seul."
+      },
+      "evals-review-banner": {
+        "title": "À regarder",
+        "body": "Le ménage compte les suites planifiées dont les runs n'ont le plus souvent suivi aucun changement de l'agent ni de ce qu'il lit. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
+      },
+      "evals-suites": {
+        "title": "Suites à examiner",
+        "body": "Les suites planifiées que le ménage suggère de lancer seulement après un changement. Chacune s'ouvre dans l'onglet Evals de son agent, et Examiner agit ici."
       },
       "routines-watches": {
         "title": "Ce qui surveille vos comptes",
@@ -6833,6 +6991,18 @@
         "title": "Organiser la bibliothèque",
         "body": "Affichez les skills par agent qui les utilise, par origine ou par catégorie. L’organisation ne change rien à qui peut voir un skill."
       },
+      "housekeeping-summary": {
+        "title": "Ce que le rangement a trouvé",
+        "body": "Économie possible totalise les suggestions, et la barre de chaque type filtre la liste. Cette semaine indique ce que le rangement mettra en pause ou révoquera, et quand, et Mis de côté compte ce que vous avez reporté, mis en sourdine ou conservé."
+      },
+      "housekeeping-tabs": {
+        "title": "Examiner, mettre de côté et consulter l'historique",
+        "body": "À examiner affiche une carte par ressource, les plus gros gains d'abord. Masqués et conservés liste ce que vous avez reporté, mis en sourdine ou conservé, et Historique qui a décidé quoi et ce qu'a fait le rangement."
+      },
+      "housekeeping-detail": {
+        "title": "Ouvrir une carte pour tout voir",
+        "body": "Une carte s'ouvre à côté de la liste : ce que la ressource a fait semaine après semaine, pourquoi elle est suggérée, ce qui va se passer et ce que change chaque action. Les flèches du clavier passent à la carte suivante."
+      },
       "skills-import": {
         "title": "Importer un paquet",
         "body": "Choisissez un dossier de compétence ou un ZIP avec SKILL.md. Les fichiers et métadonnées sont conservés. L’import n’exécute ni scripts, ni tests, ni installation."
@@ -6848,6 +7018,78 @@
       "org-reports": {
         "title": "Messages signalés",
         "body": "Messages signalés par les membres dans les chats. Rejetez un signalement ou supprimez le message pour tous."
+      },
+      "mcp-archived": {
+        "title": "Mettre une connexion de côté",
+        "body": "Un compte que personne n'utilise peut être archivé depuis son menu : il garde ses identifiants et ses liaisons, les agents ignorent ses outils et ses veilles sont en pause. Archivées les affiche à nouveau, avec Restaurer et Supprimer."
+      },
+      "routines-archived": {
+        "title": "Rangée, pas supprimée",
+        "body": "Une routine dont plus personne n’a besoin peut être archivée : elle s’arrête, quitte cette liste et garde son historique. Archivées les affiche à nouveau, et Restaurer en ramène une en pause. À examiner affiche ce que le rangement suggère de regarder."
+      },
+      "org-housekeeping": {
+        "title": "Rangement",
+        "body": "Après combien de jours sans utilisation la console suggère d'archiver, et combien de temps un élément reste archivé avant qu'elle suggère de le supprimer. Désactivez un type que vous ne voulez pas voir suggéré."
+      },
+      "org-housekeeping-history": {
+        "title": "Historique du rangement",
+        "body": "Qui a modifié les réglages, conservé quelque chose, ou l'a archivé, supprimé ou mis en pause pendant que le rangement le suggérait, et ce que le rangement a fait de lui-même. Sans les réglages de l'organisation, vous voyez votre part. Ouvrir l’historique l’affiche sur la page Rangement."
+      },
+      "org-key-auto-revoke": {
+        "title": "Clés API inutilisées",
+        "body": "Révoque les clés API que personne n'a utilisées depuis ce nombre de jours. C'est désactivé tant que vous ne l'activez pas, l'émetteur de la clé est prévenu une semaine avant, et une clé révoquée ne peut pas être restaurée."
+      },
+      "routines-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les routines dont personne ne lit les résultats, qui restent en pause ou qui s’exécutent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
+      "knowledge-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les bases de connaissances que personne ne consulte ou qui se synchronisent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
+      "agent-archive-stops": {
+        "title": "Ce que l’archivage a désactivé",
+        "body": "Après une restauration, les routines, veilles, suites, canaux et embeds arrêtés par l’archivage sont listés ici. Réactivez ce qui sert encore."
+      },
+      "knowledge-archived": {
+        "title": "Rangée, pas supprimée",
+        "body": "Une base de connaissances que personne n’utilise peut être archivée : elle garde tout, cesse de se synchroniser et les agents l’ignorent. Archivées les affiche à nouveau, et Restaurer en ramène une."
+      },
+      "skills-archived": {
+        "title": "Rangé, pas supprimé",
+        "body": "Un skill que personne n’utilise peut être archivé : il garde tout, les agents ne le chargent plus et ses sessions et vérifications ouvertes sont annulées. Archivés les affiche à nouveau, et Restaurer en ramène un."
+      },
+      "skills-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les skills qu’aucun run n’a chargés depuis longtemps, les forks que personne ne lit et les skills archivés depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
+      "mcp-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les serveurs MCP de l’organisation dont aucun agent n’a appelé les outils depuis longtemps, et ceux archivés depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
+      "channels-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les bots auxquels personne n'a écrit depuis un moment, et ceux éteints depuis longtemps. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
+      },
+      "api-keys-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte vos clés que personne n’a utilisées depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas, sauf si votre organisation révoque les clés inutilisées : vous êtes alors averti une semaine avant."
+      },
+      "secrets-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les clés auxquelles rien ne fait référence : aucun agent, connexion, workflow ou run. Examiner les affiche ; rien n’est supprimé sans votre confirmation."
+      },
+      "workflows-review-banner": {
+        "title": "À regarder",
+        "body": "Le ménage compte les workflows publiés que rien n'a démarrés depuis un moment et les brouillons que personne n'a publiés. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
+      },
+      "skill-archived-forks": {
+        "title": "Forks archivés",
+        "body": "Un fork que personne n'utilise peut être archivé. Ouvrez cette liste pour voir les forks archivés et en restaurer un : il accepte à nouveau de nouvelles versions et les agents peuvent y être replacés."
+      },
+      "models-review-banner": {
+        "title": "Modèles que rien n'utilise",
+        "body": "Le rangement liste les modèles qu'aucun agent, workflow ni run n'a utilisés depuis leur création. Supprimez-en un en saisissant son nom, gardez-le ou revenez-y plus tard."
       }
     },
     "chooseLanguage": "Langue",
@@ -7520,7 +7762,9 @@
       "triggerSourceCredentials": "Gérer les identifiants dans Sources d’événements",
       "runPythonCall": "Appel {index} : {name}",
       "startRunFileField": "Les fichiers proviennent d'une tâche d'App : ouvrez l'App qui lance ce workflow et ajoutez-les là.",
-      "startRunFileUpload": "Documents, feuilles de calcul, texte et images. L'exécution en garde sa propre copie."
+      "startRunFileUpload": "Documents, feuilles de calcul, texte et images. L'exécution en garde sa propre copie.",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDescription": "Le ménage ne propose pour l'instant aucun workflow à archiver ou à supprimer."
     },
     "retention": {
       "organizations": "Organisations",
@@ -7537,7 +7781,7 @@
       "atLeastDays": "Conservé au moins {days} jours",
       "cappedByDeployment": "Supprimé après {days} jours - la limite du déploiement",
       "conflictingBounds": "Les bornes propres à ce déploiement se contredisent pour : {classes}. Un administrateur doit trancher laquelle s’applique avant que ces durées aient un sens.",
-      "hardDeleteNotice": "Un nettoyage s’exécute une fois par jour et supprime définitivement. Ce qu’un run purgé a dépensé compte toujours dans la facture du mois.",
+      "hardDeleteNotice": "Un nettoyage s’exécute une fois par jour et supprime définitivement, sauf la piste d’audit : rien ne supprime encore les entrées d’audit. Ce qu’un run purgé a dépensé compte toujours dans la facture du mois.",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "saved": "Enregistré",
@@ -7926,8 +8170,8 @@
       "shownOfTotal": "{visible} sur {total} affichés",
       "spendsWithoutCeilingIts": "Dépense sans plafond propre",
       "squareImagesLookBest": "Les images carrées rendent mieux. Jusqu’à 2 Mo.",
-      "stopsAnsweringEverywhereAvailable": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré.",
-      "stopsAnsweringEverywhereAvailable2": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré.",
+      "stopsAnsweringEverywhereAvailable": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré depuis Agents → Archivé.",
+      "stopsAnsweringEverywhereAvailable2": "Il cesse de répondre partout où il est disponible. Ses versions, runs et historique sont conservés, et il peut être restauré depuis Agents → Archivé.",
       "surfaceApi": "API HTTP",
       "surfaceChat": "Chat du tableau de bord",
       "surfaceSocket": "WebSocket",
@@ -7985,7 +8229,11 @@
       "discardVersionChanged": "Une version plus récente a été publiée. Examinez-la avant d’abandonner le brouillon.",
       "speechUseOrganizationDefaults": "Utiliser les valeurs par défaut de l’organisation",
       "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent.",
-      "background": "Arrière-plan"
+      "background": "Arrière-plan",
+      "filterToReview": "À examiner",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDescription": "Le rangement ne suggère pour l’instant d’archiver ou de supprimer aucun agent.",
+      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire."
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -8033,8 +8281,8 @@
       "addOneBecomesBindable": "Enregistrez-en un et vous pourrez y rendre des agents disponibles depuis leur onglet Disponibilité.",
       "appLevelToken": "Token d’application",
       "appLevelTokenHint": "Le token xapp-, pour le Socket Mode en développement. Facultatif.",
-      "botActivated": "{bot} activé",
-      "botDeactivated": "{bot} désactivé",
+      "botActivated": "{bot} repris",
+      "botDeactivated": "{bot} mis en pause",
       "botRegistered": "{bot} enregistré - des agents peuvent maintenant y être exposés",
       "botRemoved": "Bot retiré",
       "botToken": "Token du bot",
@@ -8198,7 +8446,11 @@
       "noBindableAgents": "Aucun agent que vous avez le droit de publier ne peut être associé ici.",
       "unbindAgent": "Dissocier @{agent} de {bot}",
       "unbindAgentConfirm": "Dissocier",
-      "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle."
+      "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle.",
+      "showLabel": "Afficher",
+      "showAll": "Tous les bots",
+      "reviewEmptyTitle": "Aucun bot à examiner",
+      "showAllBots": "Afficher tous les bots"
     },
     "invitations": {
       "acceptInvitation": "Accepter l’invitation",
@@ -8293,7 +8545,7 @@
       "syncSources": "Sources de synchronisation",
       "syncSourcesFailedDescription": "La requête des sources de synchronisation de cette base a échoué, on ignore donc si elle en a.",
       "syncSourcesFailedTitle": "Impossible de charger les sources de synchronisation",
-      "sourcePaused": "Cette source est en pause. Activez-la pour synchroniser.",
+      "sourcePaused": "Cette source est en pause. Reprenez-la pour synchroniser.",
       "triggerSyncNow": "Lancer la synchro maintenant",
       "triggerSyncNow2": "Lancer la synchro maintenant",
       "typeSize": "Type / taille",
@@ -8314,7 +8566,21 @@
       "revertPendingChanges": "Annuler les changements",
       "uploadOptions": "Options d’envoi",
       "uploadWithDifferentSettings": "Envoyer avec d’autres paramètres…",
-      "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer."
+      "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer.",
+      "restore": "Restaurer",
+      "archiveKnowledgeBase": "Archiver la base de connaissances",
+      "archivedTitle": "Cette base de connaissances est archivée",
+      "archivedDescription": "Elle est en lecture seule, ses synchronisations planifiées ne s’exécutent pas et les agents ne la consultent pas. Restaurez-la pour l’utiliser à nouveau.",
+      "noArchivedBases": "Aucune base de connaissances archivée",
+      "noBasesToReview": "Aucune base de connaissances à examiner",
+      "everyBaseArchived": "Toutes les bases de connaissances sont archivées",
+      "archivedBadge": "Archivée",
+      "viewFilterLabel": "Afficher",
+      "viewFilterAll": "Toutes",
+      "viewFilterArchived": "Archivées",
+      "paused": "En pause",
+      "pausedSince": "En pause depuis le {date}",
+      "resumeSource": "Reprendre"
     },
     "mcp-servers": {
       "integrations": "Intégrations",
@@ -8950,6 +9216,12 @@
       "prefMcpServerDownTrigger": "Un serveur MCP de l’organisation a cessé de répondre à sa vérification ou à un run. Envoyé une fois par panne aux administrateurs et aux propriétaires des agents qui y sont liés.",
       "prefMcpServerRecovered": "Serveur MCP de nouveau disponible",
       "prefMcpServerRecoveredTrigger": "Un serveur qui avait cessé de répondre est revenu, et les agents qui y sont liés retrouvent ses outils.",
+      "prefHousekeepingPausePlanned": "Mises en pause prévues par le rangement",
+      "prefHousekeepingPausePlannedTrigger": "Une routine ou une base de connaissances dont vous êtes responsable sera mise en pause dans une semaine, car personne ne l'utilise.",
+      "prefHousekeepingDigest": "Récapitulatif hebdomadaire du rangement",
+      "prefHousekeepingDigestTrigger": "Chaque lundi matin : ce que vous pourriez ranger parce que personne ne l’utilise, et ce que cela ferait économiser.",
+      "prefRoutineMovedWithAgent": "Routines archivées avec leur agent",
+      "prefRoutineMovedWithAgentTrigger": "Une routine dont vous êtes responsable a été archivée ou restaurée parce que son agent l’a été.",
       "prefArtifactShareRequested": "Demandes de page",
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
@@ -9043,7 +9315,9 @@
       "openMobileApp": "Configurer l’application mobile",
       "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit.",
       "prefContentReported": "Messages signalés",
-      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres."
+      "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres.",
+      "prefApiKeyRevocation": "Clés API inutilisées",
+      "prefApiKeyRevocationTrigger": "Une de vos clés API va être révoquée, ou l’a été, parce que personne ne l’utilisait."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -9085,7 +9359,13 @@
       "skills2": "Skills",
       "sort": "Trier",
       "writeDownSomethingYour": "Transformez un processus répétable en skill : une checklist de revue, un format de rapport ou une procédure de support. Associez-le aux agents qui en ont besoin.",
-      "youCannotSeeOrganization": "Vous ne pouvez pas voir les skills de cette organisation"
+      "youCannotSeeOrganization": "Vous ne pouvez pas voir les skills de cette organisation",
+      "viewFilterLabel": "Afficher",
+      "viewFilterAll": "Tous",
+      "viewFilterArchived": "Archivés",
+      "noArchivedSkills": "Aucun skill archivé",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDescription": "Le rangement suggère les skills qu’aucun run ne charge et les forks que personne ne lit. Rien n’attend pour l’instant."
     },
     "vault": {
       "accessTo": "Accès à {name}",
@@ -9111,7 +9391,12 @@
       },
       "emptyTitle": "Aucun identifiant pour l’instant",
       "emptyDetail": "Ajoutez une clé ou connectez un compte pour l’utiliser avec vos agents.",
-      "connectAccount": "Connecter un compte"
+      "connectAccount": "Connecter un compte",
+      "filterLabel": "Afficher",
+      "filterAll": "Toutes les clés",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDetail": "Chaque clé que vous pouvez modifier est utilisée ou a été enregistrée il y a moins de 30 jours.",
+      "deleteUnreferenced": "Rien ne fait référence à cette clé. La supprimer la retire définitivement du vault."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Échec du chargement des workspaces",
@@ -10340,7 +10625,12 @@
         }
       },
       "skillDetails": "Détails de la skill",
-      "openFullView": "Ouvrir la vue complète"
+      "openFullView": "Ouvrir la vue complète",
+      "archivedBadge": "Archivé",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "archivedTitle": "Ce skill est archivé",
+      "archivedDescription": "Il est en lecture seule et les agents qui le lient ne le chargent pas. Restaurez-le pour l’utiliser à nouveau."
     },
     "check": {
       "title": "Vérifier ce changement sur chaque agent qui l’utilise",
@@ -10439,6 +10729,27 @@
       "text": "Texte",
       "download": "Télécharger le fichier",
       "binaryHelp": "Les fichiers binaires restent intacts. Téléchargez ce fichier ou remplacez-le par un téléversement."
+    },
+    "archivedBadge": "Archivé",
+    "archive": {
+      "archived": "Skill archivé",
+      "restored": "Skill restauré",
+      "title": "Archiver {name} ?",
+      "description": "Rien n’est supprimé. Ses versions, forks, fichiers et son historique sont conservés, il passe en lecture seule et les agents l’ignorent jusqu’à sa restauration. Restaurez-le depuis Skills → Archivés.",
+      "confirm": "Archiver",
+      "usedBy": "{count, plural, =1 {1 agent actif le lie. Il garde la liaison et ignore ce skill :} other {# agents actifs le lient. Ils gardent la liaison et ignorent ce skill :}}",
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
+      "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours.",
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez.",
+      "forkArchived": "Fork archivé",
+      "forkRestored": "Fork restauré"
+    },
+    "archivedForks": {
+      "title": "Forks archivés",
+      "loading": "Chargement des forks archivés…",
+      "none": "Ce skill n’a aucun fork archivé.",
+      "archivedOn": "Archivé le {date}",
+      "restore": "Restaurer"
     }
   },
   "states": {
@@ -10654,6 +10965,122 @@
     "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
     "agentsPerChatSaved": "Une conversation peut maintenant compter jusqu’à {count} agents",
     "agentsPerChatFailed": "Impossible de modifier le nombre d’agents par conversation",
+    "housekeeping": {
+      "title": "Rangement",
+      "description": "Suggère quoi ranger : archiver ce que personne n'utilise depuis un moment, supprimer ce qui reste archivé longtemps, mettre en pause les routines et synchronisations dont personne ne lit les résultats, et les exécuter moins souvent. Avec la pause automatique, le rangement en met certaines en pause lui-même après un préavis d'une semaine. Chaque règle a son propre seuil et peut être désactivée.",
+      "readOnly": "Seule une personne autorisée à modifier les paramètres de l'organisation peut changer ces seuils.",
+      "loadFailed": "Impossible de charger les seuils de rangement.",
+      "days": "jours",
+      "daysRange": "Saisissez un nombre entier de jours entre {min} et {max}.",
+      "saved": "Seuils de rangement enregistrés",
+      "keysTitle": "Clés d'API inutilisées",
+      "keysDescription": "Révoque les clés d'API que personne n'utilise depuis un moment. Leurs émetteurs sont prévenus une semaine avant, et une clé révoquée ne peut pas être restaurée.",
+      "keysSaved": "Révocation des clés inutilisées enregistrée",
+      "rules": {
+        "agent": "Agent sans vrais runs",
+        "workflow": "Workflow sans exécutions",
+        "routine_unread": "Routine dont personne ne lit les résultats",
+        "routine_paused": "Routine en pause",
+        "knowledge_base": "Base de connaissances que personne ne consulte",
+        "skill": "Skill qu'aucun agent ne charge",
+        "mcp_connection": "Connexion MCP sans appels",
+        "channel_bot": "Bot de canal sans messages",
+        "api_access_unused": "Clé API inutilisée",
+        "api_access_never_used": "Clé API jamais utilisée depuis sa création",
+        "vault_key": "Clé du vault qu'aucun élément n'utilise depuis sa création",
+        "delete_after_archived": "Archivé, avant de suggérer la suppression",
+        "routine_cadence": "Routine qui s’exécute plus souvent qu’on ne la lit",
+        "routine_unchanged": "Routine qui donne toujours la même réponse",
+        "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
+        "kb_noop_sync": "Base de connaissances dont les synchronisations planifiées ne changent rien",
+        "key_auto_revoke_policy": "Révoquer une clé API inutilisée aussi longtemps ; son propriétaire est averti une semaine avant",
+        "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé",
+        "model_profile": "Modèle jamais utilisé depuis son ajout",
+        "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
+        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées"
+      },
+      "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance.",
+      "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "customise": "Personnaliser les règles",
+      "offHint": "Désactivé, rien n'est suggéré, rien n'est mis en pause et aucune clé API n'est révoquée. Les suggestions déjà ouvertes reviennent quand vous le réactivez.",
+      "keysSuspended": "Le rangement est désactivé pour cette organisation : aucune clé n'est signalée ni révoquée tant qu'il n'est pas réactivé.",
+      "history": {
+        "title": "Historique",
+        "description": "Ce qui a été décidé et fait pour le rangement : réglages, conservations, ce qu'il a mis en pause, révoqué ou annulé, et chaque archivage, suppression ou mise en pause faite pendant qu'il suggérait quelque chose. Il provient de la piste d’audit et est conservé aussi longtemps qu’elle.",
+        "descriptionOwn": "Ce que vous avez décidé et fait pour le rangement, et ce que le rangement a fait de lui-même à vos clés, routines et bases de connaissances. Il provient de la piste d’audit et est conservé aussi longtemps qu’elle.",
+        "none": "Rien ne s'est encore passé.",
+        "loadFailed": "Impossible de charger l'historique.",
+        "count": "{count, plural, one {# entrée} other {# entrées}}",
+        "via": {
+          "api_key": "{label, select, none {via une clé API} other {via la clé API {label}…}}",
+          "assistant": "{label, select, none {via un assistant} other {via {label}}}",
+          "ai_client": "via un client IA",
+          "routine": "{label, select, none {via une routine} other {via la routine {label}}}",
+          "promotion": "via une promotion automatique",
+          "member_removed": "en retirant son titulaire de l’organisation",
+          "member_left": "en quittant l’organisation"
+        },
+        "open": "Ouvrir l’historique",
+        "filterType": "Type",
+        "anyType": "Tous les types",
+        "filterPerson": "Personne",
+        "anyone": "Tout le monde",
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Surveillance",
+          "knowledge_base": "Base de connaissances",
+          "skill": "Skill",
+          "skill_fork": "Fork de skill",
+          "mcp_connection": "Serveur MCP",
+          "channel_bot": "Bot de canal",
+          "api_key": "Clé API",
+          "secret": "Clé du vault",
+          "eval_suite": "Suite d'évaluation",
+          "model_profile": "Modèle"
+        },
+        "calledOff": {
+          "kept": "Il a été conservé",
+          "paused": "Il a été mis en pause à la main",
+          "policy_off": "La mise en pause automatique a été désactivée",
+          "used": "Il a de nouveau été utilisé",
+          "gone": "Il a été archivé ou supprimé",
+          "waiting": "Sa suggestion ne s’applique plus"
+        },
+        "revocationWithdrawn": {
+          "kept": "Elle a été conservée",
+          "used": "Elle a de nouveau été utilisée",
+          "policy_off": "La révocation automatique a été désactivée",
+          "later": "Sa révocation a été repoussée de plus d’une semaine"
+        },
+        "dueOn": "Prévu le {date}",
+        "until": "Jusqu’au {date}",
+        "suggestedAgain": "Suggéré à nouveau le {date}",
+        "retrying": "Nouvel essai lors du prochain passage nocturne",
+        "pausePlannedFor": "Pause prévue le {date}",
+        "pausedByHousekeeping": "Mis en pause par le rangement",
+        "resolvedWhy": "Résolu : {why}",
+        "alsoStopped": "A aussi arrêté {list}",
+        "setting": {
+          "days": "{rule} : {before} → {after, plural, one {# jour} other {# jours}}",
+          "switch": "{rule} : {before, select, true {activé} other {désactivé}} → {after, select, true {activé} other {désactivé}}"
+        },
+        "change": {
+          "model": "Modèle : {before} → {after}",
+          "syncSchedule": "Synchronisation : {before} → {after}",
+          "schedule": "Planification : {before} → {after}",
+          "sourceRemoved": "Source {name} supprimée",
+          "paused": "Mis en pause",
+          "resumed": "Repris",
+          "published": "Nouvelle version publiée",
+          "deployed": "Nouvelle version déployée",
+          "other": "Paramètres modifiés",
+          "byHand": "À la main uniquement",
+          "unknown": "Inconnu"
+        }
+      }
+    },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",
     "routineTrustHint": "Lorsque ceci est activé, une personne autorisée à décider des approbations peut laisser une routine planifiée suivre son agent : les comptes de l’organisation, outils et sources que l’agent obtient plus tard sont utilisés sans nouvelle vérification. Les comptes personnels doivent toujours être vérifiés, et le créateur est averti quand l’accès s’étend. Désactivé par défaut.",
@@ -10881,7 +11308,9 @@
     "endpointsHelp": "Uniquement pour une adresse saisie à côté de la clé : une passerelle, un serveur auto-hébergé, un service de sandbox. Une par ligne, chemin compris. L'API propre d'un fournisseur n'en demande aucune.",
     "endpointsLine": "Ligne {line} : {message}",
     "sentTo": "Envoyée à {endpoints}",
-    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie."
+    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {connexion MCP} channel_bot {bot de canal} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} créé",
@@ -11133,7 +11562,7 @@
     "fireCount": "{count, plural, =0 {aucun run} =1 {1 run} other {# runs}}",
     "fireStarting": "Démarrage…",
     "fireNotStarted": "Cette requête s’est terminée sans run disponible dans l’historique.",
-    "fireSummary": "{status} · {cost} $",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Ouvrir le run",
     "fireStatus": {
       "completed": "réussi",
@@ -11317,6 +11746,20 @@
     },
     "deliveryPending": "Envoi de la dernière réponse au chat",
     "createdDescriptionShared": "Cette routine utilise l’URL et les identifiants de la source d’événements. Vous n’avez pas besoin d’enregistrer un autre webhook auprès du provider.",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archivedBadge": "Archivée",
+    "archivedToast": "Routine archivée",
+    "restoredToast": "Routine restaurée. Elle reste en pause jusqu’à ce que vous la repreniez",
+    "listFilter": {
+      "label": "Afficher les routines",
+      "all": "Toutes",
+      "archived": "Archivées"
+    },
+    "archivedEmptyTitle": "Aucune routine archivée",
+    "showArchived": "{count, plural, =1 {Afficher 1 routine archivée} other {Afficher # routines archivées}}",
+    "hideArchived": "Masquer les routines archivées",
+    "reviewEmptyTitle": "Rien à examiner",
     "access": {
       "label": "Accès de la routine",
       "title": "{named, select, yes {Accès de la routine : {name}} other {Accès de la routine}}",
@@ -12147,6 +12590,9 @@
       "mentioned": "{by} vous a mentionné dans {titled, select, yes {« {title} »} other {une conversation}}.",
       "mcpServerDown": "Le serveur MCP {server} ne répond plus. Les agents qui y sont liés s’exécutent sans ses outils jusqu’à son retour.",
       "mcpServerRecovered": "Le serveur MCP {server} répond de nouveau.",
+      "housekeepingPausePlanned": "{kind, select, routine {Le rangement mettra en pause la routine « {name} » le {day} : personne n'a lu ses résultats depuis {days, plural, one {# jour} other {# jours}}. Conserver l'empêche ; Me le rappeler plus tard, non.} other {Le rangement mettra en pause les synchronisations planifiées de « {name} » le {day} : personne ne l'a interrogée depuis {days, plural, one {# jour} other {# jours}}. Conserver l'empêche ; Me le rappeler plus tard, non.}}",
+      "housekeepingDigest": "Rangement : {count, plural, one {# élément} other {# éléments}} à examiner dans {org}{priced, select, yes {, environ {saving} par mois} other {}}{dated, select, yes {, au {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Rangement : {count, plural, one {# élément} other {# éléments}} à regarder dans toute l’organisation {org}{priced, select, yes {, environ {saving} par mois} other {}}{dated, select, yes {, au {asOf}} other {}}.",
       "verdict": {
         "passed": "réussi",
         "failed": "échoué",
@@ -12196,7 +12642,16 @@
         "configurationChanged": "Les paramètres du déploiement ont été modifiés plus de fois en une minute que cette boîte de réception n’en liste individuellement. Chaque modification figure dans le journal d’audit.",
         "backgroundTaskPaused": "Plus de types de tâches d’arrière-plan ont été mis en pause en une minute que cette boîte de réception n’en liste individuellement. Chacun figure sur la page Tâches d’arrière-plan."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}"
+      "routineMovedWithAgent": "{moved, select, restored {{actor} a restauré l’agent {agent} ; {routine} est revenue en pause.} other {{actor} a archivé l’agent {agent} ; {routine} a été archivée avec lui.}}",
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}",
+      "apiKeyRevocationWarning": "Votre clé API « {key} » n’a pas été utilisée depuis {days, plural, one {# jour} other {# jours}} et sera révoquée le {date}. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "apiKeyRevoked": "Votre clé API « {key} » a été révoquée après {days, plural, one {# jour} other {# jours}} sans utilisation.",
+      "resolved": "Résolu : {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Le rangement a mis en pause la routine « {name} », comme annoncé. Reprenez-la si elle est encore utile.} other {Le rangement a mis en pause les synchronisations planifiées de « {name} », comme annoncé. Reprenez-les si elles sont encore utiles.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Le rangement ne mettra plus en pause la routine « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elle a été mise en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {ses résultats ont été relus} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.} other {Le rangement ne mettra plus en pause les synchronisations planifiées de « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elles ont été mises en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {elle a de nouveau été interrogée} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.}}",
+      "housekeepingPauseFailed": "Le rangement n’a pas pu mettre en pause {kind, select, routine {la routine « {name} »} other {les synchronisations planifiées de « {name} »}}. Il réessaiera lors de son prochain passage.",
+      "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}.",
+      "apiKeyRevokeFailed": "Le rangement n’a pas pu révoquer la clé API « {key} ». Il réessaiera lors de son prochain passage."
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"
@@ -14253,7 +14708,13 @@
     "permissionPlaceholder": "Rechercher des permissions…",
     "noPermissions": "Aucune permission ne correspond à cette recherche.",
     "permissionDetails": "{count, plural, =1 {Voir 1 permission} other {Voir # permissions}}",
-    "couldNotLoadScopes": "Impossible de charger les permissions disponibles"
+    "couldNotLoadScopes": "Impossible de charger les permissions disponibles",
+    "usageLastUsed": "Dernière utilisation {used} · créée le {created} par {issuer}",
+    "usageNeverUsed": "Jamais utilisée · créée le {created} par {issuer}",
+    "filterLabel": "Afficher",
+    "filterAll": "Toutes les clés",
+    "nothingToReview": "Rien à examiner",
+    "nothingToReviewDescription": "Aucune de vos clés n’est restée inutilisée assez longtemps pour proposer de la révoquer."
   },
   "mcpOauth": {
     "title": "{client} souhaite agir en votre nom",
@@ -15981,6 +16442,7 @@
     "urgentBadge": "Urgent, tout de suite",
     "stopped": {
       "watches_off": "Désactivée pour l’organisation",
+      "connection_archived": "Connexion archivée",
       "connection_disabled": "Connexion désactivée",
       "needs_agent": "Choisir un agent"
     },
@@ -16144,7 +16606,11 @@
     "reportMode": "Quand signaler",
     "reportModeHint": "Une lecture échouée ou indisponible est toujours affichée comme un échec.",
     "changesOnly": "Uniquement quand quelque chose de pertinent change",
-    "everyCheck": "Après chaque vérification, même sans changement"
+    "everyCheck": "Après chaque vérification, même sans changement",
+    "archiveLabel": "Archiver {title}",
+    "restoreLabel": "Restaurer {title}",
+    "archived": "Veille archivée",
+    "restored": "Veille restaurée. Elle reste en pause jusqu’à ce que vous l’activiez"
   },
   "inbox": {
     "title": "Boîte de réception",
@@ -17280,6 +17746,7 @@
       "saved": "Suite enregistrée",
       "resumedToast": "Suite reprise",
       "pausedToast": "Suite suspendue",
+      "onChangeOnlyToast": "Se lance seulement quand ce qu'elle vérifie change",
       "runningToast": "Suite lancée",
       "pinMoved": "Le garde-fou vérifie désormais le dataset tel qu’il est",
       "pin": {
@@ -17461,7 +17928,15 @@
         "title": "Aucun run d’éval pour le moment",
         "body": "Lancez-en une depuis l’onglet Évaluations d’un agent ou depuis un jeu de données.",
         "cta": "Ouvrir les datasets"
-      }
+      },
+      "showLabel": "Afficher",
+      "showRunsOption": "Runs",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDescription": "Le ménage suggère les suites planifiées dont les runs ne vérifient le plus souvent rien de nouveau. Aucune n'attend pour l'instant.",
+      "showRuns": "Afficher les runs",
+      "suitesTitle": "Suites à examiner",
+      "suitesDescription": "Les suites d'éval planifiées de tous les agents dont les runs ne vérifient le plus souvent rien de nouveau. Chacune s'ouvre dans l'onglet Evals de son agent.",
+      "suiteCount": "{count, plural, one {# suite} other {# suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 cas a changé} other {# cas ont changé}} depuis la réponse de la référence, {count, plural, =1 {il n’est donc pas comparé} other {ils ne sont donc pas comparés}}.",
     "baselineNotRerun": "La référence n’a pas reçu de nouveau ces cas, les changements ne sont donc pas confirmés.",
@@ -17551,7 +18026,8 @@
       "details": "Comment cela a été testé · critères, coût et détails du run",
       "answers": "Examiner les réponses",
       "answersHint": "Ouvrez une question pour lire la réponse et voir pourquoi elle a réussi ou demande votre attention."
-    }
+    },
+    "comparingModels": "L’exécute sur {models} côte à côte, chacun avec son propre taux de réussite, son coût et sa latence."
   },
   "authoring": {
     "strip": {
@@ -28891,6 +29367,565 @@
     "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
     "failedRevoke": "Impossible de les révoquer. Réessayez.",
     "failedLoad": "Impossible de charger ce qui agit en votre nom."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Personne ne lit les résultats",
+      "paused_long": "En pause depuis {days, plural, one {# jour} other {# jours}}",
+      "fires_more_than_read": "S’exécute plus souvent qu’on ne la lit",
+      "same_answer": "Même réponse {runs} fois",
+      "archived_long": "Archivée depuis {days, plural, one {# jour} other {# jours}}",
+      "never_published": "Jamais publié",
+      "other": "À examiner",
+      "not_searched": "Non consultée depuis {days, plural, one {# jour} other {# jours}}",
+      "synced_more_than_searched": "Synchronisée plus souvent que consultée",
+      "syncs_change_nothing": "Les synchronisations ne changent rien",
+      "no_real_run": "Aucun vrai run depuis {days, plural, one {# jour} other {# jours}}",
+      "not_loaded": "Non chargé depuis {days, plural, one {# jour} other {# jours}}",
+      "fork_unused": "Fork inutilisé depuis {days, plural, one {# jour} other {# jours}}",
+      "not_called": "Non appelé depuis {days, plural, one {# jour} other {# jours}}",
+      "personal_not_called": "Non appelé par vous depuis {days, plural, one {# jour} other {# jours}}",
+      "no_message": "Aucun message depuis {days, plural, one {# jour} other {# jours}}",
+      "deactivated_long": "En pause depuis {days, plural, one {# jour} other {# jours}}",
+      "unused": "Inutilisée depuis {days, plural, one {# jour} other {# jours}}",
+      "never_used": "Jamais utilisée en {days, plural, one {# jour} other {# jours}}",
+      "unreferenced": "Rien ne l’utilise",
+      "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} après un changement",
+      "no_run": "Aucun run depuis {days, plural, one {# jour} other {# jours}}",
+      "model_never_used": "Jamais utilisé",
+      "expensive_model": "Modèle coûteux, {runs, plural, one {# run} other {# runs}} en 30 jours",
+      "archived_bindings": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}"
+    },
+    "details": {
+      "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
+      "paused_long": "En pause depuis {days, plural, one {# jour} other {# jours}}.",
+      "fires_more_than_read": "Exécutée {fires, plural, one {# fois} other {# fois}} en 30 jours ; ses résultats sont lus environ {readEvery, plural, one {chaque jour} other {tous les # jours}}.",
+      "same_answer": "Les {runs} dernières exécutions ont donné la même réponse.",
+      "archived_long": "Archivée depuis {days, plural, one {# jour} other {# jours}}.",
+      "never_published": "Créé et jamais publié.",
+      "not_searched": "Personne ne l’a consultée depuis {days, plural, one {# jour} other {# jours}}, et ses synchronisations planifiées continuent.",
+      "synced_more_than_searched": "Synchronisée {syncs, plural, one {# fois} other {# fois}} en 30 jours et consultée {searchDays, plural, one {# jour} other {# jours}}. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
+      "syncs_change_nothing": "Sur {syncs, plural, one {# synchronisation} other {# synchronisations}} en 30 jours, {unchanged} n’ont rien changé. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
+      "no_real_run": "Personne ne l’a exécuté depuis {days, plural, one {# jour} other {# jours}}. Les tests du Builder et les evals ne comptent pas.",
+      "not_loaded": "Aucun run ne l’a chargé depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. Les tests du Builder et les evals ne comptent pas.",
+      "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit.",
+      "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}",
+      "personal_not_called": "Vous n’avez pas appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui utilise votre propre compte pour ce service n’a tourné pour vous pendant ce temps. Archivée, elle n’est plus disponible dans vos chats ni pour vos agents jusqu’à ce que vous la restauriez.",
+      "no_message": "Personne ne lui a écrit depuis {days, plural, one {# jour} other {# jours}}. Le mettre en pause l'empêche de répondre ; ses réglages et son agent restent.",
+      "deactivated_long": "En pause depuis {days, plural, one {# jour} other {# jours}}.",
+      "unused": "Personne n’a utilisé cette clé depuis {days, plural, one {# jour} other {# jours}}.",
+      "never_used": "Créée il y a {days, plural, one {# jour} other {# jours}} et jamais utilisée.",
+      "unreferenced": "Aucun agent, connexion, workflow ou run ne fait référence à cette clé, enregistrée il y a {days, plural, one {# jour} other {# jours}}.",
+      "schedule_unchanged": "{unchanged} sur {runs, plural, one {# run planifié} other {# runs planifiés}} en {days} jours n'ont suivi aucun changement de l'agent ni de ce qu'il lit. Lancer seulement après un changement vérifie chaque changement une fois.",
+      "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause.",
+      "model_never_used": "Rien n'a utilisé ce modèle depuis son ajout il y a {days, plural, one {# jour} other {# jours}} : aucun agent, workflow, base de connaissances ni run ne le nomme.",
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} en {days} jours sur {profile}{perRun, select, none {} other { (environ {perRun} par run)}}. {cheaper}{source, select, own {, du même fournisseur,} add {, du même fournisseur et pas encore ajouté,} elsewhere {, d’un autre fournisseur pour lequel votre organisation a une clé,} other {}} {cheaperPerRun, select, none {coûte moins} other {coûte environ {cheaperPerRun} par run}} pour les mêmes nombres de tokens. Rien ne change tant que vous ne changez pas de modèle.",
+      "archived_bindings": "Utilise encore {count, plural, one {# skill, base de connaissances ou serveur MCP archivé} other {# skills, bases de connaissances ou serveurs MCP archivés}}. Retirez-les de l’agent et publiez."
+    },
+    "saving": "Économise environ {amount} par mois",
+    "spends": "Coûte environ {amount} par mois",
+    "review": "Examiner",
+    "snoozed": "Masqué pour vous jusque-là",
+    "muted": "Plus aucun rappel à ce sujet",
+    "unmuted": "Les rappels à ce sujet reprennent",
+    "actions": {
+      "changeFrequency": "Changer la fréquence",
+      "runManually": "Exécuter uniquement à la main",
+      "pause": "Mettre en pause",
+      "archive": "Archiver",
+      "delete": "Supprimer…",
+      "switchToWatch": "Transformer en veille",
+      "keep": "Conserver…",
+      "remindLater": "Me le rappeler plus tard",
+      "remindWeek": "Dans une semaine",
+      "remindMonth": "Dans un mois",
+      "remindNever": "Jamais",
+      "pauseSync": "Mettre en pause les synchronisations planifiées",
+      "changeSchedule": "Changer la planification",
+      "openToReview": "Ouvrir pour examiner",
+      "archiveFork": "Archiver le fork",
+      "deactivate": "Mettre en pause",
+      "runOnChangeOnly": "Lancer seulement après un changement",
+      "openModelSettings": "Ouvrir les réglages du modèle",
+      "removeFromAgent": "Retirer {name} de l’agent"
+    },
+    "keep": {
+      "title": "Conserver",
+      "description": "Personne dans l’organisation ne sera relancé à ce sujet tant que la conservation dure.",
+      "reason": "Pourquoi",
+      "reasons": {
+        "seasonal": "Utile seulement à certaines périodes",
+        "used_outside_platform": "Utilisé en dehors de la console",
+        "other": "Autre raison"
+      },
+      "duration": "Pour combien de temps",
+      "durations": {
+        "3m": "3 mois",
+        "6m": "6 mois",
+        "never": "Jusqu’à ce que quelqu’un l’arrête"
+      },
+      "note": "Note (facultative)",
+      "notePlaceholder": "Ce que la prochaine personne doit savoir",
+      "save": "Conserver",
+      "saved": "Conservé",
+      "descriptionPersonal": "Vous ne serez plus relancé à ce sujet tant que la conservation dure.",
+      "notePlaceholderPersonal": "Ce que vous voulez en retenir",
+      "durationsPersonal": {
+        "never": "Jusqu’à ce que vous l’arrêtiez"
+      }
+    },
+    "delete": {
+      "title": "Supprimer {name} ?",
+      "routineDescription": "La routine et sa planification sont supprimées. Ses exécutions passées et leurs résultats restent dans l’historique. Saisissez son nom pour confirmer.",
+      "watchDescription": "La veille s’arrête définitivement et est supprimée. Ce qu’elle a déjà trouvé reste dans les constats. Saisissez son nom pour confirmer.",
+      "confirm": "Supprimer",
+      "skillDescription": "Le skill est supprimé avec ses versions et ses forks. Aucun agent ne l’utilise. Ses questions de test, s’il en a, restent dans Datasets comme un dataset ordinaire. Saisissez son nom pour confirmer.",
+      "serverDescription": "La connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucun agent ne la lie, et aucune routine, surveillance ni aucun workflow publié ne l’utilise. Les entrées d’audit et l’historique des runs restent. Saisissez son nom pour confirmer.",
+      "personalServerDescription": "Votre connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucune de vos routines ou surveillances ne l’utilise. Saisissez son nom pour confirmer.",
+      "botDescription": "Le bot est supprimé avec ses discussions et sa liaison à l'agent. Ses conversations restent aussi longtemps que la rétention les garde, et le journal d'audit conserve ses entrées. Saisissez son nom pour confirmer.",
+      "workflowDescription": "Le workflow est supprimé avec ses versions, ses runs, ses fichiers enregistrés et ses partages. Ses entrées d'audit restent. Saisissez son nom pour confirmer.",
+      "modelDescription": "Le modèle est supprimé de cette organisation. Rien ne l'a utilisé, donc aucun agent ne change. Saisissez son nom pour confirmer."
+    },
+    "kb": {
+      "scheduleTitle": "Changer la fréquence de synchronisation de {source} ?",
+      "scheduleDescription": "La source se synchronise {current, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {selon son propre calendrier}} et se synchronisera {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}}. Ce que contient déjà la base de connaissances ne change pas.",
+      "scheduleConfirm": "Changer la planification",
+      "pauseTitle": "Mettre en pause les synchronisations planifiées de {name} ?",
+      "pauseDescription": "{count, plural, one {Sa source planifiée cesse de se synchroniser} other {Ses # sources planifiées cessent de se synchroniser}}. Ce que contient déjà la base de connaissances reste consultable, et une source peut être reprise ou synchronisée à la main à tout moment.",
+      "pauseConfirm": "Mettre en pause"
+    },
+    "usage": {
+      "title": "Utilisation",
+      "you": "vous",
+      "lastRead": "Résultats lus pour la dernière fois {when}",
+      "lastReadBy": "Résultats lus pour la dernière fois {when} par {name}",
+      "neverRead": "Personne n’a lu ses résultats depuis le {since}",
+      "fires": "{count, plural, one {# exécution} other {# exécutions}} en 30 jours",
+      "readDays": "lus {count, plural, one {# jour} other {# jours}} sur 60",
+      "cost": "{amount} dépensés en 30 jours",
+      "noCost": "Aucune dépense en 30 jours",
+      "kept": "Conservé jusqu’au {until}",
+      "keptForever": "Conservé jusqu’à ce que quelqu’un l’arrête",
+      "keptBy": "{reason}. Conservé par {name} le {date}.",
+      "keptByYou": "{reason}. Conservé par vous le {date}.",
+      "keptOn": "{reason}. Conservé le {date}.",
+      "revoke": "Ne plus conserver",
+      "revoked": "N’est plus conservé",
+      "muted": "Vous avez choisi de ne plus recevoir de rappel à ce sujet",
+      "unmute": "Annuler",
+      "neverSearched": "Personne ne l’a consultée depuis le {since}",
+      "lastSearched": "Consultée pour la dernière fois {when}",
+      "lastSearchedBy": "Consultée pour la dernière fois {when} par {name}",
+      "syncs": "{count, plural, one {# synchronisation} other {# synchronisations}} en 30 jours",
+      "searchDays": "consultée {count, plural, one {# jour} other {# jours}} sur 60",
+      "noAgents": "Aucun agent ne l’utilise",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Utilisée par # agent que vous ne voyez pas} other {Utilisée par # agents que vous ne voyez pas}}} other {Utilisée par {names}{hidden, plural, =0 {} one { et # agent que vous ne voyez pas} other { et # agents que vous ne voyez pas}}}}",
+      "neverRun": "Personne ne l’a exécuté depuis le {since}",
+      "lastRun": "Dernier run {when}",
+      "lastRunBy": "Dernier run {when} par {name}",
+      "neverLoaded": "Aucun run ne l’a chargé depuis le {since}",
+      "lastLoaded": "Dernier chargement {when}",
+      "lastLoadedBy": "Dernier chargement {when} par {name}",
+      "neverCalled": "Aucun agent n’a appelé ses outils depuis le {since}",
+      "lastCalled": "Dernier appel {when}",
+      "lastCalledBy": "Dernier appel {when} par {name}",
+      "checks": "{count, plural, =0 {Non vérifié tant qu’il est désactivé} one {Vérifié jusqu’à # fois par jour} other {Vérifié jusqu’à # fois par jour}}",
+      "outageAlerts": "{count, plural, =0 {aucune alerte de panne en 30 jours} one {# alerte de panne en 30 jours} other {# alertes de panne en 30 jours}}",
+      "heldBy": "Aussi utilisé par {routines, plural, =0 {aucune routine} one {# routine} other {# routines}}, {watches, plural, =0 {aucune surveillance} one {# surveillance} other {# surveillances}} et {workflows, plural, =0 {aucun workflow publié} one {# workflow publié} other {# workflows publiés}}",
+      "neverMessaged": "Personne ne lui a écrit depuis le {since}",
+      "lastMessaged": "Dernier message {when}",
+      "chats": "{count, plural, =0 {Aucune discussion} one {# discussion} other {# discussions}} en 30 jours",
+      "neverChecked": "Pas lancée depuis le {since}",
+      "lastChecked": "Dernier lancement {when}",
+      "suiteRuns": "{count, plural, =0 {Aucun run} one {# run} other {# runs}} en 30 jours",
+      "scheduledAfterChange": "{changed} sur {scheduled, plural, one {# run planifié} other {# runs planifiés}} après un changement",
+      "checksAgent": "{named, plural, =0 {Vérifie un agent que vous ne voyez pas} other {Vérifie {name}}}",
+      "workflowRuns": "{count, plural, =0 {Aucun run} one {# run} other {# runs}} en 30 jours",
+      "lastStartedBy": "dernier démarrage : {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, one {Utilise # agent ou table que vous ne voyez pas} other {Utilise # agents ou tables que vous ne voyez pas}}} other {Utilise {names}{hidden, plural, =0 {} one { et # autre que vous ne voyez pas} other { et # autres que vous ne voyez pas}}}}",
+      "usesNothing": "N'utilise aucun agent ni aucune table",
+      "delegatedBy": "Agents qui lui délèguent des tâches : <names></names>",
+      "neverReadEver": "Jamais lus · créée le {since}",
+      "neverSearchedEver": "Jamais consultée · créée le {since}",
+      "neverRunEver": "Jamais exécuté · créé le {since}",
+      "neverLoadedEver": "Jamais chargé par un run · créé le {since}",
+      "neverCalledEver": "Aucun agent n’a jamais appelé ses outils · créé le {since}",
+      "neverMessagedEver": "Personne ne lui a jamais écrit · créé le {since}",
+      "neverCheckedEver": "Jamais lancée · créée le {since}",
+      "evalCost": "{amount} en évals en 30 jours"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
+      "basesToReview": "{count, plural, one {# base de connaissances} other {# bases de connaissances}} à examiner depuis le {since}",
+      "amount": "environ {amount} par mois",
+      "review": "Examiner",
+      "allSuggestions": "Toutes les suggestions",
+      "dismiss": "Fermer",
+      "hint": "Les suggestions viennent d’un passage nocturne sur ce qui est utilisé et lu. Rien ne change tant que vous n’agissez pas ; Conserver ou Me le rappeler plus tard en masque une.",
+      "hintDismiss": "Compris",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} et {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} à examiner depuis le {since}",
+      "serversToReview": "{count, plural, one {# intégration} other {# intégrations}} à examiner depuis le {since}",
+      "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} à examiner depuis le {since}",
+      "keysToReview": "{count, plural, one {# clé API} other {# clés API}} à examiner depuis le {since}",
+      "secretsToReview": "{count, plural, one {# clé} other {# clés}} à examiner depuis le {since}",
+      "suitesToReview": "{count, plural, one {# suite d'évaluation} other {# suites d'évaluation}} à examiner depuis le {since}",
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}",
+      "modelsToReview": "{count, plural, one {# modèle} other {# modèles}} à examiner depuis le {since}"
+    },
+    "autoPause": {
+      "planned": "Le rangement mettra ceci en pause le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "badge": "En pause le {date}",
+      "pauseNow": "Mettre en pause maintenant",
+      "pausedBy": "Mis en pause par le rangement le {date}",
+      "revokePlanned": "Le rangement révoquera cette clé le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "revokeBadge": "Révocation le {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Passer à {model}",
+      "addAndSwitch": "Ajouter {model} et passer à ce modèle",
+      "switched": "{model} est défini dans le brouillon. Publiez pour le mettre en service.",
+      "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici.",
+      "compare": "Comparer dans un eval",
+      "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>."
+    },
+    "filter": {
+      "toReview": "À examiner",
+      "toReviewCount": "À examiner ({count})",
+      "hidden": "Masqués par vous"
+    },
+    "kept": {
+      "label": "{until, select, never {Conservé} other {Conservé jusqu’au {until}}}{who, select, you { par vous} nobody {} other { par {name}}}",
+      "stop": "Ne plus conserver",
+      "stopped": "N’est plus conservé"
+    },
+    "undo": "Annuler",
+    "removedFromDraft": "Retiré du brouillon. Publiez l’agent pour que ses runs cessent de l’utiliser.",
+    "openAgent": "Ouvrir l’agent",
+    "hidden": {
+      "until": "Masqué jusqu'au {date}",
+      "remindNow": "Me le rappeler maintenant",
+      "empty": "Rien de masqué par vous"
+    },
+    "page": {
+      "title": "Rangement",
+      "subtitle": "Ce qui est inutilisé dans {organization}, et ce qui va se passer",
+      "asOf": "au {date}",
+      "loadFailed": "Impossible de charger le rangement.",
+      "off": "Le rangement est désactivé : rien n'est suggéré ni planifié.",
+      "switchOn": "L'activer",
+      "tabs": {
+        "review": "À examiner",
+        "hidden": "Masqués et conservés",
+        "history": "Historique"
+      },
+      "review": {
+        "loadFailed": "Impossible de charger les suggestions.",
+        "empty": "Rien à examiner",
+        "emptyHint": "Le rangement n'a aucune suggestion sur laquelle vous pouvez agir. Ce que vous avez mis de côté se trouve dans Masqués et conservés.",
+        "unnamed": "Ressource sans nom",
+        "openList": "Ouvrir {list}",
+        "organization": "L'organisation",
+        "aMonth": "par mois",
+        "noSaving": "aucune économie",
+        "moreReasons": "{count, plural, one {+# autre} other {+# autres}}",
+        "biggestWins": "Les plus gros gains d'abord",
+        "biggestWinsCount": "{shown} sur {total} · économisent ou arrivent à échéance",
+        "all": "Toutes les suggestions",
+        "otherTypes": "Autres",
+        "countSaving": "{count} · {amount} par mois",
+        "dueThisWeek": "Échéance cette semaine",
+        "removeFilter": "Retirer le filtre {filter}",
+        "noMatch": "Aucune suggestion ne correspond à ces filtres",
+        "clearFilters": "Effacer les filtres",
+        "showOthers": "{count, plural, one {Afficher l'autre} other {Afficher les # autres}}",
+        "yours": "Vous",
+        "filters": {
+          "type": "Type",
+          "anyType": "Tous les types",
+          "owner": "Propriétaire",
+          "anyOwner": "Tous les propriétaires",
+          "reason": "Raison",
+          "anyReason": "Toutes les raisons",
+          "otherReason": "Autre raison"
+        },
+        "sort": {
+          "label": "Trier",
+          "saving": "Économie",
+          "waiting": "En attente depuis le plus longtemps",
+          "due": "Échéance"
+        },
+        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}"
+      },
+      "hidden": {
+        "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
+        "empty": "Rien de masqué ni de conservé",
+        "emptyHint": "Les suggestions reportées, les ressources dont vous ne voulez plus de rappel et les conservations de ce que vous pouvez gérer apparaissent ici.",
+        "filter": {
+          "snoozed": "Reportés",
+          "muted": "Ne plus me le rappeler",
+          "kept": "Conservés",
+          "all": "Tous",
+          "label": "Afficher"
+        },
+        "comesBack": "Revient le {date}",
+        "since": "Depuis le {date}",
+        "until": "{until, select, never {Jusqu'à ce que quelqu'un l'arrête} other {Jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
+        "note": "« {note} »",
+        "noMatch": "Rien de mis de côté ne correspond"
+      },
+      "row": {
+        "member": "Membre",
+        "owner": "Propriétaire : {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Bases de connaissances",
+        "routines": "Routines",
+        "workflows": "Workflows",
+        "integrations": "Intégrations (MCP)",
+        "skills": "Skills",
+        "channelBots": "Bots de canal",
+        "apiKeys": "Clés API",
+        "models": "Modèles",
+        "evalSuites": "Suites d'évaluation",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Archivé depuis longtemps",
+        "no_history": "Brouillon jamais publié",
+        "agent_unused": "Agent que personne n'utilise",
+        "agent_expensive_model": "Agent peu utilisé sur un modèle coûteux",
+        "agent_archived_bindings": "Agent lié à des ressources archivées",
+        "workflow_no_history": "Workflow jamais publié",
+        "workflow_unused": "Workflow qui ne s'exécute jamais",
+        "routine_unread": "Routine que personne ne lit",
+        "routine_paused": "Routine en pause depuis longtemps",
+        "routine_cadence": "Routine exécutée plus souvent qu'elle n'est lue",
+        "routine_unchanged": "Routine qui donne toujours la même réponse",
+        "knowledge_unsearched": "Base de connaissances que personne ne consulte",
+        "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
+        "kb_noop_sync": "Synchronisations de base de connaissances sans changement",
+        "skill_unused": "Skill qu'aucun agent ne charge",
+        "fork_unused": "Fork de skill que personne n'utilise",
+        "mcp_unused": "Serveur MCP que rien n'appelle",
+        "mcp_personal_unused": "Serveur MCP personnel que vous n'appelez jamais",
+        "bot_unused": "Bot de canal auquel personne n'écrit",
+        "api_key_unused": "Clé API que personne n'utilise",
+        "secret_unreferenced": "Clé du vault que rien ne référence",
+        "eval_schedule_unchanged": "Évaluation planifiée relancée sans changement",
+        "model_profile_no_history": "Modèle que rien n'utilise"
+      },
+      "rail": {
+        "couldSave": "Économie possible",
+        "toReview": "À examiner",
+        "aMonth": "par mois",
+        "suggestionsPriced": "{count, plural, one {# suggestion} other {# suggestions}} · {priced, plural, =0 {aucune n'a de prix} one {# a un prix} other {# ont un prix}}",
+        "thisWeek": "Cette semaine",
+        "plannedCount": "Cette semaine · prévu : {count}",
+        "showInList": "Afficher dans la liste",
+        "weekFailed": "Le plan de cette semaine n'a pas pu être chargé.",
+        "nothingPlanned": "Le rangement ne prévoit rien sur ce qui vous concerne.",
+        "firstDue": "D'abord : {name} est {kind, select, revoke {révoqué} other {mis en pause}} le {date}",
+        "pauses": "Pause",
+        "revokes": "Révocation",
+        "keepToCallOff": "Conservez une ressource pour annuler son action.",
+        "setAside": "Mis de côté",
+        "open": "Ouvrir",
+        "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé."
+      },
+      "header": {
+        "rules": "Règles et réglages"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Résolu par une modification <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Réglages modifiés",
+          "kept": "<actor>{actor}</actor> · Conservé <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Plus conservé <resource></resource>",
+          "keep_expired": "Conservation expirée <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Mis en pause <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Révoqué <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Pause annulée <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Archivé <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Supprimé <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Mis en pause <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Désactivé <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Révoqué <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Modifié <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Restauré <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Repris <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Pause planifiée <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Révocation planifiée <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Révocation annulée <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Mise en pause impossible <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Révocation impossible <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Choix de ne plus être rappelé <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Rappels réactivés <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Reporté à plus tard <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Rappelé maintenant <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Rangement activé",
+          "switchedOff": "<actor>{actor}</actor> · Rangement désactivé"
+        },
+        "actor": "{who, select, you {Vous} policy {Le rangement} system {Le système} former {Un ancien membre} other {{name}}}",
+        "caption": "qui a décidé quoi, et ce qu'a fait le rangement",
+        "today": "Aujourd'hui",
+        "yesterday": "Hier"
+      }
+    },
+    "detail": {
+      "label": "Détails de la suggestion",
+      "unnamed": "Ressource sans nom",
+      "open": "{type, select, agent {Ouvrir l'agent} workflow {Ouvrir le workflow} routine {Ouvrir la routine} watch {Ouvrir la veille} knowledge_base {Ouvrir la base de connaissances} skill {Ouvrir le skill} skill_fork {Ouvrir le skill} mcp_connection {Ouvrir l'intégration} channel_bot {Ouvrir le canal} api_key {Ouvrir les clés API} secret {Ouvrir le vault} eval_suite {Ouvrir la suite d'évaluation} model_profile {Ouvrir les modèles} other {Ouvrir la ressource}}",
+      "noSaving": "aucune économie",
+      "couldSave": "économie possible par mois",
+      "resize": "Redimensionner les détails",
+      "back": "Suggestions",
+      "stepPrevious": "Suggestion précédente",
+      "stepNext": "Suggestion suivante",
+      "next": {
+        "title": "Ce qui va se passer",
+        "planned": "{kind, select, revoke {Révocation} other {Mise en pause}} par le rangement le <b>{date}</b> · {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
+        "undoable": "Peut être annulé",
+        "notUndoable": "Ne peut pas être annulé",
+        "consequence": {
+          "pause": "La ressource s'arrête jusqu'à ce que quelqu'un la reprenne ; rien n'est supprimé.",
+          "revoke": "Tout ce qui envoie encore cette clé est refusé et a besoin d'une nouvelle clé."
+        },
+        "nothing": "Rien n'est prévu",
+        "member": "Le rangement ne prévoit rien sur ce qui vous concerne.",
+        "nothingFor": {
+          "agent": "Le rangement n'archive jamais un agent de lui-même. L'agent reste tel quel jusqu'à ce que quelqu'un décide.",
+          "workflow": "Le rangement n'archive jamais un workflow de lui-même.",
+          "routine": "Le rangement ne change jamais une planification de lui-même. La routine continue de s'exécuter jusqu'à ce que quelqu'un décide.",
+          "watch": "Le rangement ne met jamais une veille en pause de lui-même.",
+          "knowledge_base": "Le rangement ne met en pause les synchronisations de lui-même que là où la règle est activée.",
+          "skill": "Le rangement n'archive jamais un skill de lui-même.",
+          "skill_fork": "Le rangement n'archive jamais un fork de lui-même.",
+          "mcp_connection": "Le rangement n'archive jamais une intégration de lui-même.",
+          "channel_bot": "Le rangement ne désactive jamais un canal de lui-même.",
+          "api_key": "Le rangement ne révoque une clé de lui-même que là où la règle est activée, après un avertissement.",
+          "secret": "Le rangement ne supprime jamais une clé du vault de lui-même.",
+          "eval_suite": "Le rangement ne met jamais une suite d'évaluation en pause de lui-même.",
+          "model_profile": "Le rangement ne retire jamais un modèle de lui-même."
+        },
+        "kept": "{until, select, never {Conservé jusqu'à ce que quelqu'un l'arrête} other {Conservé jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
+        "muted": "Vous avez choisi de ne plus recevoir de rappel à ce sujet.",
+        "snoozed": "Reporté au {date}."
+      },
+      "notInList": "Absent de cette liste",
+      "position": "{index} sur {total} · {title}",
+      "close": "Fermer",
+      "notFound": "Cette suggestion n'existe plus, ou vous n'avez pas accès à elle.",
+      "loadFailed": "Impossible de charger les détails.",
+      "footer": "<key>←</key> <key>→</key> suggestion précédente / suivante · <key>Esc</key> fermer",
+      "activity": {
+        "title": "Activité",
+        "window": "90 derniers jours, par semaine",
+        "chart": "Activité par semaine",
+        "flagged": "Sur {model, select, none {le modèle coûteux} other {{model}}}",
+        "measure": {
+          "runs": "Runs",
+          "fires": "Exécutions",
+          "opened_days": "Jours où les résultats ont été ouverts",
+          "read_days": "Jours où les résultats ont été lus",
+          "syncs": "Synchronisations",
+          "search_days": "Jours de consultation",
+          "uses": "Utilisations",
+          "messages": "Messages",
+          "calls": "Appels d'outils",
+          "eval_runs": "Runs d'évaluation",
+          "other": "Sur d'autres modèles"
+        },
+        "events": "Événements",
+        "empty": {
+          "agent": "Personne ne l'a exécuté au cours de ces 90 jours",
+          "routine": "Aucune exécution au cours de ces 90 jours",
+          "watch": "Aucune exécution au cours de ces 90 jours",
+          "workflow": "Aucune exécution au cours de ces 90 jours",
+          "knowledge_base": "Ni synchronisée ni consultée au cours de ces 90 jours",
+          "skill": "Aucun agent ne l'a utilisé au cours de ces 90 jours",
+          "channel_bot": "Personne ne lui a écrit au cours de ces 90 jours",
+          "mcp_connection": "Aucun agent ne l'a appelée au cours de ces 90 jours",
+          "model_profile": "Aucun run ne l'a utilisé au cours de ces 90 jours",
+          "eval_suite": "Aucune exécution au cours de ces 90 jours"
+        },
+        "gap": {
+          "created": "Création la semaine du {date} ; il n'y a rien avant.",
+          "retention": "Les semaines plus anciennes ne sont plus conservées. Le graphique commence le {date}.",
+          "tracking_started": "La lecture a été enregistrée pour la première fois la semaine du {date}."
+        },
+        "before": "← Dernière utilisation le {date}",
+        "notKept": "Données non conservées",
+        "spent": "{amount} dépensés",
+        "week": "Semaine du {date}",
+        "lastUsedOn": "Dernière utilisation le {date}",
+        "modelChange": "{model, select, none {Modèle changé} other {Passage à {model}}} · {date}",
+        "figures": {
+          "failed": "Échecs",
+          "callers": "Agents appelants",
+          "people": "Personnes ayant écrit",
+          "agents": "Agents qui l'utilisent",
+          "lastUsed": "Dernière utilisation",
+          "notUsed": "Aucune trace"
+        }
+      },
+      "months": {
+        "title": "Coût par mois",
+        "soFar": "{month} jusqu'ici",
+        "incomplete": "incomplet",
+        "compare": "Suivre la suggestion économiserait environ <b>{saving}</b> sur un coût de {cost} par mois."
+      },
+      "timeline": {
+        "title": "Ce que l'on en sait",
+        "lead": {
+          "api_key": "Les clés API n'enregistrent pas leur utilisation jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
+          "secret": "Le vault n'enregistre pas l'utilisation jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
+          "skill_fork": "L'utilisation d'un fork n'est pas enregistrée jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré."
+        },
+        "kind": {
+          "created": "Création",
+          "first_published": "Première publication",
+          "last_used": "Dernière utilisation",
+          "last_changed": "Dernière modification",
+          "suggestion_raised": "Première suggestion",
+          "action_planned": "Action du rangement",
+          "kept_until": "Conservé jusqu'au",
+          "expires": "Expiration"
+        },
+        "neverUsed": "Aucune utilisation enregistrée"
+      },
+      "why": {
+        "title": "Pourquoi cette suggestion",
+        "saving": "{amount} par mois",
+        "first": "Suggéré pour la première fois le {date}"
+      },
+      "actions": {
+        "title": "Ce que vous pouvez faire",
+        "effect": {
+          "archive": "Archive la ressource. Ses réglages et son historique restent, et elle peut être restaurée.",
+          "pause": "Arrête ses exécutions. Ses réglages restent ; vous pouvez la reprendre à tout moment.",
+          "deactivate": "Désactive la ressource. Elle ne répond plus jusqu'à ce qu'elle soit réactivée.",
+          "open": "Ouvre la ressource là où elle se trouve, pour la modifier sur place."
+        },
+        "saves": "Économise environ {amount} par mois.",
+        "keepEffect": "Personne dans l'organisation n'est relancé à ce sujet avant la fin de la conservation ; vous indiquez pourquoi et pour combien de temps.",
+        "keepPersonal": "Vous n'êtes plus relancé à ce sujet avant la fin de la conservation.",
+        "callsOff": "Annule la {kind, select, revoke {révocation} other {mise en pause}}.",
+        "remindEffect": "Masque la suggestion pendant une semaine ou un mois, puis elle revient ici.",
+        "stillHappens": "La {kind, select, revoke {révocation} other {mise en pause}} du {date} a quand même lieu.",
+        "never": "Ne plus me le rappeler",
+        "neverEffect": "Arrête ces suggestions pour cette ressource ; vous pouvez l'annuler dans Masqués et conservés.",
+        "remindNowEffect": "Remet la suggestion dans À examiner dès maintenant.",
+        "unmuteEffect": "Ses suggestions réapparaissent dès le prochain passage.",
+        "stopKeepingEffect": "Met fin à la conservation ; la ressource peut de nouveau être suggérée dès le prochain passage."
+      },
+      "history": {
+        "title": "Historique",
+        "all": "Tout voir dans Historique ({count})",
+        "none": "Rien ne lui est encore arrivé."
+      }
+    }
   },
   "accountActivity": {
     "title": "Activité de sécurité récente",

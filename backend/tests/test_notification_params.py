@@ -264,6 +264,25 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             },
         ),
         (
+            NotificationEventType.ROUTINE_MOVED_WITH_AGENT,
+            {
+                "wording": "routine_moved_with_agent",
+                "agent_name": "Support",
+                "actor_name": "Ada",
+                "routine_name": "Weekly report",
+                "routine_kind": "trigger",
+                "moved": "archived",
+                "agent_avatar": "https://example.com/a.png",
+            },
+            {
+                "wording": "routine_moved_with_agent",
+                "actor_name": "Ada",
+                "agent_name": "Support",
+                "routine_name": "Weekly report",
+                "moved": "archived",
+            },
+        ),
+        (
             NotificationEventType.SECURITY_EVENT,
             {"wording": "coalesced", "coalesced": "security_event", "action": "secret.created"},
             {"wording": "coalesced", "coalesced": "security_event"},

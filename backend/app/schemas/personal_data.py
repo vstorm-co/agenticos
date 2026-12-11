@@ -426,3 +426,7 @@ class PersonalDataPurge(BaseModel):
     case_proposals: int = Field(
         description="Proposed dataset cases drafted from their conversations, deleted undecided.",
     )
+    keep_notes: int = Field(
+        default=0,
+        description="Notes they wrote when keeping a resource housekeeping flagged, cleared.",
+    )

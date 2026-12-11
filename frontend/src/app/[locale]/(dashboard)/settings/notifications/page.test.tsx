@@ -133,7 +133,7 @@ describe("the notifications settings page", () => {
       await userEvent.click(next);
     }
 
-    // 90 in-app/email/push pairs and one selected chat channel for each of 34 events.
+    // 99 in-app/email/push pairs and one selected chat channel for each of 38 events.
     expect(available.has("Run completed - In-app")).toBe(true);
     expect(available.has("Run completed - Email")).toBe(true);
     expect(available.has("Per-agent usage report - In-app")).toBe(true);
@@ -176,10 +176,19 @@ describe("the notifications settings page", () => {
       }
     }
     expect(available.has("Mentions - In-app")).toBe(true);
+    for (const channel of ["In-app", "Email", "Push"]) {
+      expect(available.has(`Unused API keys - ${channel}`)).toBe(true);
+      expect(available.has(`Planned housekeeping pauses - ${channel}`)).toBe(true);
+    }
+    expect(available.has("Weekly housekeeping digest - In-app")).toBe(true);
+    expect(available.has("Weekly housekeeping digest - Email")).toBe(true);
+    expect(available.has("Weekly housekeeping digest - Push")).toBe(false);
+    expect(available.has("Routines archived with their agent - In-app")).toBe(true);
+    expect(available.has("Routines archived with their agent - Email")).toBe(false);
     for (const channel of ["In-app", "Email", "Push", "Slack"]) {
       expect(available.has(`Workflow approvals and questions - ${channel}`)).toBe(true);
     }
-    expect(available.size).toBe(124);
+    expect(available.size).toBe(137);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {

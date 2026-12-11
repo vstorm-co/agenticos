@@ -1240,6 +1240,53 @@
     "testedSpecUnread": "De versie die deze run testte, kon niet worden gelezen. {reason}",
     "keyNotStoredForEndpoint": "Deze sleutel is niet opgeslagen voor dit endpoint en wordt hier dus nooit naartoe gestuurd. Open de sleutel in de vault en voeg dit adres toe, of kies een sleutel die ervoor is opgeslagen.",
     "endpointBeforeKey": "Vul eerst het endpoint in: de sleutel wordt voor dat adres opgeslagen en nergens anders naartoe gestuurd.",
+    "archiveStops": {
+      "title": "Uitgeschakeld bij archiveren",
+      "description": "Het archiveren van deze agent heeft deze onderdelen uitgeschakeld. Schakel in wat nog nodig is; elk doorloopt zijn eigen controles.",
+      "select": "{name} selecteren",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Bewaking",
+        "eval_suite": "Evaluatiesuite",
+        "exposure": "Kanaal",
+        "embed": "Embed",
+        "task": "Taak"
+      },
+      "blocked": {
+        "creator_only": "Alleen de maker kan haar inschakelen",
+        "owner_at_limit": "Nog gearchiveerd: de eigenaar heeft al het toegestane aantal bewakingen",
+        "not_permitted": "Vereist het recht om de agent te publiceren",
+        "task_cancelled": "Geannuleerd toen de agent werd gearchiveerd"
+      },
+      "turnAllOn": "Alles inschakelen",
+      "turnSelectedOn": "{count, plural, =0 {Selectie inschakelen} =1 {1 geselecteerde inschakelen} other {# geselecteerde inschakelen}}",
+      "turnedOn": "Weer ingeschakeld",
+      "othersWatches": "{count, plural, =1 {Ook 1 bewaking van een ander lid staat uit; alleen de eigenaar kan haar inschakelen} other {Ook # bewakingen van andere leden staan uit; alleen hun eigenaars kunnen ze inschakelen}}",
+      "someRefused": "{count, plural, =1 {1 onderdeel kon niet worden ingeschakeld} other {# onderdelen konden niet worden ingeschakeld}}",
+      "scheduleAgain": "Opnieuw plannen",
+      "hiddenTasks": "{count, plural, =1 {Ook 1 taak op een bord dat je niet ziet is geannuleerd} other {Ook # taken op borden die je niet ziet zijn geannuleerd}}"
+    },
+    "archiveImpact": {
+      "stops": "Stopt ook {list}.",
+      "failed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw.",
+      "routine": "{count, plural, =1 {1 routine} other {# routines}}",
+      "watch": "{count, plural, =1 {1 bewaking} other {# bewakingen}}",
+      "eval_suite": "{count, plural, =1 {1 evaluatiesuite} other {# evaluatiesuites}}",
+      "exposure": "{count, plural, =1 {1 kanaalkoppeling} other {# kanaalkoppelingen}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
+      "task": "{count, plural, =1 {1 geplande taak} other {# geplande taken}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, one {# agent die je niet ziet delegeert aan deze agent} other {# agents die je niet ziet delegeren aan deze agent}}} other {Agents die aan deze agent delegeren: <names></names>{hidden, plural, =0 {} other { en # andere die je niet ziet}}}}. Hun runs mislukken zolang deze gearchiveerd is."
+    },
+    "archivedBinding": {
+      "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
+      "restore": "Herstellen",
+      "unbind": "Ontkoppelen",
+      "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}",
+      "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
+      "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}",
+      "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd — de agent gebruikt haar tools niet",
+      "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}"
+    },
     "onePerLine": "Eén per regel",
     "askAnAdministrator": "Vraag het aan een beheerder",
     "bindingRequested": "Verzoek verstuurd. Een beheerder moet het goedkeuren.",
@@ -2393,6 +2440,14 @@
       "readingAcpModels": "ACP-modelkeuzes lezen",
       "approveAcceptImprovement": "Poging {attempt} voor {agent} accepteren ({verdict, select, better {beter} criteria_better {beter op criteria} no_change {geen verandering} criteria_worse {slechter op criteria} regression {slechter} inconclusive {onbeslist} other {niet gemeten}}) {publish, select, yes {en publiceren} other {als concept}}",
       "approvePublishAgent": "{agent} publiceren",
+      "approveArchiveAgent": "Agent {agent} archiveren",
+      "approveArchiveRoutine": "{named, select, yes {Routine {routine}} other {Een routine}} van {agent} archiveren",
+      "approveArchiveKnowledgeBase": "Kennisbank {name} archiveren{bound, select, named {. Agents die hem gebruiken slaan hem over: {agents}} hidden {. Agents die hem gebruiken slaan hem over} other {}}",
+      "approveArchiveSkill": "Skill {name} archiveren{bound, select, named {. Agents die hem gebruiken slaan hem over: {agents}} hidden {. Agents die hem gebruiken slaan hem over} other {}}",
+      "approveArchiveMcpConnection": "MCP-server {name} archiveren{bound, select, named {. Agents die hem gebruiken slaan hem over: {agents}} hidden {. Agents die hem gebruiken slaan hem over} other {}}",
+      "approveArchiveWorkflow": "Workflow {workflow} archiveren",
+      "approveUpdateKnowledgeSource": "Synchronisatiebron {source} van {base} wijzigen",
+      "approveKeepResource": "{name} {duration, select, 3m {3 maanden behouden} 6m {6 maanden behouden} other {behouden tot iemand het stopt}}",
       "approveChangeSkillVersion": "{state, select, main {{agent} naar de hoofdlijn van {skill} zetten} pinned {{agent} vastzetten op {skill} v{version}} other {{agent} naar de fork {fork} van {skill} zetten}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {De verbeterde skill {skill} toepassen} apply_and_pin {De verbeterde skill {skill} toepassen en de agents vastzetten die hij zou schaden} fork_for_helped {Een fork van {skill} maken voor de agents die hij hielp} fork_for_chosen {Een fork van {skill} maken voor: {agents}} catch_up {De fork van {skill} bijwerken met main} other {De fork van {skill} terugzetten naar main}}",
       "approveStartEvalRun": "{agent} testen op de dataset {dataset} v{version}",
@@ -2410,7 +2465,10 @@
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
       "documentPicture": "Afbeelding uit document",
-      "documentPictureFrom": "{document}, pagina {page}"
+      "documentPictureFrom": "{document}, pagina {page}",
+      "approveArchiveSkillFork": "Fork {fork} van skill {skill} archiveren",
+      "approveDeactivateChannelBot": "Kanaalbot {bot} uitschakelen",
+      "approveArchiveWatch": "Je bewaking {watch} archiveren"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -3342,9 +3400,9 @@
           "description": "Er is in deze organisatie nog niets gepubliceerd.",
           "title": "Geen gepubliceerde agents"
         },
-        "idle": "Gepubliceerd maar deze periode ongebruikt:",
         "title": "Agents: in gebruik en vergeten",
-        "description": "Welke agents in gebruik zijn en welke vergeten."
+        "description": "Welke agents in gebruik zijn en welke vergeten.",
+        "toReview": "{count, plural, one {# agent} other {# agents}} te bekijken"
       },
       "approvals": {
         "empty": {
@@ -3934,7 +3992,8 @@
         "waitingLabel": {
           "approvals": "Acties om goed te keuren",
           "questions": "Vragen om te beantwoorden",
-          "suggestions": "Suggesties van agents"
+          "suggestions": "Suggesties van agents",
+          "deadlines": "Deze week gepland"
         },
         "review": "Verzoeken beoordelen"
       },
@@ -4137,6 +4196,48 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "housekeeping": {
+        "title": "Opruimen",
+        "description": "Wat u kunt archiveren of minder vaak laten draaien omdat niemand het gebruikt, wat dat per type en over de laatste acht weken bespaart, en elke suggestie om te bekijken.",
+        "empty": "Niets te beoordelen.",
+        "toReview": "{count, plural, one {# item te beoordelen} other {# items te beoordelen}}",
+        "amount": "ongeveer {amount} per maand",
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Routines",
+          "watch": "Bewakingen",
+          "knowledge_base": "Kennisbanken",
+          "skill": "Skills",
+          "skill_fork": "Skill-forks",
+          "mcp_connection": "MCP-servers",
+          "channel_bot": "Kanaalbots",
+          "api_key": "API-sleutels",
+          "secret": "Vault-sleutels",
+          "eval_suite": "Eval-suites",
+          "model_profile": "Modellen"
+        },
+        "open": "Openen",
+        "unnamed": "Naamloze routine",
+        "measure": {
+          "label": "Tonen",
+          "count": "Aantal",
+          "amount": "Besparing"
+        },
+        "noAmount": "geen bedrag",
+        "byType": "Per type",
+        "otherTypes": "{count, plural, one {# ander type} other {# andere types}}",
+        "otherBar": "Overig",
+        "typeWithCount": "{type} · {count}",
+        "trend": "Laatste 8 weken",
+        "trendCaption": "Open suggesties aan het einde van elke week",
+        "trendCaptionAmount": "Mogelijke maandelijkse besparing aan het einde van elke week",
+        "first": "Eerst bekijken",
+        "reviewAll": "Alles bekijken",
+        "history": "Geschiedenis",
+        "off": "Opruimen staat uit.",
+        "switchOn": "Inschakelen"
       }
     },
     "edit": {
@@ -4318,7 +4419,8 @@
         "approvals": "{count, plural, one {# actie om goed te keuren} other {# acties om goed te keuren}}",
         "review": "{count, plural, =1 {1 antwoord om te reviewen} other {# antwoorden om te reviewen}}",
         "suites": "{count, plural, =1 {1 falende suite} other {# falende suites}}",
-        "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}"
+        "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}",
+        "deadlines": "{count, plural, one {# geplande pauze of intrekking deze week} other {# geplande pauzes of intrekkingen deze week}}"
       },
       "summary": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode. {waiting, plural, =0 {Er wacht niets op jou.} =1 {<b>Eén beslissing</b> wacht op jou.} other {<b># beslissingen</b> wachten op jou.}}",
       "help": "Je dag in één oogopslag: wat je agents deden, wat op je wacht en wat nog ingesteld moet worden. De tabbladen wisselen tussen je eigen werk, de organisatie en de deployment."
@@ -5085,7 +5187,18 @@
     "updated": "Kennisbank bijgewerkt",
     "uploadFailed": "Upload mislukt",
     "uploaded": "{name} geüpload",
-    "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst"
+    "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst",
+    "archived": "Kennisbank gearchiveerd",
+    "restored": "Kennisbank hersteld",
+    "archive": {
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld. Herstel haar via Kennisbanken → Gearchiveerd.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
+      "impactFailed": "Kon niet lezen welke agents deze kennisbank koppelen. Sluit dit en probeer het opnieuw."
+    },
+    "failedResumeSource": "Bron hervatten mislukt"
   },
   "layout": {
     "breadcrumb": "Kruimelpad",
@@ -5455,7 +5568,37 @@
     "showServerPages": "De eigen pagina's van de server in de chat tonen",
     "showServerPagesHint": "Sommige tools hebben een interactieve pagina (MCP Apps), zoals een grafiek of een dashboard. Aan verschijnt die onder het antwoord in de webchat en kan die de tools van deze server gebruiken, binnen de tools en goedkeuringen van de agent. Standaard uit: de pagina is code van de serverbeheerder.",
     "serverPageDomains": "Toegestane pagina-origins",
-    "serverPageDomainsHint": "Eén HTTPS-origin per regel, bijv. https://viewer.diagrams.net. Goedgekeurde origins kunnen paginagegevens ontvangen; laat leeg om externe bronnen te blokkeren."
+    "serverPageDomainsHint": "Eén HTTPS-origin per regel, bijv. https://viewer.diagrams.net. Goedgekeurde origins kunnen paginagegevens ontvangen; laat leeg om externe bronnen te blokkeren.",
+    "archive": {
+      "action": "Archiveren",
+      "filter": "Gearchiveerd",
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Inloggegevens, tools en koppelingen blijven bewaard, niets gebruikt de verbinding en de naam blijft bezet tot ze wordt hersteld of verwijderd. Herstel de verbinding via Integraties → Gearchiveerd.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en laat de tools weg:} other {# actieve agents koppelen haar. Ze houden de koppeling en laten de tools weg:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet kunt zien} other {en # agents die je niet kunt zien}}",
+      "routines": "{count, plural, =1 {1 routine heeft haar webhook via deze verbinding geregistreerd. Tot het herstel kan er niets nieuws via worden ingesteld.} other {# routines hebben hun webhooks via deze verbinding geregistreerd. Tot het herstel kan er niets nieuws via worden ingesteld.}}",
+      "watches": "{count, plural, =1 {1 bewaking leest haar en pauzeert tot het herstel.} other {# bewakingen lezen haar en pauzeren tot het herstel.}}",
+      "workflows": "{count, plural, =1 {1 gepubliceerde workflow roept haar aan. De MCP call-stappen ervan mislukken tot het herstel.} other {# gepubliceerde workflows roepen haar aan. Hun MCP call-stappen mislukken tot het herstel.}}",
+      "archived": "Verbinding gearchiveerd",
+      "restored": "Verbinding hersteld",
+      "restoredNeedsReconnect": "Verbinding hersteld, maar niet bereikbaar. Verbind haar opnieuw voordat een agent haar gebruikt.",
+      "deleted": "Verbinding verwijderd",
+      "none": "Geen gearchiveerde verbindingen",
+      "noneHint": "Een account dat via het menu is gearchiveerd, staat hier om te herstellen of te verwijderen.",
+      "ownerOrganization": "Van de organisatie",
+      "ownerPersonal": "Van jou",
+      "archivedOn": "Gearchiveerd op {date}",
+      "restore": "Herstellen",
+      "restoreNamed": "{name} herstellen",
+      "delete": "Verwijderen",
+      "deleteNamed": "{name} verwijderen",
+      "deleteTitle": "{name} verwijderen?",
+      "deleteDescription": "De verbinding en haar inloggegevens worden definitief verwijderd. Agents die haar koppelen, verliezen deze server.",
+      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
+    },
+    "nothingToReview": "Niets te bekijken",
+    "nothingToReviewDescription": "Opruimen stelt MCP-servers voor waarvan geen agent de tools al een tijd heeft aangeroepen, van de organisatie en je eigen. Er wacht nu niets."
   },
   "members": {
     "emailPlaceholder": "collega@example.com",
@@ -5580,7 +5723,8 @@
     "subscriptions": "Abonnementen",
     "eventSources": "Gebeurtenisbronnen",
     "more": "Meer",
-    "reports": "Meldingen"
+    "reports": "Meldingen",
+    "housekeeping": "Opruimen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6313,6 +6457,10 @@
         "title": "Systeemagents",
         "body": "De agents die het platform zelf draait, gegroepeerd naar wat ze doen: de beoordelaars die eval-antwoorden beoordelen, de testgevalgenerator, de lacune-opsteller en -classificator, en de schrijfassistent. Open er een om de instructies, het model of het budget te wijzigen; een dataset kiest zijn beoordelaar op het tabblad Beoordeling, en Nieuwe agent voegt nog een beoordelaar toe."
       },
+      "agents-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de agents die lang niemand heeft gedraaid, concepten die nooit zijn gepubliceerd en agents die al lang gearchiveerd zijn. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
       "dataset-judge": {
         "title": "De beoordelaar",
         "body": "Kies een opgeslagen model met zoeken, of voeg een model toe als je daartoe het recht hebt. Stel de criteria en de vergelijking met de referentie in. Oudere scores houden de beoordelingsconfiguratie die ze gebruikten."
@@ -6540,6 +6688,14 @@
       "evals-all": {
         "title": "Elke eval-run",
         "body": "De runs van elke agent die je mag zien, nieuwste eerst. Elke run opent op het oordeel; het tabblad Evals van een agent bevat dezelfde runs voor alleen die agent."
+      },
+      "evals-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt geplande suites waarvan de runs meestal op geen wijziging aan de agent of wat die leest volgden. Bekijken toont ze; er verandert niets tot je iets doet."
+      },
+      "evals-suites": {
+        "title": "Suites om te bekijken",
+        "body": "De geplande suites die Opruimen alleen bij een wijziging wil laten draaien. Elke suite opent op het Evals-tabblad van zijn agent, en Bekijken handelt hier."
       },
       "routines-watches": {
         "title": "Wat je accounts bewaakt",
@@ -7041,6 +7197,18 @@
         "title": "De bibliotheek ordenen",
         "body": "Bekijk skills per agent die ze gebruikt, per herkomst of per categorie. Ordenen verandert niets aan wie een skill kan zien."
       },
+      "housekeeping-summary": {
+        "title": "Wat Opruimen heeft gevonden",
+        "body": "Mogelijke besparing telt de suggesties op, en de balk van elk type filtert de lijst. Deze week toont wat Opruimen wanneer pauzeert of intrekt, en Opzijgezet telt wat je hebt uitgesteld, gedempt of behouden."
+      },
+      "housekeeping-tabs": {
+        "title": "Beoordelen, opzijzetten en terugkijken",
+        "body": "Te beoordelen toont één kaart per resource, de grootste winst eerst. Verborgen en behouden toont wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wie wat besliste en wat Opruimen deed."
+      },
+      "housekeeping-detail": {
+        "title": "Een kaart openen voor het hele verhaal",
+        "body": "Naast de lijst opent een kaart: wat de resource week na week deed, waarom hij wordt voorgesteld, wat er hierna gebeurt en wat elke actie verandert. Met de pijltjestoetsen ga je naar de volgende kaart."
+      },
       "skills-import": {
         "title": "Pakket importeren",
         "body": "Kies een vaardigheidsmap of ZIP met SKILL.md. Bestanden en metadata blijven behouden. Importeren voert geen scripts, tests of installaties uit."
@@ -7052,6 +7220,54 @@
       "skill-improvement-mode": {
         "title": "Stap voor stap of zoeken",
         "body": "Stap voor stap stelt per poging één keer wijzigingen voor. Zoeken naar varianten schrijft veel versies van de skilltekst, beoordeelt ze op de trainingsvragen van één agent en brengt de beste naar Wijzigingen."
+      },
+      "mcp-archived": {
+        "title": "Een verbinding wegleggen",
+        "body": "Een account dat niemand gebruikt, kun je via het menu archiveren: het houdt zijn inloggegevens en koppelingen, agents laten de tools weg en de bewakingen pauzeren. Gearchiveerd toont ze weer, met Herstellen en Verwijderen."
+      },
+      "routines-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een routine die niemand meer nodig heeft, kun je archiveren: ze stopt, verdwijnt uit deze lijst en houdt haar geschiedenis. Gearchiveerd toont ze weer, en Herstellen brengt er een gepauzeerd terug. Te bekijken toont wat Opruimen voorstelt om naar te kijken."
+      },
+      "org-housekeeping": {
+        "title": "Opruimen",
+        "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
+      },
+      "org-housekeeping-history": {
+        "title": "Geschiedenis van opruimen",
+        "body": "Wie de instellingen wijzigde, iets behield of het archiveerde, verwijderde of pauzeerde terwijl Opruimen het voorstelde, en wat Opruimen zelf deed. Zonder de instellingen van de organisatie zie je jouw deel. Geschiedenis openen toont die op de pagina Opruimen."
+      },
+      "org-key-auto-revoke": {
+        "title": "Ongebruikte API-sleutels",
+        "body": "Trekt API-sleutels in die zoveel dagen door niemand zijn gebruikt. Het staat uit totdat u het inschakelt, wie de sleutel uitgaf krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld."
+      },
+      "routines-review-banner": {
+        "title": "Even kijken",
+        "body": "Opruimen telt de routines waarvan niemand de resultaten leest, die lang gepauzeerd staan of vaker draaien dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
+      "knowledge-review-banner": {
+        "title": "Even kijken",
+        "body": "Opruimen telt de kennisbanken die niemand doorzoekt of die vaker synchroniseren dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
+      "agent-archive-stops": {
+        "title": "Wat het archiveren uitschakelde",
+        "body": "Na een herstel staan hier de routines, bewakingen, suites, kanalen en embeds die het archiveren stopte. Schakel weer in wat nog nodig is."
+      },
+      "knowledge-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een kennisbank die niemand gebruikt, kun je archiveren: ze houdt alles, synchroniseert niet meer en agents slaan haar over. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
+      },
+      "skills-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een skill die niemand gebruikt, kun je archiveren: hij houdt alles, agents laden hem niet meer en zijn open sessies en controles worden geannuleerd. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
+      },
+      "skills-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de skills die lang geen run heeft geladen, forks die niemand leest en skills die al lang gearchiveerd zijn. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
+      "mcp-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de MCP-servers van de organisatie waarvan geen agent de tools al een tijd heeft aangeroepen, en servers die lang geleden zijn gearchiveerd. Bekijken toont ze; er verandert niets tot je iets doet."
       },
       "channels-binding-requests": {
         "body": "Wanneer iemand een agent aan een openbare lijn wil koppelen, verschijnt het verzoek hier met de bijbehorende opmerking. Goedkeuren voert de wijziging door. Bij afwijzing krijgt de aanvrager bericht.",
@@ -7076,6 +7292,30 @@
       "org-reports": {
         "title": "Gemelde berichten",
         "body": "Berichten die leden in chats hebben gemeld. Wijs een melding af of verwijder het bericht voor iedereen."
+      },
+      "channels-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de bots die al een tijd niemand een bericht stuurt, en bots die lang uitgeschakeld zijn. Bekijken toont ze; er verandert niets tot je iets doet."
+      },
+      "api-keys-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt jouw sleutels die lang niemand heeft gebruikt. Bekijken toont ze; er verandert niets tot jij iets doet, tenzij je organisatie ongebruikte sleutels intrekt – dan krijg je een week eerder een waarschuwing."
+      },
+      "secrets-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de sleutels waar niets naar verwijst: geen agent, verbinding, workflow of run. Bekijken toont ze; er wordt niets verwijderd tot je bevestigt."
+      },
+      "workflows-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt gepubliceerde workflows die al een tijd niets heeft gestart en concepten die niemand heeft gepubliceerd. Bekijken toont ze; er verandert niets tot je iets doet."
+      },
+      "skill-archived-forks": {
+        "title": "Gearchiveerde forks",
+        "body": "Een fork die niemand gebruikt, kun je archiveren. Open deze lijst om de gearchiveerde te zien en er een te herstellen: die neemt weer nieuwe versies aan en agents kunnen er weer naartoe worden verplaatst."
+      },
+      "models-review-banner": {
+        "title": "Modellen die niets gebruikt",
+        "body": "Opruimen toont de modellen die geen agent, workflow of run heeft gebruikt sinds ze zijn gemaakt. Verwijder er een na het typen van de naam, houd het of kom er later op terug."
       }
     },
     "chooseLanguage": "Taal",
@@ -7748,7 +7988,9 @@
       "triggerSourceCredentials": "Inloggegevens beheren bij Gebeurtenisbronnen",
       "runPythonCall": "Aanroep {index}: {name}",
       "startRunFileField": "Bestanden komen uit een App-taak: open de App waaruit deze workflow draait en voeg ze daar toe.",
-      "startRunFileUpload": "Documenten, spreadsheets, tekst en afbeeldingen. De run bewaart een eigen kopie."
+      "startRunFileUpload": "Documenten, spreadsheets, tekst en afbeeldingen. De run bewaart een eigen kopie.",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt nu geen workflow voor om te archiveren of te verwijderen."
     },
     "retention": {
       "organizations": "Organisaties",
@@ -7765,7 +8007,7 @@
       "atLeastDays": "Minstens {days} dagen bewaard",
       "cappedByDeployment": "Verwijderd na {days} dagen - de limiet van de installatie",
       "conflictingBounds": "De eigen grenzen van deze installatie spreken elkaar tegen voor: {classes}. Een beheerder moet beslissen welke geldt voordat die termijnen iets betekenen.",
-      "hardDeleteNotice": "Eén keer per dag loopt een opruimronde die definitief verwijdert. Wat een verwijderde run uitgaf, telt nog steeds mee voor de factuur van de maand.",
+      "hardDeleteNotice": "Eén keer per dag loopt een opruimronde die definitief verwijdert, behalve het audittrail: auditregels worden nog door niets verwijderd. Wat een verwijderde run uitgaf, telt nog steeds mee voor de factuur van de maand.",
       "save": "Opslaan",
       "saving": "Opslaan…",
       "saved": "Opgeslagen",
@@ -8154,8 +8396,8 @@
       "shownOfTotal": "{visible} van {total} getoond",
       "spendsWithoutCeilingIts": "Geeft uit zonder eigen plafond",
       "squareImagesLookBest": "Vierkante afbeeldingen zien er het best uit. Tot 2MB.",
-      "stopsAnsweringEverywhereAvailable": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld.",
-      "stopsAnsweringEverywhereAvailable2": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld.",
+      "stopsAnsweringEverywhereAvailable": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld via Agents → Gearchiveerd.",
+      "stopsAnsweringEverywhereAvailable2": "Hij antwoordt nergens meer waar hij beschikbaar is. Zijn versies, runs en geschiedenis blijven bewaard, en hij kan worden hersteld via Agents → Gearchiveerd.",
       "surfaceApi": "HTTP-API",
       "surfaceChat": "Dashboardchat",
       "surfaceSocket": "WebSocket",
@@ -8211,7 +8453,11 @@
       "discardVersionChanged": "Er is een nieuwere versie gepubliceerd. Bekijk die voordat je het concept verwerpt.",
       "speechUseOrganizationDefaults": "Standaarden van de organisatie gebruiken",
       "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen.",
-      "background": "Achtergrond"
+      "background": "Achtergrond",
+      "filterToReview": "Te bekijken",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt nu geen agent voor om te archiveren of te verwijderen.",
+      "deleteDraftDescription": "Dit verwijdert het concept, dat nooit is gepubliceerd, en elke deling die ernaar verwijst. De testruns blijven bewaard voor het verslag."
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -8263,8 +8509,8 @@
       "addOneBecomesBindable": "Registreer er een en agents kunnen erop beschikbaar worden gemaakt via hun tabblad Beschikbaarheid.",
       "appLevelToken": "Token op appniveau",
       "appLevelTokenHint": "Het xapp-token, voor Socket Mode tijdens ontwikkeling. Optioneel.",
-      "botActivated": "{bot} geactiveerd",
-      "botDeactivated": "{bot} gedeactiveerd",
+      "botActivated": "{bot} hervat",
+      "botDeactivated": "{bot} gepauzeerd",
       "botRegistered": "{bot} geregistreerd - agents kunnen er nu op worden aangeboden",
       "botRemoved": "Bot verwijderd",
       "botToken": "Bottoken",
@@ -8534,7 +8780,11 @@
       "whatsappStepSubscribe": "Abonneer je op het veld messages.",
       "whatsappStepToken": "Gebruik een permanent toegangstoken voor een System User.",
       "whatsappVerifyToken": "Verificatietoken",
-      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond."
+      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
+      "showLabel": "Tonen",
+      "showAll": "Alle bots",
+      "reviewEmptyTitle": "Geen bot te bekijken",
+      "showAllBots": "Alle bots tonen"
     },
     "invitations": {
       "acceptInvitation": "Uitnodiging accepteren",
@@ -8628,7 +8878,7 @@
       "syncSources": "Synchronisatiebronnen",
       "syncSourcesFailedDescription": "Het verzoek om de synchronisatiebronnen van deze kennisbank is mislukt, dus het is onbekend of ze er heeft.",
       "syncSourcesFailedTitle": "Kon de synchronisatiebronnen niet laden",
-      "sourcePaused": "Deze bron is gepauzeerd. Activeer hem om te synchroniseren.",
+      "sourcePaused": "Deze bron is gepauzeerd. Hervat hem om te synchroniseren.",
       "triggerSyncNow": "Nu synchroniseren",
       "triggerSyncNow2": "Nu synchroniseren",
       "typeSize": "Type / grootte",
@@ -8650,9 +8900,23 @@
       "uploadOptions": "Uploadopties",
       "uploadWithDifferentSettings": "Uploaden met andere instellingen…",
       "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
+      "restore": "Herstellen",
+      "archiveKnowledgeBase": "Kennisbank archiveren",
+      "archivedTitle": "Deze kennisbank is gearchiveerd",
+      "archivedDescription": "Ze is alleen-lezen, haar geplande syncs draaien niet en agents doorzoeken haar niet. Herstel haar om haar weer te gebruiken.",
+      "noArchivedBases": "Geen gearchiveerde kennisbanken",
+      "noBasesToReview": "Geen kennisbanken te bekijken",
+      "everyBaseArchived": "Alle kennisbanken zijn gearchiveerd",
+      "archivedBadge": "Gearchiveerd",
+      "viewFilterLabel": "Tonen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Gearchiveerd",
       "credentialRefused": "De inloggegevens ··{hint} zijn op {date} geweigerd. Herstel dit in de Vault.",
       "credentialRefusedNoHint": "De inloggegevens zijn op {date} geweigerd. Herstel dit in de Vault.",
-      "credentialRefusedVault": "Open de Vault"
+      "credentialRefusedVault": "Open de Vault",
+      "paused": "Gepauzeerd",
+      "pausedSince": "Gepauzeerd sinds {date}",
+      "resumeSource": "Hervatten"
     },
     "mcp-servers": {
       "integrations": "Integraties",
@@ -9296,6 +9560,12 @@
       "prefMcpServerDownTrigger": "Een MCP-server van de organisatie antwoordt niet meer op zijn controle of op een run. Eén keer per storing verstuurd naar beheerders en naar de eigenaren van agents die eraan zijn gekoppeld.",
       "prefMcpServerRecovered": "MCP-server antwoordt weer",
       "prefMcpServerRecoveredTrigger": "Een server die niet meer antwoordde, is terug, en agents die eraan zijn gekoppeld, hebben zijn tools weer.",
+      "prefHousekeepingPausePlanned": "Geplande pauzes door opruimen",
+      "prefHousekeepingPausePlannedTrigger": "Een routine of kennisbank waarvoor je verantwoordelijk bent, wordt over een week gepauzeerd omdat niemand hem gebruikt.",
+      "prefHousekeepingDigest": "Wekelijks opruimoverzicht",
+      "prefHousekeepingDigestTrigger": "Elke maandagochtend: wat je kunt opruimen omdat niemand het gebruikt, en wat dat zou besparen.",
+      "prefRoutineMovedWithAgent": "Routines gearchiveerd met hun agent",
+      "prefRoutineMovedWithAgentTrigger": "Een routine waarvoor je verantwoordelijk bent, is gearchiveerd of hersteld omdat haar agent dat werd.",
       "prefArtifactShareRequested": "Verzoeken over pagina's",
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
@@ -9393,7 +9663,9 @@
       "prefChannelBindingDecidedTrigger": "Een beheerder heeft je verzoek over een openbare lijn goedgekeurd of afgewezen.",
       "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders.",
       "prefContentReported": "Gemelde berichten",
-      "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren."
+      "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren.",
+      "prefApiKeyRevocation": "Ongebruikte API-sleutels",
+      "prefApiKeyRevocationTrigger": "Een API-sleutel van je wordt binnenkort ingetrokken, of is ingetrokken, omdat niemand hem gebruikte."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -9435,7 +9707,13 @@
       "skills2": "Skills",
       "sort": "Sorteren",
       "writeDownSomethingYour": "Maak van een herhaalbaar proces een skill: een reviewchecklist, een rapportformaat of een supportprocedure. Koppel hem aan de agents die hem nodig hebben.",
-      "youCannotSeeOrganization": "Je kunt de skills van deze organisatie niet zien"
+      "youCannotSeeOrganization": "Je kunt de skills van deze organisatie niet zien",
+      "viewFilterLabel": "Tonen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Gearchiveerd",
+      "noArchivedSkills": "Geen gearchiveerde skills",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt skills voor die geen run laadt en forks die niemand leest. Er wacht nu niets."
     },
     "vault": {
       "accessTo": "Toegang tot {name}",
@@ -9560,7 +9838,12 @@
       },
       "emptyTitle": "Nog geen inloggegevens",
       "emptyDetail": "Voeg een sleutel toe of koppel een account om het met je agents te gebruiken.",
-      "connectAccount": "Account koppelen"
+      "connectAccount": "Account koppelen",
+      "filterLabel": "Tonen",
+      "filterAll": "Alle sleutels",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDetail": "Elke sleutel die je mag bewerken wordt gebruikt of is minder dan 30 dagen geleden opgeslagen.",
+      "deleteUnreferenced": "Niets verwijst naar deze sleutel. Verwijderen haalt hem definitief uit de vault."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces laden mislukt",
@@ -10806,7 +11089,12 @@
         }
       },
       "skillDetails": "Details van de skill",
-      "openFullView": "Volledige weergave openen"
+      "openFullView": "Volledige weergave openen",
+      "archivedBadge": "Gearchiveerd",
+      "archive": "Archiveren",
+      "restore": "Herstellen",
+      "archivedTitle": "Deze skill is gearchiveerd",
+      "archivedDescription": "Hij is alleen-lezen en de agents die hem koppelen laden hem niet. Herstel hem om hem weer te gebruiken."
     },
     "check": {
       "title": "Deze wijziging controleren op elke agent die hem gebruikt",
@@ -10906,7 +11194,28 @@
       "download": "Bestand downloaden",
       "binaryHelp": "Binaire bestanden blijven ongewijzigd. Download dit bestand of vervang het door een upload."
     },
-    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap."
+    "archivedBadge": "Gearchiveerd",
+    "archive": {
+      "archived": "Skill gearchiveerd",
+      "restored": "Skill hersteld",
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Versies, forks, bestanden en geschiedenis blijven bewaard, de skill wordt alleen-lezen en agents slaan hem over tot hij is hersteld. Herstel hem via Skills → Gearchiveerd.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt hem. Die houdt de koppeling en slaat deze skill over:} other {# actieve agents koppelen hem. Ze houden de koppeling en slaan deze skill over:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
+      "cancels": "Archiveren annuleert {sessions, plural, =0 {geen verbetersessie} =1 {1 verbetersessie} other {# verbetersessies}} en {checks, plural, =0 {geen controle} =1 {1 controle} other {# controles}} die nu lopen.",
+      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw.",
+      "forkArchived": "Fork gearchiveerd",
+      "forkRestored": "Fork hersteld"
+    },
+    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap.",
+    "archivedForks": {
+      "title": "Gearchiveerde forks",
+      "loading": "Gearchiveerde forks laden…",
+      "none": "Deze skill heeft geen gearchiveerde forks.",
+      "archivedOn": "Gearchiveerd op {date}",
+      "restore": "Herstellen"
+    }
   },
   "states": {
     "loading": "Laden"
@@ -11122,6 +11431,122 @@
     "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
     "agentsPerChatSaved": "Eén chat kan nu tot {count} agents hebben",
     "agentsPerChatFailed": "Kon het aantal agents per chat niet wijzigen",
+    "housekeeping": {
+      "title": "Opruimen",
+      "description": "Stelt voor wat er opgeruimd kan worden: archiveren wat al een tijd niemand gebruikt, verwijderen wat lang gearchiveerd blijft, routines en synchronisaties pauzeren waarvan niemand de resultaten leest, en ze minder vaak uitvoeren. Met automatisch pauzeren pauzeert Opruimen er zelf een paar, na een week vooraankondiging. Elke regel heeft een eigen drempel en kan worden uitgeschakeld.",
+      "readOnly": "Alleen wie de instellingen van de organisatie mag wijzigen, kan deze drempels aanpassen.",
+      "loadFailed": "De opruimdrempels konden niet worden geladen.",
+      "days": "dagen",
+      "daysRange": "Voer een geheel aantal dagen in van {min} tot {max}.",
+      "saved": "Opruimdrempels opgeslagen",
+      "keysTitle": "Ongebruikte API-sleutels",
+      "keysDescription": "Trekt API-sleutels in die al een tijd niemand gebruikt. Wie ze heeft uitgegeven krijgt een week vooraf een waarschuwing, en een ingetrokken sleutel kan niet worden hersteld.",
+      "keysSaved": "Intrekken van ongebruikte sleutels opgeslagen",
+      "rules": {
+        "agent": "Agent zonder echte runs",
+        "workflow": "Workflow zonder uitvoeringen",
+        "routine_unread": "Routine waarvan niemand de resultaten leest",
+        "routine_paused": "Gepauzeerde routine",
+        "knowledge_base": "Kennisbank die niemand doorzoekt",
+        "skill": "Skill die geen agent laadt",
+        "mcp_connection": "MCP-verbinding zonder aanroepen",
+        "channel_bot": "Kanaalbot zonder berichten",
+        "api_access_unused": "Ongebruikte API-sleutel",
+        "api_access_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
+        "vault_key": "Vault-sleutel die sinds het aanmaken door niets wordt gebruikt",
+        "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld",
+        "routine_cadence": "Routine die vaker draait dan ze gelezen wordt",
+        "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
+        "kb_sync_cadence": "Kennisbank die vaker synchroniseert dan hij doorzocht wordt",
+        "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen",
+        "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing",
+        "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren",
+        "model_profile": "Model nooit gebruikt sinds het werd toegevoegd",
+        "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
+        "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren"
+      },
+      "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het.",
+      "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
+      "customise": "Regels aanpassen",
+      "offHint": "Uitgeschakeld wordt er niets voorgesteld, niets gepauzeerd en geen API-sleutel ingetrokken. Openstaande voorstellen komen terug zodra u het weer inschakelt.",
+      "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat.",
+      "history": {
+        "title": "Geschiedenis",
+        "description": "Wat er bij Opruimen is besloten en gedaan: instellingen, behouden items, wat het pauzeerde, introk of afblies, en elk archiveren, verwijderen of pauzeren terwijl het iets voorstelde. Ze komt uit het audittrail en blijft zo lang bewaard als het audittrail.",
+        "descriptionOwn": "Wat jij bij Opruimen hebt besloten en gedaan, en wat Opruimen zelf met jouw sleutels, routines en kennisbanken deed. Ze komt uit het audittrail en blijft zo lang bewaard als het audittrail.",
+        "none": "Er is nog niets gebeurd.",
+        "loadFailed": "De geschiedenis kon niet worden geladen.",
+        "count": "{count, plural, one {# item} other {# items}}",
+        "via": {
+          "api_key": "{label, select, none {via een API-sleutel} other {via API-sleutel {label}…}}",
+          "assistant": "{label, select, none {via een assistent} other {via {label}}}",
+          "ai_client": "via een AI-client",
+          "routine": "{label, select, none {via een routine} other {via routine {label}}}",
+          "promotion": "via automatische promotie",
+          "member_removed": "door de houder uit de organisatie te verwijderen",
+          "member_left": "door de organisatie te verlaten"
+        },
+        "open": "Geschiedenis openen",
+        "filterType": "Type",
+        "anyType": "Elk type",
+        "filterPerson": "Persoon",
+        "anyone": "Iedereen",
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Routine",
+          "watch": "Bewaking",
+          "knowledge_base": "Kennisbank",
+          "skill": "Skill",
+          "skill_fork": "Skill-fork",
+          "mcp_connection": "MCP-server",
+          "channel_bot": "Kanaalbot",
+          "api_key": "API-sleutel",
+          "secret": "Vault-sleutel",
+          "eval_suite": "Eval-suite",
+          "model_profile": "Model"
+        },
+        "calledOff": {
+          "kept": "Het werd behouden",
+          "paused": "Het werd met de hand gepauzeerd",
+          "policy_off": "Automatisch pauzeren werd uitgeschakeld",
+          "used": "Het werd weer gebruikt",
+          "gone": "Het werd gearchiveerd of verwijderd",
+          "waiting": "De suggestie geldt niet meer"
+        },
+        "revocationWithdrawn": {
+          "kept": "Hij werd behouden",
+          "used": "Hij werd weer gebruikt",
+          "policy_off": "Automatisch intrekken werd uitgeschakeld",
+          "later": "De intrekking schoof meer dan een week op"
+        },
+        "dueOn": "Gepland op {date}",
+        "until": "Tot {date}",
+        "suggestedAgain": "Opnieuw voorgesteld op {date}",
+        "retrying": "Nieuwe poging bij de volgende nachtelijke ronde",
+        "pausePlannedFor": "Pauze gepland op {date}",
+        "pausedByHousekeeping": "Gepauzeerd door opruimen",
+        "resolvedWhy": "Opgelost: {why}",
+        "alsoStopped": "Ook gestopt: {list}",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dag} other {# dagen}}",
+          "switch": "{rule}: {before, select, true {aan} other {uit}} → {after, select, true {aan} other {uit}}"
+        },
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Synchronisatie: {before} → {after}",
+          "schedule": "Planning: {before} → {after}",
+          "sourceRemoved": "Bron {name} verwijderd",
+          "paused": "Gepauzeerd",
+          "resumed": "Hervat",
+          "published": "Nieuwe versie gepubliceerd",
+          "deployed": "Nieuwe versie uitgerold",
+          "other": "Instellingen gewijzigd",
+          "byHand": "Alleen met de hand",
+          "unknown": "Onbekend"
+        }
+      }
+    },
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
     "routineTrustHint": "Als dit aan staat, kan iemand die over goedkeuringen mag beslissen een geplande routine haar agent laten volgen: organisatieaccounts, tools en bronnen die de agent later krijgt, worden zonder nieuwe controle gebruikt. Persoonlijke accounts moeten nog steeds gecontroleerd worden, en de maker krijgt een melding als de toegang groeit. Standaard uit.",
@@ -11366,7 +11791,9 @@
     "dropboxUnreachable": "Dropbox was niet bereikbaar om de autorisatie af te ronden. Begin opnieuw.",
     "dropboxPreviousKept": "De eerdere Dropbox-autorisatie is geldig gelaten omdat een andere inloggegevens hier haar gebruiken.",
     "dropboxPreviousRevoking": "AgenticOS vraagt Dropbox de eerdere autorisatie in te trekken. Bevestigt Dropbox dit niet, dan krijgen de beheerders van deze organisatie bericht om haar in Dropbox te beëindigen.",
-    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken."
+    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP-verbinding} channel_bot {kanaalbot} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} aangemaakt",
@@ -11619,7 +12046,7 @@
     "fireCount": "{count, plural, =0 {geen runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starten…",
     "fireNotStarted": "Dit verzoek eindigde zonder run in de geschiedenis.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run openen",
     "fireStatus": {
       "completed": "geslaagd",
@@ -11814,6 +12241,20 @@
     },
     "deliveryPending": "Laatste antwoord wordt naar de chat verstuurd",
     "createdDescriptionShared": "Deze routine gebruikt de bestaande URL en inloggegevens van de gebeurtenisbron. Je hoeft bij de provider geen extra webhook te registreren.",
+    "archive": "Archiveren",
+    "restore": "Herstellen",
+    "archivedBadge": "Gearchiveerd",
+    "archivedToast": "Routine gearchiveerd",
+    "restoredToast": "Routine hersteld. Ze blijft gepauzeerd tot je haar hervat",
+    "listFilter": {
+      "label": "Routines tonen",
+      "all": "Alle",
+      "archived": "Gearchiveerd"
+    },
+    "archivedEmptyTitle": "Geen gearchiveerde routines",
+    "showArchived": "{count, plural, =1 {1 gearchiveerde routine tonen} other {# gearchiveerde routines tonen}}",
+    "hideArchived": "Gearchiveerde routines verbergen",
+    "reviewEmptyTitle": "Niets te bekijken",
     "access": {
       "label": "Toegang van de routine",
       "title": "{named, select, yes {Toegang van de routine: {name}} other {Toegang van de routine}}",
@@ -12732,6 +13173,9 @@
       "mentioned": "{by} noemde je in {titled, select, yes {‘{title}’} other {een gesprek}}.",
       "mcpServerDown": "De MCP-server {server} antwoordt niet meer. Agents die eraan zijn gekoppeld, draaien zonder zijn tools tot hij terug is.",
       "mcpServerRecovered": "De MCP-server {server} antwoordt weer.",
+      "housekeepingPausePlanned": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ op {day}: niemand heeft de uitvoer gelezen in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ op {day}: niemand heeft hem doorzocht in {days, plural, one {# dag} other {# dagen}}. Behouden voorkomt dit; Herinner me later niet.}}",
+      "housekeepingDigest": "Opruimen: {count, plural, one {# item} other {# items}} om te bekijken in {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}{dated, select, yes {, per {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Opruimen: {count, plural, one {# item} other {# items}} om naar te kijken in heel {org}{priced, select, yes {, ongeveer {saving} per maand} other {}}{dated, select, yes {, per {asOf}} other {}}.",
       "verdict": {
         "passed": "geslaagd",
         "failed": "mislukt",
@@ -12781,7 +13225,16 @@
         "configurationChanged": "De instellingen van de installatie zijn in één minuut vaker gewijzigd dan deze inbox afzonderlijk toont. Elke wijziging staat in het auditlog.",
         "backgroundTaskPaused": "Er zijn in één minuut meer soorten achtergrondtaken gepauzeerd dan deze inbox afzonderlijk toont. Ze staan allemaal op de pagina Achtergrondtaken."
       },
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}"
+      "routineMovedWithAgent": "{moved, select, restored {{actor} heeft de agent {agent} hersteld; {routine} is terug, gepauzeerd.} other {{actor} heeft de agent {agent} gearchiveerd; {routine} is mee gearchiveerd.}}",
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
+      "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
+      "apiKeyRevoked": "Je API-sleutel ‘{key}’ is ingetrokken na {days, plural, one {# dag} other {# dagen}} zonder gebruik.",
+      "resolved": "Afgehandeld: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {Opruimen heeft de routine ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat hem als hij nog nodig is.} other {Opruimen heeft de geplande synchronisaties van ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat ze als ze nog nodig zijn.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {hij is met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {de uitvoer is weer gelezen} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {ze zijn met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {hij is weer doorzocht} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.}}",
+      "housekeepingPauseFailed": "Opruimen kon {kind, select, routine {de routine ‘{name}’} other {de geplande synchronisaties van ‘{name}’}} niet pauzeren. Het probeert het bij de volgende ronde opnieuw.",
+      "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}.",
+      "apiKeyRevokeFailed": "Opruimen kon de API-sleutel ‘{key}’ niet intrekken. Het probeert het bij de volgende ronde opnieuw."
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"
@@ -14849,7 +15302,13 @@
     "permissionPlaceholder": "Rechten zoeken…",
     "noPermissions": "Geen rechten gevonden.",
     "permissionDetails": "{count, plural, =1 {1 recht bekijken} other {# rechten bekijken}}",
-    "couldNotLoadScopes": "Kon de beschikbare rechten niet laden"
+    "couldNotLoadScopes": "Kon de beschikbare rechten niet laden",
+    "usageLastUsed": "Laatst gebruikt {used} · gemaakt {created} door {issuer}",
+    "usageNeverUsed": "Nooit gebruikt · gemaakt {created} door {issuer}",
+    "filterLabel": "Tonen",
+    "filterAll": "Alle sleutels",
+    "nothingToReview": "Niets te bekijken",
+    "nothingToReviewDescription": "Geen van je sleutels is lang genoeg ongebruikt om intrekken voor te stellen."
   },
   "mcpOauth": {
     "title": "{client} wil namens jou handelen",
@@ -17319,6 +17778,7 @@
     "urgentBadge": "Dringend meteen",
     "stopped": {
       "watches_off": "Uit voor de organisatie",
+      "connection_archived": "Verbinding gearchiveerd",
       "connection_disabled": "Koppeling uit",
       "needs_agent": "Kies een agent"
     },
@@ -17482,7 +17942,11 @@
     "reportMode": "Wanneer melden",
     "reportModeHint": "Een mislukte of onbeschikbare leesactie wordt altijd als fout getoond.",
     "changesOnly": "Alleen als er iets relevants verandert",
-    "everyCheck": "Na elke controle, ook zonder wijzigingen"
+    "everyCheck": "Na elke controle, ook zonder wijzigingen",
+    "archiveLabel": "{title} archiveren",
+    "restoreLabel": "{title} herstellen",
+    "archived": "Bewaking gearchiveerd",
+    "restored": "Bewaking hersteld. Ze blijft gepauzeerd tot je haar inschakelt"
   },
   "inbox": {
     "title": "Inbox",
@@ -18692,6 +19156,7 @@
       "saved": "Suite opgeslagen",
       "resumedToast": "Suite hervat",
       "pausedToast": "Suite gepauzeerd",
+      "onChangeOnlyToast": "Draait alleen als iets wat ze controleert verandert",
       "runningToast": "Suite gestart",
       "pinMoved": "De bewaker controleert de dataset nu zoals die nu is",
       "pin": {
@@ -18873,7 +19338,15 @@
         "title": "Nog geen eval-runs",
         "body": "Start er een vanaf het tabblad Evals van een agent of vanuit een dataset.",
         "cta": "Datasets openen"
-      }
+      },
+      "showLabel": "Tonen",
+      "showRunsOption": "Runs",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt geplande suites voor waarvan de runs meestal niets nieuws controleren. Er wacht er nu geen.",
+      "showRuns": "Runs tonen",
+      "suitesTitle": "Suites om te bekijken",
+      "suitesDescription": "Geplande eval-suites van alle agents waarvan de runs meestal niets nieuws controleren. Elke suite opent op het Evals-tabblad van zijn agent.",
+      "suiteCount": "{count, plural, one {# suite} other {# suites}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 testgeval is veranderd} other {# testgevallen zijn veranderd}} sinds de basislijn antwoordde, dus {count, plural, =1 {het wordt} other {ze worden}} niet vergeleken.",
     "baselineNotRerun": "Deze testgevallen zijn niet opnieuw aan de basislijn gevraagd, dus de veranderingen zijn niet bevestigd.",
@@ -18963,7 +19436,8 @@
       "details": "Hoe dit werd getest · criteria, kosten en rundetails",
       "answers": "De antwoorden reviewen",
       "answersHint": "Open een vraag om het antwoord te lezen en te zien waarom het slaagde of aandacht vraagt."
-    }
+    },
+    "comparingModels": "Draait het naast elkaar op {models}, elk met een eigen slagingspercentage, kosten en latentie."
   },
   "authoring": {
     "strip": {
@@ -30738,6 +31212,565 @@
     "revoked": "{count, plural, =0 {Niets in te trekken} =1 {1 referentie ingetrokken} other {# referenties ingetrokken}}",
     "failedRevoke": "Intrekken mislukt. Probeer het opnieuw.",
     "failedLoad": "Kon niet laden wat namens jou handelt."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Niemand leest de resultaten",
+      "paused_long": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd",
+      "fires_more_than_read": "Draait vaker dan het gelezen wordt",
+      "same_answer": "{runs} keer hetzelfde antwoord",
+      "archived_long": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd",
+      "never_published": "Nooit gepubliceerd",
+      "other": "Te bekijken",
+      "not_searched": "Al {days, plural, one {# dag} other {# dagen}} niet doorzocht",
+      "synced_more_than_searched": "Vaker gesynchroniseerd dan doorzocht",
+      "syncs_change_nothing": "Synchronisaties veranderen niets",
+      "no_real_run": "Geen echte run in {days, plural, one {# dag} other {# dagen}}",
+      "not_loaded": "Niet geladen in {days, plural, one {# dag} other {# dagen}}",
+      "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}",
+      "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}",
+      "personal_not_called": "Niet door jou aangeroepen in {days, plural, one {# dag} other {# dagen}}",
+      "no_message": "Geen bericht in {days, plural, one {# dag} other {# dagen}}",
+      "deactivated_long": "Gepauzeerd sinds {days, plural, one {# dag} other {# dagen}}",
+      "unused": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
+      "never_used": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
+      "unreferenced": "Niets gebruikt hem",
+      "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging",
+      "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}",
+      "model_never_used": "Nooit gebruikt",
+      "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen",
+      "archived_bindings": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}"
+    },
+    "details": {
+      "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
+      "paused_long": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd.",
+      "fires_more_than_read": "In 30 dagen {fires, plural, one {# keer} other {# keer}} gedraaid; de resultaten worden ongeveer {readEvery, plural, one {elke dag} other {elke # dagen}} gelezen.",
+      "same_answer": "De laatste {runs} uitvoeringen gaven hetzelfde antwoord.",
+      "archived_long": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd.",
+      "never_published": "Aangemaakt en nooit gepubliceerd.",
+      "not_searched": "Al {days, plural, one {# dag} other {# dagen}} heeft niemand de kennisbank doorzocht, en de geplande synchronisaties blijven lopen.",
+      "synced_more_than_searched": "In 30 dagen {syncs, plural, one {# keer} other {# keer}} gesynchroniseerd en op {searchDays, plural, one {# dag} other {# dagen}} doorzocht. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
+      "syncs_change_nothing": "{unchanged} van {syncs, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen veranderden niets. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
+      "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee.",
+      "not_loaded": "Geen run heeft hem in {days, plural, one {# dag} other {# dagen}} geladen, en geen agent die hem bindt, draaide in die tijd. Tests in de Builder en evals tellen niet mee.",
+      "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
+      "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}",
+      "personal_not_called": "Je hebt de tools ervan {days, plural, one {# dag} other {# dagen}} niet aangeroepen, en in die tijd draaide er voor jou geen agent die voor deze dienst je eigen account gebruikt. Gearchiveerd is ze niet beschikbaar in je chats en voor je agents tot je haar herstelt.",
+      "no_message": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} een bericht gestuurd. Pauzeren stopt zijn antwoorden; instellingen en agent blijven.",
+      "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd.",
+      "unused": "Niemand heeft deze sleutel in {days, plural, one {# dag} other {# dagen}} gebruikt.",
+      "never_used": "{days, plural, one {# dag} other {# dagen}} geleden gemaakt en nooit gebruikt.",
+      "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen.",
+      "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
+      "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
+      "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt.",
+      "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer."
+    },
+    "saving": "Bespaart ongeveer {amount} per maand",
+    "spends": "Kost ongeveer {amount} per maand",
+    "review": "Bekijken",
+    "snoozed": "Tot dan voor jou verborgen",
+    "muted": "Je krijgt hier geen herinnering meer over",
+    "unmuted": "Je krijgt hier weer herinneringen over",
+    "actions": {
+      "changeFrequency": "Frequentie wijzigen",
+      "runManually": "Alleen met de hand uitvoeren",
+      "pause": "Pauzeren",
+      "archive": "Archiveren",
+      "delete": "Verwijderen…",
+      "switchToWatch": "Omzetten naar een bewaking",
+      "keep": "Behouden…",
+      "remindLater": "Herinner me later",
+      "remindWeek": "Over een week",
+      "remindMonth": "Over een maand",
+      "remindNever": "Nooit",
+      "pauseSync": "Geplande synchronisaties pauzeren",
+      "changeSchedule": "Schema wijzigen",
+      "openToReview": "Openen om te bekijken",
+      "archiveFork": "Fork archiveren",
+      "deactivate": "Pauzeren",
+      "runOnChangeOnly": "Alleen bij wijziging uitvoeren",
+      "openModelSettings": "Modelinstellingen openen",
+      "removeFromAgent": "{name} uit de agent halen"
+    },
+    "keep": {
+      "title": "Behouden",
+      "description": "Niemand in de organisatie krijgt er nog een suggestie over zolang het behouden blijft.",
+      "reason": "Waarom",
+      "reasons": {
+        "seasonal": "Alleen op bepaalde momenten nodig",
+        "used_outside_platform": "Wordt buiten de console gebruikt",
+        "other": "Andere reden"
+      },
+      "duration": "Hoe lang",
+      "durations": {
+        "3m": "3 maanden",
+        "6m": "6 maanden",
+        "never": "Tot iemand het stopt"
+      },
+      "note": "Notitie (optioneel)",
+      "notePlaceholder": "Wat de volgende persoon moet weten",
+      "save": "Behouden",
+      "saved": "Behouden",
+      "descriptionPersonal": "Je krijgt er geen suggestie meer over zolang het behouden blijft.",
+      "notePlaceholderPersonal": "Wat je erover wilt onthouden",
+      "durationsPersonal": {
+        "never": "Tot jij het stopt"
+      }
+    },
+    "delete": {
+      "title": "{name} verwijderen?",
+      "routineDescription": "De routine en haar planning worden verwijderd. Eerdere uitvoeringen en hun resultaten blijven in de geschiedenis. Typ de naam om te bevestigen.",
+      "watchDescription": "De bewaking stopt voorgoed en wordt verwijderd. Wat ze al vond, blijft bij de bevindingen. Typ de naam om te bevestigen.",
+      "confirm": "Verwijderen",
+      "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen.",
+      "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen.",
+      "personalServerDescription": "Je verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen routine of bewaking van jou gebruikt haar. Typ de naam om te bevestigen.",
+      "botDescription": "De bot wordt verwijderd met zijn chats en zijn agent-koppeling. Zijn gesprekken blijven zolang de bewaartermijn ze houdt, en het auditlog houdt zijn regels. Typ zijn naam om te bevestigen.",
+      "workflowDescription": "De workflow wordt verwijderd met zijn versies, runs, opgeslagen bestanden en deelinstellingen. Zijn auditregels blijven. Typ zijn naam om te bevestigen.",
+      "modelDescription": "Het model wordt uit deze organisatie verwijderd. Niets heeft het gebruikt, dus geen agent verandert. Typ de naam om te bevestigen."
+    },
+    "kb": {
+      "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
+      "scheduleDescription": "De bron synchroniseert nu {current, select, hourly {elk uur} sixHours {elke zes uur} daily {dagelijks} weekly {wekelijks} other {volgens een eigen schema}} en straks {proposed, select, hourly {elk uur} sixHours {elke zes uur} daily {dagelijks} weekly {wekelijks} other {minder vaak}}. Wat de kennisbank al bevat, verandert niet.",
+      "scheduleConfirm": "Schema wijzigen",
+      "pauseTitle": "Geplande synchronisaties van {name} pauzeren?",
+      "pauseDescription": "{count, plural, one {De geplande bron synchroniseert niet meer} other {De # geplande bronnen synchroniseren niet meer}}. Wat de kennisbank al bevat, blijft doorzoekbaar, en een bron kun je altijd hervatten of met de hand synchroniseren.",
+      "pauseConfirm": "Synchronisaties pauzeren"
+    },
+    "usage": {
+      "title": "Gebruik",
+      "you": "jou",
+      "lastRead": "Resultaten het laatst gelezen {when}",
+      "lastReadBy": "Resultaten het laatst gelezen {when} door {name}",
+      "neverRead": "Niemand heeft de resultaten gelezen sinds {since}",
+      "fires": "{count, plural, one {# uitvoering} other {# uitvoeringen}} in 30 dagen",
+      "readDays": "gelezen op {count, plural, one {# dag} other {# dagen}} van 60",
+      "cost": "{amount} uitgegeven in 30 dagen",
+      "noCost": "Geen uitgaven in 30 dagen",
+      "kept": "Behouden tot {until}",
+      "keptForever": "Behouden tot iemand het stopt",
+      "keptBy": "{reason}. Behouden door {name} op {date}.",
+      "keptByYou": "{reason}. Door jou behouden op {date}.",
+      "keptOn": "{reason}. Behouden op {date}.",
+      "revoke": "Niet meer behouden",
+      "revoked": "Wordt niet meer behouden",
+      "muted": "Je hebt gekozen hier nooit aan herinnerd te worden",
+      "unmute": "Ongedaan maken",
+      "neverSearched": "Niemand heeft de kennisbank doorzocht sinds {since}",
+      "lastSearched": "Het laatst doorzocht {when}",
+      "lastSearchedBy": "Het laatst doorzocht {when} door {name}",
+      "syncs": "{count, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen",
+      "searchDays": "doorzocht op {count, plural, one {# dag} other {# dagen}} van 60",
+      "noAgents": "Geen agent gebruikt de kennisbank",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Gebruikt door # agent die je niet kunt zien} other {Gebruikt door # agents die je niet kunt zien}}} other {Gebruikt door {names}{hidden, plural, =0 {} one { en # agent die je niet kunt zien} other { en # agents die je niet kunt zien}}}}",
+      "neverRun": "Niemand heeft hem gedraaid sinds {since}",
+      "lastRun": "Laatste run {when}",
+      "lastRunBy": "Laatste run {when} door {name}",
+      "neverLoaded": "Geen run heeft hem geladen sinds {since}",
+      "lastLoaded": "Laatst geladen {when}",
+      "lastLoadedBy": "Laatst geladen {when} door {name}",
+      "neverCalled": "Geen agent heeft zijn tools aangeroepen sinds {since}",
+      "lastCalled": "Laatst aangeroepen {when}",
+      "lastCalledBy": "Laatst aangeroepen {when} door {name}",
+      "checks": "{count, plural, =0 {Niet gecontroleerd zolang hij uit staat} one {Tot # keer per dag gecontroleerd} other {Tot # keer per dag gecontroleerd}}",
+      "outageAlerts": "{count, plural, =0 {geen storingsmelding in 30 dagen} one {# storingsmelding in 30 dagen} other {# storingsmeldingen in 30 dagen}}",
+      "heldBy": "Ook gebruikt door {routines, plural, =0 {geen routine} one {# routine} other {# routines}}, {watches, plural, =0 {geen bewaking} one {# bewaking} other {# bewakingen}} en {workflows, plural, =0 {geen gepubliceerde workflow} one {# gepubliceerde workflow} other {# gepubliceerde workflows}}",
+      "neverMessaged": "Niemand heeft hem een bericht gestuurd sinds {since}",
+      "lastMessaged": "Laatste bericht {when}",
+      "chats": "{count, plural, =0 {Geen chat} one {# chat} other {# chats}} in 30 dagen",
+      "neverChecked": "Niet uitgevoerd sinds {since}",
+      "lastChecked": "Laatst uitgevoerd {when}",
+      "suiteRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
+      "scheduledAfterChange": "{changed} van {scheduled, plural, one {# geplande run} other {# geplande runs}} na een wijziging",
+      "checksAgent": "{named, plural, =0 {Controleert een agent die je niet ziet} other {Controleert {name}}}",
+      "workflowRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
+      "lastStartedBy": "laatst gestart door: {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, one {Gebruikt # agent of tabel die je niet ziet} other {Gebruikt # agents of tabellen die je niet ziet}}} other {Gebruikt {names}{hidden, plural, =0 {} one { en # meer die je niet ziet} other { en # meer die je niet ziet}}}}",
+      "usesNothing": "Gebruikt geen agent of tabel",
+      "delegatedBy": "Agents die aan deze agent delegeren: <names></names>",
+      "neverReadEver": "Nooit gelezen · gemaakt op {since}",
+      "neverSearchedEver": "Nooit doorzocht · gemaakt op {since}",
+      "neverRunEver": "Nooit gedraaid · gemaakt op {since}",
+      "neverLoadedEver": "Nooit door een run geladen · gemaakt op {since}",
+      "neverCalledEver": "Geen agent heeft ooit zijn tools aangeroepen · gemaakt op {since}",
+      "neverMessagedEver": "Nooit een bericht gestuurd · gemaakt op {since}",
+      "neverCheckedEver": "Nooit uitgevoerd · gemaakt op {since}",
+      "evalCost": "{amount} aan evals in 30 dagen"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
+      "basesToReview": "{count, plural, one {# kennisbank} other {# kennisbanken}} te bekijken sinds {since}",
+      "amount": "ongeveer {amount} per maand",
+      "review": "Bekijken",
+      "allSuggestions": "Alle suggesties",
+      "dismiss": "Sluiten",
+      "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
+      "hintDismiss": "Begrepen",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} en {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} te bekijken sinds {since}",
+      "serversToReview": "{count, plural, one {# integratie} other {# integraties}} te bekijken sinds {since}",
+      "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}",
+      "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
+      "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",
+      "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}",
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}",
+      "modelsToReview": "{count, plural, one {# model} other {# modellen}} te bekijken sinds {since}"
+    },
+    "autoPause": {
+      "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
+      "badge": "Pauzeert op {date}",
+      "pauseNow": "Nu pauzeren",
+      "pausedBy": "Gepauzeerd door opruimen op {date}",
+      "revokePlanned": "Opruimen trekt deze sleutel in op {date}. Behouden voorkomt dit; Herinner me later niet.",
+      "revokeBadge": "Wordt ingetrokken op {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Overschakelen naar {model}",
+      "addAndSwitch": "{model} toevoegen en ernaar overschakelen",
+      "switched": "{model} staat in het concept. Publiceer om het live te zetten.",
+      "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over.",
+      "compare": "Vergelijken in een eval",
+      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>."
+    },
+    "filter": {
+      "toReview": "Te bekijken",
+      "toReviewCount": "Te bekijken ({count})",
+      "hidden": "Door jou verborgen"
+    },
+    "kept": {
+      "label": "{until, select, never {Behouden} other {Behouden tot {until}}}{who, select, you { door jou} nobody {} other { door {name}}}",
+      "stop": "Niet meer behouden",
+      "stopped": "Wordt niet meer behouden"
+    },
+    "undo": "Ongedaan maken",
+    "removedFromDraft": "Uit het concept gehaald. Publiceer de agent zodat zijn runs het niet meer gebruiken.",
+    "openAgent": "Agent openen",
+    "hidden": {
+      "until": "Verborgen tot {date}",
+      "remindNow": "Herinner me nu",
+      "empty": "Niets door jou verborgen"
+    },
+    "page": {
+      "title": "Opruimen",
+      "subtitle": "Wat ongebruikt is in {organization}, en wat er hierna gebeurt",
+      "asOf": "per {date}",
+      "loadFailed": "Opruimen kon niet worden geladen.",
+      "off": "Opruimen staat uit, dus er wordt niets voorgesteld of gepland.",
+      "switchOn": "Inschakelen",
+      "tabs": {
+        "review": "Te beoordelen",
+        "hidden": "Verborgen en behouden",
+        "history": "Geschiedenis"
+      },
+      "review": {
+        "loadFailed": "De suggesties konden niet worden geladen.",
+        "empty": "Niets te beoordelen",
+        "emptyHint": "Opruimen heeft geen suggestie waar jij iets mee kunt. Wat je hebt uitgesteld, vind je onder Verborgen en behouden.",
+        "unnamed": "Naamloze resource",
+        "openList": "{list} openen",
+        "organization": "De organisatie",
+        "aMonth": "per maand",
+        "noSaving": "geen besparing",
+        "moreReasons": "{count, plural, other {+# meer}}",
+        "biggestWins": "Grootste winst eerst",
+        "biggestWinsCount": "{shown} van {total} · besparen geld of vervallen",
+        "all": "Alle suggesties",
+        "otherTypes": "Overig",
+        "countSaving": "{count} · {amount} per maand",
+        "dueThisWeek": "Vervalt deze week",
+        "removeFilter": "Filter {filter} verwijderen",
+        "noMatch": "Geen suggestie past bij deze filters",
+        "clearFilters": "Filters wissen",
+        "showOthers": "{count, plural, other {Toon de andere #}}",
+        "yours": "Jij",
+        "filters": {
+          "type": "Type",
+          "anyType": "Elk type",
+          "owner": "Eigenaar",
+          "anyOwner": "Elke eigenaar",
+          "reason": "Reden",
+          "anyReason": "Elke reden",
+          "otherReason": "Andere reden"
+        },
+        "sort": {
+          "label": "Sorteren",
+          "saving": "Besparing",
+          "waiting": "Langst wachtend",
+          "due": "Vervaldatum"
+        },
+        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}"
+      },
+      "hidden": {
+        "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
+        "empty": "Niets verborgen of behouden",
+        "emptyHint": "Hier staan uitgestelde suggesties, resources waarover je nooit herinnerd wilt worden en behouden items waar jij iets mee kunt.",
+        "filter": {
+          "snoozed": "Uitgesteld",
+          "muted": "Nooit herinneren",
+          "kept": "Behouden",
+          "all": "Alle",
+          "label": "Tonen"
+        },
+        "comesBack": "Komt terug op {date}",
+        "since": "Sinds {date}",
+        "until": "{until, select, never {Tot iemand het stopt} other {Tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
+        "note": "‘{note}’",
+        "noMatch": "Niets opzijgezets komt overeen"
+      },
+      "row": {
+        "member": "Lid",
+        "owner": "Eigendom van {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Kennisbanken",
+        "routines": "Routines",
+        "workflows": "Workflows",
+        "integrations": "Integraties (MCP)",
+        "skills": "Skills",
+        "channelBots": "Kanaalbots",
+        "apiKeys": "API-sleutels",
+        "models": "Modellen",
+        "evalSuites": "Eval-suites",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Lang gearchiveerd",
+        "no_history": "Concept nooit gepubliceerd",
+        "agent_unused": "Agent die niemand gebruikt",
+        "agent_expensive_model": "Weinig gebruikte agent op een duur model",
+        "agent_archived_bindings": "Agent gekoppeld aan gearchiveerde resources",
+        "workflow_no_history": "Workflow nooit gepubliceerd",
+        "workflow_unused": "Workflow die nooit draait",
+        "routine_unread": "Routine die niemand leest",
+        "routine_paused": "Routine al lang gepauzeerd",
+        "routine_cadence": "Routine draait vaker dan ze gelezen wordt",
+        "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
+        "knowledge_unsearched": "Kennisbank die niemand doorzoekt",
+        "kb_sync_cadence": "Kennisbank vaker gesynchroniseerd dan doorzocht",
+        "kb_noop_sync": "Synchronisaties van een kennisbank die niets veranderen",
+        "skill_unused": "Skill die geen agent laadt",
+        "fork_unused": "Skill-fork die niemand gebruikt",
+        "mcp_unused": "MCP-server die door niets wordt aangeroepen",
+        "mcp_personal_unused": "Persoonlijke MCP-server die je nooit aanroept",
+        "bot_unused": "Kanaalbot die niemand een bericht stuurt",
+        "api_key_unused": "API-sleutel die niemand gebruikt",
+        "secret_unreferenced": "Vault-sleutel waar niets naar verwijst",
+        "eval_schedule_unchanged": "Geplande eval herhaald zonder wijziging",
+        "model_profile_no_history": "Model dat door niets wordt gebruikt"
+      },
+      "rail": {
+        "couldSave": "Mogelijke besparing",
+        "toReview": "Te beoordelen",
+        "aMonth": "per maand",
+        "suggestionsPriced": "{count, plural, one {# suggestie} other {# suggesties}} · {priced, plural, =0 {geen met een prijs} one {# daarvan met een prijs} other {# daarvan met een prijs}}",
+        "thisWeek": "Deze week",
+        "plannedCount": "Deze week · {count} gepland",
+        "showInList": "Toon in lijst",
+        "weekFailed": "Het plan voor deze week kon niet worden geladen.",
+        "nothingPlanned": "Opruimen plant niets voor wat van jou is.",
+        "firstDue": "Eerst: {name} wordt op {date} {kind, select, revoke {ingetrokken} other {gepauzeerd}}",
+        "pauses": "Pauzeert",
+        "revokes": "Intrekking",
+        "keepToCallOff": "Behoud een resource om de actie af te blazen.",
+        "setAside": "Opzijgezet",
+        "open": "Openen",
+        "nothingSetAside": "Je hebt niets uitgesteld, gedempt of behouden."
+      },
+      "header": {
+        "rules": "Regels en schakelaars"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Opgelost door een wijziging <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Instellingen gewijzigd",
+          "kept": "<actor>{actor}</actor> · Behouden <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Niet meer behouden <resource></resource>",
+          "keep_expired": "Behouden verlopen <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Gepauzeerd <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Ingetrokken <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Pauze afgeblazen <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Gearchiveerd <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Verwijderd <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Gepauzeerd <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Uitgeschakeld <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Ingetrokken <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Gewijzigd <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Hersteld <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Hervat <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Pauze gepland <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Intrekking gepland <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Intrekking afgeblazen <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Pauzeren mislukt <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Intrekken mislukt <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Gekozen om nooit meer herinnerd te worden <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Herinneringen weer aangezet <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Uitgesteld tot later <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Nu teruggehaald <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Opruimen ingeschakeld",
+          "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld"
+        },
+        "actor": "{who, select, you {Jij} policy {Opruimen} system {Het systeem} former {Een voormalig lid} other {{name}}}",
+        "caption": "wie wat besliste en wat opruimen deed",
+        "today": "Vandaag",
+        "yesterday": "Gisteren"
+      }
+    },
+    "detail": {
+      "label": "Details van de suggestie",
+      "unnamed": "Naamloze resource",
+      "open": "{type, select, agent {Agent openen} workflow {Workflow openen} routine {Routine openen} watch {Bewaking openen} knowledge_base {Kennisbank openen} skill {Skill openen} skill_fork {Skill openen} mcp_connection {Integratie openen} channel_bot {Kanaal openen} api_key {API-sleutels openen} secret {Vault openen} eval_suite {Eval-suite openen} model_profile {Modellen openen} other {Resource openen}}",
+      "noSaving": "geen besparing",
+      "couldSave": "mogelijke besparing per maand",
+      "resize": "Grootte van de details wijzigen",
+      "back": "Suggesties",
+      "stepPrevious": "Vorige suggestie",
+      "stepNext": "Volgende suggestie",
+      "next": {
+        "title": "Wat er hierna gebeurt",
+        "planned": "Opruimen {kind, select, revoke {trekt het in} other {pauzeert het}} op <b>{date}</b> · {days, plural, =0 {vandaag} one {over # dag} other {over # dagen}}",
+        "undoable": "Kan ongedaan worden gemaakt",
+        "notUndoable": "Kan niet ongedaan worden gemaakt",
+        "consequence": {
+          "pause": "Het staat stil tot iemand het hervat; er wordt niets verwijderd.",
+          "revoke": "Alles wat deze sleutel nog meestuurt, wordt geweigerd en heeft een nieuwe sleutel nodig."
+        },
+        "nothing": "Er is niets gepland",
+        "member": "Opruimen plant niets voor wat van jou is.",
+        "nothingFor": {
+          "agent": "Opruimen archiveert nooit uit zichzelf een agent. Hij blijft zoals hij is tot iemand beslist.",
+          "workflow": "Opruimen archiveert nooit uit zichzelf een workflow.",
+          "routine": "Opruimen wijzigt nooit uit zichzelf een schema. De routine blijft draaien tot iemand beslist.",
+          "watch": "Opruimen pauzeert nooit uit zichzelf een bewaking.",
+          "knowledge_base": "Opruimen pauzeert synchronisaties alleen uit zichzelf waar het beleid is ingeschakeld.",
+          "skill": "Opruimen archiveert nooit uit zichzelf een skill.",
+          "skill_fork": "Opruimen archiveert nooit uit zichzelf een fork.",
+          "mcp_connection": "Opruimen archiveert nooit uit zichzelf een integratie.",
+          "channel_bot": "Opruimen schakelt nooit uit zichzelf een kanaal uit.",
+          "api_key": "Opruimen trekt een sleutel alleen uit zichzelf in waar het beleid is ingeschakeld, en pas na een waarschuwing.",
+          "secret": "Opruimen verwijdert nooit uit zichzelf een vault-sleutel.",
+          "eval_suite": "Opruimen pauzeert nooit uit zichzelf een eval-suite.",
+          "model_profile": "Opruimen verwijdert nooit uit zichzelf een model."
+        },
+        "kept": "{until, select, never {Behouden tot iemand het stopt} other {Behouden tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
+        "muted": "Je hebt gekozen hier nooit aan herinnerd te worden.",
+        "snoozed": "Uitgesteld tot {date}."
+      },
+      "notInList": "Niet in deze lijst",
+      "position": "{index} van {total} · {title}",
+      "close": "Sluiten",
+      "notFound": "Deze suggestie bestaat niet meer, of je mag die niet zien.",
+      "loadFailed": "De details konden niet worden geladen.",
+      "footer": "<key>←</key> <key>→</key> vorige / volgende suggestie · <key>Esc</key> sluiten",
+      "activity": {
+        "title": "Activiteit",
+        "window": "laatste 90 dagen, per week",
+        "chart": "Activiteit per week",
+        "flagged": "Op {model, select, none {het dure model} other {{model}}}",
+        "measure": {
+          "runs": "Runs",
+          "fires": "Runs",
+          "opened_days": "Dagen waarop resultaten zijn geopend",
+          "read_days": "Dagen waarop resultaten zijn gelezen",
+          "syncs": "Synchronisaties",
+          "search_days": "Dagen met zoekopdrachten",
+          "uses": "Keer gebruikt",
+          "messages": "Berichten",
+          "calls": "Toolaanroepen",
+          "eval_runs": "Eval-runs",
+          "other": "Op andere modellen"
+        },
+        "events": "Gebeurtenissen",
+        "empty": {
+          "agent": "Niemand heeft hem in deze 90 dagen gedraaid",
+          "routine": "Niet gedraaid in deze 90 dagen",
+          "watch": "Niet gedraaid in deze 90 dagen",
+          "workflow": "Niet gedraaid in deze 90 dagen",
+          "knowledge_base": "Niet gesynchroniseerd of doorzocht in deze 90 dagen",
+          "skill": "Geen agent heeft hem in deze 90 dagen gebruikt",
+          "channel_bot": "Niemand heeft hem in deze 90 dagen een bericht gestuurd",
+          "mcp_connection": "Geen agent heeft haar in deze 90 dagen aangeroepen",
+          "model_profile": "Geen run heeft het in deze 90 dagen gebruikt",
+          "eval_suite": "Niet gedraaid in deze 90 dagen"
+        },
+        "gap": {
+          "created": "Aangemaakt in de week van {date}; daarvoor is er niets.",
+          "retention": "Eerdere weken worden niet meer bewaard. De grafiek begint op {date}.",
+          "tracking_started": "Lezen wordt bijgehouden sinds de week van {date}."
+        },
+        "before": "← Laatst gebruikt {date}",
+        "notKept": "Niet bewaard",
+        "spent": "{amount} uitgegeven",
+        "week": "Week van {date}",
+        "lastUsedOn": "Laatst gebruikt {date}",
+        "modelChange": "{model, select, none {Model gewijzigd} other {Overgeschakeld naar {model}}} · {date}",
+        "figures": {
+          "failed": "Mislukt",
+          "callers": "Aanroepende agents",
+          "people": "Mensen die schreven",
+          "agents": "Agents die het gebruiken",
+          "lastUsed": "Laatst gebruikt",
+          "notUsed": "Niet geregistreerd"
+        }
+      },
+      "months": {
+        "title": "Kosten per maand",
+        "soFar": "{month} tot nu toe",
+        "incomplete": "onvolledig",
+        "compare": "De suggestie opvolgen bespaart ongeveer <b>{saving}</b> van de {cost} die het per maand kost."
+      },
+      "timeline": {
+        "title": "Wat erover bekend is",
+        "lead": {
+          "api_key": "API-sleutels registreren hun gebruik niet per dag, dus er is geen grafiek. Dit is wat er is vastgelegd.",
+          "secret": "De vault registreert gebruik niet per dag, dus er is geen grafiek. Dit is wat er is vastgelegd.",
+          "skill_fork": "Het gebruik van een fork wordt niet per dag vastgelegd, dus er is geen grafiek. Dit is wat er is vastgelegd."
+        },
+        "kind": {
+          "created": "Aangemaakt",
+          "first_published": "Voor het eerst gepubliceerd",
+          "last_used": "Laatst gebruikt",
+          "last_changed": "Laatst gewijzigd",
+          "suggestion_raised": "Voor het eerst voorgesteld",
+          "action_planned": "Opruimen grijpt in",
+          "kept_until": "Behouden tot",
+          "expires": "Verloopt"
+        },
+        "neverUsed": "Geen gebruik geregistreerd"
+      },
+      "why": {
+        "title": "Waarom het hier staat",
+        "saving": "{amount} per maand",
+        "first": "Voor het eerst voorgesteld op {date}"
+      },
+      "actions": {
+        "title": "Wat je kunt doen",
+        "effect": {
+          "archive": "Archiveert het. De instellingen en geschiedenis blijven, en het kan worden hersteld.",
+          "pause": "Stopt het draaien. De instellingen blijven; hervat het wanneer je wilt.",
+          "deactivate": "Schakelt het uit. Het antwoordt niet meer tot het weer wordt ingeschakeld.",
+          "open": "Opent het waar het staat, om het daar te wijzigen."
+        },
+        "saves": "Bespaart ongeveer {amount} per maand.",
+        "keepEffect": "Niemand in de organisatie krijgt er nog een suggestie over tot het behouden eindigt; jij zegt waarom en hoe lang.",
+        "keepPersonal": "Je krijgt er geen suggestie meer over tot het behouden eindigt.",
+        "callsOff": "Blaast de {kind, select, revoke {intrekking} other {pauze}} af.",
+        "remindEffect": "Verbergt het een week of een maand, daarna komt het hier terug.",
+        "stillHappens": "De {kind, select, revoke {intrekking} other {pauze}} op {date} gaat gewoon door.",
+        "never": "Herinner me nooit",
+        "neverEffect": "Stopt deze suggesties ervoor; je kunt dit ongedaan maken onder Verborgen en behouden.",
+        "remindNowEffect": "Zet de suggestie nu terug in Te beoordelen.",
+        "unmuteEffect": "Suggesties ervoor verschijnen weer vanaf de volgende ronde.",
+        "stopKeepingEffect": "Beëindigt het behouden; vanaf de volgende ronde kan het weer worden voorgesteld."
+      },
+      "history": {
+        "title": "Geschiedenis",
+        "all": "Alles in Geschiedenis ({count})",
+        "none": "Er is er nog niets mee gebeurd."
+      }
+    }
   },
   "accountActivity": {
     "title": "Recente beveiligingsactiviteit",

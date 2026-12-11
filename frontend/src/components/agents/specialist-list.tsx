@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { CapabilityBindingSpec, CapabilityCatalogEntry, SpecialistSpec } from "@/types/agents";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
+import { notArchived } from "@/lib/knowledge-bases";
 
 interface SpecialistListProps {
   specialists: SpecialistSpec[];
@@ -378,7 +379,9 @@ function SpecialistResources({
       <div className="space-y-1.5">
         <Label>{t("specialistCollections")}</Label>
         <CollectionPicker
-          collections={collections}
+          collections={collections.filter(
+            (kb) => notArchived(kb) || specialist.collection_ids.includes(kb.id),
+          )}
           selectedIds={specialist.collection_ids}
           disabled={disabled}
           onToggle={(id) => onChange({ collection_ids: toggleId(specialist.collection_ids, id) })}

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -243,12 +244,20 @@ async def test_agent_takeover_requires_stopping_the_current_execution(world: Wor
         await world.service.changed(world.ctx, world.board, world.record, world.link, world.fields)
 
 
-async def test_unavailable_agent_execution_becomes_blocked(world: World) -> None:
+@pytest.mark.parametrize(
+    ("agent_status", "settled"),
+    [("published", "blocked"), ("archived", "cancelled"), (None, "blocked")],
+)
+async def test_unavailable_agent_execution_is_blocked_unless_its_agent_is_archived(
+    world: World, monkeypatch: pytest.MonkeyPatch, agent_status: str | None, settled: str
+) -> None:
+    from app.repositories import agent_repo
+
+    agent = None if agent_status is None else SimpleNamespace(status=agent_status)
+    monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     await world.service.unavailable(world.trigger)
     world.service._stop.assert_awaited_once()
-    world.service._project.assert_awaited_once_with(
-        world.board, world.record, "blocked", actor=None
-    )
+    world.service._project.assert_awaited_once_with(world.board, world.record, settled, actor=None)
 
 
 @pytest.mark.parametrize("missing", ["link", "record", "board", "none"])

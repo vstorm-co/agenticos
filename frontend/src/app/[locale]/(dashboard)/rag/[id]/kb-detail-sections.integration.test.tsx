@@ -8,6 +8,7 @@ import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import { useOrgStore } from "@/stores";
+import { toast } from "sonner";
 import type { KBDocument, KnowledgeBase } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
@@ -108,12 +109,14 @@ function mockApi({
   documents = [],
   syncSources = [],
   connectors = [],
+  plannedPauses = [],
 }: {
   canEdit?: boolean;
   failing?: "sync-sources" | "connectors" | "documents";
   documents?: KBDocument[];
   syncSources?: ({ id: string; name: string } & Record<string, unknown>)[];
   connectors?: Record<string, unknown>[];
+  plannedPauses?: Record<string, unknown>[];
 } = {}) {
   vi.mocked(apiClient.get).mockImplementation((endpoint: string) => {
     if (endpoint === `/kb/${KB_ID}`) return Promise.resolve({ ...KB, can_edit: canEdit });
@@ -134,6 +137,13 @@ function mockApi({
       return failing === "sync-sources"
         ? Promise.reject(new Error("Bad gateway"))
         : Promise.resolve({ items: syncSources, total: syncSources.length });
+    }
+    if (endpoint === "/housekeeping/planned-actions") {
+      return Promise.resolve({ items: plannedPauses });
+    }
+    // The usage card is not under test here; it draws nothing on a failed read.
+    if (endpoint.startsWith("/housekeeping/resources/")) {
+      return Promise.reject(new Error("Not under test"));
     }
     if (endpoint === `/kb/${KB_ID}/ingestion`) {
       return Promise.resolve({
@@ -356,6 +366,85 @@ describe("editing a sync source", () => {
     if (isActive) {
       expect(apiClient.post).toHaveBeenCalledWith(`/kb/${KB_ID}/sync-sources/src-1/trigger`);
     }
+  });
+
+  it("says which sources housekeeping paused, and on which day", async () => {
+    mockApi({
+      syncSources: [
+        { id: "src-1", name: "Drive folder", is_active: false },
+        { id: "src-2", name: "Bucket", is_active: false },
+      ],
+      plannedPauses: [
+        {
+          id: "pause-1",
+          resource_type: "knowledge_base",
+          resource_id: KB_ID,
+          warned_at: "2026-12-01T03:00:00Z",
+          due_at: "2026-12-08T03:00:00Z",
+          done_at: "2026-12-08T03:00:00Z",
+          source_ids: ["src-1"],
+        },
+      ],
+    });
+
+    await renderPage();
+    await openTab("pages.kb.syncSources");
+
+    expect(await screen.findByText("Drive folder")).toBeVisible();
+    expect(screen.getAllByText("housekeeping.autoPause.pausedBy")).toHaveLength(1);
+    expect(screen.getAllByText("pages.kb.paused")).toHaveLength(1);
+  });
+
+  it("says since when a source is paused, and resumes it for an editor", async () => {
+    mockApi({
+      canEdit: true,
+      syncSources: [
+        {
+          id: "src-1",
+          name: "Drive folder",
+          is_active: false,
+          paused_at: "2026-11-20T09:00:00Z",
+        },
+        { id: "src-2", name: "Bucket", is_active: true },
+      ],
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      id: "src-1",
+      name: "Drive folder",
+      is_active: true,
+      paused_at: null,
+    });
+
+    await renderPage();
+    await openTab("pages.kb.syncSources");
+
+    expect(await screen.findByText("pages.kb.pausedSince")).toBeVisible();
+    const resume = screen.getAllByRole("button", { name: "pages.kb.resumeSource" });
+    expect(resume).toHaveLength(1);
+    await userEvent.click(resume[0]!);
+
+    expect(apiClient.patch).toHaveBeenCalledWith(`/kb/${KB_ID}/sync-sources/src-1`, {
+      is_active: true,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "pages.kb.resumeSource" })).toBeNull(),
+    );
+    expect(screen.queryByText("pages.kb.pausedSince")).toBeNull();
+  });
+
+  it("says so when resuming a source is refused, and keeps it paused", async () => {
+    mockApi({
+      canEdit: true,
+      syncSources: [{ id: "src-1", name: "Drive folder", is_active: false }],
+    });
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("Source not found"));
+
+    await renderPage();
+    await openTab("pages.kb.syncSources");
+    await userEvent.click(await screen.findByRole("button", { name: "pages.kb.resumeSource" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Source not found"));
+    expect(screen.getByRole("button", { name: "pages.kb.resumeSource" })).toBeVisible();
   });
 
   it("is not offered to a reader who cannot change the collection", async () => {

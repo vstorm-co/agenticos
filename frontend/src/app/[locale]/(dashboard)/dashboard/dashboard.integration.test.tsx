@@ -565,6 +565,7 @@ describe("the view switcher", () => {
 
     expect(screen.getByRole("heading", { name: /dashboard\.greeting/ })).toBeInTheDocument();
     expect(screen.queryByText("dashboard.edit.customize")).not.toBeInTheDocument();
+    expect(callsTo("/housekeeping/summary")).toHaveLength(0);
   });
 
   it("moves to the organization's view and writes it to the URL", async () => {
@@ -807,6 +808,15 @@ describe("the member's dashboard", () => {
     ];
     render(<DashboardPage />, { wrapper });
     expect(await screen.findByText("dashboard.widgets.recent-visuals.title")).toBeInTheDocument();
+  });
+
+  it("reads what is theirs to review on their own view, having no Organization tab", async () => {
+    auth.role = "member";
+    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
+
+    render(<DashboardPage />, { wrapper });
+    await screen.findByText("dashboard.widgets.my-summary.title");
+    await waitFor(() => expect(callsTo("/housekeeping/summary").length).toBeGreaterThan(0));
   });
 
   it("never asks who else is using it", async () => {
@@ -1464,4 +1474,65 @@ it("names edit mode Overview and shows each section's colour as one swatch", asy
   expect(
     await screen.findByRole("button", { name: "dashboard.edit.accents.neutral" }),
   ).toBeInTheDocument();
+});
+
+describe("a band whose only card has nothing to show", () => {
+  // jsdom applies no Tailwind; the selector is the rule the class compiles to.
+  const NOTHING_SHOWN = ":not(:has([data-dash-cell] > :not([data-widget-empty])))";
+
+  function renderHousekeepingAlone() {
+    auth.role = "member";
+    auth.can = holds("agents:view");
+    return render(
+      <ConsolePresentationContext.Provider
+        value={{
+          navigation: null,
+          desktopInstallPrompt: true,
+          productNotices: true,
+          problem: false,
+          pending: false,
+          dashboardDefault: [{ widget: "housekeeping", span: "s12" }],
+        }}
+      >
+        <DashboardPage />
+      </ConsolePresentationContext.Provider>,
+      { wrapper },
+    );
+  }
+
+  it("takes no space, heading and padding included", async () => {
+    renderHousekeepingAlone();
+
+    await waitFor(() => expect(callsTo("/housekeeping/summary").length).toBeGreaterThan(0));
+    const band = document.querySelector("[data-dash-cell]")!.closest("section")!;
+    await waitFor(() => expect(band.matches(NOTHING_SHOWN)).toBe(true));
+    expect(band.className).toContain(":hidden");
+  });
+
+  it("stays once the card has something to review", async () => {
+    const previous = vi.mocked(apiClient.get).getMockImplementation()!;
+    type Options = Parameters<typeof apiClient.get>[1];
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: Options) =>
+      path === "/housekeeping/summary"
+        ? Promise.resolve({
+            items: [
+              {
+                resource_type: "agent",
+                count: 1,
+                oldest_since: "2026-11-01T00:00:00Z",
+                newest_since: "2026-11-01T00:00:00Z",
+                estimated_monthly_usd: null,
+              },
+            ],
+            as_of: "2026-12-01T00:00:00Z",
+            money_visible: false,
+          })
+        : previous(path, options),
+    );
+    renderHousekeepingAlone();
+
+    expect(await screen.findByText(/1 thing to review|toReview/)).toBeInTheDocument();
+    const band = document.querySelector("[data-dash-cell]")!.closest("section")!;
+    expect(band.matches(NOTHING_SHOWN)).toBe(false);
+  });
 });

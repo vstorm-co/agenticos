@@ -127,6 +127,10 @@ export default defineConfig({
         "src/components/datasets/**/*.{ts,tsx}",
         "src/components/dashboard/widgets/knowledge-gaps.tsx",
         "src/components/dashboard/widgets/needs-attention.tsx",
+        "src/components/dashboard/widgets/housekeeping.tsx",
+        "src/components/dashboard/widgets/housekeeping-charts.tsx",
+        "src/components/dashboard/widgets/housekeeping-links.ts",
+        "src/components/dashboard/widgets/housekeeping-row-actions.tsx",
         "src/components/dashboard/widgets/improvements-waiting.tsx",
         "src/components/knowledge-gaps/**/*.tsx",
         "src/components/dashboard/widgets/voice-minutes.tsx",
@@ -154,6 +158,7 @@ export default defineConfig({
         "src/components/settings/api-usage.tsx",
         // What the MCP catalog check found, on a server's card (#2103).
         "src/components/mcp/catalog-check.tsx",
+        "src/components/mcp/mcp-review.tsx",
         "src/components/settings/copy-code.tsx",
         "src/components/settings/mcp-connect.tsx",
         "src/components/settings/mcp-snippets.ts",
@@ -396,6 +401,11 @@ export default defineConfig({
         "src/components/teams/org-voice-conversations.tsx",
         // The link that lands on the AI assistance switch, new and so inside the gate.
         "src/components/teams/enable-ai-assistance-link.tsx",
+        // The housekeeping thresholds card, new and so inside the gate.
+        "src/components/teams/org-housekeeping.tsx",
+        "src/components/teams/housekeeping-history.tsx",
+        "src/components/housekeeping/**/*.{ts,tsx}",
+        "src/components/kb/kb-review.tsx",
         // The deployment's switch for compressed dictation audio (#1797), new and
         // so inside the gate, like the Voice card above.
         "src/components/admin/dictation-audio-card.tsx",

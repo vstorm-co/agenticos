@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SkillsPage from "./page";
 import type { SkillSection, SkillSummary } from "@/types/providers";
+import { useOrgStore } from "@/stores/org-store";
 
 /**
  * Arranging the Skills page.
@@ -191,5 +192,91 @@ describe("arranging the skills page", () => {
     render(<SkillsPage />, { wrapper });
 
     expect(await screen.findByText("No skills yet")).toBeInTheDocument();
+  });
+});
+
+describe("the To review view", () => {
+  it("drops the group and category filters, which suggestions do not carry", async () => {
+    window.history.replaceState({}, "", "/skills?group=g1");
+    get.mockImplementation((url: string) =>
+      new URL(url, "http://test").pathname === "/skills"
+        ? Promise.resolve({
+            items: [REFUNDS],
+            total: 1,
+            categories: ["devops"],
+            suggested_categories: [],
+          })
+        : answer(url),
+    );
+    render(<SkillsPage />, { wrapper });
+    await screen.findByText("refunds");
+    await userEvent.click(screen.getByRole("button", { name: "Filters 1" }));
+    expect(await screen.findByRole("button", { name: /All categories/ })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Filter by group" })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(screen.getByRole("option", { name: "To review" }));
+
+    await waitFor(() => expect(window.location.search).toBe("?show=review"));
+    expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("To review");
+    expect(screen.queryByRole("button", { name: /All categories/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
+  });
+
+  it("counts the skills it shows rather than waiting on the catalog's count", async () => {
+    window.history.replaceState({}, "", "/skills?show=review");
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    get.mockImplementation((url: string) => {
+      const path = new URL(url, "http://test").pathname;
+      if (path === "/housekeeping/findings") {
+        return Promise.resolve({
+          items: [
+            {
+              id: "f1",
+              resource_type: "skill",
+              resource_id: REFUNDS.id,
+              resource_name: REFUNDS.name,
+              rule: "skill_unused",
+              reason_key: "unused",
+              params: { days: 90 },
+              estimated_monthly_usd: null,
+              personal: false,
+              evidence_as_of: "2026-12-01T00:00:00Z",
+              first_seen_at: "2026-11-01T00:00:00Z",
+              snoozed_until: null,
+            },
+          ],
+          total: 1,
+        });
+      }
+      if (path === "/skills") {
+        return Promise.resolve({
+          items: [REFUNDS],
+          total: 1,
+          categories: [],
+          suggested_categories: [],
+        });
+      }
+      return answer(url);
+    });
+    render(<SkillsPage />, { wrapper });
+
+    expect(await screen.findByText("1 skill")).toBeVisible();
+    useOrgStore.setState({ activeOrgId: null });
+  });
+
+  it("still opens from a link that says ?view=, and leaves it for ?show=", async () => {
+    window.history.replaceState({}, "", "/skills?view=review");
+    get.mockImplementation(answer);
+    render(<SkillsPage />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
+
+    expect(await screen.findByRole("combobox", { name: "Show" })).toHaveTextContent("To review");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(screen.getByRole("option", { name: "Archived" }));
+
+    await waitFor(() => expect(window.location.search).toBe("?show=archived"));
   });
 });

@@ -589,7 +589,7 @@ class McpAppService:
             or hashlib.sha256(connection.url.encode()).hexdigest() != record["endpoint_hash"]
             or str(connection.authorization_generation) != record["authorization_generation"]
             or connection.purpose != "mcp"
-            or not connection.is_enabled
+            or not connection.usable
             or not connection.mcp_apps
             or (connection.scope == "user" and connection.user_id != user_id)
             or (connection.scope == "org" and connection.organization_id != organization_id)
@@ -608,7 +608,7 @@ class McpAppService:
             ceiling = await mcp_connection_repo.get_by_id(self.db, UUID(ceiling_id))
             if (
                 ceiling is None
-                or not ceiling.is_enabled
+                or not ceiling.usable
                 or ceiling.purpose != "mcp"
                 or ceiling.scope != "org"
                 or ceiling.organization_id != organization_id

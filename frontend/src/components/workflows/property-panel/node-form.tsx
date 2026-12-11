@@ -128,6 +128,7 @@ import {
   type UnionShape,
   unwrapOptional,
 } from "./schema-model";
+import { notArchived } from "@/lib/knowledge-bases";
 
 /**
  * What a trigger with nothing to configure says instead of "no settings": how a
@@ -304,7 +305,8 @@ function CollectionPin({
   const selected = idList(value);
   return (
     <CollectionPicker
-      collections={kbs}
+      // An archived base stays listed while this step names it, so it can be taken out.
+      collections={kbs.filter((kb) => notArchived(kb) || selected.includes(kb.id))}
       selectedIds={selected}
       onToggle={(id) => onChange(toggled(selected, id))}
       disabled={disabled}

@@ -1,5 +1,5 @@
 ---
-source_sha: "460d7b31ac94"
+source_sha: "14558badafaa"
 ---
 
 # Workflows { #workflows }
@@ -115,6 +115,19 @@ die Berechtigung, den Workflow auszuführen. Das Menü **...** einer Karte archi
 einen Workflow, was seinen Trigger ebenfalls pausiert. Ein archivierter lässt sich
 wiederherstellen, weiterhin pausiert, oder mit Versionen, Läufen und Freigaben löschen;
 einer mit noch nicht beendeten Läufen wird mit `WORKFLOW_IN_USE` abgelehnt.
+
+Die [Aufräumhilfe](governance.md#housekeeping) schlägt vor, einen veröffentlichten
+Workflow zu archivieren, den innerhalb der Workflow-Schwelle, standardmäßig 60 Tage,
+nichts gestartet hat, und einen Entwurf zu löschen, der nie veröffentlicht und nie
+ausgeführt wurde. Ein Testlauf aus dem Editor ist keine Nutzung. Ein Banner über der
+Liste zählt sie, und **Zu prüfen** im Statusfilter grenzt die Liste auf sie ein. Die
+Karte eines solchen Workflows hat ein Abzeichen und ein Menü **Prüfen** mit
+**Archivieren** oder **Löschen…**, und das Löschen von dort fragt nach dem Namen des
+Workflows.
+
+Die **Einstellungen** beginnen mit der Nutzung des Workflows: wann er zuletzt lief, wie
+viele Läufe er in 30 Tagen hatte, was den letzten gestartet hat und welche Agents und
+Tabellen seine veröffentlichte Version nutzt.
 
 Agentenschritte behalten private Gespräche für den Modellverlauf und gesprächsgebundene Arbeitsbereiche. Weitere Chatnachrichten verwenden denselben Schrittkontext; im sichtbaren Chat erscheinen das Workflow-Ergebnis und Fragen des Agents. Testchats haben getrennte Sitzungen, und ein neuer Testchat setzt den Kontext zurück. Interne Gespräche fehlen in der Chatliste und werden mit ihrem Workflow oder Ursprungschat gelöscht.
 

@@ -4,7 +4,7 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.routing import APIRoute
@@ -12,6 +12,7 @@ from fastapi.routing import APIRoute
 from app.api.public_api import INTERNAL, PUBLIC, is_public_route
 from app.core.exceptions import AuthenticationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.locks import LockScope
 from app.db.models.api_key import ApiKey
 from app.db.models.user import User
 from app.schemas.api_key import ApiKeyCreate
@@ -42,6 +43,14 @@ def _key(ctx: AuthContext, **overrides: Any) -> ApiKey:
     }
     values.update(overrides)
     return ApiKey(**values)
+
+
+@pytest.fixture(autouse=True)
+def _no_housekeeping(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """No open housekeeping suggestion to judge again; `integration/test_housekeeping_reconsider` covers that."""
+    reconsider = AsyncMock(return_value=0)
+    monkeypatch.setattr("app.services.housekeeping.HousekeepingService.reconsider", reconsider)
+    return reconsider
 
 
 class TestPresets:
@@ -119,7 +128,7 @@ class TestRevoking:
             await ApiKeyService(MagicMock()).revoke(_ctx(), uuid.uuid4())
 
     async def test_a_manager_revokes_anybody_s_and_a_second_revoke_records_nothing(
-        self,
+        self, _no_housekeeping: AsyncMock
     ) -> None:
         ctx = _ctx(OrgRoleName.ADMIN)
         revoked = _key(_ctx(), organization_id=ctx.organization_id)
@@ -136,6 +145,8 @@ class TestRevoking:
             patch(f"{PATH}.api_key_repo.update", new=update),
             patch(f"{PATH}.user_repo.get_by_id", new=AsyncMock(side_effect=[issuer, None])),
             patch(f"{PATH}.record_audit", new=audit),
+            patch(f"{PATH}.hold_housekeeping_then_audit", new=AsyncMock()) as hold,
+            patch(f"{PATH}.hold_subject", new=AsyncMock()) as before_the_row,
         ):
             first = await ApiKeyService(MagicMock()).revoke(ctx, revoked.id)
             second = await ApiKeyService(MagicMock()).revoke(ctx, revoked.id)
@@ -144,6 +155,17 @@ class TestRevoking:
         assert first.issuer_email == "ada@example.com"
         assert second.issuer_email == ""
         audit.assert_awaited_once()
+        hold.assert_awaited_once()
+        before_the_row.assert_awaited_once_with(
+            ANY, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id
+        )
+        _no_housekeeping.assert_awaited_once_with(
+            ctx.organization_id,
+            resource_type="api_key",
+            resource_id=revoked.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
+        )
 
 
 class TestDrawingAPrefix:

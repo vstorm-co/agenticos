@@ -1,0 +1,32 @@
+Subject: [[t_subject]]
+
+[[app_name]] - [[t_heading]]
+
+[[#personal_phrase]][[t_intro]]
+
+[[t_first]]
+[[#items]]
+  - [[name]]: [[reason]][[#item_saving_line]] ([[item_saving_line]])[[/item_saving_line]]
+[[#url]]    [[url]]
+[[/url]][[/items]]
+[[t_by_type]]
+[[#types]]
+  - [[label]]
+    [[url]]
+[[/types]]
+[[/personal_phrase]][[#organization]][[t_across]]
+[[#org_count]]
+[[t_org_line]]
+[[#org_types]]
+  - [[label]]
+    [[org_url]]
+[[/org_types]]
+[[/org_count]][[#keeps_expiring]]
+[[t_keeps]]
+[[/keeps_expiring]]
+[[/organization]][[t_open]]:
+[[dashboard_url]]
+
+--
+[[t_footer]]
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

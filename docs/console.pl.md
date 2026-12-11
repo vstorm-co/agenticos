@@ -1,5 +1,5 @@
 ---
-source_sha: "bb27ce4f16a9"
+source_sha: "bd1fcc7f8c3b"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -296,6 +296,8 @@ Briefing wyrównuje tytuły i źródła z akcjami. Discover znajduje się bezpo�
 
 Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Customize**. Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje zgody na narzędzia użytkownika, pytania czekające na odpowiedź w czacie i otwarte propozycje Inbox.
 
+**Porządki**, ostatnia w pasie Needs attention i dostępna dla każdego członka, liczy [podpowiedzi porządkowe](governance.md#housekeeping-dashboard), z którymi możesz coś zrobić, i ile by oszczędziły, pokazuje je według rodzaju i w ostatnich ośmiu tygodniach, otwiera [stronę Porządki](governance.md#housekeeping-page) przyciskiem **Przejrzyj wszystkie**, a gdy nie ma nic do przejrzenia, nie zajmuje miejsca na stronie.
+
 Widok organizacji pokazuje karty, które odpowiadają danymi, pogrupowane w pasy.
 Reszta - integracje, kanały, rutyny, synchronizacja wiedzy, działy, członkowie,
 sandboxy - czeka w katalogu, jedno kliknięcie dalej pod **Customize**:
@@ -407,6 +409,15 @@ prywatnego Inbox. Każda zakładka ma własne przyciski tworzenia.
 `/routines?tab=watches` otwiera obserwacje. Jedno sprawdzenie wykonuje najwyżej
 30 zapytań do modelu, a długie wyniki są przycinane, więc obserwacja dużego
 workspace pozostaje tania.
+
+Lista Rutyn pokazuje podpowiedzi [porządków](triggers.md#housekeeping): plakietkę i menu
+**Przejrzyj** przy każdej rutynie, której dotyczą, baner, który je liczy, oraz filtr **Do
+przejrzenia** obok **Wszystkie** i **Zarchiwizowane** (`/routines?show=review`).
+
+Galeria Agentów pokazuje podpowiedzi [porządków](governance.md#housekeeping) tak samo: plakietkę i
+menu **Przejrzyj** przy każdym agencie, którego dotyczą, baner, który je liczy, oraz **Do
+przejrzenia** w filtrze statusu (`/agents?show=review`). Zakładka **Dostępność** agenta pokazuje, kiedy
+ostatnio działał. Karta adopcji liczy agenty do przejrzenia i prowadzi do nich.
 
 Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i rozwijanymi ustawieniami. Codzienny briefing i sugestie mają jeden model, budżet i harmonogram; monitoring oraz wiadomość powitalna mają własne karty. Zmiany w każdej z nich czekają na pasek zapisu strony, który zapisuje lub odrzuca je razem.
 

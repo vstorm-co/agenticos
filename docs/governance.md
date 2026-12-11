@@ -1041,7 +1041,7 @@ Two aggregates take the other side, and both are asked about one agent:
 
 | Ask                                            | Child rows                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names every published agent without one as forgotten and offers to archive it. Its bars can therefore exceed the run total beside them; nothing sums them |
+| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row and looks unused. Its bars can therefore exceed the run total beside them; nothing sums them |
 | `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions                                                                                                                                                  |
 
 The invariant that survives either way: the outcomes donut's segments still sum
@@ -2072,7 +2072,8 @@ proposals the [proactive work](#proactive-work) made for a person, a
 document's ingestion **failing**, a connector sync's own whole-attempt figure, and an app
 admin's own broadcast - `POST /admin/announcements`, not yet a console page -
 addressed by organization and, optionally, role, and restricted to one or both
-channels.
+channels. The weekly [housekeeping digest](#housekeeping-digest) arrives there
+too.
 
 A document that indexed cleanly writes nothing, and that is deliberate. It used
 to write a row each, which in the ordinary case - a folder of files added at
@@ -2570,6 +2571,15 @@ sum, which is the only place the two meet.
 the class and the count and nothing else: an audit entry that quoted what it
 deleted would keep the content past the retention that removed it.
 
+**Each resource's last use.** Before it deletes an organization's runs and
+conversations, the sweep copies when each agent, skill, knowledge base, MCP
+connection, channel bot, routine and watch was last used into
+`resource_last_uses` - the copy a daily job makes for every organization.
+Housekeeping counts "unused for N days" from it, so a resource used just before
+the cutoff does not turn unused when the runs that recorded the use go. If the
+copy fails, nothing of that organization is deleted on that pass, and the entry
+names `usage`.
+
 ### When it fails
 
 Per class, not per sweep. A vector store that is down must not stop
@@ -2599,6 +2609,733 @@ retryable in Background jobs. A rolled-back deletion leaves its files intact.
   and erasing one person across an organization, which is
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). This page is
   about age; those are about a subject.
+
+## Housekeeping { #housekeeping }
+
+A nightly pass looks for what nobody uses any more and suggests archiving it,
+and for what has stayed archived a long time and suggests deleting it. It only
+suggests: nothing is archived or deleted until a person does it.
+
+The pass runs after the daily copy of each resource's last use has committed,
+over the usage that copy covers, so every suggestion is as of a stated date. A
+suggestion that no longer applies closes on the next pass. Until then, a
+suggestion about a resource somebody has archived since is no longer listed,
+unless it suggests deleting the archived resource, and neither is one about how
+often a routine or watch runs, or whether its output is read, once it is paused.
+
+Some changes close a suggestion at once instead, because they judge the changed
+resource's open suggestions again on the spot: publishing, rolling back or
+promoting an agent, editing, pausing or resuming a routine, editing or deleting
+a knowledge base's sync source, and revoking an API key.
+
+A routine's new schedule closes its suggestion to fire less often whatever it
+judges, because the runs behind it fired on the old one; the next pass raises it
+again if the new schedule is still more often than its output is read.
+
+Switching off a channel bot, pausing an eval suite, or naming a model profile or
+a vault key somewhere hides its suggestion at once, and the next pass closes it.
+A change never opens a new suggestion; that waits for the next pass too.
+
+### Thresholds { #housekeeping-thresholds }
+
+Set them in **Organization settings → Budget and approvals → Housekeeping**,
+gated on `org:settings`. Anybody else who opens the tab sees
+them read-only. Each type has its own number of days and can be switched off.
+They sit under **Customise rules**, closed until you open it.
+
+A **Housekeeping** switch in the card's header turns the whole feature on or off for the
+organization; it is on unless somebody switches it off. Off, the nightly pass
+judges nothing, no suggestion is shown anywhere (the dashboard card, the
+banners and badges on each page, a resource's usage card, the weekly digest and
+the Architect), no automatic pause is made and no API key is warned about or
+revoked. Pauses announced but not made yet are called off.
+
+Suggestions already open are hidden rather than closed, with their snoozes and
+history, and come back when the switch is turned on again, which also queues a
+pass at once. The dashboard card says housekeeping is off, with a link to the
+setting for whoever may change it. The audit log records each switch.
+
+| Type | Default | Allowed |
+|---|---|---|
+| Agent with no real runs | 60 days | 7–730 |
+| Workflow with no runs | 60 days | 7–730 |
+| Routine whose results nobody reads | 30 days | 7–730 |
+| Routine paused | 30 days | 7–730 |
+| Knowledge base nobody searches | 60 days | 7–730 |
+| Skill no agent loads | 60 days | 7–730 |
+| MCP connection with no calls | 60 days | 7–730 |
+| Channel bot with no messages | 60 days | 7–730 |
+| Model nothing has used | 30 days | 7–730 |
+| API key not used | 90 days | 7–730 |
+| API key never used since it was created | 30 days | 7–730 |
+| Vault key nothing refers to since it was stored | 30 days | 7–730 |
+| Revoke an API key unused this long (off by default) | 90 days | 30–365 |
+| Archived, before suggesting to delete it | 180 days | 90–1095 |
+
+The pattern types have fixed parameters and are only switched on or off:
+
+| Type | Default |
+|---|---|
+| Routine that runs much more often than its results are read | On |
+| Routine that gives the same answer every time | On |
+| Knowledge base synced on a schedule more often than it is searched | On |
+| Knowledge base whose scheduled syncs change nothing | On |
+| Scheduled eval suite whose runs check nothing that changed | On |
+| Rarely used agent on one of the costliest models | On |
+
+These suggestions are raised today:
+
+- **Delete** an archived routine, watch, workflow, agent, knowledge base,
+  skill or organization MCP server once it has been archived longer than the
+  last threshold. An agent is suggested only when it was never used; an agent
+  with a history stays archived. The default knowledge base cannot be deleted
+  and is never suggested, nor is a skill a live agent still binds, since
+  deleting it would change that agent. The same holds for an MCP server a live
+  agent binds or tests against, or that an active routine, an active watch or a
+  published workflow uses.
+- **Delete** a channel bot switched off longer than the same last threshold.
+  A bot has no archived state, so the suggestion reads "Paused N days"
+  and counts from when the bot was last switched off. Deleting it removes the
+  bot, its chats and its agent binding; its conversations stay for as long as
+  retention keeps them, and the audit log keeps its entries.
+- **Delete** an agent draft that was never published and never used, once it
+  is older than the agent threshold. Only whoever created the draft is offered
+  **Delete**; anybody else who may edit it is offered **Archive**.
+- **Archive** a published agent nobody has run for the agent threshold,
+  counted from its first publication at the earliest. Only a real run counts: a
+  test in the Builder, an eval, an Improve run, a follow-up suggestion or a
+  proactive check does not, while a delegated run and a routine's or a watch's
+  run do. System agents, the AI Architect and an agent that belongs to a
+  workflow step are never suggested. The amount is what evaluating the agent cost in the last 30 days,
+  which its archive stops. The agent's routines are not suggested separately
+  while it is, because archiving it archives them.
+- An agent created before this deployment began to record uses is never
+  suggested for deletion, archived or a draft: whether it was used is not known.
+- **Archive** a published workflow nothing has started for the workflow
+  threshold, counted from its first publication or the last change to its run
+  retention, whichever is later, at the earliest. A test run
+  from the editor does not count; a run that failed does, and so does a run
+  retention removed but kept the cost of. A workflow whose retention may have
+  removed a run within the threshold is not judged, since retention keeps no
+  trace of a free run. There is no amount: a workflow that did not run spent
+  nothing. Archiving it pauses its triggers.
+- **Delete** a workflow draft that was never published and never ran, test runs
+  included, once it is older than the workflow threshold. A draft whose
+  settings let retention remove runs, or whose run retention changed within the
+  threshold, is not suggested.
+- **Pause or archive** a running routine or watch whose results nobody has read
+  for the routine threshold.
+- **Archive** a routine or watch that has been paused longer than its threshold.
+- **Run less often** a scheduled routine that fired at least 8 times in 30 days
+  where at least 75 % of those runs finished after the last time anybody read
+  its results, and whose results were read at least once in 60 days. The
+  proposed cadence is the longest the schedule editor offers (1, 3, 7, 14 or 30
+  days) that is no longer than how often the results are read. That is counted
+  over the days since the routine was created or since reads began to be
+  recorded, at most 60, and a routine with under 30 such days is not judged.
+  **Run only by hand** pauses it instead.
+- **Run less often, or switch to a watch,** when a routine's last 5 completed
+  runs all gave the same answer.
+- **Pause its scheduled syncs, or archive it,** when a knowledge base with an
+  active scheduled sync source has not been searched for the knowledge base
+  threshold. While an agent that uses the base is itself suggested for review,
+  the base's suggestions wait behind it: decide on the agent first. A base used
+  only by agents in use is suggested on its own, and archiving it keeps their
+  binding while they skip the base. The default knowledge base is never
+  suggested for archiving.
+- **Sync less often** when, over 30 days, a source that syncs more often than
+  daily ran more scheduled syncs than there were days the base was searched.
+  The proposal is daily, or weekly when the base was searched on 4 days or
+  fewer. A base created, or observed since searches began to be recorded, less
+  than 30 days ago is not judged.
+- **Archive** a skill no run has loaded for the skill threshold. A run loads a
+  skill when it reads its body or one of its files, and the same runs count as
+  for an agent. A skill bound to an agent that ran within the threshold is never
+  suggested, as the agent may load it on its next run; this differs from a
+  knowledge base, whose scheduled syncs cost money whoever uses it. While an
+  agent that binds the skill is itself suggested, the skill waits behind it.
+- **Archive** a skill fork older than 30 days that no run was served in the
+  last 30 days and that no agent reads, in a served version or its draft. It
+  follows the skill threshold's switch and keeps its own fixed 30 days. A fork
+  waits while its skill is suggested, and is never suggested for deletion.
+- **Archive** an organization MCP server no agent has called for the MCP
+  connection threshold. Only a tool call in a run that counts for an agent
+  counts. A server bound to an agent that ran within the threshold, including
+  an agent whose environment uses it as a test system, is never suggested, and
+  neither is one an active routine, an active watch or a published workflow's
+  **MCP call** step uses: those uses make no tool call. While an agent that binds
+  the server is itself suggested, the server waits behind it. There is no
+  amount; the suggestion says how often, at most, the health check reaches the server
+  and how many outage alerts it raised in 30 days, which archiving stops. The
+  mailbox accounts routines and watches read are not suggested.
+- **Archive** a member's own MCP connection its owner has not called for the MCP
+  connection threshold, shown to that member alone. A call in any organization
+  counts, from when calls on a member's own connections began to be recorded:
+  the upgrade that records them starts the count, so no connection of a member's
+  own is suggested before the threshold has passed after it. A connection an active
+  routine or watch reads, in any organization, is never suggested, nor is one
+  whose service an agent binds to each member's own account when its owner ran
+  that agent within the threshold. One organization raises the suggestion: the
+  one where its owner last called it, while they still belong to it; otherwise
+  the deployment's default organization when they belong to it, then their own
+  personal organization, then the one they joined first. Once it has been
+  archived longer than the last threshold, the same organization suggests
+  deleting it, to its owner alone. There is no amount.
+- **Pause** a switched-on channel bot nobody has messaged for the channel
+  bot threshold. A message in any of its chats counts, and a bot never
+  messaged counts from when it was created. While the agent the bot answers as
+  is itself suggested, the bot waits behind it; archiving that agent unbinds it,
+  and the bot is then judged on its own. There is no amount.
+- **Sync less often** when a source ran at least 10 scheduled syncs in 30 days
+  and at least 90 % of them finished without an error and without ingesting,
+  updating, removing or failing a file. The proposal is the schedule the sync
+  form offers (hourly, every 6 hours, daily or weekly) nearest above the median
+  gap between the syncs that did change something, or weekly with fewer than
+  two of them. It is made only when it is longer than the current schedule.
+- **Run on change only** for an eval suite on a schedule that ran at least 4
+  scheduled runs in 30 days, at least 75 % of which followed no change to the
+  version it checks or to what that version reads. The suggestion reads "Ran N
+  times, M after a change". The action stops the schedule and runs the suite
+  instead when the version it checks moves (a publish its environment follows,
+  or a promotion) or a dependency changes; **Pause** is offered too. The amount is
+  what the runs that followed no change cost. A scheduled run counts only when
+  the suite ran before it. While the suite's agent is itself suggested, the suite waits behind it. See
+  [When a suite runs](evals.md#when-a-suite-runs).
+- **Delete** a model profile nothing has used, once it is older than the model
+  threshold. Nothing may name it: no agent draft or version, old versions of
+  archived agents included, no workflow, routine, knowledge base, dataset, eval
+  suite or run, Improve run, system agent, organization setting or another
+  model's fallbacks. No run may carry its label since it was created, and it must never have been renamed, because old
+  runs carry the old label. There is no amount: a model nothing used cost
+  nothing.
+- **Remove the archived resources** a live agent still binds: an archived
+  skill, knowledge base or organization MCP server named in its draft or in a
+  version it serves. Its runs skip them, and nothing bound is offered for
+  deletion. One suggestion per agent names each binding, and on the **Agents**
+  page **Review** offers **Remove from the agent** for each, which takes it out
+  of the draft, its inline specialists' included; publish to apply it. It
+  follows the agent threshold's switch and has no amount.
+- **Look at the model** of a published agent first published at least 30 days
+  ago that had 1 to 20 real runs on its own model in the last 30 days, when
+  that model's output price is in the most expensive quarter of the
+  organization's priced chat models with a key. The suggestion names a cheaper
+  model the organization can run, and what one run cost on each at the agent's
+  own token counts. It looks first at the organization's other models from the
+  agent's own provider, then at that provider's current models nobody has added
+  yet, which would run on the agent's own key, then at the models of another
+  provider the organization has a key for. From the first of these with a
+  cheaper model it takes the most expensive one that is still cheaper, the
+  smallest step down. The amount is the 30-day difference. In the agent's Model
+  panel, **Review** offers **Compare on an eval**, which runs the published
+  version on both models side by side, and **Switch to** the model, which puts
+  it in the draft; nothing changes until you publish. A model nobody has added
+  yet is added first, on the agent's key, by somebody who manages connections.
+  A run records its tokens as one total, so an agent whose version also names
+  another model, for a reviewer, a specialist or a capability, is left out.
+
+The other thresholds are kept for the suggestions that read them. See
+[Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
+appears on the Routines page.
+
+On the **Knowledge** page, **To review** lists the
+bases with a suggestion, and each base's page shows its usage and the suggested
+action. On the **Skills** page, **To review** lists the skills and forks with a
+suggestion. A skill's page shows its usage above its tabs: when a run last
+loaded it, with the suggestion about the skill, or else about one of its forks,
+and the **Review** menu. On every list, **To review** is the last option of the
+view select beside the search, and it says how many wait there, counted as the
+banner counts them.
+
+Each list's banner also has **All suggestions**, which
+opens the [Housekeeping page](#housekeeping-page).
+
+On the **MCP
+servers** page, **To review** lists the organization's servers with a
+suggestion to whoever manages them, and a member's own connections, each on
+its server's card, to that member whatever their role. A server's connections
+dialog says when each account was last called, with the account's suggestion and
+its **Review** menu, and marks the reader's own account that has a suggestion. On
+the **Channels** page, **To review** narrows the bot list to the bots with a
+suggestion, and a bot's settings say when it last had a message and in how many
+chats in 30 days, with its suggestion and **Review** menu.
+
+The models nothing has used are listed on the organization's **AI & services**
+tab, inside the banner counting them, with **Delete** behind the model's name.
+That banner has no **Review** or dismiss button, since the rows are the review.
+
+A member who manages models with `connections:manage` but none of the
+organization's settings, such as a Builder, sees that tab with the models
+alone. The
+**Agents** page's banner and **To review** count agents alone. The same
+suggestion marks the model in an agent's Model panel. An agent on a costly
+model is marked there too, with **Open the model settings** in place of
+**Archive**; its Model panel shows both models and what a run costs on each.
+
+On the **Workflows** page, **To review** lists the workflows with a suggestion,
+and deleting one from its **Review** menu asks you to confirm. A workflow's
+**Settings** say when it last ran, how many runs it had in 30 days, what
+started the last one, and which agents and tables its published version uses,
+naming only those you may view.
+
+On the **Eval runs** page, the banner's **Review** and **To review** open
+**Suites to review**, a page of its own at `/evals/suites`, so the runs page
+keeps listing runs. It lists the suites with a suggestion, each linked to its
+agent's Evals tab; there, the suite's row carries the suggestion, and its
+results say how many of its scheduled runs in 30 days followed a change, with
+the suggestion and its **Review** menu.
+
+A routine's results count as read when somebody opens a conversation that
+holds them. Each nightly pass records the day of the latest read, at most one
+per routine per day, and keeps 90 days of them. To compare answers, each
+completed run stores a sha256 digest of its final answer, with whitespace collapsed. The answer itself is not copied, and
+the digest cannot be turned back into it.
+
+A knowledge base counts as searched when an agent's run searches it, when
+somebody searches it through `POST /api/v1/rag/search` (the Knowledge page's
+search uses it too), and when a workflow's knowledge search step does. Search
+days are recorded like read days. The estimate for a knowledge base comes from
+the embedding spend linked to its syncs in the last 30 days: what an unsearched
+base spent, or the share of it a less frequent schedule saves. A base whose
+syncs have no linked spend shows no amount.
+
+### API keys and vault keys { #housekeeping-keys }
+
+**Revoke** an API key nobody has used for the *API key not used* threshold, or
+one never used for the *never used* threshold since it was created. Only keys
+people issued are suggested: the platform's own keys, an app's OAuth access
+tokens and keys already revoked or expired never are. A key is personal, so its
+suggestion goes only to the person who issued it, and **API keys → To review**
+lists theirs. Revoking it there is the same revocation as anywhere else. As on
+the API keys page, only a signed-in session acts on it: an API key never sees
+or keeps another key. A key that queued or running work acts with is not
+suggested until that work ends.
+
+**Delete** a vault key that nothing refers to, once it was stored longer ago
+than its threshold (30 days by default).
+Nothing records when a key is used, so this is about references only: a key an
+agent spec, a published version, a workflow, a connection, a model profile, a
+knowledge base or the organization's settings names is never suggested, and
+neither is one a run, a voice call or an ML service call ever used. A
+suggestion is dropped as soon as something refers to its key, without waiting
+for the next nightly pass.
+
+Kinds found by kind, URL or name (OAuth app credentials, MCP OAuth clients, the local
+sandbox token) are never suggested. While the organization has an event source,
+`api_key` and webhook credential kinds are not suggested either, because a
+source's sealed configuration may name one. **Vault → To review** lists them for
+whoever may edit them, and a private key's suggestion goes to its owner alone.
+**Delete** asks for the key's name.
+
+An organization can also have unused keys revoked for it. The policy is off by
+default; switch it on under **Organization settings → Security → Unused API
+keys**, gated on `org:settings`, and pick 30 to 365 days. A
+week before a key reaches that age its issuer gets an **Unused API keys**
+notification, and the key is revoked only once that warning is a week old,
+even when it was already past the limit when the policy was switched on.
+
+From the warning on, the key is in **API keys → To review** whatever the suggestion
+thresholds, so its issuer can keep it or revoke it at once. The notification
+says how long the key has gone unused and the date it will be revoked, and
+the key's **Review** menu and its badge show that date too. A
+revoked key cannot be restored, and **Remind me later** does not stop the
+revocation. Whoever holds `api_keys:manage` sees the same date on the key's row
+on the API keys page and can keep the key from it, while the suggestion itself
+stays its issuer's.
+
+A use after the warning, a **Keep** on the key, switching the policy off, or a
+longer limit that puts the revocation more than a week away withdraws the
+warning, and a later one starts the week again. Its issuer is then told the
+revocation will not happen and why, and the warning is marked resolved, as it is
+once the key is revoked. A key that queued or running
+work acts with is left alone until that work ends. The revocation is recorded
+as `api_key.revoked` with no actor and the policy's name and days in its
+details; a change to the policy records its values in
+`housekeeping.settings_updated`.
+
+### Who sees a suggestion { #housekeeping-visibility }
+
+A suggestion is shown to whoever may act on its resource: `agents:edit` or an
+edit grant for an agent, `workflows:edit` or an edit grant for a workflow, the
+owner for a watch, and for a routine its creator with `agents:run` or anybody
+with `agents:edit` on its agent. For a knowledge base it is whoever may write to
+it: `collections:edit` or an edit grant for an organization base, and the owner
+for a personal one. For a skill or one of its forks it is whoever may edit the
+skill: `skills:edit` or an edit grant.
+
+For an organization MCP server it is
+whoever holds `mcp:manage` and may manage that server, as the MCP servers page
+allows. For a member's own MCP connection it is that member alone, signed in
+themselves: not an API key, nor an administrator acting as them, nor anybody
+else in any organization, whatever their role.
+
+For a channel bot it is whoever holds `channels:manage`. For a model profile it
+is whoever holds `connections:manage`. For an eval
+suite it is whoever may change the suite: a person signed in, not an API key
+nor an administrator acting as them, with `runs:view` and both `agents:edit`
+and `agents:run` on its agent. Acting on the suggestion saves the suite, which
+makes that person its owner.
+
+Estimated amounts are shown only to members with `runs:view` or
+`budgets:manage`; others see the suggestion without them.
+An API key reaches a watch's suggestion only when it was issued for both
+`agents:run` and `personal:consent`, as the watch pages require.
+
+### Keep it, or remind me later { #housekeeping-keep }
+
+**Keep** records that a resource is needed, for the whole organization: a
+reason (seasonal, used outside the platform, or other), an optional note, and
+how long it holds - 3 months, 6 months or until revoked. It closes the
+resource's open suggestions, and after it expires the next pass suggests the
+resource again only if the suggestion still applies. Its author, or anybody who
+may act on the resource, can revoke it, with **Stop keeping** or the **Undo** on
+the message that confirmed it. Revoking gives back at once what the keep closed:
+the suggestions reopen with their original dates, if they still apply, and a
+planned pause returns with its day and its warning while that day is still
+ahead and the settings still allow pausing. The audit log records
+`housekeeping.keep_recorded` and `housekeeping.keep_revoked` without the note,
+which is personal data and is cleared when its author is erased.
+
+**Remind me later** hides one suggestion from the person who clicked it, for a
+week or a month. Nobody else's view changes. The message that confirms
+**Keep it**, **Remind me later** or **Never** has **Undo**.
+
+Its **Never** option hides every suggestion about the resource from that person
+for good, whichever rule raises it and however often the nightly pass raises it
+again. The resource leaves their dashboard widget, banners, counts, weekly trend
+and digest, and the suggestions the Architect lists for them. Its Usage card
+tells them they chose this, with **Undo** to be reminded again. Nobody else's
+view changes, and deleting their account removes the choice.
+
+The choice holds in the organization it was made in. A person's own MCP
+connection is judged by the organization they last used it in; when that
+changes, the suggestion can come back.
+
+**Hidden by you**, the last view in a list's review control, gathers what that
+person hid there: each snoozed suggestion with the day it returns and **Remind me
+now**, and each resource they chose **Never** for, with **Undo**. Organization →
+**AI & services** shows the models a person hid the same way. The **Hidden and
+kept** tab of the [Housekeeping page](#housekeeping-page) gathers both across
+every type.
+
+Changing a threshold records `housekeeping.settings_updated` with the names of
+the types that changed and each value it moved, before and after. History words
+each one, for example "Routine whose results nobody reads: 30 → 14 days", and
+lists switching housekeeping off or on as itself. The routes are under
+`/api/v1/housekeeping`.
+
+### Pause automatically { #housekeeping-auto-pause }
+
+An organization can let housekeeping pause two things itself: a routine whose
+results nobody reads, and the scheduled syncs of a knowledge base nobody
+searches. It is off by default. Switch it on with **Pause unread routines and
+unsearched syncs automatically** under the thresholds, gated on `org:settings`.
+
+The first pass that raises such a suggestion warns whoever answers for the
+resource - the routine's creator or the base's owner while they may still act on
+it, otherwise the organization's owners and admins who may - and plans the pause a
+week later. The resource's row says on which day. **Keep it** calls the pause
+off; so do a read or a search, pausing, archiving or deleting it by hand, and
+switching the policy or the suggestion's type off. **Remind me later** does
+not: it only hides the suggestion from whoever clicked it.
+
+A routine that waits behind
+its agent's suggestion is not paused: archiving the agent already pauses it.
+
+On the planned day the pass pauses the resource only if the suggestion still
+stands. A routine is paused; for a base, each active source with a schedule is.
+Nothing is archived or deleted, and no other setting changes. The row then says
+**Paused by housekeeping** and on which day, and the audit log records
+`housekeeping.policy_paused` with the rule, the days unused, the threshold and
+the sources paused.
+
+Whoever was warned is told when the pause is made, or that it
+was called off and why, and the warning is marked resolved.
+In its last week, a pause or a key revocation on one of your own suggestions
+counts as waiting on you in the Me tab's greeting and **Your period**, linked to
+the list that shows it. One you snoozed or chose **Never** for does not count.
+
+Resuming it by hand starts the count again: no new warning comes until a full
+threshold has passed. A resource somebody paused by hand before the day is not
+housekeeping's: switched back on while the suggestion still stands, it is warned
+about again on the next pass. Watches and personal knowledge bases
+are never paused: only their owner may change them.
+
+### The Housekeeping page { #housekeeping-page }
+
+**Housekeeping**, under **Monitoring** in the sidebar, gathers in one page what
+housekeeping suggests and plans across the organization. Every member can open
+it, and it lists only what they may act on. While housekeeping is off, the page
+says so, with a link to switch it on for whoever manages the organization's
+settings; for them the header also links to **Rules and switches**.
+
+Three tabs sit beside a rail of three cards, which becomes a strip above the
+tabs on a narrow window:
+
+- **Could save** totals what acting on the suggestions would save a month when
+  amounts are shown to you, or counts them when not, with a bar per type: the
+  seven largest, then **Other**. A bar filters **To review** to its type.
+- **This week** lists, by day, the pauses and key revocations housekeeping has
+  planned on whatever you manage, a member's keys included for whoever manages
+  them, each with its menu to keep the resource. **Show in list** filters To
+  review to them.
+- **Set aside** counts what is snoozed, muted and kept, and opens that tab.
+
+The tabs:
+
+- **To review** shows one card per resource, with its reason and the evidence
+  for it, what it would save a month, **+1 more** when it has several
+  suggestions, a planned pause or revocation's day, the owner when the list
+  spans more than one, and the **Review** menu. With more than 15 resources and
+  no filter, it shows the biggest wins first, those that save something or are
+  due this week, and **Show the other N** lists the rest. Filters narrow it by
+  type, owner and reason, a search by name, and it sorts by saving, by how long
+  a resource has waited or by when its action is due.
+- **Hidden and kept** shows a card for each thing you snoozed, with the day it
+  returns and **Remind me now**; each you chose **Never** for, with **Undo**;
+  and each keep on what you may act on, with the reason or note, until when,
+  who kept it and **Stop keeping**. A filter with counts picks one of the three,
+  and a search narrows by name. Each name opens the resource's page, or its
+  whole list where it has none.
+- **History** is described below.
+
+### The detail panel { #housekeeping-detail }
+
+A click on a card, or Enter on it, opens the resource in a panel beside the
+list, where the arrows step to the next card and back; a card on **Hidden and
+kept** and the resource on a **History** entry open it too. The address carries
+`?item=<type>:<id>`, so a link opens the same panel, and the weekly digest
+links each resource it lists that way. The panel shows:
+
+- the suggestions you would see for the resource, also when you chose **Never**
+  for it, with a planned pause or revocation and a keep;
+- what it did in each of the last 13 weeks, Monday to Sunday in the time zone of
+  your profile: an agent's runs, with those on the model a cost suggestion is
+  about marked; a routine's or a watch's runs and the days its output was opened
+  or read; a workflow's runs, with how many of those still kept failed; a
+  knowledge base's syncs and the days it was searched; a skill's uses and how
+  many agents used it; the messages people sent a channel bot and how many
+  people wrote; the calls an MCP server answered in this organization and how
+  many agents made them; a model profile's runs; an eval suite's runs. A run
+  counts as last use does: a Builder test, an eval and an Improve candidate are
+  not uses. The day it was last used, and an agent's latest move to another
+  model profile, are marked on the chart. An API key, a vault key and a skill
+  fork have no chart, only the dates below;
+- a week the platform no longer holds the records of as not kept, rather than as
+  zero, with why: the resource did not exist yet, [retention](#retention) or a
+  workflow's own setting for how long it keeps runs has removed those runs or
+  chats, or read days were not recorded yet. It gives the date the kept weeks
+  start from, never the retention period. Two gaps it does not show: the kept
+  weeks follow the period set now, so after a period is lengthened the weeks
+  removed under the shorter one read as zero until the longer one has passed;
+  and a channel bot's chart reads the chats its sessions are on now, so a chat
+  somebody restarted with `/new` leaves its earlier messages, people and spend
+  out;
+- for whoever may see amounts (`runs:view` or `budgets:manage`), what it spent
+  over the last 30 days and in each of the last three months and this one so
+  far, a month that retention cut into marked incomplete, as is an eval suite's
+  month whose grading lost a price to it. An agent's, a routine's, a watch's, a
+  workflow's and a model profile's weeks carry their cost too. A skill, an MCP server, an API key, a vault key and a skill fork
+  have no cost of their own;
+- dates: created, first published, last used, last changed, first suggested, a
+  planned action due, a keep ending and a key expiring. Last changed is the
+  newest audit entry about the resource that housekeeping did not write;
+- the five newest entries of its **History**, with a link to the rest.
+
+A resource you may not act on answers as one that does not exist would. The
+panel reads `GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
+### History { #housekeeping-history }
+
+The **History** tab of the **Housekeeping** page lists what was decided and done
+about housekeeping, newest first and under a heading for each day, as sentences:
+who did what to which resource, with when and why beside it. Nothing is
+stored for it; it reads the audit log, so it lasts as long as audit entries
+do, and nothing deletes those yet ([Retention](#retention)).
+**Organization settings → Budget and approvals → Housekeeping** keeps only a
+**History** card linking to it.
+
+- A change to the housekeeping settings, a keep with the day it was set to end,
+  and a keep stopped. A keep that ran out is listed, with nobody named, on the
+  pass whose suggestion it let back (`housekeeping.keep_expired`); one that let
+  nothing back is not.
+- What the policy did on its own, with nobody named: a routine or base it paused
+  (`housekeeping.policy_paused`) and a key it revoked.
+- A pause or revocation it planned, with the day it is due and who was warned
+  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`). While a
+  key's warning stands, its entry gives the day the key is revoked now, the same
+  day the API keys page shows: a limit raised by less than a week moves that day
+  without a second warning.
+- A pause it called off, and why: kept, paused by hand, used again, archived or
+  deleted, no longer suggested, or the policy switched off. Each writes
+  `housekeeping.pause_called_off`. A key's warning withdrawn, because the key
+  was kept or used again, the policy was switched off or the revocation moved
+  more than a week away, writes `housekeeping.key_revocation_withdrawn`.
+- A pause or revocation it could not make, which it tries again on its next
+  pass: `housekeeping.policy_pause_failed` or `housekeeping.key_revoke_failed`,
+  with the class of the error and never its message. The rest of the pass still
+  goes ahead, and the organization's owners and admins are notified.
+- An archive, delete, pause, switch-off, revocation or schedule change made on a
+  resource while it had a suggestion or a planned pause open, whichever button
+  made it. It shows the suggestion's reason, or the pause when that is what was
+  open: "Pause planned for Dec 17", or "Paused by housekeeping" once it was
+  made. An agent's archive also says what went with it, for example "Also
+  stopped 3 routines and 1 channel binding". Remind me later is personal and is
+  listed only as the last item below. The entry records the suggestion's id and
+  rule, or the planned pause's, under `housekeeping` in its details, so it stays
+  listed after the suggestion is erased with its owner's account.
+- A key revoked because its holder left or was removed from the organization, on
+  the same terms: each key a removal revokes writes `api_key.revoked` with the
+  reason `member_removed`, named as whoever removed them, "by removing its
+  holder from the organization" ("by leaving the organization" when they left,
+  with the reason `member_left`), or nobody when a directory or Discord sync
+  did.
+- A change made outside **Review** that settled a suggestion: a new model
+  published, a sync or routine schedule changed, a sync source deleted, a
+  binding dropped, a watch paused. A version an environment promoted
+  automatically is credited to whoever published it, "via automatic promotion",
+  and is not listed when nobody did. It names who made the change and what
+  changed, from the value before to the value after where there is one, and
+  which suggestion it settled. Each writes `housekeeping.finding_resolved`. When
+  a later nightly pass raises the same suggestion again, because the new value
+  is still past the rule's line, the entry adds "Suggested again" and the day. A
+  pause or archive that settled one is listed once, as itself.
+- A restore or a resume: an archived resource brought back, a routine, sync, eval
+  suite or channel bot switched on again. It is listed when an entry above took
+  the same resource out of use, or when it settled a suggestion itself. Undo in
+  **Review** is listed the same way. Switching a channel bot back on writes
+  `channel.bot.activated`.
+- **Never** chosen for a resource and **Remind me later** for a suggestion, with
+  their **Undo** and **Remind me now**, which write `housekeeping.muted`,
+  `housekeeping.unmuted`, `housekeeping.snoozed` and `housekeeping.unsnoozed`. A
+  suggestion put off shows the day it comes back. They are listed only in the
+  History of the person who chose them, in their own part; the organization's
+  full list leaves them out.
+
+Each entry names the person who acted, and what they acted through when it was
+not themselves at the console: an API key, the Architect, an AI client or a
+routine. An entry nobody made reads "By housekeeping" when housekeeping wrote it,
+and "By the system" otherwise, for example a command run on the server.
+
+Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
+what they did, and what the policy did on its own to their own keys, routines and
+knowledge bases. The same list is `GET /api/v1/housekeeping/history`.
+
+The tab narrows the list to one type of resource and, for whoever reads all of
+it, to one person: `resource_type` and `actor_user_id` in the API. With
+`resource_type`, `resource_id` narrows it to one resource, as the detail panel's
+link does: a routine's and an eval suite's entries recorded on their agent, a
+skill fork's on its skill, and a knowledge base's sync sources, deleted ones
+included. A routine moved to another agent keeps its earlier entries on the
+agent it left, and they are not listed for it. None of these widens what a
+member reads.
+
+Everyone also finds their own part from the Housekeeping widget. While something
+waits for review, the card's **Review all** opens the Housekeeping page, where
+**History** is a tab.
+With nothing left to review, the card takes no space on the Organization tab. On
+**Me**, a member's own card stays, with a **History** link, while their history
+has an entry from the last seven days. Whoever holds `org:settings` reads all of
+it here at any time. Older entries are always in the API: `own=true` lists the
+caller's whole part, whoever they are.
+
+### Cleaning up with the Architect { #housekeeping-architect }
+
+Ask the Architect what can be cleaned up, and it lists the suggestions you may
+act on, with their reasons, the numbers behind them, an amount when amounts
+are shown to you, and a link to the list that has them. Listing changes
+nothing.
+
+On your request it archives an agent, routine, watch, knowledge base, skill,
+skill fork, workflow or MCP server, switches off a channel bot, pauses a
+routine, watch, eval suite or sync source,
+makes something run less often, or records a Keep. Each of these asks for your
+approval on its own card, even where you allowed the Architect to make changes
+without asking. The card for an agent names what its archive also stops; the
+card for a knowledge base, skill or MCP server names the agents that will skip
+it.
+
+The Architect also puts a cheaper model in a costly agent's draft, adding that
+model first when nobody has added it yet; the draft change goes live only when
+you publish.
+
+The Architect never deletes. It answers a suggestion to delete, or a request to
+delete while cleaning up, with the Archived filter of the resource's list.
+Connected AI clients get the same tools ([MCP](mcp.md#agenticos-as-an-mcp-server)).
+
+### On the dashboard { #housekeeping-dashboard }
+
+The **Housekeeping** card, in the dashboard's Needs attention band and open to
+every member, counts the agent, workflow, routine, watch, knowledge base, skill,
+fork, MCP server, channel bot, API key, vault key, eval suite and model
+suggestions you may see, with the monthly amount they would save when amounts
+are shown to you. Two charts sit under the total:
+
+- **By type**, one bar per type, the largest first. Each bar opens that type's
+  To review filter. Past four types, the smallest share one bar, and the
+  Housekeeping page lists them.
+- **Last 8 weeks**, how many resources were waiting at the end of each week.
+  Weeks start on Monday in your own time zone. This week is the total above.
+  An earlier week counts what was open at its end, including suggestions you
+  had snoozed. A suggestion about a resource deleted since counts for its
+  personal owner, or, when it had none, for members who manage the
+  organization's settings.
+
+A member who may see amounts switches both charts between **Count** and
+**Saving** together. In **Saving**, a type whose suggestions name no amount
+says so.
+
+**Review all** opens the [Housekeeping page](#housekeeping-page). When the card
+is tall enough, it also lists the three worth acting on first, one per
+resource.
+
+Each **Review** menu offers **Keep it** and **Remind me later**, and an action
+that can be undone where the suggestion has one, through the same confirmation
+as the resource's own page:
+
+- **Archive** an agent, workflow, knowledge base, skill, fork or MCP server
+  nobody uses.
+- **Pause** or **Archive** a routine or watch whose results nobody reads.
+- **Pause** a channel bot nobody messages.
+- **Pause** an eval suite whose results never change.
+
+**Open** goes to the resource, where deleting, revoking a key and changing a
+schedule or a model are decided. **Open** on an agent on a costly model goes to
+its Model panel, where **Review** compares the two models and switches. With nothing to review the card takes no space on the page; **Customize**
+and the catalog still show it.
+
+The first suggestion that reaches you comes with a one-line explanation. It
+shows for that visit only, and **Got it** hides it at once; either way it does
+not come back for you in this organization, on any device.
+
+### Weekly digest { #housekeeping-digest }
+
+Every Monday from 08:00 in each member's own time zone, or UTC when they have
+not set one, housekeeping sends them a digest in the inbox and by email. It
+says how many resources wait for their review and, when amounts are shown to
+them, what that would save each month. It names the five worth acting on
+first, with the reason for each and a link to its [detail panel](#housekeeping-detail), and counts the rest by
+type. Each type links to its tab's **To review** filter. What they chose **Remind me later** or
+**Never** for is left out.
+
+Its numbers are the member's own **Housekeeping** card on the dashboard at the
+moment it was sent, and it says the day it counted on: the card already shows
+what was kept, snoozed or cleaned up since. Its link opens the
+**Housekeeping** page for a member who may read runs; anyone else lands on the
+list holding the suggestion worth acting on first.
+A member with no Organization tab finds the card on their **Me** tab instead,
+while something is theirs to review or their history has an entry from the last
+seven days. While housekeeping is off, that card takes no space.
+
+Owners and admins also get the organization's part: suggestions by type across
+the whole organization, the total possible saving, and how many Keeps end in
+the next seven days. Personal suggestions, such as another member's watch, are
+left out: they are that member's alone to review. A member with nothing to
+review gets no digest.
+An owner or admin gets one when the organization's part has something in it.
+
+A member gets one digest a week from each organization they belong to, by email
+and in the inbox both in the language they chose for the console. Switch either
+channel off at **Settings → Notifications → Weekly housekeeping digest**.
 
 ## What none of this covers
 
@@ -2643,6 +3380,8 @@ Routines and watches pause after **three consecutive unsuccessful checks** by de
 Each activation has one durable health observation. Retries cannot increase the count, and late completions are evaluated in activation order. Automatic pause stops future activations; a model request already in flight may finish.
 
 The existing owner incident records the pause, and its notification uses shared preferences and opted-in routes. An unacknowledged case gets one pause notice replacing its earlier Inbox entry. Resuming or changing the policy invalidates queued pause notices. Acknowledging that incident does not reset execution health or resume the routine. After correcting the problem, explicitly resume to start a new failure window. Changing the failure limit also starts a new window.
+
+An archived routine or watch is out of this count entirely: it never runs, so it collects no failures. Restoring one from the archive clears its count and brings it back paused, so its next window starts when somebody resumes it (see [Pausing and archiving a routine](triggers.md#pausing-and-archiving)).
 
 The list shows when a routine was paused automatically and its failure count. Health metadata retains at most 50 observations per routine, contains no source bodies or provider errors, is included in the owner's bounded personal-data export and cascades away with the owner or routine. Migration `0275_routine_health.py` enables the default for existing routines too: update API and workers together. Downgrade removes this metadata and policy while retaining the paused state.
 

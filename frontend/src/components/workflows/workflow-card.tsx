@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FindingActions, FindingSlot, type FindingAction } from "@/components/housekeeping";
 import {
   ConfirmDialog,
   DropdownMenu,
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { StatusRing } from "@/components/ui/status-ring";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import type { WorkflowRead } from "@/lib/workflows/types";
 
@@ -51,6 +53,7 @@ export function WorkflowCard({
   canCreate,
   canEdit,
   busy,
+  review,
   onDuplicate,
   onArchive,
   onRestore,
@@ -61,6 +64,8 @@ export function WorkflowCard({
   /** Whether the member's role edits workflows: the menu to archive, restore or delete. */
   canEdit: boolean;
   busy?: boolean;
+  /** What housekeeping suggests about it, with the review menu's actions. */
+  review?: { finding: HousekeepingFinding; actions: FindingAction[] };
   onDuplicate: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -80,11 +85,7 @@ export function WorkflowCard({
   return (
     <div className="h-full rounded-xl">
       <ResourceCard
-        className={cn(
-          "max-sm:min-h-0 max-sm:p-3.5",
-          archived && "opacity-70",
-          busy && "pointer-events-none opacity-50",
-        )}
+        className={cn("max-sm:min-h-0 max-sm:p-3.5", busy && "pointer-events-none opacity-50")}
       >
         <Link
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
@@ -103,15 +104,19 @@ export function WorkflowCard({
             <h3 className="text-foreground line-clamp-2 font-semibold break-words">
               {workflow.name}
             </h3>
-            <span
-              role="img"
-              aria-label={t(`visibility.${visibility}`)}
-              title={t(`visibility.${visibility}`)}
-              className="text-muted-foreground flex items-center gap-1.5 text-xs"
-            >
-              <VisibilityIcon className="size-3 shrink-0" aria-hidden />
-              <span>{t(`visibility.${visibility}`)}</span>
-            </span>
+            {/* Beside who may see it, so a suggestion changes no card's height. */}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span
+                role="img"
+                aria-label={t(`visibility.${visibility}`)}
+                title={t(`visibility.${visibility}`)}
+                className="text-muted-foreground flex items-center gap-1.5 text-xs"
+              >
+                <VisibilityIcon className="size-3 shrink-0" aria-hidden />
+                <span>{t(`visibility.${visibility}`)}</span>
+              </span>
+            </div>
+            {review && <FindingSlot finding={review.finding} />}
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none max-sm:my-3">
@@ -119,6 +124,7 @@ export function WorkflowCard({
         </ResourceCardDescription>
         <ResourceCardFooter className="pointer-events-none justify-end max-sm:pt-1.5">
           <div className="pointer-events-auto ml-auto flex items-center gap-1">
+            {review && <FindingActions finding={review.finding} actions={review.actions} />}
             <CardAction
               href={ROUTES.WORKFLOW_RUNS(workflow.id)}
               label={t("runsFor", { name: workflow.name })}

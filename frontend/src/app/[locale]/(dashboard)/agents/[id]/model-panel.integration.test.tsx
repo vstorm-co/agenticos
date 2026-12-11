@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import AgentBuilderPage from "./page";
 import type { AgentSpec, AgentDraftUpdate } from "@/types/agents";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
 import { ApiError } from "@/lib/api-error";
+import type { HousekeepingFinding, HousekeepingKeep } from "@/lib/housekeeping-api";
 import { Perm } from "@/types/permissions";
 import type { Permission } from "@/types/permissions";
 
@@ -38,6 +39,10 @@ const MODEL_PROFILE = {
 const refetchProfiles = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const validate = vi.hoisted(() => vi.fn());
 const refetchAgent = vi.hoisted(() => vi.fn());
+const createProfile = vi.hoisted(() => vi.fn());
+const saveDraft = vi.hoisted(() =>
+  vi.fn(async ({ spec }: AgentDraftUpdate) => ({ draft_spec: spec, draft_revision: "saved" })),
+);
 
 const state = {
   canEdit: true,
@@ -49,7 +54,55 @@ const state = {
   // meaning "the organization has none".
   profilesStatus: "loaded" as ProfilesStatus,
   permissionsLoaded: true,
+  canRun: false,
+  runsADataset: false,
+  servedProfileId: null as string | null,
+  status: "draft" as "draft" | "archived",
+  skillIds: [] as string[],
 };
+
+const nav = vi.hoisted(() => ({ params: "" }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/agents/a-1",
+  useSearchParams: () => new URLSearchParams(nav.params),
+}));
+
+const housekeeping = vi.hoisted(() => ({
+  findings: [] as HousekeepingFinding[],
+  keep: null as HousekeepingKeep | null,
+}));
+vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-housekeeping-findings")>()),
+  useHousekeepingFindings: () => ({
+    findings: housekeeping.findings,
+    findingFor: (resourceType: string, resourceId: string) =>
+      housekeeping.findings.find(
+        (finding) => finding.resource_type === resourceType && finding.resource_id === resourceId,
+      ),
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useResourceUsage: () => ({
+    data: {
+      resource_type: "agent",
+      resource_id: "a-1",
+      last_used_at: "2026-11-30T10:00:00Z",
+      last_used_by_user_id: null,
+      unused_since: null,
+      as_of: null,
+      keep: housekeeping.keep,
+      cost_30d_usd: null,
+      fires_30d: null,
+      read_days_60d: null,
+      syncs_30d: null,
+      dependants: [],
+      hidden_dependants: 0,
+    },
+  }),
+}));
 
 vi.mock("@/components/agents/agent-access-page", () => ({
   AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
@@ -73,9 +126,10 @@ vi.mock("@/hooks", async () => {
         : {
             id: "a-1",
             name: "Support",
-            status: "draft",
+            status: state.status,
             has_avatar: false,
             can_edit: state.canEdit,
+            can_run: state.canRun,
             can_publish: true,
             draft_revision: "base",
             draft_spec: {
@@ -85,7 +139,7 @@ vi.mock("@/hooks", async () => {
               model_settings: {},
               capabilities: [],
               collection_ids: [],
-              skill_ids: [],
+              skill_ids: state.skillIds,
               context_ids: [],
               mcp_servers: [],
               subagents: [],
@@ -94,13 +148,7 @@ vi.mock("@/hooks", async () => {
       isLoading: false,
       error: state.agentError,
       refetch: refetchAgent,
-      saveDraft: {
-        mutateAsync: vi.fn(async ({ spec }: AgentDraftUpdate) => ({
-          draft_spec: spec,
-          draft_revision: "saved",
-        })),
-        isPending: false,
-      },
+      saveDraft: { mutateAsync: saveDraft, isPending: false },
       validate,
       publish: { mutateAsync: vi.fn(), isPending: false },
       rollback: { mutateAsync: vi.fn() },
@@ -116,7 +164,13 @@ vi.mock("@/hooks", async () => {
       unarchive: { mutateAsync: vi.fn() },
       remove: { mutateAsync: vi.fn() },
     }),
-    useAgentVersion: () => ({ version: undefined, isLoading: false }),
+    useAgentVersion: () => ({
+      version:
+        state.servedProfileId === null
+          ? undefined
+          : { spec: { model_profile_id: state.servedProfileId } },
+      isLoading: false,
+    }),
     useAgentVersions: () => ({ versions: [] }),
     useAllAgentVersions: () => ({ versions: [] }),
     useDraftBase: () => ({ base: undefined }),
@@ -134,7 +188,7 @@ vi.mock("@/hooks", async () => {
       refetchProfiles,
       isLoading: false,
       deleteProfile: { mutate: vi.fn() },
-      createProfile: { mutateAsync: vi.fn(), isPending: false },
+      createProfile: { mutateAsync: createProfile, isPending: false },
       catalog: [],
     }),
     useMcpConnections: () => ({ connections: [] }),
@@ -154,7 +208,7 @@ vi.mock("@/hooks", async () => {
 vi.mock("@/hooks/use-eval-runs", () => ({
   useDraftEvalRuns: () => ({ runs: [] }),
   useEvalArmSpec: () => ({ spec: undefined }),
-  useRunsADataset: () => false,
+  useRunsADataset: () => state.runsADataset,
 }));
 vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
@@ -179,6 +233,21 @@ vi.mock("@/components/agents/thinking-setting", () => ({ ThinkingSetting: () => 
 vi.mock("@/components/agents/voice-card", () => ({ VoiceCard: () => null }));
 // The History tab is only somewhere other than Build to start from.
 vi.mock("@/components/agents/version-history", () => ({ VersionHistory: () => null }));
+vi.mock("@/components/evals/start-eval-dialog", () => ({
+  StartEvalDialog: ({
+    target,
+    models,
+  }: {
+    target?: string;
+    models?: { id: string; label: string }[];
+  }) => (
+    <p role="dialog">{`${target} on ${(models ?? []).map((model) => model.id).join(" then ")}`}</p>
+  ),
+}));
+vi.mock("@/components/agents/exposures-panel", () => ({ ExposuresPanel: () => null }));
+vi.mock("@/components/agents/embeds-panel", () => ({ EmbedsPanel: () => null }));
+vi.mock("@/components/agents/a2a-panel", () => ({ A2aPanel: () => null }));
+vi.mock("@/components/triggers/triggers-panel", () => ({ TriggersPanel: () => null }));
 vi.mock("@/components/ui/markdown-editor", () => ({
   MarkdownEditor: () => null,
   MarkdownModeToggle: () => null,
@@ -202,6 +271,9 @@ async function mount() {
 }
 
 beforeEach(() => {
+  nav.params = "";
+  housekeeping.findings = [];
+  housekeeping.keep = null;
   state.canEdit = true;
   state.agentError = null;
   refetchAgent.mockReset();
@@ -210,6 +282,12 @@ beforeEach(() => {
   state.profiles = [MODEL_PROFILE];
   state.profilesStatus = "loaded";
   state.permissionsLoaded = true;
+  state.status = "draft";
+  state.canRun = false;
+  state.runsADataset = false;
+  state.servedProfileId = null;
+  state.skillIds = [];
+  saveDraft.mockClear();
 });
 
 describe("the Builder's model panel", () => {
@@ -445,4 +523,346 @@ it("does not ask a personal-key agent builder to connect an organization model k
   await userEvent.click(screen.getByRole("radio", { name: /Each user connects their own key/ }));
   expect(screen.queryByText(/no model yet/)).toBeNull();
   expect(screen.getByRole("radio", { name: /openai default/ })).toBeEnabled();
+});
+
+describe("a rarely used agent on a costly model", () => {
+  function costly(params: Record<string, unknown> = {}): HousekeepingFinding {
+    return {
+      id: "f-a-1",
+      resource_type: "agent",
+      resource_id: "a-1",
+      resource_name: "Support",
+      rule: "agent_expensive_model",
+      reason_key: "expensive_model",
+      params: {
+        runs: 12,
+        days: 30,
+        profile: "Opus",
+        cheaper_profile: "Haiku",
+        cheaper_profile_id: "p-haiku",
+        same_provider: true,
+        ...params,
+      },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-01T00:00:00Z",
+      first_seen_at: "2026-11-01T00:00:00Z",
+      snoozed_until: null,
+    };
+  }
+
+  it("names both models and what a run costs on each, above the agent's tabs", async () => {
+    housekeeping.findings = [costly({ per_run_usd: "0.4", cheaper_per_run_usd: "0.05" })];
+    await mount();
+
+    const notice = await screen.findByRole("note");
+    expect(notice).toHaveTextContent(
+      /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, from the same provider, costs about \$0\.05 per run/,
+    );
+    expect(notice).toHaveTextContent("Nothing changes until you switch the model.");
+    expect(notice.closest("[data-tour='agent-model']")).toBeNull();
+  });
+
+  it("stays at the top whichever tab is open", async () => {
+    nav.params = "tab=toolbox";
+    housekeeping.findings = [costly()];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+  });
+
+  it("leaves the amounts out for a reader who may not see spending", async () => {
+    housekeeping.findings = [costly({ same_provider: false })];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "12 runs in 30 days on Opus. Haiku, from another provider your organization has a key for, costs less at the same token counts.",
+    );
+  });
+
+  it("says when the cheaper model is one of the provider's not added yet", async () => {
+    housekeeping.findings = [
+      costly({
+        cheaper_profile_id: null,
+        cheaper_model: "claude-haiku",
+        cheaper_provider: "anthropic",
+      }),
+    ];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Haiku, from the same provider and not added yet, costs less",
+    );
+  });
+
+  const OPUS = {
+    ...MODEL_PROFILE,
+    id: "p-opus",
+    label: "Opus",
+    model: "opus",
+    secret_id: "s-opus",
+  };
+  const HAIKU = { ...MODEL_PROFILE, id: "p-haiku", label: "Haiku", model: "haiku" };
+  const TO_ADD = {
+    cheaper_profile_id: null,
+    cheaper_model: "claude-haiku",
+    cheaper_provider: "anthropic",
+  };
+
+  async function review() {
+    await userEvent.click(
+      await within(await screen.findByRole("note")).findByRole("button", { name: "Review" }),
+    );
+  }
+
+  it("switches the draft to the cheaper model and leaves publishing to the person", async () => {
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    await review();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Switch to Haiku" }));
+
+    expect(await screen.findByRole("radio", { name: "Haiku" })).toBeChecked();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Haiku is set in the draft. Publish to make it live.",
+    );
+    await review();
+    expect(screen.queryByRole("menuitem", { name: "Switch to Haiku" })).toBeNull();
+  });
+
+  it("never suggests the model the served version already runs on", async () => {
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    state.servedProfileId = HAIKU.id;
+    housekeeping.findings = [costly()];
+    await mount();
+
+    expect(await screen.findByRole("radio", { name: "Haiku" })).toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("offers no switch to a model the organization no longer has", async () => {
+    state.profiles = [MODEL_PROFILE, OPUS];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    await review();
+
+    expect(await screen.findByRole("menuitem", { name: /Keep it/ })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Switch to Haiku" })).toBeNull();
+  });
+
+  it("adds a model of the provider on the served model's key, then switches to it", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.profiles = [MODEL_PROFILE, { ...OPUS, provider: "anthropic" }];
+    housekeeping.findings = [costly(TO_ADD)];
+    const added = {
+      ...MODEL_PROFILE,
+      id: "p-new",
+      label: "Haiku",
+      provider: "anthropic",
+      model: "claude-haiku",
+    };
+    createProfile.mockImplementationOnce(async () => {
+      state.profiles = [...state.profiles, added];
+      return added;
+    });
+    await mount();
+
+    await review();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Add Haiku and switch to it" }),
+    );
+
+    expect(createProfile).toHaveBeenCalledWith({
+      label: "Haiku",
+      provider: "anthropic",
+      model: "claude-haiku",
+      secret_id: "s-opus",
+      base_url: null,
+      api: null,
+      region: null,
+    });
+    expect(await screen.findByRole("radio", { name: "Haiku" })).toBeChecked();
+  });
+
+  it("switches nothing when adding the model is refused", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.profiles = [MODEL_PROFILE, { ...OPUS, provider: "anthropic" }];
+    housekeeping.findings = [costly(TO_ADD)];
+    createProfile.mockRejectedValueOnce(new ApiError(409, "Taken"));
+    await mount();
+
+    await review();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Add Haiku and switch to it" }),
+    );
+
+    expect(createProfile).toHaveBeenCalled();
+    expect(screen.getByRole("note")).not.toHaveTextContent("is set in the draft");
+  });
+
+  it("asks a reader who may not add models to have it added", async () => {
+    state.profiles = [MODEL_PROFILE, { ...OPUS, provider: "anthropic" }];
+    housekeeping.findings = [costly(TO_ADD)];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Haiku is not added to your organization yet. Ask someone who manages models to add it",
+    );
+    await review();
+    expect(screen.queryByRole("menuitem", { name: /Add Haiku/ })).toBeNull();
+  });
+
+  it("compares the served model with the cheaper one on an eval of the version", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.runsView];
+    state.canRun = true;
+    state.runsADataset = true;
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    await review();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Compare on an eval" }));
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent("version on p-opus then p-haiku");
+  });
+
+  it("says a dataset is needed to compare, and where to create one", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.runsView];
+    state.canRun = true;
+    state.profiles = [MODEL_PROFILE, OPUS, HAIKU];
+    housekeeping.findings = [costly()];
+    await mount();
+
+    const notice = await screen.findByRole("note");
+    expect(notice).toHaveTextContent("this agent needs a dataset first");
+    expect(within(notice).getByRole("link", { name: "Create a dataset" })).toHaveAttribute(
+      "href",
+      "/datasets",
+    );
+    await review();
+    expect(screen.queryByRole("menuitem", { name: "Compare on an eval" })).toBeNull();
+  });
+
+  it("is not shown to somebody who cannot change the agent", async () => {
+    housekeeping.findings = [costly()];
+    state.canEdit = false;
+    await mount();
+
+    await screen.findByRole("radio", { name: "openai default" });
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("reviews the agent's other suggestion in the Usage card above every tab", async () => {
+    nav.params = "tab=toolbox";
+    housekeeping.findings = [{ ...costly(), rule: "agent_unused", reason_key: "no_real_run" }];
+    await mount();
+
+    expect(screen.queryByRole("note")).toBeNull();
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(usage).toHaveAttribute("data-tone", "warning");
+    await userEvent.click(within(usage).getByRole("button", { name: "Review" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Archive Support");
+  });
+
+  it("takes an archived skill out of the draft from the agent's suggestion", async () => {
+    state.skillIds = ["s-1"];
+    housekeeping.findings = [
+      {
+        ...costly(),
+        rule: "agent_archived_bindings",
+        reason_key: "archived_bindings",
+        params: { bindings: [{ type: "skill", id: "s-1", name: "Refunds" }] },
+      },
+    ];
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    await userEvent.click(within(usage).getByRole("button", { name: "Review" }));
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Remove Refunds from the agent" }),
+    );
+
+    await waitFor(() => expect(saveDraft).toHaveBeenCalled(), { timeout: 4000 });
+    expect(saveDraft.mock.lastCall?.[0].spec.skill_ids).toEqual([]);
+  });
+
+  it("reports the usage once on Availability while the suggestion is open", async () => {
+    nav.params = "tab=availability";
+    housekeeping.findings = [{ ...costly(), rule: "agent_unused", reason_key: "no_real_run" }];
+    await mount();
+
+    await screen.findByRole("region", { name: "Usage" });
+    expect(screen.getAllByRole("region", { name: "Usage" })).toHaveLength(1);
+  });
+
+  it("offers to delete an agent archived past the threshold", async () => {
+    state.status = "archived";
+    housekeeping.findings = [
+      { ...costly(), rule: "archived_long", reason_key: "archived_long", params: { days: 200 } },
+    ];
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    await userEvent.click(within(usage).getByRole("button", { name: "Review" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+  });
+
+  it("is shown when another suggestion about the agent comes first", async () => {
+    housekeeping.findings = [
+      { ...costly(), id: "f-a-0", rule: "agent_unused", reason_key: "no_real_run" },
+      costly(),
+    ];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+  });
+
+  it("leaves the agent's suggestions to the Model card, not the Usage card", async () => {
+    nav.params = "tab=availability";
+    housekeeping.findings = [costly()];
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(within(usage).queryByRole("button", { name: "Review" })).toBeNull();
+    expect(usage).toHaveAttribute("data-tone", "neutral");
+  });
+
+  it("says on Availability who keeps the agent and until when", async () => {
+    nav.params = "tab=availability";
+    housekeeping.keep = {
+      id: "k-1",
+      resource_type: "agent",
+      resource_id: "a-1",
+      reason: "seasonal",
+      note: "Runs again before the yearly price review",
+      expires_at: "2026-12-15T10:00:00Z",
+      created_at: "2026-09-16T10:00:00Z",
+      decided_by_user_id: "u-adam",
+      decided_by_name: "Adam Admin",
+    };
+    await mount();
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(usage).toHaveAttribute("data-tone", "warning");
+    expect(usage).toHaveTextContent("Kept until");
+    expect(usage).toHaveTextContent("Adam Admin");
+    expect(usage).toHaveTextContent("Runs again before the yearly price review");
+    expect(within(usage).getByRole("button", { name: "Stop keeping" })).toBeEnabled();
+  });
+
+  it("scrolls to the Model card when its link asks for it", async () => {
+    nav.params = "focus=model";
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    await mount();
+
+    expect(scrolled.mock.contexts.at(-1)).toHaveAttribute("data-tour", "agent-model");
+    scrolled.mockRestore();
+  });
 });

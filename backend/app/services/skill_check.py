@@ -1964,7 +1964,7 @@ class SkillCheckService:
         or edit stop too, and none is named. A check a skill session started is
         stopped through that session only.
         """
-        await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
+        await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT, archived_ok=True)
         check = await self._check(ctx, skill_id, check_id, lock=True)
         await self._refuse_session_owned(check, from_session=from_session)
         if check.status != CheckStatus.RUNNING.value:
@@ -1973,6 +1973,19 @@ class SkillCheckService:
             )
         await self._stop(check)
         return await self.read(ctx, skill_id, check.id)
+
+    async def stop_for_archive(self, skill: Skill) -> int:
+        """Stop the skill's running checks that no session started, as its archive does.
+
+        Returns:
+            How many were stopped.
+        """
+        checks = await skill_check_repo.running_for_skill(
+            self.db, organization_id=skill.organization_id, skill_id=skill.id
+        )
+        for check in checks:
+            await self._stop(check)
+        return len(checks)
 
     async def stop_for_proposal(self, ctx: AuthContext, skill_id: UUID, proposal_id: UUID) -> None:
         """Stop the running checks of a proposal discarded or withdrawn: nothing they find
@@ -2527,7 +2540,7 @@ class SkillCheckService:
         self, ctx: AuthContext, skill_id: UUID, check_id: UUID, *, from_session: bool = False
     ) -> SkillCheckRead:
         """Refuse the change; a pending proposal it checked is discarded with it."""
-        skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
+        skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT, archived_ok=True)
         # The skill first, as every decision on a check takes it, so an apply and a discard
         # queue; then the proposal before the check, as discarding the proposal does.
         await skill_repo.lock(self.db, skill.id)

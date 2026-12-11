@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
@@ -413,4 +413,48 @@ it("localizes every status filter option for Ukrainian readers", async () => {
   ]) {
     expect(screen.getByRole("option", { name: label })).toBeVisible();
   }
+});
+
+describe("archiving from the gallery", () => {
+  it("dims the agent's card while its archive is in flight", async () => {
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    type Options = Parameters<typeof apiClient.get>[1];
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: Options) =>
+      path === "/agents"
+        ? Promise.resolve({
+            items: AGENTS.map((each) => ({ ...each, can_edit: true })),
+            total: AGENTS.length,
+            categories: CATEGORIES,
+            tags: [],
+          })
+        : path === "/agents/Live-id/archive-impact"
+          ? Promise.resolve({
+              counts: {},
+              items: [],
+              others_watches: 0,
+              hidden_tasks: 0,
+              delegators: [],
+              hidden_delegators: 0,
+            })
+          : listed(path, options),
+    );
+    vi.mocked(apiClient.post).mockReturnValueOnce(new Promise(() => {}));
+    render(<AgentsPage />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "More actions for Live" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Archive" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: "Open Live", hidden: true }).parentElement,
+      ).toHaveClass("opacity-50"),
+    );
+    expect(
+      screen.getByRole("link", { name: "Open Draft", hidden: true }).parentElement,
+    ).not.toHaveClass("opacity-50");
+    expect(apiClient.post).toHaveBeenCalledWith("/agents/Live-id/archive", {});
+  });
 });

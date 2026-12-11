@@ -180,6 +180,51 @@ async def list_connections(
     return list(result.scalars().all())
 
 
+async def agents_testing_with(
+    db: AsyncSession, *, connection_id: UUID, organization_id: UUID
+) -> list[UUID]:
+    """The agents with an environment that answers with `connection_id` as a test system."""
+    result = await db.execute(
+        select(AgentEnvironment.agent_id)
+        .join(
+            AgentEnvironmentConnection,
+            AgentEnvironmentConnection.environment_id == AgentEnvironment.id,
+        )
+        .where(
+            AgentEnvironmentConnection.test_connection_id == connection_id,
+            AgentEnvironmentConnection.organization_id == organization_id,
+        )
+        .distinct()
+    )
+    return list(result.scalars().all())
+
+
+async def agents_testing_with_any(
+    db: AsyncSession, *, connection_ids: Collection[UUID], organization_id: UUID
+) -> dict[UUID, set[UUID]]:
+    """For each of these connections an environment answers with as a test system,
+    the agents with such an environment."""
+    if not connection_ids:
+        return {}
+    result = await db.execute(
+        select(AgentEnvironmentConnection.test_connection_id, AgentEnvironment.agent_id)
+        .join(
+            AgentEnvironmentConnection,
+            AgentEnvironmentConnection.environment_id == AgentEnvironment.id,
+        )
+        .where(
+            AgentEnvironmentConnection.test_connection_id.in_(list(connection_ids)),
+            AgentEnvironmentConnection.organization_id == organization_id,
+        )
+        .distinct()
+    )
+    testing: dict[UUID, set[UUID]] = {}
+    for connection_id, agent_id in result.all():
+        assert connection_id is not None, "the filter names the connection"
+        testing.setdefault(connection_id, set()).add(agent_id)
+    return testing
+
+
 async def replace_connections(
     db: AsyncSession,
     *,

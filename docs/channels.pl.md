@@ -1,5 +1,5 @@
 ---
-source_sha: "05752e158371"
+source_sha: "2b6a1a8779ae"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2453,6 +2453,20 @@ przez każdego bota na nim. Sesja, która skończyła się czysto, zaczyna drabi
 nowa. Linia logowana przed każdym czekaniem podaje opóźnienie, które za chwilę
 odczeka, a ta sama pętla obsługuje każdą z tych platform, więc polityka nie
 może się między nimi rozjechać.
+
+## Bot, do którego nikt nie pisze { #idle-bot }
+
+Każdy bot zapisuje, kiedy ostatnio go wyłączono, na każdej ścieżce, która go
+wstrzymuje albo wznawia, i czyści ten czas po ponownym włączeniu.
+[Porządki](governance.md#housekeeping) go czytają: włączony bot bez wiadomości w
+żadnym czacie przez próg dla botów kanałów, domyślnie 60 dni, jest podpowiadany
+do dezaktywacji, a bot wyłączony dłużej niż próg usuwania jest podpowiadany do
+usunięcia. Boty wyłączone już w chwili dodania tej funkcji liczą od aktualizacji,
+więc żaden nie jest od razu proponowany do usunięcia.
+
+W **Kanałach** członkowie z `channels:manage` widzą podpowiedzi w banerze i pod
+**Pokaż → Do przejrzenia**. Ustawienia bota pokazują, kiedy dostał ostatnią
+wiadomość, w ilu czatach była jakaś w ciągu 30 dni i jako który agent odpowiada.
 
 ---
 

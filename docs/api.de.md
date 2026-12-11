@@ -1,5 +1,5 @@
 ---
-source_sha: "97d581c60c24"
+source_sha: "0e6923fe51c0"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -56,7 +56,9 @@ und so nennt auch ein Audit-Eintrag den Schlüssel, der gehandelt hat — jeder
 Eintrag, der während einer mit einem Schlüssel authentifizierten Anfrage
 geschrieben wird, trägt `via_api_key` in seinen Details. Ein Schlüssel kann ein
 Ablaufdatum haben, und sein Widerruf (`DELETE /api/v1/api-keys/{id}`) wirkt ab
-seiner nächsten Anfrage.
+seiner nächsten Anfrage. Eine Organisation kann auch Schlüssel widerrufen
+lassen, die niemand verwendet: siehe
+[API-Schlüssel und Vault-Schlüssel](governance.md#housekeeping-keys).
 
 In der Konsole stehen die Schlüssel vor der Verbindungsanleitung, aktive zuerst.
 Suche nach Name, Präfix oder Aussteller; auf dem Smartphone zeigen Karten auch

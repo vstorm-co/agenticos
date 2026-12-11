@@ -1,5 +1,5 @@
 ---
-source_sha: "05752e158371"
+source_sha: "2b6a1a8779ae"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2514,6 +2514,22 @@ machacan 720 veces todos los bots que hay en él. Una sesión que terminó
 limpiamente vuelve a empezar la escalera. La línea registrada antes de cada espera
 nombra el retardo que va a esperar, y el mismo bucle sirve a todas estas plataformas,
 así que la política no puede desviarse entre ellas.
+
+## Un bot al que nadie escribe { #idle-bot }
+
+Cada bot registra cuándo se apagó por última vez, en cada camino que lo pausa o
+lo reanuda, y borra ese momento cuando vuelve a encenderse.
+[La limpieza](governance.md#housekeeping) lo lee: un bot encendido sin ningún
+mensaje en ningún chat durante el umbral de los bots de canal, 60 días por
+defecto, se sugiere para desactivar, y uno apagado más que el umbral de borrado
+se sugiere para borrar. Los bots que ya estaban apagados al añadirse esto
+cuentan desde la actualización, así que ninguno se ofrece para borrar de
+inmediato.
+
+En **Channels**, los miembros con `channels:manage` ven las sugerencias en un
+banner y en **Show → To review**. Los ajustes de un bot muestran cuándo recibió
+el último mensaje, cuántos chats tuvieron alguno en 30 días y como qué agent
+responde.
 
 ---
 

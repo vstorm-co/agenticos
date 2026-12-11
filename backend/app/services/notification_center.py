@@ -35,6 +35,7 @@ from app.db.models.notification_route import NotificationRoute
 from app.db.models.user import NotificationPreference
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import artifact as artifact_repo
+from app.repositories import housekeeping as housekeeping_repo
 from app.repositories import knowledge_base as knowledge_base_repo
 from app.repositories import member as member_repo
 from app.repositories import notification as notification_repo
@@ -436,6 +437,8 @@ class _GateCache:
     project_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     conversation_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     criterion_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
+    housekeeping_actionable: set[tuple[str, uuid.UUID]] = field(default_factory=set)
+    digest_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
 
 
 class NotificationCenterService:
@@ -1293,6 +1296,7 @@ class NotificationCenterService:
         project_ids: set[uuid.UUID] = set()
         conversation_ids: set[uuid.UUID] = set()
         criterion_sources: dict[uuid.UUID, CriterionSources] = {}
+        housekeeping: dict[str, set[uuid.UUID]] = {}
         for notification in notifications:
             context = notification.render_context or {}
             if "project_id" in context:
@@ -1311,6 +1315,11 @@ class NotificationCenterService:
             ):
                 with contextlib.suppress(ValueError):
                     conversation_ids.add(uuid.UUID(str(context.get("resource_id"))))
+            if gate is ContentGate.HOUSEKEEPING_RESOURCE:
+                with contextlib.suppress(ValueError):
+                    housekeeping.setdefault(str(context.get("resource_kind")), set()).add(
+                        uuid.UUID(str(context.get("resource_id")))
+                    )
             if gate is ContentGate.WORKFLOWS_VIEW:
                 with contextlib.suppress(ValueError):
                     workflow_ids.add(
@@ -1397,6 +1406,13 @@ class NotificationCenterService:
             criterion_visible_by_id={
                 notification_id: source.dataset_id in datasets and set(source.skill_ids) <= skills
                 for notification_id, source in criterion_sources.items()
+            },
+            housekeeping_actionable=await self._housekeeping_actionable(ctx, housekeeping),
+            digest_visible_by_id={
+                notification.id: await self._digest_visible(ctx, notification)
+                for notification in notifications
+                if content_gate_for(NotificationEventType(notification.event_type))
+                is ContentGate.HOUSEKEEPING_DIGEST
             },
         )
 
@@ -1522,6 +1538,17 @@ class NotificationCenterService:
             return _Gate(visible=self._workflow_visible(ctx, notification, cache))
         if gate is ContentGate.CHANNELS_MANAGE:
             return _Gate(visible=ctx.has(Perm.CHANNELS_MANAGE))
+        if gate is ContentGate.HOUSEKEEPING_DIGEST:
+            return _Gate(visible=cache.digest_visible_by_id.get(notification.id, False))
+        if gate is ContentGate.HOUSEKEEPING_RESOURCE:
+            try:
+                key = (
+                    str(context.get("resource_kind")),
+                    uuid.UUID(str(context.get("resource_id"))),
+                )
+            except ValueError:
+                return _Gate(visible=False)
+            return _Gate(visible=key in cache.housekeeping_actionable)
         if gate is ContentGate.MEMBERS_MANAGE:
             return _Gate(visible=ctx.has(Perm.MEMBERS_MANAGE))
         raise AssertionError(f"unhandled content gate: {gate}")  # pragma: no cover
@@ -1604,6 +1631,58 @@ class NotificationCenterService:
         except ValueError:
             return False
         return cache.artifact_visible_by_id.get(artifact_id, False)
+
+    async def _housekeeping_actionable(
+        self, ctx: AuthContext, ids_by_type: dict[str, set[uuid.UUID]]
+    ) -> set[tuple[str, uuid.UUID]]:
+        """The resources housekeeping notices name that the reader may still act on."""
+        from app.services.housekeeping.visibility import actionable_ids
+
+        return {
+            (resource_type, resource_id)
+            for resource_type, ids in ids_by_type.items()
+            for resource_id in await actionable_ids(self.db, ctx, resource_type, sorted(ids))
+        }
+
+    async def _digest_visible(self, ctx: AuthContext, notification: Notification) -> bool:
+        """Whether the reader still holds the standing a weekly digest was written for.
+
+        The organization's part needs an owner or admin, amounts need access to
+        spending, and every resource it names that still exists must be one the
+        reader may still act on.
+        """
+        from app.services.housekeeping.visibility import actionable_ids, may_see_money
+
+        context = notification.render_context or {}
+        if context.get("organization") and not (ctx.is_app_admin or ctx.role in _ESCALATION_ROLES):
+            return False
+        if context.get("amounts") and not may_see_money(ctx):
+            return False
+        named: dict[str, set[uuid.UUID]] = {}
+        items = context.get("items")
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                return False
+            kind = str(item.get("resource_type"))
+            if kind not in housekeeping_repo.RESOURCE_MODELS:
+                return False
+            try:
+                named.setdefault(kind, set()).add(uuid.UUID(str(item.get("resource_id"))))
+            except ValueError:
+                return False
+        for kind, ids in named.items():
+            existing = {
+                row.id
+                for row in await housekeeping_repo.resources(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    resource_type=kind,
+                    ids=sorted(ids),
+                )
+            }
+            if existing - await actionable_ids(self.db, ctx, kind, sorted(existing)):
+                return False
+        return True
 
     @staticmethod
     def _workflow_visible(ctx: AuthContext, notification: Notification, cache: _GateCache) -> bool:

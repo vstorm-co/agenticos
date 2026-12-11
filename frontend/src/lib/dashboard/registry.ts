@@ -76,6 +76,7 @@ export type WidgetId =
   | "authoring-suggestions"
   | "knowledge-gaps"
   | "needs-attention"
+  | "housekeeping"
   | "improvements-waiting"
   | "tables"
   | "workflows"
@@ -216,6 +217,11 @@ export interface WidgetDef {
   seeAll?: string;
   /** What a person may change about this card. Absent = nothing. */
   options?: WidgetOptionSpec;
+  /**
+   * When the card marks itself `data-widget-empty`, its cell on the page takes no
+   * space. The customize editor and catalog still show it, empty state and all.
+   */
+  collapsesWhenEmpty?: boolean;
 }
 
 /** The knobs a widget offers, or an empty spec for one that offers none. */
@@ -579,6 +585,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s12",
     defaultRows: "r2",
     category: "attention",
+  },
+  // Every member may own something to review - their own routine or watch -
+  // and `GET /housekeeping/summary` shows each caller only what they may act on.
+  housekeeping: {
+    id: "housekeeping",
+    gate: everyone,
+    defaultSpan: "s12",
+    defaultRows: "r4",
+    category: "attention",
+    collapsesWhenEmpty: true,
   },
   // `runs:view`, as `GET /improvements` asks: a session is read from its agent's runs.
   "improvements-waiting": {

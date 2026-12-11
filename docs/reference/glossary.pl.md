@@ -1,5 +1,5 @@
 ---
-source_sha: "53ffcf631f77"
+source_sha: "6914d42ea33c"
 ---
 
 # Słownik { #glossary }
@@ -48,6 +48,10 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Czat | Rozmowa z agentem w przeglądarce | `conversation` |
 | Kanał | Slack, Telegram, Mattermost, Teams, Discord, Matrix albo WhatsApp, gdzie ludzie piszą do agenta | `channel_bot` |
 | Rutyna | Agent działający sam, według harmonogramu albo zdarzenia | `trigger` |
+| Zarchiwizowana (baza wiedzy) | Baza wiedzy odłożona bez usuwania czegokolwiek: tylko do odczytu, z zatrzymanymi zaplanowanymi synchronizacjami, pomijana przez agenty, które ją wiążą; **Przywróć** przywraca ją w niezmienionym stanie | `archived_at` |
+| Zarchiwizowany (skill) | Skill odłożony bez usuwania czegokolwiek: tylko do odczytu, niewczytywany przez agenty, które go wiążą, z anulowanymi otwartymi sesjami ulepszania i sprawdzeniami; **Przywróć** przywraca go w niezmienionym stanie | `archived_at` |
+| Zarchiwizowane (połączenie MCP) | Konto MCP odłożone bez usuwania czegokolwiek: tylko do odczytu, z zachowanym poświadczeniem i powiązaniami, a jego narzędzia są pomijane w każdym runie; **Przywróć** sprowadza je włączone albo wyłączone, jak było | `archived_at` |
+| Zarchiwizowana (rutyna) | Rutyna odłożona jako już niepotrzebna: zatrzymana, poza domyślną listą, z usuniętym webhookiem u dostawcy; **Przywróć** sprowadza ją jako wstrzymaną | `archived_at` |
 | Suita ewaluacji | Dataset, na którym sprawdzany jest agent, uruchamiany według harmonogramu, po publikacji albo promocji, albo po zmianie | `eval_suite` |
 | Run | Jedna odpowiedź agenta, z jej kosztem i krokami | `agent_run` |
 | Środowisko | Nazwany etap, np. produkcja, wskazujący jedną wersję | `environment` |
@@ -75,6 +79,11 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Zabezpieczenia | Kontrole, które redagują albo blokują to, co przepływa przez run | `guardrails` |
 | Vault | Miejsce na klucze i tokeny, zapieczętowane i nigdy więcej niepokazywane | `secret` |
 | Pomocnicy ewaluacji | Procesy oceniania, generowania i ulepszania zdefiniowane w kodzie i konfigurowane na datasecie | `scoring.judge`, `helper_settings` |
+| Porządki | Nocny przegląd tego, czego nikt już nie używa: podpowiada archiwizację albo usunięcie tego, co długo leży w archiwum; o każdej decyduje człowiek | `/housekeeping` |
+| Do przejrzenia | Filtr na każdej liście, który pokazuje podpowiedzi porządków | `?show=review` |
+| Zachowaj | Zapis, że zasób jest potrzebny, więc porządki nie podpowiadają go, dopóki ten zapis trwa | `housekeeping_keep` |
+| Przypomnij później | Ukrywa jedną podpowiedź tylko przed Tobą, na tydzień albo miesiąc | `snoozed_until` |
+| Nigdy | Ukrywa tylko przed Tobą każdą podpowiedź o jednym zasobie, dopóki nie cofniesz tego na jego karcie Użycie | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## Jak to jest testowane { #how-it-is-tested }
 

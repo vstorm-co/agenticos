@@ -1,5 +1,5 @@
 ---
-source_sha: "f88f0ed4cd88"
+source_sha: "efe139c494b2"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -280,6 +280,18 @@ Die API speichert `0` als `null` und weist einen negativen Wert zurück.
     auch ein manueller Auslöser (CLI, API oder Oberfläche) seinen Sync ein, und
     der wartet ebenso auf einen Worker. Eine Quelle hat nie zwei Syncs
     gleichzeitig.
+
+Eine Quelle, die öfter synchronisiert, als die Datenbank braucht, gibt umsonst
+Geld für Embeddings aus. [Aufräumen](../governance.md#housekeeping) schlägt einen
+selteneren Zeitplan vor, wenn eine Quelle öfter synchronisiert, als die
+Datenbank durchsucht wird, oder wenn fast keiner ihrer geplanten Syncs eine
+Datei ändert. Es schlägt auch vor, die geplanten Syncs einer Datenbank zu
+pausieren, die niemand durchsucht. Der Vorschlag erscheint auf der Seite der
+Wissensdatenbank, und nichts ändert sich, bis ihn dort jemand bestätigt, es sei
+denn, die Organisation hat [das automatische Pausieren](../governance.md#housekeeping-auto-pause)
+eingeschaltet. Dann zeigt die Seite der Datenbank den Tag, an dem ihre geplanten
+Quellen pausiert werden, und jede so pausierte Quelle ist markiert, bis jemand
+sie wieder einschaltet.
 
 ## Google Drive einrichten { #google-drive-setup }
 
@@ -1019,7 +1031,9 @@ Name für Ihre Organisation aufgelöst wird und auf die Sie Schreibrechte haben 
 
 Setzen Sie `is_active` auf `false`, um eine Quelle anzuhalten, ohne sie zu
 löschen. Eine pausierte Quelle kann weder nach Zeitplan noch über API oder CLI
-synchronisiert werden. Die Konsole deaktiviert die Sync-Schaltfläche. Ein Job
+synchronisiert werden. Die Konsole kennzeichnet sie als **Pausiert** mit dem Tag
+der Pause, deaktiviert die Sync-Schaltfläche und bietet **Fortsetzen** an, das
+`is_active` wieder auf `true` setzt; die API liefert diesen Tag als `paused_at`. Ein Job
 in der Warteschlange prüft den Zustand vor dem Herunterladen erneut und endet
 mit einem Fehler, wenn die Quelle während der Wartezeit pausiert wurde. Eine
 bereits gestartete Synchronisierung wird nicht unterbrochen. Setzen Sie

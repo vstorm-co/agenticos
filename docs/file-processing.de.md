@@ -1,5 +1,5 @@
 ---
-source_sha: "821a563608ce"
+source_sha: "72aae309f4c2"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1212,6 +1212,13 @@ Unbegrenzte und schlüssellose Endpunkte dürfen weiterhin gültige Vektoren mit
 zurückgeben. Ingestion und Sync lassen weiterhin einen Auftrag oder ein Arbeitsfenster zu; bereits
 zugelassene Arbeit kann das Limit überschreiten. Teilabrechnungen ermitteln keine unbekannten Gebühren.
 
+Die Embedding-Kosten eines Connector-Syncs halten fest, aus welchem Sync sie
+stammen, geplant oder von Hand gestartet. [Aufräumen](governance.md#housekeeping)
+liest diese Verknüpfung, um zu schätzen, was die geplanten Syncs einer
+Wissensdatenbank kosten und was ein seltenerer Zeitplan sparen würde. Wird das
+Log eines Syncs gelöscht, behalten seine Kosten den Betrag und verlieren die
+Verknüpfung.
+
 Ein Modell, das der Katalog nicht bepreist - ein selbst gehostetes `bge-m3` oder der eigene Name
 eines Gateways -, erhält seinen Preis an der Verbindung: **Preis (USD pro 1 Mio. Tokens)** beim
 Hinzufügen oder Bearbeiten des Servers, `price_per_million_tokens` in der API, `0` für einen
@@ -1643,6 +1650,37 @@ zählt er pro Rangliste höchstens einmal.
 Ältere Chunks ohne Seitenangabe behalten ihre dokumentbezogene Nummerierung.
 Fehlt die Chunk-Nummer, dienen Text und bekannte Dokument- und Seitenangaben
 als Ersatz. Bestehende Dokumente müssen nicht neu indexiert werden.
+
+### Eine Wissensdatenbank archivieren { #archiving-a-knowledge-base }
+
+Eine Datenbank, die niemand nutzt, lässt sich archivieren statt löschen
+(`POST /kb/{id}/archive`, mit Schreibzugriff auf sie). Das Archivieren löscht
+nichts: Dokumente, Dateien, Vektoren, Sync-Quellen und ihre Konfiguration
+bleiben erhalten. Solange sie archiviert ist:
+
+- ist sie schreibgeschützt. Uploads, Wiederholungen, manuelle Syncs,
+  Einstellungsänderungen und ein Embedding-Test werden mit „Restore it first“
+  abgelehnt. Dokumente bleiben les- und herunterladbar, und die Datenbank, ihre
+  Dokumente und ihre Quellen lassen sich weiterhin löschen;
+- laufen ihre geplanten Syncs und die Gruppierung von Wissenslücken nicht. Ein
+  vor dem Archivieren eingereihter Sync endet ohne zu synchronisieren, ebenso ein
+  vorher angenommener Dokument-Upload: Das Dokument schlägt mit einem Grund fehl,
+  und ein erneuter Versuch nach dem Wiederherstellen liest es;
+- behalten Agents, die sie binden, die Bindung und überspringen sie zur
+  Laufzeit, wie sie eine gelöschte Datenbank überspringen. Ihre Specs werden
+  nicht geändert, und eine Veröffentlichung mit der Bindung ist erlaubt. Der
+  Builder und die Agent-Seite sagen, dass die Datenbank archiviert ist, und
+  bieten **Wiederherstellen** und **Lösen** an;
+- lassen Auswahllisten, `GET /kb` und die Plattform-Tools, die Datenbanken
+  auflisten, sie weg; `GET /kb?include_archived=true` listet sie.
+
+Vor dem Archivieren nennt `GET /kb/{id}/archive-impact` die aktiven Agents, die
+die Datenbank binden, unter denen, die der Aufrufer einsehen darf, und zählt die
+übrigen. Die Standard-Datenbank lässt sich nicht archivieren.
+`POST /kb/{id}/unarchive` stellt die Datenbank unverändert wieder her: Agents
+durchsuchen sie beim nächsten Run, und eine überfällige Quelle synchronisiert
+beim nächsten Durchlauf. Archivierte Datenbanken halten weiter ihre Dokumente
+und Vektoren und zählen daher überall, wo Datenbanken gezählt werden.
 
 ### Eine Suche eingrenzen { #narrowing-a-search }
 

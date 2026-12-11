@@ -656,8 +656,9 @@ names the rule.
 Searches knowledge collections for a bound `query` and returns the passages as
 typed sources, best first. An empty result is a successful search. A
 collection that is gone, or no longer readable by the run's principal, fails
-the step with `COLLECTION_NOT_ACCESSIBLE`. The step never searches fewer
-collections than the graph names.
+the step with `COLLECTION_NOT_ACCESSIBLE`. An archived collection is skipped, as
+an agent skips it, and a step whose collections are all archived finds nothing;
+otherwise the step never searches fewer collections than the graph names.
 
 Collections that share a collection name are searched together, each under its
 own base. One that shares its name with another of a different scope - an
@@ -677,7 +678,8 @@ and chunking settings, the organization's budget check, and ingestion queued
 rather than waited for. A text is stored as `<title>.md`, and a document of the
 same name is replaced rather than duplicated, so a retry updates it. A
 collection the principal may not add to fails the step with
-`KNOWLEDGE_ADD_REFUSED`.
+`KNOWLEDGE_ADD_REFUSED`, and an archived one fails it with the refusal to add to
+it.
 
 ::: app.workflows.nodes.knowledge_add._handler.KnowledgeAddConfig
 

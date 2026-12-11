@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "64f55dac93e5"
 ---
 
 # Governance { #governance }
@@ -1124,7 +1124,7 @@ Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 
 | Pregunta | Filas hijas |
 | --- | --- |
-| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como olvidado a cada agent publicado sin una y ofrece archivarlo. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
+| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila y parece sin uso. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
 | `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones |
 
 El invariante que sobrevive en cualquier caso: los segmentos del donut de desenlaces
@@ -2216,7 +2216,8 @@ para el propietario del agent, la ingesta de un documento que **falla**, la cifr
 ciclo completo de sincronización de un conector, y el propio
 anuncio de un app admin - `POST /admin/announcements`, todavía sin página en
 la consola - dirigido por organización y, opcionalmente, por rol, y
-restringido a uno o ambos canales.
+restringido a uno o ambos canales. También llega allí el [resumen semanal de
+housekeeping](#housekeeping-digest).
 
 Llegan también las propuestas que el [trabajo por iniciativa
 propia](#proactive-work) hizo para una persona.
@@ -2735,6 +2736,15 @@ ambos se encuentran.
 nombra la clase y el recuento y nada más: una entrada de auditoría que citara lo
 que borró conservaría el contenido más allá de la retención que lo quitó.
 
+**El último uso de cada recurso.** Antes de borrar los runs y las conversaciones
+de una organización, el barrido copia en `resource_last_uses` cuándo se usó por
+última vez cada agent, skill, base de conocimiento, conexión MCP, bot de canal,
+rutina y vigilancia: la misma copia que un job diario hace para cada
+organización. La limpieza cuenta desde ella el «sin usar desde hace N días», así
+que un recurso usado justo antes del corte no pasa a sin usar cuando se van los
+runs que registraron el uso. Si la copia falla, en esa pasada no se borra nada de
+esa organización y la entrada nombra `usage`.
+
 ### Cuando falla { #when-it-fails }
 
 Por clase, no por barrido. Un almacén de vectores caído no puede impedir que se
@@ -2764,6 +2774,791 @@ en Background jobs. Revertir el borrado conserva los archivos intactos.
   ni a borrar a una persona en toda una organización, que es
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). Esta página trata
   de la edad; aquellas tratan de un sujeto.
+
+## Limpieza { #housekeeping }
+
+Una pasada nocturna busca lo que ya nadie usa y sugiere archivarlo, y lo que
+lleva mucho tiempo archivado y sugiere borrarlo. Solo sugiere: nada se archiva
+ni se borra hasta que lo hace una persona.
+
+La pasada se ejecuta después de que se confirme la copia diaria del último uso
+de cada recurso, sobre el uso que esa copia cubre, así que cada sugerencia vale
+a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
+pasada. Hasta entonces, una sugerencia sobre un recurso que alguien ha archivado
+entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado, y
+tampoco se muestra una sobre la frecuencia con que se ejecuta una rutina o una
+vigilancia, o sobre si alguien lee sus resultados, una vez en pausa.
+
+Algunos cambios cierran una sugerencia al momento, porque vuelven a juzgar en el
+acto las sugerencias abiertas del recurso cambiado: publicar, revertir o
+promover un agent, editar, pausar o reanudar una rutina, editar o borrar la
+fuente de sincronización de una base de conocimiento y revocar una clave de API.
+
+El nuevo horario de una rutina cierra su sugerencia de ejecutarse menos, juzgue
+lo que juzgue, porque las ejecuciones detrás de ella siguieron el antiguo; la
+siguiente pasada la vuelve a abrir si el nuevo horario sigue siendo más
+frecuente de lo que se lee su resultado.
+
+Desactivar un bot de canal, pausar una suite de evaluación o nombrar un perfil
+de modelo o una clave del vault en algún sitio oculta su sugerencia al momento,
+y la siguiente pasada la cierra. Un cambio nunca abre una sugerencia nueva; eso
+también espera a la siguiente pasada.
+
+### Umbrales { #housekeeping-thresholds }
+
+Se configuran en **Organization settings → Budget and approvals →
+Housekeeping**, con `org:settings`. Cualquier otra persona que abra la pestaña
+los ve en solo lectura. Cada tipo tiene su propio número de días y se puede
+desactivar. Están bajo **Customise rules**, cerrado hasta que lo abras.
+
+Un interruptor **Housekeeping** en la cabecera de la tarjeta activa o desactiva toda la
+función para la organización; está activado salvo que alguien lo desactive.
+Desactivado, la pasada nocturna no evalúa nada, no se muestra ninguna sugerencia
+en ningún sitio (la tarjeta del panel, los avisos y las insignias de cada
+página, la tarjeta de uso de un recurso, el resumen semanal y el Architect), no
+se hace ninguna pausa automática y ninguna clave de API recibe aviso ni se
+revoca. Las pausas anunciadas y aún no hechas se cancelan.
+
+Las sugerencias ya abiertas se ocultan en lugar de cerrarse, con sus
+aplazamientos y su historial, y vuelven cuando se activa de nuevo el
+interruptor, lo que además pone una pasada en cola al momento. La tarjeta del
+panel dice que housekeeping está desactivado, con un enlace al ajuste para quien
+pueda cambiarlo. El registro de auditoría anota cada cambio.
+
+| Tipo | Por defecto | Permitido |
+|---|---|---|
+| Agent sin runs reales | 60 días | 7–730 |
+| Workflow sin ejecuciones | 60 días | 7–730 |
+| Rutina cuyos resultados nadie lee | 30 días | 7–730 |
+| Rutina en pausa | 30 días | 7–730 |
+| Base de conocimiento que nadie consulta | 60 días | 7–730 |
+| Skill que ningún agent carga | 60 días | 7–730 |
+| Conexión MCP sin llamadas | 60 días | 7–730 |
+| Bot de canal sin mensajes | 60 días | 7–730 |
+| Modelo que nada ha usado | 30 días | 7–730 |
+| Clave de API sin uso | 90 días | 7–730 |
+| Clave de API nunca usada desde su creación | 30 días | 7–730 |
+| Clave del vault a la que nada hace referencia desde que se guardó | 30 días | 7–730 |
+| Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
+| Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
+
+Los tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
+
+| Tipo | Por defecto |
+|---|---|
+| Rutina que se ejecuta mucho más a menudo de lo que se leen sus resultados | Activado |
+| Rutina que da la misma respuesta cada vez | Activado |
+| Base de conocimiento sincronizada según un horario más a menudo de lo que se consulta | Activado |
+| Base de conocimiento cuyas sincronizaciones programadas no cambian nada | Activado |
+| Suite de evaluación programada cuyos runs no comprueban nada que haya cambiado | Activado |
+| Agent poco usado en uno de los modelos más caros | Activado |
+
+Hoy se generan estas sugerencias:
+
+- **Borrar** una rutina, vigilancia, workflow, agent, base de conocimiento,
+  skill o servidor MCP de la organización archivados cuando llevan archivados
+  más que el último umbral. Un agent solo se sugiere si nunca se usó; un agent
+  con historial sigue archivado. La base de conocimiento por defecto no se
+  puede borrar y nunca se sugiere, ni tampoco un skill que un agent activo aún
+  vincula, ya que borrarlo cambiaría ese agent. Lo mismo vale para un servidor
+  MCP que un agent activo vincula o con el que prueba, o que usa una rutina
+  activa, una vigilancia activa o un workflow publicado.
+- **Borrar** un bot de canal apagado durante más que ese mismo último umbral.
+  Un bot no tiene estado archivado, así que la sugerencia dice «Paused N
+  days» y cuenta desde la última vez que se apagó. Borrarlo elimina el
+  bot, sus chats y su vínculo con el agent; sus conversaciones se quedan
+  mientras la retención las conserve, y el registro de auditoría guarda sus
+  entradas.
+- **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
+  antiguo que el umbral de los agents. Solo quien creó el borrador recibe
+  **Borrar**; cualquier otra persona que pueda editarlo recibe **Archivar**.
+- **Archivar** un agent publicado que nadie ha ejecutado durante el umbral de
+  los agents, contado como muy pronto desde su primera publicación. Solo cuenta
+  un run real: una prueba en el Builder, un eval, un run de Improve, una
+  sugerencia de seguimiento o una comprobación proactiva no cuentan; un run
+  delegado y el de una rutina o una vigilancia sí. Los agents del sistema, el AI
+  Architect y un agent que pertenece a un paso de workflow nunca se sugieren. El importe es lo que costó
+  evaluar el agent en los últimos 30 días, que su archivado detiene. Sus rutinas
+  no se sugieren por separado mientras lo esté, porque archivarlo las archiva.
+- Un agent creado antes de que este despliegue empezara a registrar usos nunca
+  se sugiere para borrar, ni archivado ni como borrador: no se sabe si se usó.
+- **Archivar** un workflow publicado que nada ha iniciado durante el umbral de
+  workflows, contado como pronto desde su primera publicación o el último cambio
+  de su retención de ejecuciones, lo que sea posterior. Una ejecución de
+  prueba desde el editor no cuenta; una que falló sí, y también una que la
+  retención eliminó pero cuyo coste conservó. Un workflow cuya retención puede
+  haber eliminado una ejecución dentro del umbral no se juzga, porque la
+  retención no deja rastro de una ejecución gratuita. No hay importe: un workflow
+  que no se ejecutó no gastó nada. Archivarlo pausa sus disparadores.
+- **Eliminar** un borrador de workflow que nunca se publicó ni se ejecutó, ni
+  siquiera como prueba, cuando es más antiguo que el umbral de workflows. No se
+  sugiere un borrador cuya configuración permite a la retención eliminar
+  ejecuciones, ni uno cuya retención de ejecuciones cambió dentro del umbral.
+- **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
+  nadie ha leído durante el umbral de rutinas.
+- **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.
+- **Ejecutar con menos frecuencia** una rutina programada que se disparó al
+  menos 8 veces en 30 días, en la que al menos el 75 % de esas ejecuciones
+  terminó después de la última lectura de sus resultados, y cuyos resultados se
+  leyeron al menos una vez en 60 días. La cadencia propuesta es la más larga
+  que ofrece el editor de horarios (1, 3, 7, 14 o 30 días) que no supere el
+  intervalo entre lecturas. Se cuenta sobre los días desde que se creó la
+  rutina o desde que se empezaron a registrar las lecturas, como máximo 60, y
+  una rutina con menos de 30 de esos días no se evalúa. **Ejecutar solo a
+  mano** la pausa en su lugar.
+- **Ejecutar con menos frecuencia, o cambiar a una vigilancia,** cuando las
+  últimas 5 ejecuciones completadas de una rutina dieron la misma respuesta.
+- **Pausar sus sincronizaciones programadas, o archivarla,** cuando nadie ha
+  consultado durante el umbral de bases de conocimiento una base con una fuente
+  de sincronización programada activa. Mientras un agent que usa la base esté
+  sugerido para revisión, las sugerencias de la base esperan detrás: decide
+  primero sobre el agent. Una base que solo usan agents en uso se sugiere por sí
+  misma, y archivarla mantiene su vínculo mientras ellos omiten la base. La base
+  de conocimiento por defecto nunca se sugiere para archivar.
+- **Sincronizar con menos frecuencia** cuando, en 30 días, una fuente que se
+  sincroniza más de una vez al día hizo más sincronizaciones programadas que
+  días en que se consultó la base. La propuesta es diaria, o semanal si la base
+  se consultó 4 días o menos. Una base creada, u observada desde que se
+  empezaron a registrar las búsquedas, hace menos de 30 días no se evalúa.
+- **Archivar** un skill que ningún run ha cargado durante el umbral de skills.
+  Un run carga un skill cuando lee su contenido o uno de sus archivos, y cuentan
+  los mismos runs que para un agent. Un skill vinculado a un agent que se ejecutó
+  dentro del umbral nunca se sugiere, porque el agent puede cargarlo en su
+  próximo run; en esto difiere de una base de conocimiento, cuyas
+  sincronizaciones programadas cuestan dinero la use quien la use. Mientras un
+  agent que vincula el skill esté sugerido, el skill espera detrás de él.
+- **Archivar** un fork de skill de más de 30 días con el que no se sirvió ningún
+  run en los últimos 30 días y que ningún agent lee, ni en una versión servida
+  ni en su borrador. Sigue el interruptor del umbral de skills y mantiene sus
+  propios 30 días fijos. Un fork espera mientras su skill está sugerido, y nunca
+  se sugiere para borrar.
+- **Archivar** un servidor MCP de la organización cuyas herramientas ningún
+  agent ha llamado durante el umbral de conexiones MCP. Solo cuenta una llamada
+  a una herramienta en un run que cuenta para un agent. Nunca se sugiere un
+  servidor vinculado a un agent que se ejecutó dentro del umbral, incluido un
+  agent cuyo entorno lo usa como sistema de prueba, ni uno que usa una rutina
+  activa, una vigilancia activa o el paso **MCP call** de un workflow
+  publicado: esos usos no llaman herramientas. Mientras un agent que vincula el
+  servidor está sugerido, el servidor espera detrás de él. No hay importe; la
+  sugerencia dice con qué frecuencia, como máximo, la comprobación de estado llega al
+  servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
+  detiene. Las cuentas de buzón que leen las rutinas y vigilancias no se
+  sugieren.
+- **Archivar** una conexión MCP propia de un miembro que su propietario no ha
+  llamado durante el umbral de conexiones MCP; la sugerencia solo la ve él.
+  Cuenta una llamada en cualquier organización, desde que se empezaron a
+  registrar las llamadas a las conexiones propias de los miembros: la
+  actualización que las registra inicia el recuento, así que ninguna conexión
+  propia se sugiere antes de que pase el umbral después de ella. Nunca se
+  sugiere una conexión que lee una rutina o una vigilancia activa en cualquier
+  organización, ni una cuyo servicio un agent vincula a la cuenta propia de cada
+  miembro cuando su propietario ejecutó ese agent dentro del umbral. Una sola
+  organización genera la sugerencia: aquella en la que su propietario la llamó
+  por última vez, mientras siga perteneciendo a ella; si no, la organización
+  predeterminada del despliegue cuando pertenece a ella, luego su propia
+  organización personal y luego la primera a la que se unió. Cuando lleva
+  archivada más que el último umbral, la misma organización sugiere eliminarla,
+  también solo a su propietario. No hay importe.
+- **Pause** un bot de canal encendido al que nadie ha escrito durante el
+  umbral de los bots de canal. Cuenta un mensaje en cualquiera de sus chats, y
+  un bot al que nunca se escribió cuenta desde su creación. Mientras el agent
+  con el que responde el bot está sugerido, el bot espera detrás de él;
+  archivar ese agent lo desvincula, y después el bot se juzga por sí solo. No
+  hay importe.
+- **Sincronizar con menos frecuencia** cuando una fuente hizo al menos 10
+  sincronizaciones programadas en 30 días y al menos el 90 % terminó sin error y
+  sin ingerir, actualizar, eliminar ni fallar ningún archivo. La propuesta es el
+  horario que ofrece el formulario de sincronización (cada hora, cada 6 horas,
+  diario o semanal) más cercano por encima de la mediana del intervalo entre las
+  sincronizaciones que sí cambiaron algo, o semanal si hubo menos de dos. Solo
+  se propone cuando es más largo que el horario actual.
+- **Ejecutar solo con cambios** (Run on change only) para una suite de
+  evaluación con horario que hizo al menos 4 runs programados en 30 días, de
+  los que al menos el 75 % no siguió a ningún cambio en la versión que
+  comprueba ni en lo que esa versión lee. La sugerencia dice «Ran N times, M after a change». La acción detiene el horario
+  y ejecuta la suite cuando cambia la versión que comprueba (una publicación
+  que sigue su entorno, o una promoción) o una dependencia; también se ofrece
+  **Pause**. El importe es lo que costaron los runs que no siguieron a ningún
+  cambio. Un run programado solo cuenta si la suite ya se había ejecutado
+  antes. Mientras el agent de la suite tenga su propia sugerencia, la suite
+  espera detrás de él. Vea
+  [Cuándo se ejecuta una suite](evals.md#when-a-suite-runs).
+- **Delete** un perfil de modelo que nada ha usado, una vez que es más antiguo
+  que el umbral de modelos. Nada puede nombrarlo: ningún borrador ni versión de
+  un agent, incluidas las versiones antiguas de agents archivados, ningún
+  workflow, rutina, base de conocimiento, dataset, suite o run de evaluación,
+  run de Improve, agent del sistema, ajuste de la organización ni los modelos
+  de respaldo de otro modelo. Ningún run
+  puede llevar su etiqueta desde que se creó, y nunca debe haberse renombrado,
+  porque los runs antiguos llevan la etiqueta antigua. No hay importe: un modelo
+  que nada usó no costó nada.
+- **Quitar los recursos archivados** que un agent activo todavía vincula: un
+  skill, una base de conocimiento o un servidor MCP de la organización
+  archivado que nombra su borrador o una versión que sirve. Sus runs los
+  omiten, y nada vinculado se ofrece para borrar. Una sugerencia por agent
+  nombra cada vínculo, y en la página **Agents** **Review** ofrece **Remove
+  from the agent** para cada uno, que lo quita del borrador, también de sus
+  especialistas en línea; se aplica al publicar. Sigue el interruptor del
+  umbral de agents y no tiene importe.
+- **Revisar el modelo** de un agent publicado por primera vez hace al menos 30
+  días que tuvo de 1 a 20 runs reales en su propio modelo en los últimos 30
+  días, cuando el precio de salida de ese modelo está en el cuarto más caro de
+  los modelos de chat con precio y clave de la organización. La sugerencia
+  nombra un modelo más barato que la organización puede ejecutar, y lo que
+  costó un run en cada uno con los recuentos de tokens del agent. Busca primero
+  entre los otros modelos de la organización del proveedor del agent, después
+  entre los modelos actuales de ese proveedor que nadie ha añadido todavía, que
+  funcionarían con la clave del agent, y por último entre los modelos de otro
+  proveedor para el que la organización tiene clave. Del primero de estos
+  grupos con un modelo más barato toma el más caro que sigue siendo más barato:
+  el paso más pequeño hacia abajo. El importe es la diferencia en 30 días. En el
+  panel Model del agent, **Review** ofrece **Compare on an eval**, que ejecuta
+  la versión publicada en ambos modelos lado a lado, y **Switch to** el modelo,
+  que lo pone en el borrador; nada cambia hasta que publiques. Un modelo que
+  nadie ha añadido todavía lo añade primero, con la clave del agent, alguien que
+  gestiona las conexiones. Un run registra sus tokens
+  como un solo total, así que se deja fuera un agent cuya versión nombra
+  también otro modelo, para un revisor, un especialista o una capability.
+
+Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
+una sugerencia en la página Rutinas se describe en
+[Limpieza de rutinas](triggers.md#housekeeping).
+
+En la página **Knowledge**,
+**To review** muestra las bases con una sugerencia, y la página de cada base
+muestra su uso y la acción sugerida. En la página **Skills**, **To review**
+muestra los skills y forks con una sugerencia. La página de un skill muestra su
+uso sobre sus pestañas: cuándo lo cargó un run por última vez, con la sugerencia
+sobre el skill, o si no sobre uno de sus forks, y el menú **Review**. En cada
+lista, **To review** es la última opción del selector de vista junto a la
+búsqueda, e indica cuántos esperan allí, contados como los cuenta el banner.
+
+El banner de cada lista tiene además **All suggestions**, que
+abre la [página Housekeeping](#housekeeping-page).
+
+En la página **MCP servers**, **To
+review** muestra los servidores de la organización con una sugerencia a quien
+los gestiona, y las conexiones propias de un miembro, cada una en la tarjeta de su servidor, a
+ese miembro, sea cual sea su rol. El diálogo de conexiones de un servidor dice
+cuándo se llamó cada cuenta por última vez, con su sugerencia y menú
+**Review**, y marca la cuenta propia del lector con sugerencia. En la página
+**Channels**, **To review** reduce la lista a los bots con sugerencia, y los
+ajustes de un bot dicen cuándo recibió el último mensaje y en cuántos chats en
+30 días, con su sugerencia y menú **Review**.
+
+Los modelos que nada ha usado aparecen en la pestaña **AI & services** de la
+organización, dentro del banner que los cuenta, con **Delete** tras escribir el
+nombre del modelo. Ese banner no tiene **Review** ni botón para cerrarlo, porque
+las filas son la revisión.
+
+Un miembro que gestiona modelos con `connections:manage` pero
+ningún ajuste de la organización, como un Builder, ve esa pestaña solo con los
+modelos. El banner y **To review** de la página **Agents** cuentan
+solo agents. La misma sugerencia marca el modelo en el panel Model de un agent. Un
+agent en un modelo caro también se marca ahí, con **Open the model settings**
+en lugar de **Archive**; su panel Model muestra ambos modelos y lo que cuesta un
+run en cada uno.
+
+En la página **Workflows**, **To review** muestra los workflows con una
+sugerencia, y eliminar uno desde su menú **Review** pide confirmación. La
+**Settings** de un workflow dice cuándo se ejecutó por última vez, cuántas
+ejecuciones tuvo en 30 días, qué inició la última y qué agents y tablas usa su
+versión publicada, nombrando solo los que puedes ver.
+
+En la página **Eval runs**, **Review** del banner y **To review** abren
+**Suites to review**, una página propia en `/evals/suites`, así que la página de
+runs sigue mostrando runs. Muestra las suites con una sugerencia, cada una
+enlazada a la pestaña Evals de su agent; allí la fila de la suite lleva la
+sugerencia, y sus resultados dicen cuántos de sus runs programados en 30 días
+siguieron a un cambio, con la sugerencia y su menú **Review**.
+
+Los resultados de una rutina cuentan como leídos cuando alguien abre una
+conversación que los contiene. Cada pasada nocturna registra el día de la
+última lectura, como mucho uno por rutina y día, y los conserva 90 días. Para
+comparar respuestas, cada ejecución completada guarda un resumen sha256 de su
+respuesta final, con los espacios en blanco colapsados. La respuesta en sí no
+se copia, y el resumen no permite reconstruirla.
+
+Una base de conocimiento cuenta como consultada cuando el run de un agent la
+consulta, cuando alguien la consulta a través de `POST /api/v1/rag/search` (la
+búsqueda de la página Knowledge también lo usa) y cuando lo hace el paso de
+búsqueda de conocimiento de un workflow. Los días de búsqueda se registran como
+los días de lectura. La estimación para una base de conocimiento sale del gasto
+en embeddings vinculado a sus sincronizaciones en los últimos 30 días: lo que
+gastó una base que nadie consulta, o la parte de ese gasto que ahorra un horario
+menos frecuente. Una base cuyas sincronizaciones no tienen gasto vinculado no
+muestra importe.
+
+### Claves de API y claves del vault { #housekeeping-keys }
+
+**Revocar** una clave de API que nadie ha usado durante el umbral *Clave de API
+sin uso*, o una que no se ha usado desde su creación durante el umbral *nunca
+usada*. Solo se sugieren claves que emitieron personas: las claves propias de
+la plataforma, los tokens de acceso OAuth de una aplicación y las claves ya
+revocadas o caducadas nunca. Una clave es personal, así que su sugerencia va
+solo a quien la emitió, y **Claves de API → Por revisar** muestra las suyas.
+Revocarla allí es la misma revocación que en cualquier otro sitio. Como en la
+página de claves de API, solo una sesión iniciada actúa sobre ella: una clave
+de API nunca ve ni conserva otra clave. Una clave con la que actúa trabajo en
+cola o en curso no se sugiere hasta que ese trabajo termina.
+
+**Eliminar** una clave del vault a la que nada hace referencia, una vez
+guardada hace más tiempo que su umbral (30 días por defecto). No se registra cuándo se usa una clave, así que solo
+cuentan las referencias: nunca se sugiere una clave que nombra un spec de
+agente, una versión publicada, un workflow, una conexión, un perfil de modelo,
+una base de conocimiento o la configuración de la organización, ni una que
+haya usado alguna vez un run, una llamada de voz o una llamada a un servicio de
+ML. Una sugerencia desaparece en cuanto algo hace referencia a su clave, sin
+esperar a la siguiente pasada nocturna.
+
+Los tipos que se encuentran por tipo, URL o nombre (credenciales de
+aplicaciones OAuth, clientes MCP OAuth, el token del sandbox local) nunca se
+sugieren. Mientras la organización tenga una fuente de eventos, tampoco los
+tipos `api_key` ni las credenciales de webhook, porque la configuración sellada
+de una fuente puede nombrar una. **Vault → Por revisar** las muestra a quien
+puede editarlas, y la sugerencia sobre una clave privada va solo a su
+propietario. **Eliminar** pide el nombre de la clave.
+
+Una organización también puede hacer que se revoquen las claves sin uso. La
+política está desactivada por defecto; actívala en **Organization settings →
+Security → Unused API keys**, con `org:settings`, y elige de 30 a 365 días. Una semana antes de que una clave
+alcance esa edad, quien la emitió recibe la notificación **Claves de API sin
+uso**, y la clave solo se revoca cuando ese aviso tiene una semana, aunque ya
+hubiera superado el límite al activar la política.
+
+Desde el aviso, la clave
+está en **Claves de API → Por revisar** sean cuales sean los umbrales de las
+sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
+La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
+revocación; el menú **Review** de la clave y su insignia muestran esa misma
+fecha. Una clave revocada no se puede restaurar, y **Recordar más tarde**
+no detiene la revocación. Quien tiene `api_keys:manage` ve esa misma fecha en la
+fila de la clave en la página de claves de API y puede conservarla desde ahí,
+mientras la sugerencia sigue siendo solo de quien la emitió.
+
+Un uso después del aviso,
+**Conservar** en la clave, desactivar la política o un límite más largo que
+aleja la revocación más de una semana retira el aviso, y uno posterior empieza
+la semana de nuevo. Quien emitió la clave recibe entonces un aviso de que la
+revocación no ocurrirá y por qué, y la advertencia queda marcada como resuelta,
+como tras revocar la clave. Una clave con la que actúa trabajo en cola o en curso queda
+intacta hasta que ese trabajo termina. La revocación se registra como
+`api_key.revoked` sin actor, con el nombre de la política y los días en sus
+detalles; un cambio en la política registra sus valores en
+`housekeeping.settings_updated`.
+
+### Quién ve una sugerencia { #housekeeping-visibility }
+
+Una sugerencia la ve quien puede actuar sobre su recurso: `agents:edit` o un
+permiso de edición para un agent, `workflows:edit` o un permiso de edición para
+un workflow, el propietario para una vigilancia, y para una rutina su creador con
+`agents:run` o cualquiera con `agents:edit` sobre su agent. Para una base de
+conocimiento es quien puede escribir en ella: `collections:edit` o un permiso de
+edición para una base de la organización, y el propietario para una personal.
+Para un skill o uno de sus forks es quien puede editar el skill: `skills:edit`
+o un permiso de edición.
+
+Para un servidor MCP de la organización es quien tiene `mcp:manage` y puede
+gestionar ese servidor, como permite la página MCP servers. Para una conexión
+MCP propia de un miembro es solo ese miembro, con su propia sesión: ni una clave
+de API, ni un administrador que actúa como él, ni nadie más en ninguna
+organización, sea cual sea su rol.
+
+Para un bot de canal es quien tiene `channels:manage`. Para un perfil de modelo es quien tiene
+`connections:manage`. Para una suite de evaluación es quien
+puede cambiar la suite: una persona con sesión propia, no una clave de API ni
+un administrador que actúa en su nombre, con `runs:view` y además
+`agents:edit` y `agents:run` sobre su agent. Actuar sobre la sugerencia guarda
+la suite, y eso convierte a esa persona en su propietaria.
+
+Los importes estimados solo los ven los miembros con `runs:view` o
+`budgets:manage`; los demás ven la sugerencia sin ellos.
+Una API key solo llega a la sugerencia de una vigilancia si se emitió para
+`agents:run` y para `personal:consent`, como exigen las páginas de vigilancias.
+
+### Conservar o recordar más tarde { #housekeeping-keep }
+
+**Conservar** registra para toda la organización que un recurso se necesita: un
+motivo (estacional, usado fuera de la plataforma u otro), una nota opcional y
+cuánto dura - 3 meses, 6 meses o hasta que se revoque. Cierra las sugerencias
+abiertas del recurso y, cuando caduca, la siguiente pasada vuelve a sugerirlo
+solo si la sugerencia sigue aplicando. Puede revocarlo su autor o cualquiera que
+pueda actuar sobre el recurso, con **Dejar de conservar** o el **Deshacer** del
+mensaje que lo confirmó. Revocarlo devuelve en el acto lo que cerró: las
+sugerencias se reabren con sus fechas originales, si siguen aplicando, y una
+pausa planificada vuelve con su día y su aviso mientras ese día no haya
+pasado y la configuración siga permitiendo pausar. El registro de auditoría anota
+`housekeeping.keep_recorded` y `housekeeping.keep_revoked` sin la nota, que es
+un dato personal y se borra cuando se borra a su autor.
+
+**Recordar más tarde** oculta una sugerencia a la persona que hizo clic, durante
+una semana o un mes. La vista de nadie más cambia. El mensaje que confirma
+**Keep it**, **Remind me later** o **Never** ofrece **Undo**.
+
+Su opción **Never** oculta a esa persona para siempre cada sugerencia sobre el
+recurso, sea cual sea la regla que la plantea y por muchas veces que la pasada
+nocturna la vuelva a plantear. El recurso sale de su widget del panel, sus
+banners, sus recuentos, su tendencia semanal y su resumen, y de las sugerencias
+que el Architect le enumera. La tarjeta Usage del recurso le dice que lo eligió,
+con **Undo** para volver a recibir recordatorios. La vista de nadie más cambia,
+y eliminar su cuenta elimina la elección.
+
+La elección vale en la organización donde se hizo. Una conexión MCP propia la
+juzga la organización donde la persona la usó por última vez; si esta cambia, la
+sugerencia puede volver.
+
+**Hidden by you**, la última vista del control de revisión de una lista, reúne
+lo que esa persona ocultó allí: cada sugerencia pospuesta con el día en que
+vuelve y **Remind me now**, y cada recurso para el que eligió **Never**, con
+**Undo**. Organization → **AI & services** muestra del mismo modo los modelos
+que esa persona ocultó. La pestaña **Hidden and kept** de la
+[página Housekeeping](#housekeeping-page) reúne ambas cosas en todos los tipos.
+
+Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
+tipos que cambiaron y cada valor que movió, antes y después. El historial
+describe cada uno, por ejemplo «Rutina cuyos resultados nadie lee: 30 → 14 días»,
+y muestra apagar o encender la limpieza como una entrada propia. Las rutas están
+bajo `/api/v1/housekeeping`.
+
+### Pausar automáticamente { #housekeeping-auto-pause }
+
+Una organización puede dejar que la limpieza pause dos cosas por sí sola: una
+rutina cuyos resultados nadie lee y las sincronizaciones programadas de una base
+de conocimiento que nadie consulta. Está desactivado por defecto. Se activa con
+**Pausar automáticamente rutinas sin leer y sincronizaciones sin consultar**
+bajo los umbrales, con `org:settings`.
+
+La primera pasada que plantea una sugerencia así avisa a quien responde del
+recurso - quien creó la rutina o quien es dueño de la base mientras aún pueda
+gestionarlo, y si no, los owners y admins de la organización que puedan - y programa la pausa
+para una semana después. La fila del recurso dice qué día. **Conservar** cancela
+la pausa; también la cancelan una lectura o una consulta, pausar, archivar o
+borrar a mano, y desactivar la política o el tipo de sugerencia. **Recordar más
+tarde** no: solo oculta la sugerencia a quien hizo clic.
+
+Una rutina que
+espera detrás de la sugerencia de su agente no se pausa: archivar el agente ya
+la pausa.
+
+El día previsto, la pasada pausa el recurso solo si la sugerencia sigue en pie.
+Se pausa la rutina; en una base, cada fuente activa con horario. No se archiva
+ni se borra nada, y ningún otro ajuste cambia. La fila dice entonces **Pausada
+por la limpieza** y qué día, y el registro de auditoría anota
+`housekeeping.policy_paused` con la regla, los días sin uso, el umbral y las
+fuentes pausadas.
+
+Quien recibió la advertencia sabe cuándo se pausa, o que la
+pausa se canceló y por qué, y la advertencia queda marcada como resuelta.
+En su última semana, una pausa o una revocación de clave sobre una de tus propias
+sugerencias cuenta en la pestaña Me como pendiente de ti, en el saludo y en **Your
+period**, con un enlace a la lista que la muestra. Una que pospusiste o marcaste
+con **Never** no cuenta.
+
+Reanudarlo a mano reinicia la cuenta: no llega un aviso nuevo
+hasta que pasa un umbral completo. Un recurso que alguien pausó a mano antes de
+ese día no es asunto de la limpieza: si se reactiva mientras la sugerencia sigue
+en pie, recibe un aviso nuevo en la siguiente pasada. Las vigilancias y las bases de conocimiento
+personales nunca se pausan: solo quien las posee puede cambiarlas.
+
+### La página Housekeeping { #housekeeping-page }
+
+**Housekeeping**, bajo **Monitoring** en la barra lateral, reúne en una página
+lo que la limpieza sugiere y planifica en toda la organización. Cualquier
+miembro puede abrirla, y solo muestra aquello sobre lo que puede actuar.
+Mientras la limpieza está apagada, la página lo dice, con un enlace para
+activarla para quien gestiona la configuración de la organización; para esa
+persona, la cabecera también enlaza con **Rules and switches**.
+
+Tres pestañas están junto a una columna de tres tarjetas, que en una ventana
+estrecha se convierte en una franja sobre las pestañas:
+
+- **Could save** suma cuánto ahorraría al mes ocuparse de las sugerencias
+  cuando se te muestran importes, o las cuenta si no, con una barra por tipo:
+  los siete mayores y luego **Other**. Una barra filtra **To review** por su
+  tipo.
+- **This week** muestra, por día, las pausas y revocaciones de clave que la
+  limpieza ha planificado sobre todo lo que gestionas, incluidas las claves de
+  un miembro para quien las gestiona, cada una con su menú para conservar el
+  recurso. **Show in list** filtra To review por ellas.
+- **Set aside** cuenta lo pospuesto, silenciado y conservado, y abre esa
+  pestaña.
+
+Las pestañas:
+
+- **To review** muestra una tarjeta por recurso, con el motivo y su evidencia,
+  el ahorro al mes, **+1 more** cuando tiene varias sugerencias, el día de una
+  pausa o revocación planificada, el propietario cuando la lista abarca más de
+  uno, y el menú **Review**. Con más de 15 recursos y sin filtro, muestra
+  primero las mayores ganancias, lo que ahorra algo o vence esta semana, y
+  **Show the other N** muestra el resto. Los filtros la acotan por tipo,
+  propietario y motivo, una búsqueda por nombre, y se ordena por ahorro, por
+  cuánto lleva esperando o por cuándo vence su acción.
+- **Hidden and kept** muestra una tarjeta por cada cosa que pospusiste, con el
+  día en que vuelve y **Remind me now**; por cada una para la que elegiste
+  **Never**, con **Undo**; y por cada conservación de aquello sobre lo que
+  puedes actuar, con el motivo o la nota, hasta cuándo, quién lo conservó y
+  **Dejar de conservar**. Un filtro con recuentos elige una de las tres, y una
+  búsqueda acota por nombre. Cada nombre abre la página del recurso, o su lista
+  completa donde no la tiene.
+- **History** se describe más abajo.
+
+### El panel de detalle { #housekeeping-detail }
+
+Un clic en una tarjeta, o Enter sobre ella, abre el recurso en un panel junto a
+la lista, donde las flechas pasan a la tarjeta siguiente y vuelven; también lo
+abren una tarjeta de **Hidden and kept** y el recurso de una entrada de
+**History**. La dirección lleva `?item=<tipo>:<id>`, así que un enlace abre el
+mismo panel, y el resumen semanal enlaza así cada recurso que lista. El panel
+muestra:
+
+- las sugerencias que verías sobre el recurso, también si elegiste **Never**
+  para él, con una pausa o revocación planificada y una conservación;
+- lo que hizo en cada una de las últimas 13 semanas, de lunes a domingo en la
+  zona horaria de tu perfil: los runs de un agent, con marcados los que usan el
+  modelo del que trata una sugerencia de coste; los runs de una rutina o una
+  vigilancia y los días en que se abrió o leyó su resultado; los runs de un
+  workflow, con cuántos de los que aún se conservan fallaron; las
+  sincronizaciones de una base de conocimiento y los días en que se buscó en
+  ella; los usos de un skill y cuántos agents lo usaron; los mensajes que la
+  gente envió a un bot de canal y cuántas personas escribieron; las llamadas
+  que un servidor MCP respondió en esta organización y cuántos agents las
+  hicieron; los runs de un perfil de modelo; los runs de una suite de
+  evaluación. Un run cuenta como cuenta el último uso: una prueba en el
+  Builder, un eval y un candidato de Improve no son usos. El gráfico marca el
+  día del último uso y el último cambio de un agent a otro perfil de modelo.
+  Una clave de API, una clave del vault y un fork de skill no tienen gráfico,
+  solo las fechas de abajo;
+- una semana cuyos registros la plataforma ya no tiene, como no conservada y no
+  como cero, con el motivo: el recurso aún no existía, la
+  [retención](#retention) o el ajuste propio de un workflow sobre cuánto
+  conserva sus runs eliminó esos runs o chats, o los días de lectura aún no se
+  registraban. Da la fecha desde la que se conservan las semanas, nunca el
+  periodo de retención. Dos huecos que no muestra: las semanas conservadas
+  siguen el periodo fijado ahora, así que tras alargar un periodo las semanas
+  eliminadas con el más corto se leen como cero hasta que pasa el más largo; y
+  el gráfico de un bot de canal lee los chats en los que están ahora sus
+  sesiones, así que un chat que alguien reinició con `/new` deja fuera sus
+  mensajes, personas y gasto anteriores;
+- a quien puede ver importes (`runs:view` o `budgets:manage`), lo que gastó en
+  los últimos 30 días y en cada uno de los tres últimos meses y en el actual
+  hasta hoy, con un mes en el que entró la retención marcado como incompleto,
+  igual que el mes de una suite de evaluación cuya calificación perdió un precio
+  por ella.
+  Las semanas de un agent, una rutina, una vigilancia, un workflow y un perfil
+  de modelo llevan también su coste. Un skill, un servidor MCP, una clave de
+  API, una clave del vault y un fork de skill no tienen coste propio;
+- fechas: creación, primera publicación, último uso, último cambio, primera
+  sugerencia, vencimiento de una acción planificada, fin de una conservación y
+  caducidad de una clave. El último cambio es la entrada de auditoría más
+  reciente sobre el recurso que no escribió la limpieza;
+- las cinco entradas más recientes de su **History**, con un enlace al resto.
+
+Un recurso sobre el que no puedes actuar responde como respondería uno que no
+existe. El panel lee
+`GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
+### Historial { #housekeeping-history }
+
+La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
+e hizo en la limpieza, lo más reciente primero y bajo un encabezado por día,
+como frases: quién hizo qué sobre qué recurso, y al lado cuándo y por qué. No se guarda nada aparte para él; lee el registro de
+auditoría, así que dura lo que duren sus entradas, y nada las borra todavía
+([Retención](#retention)). **Organization settings → Budget and approvals →
+Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
+
+- Un cambio en la configuración de la limpieza, un conservar con el día en que
+  debía terminar, y su fin. Un conservar que expiró aparece, sin nombrar a
+  nadie, en la pasada en que su sugerencia vuelve (`housekeeping.keep_expired`);
+  uno tras el que no vuelve nada, no.
+- Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
+  que pausó (`housekeeping.policy_paused`) y una clave que revocó.
+- Una pausa o una revocación que planificó, con el día previsto y a quién se
+  avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+  Mientras el aviso de una clave sigue en pie, su entrada da el día en que la
+  clave se revoca ahora, el mismo que muestra la página de claves de API: un
+  límite subido menos de una semana mueve ese día sin un segundo aviso.
+- Una pausa que se canceló, y por qué: se conservó, se pausó a mano, se volvió a
+  usar, se archivó o se borró, ya no se sugiere o se apagó la política. Cada una
+  escribe `housekeeping.pause_called_off`. Un aviso sobre una clave retirado,
+  porque se conservó o se volvió a usar, se apagó la política o la revocación se
+  alejó más de una semana, escribe `housekeeping.key_revocation_withdrawn`.
+- Una pausa o una revocación que no pudo hacer y que intentará de nuevo en su
+  siguiente pasada: `housekeeping.policy_pause_failed` o
+  `housekeeping.key_revoke_failed`, con la clase del error y nunca su mensaje. El
+  resto de la pasada sigue adelante, y se avisa a los propietarios y
+  administradores de la organización.
+- Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
+  recurso que tenía una sugerencia o una pausa planificada abierta en ese
+  momento, con el botón que sea. Muestra el motivo de la sugerencia, o la pausa
+  cuando era eso lo abierto: «Pausa planificada para el 17 dic.», y una vez
+  hecha «Pausado por la limpieza». El archivado de un agente dice además qué se
+  detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
+  canal». Recordar más tarde es personal y solo aparece como el último punto de
+  abajo. La entrada guarda en sus detalles, bajo `housekeeping`, el id y la
+  regla de la sugerencia o de la pausa planificada, así que sigue en la lista
+  cuando la sugerencia se borra con la cuenta de su titular.
+- Una clave revocada porque su titular dejó la organización o fue quitado de
+  ella, en los mismos términos: cada clave que revoca una baja escribe
+  `api_key.revoked` con el motivo `member_removed`, a nombre de quien hizo la
+  baja, «al quitar a su titular de la organización» (si se fue por su cuenta:
+  «al salir de la organización», con el motivo `member_left`), o de nadie cuando
+  lo hizo una sincronización del directorio o de Discord.
+- Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
+  publicado, un horario de sincronización o de rutina cambiado, una fuente de
+  sincronización borrada, un vínculo quitado, un watch pausado. Una versión que
+  un entorno promovió automáticamente se atribuye a quien la publicó, «vía
+  promoción automática», y no aparece cuando nadie lo hizo. Dice quién hizo el
+  cambio y qué cambió, con el valor de antes y el de después cuando lo hay, y
+  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Si
+  una pasada nocturna posterior vuelve a plantear la misma sugerencia, porque el
+  nuevo valor sigue pasando el umbral de la regla, la entrada añade «Suggested
+  again» y el día. Una pausa o un archivado que resolvió una sugerencia aparece
+  una vez, como sí mismo.
+- Una restauración o una reanudación: un recurso archivado que vuelve, o una
+  rutina, una sincronización, un conjunto de evaluación o un bot de canal que se
+  enciende de nuevo. Aparece cuando una entrada de esta lista sacó antes de uso
+  el mismo recurso, o cuando resolvió ella misma una sugerencia. Deshacer en
+  **Review** aparece igual. Volver a encender un bot de canal anota
+  `channel.bot.activated`.
+- **Never** elegido para un recurso y **Recordar más tarde** para una
+  sugerencia, con su **Undo** y **Remind me now**, que escriben
+  `housekeeping.muted`, `housekeeping.unmuted`, `housekeeping.snoozed` y
+  `housekeeping.unsnoozed`. Una sugerencia pospuesta muestra el día en que
+  vuelve. Solo aparecen en la parte propia del Historial de quien los eligió; la
+  lista completa de la organización los omite.
+
+Cada entrada nombra a la persona que actuó y a través de qué, cuando no fue ella
+misma en la consola: una clave de API, el Architect, un cliente de IA o una
+rutina. Una entrada sin persona dice que la hizo la limpieza cuando la escribió
+la limpieza, y el sistema en otro caso, por ejemplo una orden ejecutada en el
+servidor.
+
+Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
+pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias
+claves, rutinas y bases de conocimiento. La misma lista es
+`GET /api/v1/housekeeping/history`.
+
+La pestaña reduce la lista a un tipo de recurso y, para quien lee todo, a una
+persona: `resource_type` y `actor_user_id` en la API. Junto con `resource_type`,
+`resource_id` la reduce a un recurso, como hace el enlace del panel de detalle:
+las entradas de una rutina y de una suite de evaluación registradas en su agent,
+las de un fork en su skill y las de las fuentes de sincronización de una base de
+conocimiento, también las eliminadas. Una rutina movida a otro agent conserva
+sus entradas anteriores en el agent que dejó, y no se listan para ella. Ninguno
+amplía lo que lee un miembro.
+
+Cada persona encuentra además su parte desde el widget Housekeeping. Mientras
+algo espera revisión, **Review all** de la tarjeta abre la página Housekeeping,
+donde **History** es una pestaña. Cuando no queda nada por revisar, la tarjeta no ocupa espacio en la
+pestaña Organization. En **Me**, la tarjeta propia de un miembro se mantiene,
+con un enlace **History**, mientras su historial tiene una entrada de los
+últimos siete días. Quien tiene `org:settings` lo lee entero aquí en cualquier
+momento. Las entradas más antiguas están siempre en la API: `own=true` devuelve
+toda la parte de quien llama, sea quien sea.
+
+### Limpiar con el Architect { #housekeeping-architect }
+
+Pregunta al Architect qué se puede limpiar y lista las sugerencias sobre las que
+puedes actuar: sus motivos, las cifras detrás de ellas, un importe cuando se te
+muestran importes y un enlace a la lista que las tiene. Listar no cambia nada.
+
+A petición tuya archiva un agent, una rutina, una vigilancia, una base de
+conocimiento, una skill, un fork de una skill, un workflow o un servidor MCP,
+desactiva un bot de canal, pausa una rutina, una vigilancia, una
+suite de evaluación o una fuente de sincronización, hace que algo se ejecute
+con menos frecuencia o registra un Conservar. Cada una de estas acciones pide
+tu aprobación en su propia tarjeta, incluso donde permitiste al Architect hacer
+cambios sin preguntar. La tarjeta de un agent nombra lo que su archivado
+también detiene; la de una base de conocimiento, una skill o un servidor MCP
+nombra los agents que lo omitirán.
+
+El Architect también pone un modelo más barato en el borrador de un agent caro,
+añadiendo antes ese modelo cuando nadie lo ha añadido todavía; el cambio en el
+borrador solo entra en vigor cuando publicas.
+
+El Architect nunca borra. A una sugerencia de borrar, o a una petición de
+borrar mientras se limpia, responde con el filtro Archivadas de la lista del
+recurso. Los clientes de IA conectados reciben las mismas herramientas
+([MCP](mcp.md#agenticos-as-an-mcp-server)).
+
+### En el dashboard { #housekeeping-dashboard }
+
+La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
+disponible para todo miembro, cuenta las sugerencias sobre agents, workflows,
+rutinas, vigilancias, bases de conocimiento, skills, forks, servidores MCP, bots
+de canal, claves de API, claves del vault, suites de evaluación y modelos que
+puede ver, con el importe mensual que ahorrarían cuando se le muestran importes.
+Bajo el total hay dos gráficos:
+
+- **By type**, una barra por tipo, la mayor primero. Cada barra abre el filtro
+  To review de ese tipo. A partir del quinto tipo, los más pequeños comparten
+  una barra, y la página Housekeeping los enumera.
+- **Last 8 weeks**, cuántos recursos esperaban al final de cada semana. Las
+  semanas empiezan el lunes en su propia zona horaria. La semana actual es el
+  total de arriba. Una semana anterior cuenta lo que estaba abierto al final de
+  ella, también las sugerencias que había pospuesto. Una sugerencia sobre un
+  recurso eliminado desde entonces cuenta para su propietario personal o, si no
+  lo tenía, para los miembros que gestionan la configuración de la
+  organización.
+
+Un miembro que puede ver importes cambia ambos gráficos a la vez entre **Count**
+y **Saving**. En **Saving**, un tipo cuyas sugerencias no indican importe lo
+dice.
+
+**Review all** abre la [página Housekeeping](#housekeeping-page). Cuando la
+tarjeta es lo bastante alta, también lista las tres que conviene atender
+primero, una por recurso.
+
+Cada menú **Review** ofrece **Keep it** y **Remind me later** y, donde la
+sugerencia tiene una acción que se puede deshacer, esa acción, con la misma
+confirmación que la página del recurso:
+
+- **Archive** para un agent, workflow, base de conocimiento, skill, fork o
+  servidor MCP que nadie usa.
+- **Pause** o **Archive** para una rutina o vigilancia cuyos resultados nadie lee.
+- **Pause** para un bot de canal al que nadie escribe.
+- **Pause** para una suite de evaluación cuyos resultados nunca cambian.
+
+**Open** lleva al recurso, donde se decide eliminar, revocar una clave
+y cambiar un horario o un modelo. **Open** en un agent en un modelo caro lleva a
+su panel Model, donde **Review** compara los dos modelos y cambia. Sin nada que revisar, la tarjeta no
+ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
+
+La primera sugerencia que le llega trae una explicación de una línea. Se
+muestra solo durante esa visita, y **Got it** la oculta al momento; en
+cualquier caso no vuelve para usted en esta organización, en ningún
+dispositivo.
+
+### Resumen semanal { #housekeeping-digest }
+
+Cada lunes desde las 08:00 en la zona horaria de cada miembro, o en UTC si no ha
+fijado ninguna, housekeeping le envía un resumen en el buzón y por correo. Dice
+cuántos recursos esperan su revisión y, cuando se le muestran importes, cuánto
+ahorraría eso al mes. Nombra los cinco que conviene atender primero, con el
+motivo de cada uno y un enlace a su [panel de detalle](#housekeeping-detail), y cuenta el resto por tipo. Cada tipo enlaza con el filtro
+**To review** de su pestaña. Lo que pospuso con **Remind me later** u ocultó
+con **Never** queda fuera.
+
+Sus cifras son la tarjeta **Housekeeping** del propio miembro en el panel en el
+momento del envío, y dice el día en que se contó: la tarjeta ya muestra lo que
+se ha conservado, pospuesto o limpiado desde entonces. Su enlace abre la página
+**Housekeeping** si el miembro puede leer runs; cualquier otro llega a la lista con la sugerencia que conviene atender
+primero. Un miembro sin la pestaña Organization encuentra la tarjeta en su
+pestaña **Me** mientras algo espera su revisión o su historial tiene una entrada
+de los últimos siete días. Con housekeeping desactivado, esa tarjeta no ocupa
+espacio.
+
+Los propietarios y administradores reciben también la parte de la organización:
+sugerencias por tipo en toda la organización, el ahorro total posible y cuántos
+Keep terminan en los próximos siete días. Las sugerencias personales, como la
+vigilancia de otro miembro, quedan fuera: solo ese miembro puede revisarlas. Un
+miembro sin nada que revisar no recibe resumen. Un propietario o administrador
+lo recibe cuando la parte de la organización tiene algo.
+
+Un miembro recibe un resumen por semana de cada organización a la que
+pertenece, por correo y en el buzón, ambos en el idioma que eligió para la
+consola. Desactive cualquiera de los dos canales en **Settings → Notifications
+→ Weekly housekeeping digest**.
 
 ## Lo que nada de esto cubre { #what-none-of-this-covers }
 
@@ -2808,6 +3603,8 @@ Las rutinas y observaciones se pausan por defecto tras **tres comprobaciones fal
 Cada activación tiene una única observación persistente. Los reintentos no aumentan el contador y los resultados tardíos se evalúan según el orden de activación. La pausa automática detiene futuras activaciones; una solicitud al modelo ya iniciada puede terminar.
 
 El incidente existente del propietario registra la pausa y su notificación usa las preferencias y rutas compartidas. Un incidente sin confirmar recibe un único aviso de pausa que sustituye su entrada anterior en Inbox. Reanudar o cambiar la política invalida los avisos de pausa pendientes. Confirmar el incidente no reinicia el estado de ejecución ni reanuda la rutina. Tras corregir el problema, reanúdela expresamente para iniciar una nueva ventana de fallos. Cambiar el límite también inicia una ventana nueva.
+
+Una rutina o vigilancia archivada queda fuera de este recuento: nunca se ejecuta, así que no acumula fallos. Restaurarla desde el archivo pone su contador a cero y la devuelve en pausa, de modo que su siguiente ventana empieza cuando alguien la reanuda (vea [Pausar y archivar una rutina](triggers.md#pausing-and-archiving)).
 
 La lista muestra la pausa automática y el número de fallos. Se conservan como máximo 50 observaciones por rutina, sin cuerpos de fuentes ni errores del proveedor. Se incluyen en la exportación personal con límite de tamaño y se eliminan en cascada con el propietario o la rutina. La migración `0275_routine_health.py` activa el valor predeterminado también para las rutinas existentes: actualice API y workers juntos. Revertir elimina los metadatos y la política, pero conserva la pausa.
 

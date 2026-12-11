@@ -40,6 +40,7 @@ from app.schemas.skill import (
     GalleryInstallRequest,
     GalleryInstallResult,
     GallerySkillPreview,
+    SkillArchiveImpact,
     SkillArrangement,
     SkillCreate,
     SkillGallery,
@@ -161,6 +162,13 @@ async def list_skills(
             "filters - how a section is paged through"
         ),
     ),
+    skill_ids: list[UUID] | None = Query(
+        None,
+        alias="id",
+        max_length=100,
+        description="Only these skills, by id - the cards a review lists",
+    ),
+    archived: bool = Query(False, description="The archived skills instead of the ones in use"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
@@ -176,6 +184,8 @@ async def list_skills(
         categories=category,
         group_id=group_id,
         section=section,
+        ids=skill_ids,
+        archived=archived,
         sort=sort,
         skip=skip,
         limit=limit,
@@ -311,6 +321,33 @@ async def install_from_gallery(data: GalleryInstallRequest, service: SkillSvc, c
 @router.get("/{skill_id}", response_model=SkillRead)
 async def get_skill(skill_id: UUID, service: SkillSvc, ctx: Auth) -> Any:
     return await service.read(ctx, await service.get(ctx, skill_id))
+
+
+@router.get("/{skill_id}/archive-impact", response_model=SkillArchiveImpact)
+async def skill_archive_impact(skill_id: UUID, service: SkillSvc, ctx: Auth) -> Any:
+    """The live agents binding this skill and the work archiving it would cancel.
+
+    Agents the caller may not inspect are counted in `hidden_agents`, never named.
+    Needs edit access to the skill; without it the answer is "not found".
+    """
+    return await service.archive_impact(ctx, skill_id)
+
+
+@router.post("/{skill_id}/archive", response_model=SkillRead)
+async def archive_skill(skill_id: UUID, service: SkillSvc, ctx: Auth) -> Any:
+    """Archive a skill without deleting anything.
+
+    Its versions, forks, resources and history are kept. While archived it is
+    read-only and agents that bind it do not load it; their specs are not changed.
+    Its open improvement sessions are cancelled and its running checks stopped.
+    """
+    return await service.read(ctx, await service.archive(ctx, skill_id))
+
+
+@router.post("/{skill_id}/unarchive", response_model=SkillRead)
+async def unarchive_skill(skill_id: UUID, service: SkillSvc, ctx: Auth) -> Any:
+    """Restore an archived skill as it was; agents binding it load it on their next run."""
+    return await service.read(ctx, await service.unarchive(ctx, skill_id))
 
 
 @router.get("/{skill_id}/usage", response_model=SkillUsageRead)
@@ -532,6 +569,12 @@ async def rename_fork(
 async def archive_fork(skill_id: UUID, fork_id: UUID, service: SkillVersionSvc, ctx: Auth) -> Any:
     """Archive a fork. It keeps its versions; it is never deleted."""
     return await service.archive_fork(ctx, skill_id, fork_id)
+
+
+@router.post("/{skill_id}/forks/{fork_id}/unarchive", response_model=SkillForkRead)
+async def unarchive_fork(skill_id: UUID, fork_id: UUID, service: SkillVersionSvc, ctx: Auth) -> Any:
+    """Restore an archived fork, under the same name."""
+    return await service.unarchive_fork(ctx, skill_id, fork_id)
 
 
 @router.post("/{skill_id}/forks/{fork_id}/return-to-main", response_model=ReturnedToMain)

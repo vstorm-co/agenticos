@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "64f55dac93e5"
 ---
 
 # Governance { #governance }
@@ -1109,7 +1109,7 @@ Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
 | Pytanie | Wiersze dzieci |
 | --- | --- |
-| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta nazywa każdego opublikowanego agenta bez wiersza zapomnianym i proponuje jego zarchiwizowanie. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
+| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza i wygląda na nieużywanego. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
 | `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
 
 Niezmiennik, który przeżywa w obu wariantach: segmenty pierścienia wyników dalej
@@ -2201,7 +2201,8 @@ inicjatywy](#proactive-work) przygotowała dla osoby, **błąd** ingestii dokume
 konektora oraz własne ogłoszenie administratora aplikacji -
 `POST /admin/announcements`, jeszcze bez strony w konsoli - adresowane do
 organizacji i, opcjonalnie, do roli, oraz ograniczone do jednego albo obu
-kanałów.
+kanałów. Trafia tam też cotygodniowe [podsumowanie
+porządków](#housekeeping-digest).
 
 Dokument, który zaindeksował się czysto, nie zapisuje nic, i to jest celowe.
 Kiedyś zapisywał wiersz na dokument, co w zwykłym przypadku - folder plików
@@ -2714,6 +2715,14 @@ jedyne miejsce, w którym te dwie rzeczy się spotykają.
 licznik, i nic więcej: wpis audytowy cytujący to, co usunął, trzymałby treść
 dłużej niż retencja, która ją usunęła.
 
+**Ostatnie użycie każdego zasobu.** Zanim usunie runy i rozmowy organizacji,
+przebieg kopiuje do `resource_last_uses`, kiedy każdy agent, skill, baza wiedzy,
+połączenie MCP, bot kanału, rutyna i obserwacja były ostatnio użyte - tę samą
+kopię codzienny job robi dla każdej organizacji. Porządki liczą od niej
+„nieużywane od N dni”, więc zasób użyty tuż przed granicą nie staje się
+nieużywany, gdy znikają runy, które to użycie zapisały. Jeśli kopia się nie uda,
+w tym przebiegu nic z tej organizacji nie jest usuwane, a wpis wymienia `usage`.
+
 ### Kiedy się nie uda { #when-it-fails }
 
 Per klasa, nie per sweep. Niedostępny vector store nie może zatrzymać usuwania
@@ -2743,6 +2752,775 @@ Background jobs. Wycofanie usunięcia pozostawia pliki nienaruszone.
   ani usunięcia jednej osoby w całej organizacji, czyli
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). Ta strona jest o
   wieku; tamte są o podmiocie.
+
+## Porządki { #housekeeping }
+
+Nocny przebieg szuka tego, czego nikt już nie używa, i podpowiada archiwizację,
+oraz tego, co długo leży w archiwum, i podpowiada usunięcie. Tylko podpowiada:
+nic nie zostaje zarchiwizowane ani usunięte, dopóki nie zrobi tego człowiek.
+
+Przebieg rusza po zatwierdzeniu dziennej kopii ostatniego użycia każdego zasobu
+i liczy na danych, które ta kopia obejmuje, więc każda podpowiedź jest aktualna
+na podaną datę. Podpowiedź, która przestała mieć zastosowanie, zamyka się przy
+następnym przebiegu. Do tego czasu podpowiedź o zasobie, który ktoś w międzyczasie
+zarchiwizował, nie jest już pokazywana, chyba że proponuje usunięcie
+zarchiwizowanego zasobu. Nie jest też pokazywana podpowiedź o tym, jak często
+uruchamia się rutyna lub obserwacja albo czy ktoś czyta jej wyniki, gdy jest
+wstrzymana.
+
+Niektóre zmiany zamykają podpowiedź od razu, bo na miejscu oceniają ponownie
+otwarte podpowiedzi zmienionego zasobu: publikacja, wycofanie albo promocja
+agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja lub usunięcie źródła
+synchronizacji bazy wiedzy oraz unieważnienie klucza API.
+
+Nowy harmonogram rutyny zamyka jej podpowiedź, by uruchamiała się rzadziej,
+niezależnie od oceny, bo uruchomienia, na których się opierała, szły według
+starego; następny przebieg otworzy ją znowu, jeśli nowy harmonogram wciąż jest
+częstszy niż odczyty.
+
+Wyłączenie bota kanału, wstrzymanie zestawu ewaluacji albo wskazanie profilu
+modelu lub klucza w vaulcie w dowolnym miejscu od razu ukrywa podpowiedź, a
+następny przebieg ją zamyka. Zmiana nigdy nie otwiera nowej podpowiedzi; to też
+czeka na następny przebieg.
+
+### Progi { #housekeeping-thresholds }
+
+Ustawia się je w **Ustawienia organizacji → Budżet i zgody → Porządki**, z
+uprawnieniem `org:settings`. Każdy inny, kto otworzy tę zakładkę, widzi je
+tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
+Znajdują się pod **Dostosuj reguły**, zwiniętym, dopóki go nie rozwiniesz.
+
+Przełącznik **Porządki** w nagłówku karty włącza lub wyłącza całą funkcję dla
+organizacji; jest włączony, dopóki ktoś go nie wyłączy. Gdy jest wyłączony,
+nocne przejście niczego nie ocenia, żadna sugestia nie jest nigdzie pokazywana
+(karta na dashboardzie, banery i plakietki na stronach, karta użycia zasobu,
+cotygodniowe podsumowanie i Architect), nic nie jest automatycznie wstrzymywane,
+a żaden klucz API nie jest zgłaszany ani unieważniany. Zapowiedziane, a jeszcze
+niewykonane wstrzymania zostają odwołane.
+
+Otwarte sugestie są ukrywane, a nie zamykane, razem z odłożeniami i historią, i
+wracają po ponownym włączeniu przełącznika, które od razu kolejkuje też
+przejście. Karta na dashboardzie mówi, że porządki są wyłączone, a temu, kto może
+to zmienić, daje link do ustawienia. Każde przełączenie trafia do dziennika
+audytu.
+
+| Rodzaj | Domyślnie | Dozwolone |
+|---|---|---|
+| Agent bez prawdziwych runów | 60 dni | 7–730 |
+| Workflow bez uruchomień | 60 dni | 7–730 |
+| Rutyna, której wyników nikt nie czyta | 30 dni | 7–730 |
+| Wstrzymana rutyna | 30 dni | 7–730 |
+| Baza wiedzy, której nikt nie przeszukuje | 60 dni | 7–730 |
+| Skill, którego nie wczytuje żaden agent | 60 dni | 7–730 |
+| Połączenie MCP bez wywołań | 60 dni | 7–730 |
+| Bot kanału bez wiadomości | 60 dni | 7–730 |
+| Model, którego nic nie użyło | 30 dni | 7–730 |
+| Nieużywany klucz API | 90 dni | 7–730 |
+| Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
+| Klucz w vaulcie, do którego nic się nie odwołuje od zapisania | 30 dni | 7–730 |
+| Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
+| W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
+
+Typy wzorców mają stałe parametry i można je tylko włączyć albo wyłączyć:
+
+| Typ | Domyślnie |
+|---|---|
+| Rutyna uruchamiana znacznie częściej, niż ktoś czyta jej wyniki | Włączony |
+| Rutyna, która za każdym razem daje tę samą odpowiedź | Włączony |
+| Baza wiedzy synchronizowana według harmonogramu częściej, niż ktoś ją przeszukuje | Włączony |
+| Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają | Włączony |
+| Zaplanowana suita ewaluacji, której runy nie sprawdzają niczego, co się zmieniło | Włączony |
+| Rzadko używany agent na jednym z najdroższych modeli | Włączony |
+
+Dziś pojawiają się te podpowiedzi:
+
+- **Usuń** zarchiwizowaną rutynę, obserwację, workflow, agenta, bazę wiedzy,
+  skill albo serwer MCP organizacji, gdy leży w archiwum dłużej niż ostatni
+  próg. Agent jest podpowiadany tylko wtedy, gdy nigdy nie był użyty; agent z
+  historią zostaje w archiwum. Domyślnej bazy wiedzy nie da się usunąć, więc
+  nigdy nie jest podpowiadana, tak samo jak skill, który wciąż wiąże żywy agent,
+  bo jego usunięcie zmieniłoby tego agenta. To samo dotyczy serwera MCP, który
+  wiąże żywy agent albo na którym testuje, albo którego używa aktywna rutyna,
+  aktywna obserwacja lub opublikowany workflow.
+- **Usuń** bota kanału wyłączonego dłużej niż ten sam ostatni próg. Bot nie ma
+  stanu archiwum, więc podpowiedź brzmi „Wstrzymany od N dni” i liczy od
+  chwili, gdy bota ostatnio wyłączono. Usunięcie kasuje bota, jego czaty i
+  powiązanie z agentem; jego rozmowy zostają tak długo, jak pozwala retencja,
+  a log audytu zachowuje swoje wpisy.
+- **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
+  jest starszy niż próg dla agentów. **Usuń** dostaje tylko twórca szkicu;
+  każdy inny, kto może go edytować, dostaje **Zarchiwizuj**.
+- **Zarchiwizuj** opublikowanego agenta, którego nikt nie uruchomił przez próg
+  dla agentów, liczony najwcześniej od jego pierwszej publikacji. Liczy się
+  tylko prawdziwy run: test w Builderze, ewaluacja, run Improve, sugestia
+  kontynuacji ani proaktywne sprawdzenie się nie liczą, a run delegowany oraz
+  run rutyny czy obserwacji tak. Agenty systemowe, AI Architect i agent
+  należący do kroku workflow nigdy nie są proponowane. Kwota to koszt ewaluacji agenta w ostatnich 30
+  dniach, który jego archiwizacja zatrzymuje. Rutyny takiego agenta nie są
+  proponowane osobno, bo archiwizacja agenta archiwizuje je.
+- Agent utworzony, zanim to wdrożenie zaczęło zapisywać użycia, nigdy nie jest
+  podpowiadany do usunięcia, ani zarchiwizowany, ani jako szkic: nie wiadomo,
+  czy był używany.
+- **Zarchiwizuj** opublikowany workflow, którego nic nie uruchomiło przez próg
+  dla workflow, liczony najwcześniej od jego pierwszej publikacji albo od
+  ostatniej zmiany retencji przebiegów, zależnie od tego, co było później. Testowy
+  przebieg z edytora się nie liczy; przebieg zakończony błędem się liczy, tak
+  samo jak przebieg usunięty przez retencję, której koszt zachowała. Workflow,
+  którego retencja mogła usunąć przebieg w obrębie progu, nie jest oceniany, bo
+  retencja nie zostawia śladu darmowego przebiegu. Nie ma kwoty: workflow, który
+  się nie uruchamiał, nic nie wydał. Archiwizacja wstrzymuje jego wyzwalacze.
+- **Usuń** szkic workflow, którego nigdy nie opublikowano ani nie uruchomiono,
+  także testowo, gdy jest starszy niż próg dla workflow. Szkic, którego
+  ustawienia pozwalają retencji usuwać przebiegi albo którego retencja
+  przebiegów zmieniła się w obrębie progu, nie jest podpowiadany.
+- **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
+  wyników nikt nie czytał przez próg dla rutyn.
+- **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.
+- **Uruchamiaj rzadziej** rutynę z harmonogramem, która w 30 dni odpaliła się
+  co najmniej 8 razy, przy czym co najmniej 75 % tych uruchomień skończyło się
+  po ostatnim odczycie jej wyników, a jej wyniki przeczytano co najmniej raz w
+  60 dni. Proponowany rytm to najdłuższy, jaki oferuje edytor harmonogramu (1,
+  3, 7, 14 albo 30 dni), nie dłuższy niż odstęp między odczytami. Odstęp
+  liczy się z dni od utworzenia rutyny albo od początku zapisywania odczytów,
+  najwyżej 60, a rutyny z mniej niż 30 takimi dniami nie ocenia się.
+  **Uruchamiaj tylko ręcznie** zamiast tego ją wstrzymuje.
+- **Uruchamiaj rzadziej albo zamień na obserwację**, gdy ostatnie 5 ukończonych
+  uruchomień rutyny dało tę samą odpowiedź.
+- **Wstrzymaj zaplanowane synchronizacje albo zarchiwizuj** bazę wiedzy z
+  aktywnym źródłem synchronizowanym według harmonogramu, której nikt nie
+  przeszukał przez próg dla baz wiedzy. Dopóki agent, który używa bazy, sam
+  czeka na przejrzenie, podpowiedzi bazy czekają za nim: najpierw zdecyduj o
+  agencie. Baza używana tylko przez używane agenty jest podpowiadana osobno, a
+  jej archiwizacja zostawia ich powiązanie, choć pomijają bazę. Domyślna baza
+  wiedzy nigdy nie jest podpowiadana do archiwizacji.
+- **Synchronizuj rzadziej**, gdy w 30 dni źródło synchronizowane częściej niż
+  raz dziennie wykonało więcej zaplanowanych synchronizacji, niż było dni, w
+  których bazę przeszukiwano. Propozycja to raz dziennie, albo raz w tygodniu,
+  gdy bazę przeszukano w 4 dniach lub mniej. Bazy utworzonej, albo obserwowanej
+  od początku zapisywania wyszukiwań, mniej niż 30 dni temu nie ocenia się.
+- **Zarchiwizuj** skill, którego żaden run nie wczytał przez próg dla skilli.
+  Run wczytuje skill, gdy czyta jego treść albo jeden z jego plików, a liczą się
+  te same runy co dla agenta. Skill związany z agentem, który miał run w ramach
+  progu, nigdy nie jest podpowiadany, bo agent może go wczytać przy następnym
+  runie; inaczej niż baza wiedzy, której zaplanowane synchronizacje kosztują bez
+  względu na to, kto jej używa. Dopóki agent wiążący skill sam czeka na
+  przejrzenie, skill czeka za nim.
+- **Zarchiwizuj** fork skilla starszy niż 30 dni, w którym żaden run nie był
+  serwowany w ostatnich 30 dniach i którego nie czyta żaden agent, ani w
+  serwowanej wersji, ani w wersji roboczej. Podlega przełącznikowi progu dla
+  skilli i ma własne, stałe 30 dni. Fork czeka, dopóki jego skill jest
+  podpowiadany, i nigdy nie jest podpowiadany do usunięcia.
+- **Zarchiwizuj** serwer MCP organizacji, którego narzędzi żaden agent nie
+  wywołał przez próg dla połączeń MCP. Liczy się tylko wywołanie narzędzia w
+  runie, który liczy się dla agenta. Serwer związany z agentem, który działał w
+  obrębie progu, także z agentem, którego środowisko używa go jako systemu
+  testowego, nigdy nie jest podpowiadany. Nie jest też podpowiadany serwer,
+  którego używa aktywna rutyna, aktywna obserwacja albo krok **MCP call**
+  opublikowanego workflowu: te użycia nie wywołują narzędzi. Dopóki agent
+  wiążący serwer sam czeka na przejrzenie, serwer czeka za nim. Kwoty nie ma;
+  podpowiedź mówi, jak często, najwyżej, serwer jest sprawdzany i ile alertów o awarii
+  zgłosił w 30 dni, co archiwizacja zatrzymuje. Konta skrzynek, które czytają
+  rutyny i obserwacje, nie są podpowiadane.
+- **Zarchiwizuj** własne połączenie MCP członka, którego jego właściciel nie
+  wywołał przez próg dla połączeń MCP; podpowiedź widzi tylko on. Liczy się
+  wywołanie w dowolnej organizacji, od chwili, gdy wywołania własnych połączeń
+  członków zaczęły być zapisywane: liczenie zaczyna aktualizacja, która je
+  zapisuje, więc żadne własne połączenie nie jest podpowiadane, zanim po niej
+  nie minie próg. Nigdy nie jest podpowiadane połączenie, które czyta aktywna
+  rutyna albo obserwacja w dowolnej organizacji, ani takie, którego usługę agent
+  wiąże z własnym kontem każdego członka, gdy właściciel uruchomił tego agenta
+  w obrębie progu. Podpowiedź zgłasza jedna organizacja: ta, w której właściciel
+  ostatnio je wywołał, dopóki nadal do niej należy; w przeciwnym razie domyślna
+  organizacja wdrożenia, jeśli do niej należy, potem jego własna organizacja
+  osobista, potem ta, do której dołączył najwcześniej. Gdy połączenie jest w
+  archiwum dłużej niż ostatni próg, ta sama organizacja podpowiada jego
+  usunięcie, również tylko właścicielowi. Kwoty nie ma.
+- **Wstrzymaj** włączonego bota kanału, do którego nikt nie napisał przez próg
+  dla botów kanałów. Liczy się wiadomość w dowolnym z jego czatów, a bot, do
+  którego nikt nigdy nie napisał, liczy od utworzenia. Dopóki agent, jako który
+  bot odpowiada, sam czeka na przejrzenie, bot czeka za nim; archiwizacja
+  agenta odpina go od bota, a potem bot jest oceniany sam. Kwoty nie ma.
+- **Synchronizuj rzadziej**, gdy źródło wykonało w 30 dni co najmniej 10
+  zaplanowanych synchronizacji, a co najmniej 90 % z nich skończyło się bez błędu
+  i bez pobrania, aktualizacji, usunięcia ani nieudanego pliku. Propozycja to
+  harmonogram z formularza synchronizacji (co godzinę, co 6 godzin, raz dziennie
+  albo raz w tygodniu) najbliższy powyżej mediany odstępu między
+  synchronizacjami, które coś zmieniły, albo raz w tygodniu, gdy były mniej niż
+  dwie takie. Pojawia się tylko wtedy, gdy jest dłuższy niż obecny harmonogram.
+- **Uruchamiaj tylko po zmianie** dla suity ewaluacji z harmonogramem, która w
+  30 dni wykonała co najmniej 4 zaplanowane runy, a co najmniej 75 % z nich nie
+  poprzedziła żadna zmiana sprawdzanej wersji ani tego, co ta wersja czyta.
+  Podpowiedź brzmi „N runów, M po zmianie”. Działanie zatrzymuje harmonogram i
+  uruchamia suitę, gdy zmieni się sprawdzana wersja (publikacja, za którą idzie
+  jej środowisko, albo promocja) lub zależność; do wyboru jest też
+  **Wstrzymaj**.
+  Kwota to koszt runów, których nie poprzedziła zmiana. Zaplanowany run liczy
+  się tylko wtedy, gdy suita działała już wcześniej. Dopóki sam agent suity
+  czeka na przejrzenie, suita czeka za nim. Zobacz
+  [Kiedy suita się uruchamia](evals.md#when-a-suite-runs).
+- **Usuń** profil modelu, którego nic nie użyło, gdy jest starszy niż próg dla
+  modeli. Nic nie może go wskazywać: żaden szkic ani wersja agenta, łącznie ze
+  starymi wersjami zarchiwizowanych agentów, żaden workflow, rutyna, baza
+  wiedzy, dataset, suita lub run ewaluacji, run Improve, agent systemowy,
+  ustawienie organizacji ani lista modeli zapasowych innego modelu. Żaden run nie może nosić jego etykiety od chwili
+  utworzenia, a sam profil nie może mieć zmienionej nazwy, bo stare runy noszą
+  starą etykietę. Kwoty nie ma: model, którego nic nie użyło, nic nie kosztował.
+- **Usuń zarchiwizowane zasoby**, które działający agent wciąż wiąże:
+  zarchiwizowany skill, bazę wiedzy albo serwer MCP organizacji wskazany w jego
+  wersji roboczej lub w serwowanej wersji. Jego runy je pomijają, a niczego
+  związanego porządki nie proponują do usunięcia. Jedna podpowiedź na agenta
+  wymienia każde powiązanie, a na stronie **Agenci** **Przejrzyj** oferuje
+  przy każdym **Usuń z agenta**, co usuwa je z wersji roboczej, także z
+  wbudowanych specjalistów; zmiana działa po publikacji. Podlega przełącznikowi
+  progu dla agentów i nie ma kwoty.
+- **Sprawdź model** opublikowanego agenta, opublikowanego po raz pierwszy co
+  najmniej 30 dni temu, który miał od 1 do 20 prawdziwych runów na własnym
+  modelu w ostatnich 30 dniach, gdy cena wyjściowa tego modelu należy do
+  najdroższej ćwiartki wycenionych modeli czatu organizacji z kluczem.
+  Podpowiedź wskazuje tańszy model, który organizacja może uruchomić, oraz
+  koszt jednego runu na każdym z nich przy liczbie tokenów tego agenta. Najpierw
+  szuka wśród innych modeli organizacji od dostawcy tego agenta, potem wśród
+  aktualnych modeli tego dostawcy, których nikt jeszcze nie dodał, a które
+  działałyby na kluczu agenta, a na końcu wśród modeli innego dostawcy, do
+  którego organizacja ma klucz. Z pierwszej z tych grup, w której jest tańszy
+  model, bierze najdroższy, który wciąż jest tańszy: najmniejszy krok w dół.
+  Kwota to różnica w 30 dniach. W panelu Model agenta **Przejrzyj** oferuje
+  **Porównaj w ewaluacji**, która uruchamia opublikowaną wersję na obu modelach
+  obok siebie, oraz **Przełącz na** model, które wpisuje go do szkicu; nic się
+  nie zmienia, dopóki nie opublikujesz. Model, którego nikt jeszcze nie dodał,
+  najpierw dodaje na kluczu agenta osoba zarządzająca połączeniami. Run zapisuje swoje tokeny
+  jako jedną sumę, więc agent, którego wersja wskazuje też inny model, dla
+  recenzenta, specjalisty lub capability, jest pomijany.
+
+Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
+wygląda na stronie Rutyny, opisuje
+[Porządki w rutynach](triggers.md#housekeeping).
+
+Na stronie **Wiedza** filtr
+**Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
+jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
+przejrzenia** pokazuje skille i forki z podpowiedzią. Strona skilla pokazuje nad
+zakładkami jego użycie: kiedy run ostatnio go wczytał, z podpowiedzią dotyczącą
+skilla, a w przeciwnym razie jednego z jego forków, oraz menu **Przejrzyj**. Na
+każdej liście **Do przejrzenia** jest ostatnią opcją listy widoków obok
+wyszukiwania i podaje, ile pozycji czeka, liczonych tak samo jak na banerze.
+
+Baner każdej listy ma też **Wszystkie sugestie**, które
+otwiera [stronę Porządki](#housekeeping-page).
+
+Na stronie **Serwery MCP** filtr **Do
+przejrzenia** pokazuje serwery organizacji z podpowiedzią temu, kto nimi
+zarządza, a własne połączenia członka, każde na karcie swojego serwera, temu członkowi,
+niezależnie od jego roli. Okno połączeń serwera mówi, kiedy każde konto było
+ostatnio wywołane, z podpowiedzią dotyczącą konta i jej menu **Przejrzyj**, i
+oznacza własne konto czytającego, które ma podpowiedź. Na stronie **Kanały**
+filtr **Do przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia
+bota mówią, kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni, z
+jego podpowiedzią i menu **Przejrzyj**.
+
+Modele, których nic nie użyło, są wymienione w zakładce **AI i usługi**
+organizacji, wewnątrz banera, który je liczy, z **Usuń…** po wpisaniu nazwy modelu.
+Ten baner nie ma przycisku **Przejrzyj** ani zamknięcia, bo to wiersze są przeglądem.
+
+Członek, który zarządza modelami przez `connections:manage`, ale nie ustawieniami
+organizacji, na przykład Builder, widzi w tej zakładce tylko modele. Baner i filtr **Do przejrzenia** na stronie **Agenci** liczą tylko agentów. Ta
+sama podpowiedź oznacza model w panelu Model agenta. Agent na drogim modelu jest tam
+oznaczony również, z **Otwórz ustawienia modelu** zamiast **Archiwizuj**; jego
+panel Model pokazuje oba modele i koszt runu na każdym z nich.
+
+Na stronie **Workflow** filtr **Do przejrzenia** pokazuje workflowy z
+podpowiedzią, a usunięcie jednego z nich z menu **Przejrzyj** prosi o
+potwierdzenie. **Ustawienia** workflow mówią, kiedy ostatnio się uruchomił, ile miał
+przebiegów w 30 dni, co uruchomiło ostatni i których agentów oraz tabel używa
+jego opublikowana wersja, nazywając tylko te, które możesz zobaczyć.
+
+Na stronie
+**Runy ewaluacji** **Przejrzyj** w banerze i **Do przejrzenia** otwierają
+**Suity do przejrzenia**, osobną stronę pod `/evals/suites`, więc strona runów
+dalej pokazuje runy. Wymienia suity z podpowiedzią, każdą z linkiem do zakładki
+Evals jej agenta; tam wiersz suity niesie podpowiedź, a jej wyniki mówią, ile
+zaplanowanych runów w 30 dni poprzedziła zmiana, z podpowiedzią i jej menu
+**Przejrzyj**.
+
+Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
+zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
+na rutynę dziennie, i przechowuje je przez 90 dni. Do porównania odpowiedzi
+każde ukończone uruchomienie zapisuje skrót sha256 swojej końcowej odpowiedzi,
+ze zwiniętymi białymi znakami. Sama odpowiedź nie jest kopiowana, a ze skrótu
+nie da się jej odtworzyć.
+
+Baza wiedzy liczy się jako przeszukana, gdy przeszukuje ją run agenta, gdy ktoś
+przeszukuje ją przez `POST /api/v1/rag/search` (korzysta z niego też
+wyszukiwanie na stronie Wiedza) i gdy robi to krok wyszukiwania w wiedzy w
+workflow. Dni wyszukiwań zapisuje się tak jak dni odczytów. Szacunek dla bazy
+wiedzy pochodzi z wydatków na embeddingi powiązanych z jej synchronizacjami w
+ostatnich 30 dniach: ile wydała baza, której nikt nie przeszukuje, albo jaką
+część tej kwoty oszczędzi rzadszy harmonogram. Baza, której synchronizacje nie
+mają powiązanych wydatków, nie pokazuje kwoty.
+
+### Klucze API i klucze w vaulcie { #housekeeping-keys }
+
+**Unieważnij** klucz API, którego nikt nie użył przez próg *Nieużywany klucz
+API*, albo taki, którego nie użyto od utworzenia przez próg *nieużyty od
+utworzenia*. Podpowiedź dotyczy tylko kluczy wydanych przez ludzi: własne
+klucze platformy, tokeny dostępu OAuth aplikacji oraz klucze już unieważnione
+lub wygasłe nigdy się nie pojawiają. Klucz jest osobisty, więc podpowiedź
+trafia tylko do osoby, która go wydała, a **Klucze API → Do przejrzenia**
+pokazuje jej klucze. Unieważnienie tam to to samo unieważnienie co gdzie indziej.
+Tak jak na stronie kluczy API, działa na niej tylko zalogowana sesja: klucz API
+nigdy nie widzi ani nie zachowuje innego klucza. Klucz, którym działa praca
+w kolejce albo w toku, nie jest proponowany, dopóki ta praca się nie skończy.
+
+**Usuń** klucz w vaulcie, do którego nic się nie odwołuje, gdy zapisano go
+dawniej niż jego próg (domyślnie 30 dni). Użycie klucza nie jest nigdzie zapisywane, więc liczą się
+tylko odwołania: klucz wskazany przez spec agenta, opublikowaną wersję,
+workflow, połączenie, profil modelu, bazę wiedzy albo ustawienia organizacji
+nie jest proponowany, podobnie jak klucz, którego kiedykolwiek użył run,
+rozmowa głosowa albo wywołanie usługi ML. Podpowiedź znika, gdy tylko coś
+zacznie odwoływać się do klucza, bez czekania na kolejny nocny przebieg.
+
+Rodzaje wyszukiwane po rodzaju,
+adresie URL albo nazwie (dane aplikacji OAuth, klienci MCP OAuth, token
+lokalnego sandboxa) nigdy nie są proponowane. Dopóki organizacja ma źródło
+zdarzeń, nie są proponowane także rodzaje `api_key` i dane webhooków, bo
+zapieczętowana konfiguracja źródła może wskazywać taki klucz. **Vault → Do
+przejrzenia** pokazuje je każdemu, kto może je edytować, a podpowiedź o
+kluczu prywatnym trafia tylko do jego właściciela. **Usuń** prosi o wpisanie
+nazwy klucza.
+
+Organizacja może też zlecić unieważnianie nieużywanych kluczy. Zasada jest
+domyślnie wyłączona; włącza się ją w **Ustawienia organizacji → Zabezpieczenia →
+Nieużywane klucze API**, z uprawnieniem `org:settings`, i wybiera od 30 do 365
+dni. Tydzień przed tym, jak klucz osiągnie ten wiek, osoba, która go
+wydała, dostaje powiadomienie **Nieużywane klucze API**, a klucz jest
+unieważniany dopiero, gdy to ostrzeżenie ma tydzień, także wtedy, gdy w chwili
+włączenia zasady był już po terminie.
+
+Od ostrzeżenia klucz jest w **Klucze API →
+Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
+wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
+długo klucz nie był używany, i datę unieważnienia; tę samą datę pokazują menu
+**Przejrzyj** klucza i jego plakietka. Unieważnionego klucza nie
+można przywrócić, a **Przypomnij później** nie zatrzymuje unieważnienia. Kto ma
+`api_keys:manage`, widzi tę samą datę w wierszu klucza na stronie kluczy API i
+może z niego zachować klucz, a sama sugestia pozostaje sugestią osoby, która go
+wydała.
+
+Użycie po ostrzeżeniu, **Zachowaj** na
+kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
+więcej niż tydzień, wycofuje ostrzeżenie, a kolejne zaczyna tydzień od nowa.
+Wydawca klucza dostaje wtedy informację, że unieważnienia nie będzie i dlaczego,
+a ostrzeżenie zostaje oznaczone jako rozwiązane, tak jak po unieważnieniu klucza.
+Klucz, którym działa praca w kolejce albo w toku, zostaje nietknięty, dopóki
+ta praca się nie skończy. Unieważnienie zapisuje `api_key.revoked` bez wykonawcy, z nazwą
+zasady i liczbą dni w szczegółach; zmiana zasady zapisuje jej wartości w
+`housekeeping.settings_updated`.
+
+### Kto widzi podpowiedź { #housekeeping-visibility }
+
+Podpowiedź widzi ten, kto może coś zrobić z jej zasobem: `agents:edit` albo
+uprawnienie do edycji dla agenta, `workflows:edit` albo uprawnienie do edycji
+dla workflow, właściciel dla obserwacji, a dla rutyny jej twórca z `agents:run`
+albo każdy z `agents:edit` dla jej agenta. Dla bazy wiedzy jest to ten, kto może
+do niej zapisywać: `collections:edit` albo uprawnienie do edycji dla bazy
+organizacji, a właściciel dla bazy osobistej. Dla skilla albo jednego z jego
+forków jest to ten, kto może edytować skill: `skills:edit` albo uprawnienie do
+edycji.
+
+Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
+zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP. Dla własnego
+połączenia MCP członka jest to tylko ten członek, zalogowany osobiście: nie klucz
+API, nie administrator działający w jego imieniu ani nikt inny w żadnej
+organizacji, niezależnie od roli.
+
+Dla bota kanału jest to ten, kto ma `channels:manage`. Dla profilu modelu jest to ten,
+kto ma `connections:manage`. Dla suity ewaluacji jest to ten,
+kto może zmienić suitę: osoba zalogowana osobiście, nie klucz API ani
+administrator działający w jej imieniu, z `runs:view` oraz `agents:edit` i
+`agents:run` dla jej agenta. Działanie na podpowiedzi zapisuje suitę, a to
+czyni tę osobę jej właścicielem.
+
+Szacowane kwoty widzą tylko członkowie z `runs:view` albo `budgets:manage`;
+pozostali widzą podpowiedź bez nich.
+Klucz API sięga podpowiedzi o obserwacji tylko wtedy, gdy wydano go zarówno na
+`agents:run`, jak i na `personal:consent`, tak jak wymagają strony obserwacji.
+
+### Zostaw albo przypomnij później { #housekeeping-keep }
+
+**Zostaw** zapisuje dla całej organizacji, że zasób jest potrzebny: powód
+(sezonowy, używany poza platformą albo inny), opcjonalną notatkę i czas
+obowiązywania - 3 miesiące, 6 miesięcy albo do odwołania. Zamyka otwarte
+podpowiedzi zasobu, a po wygaśnięciu następny przebieg podpowie zasób ponownie
+tylko wtedy, gdy podpowiedź nadal ma zastosowanie. Odwołać ją może jej autor
+albo każdy, kto może coś zrobić z zasobem, przez **Przestań zachowywać** albo
+**Cofnij** w komunikacie, który ją potwierdził. Odwołanie od razu przywraca to,
+co zamknęła: podpowiedzi wracają z pierwotnymi datami, jeśli nadal mają
+zastosowanie, a zaplanowana pauza wraca ze swoim dniem i ostrzeżeniem, dopóki
+ten dzień jeszcze nie minął, a ustawienia nadal pozwalają na pauzę. Dziennik audytu zapisuje
+`housekeeping.keep_recorded` i `housekeeping.keep_revoked` bez notatki, która
+jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
+
+**Przypomnij później** ukrywa jedną podpowiedź przed osobą, która to kliknęła,
+na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia. Komunikat, który
+potwierdza **Zachowaj…**, **Przypomnij później** albo **Nigdy**, ma **Cofnij**.
+
+Jego opcja **Nigdy** ukrywa przed tą osobą na stałe każdą podpowiedź o zasobie,
+bez względu na to, która reguła ją zgłasza i ile razy nocny przebieg zgłosi ją
+ponownie. Zasób znika z jej widżetu na pulpicie, banerów, liczników,
+tygodniowego trendu i podsumowania oraz z podpowiedzi, które Architect jej
+wymienia. Karta Użycie zasobu mówi, że to wybrała, z przyciskiem **Cofnij**,
+który przywraca przypomnienia. Nikomu innemu widok się nie zmienia, a usunięcie
+jej konta usuwa ten wybór.
+
+Wybór obowiązuje w organizacji, w której go dokonano. Własne połączenie MCP
+ocenia organizacja, w której osoba ostatnio go użyła; gdy ta się zmieni,
+podpowiedź może wrócić.
+
+**Ukryte przez Ciebie**, ostatni widok w kontrolce przeglądu listy, zbiera to,
+co ta osoba tam ukryła: każdą odłożoną podpowiedź z dniem jej powrotu i
+przyciskiem **Przypomnij teraz** oraz każdy zasób, dla którego wybrała **Nigdy**,
+z przyciskiem **Cofnij**. Organizacja → **AI i usługi** pokazuje w ten sam sposób
+modele ukryte przez tę osobę. Zakładka **Ukryte i zachowane**
+[strony Porządki](#housekeeping-page) zbiera jedno i drugie dla wszystkich rodzajów.
+
+Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
+rodzajów i każdą zmienioną wartością, przed i po. Historia opisuje każdą z nich,
+na przykład „Rutyna, której wyników nikt nie czyta: 30 → 14 dni”, a wyłączenie
+lub włączenie porządków pokazuje jako osobny wpis. Trasy są pod
+`/api/v1/housekeeping`.
+
+### Wstrzymuj automatycznie { #housekeeping-auto-pause }
+
+Organizacja może pozwolić porządkom samym wstrzymywać dwie rzeczy: rutynę,
+której wyników nikt nie czyta, i zaplanowane synchronizacje bazy wiedzy, której
+nikt nie przeszukuje. Domyślnie jest to wyłączone. Włącza się to przełącznikiem
+**Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje**
+pod progami, wymagającym `org:settings`.
+
+Pierwszy przebieg, który zgłosi taką podpowiedź, ostrzega tego, kto odpowiada za
+zasób - twórcę rutyny albo właściciela bazy, dopóki może nim zarządzać, a w
+przeciwnym razie ownerów i adminów organizacji, którzy mogą - i planuje wstrzymanie tydzień
+później. Wiersz zasobu podaje, którego dnia. **Zostaw** odwołuje wstrzymanie;
+odwołują je też odczyt albo przeszukanie, ręczne wstrzymanie, archiwizacja lub
+usunięcie oraz wyłączenie polityki albo rodzaju podpowiedzi. **Przypomnij
+później** tego nie robi: tylko ukrywa podpowiedź przed osobą, która to
+kliknęła.
+
+Rutyna, która
+czeka za podpowiedzią swojego agenta, nie jest wstrzymywana: archiwizacja
+agenta już ją wstrzymuje.
+
+W zaplanowanym dniu przebieg wstrzymuje zasób tylko wtedy, gdy podpowiedź nadal
+obowiązuje. Wstrzymywana jest rutyna; w bazie - każde aktywne źródło z
+harmonogramem. Nic nie zostaje zarchiwizowane ani usunięte i żadne inne
+ustawienie się nie zmienia. Wiersz podaje potem **Wstrzymane przez porządki** i
+dzień, a dziennik audytu zapisuje `housekeeping.policy_paused` z regułą, liczbą
+dni bez użycia, progiem i wstrzymanymi źródłami.
+
+Kto dostał ostrzeżenie, dowiaduje
+się, że wstrzymanie nastąpiło albo że je odwołano i dlaczego, a ostrzeżenie zostaje
+oznaczone jako rozwiązane.
+W ostatnim tygodniu wstrzymanie albo unieważnienie klucza przy Twojej własnej
+podpowiedzi liczy się na karcie Ja jako czekające na Ciebie: w powitaniu i na
+karcie **Twój okres**, z linkiem do listy, która ją pokazuje. Podpowiedź
+odłożona albo oznaczona **Nigdy** się nie liczy.
+
+Ręczne wznowienie zaczyna
+liczenie od nowa: nowe ostrzeżenie przychodzi dopiero po pełnym progu. Zasób
+wstrzymany ręcznie przed tym dniem nie należy do porządków: włączony ponownie,
+gdy sugestia nadal obowiązuje, dostaje nowe ostrzeżenie przy następnym przebiegu.
+Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
+tylko ich właściciel.
+
+### Strona Porządki { #housekeeping-page }
+
+**Porządki**, w sekcji **Monitorowanie** paska bocznego, zbierają na jednej
+stronie to, co porządki podpowiadają i planują w całej organizacji. Może ją
+otworzyć każdy członek, a pokazuje mu tylko to, z czym może coś zrobić. Gdy
+porządki są wyłączone, strona o tym mówi, z linkiem do ich włączenia dla tego,
+kto zarządza ustawieniami organizacji; dla niego nagłówek linkuje też do
+**Reguł i przełączników**.
+
+Trzy zakładki stoją obok kolumny z trzema kartami, która w wąskim oknie staje
+się paskiem nad zakładkami:
+
+- **Możliwa oszczędność** sumuje, ile miesięcznie zaoszczędziłoby zajęcie się
+  podpowiedziami, gdy kwoty są dla Ciebie widoczne, a gdy nie, liczy je, z
+  paskiem dla każdego typu: siedmiu największych, potem **Inne**. Pasek filtruje
+  **Do przejrzenia** do swojego typu.
+- **W tym tygodniu** pokazuje, dzień po dniu, wstrzymania i unieważnienia kluczy
+  zaplanowane przez porządki na wszystkim, czym zarządzasz, łącznie z kluczami
+  członków dla tego, kto nimi zarządza, każde z menu do zachowania zasobu.
+  **Pokaż na liście** filtruje do nich Do przejrzenia.
+- **Odłożone** liczy to, co odroczone, wyciszone i zachowane, i otwiera tę
+  zakładkę.
+
+Zakładki:
+
+- **Do przejrzenia** pokazuje jedną kartę na zasób, z powodem i jego dowodem,
+  miesięczną oszczędnością, **+1 więcej**, gdy zasób ma kilka podpowiedzi, dniem
+  zaplanowanego wstrzymania albo unieważnienia, właścicielem, gdy lista obejmuje
+  więcej niż jednego, i menu **Przejrzyj**. Przy ponad 15 zasobach i bez filtra
+  pokazuje najpierw największe zyski, czyli to, co coś oszczędza albo przypada
+  na ten tydzień, a **Pokaż pozostałe N** wyświetla resztę. Filtry zawężają ją
+  według typu, właściciela i powodu, wyszukiwarka według nazwy, a sortuje się
+  według oszczędności, czasu oczekiwania albo terminu działania.
+- **Ukryte i zachowane** pokazuje kartę dla każdej rzeczy, którą odłożyłeś, z
+  dniem powrotu i **Przypomnij teraz**; dla każdej, dla której wybrałeś
+  **Nigdy**, z **Cofnij**; i dla każdego zachowania tego, z czym możesz coś
+  zrobić, z powodem albo notatką, terminem, osobą, która zachowała, i
+  **Przestań zachowywać**. Filtr z licznikami wybiera jedną z trzech, a
+  wyszukiwarka zawęża według nazwy. Każda nazwa otwiera stronę zasobu, a gdy jej
+  nie ma, całą jego listę.
+- **Historia** jest opisana niżej.
+
+### Panel szczegółów { #housekeeping-detail }
+
+Kliknięcie karty albo Enter na niej otwiera zasób w panelu obok listy, w którym
+strzałki przechodzą do następnej karty i z powrotem; otwiera go też karta w
+**Ukrytych i zachowanych** oraz zasób we wpisie **Historii**. Adres zawiera
+`?item=<typ>:<id>`, więc link otwiera ten sam panel, i tak cotygodniowe
+podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
+
+- podpowiedzi dotyczące zasobu, które widzisz, także gdy wybrałeś dla niego
+  **Nigdy**, z zaplanowanym wstrzymaniem albo unieważnieniem i zachowaniem;
+- co robił w każdym z ostatnich 13 tygodni, od poniedziałku do niedzieli w
+  strefie czasowej z Twojego profilu: runy agenta, z zaznaczonymi tymi na
+  modelu, którego dotyczy podpowiedź o koszcie; runy rutyny albo obserwacji i
+  dni, w których jej wynik otwarto albo przeczytano; runy workflow, z tym, ile
+  z wciąż zachowanych się nie powiodło; synchronizacje bazy wiedzy i dni, w
+  których ją przeszukiwano; użycia skilla i liczbę agentów, które go używały;
+  wiadomości wysłane botowi kanału i liczbę piszących osób; wywołania, na które
+  serwer MCP odpowiedział w tej organizacji, i liczbę agentów, które je
+  wykonały; runy profilu modelu; runy suity ewaluacji. Run liczy się tak jak
+  ostatnie użycie: test w Builderze, ewaluacja i kandydat Improve nie są
+  użyciem. Wykres zaznacza dzień ostatniego użycia i ostatnią zmianę profilu
+  modelu agenta. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
+  daty niżej;
+- tydzień, którego zapisów platforma już nie ma, jako niezachowany, a nie jako
+  zero, z powodem: zasób jeszcze nie istniał, [retencja](#retention) albo
+  własne ustawienie workflow, jak długo trzyma runy, usunęły te runy albo czaty
+  albo dni odczytu nie były jeszcze zapisywane. Podaje datę, od której tygodnie
+  są zachowane, nigdy okres retencji. Dwóch luk nie pokazuje: zachowane
+  tygodnie liczą się według okresu ustawionego teraz, więc po wydłużeniu okresu
+  tygodnie usunięte przy krótszym czytają się jako zero, dopóki nie minie
+  dłuższy; a wykres bota kanału czyta czaty, na których są teraz jego sesje,
+  więc czat, który ktoś zaczął od nowa przez `/new`, pomija swoje wcześniejsze
+  wiadomości, osoby i wydatki;
+- temu, kto może widzieć kwoty (`runs:view` albo `budgets:manage`), ile wydał w
+  ostatnich 30 dniach i w każdym z trzech ostatnich miesięcy oraz w bieżącym do
+  dziś, z miesiącem, w który weszła retencja, oznaczonym jako niepełny, tak jak
+  miesiąc suity ewaluacji, którego ocenianie straciło przez nią cenę. Tygodnie
+  agenta, rutyny, obserwacji, workflow i profilu modelu niosą też swój koszt.
+  Skill, serwer MCP, klucz API, klucz vaulta i fork skilla nie mają własnego
+  kosztu;
+- daty: utworzenia, pierwszej publikacji, ostatniego użycia, ostatniej zmiany,
+  pierwszej podpowiedzi, terminu zaplanowanego działania, końca zachowania i
+  wygaśnięcia klucza. Ostatnia zmiana to najnowszy wpis audytu o zasobie,
+  którego nie zapisały porządki;
+- pięć najnowszych wpisów jego **Historii**, z linkiem do reszty.
+
+Zasób, z którym nie możesz nic zrobić, odpowiada tak, jak odpowiedziałby
+nieistniejący. Panel czyta
+`GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
+### Historia { #housekeeping-history }
+
+Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i
+zrobiono w porządkach, od najnowszych i pod nagłówkiem dla każdego dnia, w
+formie zdań: kto co zrobił z jakim zasobem, a obok kiedy i dlaczego. Nic nie jest dla niej zapisywane osobno; czyta dziennik audytu, więc
+trwa tak długo jak wpisy audytu, a tych nic jeszcze nie usuwa
+([Retencja](#retention)). **Ustawienia organizacji → Budżet i zgody → Porządki**
+zawierają już tylko kartę **Historia** z odnośnikiem do niej.
+
+- Zmiana ustawień porządków, zachowanie z dniem, w którym miało się skończyć, i
+  zakończenie zachowania. Zachowanie, które wygasło, trafia na listę bez
+  wskazania osoby przy przebiegu, w którym wróciła jego podpowiedź
+  (`housekeeping.keep_expired`); takie, po którym nic nie wróciło, nie trafia.
+- Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
+  (`housekeeping.policy_paused`) i unieważniony klucz.
+- Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z
+  tym, kogo ostrzeżono (`housekeeping.pause_planned`,
+  `housekeeping.key_revocation_planned`). Dopóki ostrzeżenie klucza obowiązuje,
+  jego wpis podaje dzień, w którym klucz zostanie teraz unieważniony, ten sam,
+  który pokazuje strona kluczy API: limit podniesiony o mniej niż tydzień
+  przesuwa ten dzień bez drugiego ostrzeżenia.
+- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie, ponowne użycie,
+  archiwizacja lub usunięcie, brak podpowiedzi albo wyłączenie polityki. Każde
+  zapisuje `housekeeping.pause_called_off`. Wycofane ostrzeżenie o kluczu, bo
+  klucz zachowano lub znów go użyto, wyłączono politykę albo unieważnienie
+  przesunęło się o ponad tydzień, zapisuje `housekeeping.key_revocation_withdrawn`.
+- Wstrzymanie lub unieważnienie, którego nie udało się wykonać i które zostanie
+  ponowione przy następnym przebiegu: `housekeeping.policy_pause_failed` lub
+  `housekeeping.key_revoke_failed`, z klasą błędu, nigdy z jego treścią. Reszta
+  przebiegu i tak się wykonuje, a właściciele i administratorzy organizacji
+  dostają powiadomienie.
+- Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
+  harmonogramu zasobu, który miał wtedy otwartą podpowiedź lub zaplanowane
+  wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi albo
+  wstrzymanie, gdy to ono było otwarte: „Wstrzymanie zaplanowane na 17 gru”, a
+  po jego wykonaniu „Wstrzymane przez porządki”. Archiwizacja agenta mówi też,
+  co zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1
+  powiązanie z kanałem”. Przypomnij później jest osobiste i trafia tylko na
+  ostatnią pozycję poniżej. Wpis zapisuje w szczegółach, pod `housekeeping`,
+  identyfikator i regułę podpowiedzi albo zaplanowanego wstrzymania, więc
+  zostaje na liście, gdy podpowiedź zniknie razem z kontem jej właściciela.
+- Klucz unieważniony, bo jego właściciel odszedł z organizacji lub został z niej
+  usunięty, na tych samych zasadach: każdy klucz unieważniony przy usunięciu
+  zapisuje `api_key.revoked` z powodem `member_removed`, z osobą, która usunęła
+  członka, „przez usunięcie właściciela z organizacji” (gdy sam odszedł: „przez
+  odejście z organizacji”, z powodem `member_left`), albo bez osoby, gdy zrobiła
+  to synchronizacja katalogu lub Discorda.
+- Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
+  inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte źródło
+  synchronizacji, usunięte powiązanie, wstrzymany watch. Wersję, którą
+  środowisko wypromowało automatycznie, przypisuje się temu, kto ją opublikował,
+  „przez automatyczną promocję”; gdy nikt, wpisu nie ma. Wpis podaje, kto i co
+  zmienił, z wartością przed i po, jeśli zmiana ją ma, oraz którą podpowiedź
+  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Gdy późniejszy
+  nocny przebieg zgłosi tę samą podpowiedź ponownie, bo nowa wartość nadal
+  przekracza próg reguły, wpis dodaje „Zasugerowano ponownie” i dzień.
+  Wstrzymanie lub archiwizacja, które rozwiązały podpowiedź, trafiają na listę
+  raz, jako one same.
+- Przywrócenie lub wznowienie: zarchiwizowany zasób przywrócony, rutyna,
+  synchronizacja, zestaw ewaluacji lub bot kanału włączone ponownie. Trafia na
+  listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo
+  gdy samo rozwiązało podpowiedź. Cofnij w **Przejrzyj** trafia na listę tak samo.
+  Ponowne włączenie bota kanału zapisuje `channel.bot.activated`.
+- Wybór **Nigdy** dla zasobu i **Przypomnij później** dla podpowiedzi, z ich
+  **Cofnij** i **Przypomnij teraz**, które zapisują `housekeeping.muted`,
+  `housekeeping.unmuted`, `housekeeping.snoozed` i `housekeeping.unsnoozed`.
+  Odłożona podpowiedź pokazuje dzień, w którym wróci. Widzi je tylko osoba,
+  która je wybrała, w swojej części Historii; pełna lista organizacji ich nie
+  pokazuje.
+
+Każdy wpis podaje osobę, która działała, i przez co działała, jeśli nie
+bezpośrednio w konsoli: klucz API, Architect, klienta AI lub rutynę. Wpis bez
+osoby to „Przez porządki”, gdy zapisały go porządki, a w innym przypadku
+„Przez system”, na przykład dla polecenia uruchomionego na serwerze.
+
+Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
+swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i
+bazami wiedzy. Ta sama lista to `GET /api/v1/housekeeping/history`.
+
+Zakładka zawęża listę do jednego typu zasobu, a temu, kto czyta całość, także do
+jednej osoby: w API to `resource_type` i `actor_user_id`. Razem z `resource_type`
+`resource_id` zawęża ją do jednego zasobu, tak jak link z panelu szczegółów:
+wpisy rutyny i suity ewaluacji zapisane na ich agencie, forka na jego skillu oraz
+źródeł synchronizacji bazy wiedzy, także usuniętych. Rutyna przeniesiona do innego
+agenta zachowuje wcześniejsze wpisy na agencie, który opuściła, i nie są one dla
+niej wyświetlane. Żaden z tych filtrów nie poszerza tego, co czyta członek.
+
+Każdy znajduje też swoją część z poziomu widżetu Porządki. Dopóki coś czeka na
+przegląd, **Przejrzyj wszystkie** na karcie otwiera stronę Porządki, na której
+**Historia** jest zakładką.
+Gdy nie ma już nic do przejrzenia, karta na stronie Organizacja nie zajmuje
+miejsca. Na stronie **Ja** własna karta członka zostaje, z linkiem **Historia**,
+dopóki jego historia ma wpis z ostatnich siedmiu dni. Kto ma `org:settings`,
+czyta całość tutaj w każdej chwili. Starsze wpisy są zawsze w API: `own=true`
+zwraca całą część wywołującego, kimkolwiek jest.
+
+### Porządki z Architektem { #housekeeping-architect }
+
+Zapytaj Architekta, co można posprzątać, a wymieni podpowiedzi, z którymi
+możesz coś zrobić: ich powody, liczby za nimi, kwotę, gdy kwoty są ci
+pokazywane, i link do listy, na której są. Samo wymienienie niczego nie
+zmienia.
+
+Na twoją prośbę archiwizuje agenta, rutynę, obserwację, bazę wiedzy, skill,
+fork skilla, workflow albo serwer MCP, wyłącza bota kanału, wstrzymuje rutynę, obserwację, zestaw ewaluacji albo
+źródło synchronizacji, uruchamia coś rzadziej albo zapisuje Zostaw. Każda z
+tych akcji prosi o zgodę na osobnej karcie, nawet gdy pozwolono Architektowi
+wprowadzać zmiany bez pytania. Karta agenta wymienia, co jego archiwizacja
+jeszcze zatrzyma; karta bazy wiedzy, skilla albo serwera MCP wymienia agentów,
+którzy będą go pomijać.
+
+Architekt wpisuje też tańszy model do szkicu drogiego agenta, najpierw dodając
+ten model, gdy nikt go jeszcze nie dodał; zmiana w szkicu zaczyna działać
+dopiero po publikacji.
+
+Architekt nigdy nie usuwa. Na podpowiedź usunięcia albo prośbę o usunięcie
+podczas porządków odpowiada filtrem Zarchiwizowane na liście zasobu. Podłączeni
+klienci AI dostają te same narzędzia ([MCP](mcp.md#agenticos-as-an-mcp-server)).
+
+### Na dashboardzie { #housekeeping-dashboard }
+
+Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
+członka, liczy podpowiedzi dotyczące agentów, workflowów, routine'ów,
+obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, kluczy API,
+kluczy vaulta, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną
+kwotą, jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Pod sumą są dwa
+wykresy:
+
+- **Według typu**, jeden pasek na rodzaj, największy najpierw. Każdy pasek
+  otwiera filtr Do przejrzenia tego rodzaju. Powyżej czterech rodzajów
+  najmniejsze dzielą jeden pasek, a wymienia je strona Porządki.
+- **Ostatnie 8 tygodni**, ile zasobów czekało na koniec każdego tygodnia.
+  Tygodnie zaczynają się w poniedziałek w Twojej strefie czasowej. Bieżący
+  tydzień to suma powyżej. Wcześniejszy tydzień liczy to, co było otwarte na
+  jego koniec, także podpowiedzi, które odłożyłeś. Podpowiedź o zasobie
+  usuniętym od tamtej pory liczy się dla jej osobistego właściciela, a gdy go
+  nie miała, dla członków zarządzających ustawieniami organizacji.
+
+Członek, który może widzieć kwoty, przełącza oba wykresy naraz między
+**Liczba** i **Oszczędność**. W **Oszczędność** rodzaj, którego podpowiedzi nie
+podają kwoty, mówi o tym.
+
+**Przejrzyj wszystkie** otwiera [stronę Porządki](#housekeeping-page). Gdy karta
+jest dość wysoka, wymienia też trzy, którymi warto zająć się najpierw, po jednej
+na zasób.
+
+Każde menu **Przejrzyj** oferuje **Zachowaj…** i **Przypomnij później**, a tam,
+gdzie podpowiedź ma działanie, które da się cofnąć, także to działanie, z tym
+samym potwierdzeniem co na stronie zasobu:
+
+- **Archiwizuj** agenta, workflow, bazę wiedzy, skill, fork albo serwer MCP,
+  których nikt nie używa.
+- **Wstrzymaj** albo **Archiwizuj** routine lub obserwację, których wyników nikt
+  nie czyta.
+- **Wstrzymaj** bota kanału, do którego nikt nie pisze.
+- **Wstrzymaj** suitę ewaluacji, której wyniki się nie zmieniają.
+
+**Otwórz** prowadzi do zasobu, gdzie decyduje się o usunięciu, unieważnieniu
+klucza oraz zmianie harmonogramu lub modelu. **Otwórz** przy agencie na drogim
+modelu prowadzi do jego panelu Model, gdzie **Przejrzyj** porównuje oba modele
+i przełącza. Gdy nie ma
+nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
+katalog nadal ją pokazują.
+
+Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie.
+Widać je tylko podczas tej wizyty, a **Rozumiem** ukrywa je od razu; tak czy
+inaczej nie wraca do Ciebie w tej organizacji, na żadnym urządzeniu.
+
+### Cotygodniowe podsumowanie { #housekeeping-digest }
+
+W każdy poniedziałek od 08:00 w strefie czasowej członka, albo w UTC, gdy jej
+nie ustawił, porządki wysyłają mu podsumowanie w skrzynce i e-mailem. Mówi, ile
+zasobów czeka na jego przegląd i, gdy kwoty są dla niego widoczne, ile by to
+oszczędziło miesięcznie. Wymienia pięć, którymi warto zająć się najpierw, z
+powodem i linkiem do jego [panelu szczegółów](#housekeeping-detail) przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
+filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
+**Przypomnij później** albo **Nigdy**.
+
+Jego liczby to karta **Porządki** członka na pulpicie w chwili wysłania, a
+podsumowanie podaje dzień, z którego pochodzą: karta pokazuje już to, co od tego
+czasu zachowano, odłożono albo uporządkowano. Jego link otwiera stronę
+**Porządki**, gdy członek może czytać runy; każdy inny trafia na listę z podpowiedzią, którą warto zająć się najpierw.
+Członek bez karty Organizacja znajduje tę kartę na swojej karcie **Ja**, dopóki
+coś czeka na jego przegląd albo jego historia ma wpis z ostatnich siedmiu dni.
+Gdy porządki są wyłączone, ta karta nie zajmuje miejsca.
+
+Właściciele i administratorzy dostają też część organizacji: podpowiedzi według
+rodzaju w całej organizacji, łączną możliwą oszczędność i liczbę decyzji
+Zachowaj, które kończą się w ciągu siedmiu dni. Osobiste podpowiedzi, jak
+obserwacja innego członka, są tam pominięte: przejrzeć je może tylko ten
+członek. Członek, który nie ma nic do przejrzenia, nie dostaje podsumowania. Właściciel lub administrator
+dostaje je, gdy część organizacji coś zawiera.
+
+Członek dostaje jedno podsumowanie tygodniowo z każdej organizacji, do której
+należy, e-mailem i w skrzynce, w obu przypadkach w języku wybranym dla konsoli.
+Każdy kanał wyłączysz w **Ustawienia → Powiadomienia → Cotygodniowe podsumowanie
+porządków**.
 
 ## Czego nic z tego nie obejmuje { #what-none-of-this-covers }
 
@@ -2789,6 +3567,8 @@ Rutyny i obserwacje domyślnie wstrzymują się po **trzech kolejnych nieudanych
 Każda aktywacja ma jeden trwały zapis stanu. Ponowienia nie zwiększają licznika, a opóźnione zakończenia są oceniane według kolejności aktywacji. Automatyczne wstrzymanie zatrzymuje przyszłe aktywacje; trwające żądanie do modelu może się zakończyć.
 
 Istniejąca sprawa właściciela zapisuje wstrzymanie, a powiadomienie korzysta ze wspólnych preferencji i wybranych tras. Niepotwierdzona sprawa otrzymuje jedno zawiadomienie o wstrzymaniu, zastępujące wcześniejszy wpis w Inboxie. Wznowienie lub zmiana polityki unieważnia oczekujące zawiadomienia o wstrzymaniu. Potwierdzenie sprawy nie zeruje stanu wykonania ani nie wznawia rutyny. Po naprawieniu problemu jawnie wznów rutynę, aby rozpocząć nowe liczenie. Zmiana limitu błędów również rozpoczyna nowe liczenie.
+
+Zarchiwizowana rutyna lub obserwacja w ogóle nie podlega temu liczeniu: nigdy się nie uruchamia, więc nie zbiera błędów. Przywrócenie jej z archiwum zeruje licznik i sprowadza ją jako wstrzymaną, więc nowe liczenie zaczyna się, gdy ktoś ją wznowi (zobacz [Wstrzymywanie i archiwizowanie rutyny](triggers.md#pausing-and-archiving)).
 
 Lista pokazuje automatyczne wstrzymanie i liczbę błędów. Metadane zachowują najwyżej 50 obserwacji na rutynę, bez treści źródeł i błędów dostawców. Trafiają do ograniczonego rozmiarem eksportu danych właściciela i są usuwane kaskadowo z właścicielem lub rutyną. Migracja `0275_routine_health.py` włącza domyślny limit także dla istniejących rutyn: aktualizuj API i workery razem. Wycofanie migracji usuwa metadane i politykę, zachowując wstrzymanie rutyny.
 

@@ -435,6 +435,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   { id: "workspace-background", page: ROUTES.WORK, target: "workspace-background" },
+  { id: "housekeeping-summary", page: ROUTES.HOUSEKEEPING, target: "housekeeping-summary" },
+  { id: "housekeeping-tabs", page: ROUTES.HOUSEKEEPING, target: "housekeeping-tabs" },
+  // Only while there is a suggestion to open.
+  {
+    id: "housekeeping-detail",
+    page: ROUTES.HOUSEKEEPING,
+    target: "housekeeping-detail",
+    optional: true,
+  },
   { id: "chat-start", page: ROUTES.CHAT, target: "chat-start", inTour: true },
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
@@ -537,6 +546,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsEdit,
     inTour: true,
   },
+  // Only while housekeeping has agents to review and the banner was not dismissed.
+  {
+    id: "agents-review-banner",
+    page: ROUTES.AGENTS,
+    target: "agents-review-banner",
+    optional: true,
+  },
   { id: "agents-filters", page: ROUTES.AGENTS, target: "agents-filters" },
   // The band's toggle rather than its cards: it renders only while the
   // organization holds a system agent, and folded it is one bounded line.
@@ -556,6 +572,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // named tab, then spotlights the section. The launch pass takes one per tab —
   // enough for a short line on each section; the "?" adds the sub-cards (model,
   // MCP) the launch leaves out.
+  // Shown only after a restore, while something the archive turned off is still off.
+  {
+    id: "agent-archive-stops",
+    page: AGENT_BUILDER,
+    target: "agent-archive-stops",
+    permission: Perm.agentsEdit,
+    optional: true,
+    agentKind: "ordinary",
+  },
   // Pending suggestions live beside evals and may be absent.
   {
     id: "agent-assistant-strip",
@@ -851,6 +876,21 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "skills-arrange",
     permission: Perm.skillsView,
   },
+  // Only while housekeeping has skills or forks to review and the banner was not dismissed.
+  {
+    id: "skills-review-banner",
+    page: ROUTES.SKILLS,
+    target: "skills-review-banner",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
+  {
+    id: "skills-archived",
+    page: ROUTES.SKILLS,
+    target: "skills-archived",
+    permission: Perm.skillsView,
+    optional: true,
+  },
   // Grouping by department (#2124): only where the organization has groups.
   {
     id: "skills-groups",
@@ -900,6 +940,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "skill-usage",
     activate: "skill-agents-tab",
     permission: Perm.runsView,
+    optional: true,
+  },
+  // Restore is drawn only for an editor of this skill, which a role cannot tell.
+  {
+    id: "skill-archived-forks",
+    page: SKILL_DETAIL,
+    target: "skill-archived-forks",
+    activate: "skill-agents-tab",
+    permission: Perm.skillsEdit,
     optional: true,
   },
   {
@@ -1059,6 +1108,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "evals-all",
     permission: Perm.runsView,
   },
+  // Only while housekeeping has suites to review and the banner was not dismissed.
+  {
+    id: "evals-review-banner",
+    page: ROUTES.EVALS,
+    target: "evals-review-banner",
+    permission: Perm.runsView,
+    optional: true,
+  },
+  {
+    id: "evals-suites",
+    page: ROUTES.EVALS_SUITES,
+    target: "evals-suites",
+    permission: Perm.runsView,
+  },
   // One dataset: writing a case, having the generator draft some, and the drafts
   // waiting for a decision - the last only while some wait.
   {
@@ -1104,6 +1167,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.WORKFLOWS,
     target: "workflows-list",
     permission: Perm.workflowsView,
+  },
+  // Only while housekeeping has workflows to review and the banner was not dismissed.
+  {
+    id: "workflows-review-banner",
+    page: ROUTES.WORKFLOWS,
+    target: "workflows-review-banner",
+    permission: Perm.workflowsEdit,
+    optional: true,
   },
   {
     id: "workflow-step-view",
@@ -1306,11 +1377,27 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "knowledge-tabs",
     permission: Perm.collectionsView,
   },
+  // Only while housekeeping has bases to review and the banner was not dismissed.
+  {
+    id: "knowledge-review-banner",
+    page: ROUTES.RAG,
+    target: "knowledge-review-banner",
+    permission: Perm.collectionsView,
+    optional: true,
+  },
   // Grouping by department (#2124): only where the organization has groups.
   {
     id: "knowledge-groups",
     page: ROUTES.RAG,
     target: "group-filter",
+    permission: Perm.collectionsView,
+    optional: true,
+  },
+  // Drawn only once the organization holds a knowledge base.
+  {
+    id: "knowledge-archived",
+    page: ROUTES.RAG,
+    target: "knowledge-archived",
     permission: Perm.collectionsView,
     optional: true,
   },
@@ -1508,6 +1595,31 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "org-tab-governance",
     permission: Perm.orgSettings,
   },
+  // Drawn only on the active organization's page, like the Architect's card.
+  {
+    id: "org-housekeeping",
+    page: ORG_MEMBERS,
+    target: "org-housekeeping",
+    activate: "org-tab-governance",
+    permission: Perm.orgSettings,
+    optional: true,
+  },
+  {
+    id: "org-housekeeping-history",
+    page: ORG_MEMBERS,
+    target: "org-housekeeping-history",
+    activate: "org-tab-governance",
+    anyPermission: [Perm.budgetsManage, Perm.approvalsDecide, Perm.orgSettings],
+    optional: true,
+  },
+  {
+    id: "org-key-auto-revoke",
+    page: ORG_MEMBERS,
+    target: "org-key-auto-revoke",
+    activate: "org-tab-security",
+    permission: Perm.orgSettings,
+    optional: true,
+  },
   // Activate each settings tab before locating its card. Gated like
   // the card, which is hidden from anybody who may not change settings.
   {
@@ -1525,6 +1637,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-assistant",
     activate: "org-tab-assistant",
     permission: Perm.orgSettings,
+    optional: true,
+  },
+  // Only while housekeeping has a model nothing uses.
+  {
+    id: "models-review-banner",
+    page: ORG_MEMBERS,
+    target: "models-review-banner",
+    activate: "org-tab-assistant",
+    permission: Perm.connectionsManage,
     optional: true,
   },
   {
@@ -1593,6 +1714,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.connectionsView,
   },
   { id: "vault-keys", page: ROUTES.VAULT, target: "vault-keys", permission: Perm.secretsView },
+  // Only while housekeeping has keys nothing refers to and the banner was not dismissed.
+  {
+    id: "secrets-review-banner",
+    page: ROUTES.VAULT,
+    target: "secrets-review-banner",
+    optional: true,
+  },
 
   {
     id: "personal-integration-accounts",
@@ -1616,6 +1744,21 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "mcp-filter",
     page: ROUTES.MCP_SERVERS,
     target: "mcp-filter",
+    permission: Perm.agentsView,
+    optional: true,
+  },
+  // Only for a manager while housekeeping has servers to review and the banner was not dismissed.
+  {
+    id: "mcp-review-banner",
+    page: ROUTES.MCP_SERVERS,
+    target: "mcp-review-banner",
+    permission: Perm.mcpManage,
+    optional: true,
+  },
+  {
+    id: "mcp-archived",
+    page: ROUTES.MCP_SERVERS,
+    target: "mcp-archived",
     permission: Perm.agentsView,
     optional: true,
   },
@@ -1658,6 +1801,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.CHANNELS,
     target: "channels-list",
     permission: Perm.agentsView,
+  },
+  // Only for a manager while housekeeping has bots to review and the banner was not dismissed.
+  {
+    id: "channels-review-banner",
+    page: ROUTES.CHANNELS,
+    target: "channels-review-banner",
+    permission: Perm.channelsManage,
+    optional: true,
   },
   {
     id: "channels-phone",
@@ -1785,10 +1936,24 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // "?"-only, like the workspaces stop: the launch pass is deliberately six steps
   // - welcome, the dashboard, the chat, finish - and a seventh about work nobody
   // has scheduled yet is a page a first login has no reason to visit.
+  // Only while housekeeping has routines to review and the banner was not dismissed.
+  {
+    id: "routines-review-banner",
+    page: ROUTES.ROUTINES,
+    target: "routines-review-banner",
+    optional: true,
+  },
   {
     id: "routines-list",
     page: ROUTES.ROUTINES,
     target: "routines-list",
+  },
+  // Only on the whole list: a link to one routine replaces the filter with Clear filters.
+  {
+    id: "routines-archived",
+    page: ROUTES.ROUTINES,
+    target: "routines-archived",
+    optional: true,
   },
   {
     id: "routine-access",
@@ -1889,6 +2054,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // the stop is offered from whichever one help was opened on.
   { id: "settings-api-usage", page: SETTINGS_DETAIL, target: "api-usage", optional: true },
   { id: "settings-api-keys", page: SETTINGS_DETAIL, target: "api-keys", optional: true },
+  {
+    id: "api-keys-review-banner",
+    page: SETTINGS_DETAIL,
+    target: "api-keys-review-banner",
+    optional: true,
+  },
   { id: "settings-mcp-connect", page: SETTINGS_DETAIL, target: "mcp-connect", optional: true },
   {
     id: "settings-connected-apps",

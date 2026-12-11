@@ -1,5 +1,5 @@
 ---
-source_sha: "bb27ce4f16a9"
+source_sha: "bd1fcc7f8c3b"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -312,6 +312,8 @@ El Briefing personal alinea cada título y origen con sus acciones. Discover apa
 
 Las tarjetas de calidad, como **Agents that need attention** e **Improvements waiting for you**, siguen disponibles en la vista de organización mediante **Customize**. Las decisiones, los permisos y los enlaces de mejora no cambian. El contador personal incluye aprobaciones propias de herramientas, preguntas pendientes del chat y propuestas abiertas de Inbox.
 
+**Housekeeping**, la última de la banda Needs attention y disponible para todo miembro, cuenta las [sugerencias de limpieza](governance.md#housekeeping-dashboard) sobre las que puede actuar y lo que ahorrarían, las muestra por tipo y en las últimas ocho semanas, abre la [página Housekeeping](governance.md#housekeeping-page) con **Review all** y no ocupa espacio en la página mientras no haya nada que revisar.
+
 La vista de la organización muestra las tarjetas que responden con datos,
 agrupadas en bandas. El resto - integraciones, canales, rutinas, sincronización
 de conocimiento, departamentos, miembros, sandboxes - espera en el catálogo, a un
@@ -430,6 +432,15 @@ a la bandeja privada. Cada pestaña tiene sus acciones de creación.
 `/routines?tab=watches` abre los seguimientos. Cada comprobación hace como máximo
 30 solicitudes al modelo y recorta los resultados largos, así que seguir un
 workspace grande sigue siendo barato.
+
+La lista de Rutinas muestra las sugerencias de [limpieza](triggers.md#housekeeping): una etiqueta y
+un menú **Revisar** en cada rutina afectada, un aviso que las cuenta y un filtro **Por revisar** junto
+a **Todas** y **Archivadas** (`/routines?show=review`).
+
+La galería de Agents muestra las sugerencias de [limpieza](governance.md#housekeeping) igual: una
+etiqueta y un menú **Revisar** en cada agent afectado, un aviso que las cuenta y **Por revisar** en el
+filtro de estado (`/agents?show=review`). La pestaña **Availability** de un agent muestra cuándo se
+ejecutó por última vez. La tarjeta de adopción cuenta los agents por revisar y enlaza allí.
 
 Organización → IA y servicios muestra tarjetas individuales con interruptores y ajustes desplegables. El informe diario y las sugerencias comparten modelo, presupuesto y horario; la monitorización y los mensajes de bienvenida tienen sus propias tarjetas. Los cambios en cualquiera de ellas esperan a la barra de guardado de la página, que los guarda o descarta juntos.
 

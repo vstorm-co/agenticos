@@ -326,7 +326,9 @@ existed is, is accepted. See
 [the capability catalog](reference/capabilities.md#what-a-binding-may-change).
 
 **MCP connections.** Bearer tokens and OAuth payloads, sealed to the organization
-or to the member. See [MCP](mcp.md#authentication).
+or to the member. See [MCP](mcp.md#authentication). An
+[archived](mcp.md#archiving-a-connection) connection keeps its sealed credential
+and drops a sign-in in progress; deleting it removes the credential.
 
 <a id="connected-accounts"></a>
 
@@ -431,6 +433,9 @@ Scopes differ by role — an Owner edits any secret in the organization, a Membe
 edits only their own. A secret can also be shared to a specific member or agent
 with a resource grant, which widens access to that one row without promoting
 anybody. See [Permissions](permissions.md).
+
+A key nothing refers to is suggested for deletion once it was stored 30 days
+ago. See [API keys and vault keys](governance.md#housekeeping-keys).
 
 Rotating a vault credential used by a model profile with custom prices also
 requires `budgets:manage`.

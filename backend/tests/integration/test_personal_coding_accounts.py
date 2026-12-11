@@ -725,7 +725,7 @@ async def test_membership_teardown_removes_coding_consent_without_affecting_othe
         )
     )
     previous_id = previous.id
-    await end_membership(db, membership)
+    await end_membership(db, membership, actor_user_id=None)
     assert (
         await account_repo.get(db, organization_id=org.id, user_id=owner.id, account_id=previous_id)
         is None

@@ -11,8 +11,11 @@ import { LoadingState } from "@/components/states";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
+import { usePlannedPauses, useRowFindings } from "@/hooks/use-housekeeping-findings";
 import { WatchesCard, useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
+
+const ROUTINE_TYPES = ["routine"] as const;
 
 interface TriggersPanelProps {
   agentId: string;
@@ -48,8 +51,11 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const canWatch = useCanWatch();
-  const { triggers, isLoading } = useTriggers(agentId);
+  const { triggers, archived, isLoading } = useTriggers(agentId);
   const readiness = useRoutinesReadiness(triggers);
+  const findingOf = useRowFindings(ROUTINE_TYPES);
+  const plannedPauseOf = usePlannedPauses("routine");
+  const [showArchived, setShowArchived] = useState(false);
   const [creatingSchedule, setCreatingSchedule] = useState(false);
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [creatingWatch, setCreatingWatch] = useState(false);
@@ -73,8 +79,29 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
           )}
 
           {triggers.map((trigger) => (
-            <TriggerRow key={trigger.id} trigger={trigger} blockers={readiness(trigger)} />
+            <TriggerRow
+              key={trigger.id}
+              trigger={trigger}
+              blockers={readiness(trigger)}
+              finding={findingOf("routine", trigger)}
+              plannedPause={plannedPauseOf(trigger.id)}
+            />
           ))}
+
+          {archived.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => setShowArchived((shown) => !shown)}>
+              {showArchived ? t("hideArchived") : t("showArchived", { count: archived.length })}
+            </Button>
+          )}
+          {showArchived &&
+            archived.map((trigger) => (
+              <TriggerRow
+                key={trigger.id}
+                trigger={trigger}
+                finding={findingOf("routine", trigger)}
+                plannedPause={plannedPauseOf(trigger.id)}
+              />
+            ))}
 
           {canCreate && (
             <div className="flex flex-wrap gap-2 border-t pt-3">

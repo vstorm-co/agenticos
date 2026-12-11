@@ -244,8 +244,8 @@ class McpServerSpec:
     # This deployment's own server (`/mcp`), reached through the application in
     # this process rather than over the network - never probed, never dialled out.
     in_process: bool = False
-    # The organization's connection row this server is, so a call can be
-    # recorded against it. None for a member's own connection and for `/mcp`.
+    # The connection row this server is, an organization's or a member's own, so a
+    # call can be recorded against it. None for `/mcp`, which has no row.
     connection_id: UUID | None = None
     # Both personal and organization accounts; independent of usage tracking.
     source_connection_id: UUID | None = None
@@ -311,6 +311,31 @@ class AuthorityChecked(WrapperToolset[Any]):
         self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]
     ) -> Any:
         await self.check()
+        return await super().call_tool(name, tool_args, ctx, tool)
+
+
+@dataclass
+class UsableChecked(WrapperToolset[Any]):
+    """Refuse a tool call once its connection is switched off or archived.
+
+    A run builds its toolsets once, so without this a run already in progress
+    keeps the server's URL and credentials after an administrator turns the
+    connection off. `usable` is read before every call and never cached, so a
+    disable or an archive stops the next call, not the next run.
+    """
+
+    server: str
+    usable: Callable[[], Awaitable[bool]]
+
+    async def call_tool(
+        self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]
+    ) -> Any:
+        if not await self.usable():
+            raise ToolFailed(
+                f"The {self.server} MCP connection was switched off or archived during this "
+                "run, so this request was not sent. Its tools stay unavailable until it is "
+                "turned back on or restored. Do not retry it."
+            )
         return await super().call_tool(name, tool_args, ctx, tool)
 
 
@@ -834,7 +859,7 @@ class ApprovalMarked(WrapperToolset[Any]):
 
 @dataclass
 class ToolOrigins(WrapperToolset[Any]):
-    """An organization server's tools, each noted in `seen` as having come from it.
+    """A connection's tools, each noted in `seen` as having come from it.
 
     `seen` is one mapping shared by every server of a run, filled as the run
     lists its tools: the exact name the model calls, mapped to the connection

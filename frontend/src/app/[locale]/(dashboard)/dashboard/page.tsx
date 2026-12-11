@@ -70,6 +70,12 @@ import { cn, setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import styles from "./dashboard.module.css";
 
+// A band takes no space, heading and all, once every card in it marked itself
+// empty. Each cell holds its card's root as its only child; CSS forbids nesting
+// :has(), so the band asks whether any cell's child is not empty.
+const SECTION_HIDDEN_WHEN_EMPTY =
+  "[&:not(:has([data-dash-cell]>:not([data-widget-empty])))]:hidden";
+
 /**
  * The role-aware dashboard, now arrangeable. Three layers decide what renders,
  * in this order and no other:
@@ -222,7 +228,7 @@ export default function DashboardPage() {
 
   const effective = arrangeable
     ? resolveEffectiveLayout(audience, sourceEntries)
-    : viewLayout(view, audience);
+    : viewLayout(view, audience, available.includes("org"));
   const visible = visibleSections(effective, can, isAppAdmin);
 
   const changePeriod = (next: Period) => {
@@ -403,7 +409,13 @@ export default function DashboardPage() {
         return (
           <section
             key={section.id}
-            className={cn(coloured && "dash-section-accent p-4", decoration?.className)}
+            className={cn(
+              coloured && "dash-section-accent p-4",
+              decoration?.className,
+              !collapsed &&
+                section.entries.some((entry) => WIDGETS[entry.widget].collapsesWhenEmpty) &&
+                SECTION_HIDDEN_WHEN_EMPTY,
+            )}
             style={decoration?.style as CSSProperties | undefined}
           >
             {/* A band label, not a title. A section heading set at the same
@@ -452,7 +464,13 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={`${entry.widget}-${index}`}
-                      className={cn(cell, coloured && "dash-tile-accent")}
+                      data-dash-cell
+                      className={cn(
+                        cell,
+                        coloured && "dash-tile-accent",
+                        WIDGETS[entry.widget].collapsesWhenEmpty &&
+                          "has-[[data-widget-empty]]:hidden",
+                      )}
                     >
                       <Widget
                         title={t(entry.titleKey ?? `widgets.${entry.widget}.title`)}

@@ -56,6 +56,13 @@ class IngestionSpend(Base, TimestampMixin):
         nullable=True,
     )
 
+    # Housekeeping attributes a knowledge base's embedding cost through this sync.
+    sync_log_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sync_logs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
     model: Mapped[str] = mapped_column(String(128), nullable=False)
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Non-zero for the image describer, whose output is the description it
@@ -77,6 +84,7 @@ class IngestionSpend(Base, TimestampMixin):
             postgresql_where=text("rag_document_id IS NOT NULL"),
         ),
         Index("ix_ingestion_spend_org_created", "organization_id", "created_at"),
+        Index("ix_ingestion_spend_sync_log", "sync_log_id"),
     )
 
     def __repr__(self) -> str:
