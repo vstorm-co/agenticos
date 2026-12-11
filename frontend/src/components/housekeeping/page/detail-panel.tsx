@@ -73,8 +73,8 @@ export function DetailPanel({
   });
   const read = useHousekeepingItem(item.type, item.id);
   const shown = read.data;
-  // A step holds the resource stepped away from until the next arrives; nothing that
-  // navigates may act on the held one, or a double press would walk back.
+  // A step holds the resource stepped away from until the next arrives; nothing may act
+  // on the held one, or a double press would walk back and a dialog would change target.
   const settling = shown !== undefined && shown.resource_id !== item.id;
   const before = settling ? null : prev;
   const after = settling ? null : next;
@@ -142,7 +142,13 @@ export function DetailPanel({
   else if (shown === undefined) body = <LoadingState variant="pending" />;
   else
     body = (
-      <Body item={shown} moneyVisible={moneyVisible} headingRef={heading} settling={settling} />
+      <Body
+        key={shown.resource_id}
+        item={shown}
+        moneyVisible={moneyVisible}
+        headingRef={heading}
+        settling={settling}
+      />
     );
 
   return (
@@ -272,7 +278,10 @@ function Body({
   const flagged = item.suggestions.find((finding) => finding.rule === "agent_expensive_model");
   const flaggedModel = typeof flagged?.params.profile === "string" ? flagged.params.profile : null;
   return (
-    <div className={cn("divide-border divide-y transition-opacity", settling && "opacity-60")}>
+    <div
+      inert={settling}
+      className={cn("divide-border divide-y transition-opacity", settling && "opacity-60")}
+    >
       <div className="p-5">
         <DetailHeader
           item={item}

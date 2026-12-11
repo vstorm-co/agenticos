@@ -567,6 +567,29 @@ describe("the Housekeeping detail panel", () => {
     expect(panel().getByRole("button", { name: "Previous suggestion" })).toBeDisabled();
   });
 
+  it("leaves the held resource inert, and closes a dialog opened on it when the next arrives", async () => {
+    const user = userEvent.setup();
+    let arrive: (read: HousekeepingItem) => void = () => {};
+    items[`agent:${A1}`] = item({ ...WRITER, personal: true });
+    items[`routine:${R1}`] = new Promise<HousekeepingItem>((resolve) => {
+      arrive = resolve;
+    });
+    show(`item=agent:${A1}`);
+    await heading("Quarterly writer");
+    await user.keyboard("{ArrowLeft}");
+    await waitFor(() =>
+      expect(panel().getByRole("heading", { level: 2 }).closest("[inert]")).not.toBeNull(),
+    );
+
+    await user.click(panel().getByRole("button", { name: "Keep it…" }));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    arrive(item(DIGEST, { planned_action: PLANNED }));
+
+    expect(await heading("Daily digest")).toBeVisible();
+    expect(panel().getByRole("heading", { level: 2 }).closest("[inert]")).toBeNull();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("leaves Esc and the arrows to a field, a menu or a modifier", async () => {
     const user = userEvent.setup();
     show(`item=routine:${R1}`);
