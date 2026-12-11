@@ -2085,7 +2085,8 @@ A meeting and its transcript belong to the member who sent the guest. No other
 member reads or stops them. In a group chat, a project chat, a chat shared to
 edit, an API-key run or an event trigger, the tools tell only about a meeting sent
 from that same conversation; any other meeting of the member's is read in a
-private chat. The guest leaves when
+private chat. Such a run with no conversation sends no guest, since nothing could
+read it back or call it out. The guest leaves when
 its member stops being an active one. The transcript is Meet's own speech
 recognition, so names and words can be wrong, and nothing said before the guest
 was let in is there. The agent reads it as data, not as instructions.

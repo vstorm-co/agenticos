@@ -334,6 +334,7 @@ class GoogleMeetBot(MeetingBot):
         moves the call away from another session of the same account.
         """
         while True:
+            await self._leave_if_requested()
             await self._deny_devices_dialog()
             if not await self._give_name(_NAME_FIELD) and await self._press(_CONTINUE_AS_GUEST):
                 await self._give_name(_NAME_FIELD)

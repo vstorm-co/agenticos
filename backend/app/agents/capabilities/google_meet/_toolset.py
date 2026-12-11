@@ -22,6 +22,10 @@ _ALREADY_THERE = (
     "Meeting bot not sent: the member's notetaker is already in that call, sent from another "
     "conversation. Ask about it in a private chat with the agent."
 )
+_NO_CONVERSATION = (
+    "Meeting bot not sent: this run has no conversation to read the meeting back from. "
+    "Send it from a chat with the agent."
+)
 _NOT_HERE = (
     "Meeting unavailable here: it was sent from another conversation, and others read this one. "
     "Ask about it in a private chat with the agent."
@@ -80,8 +84,8 @@ class GoogleMeetTools:
 
         The bot joins with no camera or microphone and never speaks. It joins as
         the member's Google account when they kept a Google sign-in in the agent's
-        web browser that Google still accepts and this is their private chat,
-        otherwise as a visible guest. meet_status says which once it is let in. Once let in, it writes
+        web browser that Google still accepts and this is their private chat or
+        schedule, otherwise as a visible guest. meet_status says which once it is let in. Once let in, it writes
         in the call's chat that the call is being transcribed.
         The host usually has to let it in, so it starts as `joining` or
         `waiting`; check meet_status before saying it is in the call. Sending it
@@ -106,6 +110,9 @@ class GoogleMeetTools:
             or deps.impersonated
         ):
             return _NO_MEMBER
+        if deps.conversation_id is None and not _is_the_member_privately(deps):
+            # Nothing could read the meeting back, nor call the bot out of the call.
+            return _NO_CONVERSATION
         async with get_db_context() as db:
             actor = await acting_member(db, deps.organization_id, str(deps.run_person))
             if actor is None:

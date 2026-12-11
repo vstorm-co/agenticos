@@ -49,6 +49,10 @@ class PageGone(Exception):
     """The tab, its browser or the connection to it ended."""
 
 
+class _LeaveRequested(Exception):
+    """A leave was asked for before the bot pressed a join button."""
+
+
 @dataclass(frozen=True)
 class CaptionLine:
     speaker: str
@@ -90,8 +94,9 @@ class BotSettings:
 
 
 NO_CHAT_NOTICE_ERROR = (
-    "The bot joined as the member's account but could not post its transcription notice in the "
-    "call's chat, so it left without transcribing. Ask the host to allow chat messages, then send it again."
+    "The bot joined as the member's account but its transcription notice did not appear in the call's "
+    "chat - the host may have turned chat off - so it left without transcribing. If chat is on, "
+    "send it again; otherwise ask the host to allow chat messages first."
 )
 
 
@@ -432,6 +437,7 @@ class MeetingBot:
     _language_applied: bool = False
     _gone_since: float | None = None
     """When the page stopped showing the call without saying how it ended."""
+    _stop_read_at: float = float("-inf")
 
     platform_name: ClassVar[str]
     """How participants know the platform, in the chat notice."""
@@ -540,10 +546,13 @@ class MeetingBot:
         started = self.clock()
         try:
             await self.page.navigate(self.start_url())
-            # Asked to leave while the browser opened: the bot never asks to join.
-            if await self.sink.beat([]):
+            # Asked to leave while the browser opened or while it looks for a join
+            # button: the bot never asks to join.
+            try:
+                await self._leave_if_requested()
+                asked_to_wait = await self._join(started + JOIN_SECONDS)
+            except _LeaveRequested:
                 return BotOutcome(MeetingLeaveReason.REQUESTED)
-            asked_to_wait = await self._join(started + JOIN_SECONDS)
             if asked_to_wait:
                 await self.sink.waiting()
             if self.observes_from_start():
@@ -551,15 +560,35 @@ class MeetingBot:
             outcome = await self._attend(started, waiting=asked_to_wait)
         except PageGone:
             outcome = BotOutcome(MeetingLeaveReason.PAGE_CLOSED)
+        # Nobody in the call was told it is transcribed, so nothing heard is kept.
+        unannounced = outcome.reason is MeetingLeaveReason.NO_CHAT_NOTICE
         if outcome.reason is not MeetingLeaveReason.PAGE_CLOSED:
             with contextlib.suppress(PageGone):
                 # What was said since the last read, then leave: a courtesy to the
                 # others in the call, since the browser ends either way.
-                await self._read_captions(self.clock())
+                if not unannounced:
+                    await self._read_captions(self.clock())
                 await self.page.evaluate(self.leave_js)
-        self._unsent.extend(self.buffer.flush())
+        held = self.buffer.flush()
+        if unannounced:
+            self._unsent.clear()
+        else:
+            self._unsent.extend(held)
         await self.sink.beat(self._take_unsent())
         return outcome
+
+    async def _stop_requested(self) -> bool:
+        """Whether a leave was asked for, read at most once a beat before the bot is in the call."""
+        now = self.clock()
+        if now - self._stop_read_at < BEAT_SECONDS:
+            return False
+        self._stop_read_at = now
+        return await self.sink.beat([])
+
+    async def _leave_if_requested(self) -> None:
+        """Raise before a join press when a leave was asked for meanwhile."""
+        if await self._stop_requested():
+            raise _LeaveRequested
 
     async def _find(
         self, target: Target, *, scroll: bool = False, filled: bool = False

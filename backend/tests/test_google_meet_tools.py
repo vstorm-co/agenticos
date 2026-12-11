@@ -289,6 +289,29 @@ async def test_joining_a_call_the_member_s_bot_attends_from_elsewhere_tells_noth
     assert answer == _toolset._ALREADY_THERE
 
 
+@pytest.mark.parametrize("audience", NOT_THE_MEMBER_ALONE)
+async def test_a_run_with_no_conversation_that_is_not_the_member_alone_sends_no_bot(
+    audience, admission
+):
+    """It could never read the meeting back, nor call the bot out of the call."""
+    ctx = context()
+    ctx.deps.audience = audience
+    ctx.deps.conversation_id = None
+
+    answer = await call("meet_join", ctx)
+
+    assert answer == _toolset._NO_CONVERSATION
+    admission.service.join.assert_not_awaited()
+
+
+async def test_the_member_alone_with_no_conversation_still_sends_a_bot(admission):
+    ctx = context()
+    ctx.deps.conversation_id = None
+    admission.service.join.return_value = meeting(conversation_id=None)
+
+    assert json.loads(await call("meet_join", ctx))["status"] == "in_call"
+
+
 async def test_leaving_asks_the_bot_out_and_commits(admission):
     row = meeting()
     admission.service.get.return_value = row

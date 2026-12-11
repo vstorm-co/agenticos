@@ -1,5 +1,5 @@
 ---
-source_sha: "b348423e8b76"
+source_sha: "7a7ea1e98fc4"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2207,7 +2207,9 @@ quedar bastante por debajo del tamaño de ese pool.
 Una reunión y su transcripción pertenecen al miembro que envió al invitado.
 Ningún otro miembro las lee ni las detiene. En un chat de grupo, un chat de
 proyecto, un chat compartido para editar, una ejecución con clave de API o un
-disparador de eventos, las herramientas solo hablan de una reunión enviada desde esa misma conversación; las demás reuniones del miembro se
+disparador de eventos (una ejecución así sin conversación no envía ningún
+invitado, porque nada podría leerlo ni retirarlo), las herramientas solo hablan de
+una reunión enviada desde esa misma conversación; las demás reuniones del miembro se
 leen en un chat privado. El invitado se va cuando su miembro deja de estar activo.
 La transcripción es el
 reconocimiento de voz del propio Meet, así que nombres y palabras pueden ser

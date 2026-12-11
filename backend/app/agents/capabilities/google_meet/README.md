@@ -101,7 +101,8 @@ bot that beats in the meantime keeps its row.
 Only a run that is the member alone in a private chat, direct message or schedule
 reads any of their meetings. Any other run, including an API key or an event
 trigger, reads only a meeting sent from its own conversation, and a `meet_join`
-there that finds the member's bot already in the call says only that. The transcript reaches the model
+there that finds the member's bot already in the call says only that. Such a run
+with no conversation sends no bot at all: nothing could read it back or stop it. The transcript reaches the model
 fenced as data.
 
 ## Limits to know

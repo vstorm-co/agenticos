@@ -1,5 +1,5 @@
 ---
-source_sha: "b348423e8b76"
+source_sha: "7a7ea1e98fc4"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2287,7 +2287,9 @@ belegt, solange er teilnimmt, einen Platz im Agent-Worker-Pool, also sollte
 Ein Meeting und sein Transkript gehören dem Mitglied, das den Gast geschickt hat.
 Kein anderes Mitglied liest oder beendet sie. In einem Gruppenchat, einem
 Projektchat, einem zum Bearbeiten geteilten Chat, einem Lauf über einen
-API-Schlüssel oder einem Ereignis-Trigger nennen die Werkzeuge nur ein Meeting, das aus derselben Unterhaltung geschickt wurde; andere Meetings des
+API-Schlüssel oder einem Ereignis-Trigger (ein solcher Lauf ohne Unterhaltung
+schickt keinen Gast, da ihn nichts zurücklesen oder abrufen könnte) nennen die
+Werkzeuge nur ein Meeting, das aus derselben Unterhaltung geschickt wurde; andere Meetings des
 Mitglieds liest man in einem privaten Chat. Der Gast geht, wenn sein Mitglied
 nicht mehr aktiv ist. Das Transkript ist Meets eigene
 Spracherkennung, also können Namen und Wörter falsch sein, und nichts, was vor dem

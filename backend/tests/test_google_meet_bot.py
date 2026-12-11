@@ -808,6 +808,19 @@ class TestLeaving:
         assert outcome.reason is MeetingLeaveReason.REQUESTED
         assert page.clicks == [] and "leave" not in page.ran
 
+    async def test_a_stop_requested_while_it_looks_for_a_join_button_never_presses_one(self):
+        """Meet draws its join buttons late; a leave asked for meanwhile is read before a press."""
+        clock = Clock()
+        page = FakePage(admitted=True)
+        clock.at(7, reveal(page, gm._JOIN_NOW))
+        sink = FakeSink(stop_after=2)
+
+        outcome = await bot(page, sink, clock).run()
+
+        assert outcome.reason is MeetingLeaveReason.REQUESTED
+        assert page.clicks == [] and "leave" not in page.ran
+        assert sink.beats == 2
+
     async def test_a_stop_requested_while_joining_leaves_before_telling_the_call_anything(self):
         page = FakePage(shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON)}, admitted=True)
         sink = FakeSink(stop_after=2)
@@ -1263,6 +1276,8 @@ class TestChatNotice:
     ):
         """The member's name tells nobody a bot is listening, so the notice is the only word of it."""
         page = chat_page(chat_on=False)
+        # Meet already showed captions while the bot tried to post its notice.
+        page.queue = [{"row": "r1", "speaker": "Alice", "text": "Our numbers are bad."}]
         sink = FakeSink()
 
         outcome = await bot(page, sink, Clock(), max_seconds=30, signed_in=True).run()

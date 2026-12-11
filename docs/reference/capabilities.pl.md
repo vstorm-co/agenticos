@@ -1,5 +1,5 @@
 ---
-source_sha: "b348423e8b76"
+source_sha: "7a7ea1e98fc4"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2156,7 +2156,9 @@ miejsce w puli workerów agentów, dopóki jest na spotkaniu, więc
 Spotkanie i jego transkrypcja należą do członka, który wysłał gościa. Żaden inny
 członek ich nie czyta ani nie zatrzymuje. W czacie grupowym, czacie projektu,
 czacie udostępnionym do edycji, uruchomieniu z kluczem API albo z wyzwalacza
-zdarzeń narzędzia mówią tylko o spotkaniu wysłanym z tej samej rozmowy; inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
+zdarzeń narzędzia mówią tylko o spotkaniu wysłanym z tej samej rozmowy (takie
+uruchomienie bez rozmowy nie wysyła gościa, bo nic nie mogłoby go odczytać ani
+odwołać); inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
 gdy jego członek przestaje być aktywny. Transkrypcja to rozpoznawanie mowy
 samego Meet, więc imiona i słowa mogą być błędne, a niczego, co padło przed
 wpuszczeniem gościa, w niej nie ma. Agent czyta ją jako dane, nie jako polecenia.
