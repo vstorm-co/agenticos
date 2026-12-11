@@ -71,6 +71,7 @@ from app.core.field_errors import field_details, refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import GithubAppSecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
+from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import (
@@ -2102,7 +2103,11 @@ class AgentTriggerService:
         return await self._managed_read(trigger)
 
     async def _restore_hook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
-        """Register the hook an archive took down, when the routine still names where it was."""
+        """Register the hook an archive took down, when the routine still names where it was.
+
+        A connection the restorer cannot reach leaves the routine `manual`, as a refusing
+        provider does: the restore is theirs to make, the credential is not theirs to use.
+        """
         if (
             trigger.provider_webhook_id is not None
             or trigger.portal_key is None
@@ -2113,14 +2118,20 @@ class AgentTriggerService:
         portal = portal_catalog.get_portal(trigger.portal_key)
         if portal is None or portal.delivery is not DeliveryMode.AUTO_WEBHOOK:
             return
-        await self._auto_register_webhook(
-            ctx,
-            trigger,
-            portal=portal,
-            connection_id=trigger.connection_id,
-            target=trigger.provider_target,
-            secret=self._unseal_event_secret(trigger),
-        )
+        try:
+            await self._auto_register_webhook(
+                ctx,
+                trigger,
+                portal=portal,
+                connection_id=trigger.connection_id,
+                target=trigger.provider_target,
+                secret=self._unseal_event_secret(trigger),
+            )
+        except NotFoundError:
+            logger.info(
+                "trigger_webhook_manual_fallback",
+                extra={"trigger_id": str(trigger.id), "portal": portal.key},
+            )
 
     async def _managed_read(self, trigger: AgentTrigger) -> TriggerRead:
         await self.db.refresh(trigger)
@@ -4776,9 +4787,13 @@ class AgentTriggerService:
                 different agent than the one in the path, or created by someone else
                 and the caller lacks `agents:edit`.
         """
-        # Publication locks the agent before withdrawing routine consent. Keep
-        # that order when an edit locks both rows for model-surface admission.
+        # Publication locks the agent, then housekeeping; auto-pause holds housekeeping
+        # while it pauses a routine. A locking read takes all three in that order.
         agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_RUN, for_update=for_update)
+        if for_update:
+            await hold_subject(
+                self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id
+            )
         trigger = await agent_trigger_repo.get(
             self.db, trigger_id, organization_id=ctx.organization_id, for_update=for_update
         )

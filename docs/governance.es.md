@@ -1,5 +1,5 @@
 ---
-source_sha: "3b9f8076bd0d"
+source_sha: "0bc7f9c4ffb6"
 ---
 
 # Governance { #governance }
@@ -3128,9 +3128,9 @@ Una API key solo llega a la sugerencia de una vigilancia si se emitió para
 motivo (estacional, usado fuera de la plataforma u otro), una nota opcional y
 cuánto dura - 3 meses, 6 meses o hasta que se revoque. Cierra las sugerencias
 abiertas del recurso y, cuando caduca, la siguiente pasada vuelve a sugerirlo
-solo si la sugerencia sigue aplicando. Puede revocarlo su autor o cualquiera que
-pueda actuar sobre el recurso, con **Dejar de conservar** o el **Deshacer** del
-mensaje que lo confirmó. Revocarlo devuelve en el acto lo que cerró: las
+solo si la sugerencia sigue aplicando. Puede revocarlo cualquiera que pueda
+actuar sobre el recurso, su autor solo mientras siga pudiendo, con **Dejar de
+conservar** o el **Deshacer** del mensaje que lo confirmó. Revocarlo devuelve en el acto lo que cerró: las
 sugerencias se reabren con sus fechas originales, si siguen aplicando, y una
 pausa planificada vuelve con su día y su aviso mientras ese día no haya
 pasado y la configuración siga permitiendo pausar. El registro de auditoría anota

@@ -1,5 +1,5 @@
 ---
-source_sha: "3b9f8076bd0d"
+source_sha: "0bc7f9c4ffb6"
 ---
 
 # Governance { #governance }
@@ -3098,9 +3098,9 @@ Klucz API sięga podpowiedzi o obserwacji tylko wtedy, gdy wydano go zarówno na
 (sezonowy, używany poza platformą albo inny), opcjonalną notatkę i czas
 obowiązywania - 3 miesiące, 6 miesięcy albo do odwołania. Zamyka otwarte
 podpowiedzi zasobu, a po wygaśnięciu następny przebieg podpowie zasób ponownie
-tylko wtedy, gdy podpowiedź nadal ma zastosowanie. Odwołać ją może jej autor
-albo każdy, kto może coś zrobić z zasobem, przez **Przestań zachowywać** albo
-**Cofnij** w komunikacie, który ją potwierdził. Odwołanie od razu przywraca to,
+tylko wtedy, gdy podpowiedź nadal ma zastosowanie. Odwołać ją może każdy, kto
+może coś zrobić z zasobem, a jej autor tylko dopóki nadal może, przez
+**Przestań zachowywać** albo **Cofnij** w komunikacie, który ją potwierdził. Odwołanie od razu przywraca to,
 co zamknęła: podpowiedzi wracają z pierwotnymi datami, jeśli nadal mają
 zastosowanie, a zaplanowana pauza wraca ze swoim dniem i ostrzeżeniem, dopóki
 ten dzień jeszcze nie minął, a ustawienia nadal pozwalają na pauzę. Dziennik audytu zapisuje

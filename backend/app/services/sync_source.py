@@ -789,6 +789,12 @@ class SyncSourceService:
         previous_collection = existing.collection_name
         previous_base = existing.knowledge_base_id
         previous_schedule = existing.schedule_minutes
+        # Auto-pause writes sources under the housekeeping lock, so the row comes after it.
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[ctx.organization_id],
+            audit_organization_id=existing.organization_id,
+        )
         source = await sync_source_repo.update(self.db, UUID(source_id), **updates)
         if source is None:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
@@ -796,11 +802,6 @@ class SyncSourceService:
             {"previous_collection_name": previous_collection}
             if source.collection_name != previous_collection
             else {}
-        )
-        await hold_housekeeping_then_audit(
-            self.db,
-            organizations=[ctx.organization_id],
-            audit_organization_id=source.organization_id,
         )
         change = _housekeeping_change(updates, previous_schedule=previous_schedule)
         for base_id in {b for b in (previous_base, source.knowledge_base_id) if b is not None}:
@@ -864,12 +865,12 @@ class SyncSourceService:
         """
         source = await self.get_source(source_id)
         base_id, name = source.knowledge_base_id, source.name
-        await sync_source_repo.delete(self.db, UUID(source_id))
         await hold_housekeeping_then_audit(
             self.db,
             organizations=[ctx.organization_id],
             audit_organization_id=source.organization_id,
         )
+        await sync_source_repo.delete(self.db, UUID(source_id))
         if base_id is not None:
             await HousekeepingService(self.db).reconsider(
                 ctx.organization_id,
