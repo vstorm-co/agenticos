@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `0427_user_statuses` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
+- Migration `backend/alembic/versions/0432_user_statuses.py` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
 
 ### Added
 
