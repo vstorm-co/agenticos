@@ -931,7 +931,6 @@
     "voiceLanguageInherit": "Herdar ({language})",
     "voiceLanguageAuto": "detecção automática",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "O navegador transcreve o ditado do chat para este agente, então o provedor abaixo só altera como as notas de voz enviadas aos bots de seus canais são transcritas.",
     "voiceNoteNoProvider": "Nem a organização nem este agente têm um provedor de fala para texto, então o navegador continua transcrevendo até que você escolha um aqui.",
     "embedDictation": "Entrada por voz",
     "embedDictationOff": "Desativada",
@@ -18761,7 +18760,6 @@
       "importHint": "Traga perguntas existentes de um arquivo CSV ou JSONL.",
       "generateHint": "Crie rascunhos de perguntas a partir da base de conhecimento ou de conversas e revise-os.",
       "realAnswers": "Já tem conversas úteis?",
-      "afterCreate": "Em seguida, você vai adicionar casos e escolher como testá-los.",
       "reviewAction": "Revisar resultados"
     },
     "openCase": "Abrir caso",

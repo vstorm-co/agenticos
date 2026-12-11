@@ -1071,7 +1071,8 @@ that you can view, since publishing lends it to everybody who can run the agent
 - and, until you choose one, the organization's default is used and named.
   **Organization's** keeps the organization's provider, model and key. Off, or
   with no key to send it with, the browser transcribes instead, which costs
-  nothing.
+  nothing. The provider and model show only while the switch is on, as a
+  call's model shows only once calls are allowed.
 
 The language is chosen on its own: inherit the organization's, or fix one - so a
 Polish agent can keep the organization's provider and key. The card is part of

@@ -11854,7 +11854,6 @@
     "voiceLanguageInherit": "Dziedzicz ({language})",
     "voiceLanguageAuto": "wykrywanie automatyczne",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "Dyktowanie w czacie do tego agenta rozpoznaje przeglądarka, więc provider poniżej zmienia tylko transkrypcję wiadomości głosowych wysyłanych do jego botów kanałowych.",
     "voiceNoteNoProvider": "Ani organizacja, ani ten agent nie mają providera zamiany mowy na tekst, więc tekst rozpoznaje przeglądarka, dopóki nie wybierzesz go tutaj.",
     "embedDictation": "Wprowadzanie głosowe",
     "embedDictationOff": "Wyłączone",
@@ -18644,7 +18643,6 @@
       "importHint": "Zaimportuj pytania z pliku CSV lub JSONL.",
       "generateHint": "Wygeneruj propozycje z wiedzy lub rozmów, a potem je przejrzyj.",
       "realAnswers": "Masz już przydatne rozmowy?",
-      "afterCreate": "Następnie dodasz przypadki i wybierzesz sposób ich testowania.",
       "reviewAction": "Przejrzyj wyniki"
     },
     "openCase": "Otwórz przypadek",

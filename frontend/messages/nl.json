@@ -931,7 +931,6 @@
     "voiceLanguageInherit": "Overnemen ({language})",
     "voiceLanguageAuto": "automatisch herkennen",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "De browser transcribeert chatdictaat aan deze agent, dus de provider hieronder verandert alleen hoe spraakberichten aan de kanaalbots ervan worden getranscribeerd.",
     "voiceNoteNoProvider": "Noch de organisatie noch deze agent heeft een spraak-naar-tekstprovider, dus de browser blijft transcriberen tot je hier een kiest.",
     "embedDictation": "Spraakinvoer",
     "embedDictationOff": "Uit",
@@ -18761,7 +18760,6 @@
       "importHint": "Importeer bestaande vragen uit een CSV- of JSONL-bestand.",
       "generateHint": "Stel vragen op uit kennis of gesprekken en review ze daarna.",
       "realAnswers": "Heb je al nuttige gesprekken?",
-      "afterCreate": "Hierna voeg je testgevallen toe en kies je hoe je ze test.",
       "reviewAction": "Resultaten reviewen"
     },
     "openCase": "Testgeval openen",

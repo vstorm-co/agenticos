@@ -934,7 +934,6 @@
     "voiceLanguageInherit": "Inherit ({language})",
     "voiceLanguageAuto": "auto-detect",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "The browser transcribes chat dictation to this agent, so the provider below only changes how voice notes sent to its channel bots are transcribed.",
     "voiceNoteNoProvider": "Neither the organization nor this agent has a speech-to-text provider, so the browser keeps transcribing until you choose one here.",
     "embedDictation": "Voice input",
     "embedDictationOff": "Off",
@@ -18877,7 +18876,6 @@
       "importHint": "Bring existing questions from a CSV or JSONL file.",
       "generateHint": "Draft questions from knowledge or conversations, then review them.",
       "realAnswers": "Already have useful conversations?",
-      "afterCreate": "Next, you will add cases and choose how to test them.",
       "reviewAction": "Review results"
     },
     "openCase": "Open case",

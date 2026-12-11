@@ -1,5 +1,5 @@
 ---
-source_sha: "ee697018edf2"
+source_sha: "de87c49e5e6b"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1138,7 +1138,9 @@ clave de API de ese provider que puedas ver, porque publicar se la presta a todo
 el que pueda ejecutar el agent - y, hasta que elijas una, se usa el
 predeterminado de la organización, nombrado. **Organization's** mantiene el
 provider, el modelo y la clave de la organización. Apagado, o sin clave con la
-que enviarla, transcribe el navegador, lo que no cuesta nada.
+que enviarla, transcribe el navegador, lo que no cuesta nada. El provider y el
+modelo solo se ven con el interruptor encendido, igual que el modelo de las
+llamadas solo aparece cuando se permiten.
 
 El idioma se elige aparte: heredar el de la organización o fijar uno - así un
 agent en polaco puede conservar el provider y la clave de la organización. La

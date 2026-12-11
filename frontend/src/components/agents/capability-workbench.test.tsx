@@ -549,15 +549,12 @@ describe("jsonSchemaType", () => {
       contracts: [],
     };
 
-    it("folds advanced tuning after everything an agent needs to start", async () => {
-      // Each answers a problem met only once an agent works; a page opening on
-      // them reads as homework before starting (#2070).
+    it("shows advanced tuning open, after everything an agent needs to start", () => {
+      // Last, because each answers a problem met only once an agent works (#2070);
+      // open, because a folded shelf hid capabilities already switched on.
       renderWorkbench({ catalog: [COMPACTION, CHARTS] });
 
-      const advanced = screen.getByText("Advanced", { selector: "summary" }).closest("details");
-      expect(advanced).not.toHaveAttribute("open");
-      await userEvent.click(screen.getByText("Advanced", { selector: "summary" }));
-      expect(advanced).toHaveAttribute("open");
+      expect(screen.queryByText("Advanced", { selector: "summary" })).not.toBeInTheDocument();
       const shelves = screen
         .getAllByRole("region")
         .map((shelf) => shelf.getAttribute("aria-label"));

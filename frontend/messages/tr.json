@@ -8882,7 +8882,6 @@
     "voiceLanguageInherit": "Devral ({language})",
     "voiceLanguageAuto": "otomatik algıla",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "Chat'teki dikteyi browser bu Agent için metne çevirir. Dolayısıyla aşağıdaki provider yalnızca kanal botlarına gönderilen voice note'ların transkripsiyonunu değiştirir.",
     "voiceNoteNoProvider": "Ne kuruluşta ne de bu Agent'ta speech-to-text provider'ı var; burada birini seçene kadar browser transkripsiyon yapmaya devam eder.",
     "embedDictation": "Ses girişi",
     "embedDictationOff": "Kapalı",

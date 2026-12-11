@@ -932,7 +932,6 @@
     "voiceLanguageInherit": "Erben ({language})",
     "voiceLanguageAuto": "automatische Erkennung",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "Diktieren im Chat an diesen Agent erkennt der Browser, daher ändert der Provider unten nur, wie Sprachnachrichten an seine Kanal-Bots transkribiert werden.",
     "voiceNoteNoProvider": "Weder die Organisation noch dieser Agent hat einen Speech-to-Text-Provider, daher erkennt weiter der Browser den Text, bis Sie hier einen wählen.",
     "voiceTitle": "Stimme",
     "embedDictation": "Spracheingabe",
@@ -18471,7 +18470,6 @@
       "importHint": "Vorhandene Fragen aus einer CSV- oder JSONL-Datei importieren.",
       "generateHint": "Fragen aus Wissen oder Gesprächen entwerfen und anschließend prüfen.",
       "realAnswers": "Du hast bereits hilfreiche Gespräche?",
-      "afterCreate": "Danach fügst du Fälle hinzu und legst fest, wie sie getestet werden.",
       "reviewAction": "Ergebnisse prüfen"
     },
     "openCase": "Fall öffnen",

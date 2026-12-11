@@ -934,7 +934,6 @@
     "voiceLanguageInherit": "Hériter ({language})",
     "voiceLanguageAuto": "détection automatique",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "Le navigateur transcrit la dictée du chat vers cet agent ; le provider ci-dessous ne change donc que la transcription des notes vocales envoyées à ses bots de canal.",
     "voiceNoteNoProvider": "Ni l’organisation ni cet agent n’a de provider de reconnaissance vocale ; le navigateur continue donc de transcrire jusqu’à ce que vous en choisissiez un ici.",
     "embedDictation": "Saisie vocale",
     "embedDictationOff": "Désactivée",
@@ -17371,7 +17370,6 @@
       "importHint": "Importez des questions existantes depuis un fichier CSV ou JSONL.",
       "generateHint": "Rédigez des questions à partir des connaissances ou des conversations, puis examinez-les.",
       "realAnswers": "Vous avez déjà des conversations utiles ?",
-      "afterCreate": "Ensuite, vous ajouterez des cas et choisirez comment les tester.",
       "reviewAction": "Examiner les résultats"
     },
     "openCase": "Ouvrir le cas",

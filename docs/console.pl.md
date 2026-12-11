@@ -1,5 +1,5 @@
 ---
-source_sha: "ee697018edf2"
+source_sha: "de87c49e5e6b"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1096,6 +1096,8 @@ zobaczyć, bo publikacja pożycza go każdemu, kto może uruchomić agenta - a d
 go nie wybierzesz, używany jest domyślny provider organizacji, wskazany z nazwy.
 **Organizacji** zostawia providera, model i klucz organizacji. Wyłączone albo bez
 klucza, którym można wysłać, transkrybuje przeglądarka, co nic nie kosztuje.
+Dostawca i model są widoczne tylko przy włączonym przełączniku, tak jak model
+rozmów pojawia się dopiero po zezwoleniu na rozmowy.
 
 Język wybiera się osobno: dziedziczony z organizacji albo stały - więc polski
 agent może zachować providera i klucz organizacji. Karta jest częścią spec,

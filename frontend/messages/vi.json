@@ -892,7 +892,6 @@
     "voiceLanguageInherit": "Kế thừa ({language})",
     "voiceLanguageAuto": "tự động nhận diện",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "Trình duyệt phiên âm đọc chính tả trong chat tới agent này, nên provider bên dưới chỉ thay đổi cách phiên âm các ghi chú giọng nói gửi tới các bot kênh của nó.",
     "voiceNoteNoProvider": "Cả tổ chức lẫn agent này đều chưa có provider chuyển giọng nói thành văn bản, nên trình duyệt tiếp tục phiên âm cho đến khi bạn chọn một provider ở đây.",
     "embedDictation": "Nhập bằng giọng nói",
     "embedDictationOff": "Tắt",
@@ -18785,7 +18784,6 @@
       "importHint": "Đưa các câu hỏi có sẵn vào từ tệp CSV hoặc JSONL.",
       "generateHint": "Soạn câu hỏi từ tri thức hoặc hội thoại, rồi xem xét chúng.",
       "realAnswers": "Đã có sẵn những hội thoại hữu ích?",
-      "afterCreate": "Tiếp theo, bạn sẽ thêm các trường hợp và chọn cách kiểm thử chúng.",
       "reviewAction": "Xem kết quả"
     },
     "openCase": "Mở trường hợp",
