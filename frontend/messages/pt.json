@@ -11278,6 +11278,8 @@
         },
         "dueOn": "Previsto para {date}",
         "retrying": "Nova tentativa na próxima passagem noturna",
+        "pausePlannedFor": "Pausa planeada para {date}",
+        "pausedByHousekeeping": "Pausado pela arrumação",
         "resolvedWhy": "Resolvido: {why}",
         "alsoStopped": "Também parou {list}",
         "switchedOn": "Arrumação ativada",

@@ -11394,6 +11394,8 @@
         },
         "dueOn": "Due {date}",
         "retrying": "It will try again on the next nightly pass",
+        "pausePlannedFor": "Pause planned for {date}",
+        "pausedByHousekeeping": "Paused by housekeeping",
         "resolvedWhy": "Resolved: {why}",
         "alsoStopped": "Also stopped {list}",
         "switchedOn": "Turned housekeeping on",

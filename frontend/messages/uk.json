@@ -11136,6 +11136,8 @@
         },
         "dueOn": "Термін: {date}",
         "retrying": "Наступна спроба — під час наступного нічного проходу",
+        "pausePlannedFor": "Призупинення заплановано на {date}",
+        "pausedByHousekeeping": "Призупинено прибиранням",
         "resolvedWhy": "Розв'язано: {why}",
         "alsoStopped": "Також зупинено: {list}",
         "switchedOn": "Прибирання ввімкнено",

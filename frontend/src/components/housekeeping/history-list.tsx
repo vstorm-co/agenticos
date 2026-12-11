@@ -305,6 +305,7 @@ function useWhy(): (item: HousekeepingHistoryItem) => string | null {
   const tKeep = useTranslations("housekeeping.keep");
   const tReasons = useTranslations("housekeeping.reasons");
   const reasonLabel = useReasonLabel();
+  const locale = useLocale();
   return (item) => {
     const { kind, reason, days } = item;
     if (kind === "kept" || kind === "keep_withdrawn")
@@ -324,6 +325,13 @@ function useWhy(): (item: HousekeepingHistoryItem) => string | null {
     )
       return days === null ? null : tReasons("unused", { days });
     if (kind === "settings_updated" || reason === null) return null;
+    if (reason === "paused_by_housekeeping") return t("pausedByHousekeeping");
+    if (reason === "pause_planned")
+      return t("pausePlannedFor", {
+        date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+          new Date(String(item.params.due_at)),
+        ),
+      });
     return reasonLabel({ reason_key: reason, params: item.params });
   };
 }

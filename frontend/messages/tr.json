@@ -13707,6 +13707,8 @@
         },
         "dueOn": "Tarih: {date}",
         "retrying": "Bir sonraki gece çalışmasında yeniden denenecek",
+        "pausePlannedFor": "Duraklatma {date} için planlandı",
+        "pausedByHousekeeping": "Temizlik tarafından duraklatıldı",
         "resolvedWhy": "Çözüldü: {why}",
         "alsoStopped": "Ayrıca durduruldu: {list}",
         "switchedOn": "Temizlik açıldı",

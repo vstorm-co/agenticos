@@ -2362,6 +2362,25 @@ async def history(
     return [], total or 0
 
 
+async def planned_on(
+    db: AsyncSession, *, organization_id: UUID, keys: Sequence[tuple[str, UUID]]
+) -> list[HousekeepingPlannedAction]:
+    """Every pause housekeeping planned on these resources, for what was planned at a moment."""
+    if not keys:
+        return []
+    result = await db.execute(
+        select(HousekeepingPlannedAction)
+        .where(
+            HousekeepingPlannedAction.organization_id == organization_id,
+            tuple_(
+                HousekeepingPlannedAction.resource_type, HousekeepingPlannedAction.resource_id
+            ).in_(keys),
+        )
+        .order_by(HousekeepingPlannedAction.warned_at)
+    )
+    return list(result.scalars().all())
+
+
 async def findings_on(
     db: AsyncSession, *, organization_id: UUID, keys: Sequence[tuple[str, UUID]]
 ) -> list[HousekeepingFinding]:

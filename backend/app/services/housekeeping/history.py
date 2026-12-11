@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.housekeeping import HousekeepingFinding
+from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
 from app.repositories import housekeeping_repo, user_repo
 from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, AuditTarget
 from app.schemas.housekeeping import (
@@ -178,6 +178,19 @@ def _suggested_then(
     return open_then[-1] if open_then else None
 
 
+def _planned_then(
+    planned: list[HousekeepingPlannedAction], at: datetime
+) -> HousekeepingPlannedAction | None:
+    """The pause housekeeping had planned or made on the resource at that moment."""
+    open_then = [
+        action
+        for action in planned
+        if action.warned_at <= at
+        and (action.closed_at is None or action.closed_at >= at - CLOSED_WITH_THE_ACTION)
+    ]
+    return open_then[-1] if open_then else None
+
+
 def _text(value: object) -> str | None:
     return value if isinstance(value, str) else None
 
@@ -246,7 +259,13 @@ class _Why:
     params: dict[str, JsonValue] = field(default_factory=dict)
 
 
-def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _Why:
+def _why(
+    item: _Entry,
+    finding: HousekeepingFinding | None,
+    planned: HousekeepingPlannedAction | None,
+    *,
+    money: bool,
+) -> _Why:
     details = _details(item.row)
     if item.kind == "resolved":
         params = _shown(details, money=money)
@@ -262,7 +281,13 @@ def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _
         return _Why(days=_days(details.get("days")))
     if item.kind == "revoked_by_policy":
         return _Why(days=_days(details.get("unused_days")))
-    if item.kind == "settings_updated" or finding is None:
+    if item.kind == "settings_updated":
+        return _Why()
+    if finding is None and planned is not None:
+        if planned.done_at is not None and planned.done_at <= item.row.created_at:
+            return _Why(reason="paused_by_housekeeping")
+        return _Why(reason="pause_planned", params={"due_at": planned.due_at.isoformat()})
+    if finding is None:
         return _Why()
     rule = RULES_BY_KEY.get(finding.rule)
     hidden = () if money or rule is None else rule.money_params
@@ -334,6 +359,11 @@ async def read_history(
         db, organization_id=ctx.organization_id, keys=keys
     ):
         findings[(finding.resource_type, finding.resource_id)].append(finding)
+    planned: dict[tuple[str, UUID], list[HousekeepingPlannedAction]] = defaultdict(list)
+    for action in await housekeeping_repo.planned_on(
+        db, organization_id=ctx.organization_id, keys=keys
+    ):
+        planned[(action.resource_type, action.resource_id)].append(action)
     names: dict[tuple[str, UUID], str | None] = {}
     for resource_type in sorted({resource_type for resource_type, _ in keys}):
         for row in await housekeeping_repo.resources(
@@ -374,6 +404,7 @@ async def read_history(
         why = _why(
             item,
             _suggested_then(findings.get(key, []), row.created_at) if key else None,
+            _planned_then(planned.get(key, []), row.created_at) if key else None,
             money=money,
         )
         fields = details.get("fields")

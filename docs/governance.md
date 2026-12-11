@@ -3017,10 +3017,11 @@ it.
   goes ahead, and the organization's owners and admins are notified.
 - An archive, delete, pause, switch-off, revocation or schedule change made on a
   resource while it had a suggestion or a planned pause open, whichever button
-  made it. It shows the
-  suggestion's reason. An agent's archive also says what went with it, for
-  example "Also stopped 3 routines and 1 channel binding". Remind me later is
-  personal and is not listed.
+  made it. It shows the suggestion's reason, or the pause when that is what was
+  open: "Pause planned for Dec 17", or "Paused by housekeeping" once it was
+  made. An agent's archive also says what went with it, for example "Also
+  stopped 3 routines and 1 channel binding". Remind me later is personal and is
+  not listed.
 - A change made outside **Review** that settled a suggestion: a new model
   published, a sync or routine schedule changed, a sync source deleted, a
   binding dropped, a watch paused. A version an environment promoted

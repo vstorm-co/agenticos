@@ -522,9 +522,11 @@ class HousekeepingHistoryItem(BaseModel):
         system: Nobody acted and housekeeping did not write it either: a command run on
             the server, or a change made for a person who was not named.
         resource_name: As the resource is named now, or as the entry recorded it if it is gone.
-        reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason.
+        reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason;
+            `pause_planned` or `paused_by_housekeeping` when a pause, not a suggestion, was open.
         days: How long the resource had gone unused, where the entry says.
-        params: The suggestion's own figures, which its reason is worded with.
+        params: The suggestion's own figures, which its reason is worded with; for
+            `pause_planned`, the `due_at` it was planned for.
         fields: For a settings change, which settings changed.
         due_at: For a planned pause or revocation, when it was to happen.
         stopped: For an archived agent, how many of each kind the archive switched off with it.

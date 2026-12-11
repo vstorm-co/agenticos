@@ -13,6 +13,7 @@ from app.core.permissions import AuthContext
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.housekeeping import HousekeepingPlannedAction
 from app.db.models.notification import Notification
 from app.repositories import api_key as api_key_repo
 from app.repositories import housekeeping_repo
@@ -495,7 +496,14 @@ class TestWhoActed:
 
 
 class TestAPlannedPause:
-    async def _planned(self, tenant: Tenant, routine_id: uuid.UUID, *, closed_days: int | None):
+    async def _planned(
+        self,
+        tenant: Tenant,
+        routine_id: uuid.UUID,
+        *,
+        closed_days: int | None,
+        done_days: int | None = None,
+    ) -> HousekeepingPlannedAction:
         action = await housekeeping_repo.add_planned_action(
             tenant.db,
             organization_id=tenant.org.id,
@@ -506,9 +514,10 @@ class TestAPlannedPause:
             warned_at=_days_ago(5),
             due_at=_days_ago(-2),
         )
-        if closed_days is not None:
-            action.closed_at = _days_ago(closed_days)
-            await tenant.db.flush()
+        action.done_at = None if done_days is None else _days_ago(done_days)
+        action.closed_at = None if closed_days is None else _days_ago(closed_days)
+        await tenant.db.flush()
+        return action
 
     async def _paused_by_hand(self, tenant: Tenant, routine_id: uuid.UUID, agent_id: uuid.UUID):
         await _audit(
@@ -525,7 +534,7 @@ class TestAPlannedPause:
     ) -> None:
         routine = await tenant.routine(await tenant.agent())
         await _suggest(tenant, "routine", routine.id, rule="routine_unread", closed_days=3)
-        await self._planned(tenant, routine.id, closed_days=None)
+        planned = await self._planned(tenant, routine.id, closed_days=None)
 
         await self._paused_by_hand(tenant, routine.id, routine.agent_id)
 
@@ -534,6 +543,34 @@ class TestAPlannedPause:
             "paused",
             routine.id,
             tenant.owner.user_id,
+        )
+        assert (item.reason, item.params) == (
+            "pause_planned",
+            {"due_at": planned.due_at.isoformat()},
+        )
+        assert item.due_at is None
+
+    async def test_an_archive_after_housekeeping_paused_it_says_housekeeping_paused_it(
+        self, tenant: Tenant
+    ) -> None:
+        routine = await tenant.routine(await tenant.agent())
+        await _suggest(tenant, "routine", routine.id, rule="routine_unread", closed_days=2)
+        await self._planned(tenant, routine.id, closed_days=None, done_days=2)
+
+        await _audit(
+            tenant,
+            "agent.trigger_archived",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=routine.agent_id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.reason, item.params) == (
+            "archived",
+            "paused_by_housekeeping",
+            {},
         )
 
     async def test_a_planned_pause_already_called_off_does_not_count_it(

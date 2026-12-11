@@ -11278,6 +11278,8 @@
         },
         "dueOn": "Gepland op {date}",
         "retrying": "Nieuwe poging bij de volgende nachtelijke ronde",
+        "pausePlannedFor": "Pauze gepland op {date}",
+        "pausedByHousekeeping": "Gepauzeerd door opruimen",
         "resolvedWhy": "Opgelost: {why}",
         "alsoStopped": "Ook gestopt: {list}",
         "switchedOn": "Opruimen ingeschakeld",

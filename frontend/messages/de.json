@@ -11194,6 +11194,8 @@
         },
         "dueOn": "Fällig am {date}",
         "retrying": "Neuer Versuch beim nächsten nächtlichen Durchlauf",
+        "pausePlannedFor": "Pause geplant für {date}",
+        "pausedByHousekeeping": "Vom Aufräumen pausiert",
         "resolvedWhy": "Erledigt: {why}",
         "alsoStopped": "Außerdem gestoppt: {list}",
         "switchedOn": "Aufräumen eingeschaltet",

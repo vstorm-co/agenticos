@@ -1,5 +1,5 @@
 ---
-source_sha: "458f5134f814"
+source_sha: "828c9ce30c3f"
 ---
 
 # Governance { #governance }
@@ -3219,9 +3219,10 @@ tarjeta **Historial** que enlaza con ella.
   administradores de la organización.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
   recurso que tenía una sugerencia o una pausa planificada abierta en ese
-  momento, con el botón que sea.
-  Muestra el motivo de la sugerencia. El archivado de un agente dice además qué
-  se detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
+  momento, con el botón que sea. Muestra el motivo de la sugerencia, o la pausa
+  cuando era eso lo abierto: «Pausa planificada para el 17 dic.», y una vez
+  hecha «Pausado por la limpieza». El archivado de un agente dice además qué se
+  detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
   canal». Recordar más tarde es personal y no aparece.
 - Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
   publicado, un horario de sincronización o de rutina cambiado, una fuente de

@@ -1,5 +1,5 @@
 ---
-source_sha: "458f5134f814"
+source_sha: "828c9ce30c3f"
 ---
 
 # Governance { #governance }
@@ -3410,12 +3410,13 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   `housekeeping.key_revoke_failed`, mit der Klasse des Fehlers und nie seiner
   Meldung. Der Rest des Durchlaufs geht trotzdem weiter, und die Eigentümer und
   Administratoren der Organisation werden benachrichtigt.
-- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
-  Zeitplan an einer Ressource, die da einen offenen Vorschlag oder eine geplante
-  Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Das Archivieren
-  eines Agents nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt:
-  3 Routinen und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint
-  nicht.
+- Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein
+  geänderter Zeitplan an einer Ressource, die da einen offenen Vorschlag oder
+  eine geplante Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt
+  den Grund des Vorschlags oder die Pause, wenn sie offen war: „Pause geplant
+  für 17. Dez.“, nach ihr „Vom Aufräumen pausiert“. Das Archivieren eines Agents
+  nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt: 3 Routinen
+  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nicht.
 - Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
   anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
   geändert, eine Synchronisationsquelle gelöscht, eine Bindung entfernt, ein

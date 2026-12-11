@@ -1,5 +1,5 @@
 ---
-source_sha: "458f5134f814"
+source_sha: "828c9ce30c3f"
 ---
 
 # Governance { #governance }
@@ -3191,9 +3191,11 @@ niej.
   dostają powiadomienie.
 - Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
   harmonogramu zasobu, który miał wtedy otwartą podpowiedź lub zaplanowane
-  wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi. Archiwizacja agenta mówi też, co
-  zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1 powiązanie z
-  kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
+  wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi albo
+  wstrzymanie, gdy to ono było otwarte: „Wstrzymanie zaplanowane na 17 gru”, a
+  po jego wykonaniu „Wstrzymane przez porządki”. Archiwizacja agenta mówi też,
+  co zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1
+  powiązanie z kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
 - Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
   inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte źródło
   synchronizacji, usunięte powiązanie, wstrzymany watch. Wersję, którą

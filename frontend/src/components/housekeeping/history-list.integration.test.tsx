@@ -337,6 +337,31 @@ describe("the housekeeping history", () => {
     expect(entry("Unsaid").querySelectorAll("div:last-child > span")).toHaveLength(1);
   });
 
+  it("says a pause housekeeping planned or made is why an action counted", async () => {
+    answer([
+      item({
+        kind: "paused",
+        resource_type: "routine",
+        resource_name: "Planned",
+        reason: "pause_planned",
+        params: { due_at: "2026-12-17T09:00:00+00:00" },
+      }),
+      item({
+        kind: "archived",
+        resource_type: "routine",
+        resource_name: "Already paused",
+        reason: "paused_by_housekeeping",
+      }),
+    ]);
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    await screen.findByText("Planned");
+    expect(
+      within(entry("Planned")).getByText("Pause planned for Dec 17, 2026"),
+    ).toBeInTheDocument();
+    expect(within(entry("Already paused")).getByText("Paused by housekeeping")).toBeInTheDocument();
+  });
+
   it("says what a settings change moved, and names switching housekeeping off or on", async () => {
     const settingsChange = {
       kind: "settings_updated" as const,
