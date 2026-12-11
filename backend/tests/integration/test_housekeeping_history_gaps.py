@@ -171,15 +171,17 @@ class TestAnArchivesCascade:
         await _suggest(tenant, "agent", agent.id)
         await _suggest(tenant, "agent", quiet.id)
         stopped = {"routine": 3, "watch": 1, "eval_suite": 2, "exposure": 1}
-        for archived, details in ((agent, {"stopped": stopped}), (quiet, None)):
-            await _audit(
-                tenant,
-                "agent.archived",
-                actor=tenant.owner,
-                target_type="agent",
-                target_id=archived.id,
-                details=details,
-            )
+        await _audit(
+            tenant,
+            "agent.archived",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=agent.id,
+            details={"stopped": stopped},
+        )
+        await _audit(
+            tenant, "agent.archived", actor=tenant.owner, target_type="agent", target_id=quiet.id
+        )
 
         listed = {item.resource_id: item.stopped for item in await _history(tenant, tenant.owner)}
         assert listed == {agent.id: stopped, quiet.id: {}}
