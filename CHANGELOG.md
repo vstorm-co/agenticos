@@ -151,6 +151,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **Personal integration accounts stay out of chats others read.** A project chat, a chat shared for editing, an agent answering a record comment and an agent filling a table column no longer reach the person's own Gmail, Outlook or other personal accounts, nor browse signed in as them; only a private conversation does. Organization accounts are unchanged.
 - An App an agent publishes in a chat shows the page itself under the answer, live and usable, with its version and a button to open it in a new tab. It showed a grey sketch on a deployment with no page renderer, which is most of them.
 - A page an agent writes and publishes as an App in one turn shows once, as the App. The turn also showed the page's file card above the answer and listed the same file under **Changed 1 file**; files the turn already shows as cards are no longer listed again under the answer.
 - A visual moved to the side panel leaves one line in the answer, with **Show here**, instead of an empty space as tall as the drawing.
