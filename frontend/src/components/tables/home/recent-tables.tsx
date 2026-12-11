@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { Bot, Building2, FolderKanban, User, Users, type LucideIcon } from "lucide-react";
 
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
@@ -12,18 +13,39 @@ import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
 import type { TableBelonging, TableListItem } from "@/types/tables";
 
-/** What a table belongs to, in words: a kind, and the name where it has one. */
+const BELONGING_ICON: Record<TableBelonging["kind"], LucideIcon> = {
+  me: User,
+  person: User,
+  organization: Building2,
+  group: Users,
+  agent: Bot,
+  project: FolderKanban,
+};
+
+/**
+ * What a table belongs to: an icon for the kind and the name, as the runs
+ * list draws a surface - the kind spelled out for a screen reader and on hover.
+ */
 function BelongsTo({ belonging }: { belonging: TableBelonging }) {
   const t = useTranslations("pages.tables.home.belongs");
-  const label =
+  const Icon = BELONGING_ICON[belonging.kind];
+  const named =
     belonging.kind === "me" || belonging.kind === "organization"
       ? t(belonging.kind)
       : belonging.kind === "person"
         ? (belonging.name ?? t("someone"))
         : t(belonging.kind, { name: belonging.name ?? "" });
+  const shown =
+    belonging.kind === "group" || belonging.kind === "agent" || belonging.kind === "project"
+      ? (belonging.name ?? named)
+      : named;
   return (
-    <span className="bg-muted inline-flex max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium">
-      {label}
+    <span className="flex min-w-0 items-center gap-1.5" title={named}>
+      <Icon className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+      <span className="sr-only">{named}</span>
+      <span className="min-w-0 truncate" aria-hidden>
+        {shown}
+      </span>
     </span>
   );
 }
@@ -81,7 +103,7 @@ export function RecentTables({ tables }: { tables: TableListItem[] }) {
           <ResourceIcon
             kind="table"
             icon={table.icon}
-            className="size-8 rounded-lg sm:size-8 [&>svg]:size-4 sm:[&>svg]:size-4"
+            className="size-7 rounded-md sm:size-7 [&>svg]:size-3.5 sm:[&>svg]:size-3.5"
           />
           <span className="min-w-0">
             <Link
@@ -121,7 +143,7 @@ export function RecentTables({ tables }: { tables: TableListItem[] }) {
       key: "size",
       header: t("column.size"),
       hideBelow: "md",
-      className: "md:w-[12%] text-muted-foreground tabular-nums",
+      className: "md:w-[12%] text-muted-foreground tabular-nums md:text-right",
       cell: (table) => t("records", { count: table.record_count }),
     },
     {
@@ -133,6 +155,7 @@ export function RecentTables({ tables }: { tables: TableListItem[] }) {
   ];
   return (
     <DataTable
+      fillHeight
       columns={columns}
       rows={tables}
       getRowKey={(table) => table.id}

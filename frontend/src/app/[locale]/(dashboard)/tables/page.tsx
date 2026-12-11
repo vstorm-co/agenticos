@@ -24,6 +24,7 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
+  ListCardFootRow,
   PAGE_SIZE,
   PaginationBar,
   SearchInput,
@@ -152,6 +153,8 @@ export default function TablesPage() {
 
         <ListCard
           fill
+          namedByPage
+          contentClassName="p-0"
           aria-label={th("recent")}
           title={th("recent")}
           counted={isLoading ? null : t("shownCount", { count: total })}
@@ -227,7 +230,7 @@ export default function TablesPage() {
             <RecentTables tables={tables} />
           )}
           {total > PAGE_SIZE && (
-            <div>
+            <ListCardFootRow>
               <PaginationBar
                 page={page}
                 pageSize={PAGE_SIZE}
@@ -235,7 +238,7 @@ export default function TablesPage() {
                 isLoading={isLoading}
                 onPage={setPage}
               />
-            </div>
+            </ListCardFootRow>
           )}
         </ListCard>
       </div>

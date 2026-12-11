@@ -207,7 +207,8 @@ describe("the tables home", () => {
     expect(row.getByRole("img", { name: "Kanban" })).toBeInTheDocument();
     // In its column, and under the name for a phone, where the column is hidden.
     expect(row.getAllByText("214 records")).toHaveLength(2);
-    expect(row.getByText("Scout")).toBeInTheDocument();
+    // Who last wrote, and the agent the table belongs to, shown by name.
+    expect(row.getAllByText("Scout")).toHaveLength(2);
     expect(row.getByText("· 2m ago")).toBeInTheDocument();
     expect(screen.getByText("Project: Product")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Leads" })).toHaveAttribute("href", "/tables/t-1");
