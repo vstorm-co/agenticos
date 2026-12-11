@@ -135,25 +135,6 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
         ("POST", f"/tables/{TABLE}/unarchive", {"json": None, "params": None}),
     ),
     (
-        "import_virtual_table_records",
-        {
-            "table_id": str(TABLE),
-            "records": [{"external_id": "row-1", "values": {str(COLUMN): "Acme"}}],
-            "update_existing": True,
-        },
-        (
-            "POST",
-            f"/tables/{TABLE}/records/batch",
-            {
-                "json": {
-                    "records": [{"external_id": "row-1", "values": {str(COLUMN): "Acme"}}],
-                    "update_existing": True,
-                },
-                "params": None,
-            },
-        ),
-    ),
-    (
         "list_record_comments",
         {"table_id": str(TABLE), "record_id": str(TASK)},
         (
@@ -837,6 +818,54 @@ async def test_a_view_config_is_checked_before_the_api_is_called(
     api.request.assert_not_awaited()
 
 
+async def test_an_import_names_columns_and_choices_as_the_file_does(
+    server: FastMCP, api: MagicMock
+) -> None:
+    """A file holds a choice's label: the agent sends it as read, the table stores the id."""
+    stage, won = uuid.uuid4(), uuid.uuid4()
+    table = {
+        "id": str(TABLE),
+        "name": "Leads",
+        "visibility": "private",
+        "schema_version": 1,
+        "created_at": "2026-12-01T00:00:00Z",
+        "columns": [
+            {"id": str(COLUMN), "label": "Company", "type": "text"},
+            {
+                "id": str(stage),
+                "label": "Stage",
+                "type": "single_select",
+                "options": [{"id": str(won), "label": "Won"}],
+            },
+        ],
+    }
+    api.request.side_effect = [table, {"created": 2, "updated": 0, "failed": []}]
+
+    await server.call_tool(
+        "import_virtual_table_records",
+        {
+            "table_id": str(TABLE),
+            "records": [
+                {"external_id": "row-1", "values": {str(COLUMN): "Acme", "stage": "won"}},
+                {"values": {"Nowhere": "x"}},
+            ],
+            "update_existing": True,
+        },
+    )
+
+    assert api.request.await_args_list[0].args == ("GET", f"/tables/{TABLE}")
+    sent = api.request.await_args_list[1]
+    assert sent.args == ("POST", f"/tables/{TABLE}/records/batch")
+    assert sent.kwargs["json"] == {
+        "records": [
+            {"external_id": "row-1", "values": {str(COLUMN): "Acme", str(stage): str(won)}},
+            # A key naming no column goes as it came, for the service to refuse.
+            {"external_id": None, "values": {"Nowhere": "x"}},
+        ],
+        "update_existing": True,
+    }
+
+
 async def test_an_empty_import_never_reaches_the_api(server: FastMCP, api: MagicMock) -> None:
     with pytest.raises(MCPValidationError):
         await server.call_tool(
@@ -872,6 +901,8 @@ def _reachable(method: str, path: str) -> bool:
             ("DELETE", f"/tables/{TABLE}/sharing/grants/{PERSON}"),
             ("DELETE", f"/tables/{TABLE}/sharing/group-grants/{GROUP}"),
             ("GET", f"/agents/{AGENT}"),
+            ("GET", f"/tables/{TABLE}"),
+            ("POST", f"/tables/{TABLE}/records/batch"),
             ("PUT", f"/agents/{AGENT}/draft"),
             ("DELETE", f"/kb/{KB}/documents/{DOC}"),
             ("DELETE", f"/kb/{KB}/sync-sources/{DOC}"),

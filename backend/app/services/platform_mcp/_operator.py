@@ -8,6 +8,7 @@ and the service's checks decide. An agent's own run never decides an approval;
 
 import json
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from typing import Annotated, Literal
 from urllib.parse import quote, urlencode
 from uuid import UUID
@@ -23,10 +24,11 @@ from app.schemas.operator_plan import OperatorPlan
 from app.schemas.project_resource import ProjectResourceRef
 from app.schemas.resource_grant import GrantLevelLiteral, VisibilityLiteral
 from app.schemas.table_view import TableViewConfig, ViewKind, ViewName, ViewVisibility
-from app.schemas.virtual_table import MAX_BATCH, MAX_COMMENT_MENTIONS, RecordCreate
+from app.schemas.virtual_table import MAX_BATCH, MAX_COMMENT_MENTIONS, RecordCreate, TableRead
 from app.services.agent_trigger import OCCURRENCE_ID
 from app.services.operator_plan import read_plan
 from app.services.platform_mcp._api import PlatformApi
+from app.services.virtual_tables.presentation import UnknownColumnError, column_keyed
 
 type OperatorTool = tuple[str, Callable[..., Awaitable[JsonValue]], bool, PlatformToolGroup]
 _OBJECT = TypeAdapter(dict[str, JsonValue])
@@ -220,18 +222,25 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
     ) -> dict[str, JsonValue]:
         """Write up to 200 rows read from a file into a table, each on its own. Needs `tables:edit`.
 
-        Map the file's columns to the table's column ids first. Give rows an
-        `external_id` to import the same file again with `update_existing`, which
-        updates those records instead of refusing them. Returns what was created and
-        updated, and each refused row with its index and reason; report those.
+        Key each row's values by column id or label, and give a choice by its
+        option's id or label, as the file has it. Give rows an `external_id` to
+        import the same file again with `update_existing`, which updates those
+        records instead of refusing them. Returns what was created and updated, and
+        each refused row with its index and reason; report those.
         """
+        table = TableRead.model_validate(await call("GET", f"/tables/{table_id}"))
+        rows: list[JsonValue] = []
+        for record in records:
+            row = record.model_dump(mode="json")
+            # A key naming no column is sent as it came: the service refuses that row
+            # alone, saying why.
+            with suppress(UnknownColumnError):
+                row["values"] = column_keyed(table, record.values)
+            rows.append(row)
         return await call(
             "POST",
             f"/tables/{table_id}/records/batch",
-            body={
-                "records": [record.model_dump(mode="json") for record in records],
-                "update_existing": update_existing,
-            },
+            body={"records": rows, "update_existing": update_existing},
         )
 
     async def list_record_comments(
