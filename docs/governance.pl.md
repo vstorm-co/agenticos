@@ -1,5 +1,5 @@
 ---
-source_sha: "dcc5e8c0b7ca"
+source_sha: "09b08f4dd1b0"
 ---
 
 # Governance { #governance }
@@ -3180,7 +3180,7 @@ włączenia dla tego, kto zarządza ustawieniami organizacji.
   właściciela albo reguły; grupa z największą oszczędnością jest pierwsza. Każdy
   wiersz pokazuje zasób tak jak jego własna lista, z powodem, oszczędnością,
   właścicielem i menu **Przejrzyj**. Grupa pokazuje trzy wiersze, dopóki nie
-  poprosisz o więcej, i linkuje do swojej listy. Nad grupami jeden wiersz mówi,
+  poprosisz o więcej; przy grupowaniu według typu linkuje też do swojej listy. Nad grupami jeden wiersz mówi,
   co stanie się w tym tygodniu.
 - **Wkrótce** pokazuje każde wstrzymanie i unieważnienie klucza zaplanowane przez
   porządki, najpierw w tym tygodniu, potem później, każde z dniem i **Zachowaj**.

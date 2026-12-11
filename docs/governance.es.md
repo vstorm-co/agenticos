@@ -1,5 +1,5 @@
 ---
-source_sha: "dcc5e8c0b7ca"
+source_sha: "09b08f4dd1b0"
 ---
 
 # Governance { #governance }
@@ -3208,7 +3208,7 @@ activarla para quien gestiona la configuración de la organización.
   propietario o por regla; primero va el grupo con mayor ahorro. Cada fila
   muestra el recurso como lo hace su propia lista, con el motivo, el ahorro, su
   propietario y el menú **Review**. Un grupo muestra tres filas hasta que pides
-  más, y enlaza con su lista. Sobre los grupos, una línea dice qué ocurre esta
+  más; agrupado por tipo, también enlaza con su lista. Sobre los grupos, una línea dice qué ocurre esta
   semana.
 - **Coming up** muestra cada pausa y revocación de clave que la limpieza ha
   planificado, primero esta semana y luego más adelante, cada una con el día y

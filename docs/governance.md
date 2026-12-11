@@ -3009,8 +3009,8 @@ switch it on for whoever manages the organization's settings.
 - **To review** lists every open suggestion, grouped by type, by owner or by
   rule; the group with the largest saving comes first. Each row draws the
   resource as its own list does, with the reason, the saving, its owner and the
-  **Review** menu. A group shows three rows until you ask for more, and links to
-  its list. Above the groups, a line names what happens this week.
+  **Review** menu. A group shows three rows until you ask for more; grouped by
+  type, it also links to its list. Above the groups, a line names what happens this week.
 - **Coming up** lists every pause and key revocation housekeeping has planned,
   this week first and then later, each with the day and **Keep it**. It counts
   what the figure counts: whatever you manage, a member's keys included for

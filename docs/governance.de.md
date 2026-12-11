@@ -1,5 +1,5 @@
 ---
-source_sha: "dcc5e8c0b7ca"
+source_sha: "09b08f4dd1b0"
 ---
 
 # Governance { #governance }
@@ -3399,8 +3399,8 @@ Link zum Einschalten für alle, die die Einstellungen der Organisation verwalten
 - **Zu prüfen** listet jeden offenen Vorschlag, gruppiert nach Typ, Eigentümer
   oder Regel; die Gruppe mit der größten Ersparnis steht zuerst. Jede Zeile zeigt
   die Ressource so wie ihre eigene Liste, mit Grund, Ersparnis, Eigentümer und
-  dem Menü **Prüfen**. Eine Gruppe zeigt drei Zeilen, bis du mehr anforderst, und
-  verlinkt auf ihre Liste. Über den Gruppen nennt eine Zeile, was diese Woche
+  dem Menü **Prüfen**. Eine Gruppe zeigt drei Zeilen, bis du mehr anforderst; nach
+  Typ gruppiert, verlinkt sie auch auf ihre Liste. Über den Gruppen nennt eine Zeile, was diese Woche
   passiert.
 - **Demnächst** listet jede Pause und jeden Schlüsselwiderruf, die das Aufräumen
   geplant hat, erst diese Woche, dann später, jeweils mit dem Tag und
