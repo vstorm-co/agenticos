@@ -9,7 +9,15 @@ Every start goes through `WorkflowExecutionService.start` - the request the API
 and the console make - as the member the run acts for, so their access, the
 input the workflow declares, budgets and admission quotas all hold. The run then
 goes on in the workflow worker; `run_workflow` waits for it up to the binding's
-`wait_seconds` and otherwise hands back the run's id for `get_workflow_run`.
+`wait_seconds` and otherwise hands back the run's id for `get_workflow_run`, which
+waits again the same way (#3726).
+
+Waiting is one call that blocks, not many quick ones: an agent that read "still
+running" over and over gave up, and the loop guard read the identical answers as
+a loop. While the run works, each answer says how long it has been running, so
+honest waiting never repeats itself. A run held for a person - an approval, an
+answer, attention - ends the wait at once and carries no elapsed time, so polling
+it is still caught as a loop.
 
 An agent running as a workflow's own step starts nothing: a workflow calls
 another with a `workflow.run` step, which keeps the chain of calls and its limits.
@@ -18,6 +26,7 @@ another with a `workflow.run` step, which keeps the chain of calls and its limit
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -32,7 +41,7 @@ from app.core.exceptions import AppException
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.workflow import Workflow, WorkflowStatus
-from app.db.models.workflow_run import WorkflowRunTrigger
+from app.db.models.workflow_run import WorkflowRunStatus, WorkflowRunTrigger
 from app.db.session import get_db_context
 from app.repositories import workflow as workflow_repo
 from app.schemas.workflow_run import WorkflowRunRead
@@ -44,7 +53,26 @@ from app.workflows.nodes.core_input._handler import TriggerInputConfig, effectiv
 from app.workflows.triggers import BY_HAND, DECLARES_FIELDS, WORKFLOW_CALL
 
 POLL_SECONDS = 1.0
-"""How often a waiting `run_workflow` looks at the run again."""
+"""How often a waiting tool looks at the run again."""
+
+LONG_WAIT_MULTIPLE = 10
+"""Once a run is this many waits old, the agent is told it may hand back to the person.
+
+It counts the run's age, not this agent's reads: about ten waits, below the loop
+guard's default ceiling of twelve identical calls, so a very long run ends with a
+hand-back rather than a loop warning."""
+
+_WORKING = frozenset(
+    {WorkflowRunStatus.QUEUED, WorkflowRunStatus.RUNNING, WorkflowRunStatus.WAITING_RETRY}
+)
+"""The statuses worth waiting on. Steps parked on a timer or an event read as running."""
+
+_HELD = {
+    WorkflowRunStatus.WAITING_APPROVAL: "It is waiting for someone to approve a step.",
+    WorkflowRunStatus.WAITING_FOR_USER: "It is waiting for someone's answer.",
+    WorkflowRunStatus.NEEDS_ATTENTION: "It needs someone's attention.",
+}
+"""The statuses held for a person, which waiting cannot end."""
 
 _STARTABLE = frozenset({*BY_HAND, WORKFLOW_CALL})
 """The live triggers an agent may start: by hand or the API, or published to be called."""
@@ -107,15 +135,42 @@ async def _inputs(
     return fields, effective_input_schema(config)
 
 
-def _run(run: WorkflowRunRead) -> str:
-    """A run as the model reads it: where it stands, and what it answered or why not."""
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _run(run: WorkflowRunRead, *, wait_seconds: int) -> str:
+    """A run as the model reads it: where it stands, and what it answered or why not.
+
+    A working run says how long it has run, so each read differs from the last; a
+    run held for a person says what holds it and nothing that changes.
+    """
     shown: dict[str, Any] = {"run_id": str(run.id), "status": run.status.value}
     if run.output is not None:
         shown["output"] = run.output
     if run.error is not None:
         shown["error"] = {key: run.error.get(key) for key in ("code", "message")}
-    if not run.status.is_terminal:
-        shown["note"] = "Still running. Read it again later with get_workflow_run."
+    if run.status in _WORKING:
+        since = run.started_at or run.created_at
+        # Clamped: the database's clock and this host's may disagree.
+        seconds = max(0, int((_now() - since).total_seconds()))
+        shown["running_for_seconds"] = seconds
+        note = (
+            f"Still running after {seconds} seconds, which is normal for a longer "
+            "workflow. Call get_workflow_run again to keep waiting; each call waits up "
+            f"to {wait_seconds} seconds."
+        )
+        if seconds >= LONG_WAIT_MULTIPLE * wait_seconds:
+            note += (
+                " If that is too long for the person, tell them it is still running "
+                "and check again later."
+            )
+        shown["note"] = note
+    elif (held := _HELD.get(run.status)) is not None:
+        shown["note"] = (
+            f"{held} Waiting won't help: tell the person what it is waiting for, and "
+            "read it again only when they say it is done."
+        )
     return _as_json(shown)
 
 
@@ -165,6 +220,24 @@ def build_workflows_toolset(
             return run
 
         return await act(ctx, work)
+
+    async def follow(
+        ctx: RunContext[AgentDeps], run: WorkflowRunRead | str
+    ) -> WorkflowRunRead | str:
+        """Read the run again until it ends, waits on a person, or `wait_seconds` pass.
+
+        Each read is a session of its own: the worker writes the run, and no
+        connection is held across the sleep.
+        """
+        clock = asyncio.get_running_loop()
+        deadline = clock.time() + wait_seconds
+        while not isinstance(run, str) and run.status in _WORKING and clock.time() < deadline:
+            await asyncio.sleep(POLL_SECONDS)
+            run = await read(ctx, run.id)
+        return run
+
+    def shown(run: WorkflowRunRead | str) -> str:
+        return run if isinstance(run, str) else _run(run, wait_seconds=wait_seconds)
 
     @toolset.tool
     async def list_workflows(ctx: RunContext[AgentDeps]) -> str:
@@ -247,7 +320,7 @@ def build_workflows_toolset(
         Returns:
             JSON `{run_id, status}`, with `output` once it succeeded or `error` once
             it failed. A run still going when the wait ends says so; read it again
-            with get_workflow_run.
+            with get_workflow_run. A run waiting for a person returns at once.
         """
 
         async def work(db: AsyncSession, auth: AuthContext) -> WorkflowRunRead:
@@ -286,32 +359,23 @@ def build_workflows_toolset(
             )
 
         run = await act(ctx, work)
-        deadline = asyncio.get_running_loop().time() + wait_seconds
-        # Read again in a session of its own each time: the worker writes the run.
-        while (
-            wait
-            and not isinstance(run, str)
-            and not run.status.is_terminal
-            and asyncio.get_running_loop().time() < deadline
-        ):
-            await asyncio.sleep(POLL_SECONDS)
-            run = await read(ctx, run.id)
-        return run if isinstance(run, str) else _run(run)
+        return shown(await follow(ctx, run) if wait else run)
 
     @toolset.tool
     async def get_workflow_run(ctx: RunContext[AgentDeps], run_id: UUID) -> str:
-        """Read how a workflow run this agent started stands now.
+        """Wait for a workflow run this agent started, and read how it stands.
 
-        Use for a run run_workflow left still going.
+        Use for a run run_workflow left still going. Each call waits a while for
+        the run to finish; calling again keeps waiting.
 
         Args:
             run_id: The run's id, from run_workflow.
 
         Returns:
             JSON `{run_id, status}`, with `output` once it succeeded or `error` once
-            it failed.
+            it failed. A run still going says how long it has run; one waiting for a
+            person says what it waits for.
         """
-        run = await read(ctx, run_id)
-        return run if isinstance(run, str) else _run(run)
+        return shown(await follow(ctx, await read(ctx, run_id)))
 
     return toolset

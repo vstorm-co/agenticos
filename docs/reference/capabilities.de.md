@@ -1,5 +1,5 @@
 ---
-source_sha: "6e3af70703fc"
+source_sha: "ca905d7b3386"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1482,9 +1482,7 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
 mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
-neu geschrieben. Die Datei muss in den eigenen Ordnern des Workspace liegen, denen, die
-der Dateibrowser auflistet; eine Datei unter `/tmp` oder in einem Werkzeugordner wie
-`node_modules` wird abgelehnt, mit der Bitte, sie zuerst in den Workspace zu kopieren._
+neu geschrieben._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und
 vergisst; dieser merkt sich, und auf einem containergestützten Backend hat er eine
@@ -3101,7 +3099,15 @@ sofern nicht anders gesetzt, zwischen 5 und 300.
 
 `list_workflows` nennt die, die der Agent starten darf, mit den Eingabefeldern, die
 jeder deklariert. `run_workflow` startet einen mit diesen Feldern und wartet auf seine
-Antwort, und `get_workflow_run` liest einen Lauf, der noch lief, als das Warten endete.
+Antwort, und `get_workflow_run` wartet erneut auf einen Lauf, der noch lief, als das
+Warten endete.
+
+Solange ein Lauf arbeitet, sagt jede Antwort, wie lange er schon läuft,
+sodass der Schleifenschutz Warten nicht für eine Schleife hält. Ein Lauf, der auf eine
+Freigabe, eine Antwort oder jemandes Aufmerksamkeit wartet, kommt sofort zurück, und
+der Agent sagt es der Person, statt abzufragen; immer wieder danach zu fragen, bleibt
+eine Schleife.
+
 Jeder Start ist dieselbe Anfrage wie in der API, ausgeführt als das Mitglied, für das
 der Lauf handelt, bei jedem Aufruf aus seiner Mitgliedschaft neu aufgebaut: Sein
 Zugriff, die deklarierte Eingabe, Budgets und Aufnahmekontingente gelten, und der Lauf
