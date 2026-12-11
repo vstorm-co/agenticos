@@ -7729,6 +7729,9 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def get_sharing() -> str:
         return "shared with"
 
+    def list_project_resources() -> str:
+        return "linked"
+
     def get_app() -> str:
         return "app"
 
@@ -7743,6 +7746,7 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
             list_apps,
             get_app,
             get_sharing,
+            list_project_resources,
         ]
     )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
@@ -7764,3 +7768,5 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     assert ("agenticos_get_app" in named) is read_alone
     # Codex Security on #3959: a sharing roster names people other readers may not see.
     assert ("agenticos_get_sharing" in named) is read_alone
+    # Codex Security on #3959: members may see different linked resources.
+    assert ("agenticos_list_project_resources" in named) is read_alone

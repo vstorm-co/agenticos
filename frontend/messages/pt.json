@@ -15201,6 +15201,7 @@
     "directives": {
       "open": "Abrir",
       "unreadable": "Aqui há uma tabela que você não pode abrir.",
+      "viewUnreadable": "Aqui está uma vista guardada que não pode abrir.",
       "noRows": "Nenhum registro para mostrar",
       "untitled": "Sem título",
       "firstRows": "{count, plural, one {O primeiro registro. Abra a tabela para ver o resto.} other {Os # primeiros registros. Abra a tabela para ver o resto.}}",

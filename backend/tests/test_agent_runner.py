@@ -1062,11 +1062,12 @@ class TestPrepare:
     @pytest.mark.security
     @pytest.mark.parametrize(
         ("chat", "personal"),
-        [("private", True), ("view", True), ("project", False), ("edit", False)],
+        [("private", True), ("view", False), ("project", False), ("edit", False)],
     )
     async def test_personal_memory_stays_out_of_a_chat_others_read(self, chat: str, personal: bool):
-        """A project's members, and anybody it is shared with to edit, read the
-        transcript, so the person's profile and facts must not be put into it."""
+        """A project's members, and anybody it is shared with - to edit or to view -
+        read the transcript, so the person's profile and facts must not be put into
+        it (a view share, Codex on #3959)."""
         ctx = _ctx()
         service = AgentRunnerService(_db())
         agent = MagicMock(

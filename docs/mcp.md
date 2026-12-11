@@ -1473,7 +1473,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `repeat_task` | access to the task and `agents:run` on the agent whose routine makes each copy; always asks. The routine names the task by its id alone and calls `copy_task`, so the task's text never becomes its prompt. Each occurrence makes one copy, an hourly one included, and a retried occurrence finds the copy it made |
 | `copy_task` | edit access to the task's board; the server copies the task and returns only the copy's id; asks when the copy hands work to an agent |
 | `list_project_files`, `read_project_file` | access to the project. Not offered in a group chat, a project chat, a shared chat or a record thread. |
-| `list_project_resources` | access to the project |
+| `list_project_resources` | access to the project. Not offered in a group chat, a project chat, a shared chat or a record thread, since readers may not all see the same linked resources. |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source. `get_sharing` names who holds access, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `list_apps`, `get_app`, `list_app_versions` | access to the app. `list_apps` and `get_app` answer with an app's public link, so they are not offered in a group chat, a project chat, a shared chat or a record thread. |

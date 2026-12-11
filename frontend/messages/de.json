@@ -14923,6 +14923,7 @@
     "directives": {
       "open": "Öffnen",
       "unreadable": "Hier steht eine Tabelle, die Sie nicht öffnen können.",
+      "viewUnreadable": "Hier ist eine gespeicherte Ansicht, die Sie nicht öffnen können.",
       "noRows": "Keine Datensätze anzuzeigen",
       "untitled": "Ohne Titel",
       "firstRows": "{count, plural, one {Der erste Datensatz. Den Rest sehen Sie in der Tabelle.} other {Die ersten # Datensätze. Den Rest sehen Sie in der Tabelle.}}",

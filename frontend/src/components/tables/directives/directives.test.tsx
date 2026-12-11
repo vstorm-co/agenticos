@@ -308,6 +308,92 @@ describe("a record document's blocks", () => {
     );
   });
 
+  it("names an untitled row and a no cell, says rows are capped, and why rows failed", async () => {
+    const done = column(HOST, "Done", "boolean");
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === `/tables/${DEALS}`
+        ? Promise.resolve({ ...deals, columns: [deals.columns[0], done] })
+        : Promise.resolve({ items: [], total: 0 })) as never);
+    vi.mocked(apiClient.post).mockResolvedValue({
+      items: [{ ...records[0]!, values: { [HOST]: false } }],
+      skip: 0,
+      limit: 1,
+      has_more: true,
+    });
+    const shown = document(`\`\`\`table-view\ntable: ${DEALS}\nlimit: 1\n\`\`\`\n`);
+    expect(await screen.findByRole("button", { name: "Untitled" })).toBeTruthy();
+    expect(screen.getByText("False")).toBeTruthy();
+    expect(screen.getByText(/The first 1 record/)).toBeTruthy();
+    shown.unmount();
+
+    vi.mocked(apiClient.post).mockRejectedValue(new ApiError(500, "Records unavailable", {}));
+    document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);
+    expect(await screen.findByText("Records unavailable")).toBeTruthy();
+  });
+
+  it("draws a board grouped by the table's own select when no view is named", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      items: records,
+      skip: 0,
+      limit: 100,
+      has_more: false,
+    });
+    document(`\`\`\`table-view\ntable: ${DEALS}\nlayout: board\n\`\`\`\n`);
+    expect(await screen.findByText("Deals")).toBeTruthy();
+    expect(await screen.findByText("Won")).toBeTruthy();
+  });
+
+  it("draws a saved calendar, and lists the rows of a calendar view that has no dates set", async () => {
+    const VIEW = "99999999-7777-4888-8999-aaaaaaaaaaaa";
+    const BARE = "aaaaaaaa-7777-4888-8999-aaaaaaaaaaaa";
+    const calendarView = {
+      id: VIEW,
+      name: "Due",
+      kind: "calendar",
+      config: { filters: [], calendar: { start_field: NAME, mode: "month" } },
+    };
+    const bare = { id: BARE, name: "Bare", kind: "calendar", config: { filters: [] } };
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === `/tables/${DEALS}`) return Promise.resolve(deals);
+      if (url === `/tables/${DEALS}/views`)
+        return Promise.resolve({ items: [calendarView, bare], total: 2 });
+      if (url.endsWith("/calendar"))
+        return Promise.resolve({
+          view_id: VIEW,
+          records: [],
+          capped: false,
+          undated: 0,
+          layers: [],
+        });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    }) as never);
+    const shown = document(
+      `\`\`\`table-view\ntable: ${DEALS}\nview: ${VIEW}\nlayout: calendar\n\`\`\`\n`,
+    );
+    expect(await screen.findByText("Deals · Due")).toBeTruthy();
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(
+        `/tables/${DEALS}/views/${VIEW}/calendar`,
+        expect.anything(),
+      ),
+    );
+    expect(apiClient.post).not.toHaveBeenCalled();
+    shown.unmount();
+
+    document(`\`\`\`table-view\ntable: ${DEALS}\nview: ${BARE}\nlayout: calendar\n\`\`\`\n`);
+    expect(await screen.findByText("Deals · Bare")).toBeTruthy();
+    expect(await screen.findByText("Renewal")).toBeTruthy();
+  });
+
+  it("reads nothing for a view the reader cannot see, rather than the whole table", async () => {
+    // Codex on #3959: another person's private view is left out of a successful read.
+    const VIEW = "bbbbbbbb-7777-4888-8999-aaaaaaaaaaaa";
+    document(`\`\`\`table-view\ntable: ${DEALS}\nview: ${VIEW}\n\`\`\`\n`);
+    expect(await screen.findByText("A saved view you cannot open is shown here.")).toBeTruthy();
+    expect(screen.queryByText("Renewal")).toBeNull();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
   it("shows a placeholder, not the table, to a reader who may not open it", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "Table not found", {}));
     document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);

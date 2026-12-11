@@ -14605,6 +14605,7 @@
     "directives": {
       "open": "Ouvrir",
       "unreadable": "Une table que vous ne pouvez pas ouvrir se trouve ici.",
+      "viewUnreadable": "Ici se trouve une vue enregistrée que vous ne pouvez pas ouvrir.",
       "noRows": "Aucun enregistrement à afficher",
       "untitled": "Sans titre",
       "firstRows": "{count, plural, one {Le premier enregistrement. Ouvrez la table pour le reste.} other {Les # premiers enregistrements. Ouvrez la table pour le reste.}}",

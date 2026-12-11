@@ -2547,6 +2547,7 @@
     "directives": {
       "open": "Aç",
       "unreadable": "Burada açamadığınız bir tablo var.",
+      "viewUnreadable": "Burada açamayacağınız kayıtlı bir görünüm var.",
       "noRows": "Gösterilecek kayıt yok",
       "untitled": "Adsız",
       "firstRows": "{count, plural, one {İlk # kayıt. Geri kalanı için tabloyu açın.} other {İlk # kayıt. Geri kalanı için tabloyu açın.}}",

@@ -16105,6 +16105,7 @@
     "directives": {
       "open": "Otwórz",
       "unreadable": "Tu jest tabela, której nie możesz otworzyć.",
+      "viewUnreadable": "Tu jest zapisany widok, którego nie możesz otworzyć.",
       "noRows": "Brak rekordów do pokazania",
       "untitled": "Bez nazwy",
       "firstRows": "{count, plural, one {Pierwszy # rekord. Resztę zobaczysz w tabeli.} few {Pierwsze # rekordy. Resztę zobaczysz w tabeli.} many {Pierwszych # rekordów. Resztę zobaczysz w tabeli.} other {Pierwsze # rekordy. Resztę zobaczysz w tabeli.}}",

@@ -1,5 +1,5 @@
 ---
-source_sha: "3d110730a340"
+source_sha: "9168a844d932"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1576,7 +1576,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `repeat_task` | acceso a la tarea y `agents:run` sobre el agente cuya rutina crea cada copia; siempre pregunta. La rutina nombra la tarea solo por su id y llama a `copy_task`, así que el texto de la tarea nunca se convierte en su prompt. Cada ocurrencia crea una copia, también cada hora, y una ocurrencia reintentada encuentra la copia que hizo |
 | `copy_task` | acceso de edición al tablero de la tarea; el servidor copia la tarea y devuelve solo el id de la copia; pregunta cuando la copia entrega trabajo a un agente |
 | `list_project_files`, `read_project_file` | acceso al proyecto. No se ofrecen en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
-| `list_project_resources` | acceso al proyecto |
+| `list_project_resources` | acceso al proyecto. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro, porque no todos los lectores ven los mismos recursos vinculados. |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | acceso de edición al proyecto |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | el derecho a compartir el recurso; nunca un secreto, una conexión MCP ni una fuente de eventos. `get_sharing` nombra quién tiene acceso, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `list_apps`, `get_app`, `list_app_versions` | acceso a la app. `list_apps` y `get_app` responden con el enlace público de una app, así que no se ofrecen en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |

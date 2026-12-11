@@ -6414,8 +6414,10 @@ class AgentRunnerService:
         audience = quoting(
             replace(
                 audience,
+                # Read by anyone besides the person - a view share or a public link
+                # shows the answer as surely as an edit share does (Codex on #3959).
                 shared_transcript=project is not None
-                or await self._shared_for_editing(ctx, conversation_id),
+                or await self._read_by_others(ctx, conversation_id),
             ),
             quotes_others=quotes_others,
         )

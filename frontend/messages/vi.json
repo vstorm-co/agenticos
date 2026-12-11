@@ -15278,6 +15278,7 @@
     "directives": {
       "open": "Mở",
       "unreadable": "Đây là một bảng bạn không thể mở.",
+      "viewUnreadable": "Đây là một chế độ xem đã lưu mà bạn không thể mở.",
       "noRows": "Không có bản ghi để hiển thị",
       "untitled": "Chưa đặt tên",
       "firstRows": "{count, plural, other {# bản ghi đầu tiên. Mở bảng để xem phần còn lại.}}",

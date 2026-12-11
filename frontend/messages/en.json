@@ -15317,6 +15317,7 @@
     "directives": {
       "open": "Open",
       "unreadable": "A table you cannot open is shown here.",
+      "viewUnreadable": "A saved view you cannot open is shown here.",
       "noRows": "No records to show",
       "untitled": "Untitled",
       "firstRows": "{count, plural, one {The first # record. Open the table for the rest.} other {The first # records. Open the table for the rest.}}",

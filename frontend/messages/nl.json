@@ -15201,6 +15201,7 @@
     "directives": {
       "open": "Openen",
       "unreadable": "Hier staat een tabel die je niet kunt openen.",
+      "viewUnreadable": "Hier staat een opgeslagen weergave die je niet kunt openen.",
       "noRows": "Geen records om te tonen",
       "untitled": "Zonder titel",
       "firstRows": "{count, plural, one {Het eerste record. Open de tabel voor de rest.} other {De eerste # records. Open de tabel voor de rest.}}",

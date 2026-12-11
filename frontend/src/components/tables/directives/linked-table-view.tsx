@@ -71,12 +71,12 @@ export function BlockFrame({
 }
 
 /** What a reader who may not open the table sees: that something is there, not what. */
-export function DirectivePlaceholder() {
+export function DirectivePlaceholder({ view = false }: { view?: boolean }) {
   const t = useTranslations("tables.directives");
   return (
     <div className="not-prose border-border text-muted-foreground my-4 flex items-center gap-2 rounded-xl border border-dashed px-3 py-3 text-sm">
       <Lock className="size-4 shrink-0" aria-hidden />
-      {t("unreadable")}
+      {t(view ? "viewUnreadable" : "unreadable")}
     </div>
   );
 }
@@ -176,6 +176,9 @@ export function LinkedTableView({
   const view: TableViewRead | undefined = directive.view
     ? views.find((candidate) => candidate.id === directive.view)
     : undefined;
+  // Named but not among the reader's views - another person's private view, or one
+  // deleted: never read as the whole table (Codex on #3959).
+  const viewHidden = !!directive.view && !awaitingView && !!table && view === undefined;
   const linked: RecordFilter[] =
     directive.linksHere && recordId
       ? [{ column_id: directive.linksHere, op: "contains", value: recordId }]
@@ -200,7 +203,7 @@ export function LinkedTableView({
   const rows = useQuery({
     queryKey: qk.tables.records(directive.table, { block: query }),
     queryFn: () => queryRecords(directive.table, query),
-    enabled: !!table && !awaitingView && (layout === "table" || layout === "list"),
+    enabled: !!table && !awaitingView && !viewHidden && (layout === "table" || layout === "list"),
     refetchInterval: REFRESH_MS,
   });
 
@@ -213,6 +216,7 @@ export function LinkedTableView({
         {getErrorMessage(error, tErrors)}
       </p>
     );
+  if (viewHidden) return <DirectivePlaceholder view />;
   if (awaitingView)
     return (
       <div role="alert" className="my-4 flex items-center gap-3 text-sm">

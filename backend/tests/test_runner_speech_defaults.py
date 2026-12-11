@@ -253,14 +253,13 @@ async def test_a_voice_only_on_a_delegate_pins_the_parent_run_before_the_delegat
     assert prepared.spec.capabilities[0].id == "subagents"
 
 
-@pytest.mark.parametrize("scope", ["private", "room", "edit-share"])
+@pytest.mark.parametrize("scope", ["private", "room", "shared"])
 async def test_preparation_records_the_current_shared_history_boundary(
     speech_run: SpeechRun, scope: str
 ) -> None:
     state = speech_run
-    with patch.object(
-        state.service, "_shared_for_editing", AsyncMock(return_value=scope == "edit-share")
-    ):
+    # Shared at all - to edit, to view or by a link - is read by others (Codex on #3959).
+    with patch.object(state.service, "_read_by_others", AsyncMock(return_value=scope == "shared")):
         prepared = await state.service.prepare(
             state.ctx,
             state.agent.id,

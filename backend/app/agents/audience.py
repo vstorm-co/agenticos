@@ -110,7 +110,7 @@ class RunAudience:
 
     shared_transcript: bool = False
     """Whether people besides the person read this conversation: a project chat, or
-    one shared with somebody to edit.
+    one shared at all - to edit, to view or by a public link.
 
     Read from the conversation at every admission and resume rather than kept, since
     a chat can be shared while a run is parked. The person's own memory stays out of
