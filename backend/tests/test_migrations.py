@@ -5095,9 +5095,6 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
 
 
 def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> None:
-    from app.db.models.agent import Agent
-    from app.db.models.agent_trigger import AgentTrigger
-
     previous = "0418_retention_fk_indexes"
     head = "0419_routine_payload_fields"
     upgraded = _alembic("upgrade", "head")
@@ -5105,8 +5102,23 @@ def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> Non
     downgraded = _alembic("downgrade", previous)
     assert downgraded.returncode == 0, downgraded.stderr
     engine = create_engine(_url(MIGRATION_DATABASE))
-    owner, org, routine = uuid4(), uuid4(), uuid4()
+    owner, org, agent, routine = uuid4(), uuid4(), uuid4(), uuid4()
     prompt = "Review {{event.action}}"
+
+    def template_flag() -> bool | None:
+        with engine.connect() as db:
+            return db.scalar(
+                text("SELECT event_prompt_template FROM agent_triggers WHERE id = :id"),
+                {"id": routine},
+            )
+
+    def set_template_flag(value: bool) -> None:
+        with engine.begin() as db:
+            db.execute(
+                text("UPDATE agent_triggers SET event_prompt_template = :value WHERE id = :id"),
+                {"id": routine, "value": value},
+            )
+
     try:
         with DatabaseSession(engine) as db:
             db.execute(_HISTORICAL_USER_INSERT, {"id": owner, "email": f"{owner}@example.com"})
@@ -5114,9 +5126,13 @@ def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> Non
                 _HISTORICAL_ORGANIZATION_INSERT,
                 {"id": org, "name": "Payload fields", "slug": f"payload-{org}", "owner": owner},
             )
-            agent = Agent(organization_id=org, name="Worker", slug=f"worker-{uuid4()}")
-            db.add(agent)
-            db.flush()
+            db.execute(
+                text(
+                    "INSERT INTO agents (id, organization_id, visibility, slug, name, status) "
+                    "VALUES (:id, :org, 'private', :slug, 'Worker', 'draft')"
+                ),
+                {"id": agent, "org": org, "slug": f"worker-{agent.hex[:8]}"},
+            )
             db.execute(
                 text(
                     "INSERT INTO agent_triggers"
@@ -5125,24 +5141,22 @@ def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> Non
                     " VALUES (:id, :org, :agent, :owner, :prompt, 'event', true, 'interval',"
                     " 'webhook', '{}'::jsonb, 'legacy-envelope', 1)"
                 ),
-                {"id": routine, "org": org, "agent": agent.id, "owner": owner, "prompt": prompt},
+                {"id": routine, "org": org, "agent": agent, "owner": owner, "prompt": prompt},
             )
             db.commit()
         upgraded = _alembic("upgrade", head)
         assert upgraded.returncode == 0, upgraded.stderr
-        with DatabaseSession(engine) as db:
-            row = db.get(AgentTrigger, routine)
-            assert row is not None and row.prompt == prompt and not row.event_prompt_template
-            row.event_prompt_template = True
-            db.commit()
+        with engine.connect() as db:
+            stored = db.scalar(
+                text("SELECT prompt FROM agent_triggers WHERE id = :id"), {"id": routine}
+            )
+        assert stored == prompt and not template_flag()
+        set_template_flag(True)
         blocked = _alembic("downgrade", previous)
         assert blocked.returncode != 0
         assert "Disable every routine's event prompt template" in blocked.stderr
-        with DatabaseSession(engine) as db:
-            row = db.get(AgentTrigger, routine)
-            assert row is not None and row.event_prompt_template
-            row.event_prompt_template = False
-            db.commit()
+        assert template_flag()
+        set_template_flag(False)
         downgraded = _alembic("downgrade", previous)
         assert downgraded.returncode == 0, downgraded.stderr
         with engine.connect() as db:
