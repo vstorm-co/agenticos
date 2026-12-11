@@ -14,7 +14,6 @@ vi.mock("next-intl", () => ({
 }));
 const correct = vi.fn();
 const retract = vi.fn();
-const setHistory = vi.fn();
 const showPage = vi.fn();
 function claim(overrides: Partial<MemoryClaim> = {}): MemoryClaim {
   return {
@@ -52,8 +51,6 @@ function mount(
         : { items, total: options.total ?? items.length },
     error: options.error,
     isLoading: options.isLoading ?? false,
-    history: false,
-    setHistory,
     skip: options.skip ?? 0,
     showPage,
     correct,
@@ -97,17 +94,12 @@ describe("memory browser", () => {
     expect(within(panel).getByText("Wait; Escalate")).toBeVisible();
     expect(within(panel).getByText("origin.person")).toBeVisible();
   });
-  it("passes search and type filters to the paginated read", async () => {
+  it("searches with nothing else to set", async () => {
     mount();
     await userEvent.type(screen.getByRole("textbox", { name: "searchMemories" }), "invoice");
-    await userEvent.click(screen.getByRole("button", { name: "kind.decision" }));
-    expect(useMyClaims).toHaveBeenLastCalledWith({ q: "invoice", kind: "decision" });
-  });
-  it("includes history only after it is requested", async () => {
-    mount();
-    await userEvent.click(screen.getByRole("button", { name: "filters" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "showHistory" }));
-    expect(setHistory).toHaveBeenCalledWith(true);
+    expect(useMyClaims).toHaveBeenLastCalledWith({ q: "invoice" });
+    expect(screen.queryByRole("button", { name: "filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "kind.decision" })).toBeNull();
   });
   it("opens an editor and closes only after the correction succeeds", async () => {
     mount();
@@ -221,15 +213,10 @@ it("retains a refused retraction for another review", async () => {
   );
   expect(screen.getAllByRole("dialog", { hidden: true })).toHaveLength(2);
 });
-it("supports compact type and scope selection and clears a search with no matches", async () => {
+it("clears a search with no matches", async () => {
   mount({ items: [] });
-  await userEvent.click(screen.getByRole("combobox", { name: "typeLabel" }));
-  await userEvent.click(screen.getByRole("option", { name: "kind.fact" }));
-  await userEvent.click(screen.getByRole("button", { name: "filters" }));
-  await userEvent.click(screen.getByRole("combobox", { name: "scopeLabel" }));
-  await userEvent.click(screen.getByRole("option", { name: "scope.agent" }));
-  expect(useMyClaims).toHaveBeenLastCalledWith({ q: "", kind: "fact", scope: "agent" });
-  await userEvent.click(screen.getByRole("button", { name: "clearFilters" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "searchMemories" }), "nothing");
+  await userEvent.click(screen.getAllByRole("button", { name: "clearFilters" })[0]!);
   expect(useMyClaims).toHaveBeenLastCalledWith({ q: "" });
 });
 

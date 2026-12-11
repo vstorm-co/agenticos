@@ -2818,7 +2818,6 @@
       "claims": {
         "title": "Zapisane o Tobie",
         "description": "Fakty, preferencje i decyzje zapisane przez agentów, razem ze źródłem. Popraw wpis własnymi słowami; stara wersja zostaje w historii.",
-        "showHistory": "Pokaż historię",
         "scopeProfile": "Współdzielone z Twoimi agentami",
         "scopeAgent": "Zapamiętane przez {agent}",
         "anAgent": "agenta",

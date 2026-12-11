@@ -7875,7 +7875,6 @@
       "claims": {
         "title": "Được ghi về bạn",
         "description": "Các sự kiện, sở thích và quyết định mà agent đã ghi lại, cùng nguồn gốc của từng mục. Sửa một mục bằng lời của bạn; phiên bản cũ vẫn nằm trong lịch sử.",
-        "showHistory": "Hiện lịch sử",
         "scopeProfile": "Chia sẻ với các agent của bạn",
         "scopeAgent": "Được {agent} giữ",
         "anAgent": "một agent",

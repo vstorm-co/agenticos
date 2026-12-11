@@ -9,7 +9,6 @@ import { useMyClaims } from "@/hooks/use-my-claims";
 import { CLAIMS_PAGE_SIZE, type MemoryClaimFilters } from "@/lib/memory-api";
 import type { AgentUsage } from "@/types/agents";
 import { ClaimDetail } from "./claim-detail";
-import { ClaimFilters, type Kind, type Scope } from "./claim-filters";
 import { MemoryPager, MemoryRow } from "./memory-list";
 import { MemoryAgentAvatar } from "./memory-agent-avatar";
 
@@ -23,23 +22,12 @@ export function MyClaims({
   const t = useTranslations("pages.memory.claims");
   const view = useTranslations("pages.memory.browser");
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<Kind>("all");
-  const [scope, setScope] = useState<Scope>("all");
   const [selected, setSelected] = useState<string | null>(null);
-  const filters: MemoryClaimFilters = {
-    q: q.trim(),
-    ...(kind === "all" ? {} : { kind }),
-    ...(scope === "all" ? {} : { scope }),
-  };
-  const { page, isLoading, error, history, setHistory, skip, showPage, correct, retract } =
-    useMyClaims(filters);
+  const filters: MemoryClaimFilters = { q: q.trim() };
+  const { page, isLoading, error, skip, showPage, correct, retract } = useMyClaims(filters);
   const claim = page?.items.find((item) => item.id === selected);
-  const narrowed = Boolean(q.trim() || kind !== "all" || scope !== "all");
-  const reset = () => {
-    setQ("");
-    setKind("all");
-    setScope("all");
-  };
+  const narrowed = Boolean(q.trim());
+  const reset = () => setQ("");
   return (
     <ListCard
       fill
@@ -49,25 +37,12 @@ export function MyClaims({
       contentClassName="p-0"
       headerTour="my-claims"
       controls={
-        <>
-          <SearchInput
-            value={q}
-            onChange={setQ}
-            maxLength={200}
-            placeholder={view("searchMemories")}
-          />
-          <ClaimFilters
-            kind={kind}
-            scope={scope}
-            history={history}
-            onKindChange={(next) => {
-              setKind(next);
-              setSelected(null);
-            }}
-            onScopeChange={setScope}
-            onHistoryChange={setHistory}
-          />
-        </>
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          maxLength={200}
+          placeholder={view("searchMemories")}
+        />
       }
     >
       {isLoading ? (

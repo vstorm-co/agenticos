@@ -7914,7 +7914,6 @@
       "claims": {
         "title": "On record about you",
         "description": "Facts, preferences and decisions agents have recorded, with where each came from. Correct one in your own words; the old version stays in the history.",
-        "showHistory": "Show history",
         "scopeProfile": "Shared with your agents",
         "scopeAgent": "Kept by {agent}",
         "anAgent": "an agent",

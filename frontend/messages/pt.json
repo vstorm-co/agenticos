@@ -7798,7 +7798,6 @@
       "claims": {
         "title": "Registrado sobre você",
         "description": "Fatos, preferências e decisões que os agentes registraram, com a origem de cada um. Corrija um deles com suas próprias palavras; a versão anterior permanece no histórico.",
-        "showHistory": "Mostrar histórico",
         "scopeProfile": "Compartilhado com seus agentes",
         "scopeAgent": "Mantido por {agent}",
         "anAgent": "um agente",

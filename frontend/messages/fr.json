@@ -7570,7 +7570,6 @@
       "claims": {
         "title": "Consigné à votre sujet",
         "description": "Faits, préférences et décisions que des agents ont consignés, avec l’origine de chacun. Corrigez-en un avec vos propres mots ; l’ancienne version reste dans l’historique.",
-        "showHistory": "Afficher l’historique",
         "scopeProfile": "Partagé avec vos agents",
         "scopeAgent": "Conservé par {agent}",
         "anAgent": "un agent",

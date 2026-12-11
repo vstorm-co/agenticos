@@ -92,6 +92,11 @@ describe("the page transition wrapper", () => {
     expect(rootClasses("/en/runs")).not.toContain("pb-");
   });
 
+  it("constrains memory so the list scrolls under its tabs and search", () => {
+    expect(rootClasses("/en/settings/memory")).toContain("min-h-0");
+    expect(rootClasses("/en/settings/profile")).not.toContain("min-h-0");
+  });
+
   it("does not mistake a route that merely starts with a constrained one", () => {
     expect(rootClasses("/en/chatty")).not.toContain("min-h-0");
     expect(rootClasses("/en/runsomething")).not.toContain("min-h-0");

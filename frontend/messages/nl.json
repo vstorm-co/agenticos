@@ -7798,7 +7798,6 @@
       "claims": {
         "title": "Over jou vastgelegd",
         "description": "Feiten, voorkeuren en beslissingen die agents hebben vastgelegd, met waar elk vandaan kwam. Corrigeer er een in je eigen woorden; de oude versie blijft in de geschiedenis.",
-        "showHistory": "Geschiedenis tonen",
         "scopeProfile": "Gedeeld met je agents",
         "scopeAgent": "Bewaard door {agent}",
         "anAgent": "een agent",

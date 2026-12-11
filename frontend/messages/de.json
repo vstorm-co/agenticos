@@ -7103,7 +7103,6 @@
       "claims": {
         "title": "Zu Ihnen gespeichert",
         "description": "Fakten, Vorlieben und Entscheidungen, die Agents festgehalten haben, mit ihrer Herkunft. Korrigieren Sie einen Eintrag mit eigenen Worten; die alte Fassung bleibt im Verlauf.",
-        "showHistory": "Verlauf anzeigen",
         "scopeProfile": "Mit Ihren Agents geteilt",
         "scopeAgent": "Gemerkt von {agent}",
         "anAgent": "einem Agent",
