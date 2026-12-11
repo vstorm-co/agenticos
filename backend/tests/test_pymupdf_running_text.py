@@ -1,4 +1,7 @@
-"""PyMuPDF drops running headers and footers, page numbers included, unless told not to."""
+"""PyMuPDF drops running headers and footers after their first page, unless told not to.
+
+The rule itself is tested in `test_running_text.py`; these pin PyMuPDF's side of it.
+"""
 
 from pathlib import Path
 
@@ -23,11 +26,13 @@ def _manual(tmp_path: Path, pages: int = 3) -> Path:
     return path
 
 
-async def test_a_footer_carrying_the_page_number_is_dropped(tmp_path: Path) -> None:
+async def test_a_footer_carrying_the_page_number_is_kept_on_its_first_page_only(
+    tmp_path: Path,
+) -> None:
     document = await PyMuPDFParser().parse(_manual(tmp_path))
 
     assert [page.content for page in document.pages] == [
-        "Section 1 body.",
+        "Section 1 body.\n\nApplication Note 5218D - page 1",
         "Section 2 body.",
         "Section 3 body.",
     ]
@@ -98,7 +103,7 @@ async def test_a_section_line_under_a_changing_heading_stays_and_the_footer_goes
     )
 
 
-async def test_a_running_header_above_the_body_is_dropped(tmp_path: Path) -> None:
+async def test_a_running_header_above_the_body_is_kept_once(tmp_path: Path) -> None:
     path = tmp_path / "header.pdf"
     with pymupdf.open() as doc:
         for index in range(3):
@@ -110,7 +115,7 @@ async def test_a_running_header_above_the_body_is_dropped(tmp_path: Path) -> Non
     document = await PyMuPDFParser().parse(path)
 
     assert [page.content for page in document.pages] == [
-        "Chapter 1 text.",
+        "Annual report\n\nChapter 1 text.",
         "Chapter 2 text.",
         "Chapter 3 text.",
     ]

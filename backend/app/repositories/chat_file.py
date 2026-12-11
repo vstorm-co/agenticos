@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -82,6 +82,27 @@ async def get_in_conversation(
         .where(ChatFile.id == file_id, Message.conversation_id == conversation_id)
     )
     return result.scalar_one_or_none()
+
+
+async def settled_since_sent(db: AsyncSession, message_ids: Iterable[UUID]) -> list[ChatFile]:
+    """The files of these messages whose document parser connection has finished with
+    them - read, or failed - in the order they were attached (#3986)."""
+    ids = list(message_ids)
+    if not ids:
+        return []
+    result = await db.execute(
+        select(ChatFile)
+        .where(
+            ChatFile.message_id.in_(ids),
+            ChatFile.read_by.startswith("connection:"),
+            or_(
+                and_(ChatFile.read_status == "ready", ChatFile.parsed_content.is_not(None)),
+                ChatFile.read_status == "failed",
+            ),
+        )
+        .order_by(ChatFile.created_at, ChatFile.id)
+    )
+    return list(result.scalars().all())
 
 
 async def latest_named_in_conversation(
@@ -316,6 +337,9 @@ async def create(
     storage_path: str,
     file_type: str,
     parsed_content: str | None = None,
+    organization_id: UUID | None = None,
+    read_status: str = "ready",
+    read_by: str | None = None,
 ) -> ChatFile:
     """Create a new chat file record."""
     chat_file = ChatFile(
@@ -326,7 +350,63 @@ async def create(
         storage_path=storage_path,
         file_type=file_type,
         parsed_content=parsed_content,
+        organization_id=organization_id,
+        read_status=read_status,
+        read_by=read_by,
     )
     db.add(chat_file)
     await db.flush()
     return chat_file
+
+
+async def start_reading(
+    db: AsyncSession,
+    *,
+    db_file: ChatFile,
+    read_by: str,
+    read_status: str,
+    parsed_content: str | None,
+    read_error: str | None = None,
+    read_id: UUID | None = None,
+) -> ChatFile:
+    """Record which reader a file's text is now about, and where that read stands.
+
+    `read_id` names the background read a `pending` row waits for; anything else
+    clears it, so no earlier read settles the row."""
+    db_file.read_id = read_id
+    db_file.read_by = read_by
+    db_file.read_status = read_status
+    db_file.parsed_content = parsed_content
+    db_file.read_error = read_error
+    await db.flush()
+    await db.refresh(db_file)
+    return db_file
+
+
+async def settle_reading(
+    db: AsyncSession,
+    file_id: UUID,
+    *,
+    read_id: UUID,
+    read_status: str,
+    parsed_content: str | None,
+    read_error: str | None,
+) -> bool:
+    """Settle a pending read, if the row still waits for this one.
+
+    Fenced on the read and on `pending`: a turn that switched the file to another
+    reader, or queued another read of it, owns it now, and a background read
+    finishing late - or its lost-job settler - must not overwrite what that turn
+    wrote. Returns whether the row was settled.
+    """
+    result = await db.execute(
+        sql_update(ChatFile)
+        .where(
+            ChatFile.id == file_id,
+            ChatFile.read_id == read_id,
+            ChatFile.read_status == "pending",
+        )
+        .values(read_status=read_status, parsed_content=parsed_content, read_error=read_error)
+        .returning(ChatFile.id)
+    )
+    return result.scalar_one_or_none() is not None

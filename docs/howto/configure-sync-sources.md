@@ -604,7 +604,9 @@ library therefore makes the next sync list the source's folder again.
 When something has changed, the sync lists the folder and downloads every file of
 the configured types. A file whose content has not changed is then skipped before
 it is embedded, so only new and changed files cost an embedding. A file is
-downloaded from the address Graph gives for it, without the app's token. A file
+downloaded from Microsoft Graph itself (the item's `contentStream`), with the
+app's token. The pre-authenticated SharePoint download address is not used: a
+tenant can already refuse it, and Microsoft retires it on 1 April 2027. A file
 over the knowledge base's document cap (`MAX_UPLOAD_SIZE_MB`, 50 MB by default)
 is not downloaded and counts as a failed file.
 
@@ -620,8 +622,9 @@ the listing did not name.
 
 ### Network
 
-The worker needs outbound HTTPS to `login.microsoftonline.com`,
-`graph.microsoft.com` and your tenant's `*.sharepoint.com` hosts. Nothing a
+The worker needs outbound HTTPS to `login.microsoftonline.com` and
+`graph.microsoft.com`. It does not connect to your tenant's `*.sharepoint.com`
+hosts. Nothing a
 source's editor types becomes an address the worker connects to: the site URL is
 only a name Graph looks up. Microsoft's national clouds, such as US Government and
 China, use other hosts and are not supported.

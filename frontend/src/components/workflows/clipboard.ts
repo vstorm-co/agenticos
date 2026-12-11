@@ -6,6 +6,7 @@ import {
   type Uuid,
   type WorkflowGraph,
 } from "@/lib/workflows/types";
+import { stepSettingsDigest } from "@/lib/workflows/step-settings";
 import type { EditorSelection, WorkflowClipboard } from "@/stores/workflow-editor-store";
 
 /**
@@ -167,6 +168,15 @@ export function pasteClipboard(
     source: remapSource(binding, idMap),
   }));
 
+  // A pin that was current when copied stays current: its digest is read again in the paste.
+  const pasted = { nodes, bindings };
+  const stamped = nodes.map((node, index) => {
+    const before = source.nodes[index];
+    if (before === undefined || before.pin_digest == null) return node;
+    const current = stepSettingsDigest(source, before.id) === before.pin_digest;
+    return current ? { ...node, pin_digest: stepSettingsDigest(pasted, node.id) } : node;
+  });
+
   const scopes = source.scopes.map((scope) => ({
     ...scope,
     scope_node_id: remapNode(scope.scope_node_id),
@@ -179,7 +189,10 @@ export function pasteClipboard(
     id: remapNode(note.id),
     layout: { ...note.layout, x: note.layout.x + offset.x, y: note.layout.y + offset.y },
   }));
-  return { clipboard: { nodes, edges, bindings, scopes, ...(notes ? { notes } : {}) }, idMap };
+  return {
+    clipboard: { nodes: stamped, edges, bindings, scopes, ...(notes ? { notes } : {}) },
+    idMap,
+  };
 }
 
 /**

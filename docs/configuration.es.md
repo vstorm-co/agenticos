@@ -1,5 +1,5 @@
 ---
-source_sha: "9b6c098343da"
+source_sha: "474d1da6db37"
 ---
 
 # Configuración { #configuration }
@@ -95,6 +95,12 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Máximo que puede ocupar un archivo dentro de un archivo comprimido adjunto una vez descomprimido; es lo que la descompresión mantiene en memoria a la vez |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Tope del texto extraído almacenado, para que un ZIP/OLE pequeño no infle la fila |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Tope por archivo del texto parseado que se pega en un prompt sin workspace |
+| `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Cuánto espera un turno a un adjunto que una conexión de parser de documentos aún está leyendo, de 0 a 900. Pasado ese tiempo el turno sigue y se le dice al agent que el texto aún se está leyendo. Es corto porque el turno mantiene su transacción de base de datos mientras espera; la consola retiene Enviar hasta que termina la lectura, así que esta espera es para la API, los canales y los widgets |
+| `CHAT_ATTACHMENT_READ_MAX_PAGES` | `300` | Páginas que una conexión de parser de documentos lee de un adjunto del chat |
+| `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` | `1800` | Cuánto espera la tarea en segundo plano a una conexión de parser de documentos con un adjunto del chat |
+| `CHAT_ATTACHMENT_READS_PER_MINUTE` | `20` | Cuántos adjuntos del chat puede enviar una persona por minuto a una conexión de parser de documentos. Uno de más no se lee y falla con el motivo; el siguiente mensaje de la persona sobre él lo lee |
+| `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` | `60` | Cuántos adjuntos del chat puede enviar una organización por minuto a sus conexiones de parser de documentos, sin importar quién los suba, visitantes de una página alojada incluidos. Uno de más no se lee y falla con el motivo; el siguiente mensaje sobre él lo lee |
+| `CHAT_EXTRA_UPLOAD_EXTENSIONS` | vacío | Extensiones separadas por comas que un chat acepta además de las integradas, como `parquet,bin`. Ese archivo se guarda sin texto: un agent con workspace recibe el archivo y a uno sin él se le dice que no puede leerlo. Una extensión integrada indicada aquí conserva su propio lector |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Tope agregado del texto de adjuntos en un turno |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | El techo de gasto mensual con el que arranca una organización **nueva**, en USD, para que no esté a un agent desbocado de una factura sorpresa. Se aplica solo en la creación; las organizaciones existentes no se tocan y a cualquier organización se le puede quitar el tope después. Tiene que ser positivo; déjalo **vacío** para que las organizaciones empiecen sin tope (la postura anterior, de adhesión voluntaria) |
 | `STAV_NOK_PER_USD` | vacío | NOK por USD mantenidas por el operador para los costes facturados por Stav. Finito y positivo; por ejemplo, `10` divide NOK entre 10 (ejemplo, no tipo actual). Los importes en USD y los importes de cero no requieren un tipo de cambio. Una factura válida distinta de cero sin tipo utilizable conserva su importe y moneda, queda sin precio y bloquea nuevas solicitudes con límite; no se sustituye por el catálogo |
@@ -852,8 +858,10 @@ administrador del deployment; `LITEPARSE_OCR_SERVER_URL` también ha
 desaparecido. Ninguna de las dos era visible para el tenant sobre cuyos
 documentos decidía.
 
-Los adjuntos del chat se leen con PyMuPDF y no son configurables: un adjunto no
-pertenece a ninguna colección, así que no hay configuración guardada que leer.
+Los adjuntos del chat los lee el lector que la organización elige en su
+configuración, y que la spec de un agent puede sustituir: los lectores
+integrados, una conexión de parser de documentos o ninguno. Ver
+[Quién lee un adjunto](file-processing.md#who-reads-an-attachment).
 
 ### Sincronización con Google Drive { #google-drive-sync }
 
@@ -1441,7 +1449,7 @@ API debería llevar un techo es una decisión aparte, no esta.
 | `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` | `1000` | Destinatarios únicos en todo el despliegue; [email.send](reference/workflow-nodes.md#email-send) |
 | `RATE_LIMIT_MAP_TILES_PER_MINUTE` | `600` | Teselas de mapa que una dirección puede traer por la [ruta de teselas](artifacts.md#visuals) del despliegue, **por dirección**. Un mapa son unas decenas de teselas y desplazarlo suma más; el límite evita que el despliegue sea el proxy gratuito de cualquiera hacia su servidor de teselas |
 | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE` | `5` | Archivos que un visitante puede guardar en una página alojada. Se cuenta **por dirección y por clave de visitante**, y las dos tienen que permitirlo — la clave la acuña el navegador, así que contar solo esa no acota nada |
-| `RATE_LIMIT_ML_PER_MINUTE` | `30` | Los [servicios de ML](ml-services.md), por llamante. Estos endpoints hacen su trabajo de forma síncrona, así que un llamante sin límite ocupa el pool de parseo en vez de un presupuesto |
+| `RATE_LIMIT_ML_PER_MINUTE` | `30` | Los [servicios de ML](ml-services.md), por llamante. Estos endpoints hacen su trabajo de forma síncrona, así que un llamante sin límite ocupa el pool de parseo en vez de un presupuesto. La **Prueba** de una conexión de servicio cuenta contra el mismo cupo, en un contador propio |
 | `RATE_LIMIT_DICTATION_PER_MINUTE` | `10` | [Dictado en el chat](ml-services.md#dictation-in-chat), por persona, en un contador propio para que dictar y una integración que llama a los servicios de ML no se gasten la cuota el uno al otro. Cada dictado es una llamada al provider de pago de la organización |
 | `RATE_LIMIT_VOICE_PREVIEW_PER_MINUTE` | `6` | [Escuchar una voz](voice.md#turn-it-on) en el Builder, por persona. Cada vista previa fuera de caché es una sesión de pago corta en el provider realtime del agent, fuera de todo budget de modelo; una voz escuchada una vez queda en caché una semana |
 | `RATE_LIMIT_EMBED_DICTATION_PER_MINUTE` | `6` | [Dictado en un widget o en una página alojada](channels.md#dictation-on-a-widget-or-a-hosted-page), por dirección, y por visitante en un widget `jwt`. Cada dictado es una llamada al provider de pago de la organización, fuera de todo budget de modelo |

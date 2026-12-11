@@ -1,5 +1,5 @@
 ---
-source_sha: "b2d143bd163c"
+source_sha: "6e3af70703fc"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1482,7 +1482,9 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
 mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
-neu geschrieben._
+neu geschrieben. Die Datei muss in den eigenen Ordnern des Workspace liegen, denen, die
+der Dateibrowser auflistet; eine Datei unter `/tmp` oder in einem Werkzeugordner wie
+`node_modules` wird abgelehnt, mit der Bitte, sie zuerst in den Workspace zu kopieren._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und
 vergisst; dieser merkt sich, und auf einem containergestützten Backend hat er eine

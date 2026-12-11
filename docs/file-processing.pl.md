@@ -1,5 +1,5 @@
 ---
-source_sha: "3d189d643fad"
+source_sha: "821a563608ce"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -110,6 +110,8 @@ plik, który może otworzyć, a agent bez niego dostaje tekst w swoim prompcie.
 | **E-mail** | application/vnd.ms-outlook | .msg | Nagłówki i treść czytane ze strumieni OLE/MAPI przez `olefile` (BSD); załączniki osadzone są wypisywane po nazwie, nie wypakowywane rekurencyjnie. Doklejane do promptu jako kontekst. |
 | **Tekst** | text/plain, text/markdown, text/csv, text/html, text/xml, application/xml, application/json | .txt, .md, .csv, .html, .xml, .json | Dekodowany wprost jako UTF-8 (XML wg zadeklarowanego BOM/kodowania). Doklejany do promptu jako kontekst. |
 | **Archiwum** | application/zip, application/x-zip-compressed, application/gzip, application/x-gzip | .zip, .tar.gz, .tgz | Czytane w całości przy przesłaniu i odrzucane, jeśli jest niebezpieczne (zob. [Archiwa](#archives)). Jego tekstem jest lista tego, co zawiera. Rozpakowywane do workspace'u; agent bez workspace'u je odrzuca. |
+| **Kod i logi** | dowolny zadeklarowany typ; klasyfikowane po rozszerzeniu | .log, .jsonl, .ndjson, .tsv, .ini, .cfg, .conf, .properties, .c, .h, .cpp, .hpp, .cs, .go, .rs, .java, .kt, .swift, .rb, .php, .lua, .r, .scala, .dart, .sql, .sh, .bash, .zsh, .ps1, .bat, .tf, .hcl, .proto, .graphql, .vue, .svelte, .tex, .bib, .rst, .adoc, .srt, .vtt, .diff, .patch, .lock i inne | Dekodowane z UTF-8 jako tekst, jak w wierszu powyżej. |
+| **Wskazane przez operatora** | zapisywane jako `application/octet-stream` | to, co wymienia `CHAT_EXTRA_UPLOAD_EXTENSIONS` | Zapisywane bez tekstu (typ pliku `binary`). Trafia do workspace'u; agent bez niego dostaje informację, że nie może go otworzyć. |
 
 ### Dokąd trafia załącznik, zależy od agenta { #where-an-attachment-goes-depends-on-the-agent }
 
@@ -322,13 +324,75 @@ a nie z każdej powierzchni. Musi tam być: to, dokąd trafia plik, zależy od t
 czy agent ma workspace, a o tym decyduje `prepare`, który nie zdążył się wykonać,
 gdy powierzchnia składa swój prompt.
 
-### Parsowanie PDF (czat) { #pdf-parsing-chat }
+### Kto czyta załącznik { #who-reads-an-attachment }
 
-Załączniki z czatu czyta **PyMuPDF** i nie da się tego skonfigurować. Załącznik
-nie należy do żadnej kolekcji, więc nie ma zapisanej konfiguracji, z której
-dałoby się odczytać wybór parsera. Znaki NUL są usuwane z wyodrębnionego
-tekstu przed zapisem, aby PostgreSQL mógł przyjąć przesłany plik. Oryginalne
-bajty pliku PDF pozostają bez zmian.
+PDF, plik Word, arkusz, prezentację, plik OpenDocument albo e-mail dołączony w
+czacie zamienia na tekst **czytnik**. Wybiera go organizacja w swoich
+ustawieniach (*Czytanie załączników czatu*, `attachment_reader` w
+`PATCH /orgs/{id}`, co wymaga `org:settings` i trafia do audytu jako
+`organization.attachment_reader_changed`):
+
+| Czytnik | Co dzieje się przy przesłaniu |
+|---|---|
+| Wbudowany (`builtin`, domyślny) | Czytniki z tabeli powyżej, w trakcie przesłania: PyMuPDF dla PDF, `python-docx` dla Worda i tak dalej. |
+| Połączenie parsera (`connection`) | Połączenie usługi *Parser dokumentów* czyta plik w zadaniu w tle: Docling Serve, [model wizyjny](#vision-model-options) albo [serwer Markdown](#markdown-http). Przesłanie odpowiada od razu z `read_status: pending`. |
+| Brak (`none`) | Nic go nie czyta. Plik jest zapisywany i trafia do agenta jako plik. |
+
+Agent może wybrać inaczej w swoim specu (`attachment_reader`, w **Build** →
+*Czytanie załączników czatu*): agent od skanów na modelu wizyjnym, agent
+programistyczny na braku czytnika. Pominięte pole oznacza wybór organizacji.
+Wskazane tam połączenie jest sprawdzane przy publikacji agenta i odrzucane już
+wtedy, gdy organizacja nie może z niego korzystać, a nie przy pierwszym
+przesłaniu. Konsola przesyła plik dla agenta, do którego pisze
+(`POST /files/upload?agent_id=`), więc plik jest czytany tak, jak czyta ten
+agent; przesłanie bez agenta używa czytnika organizacji.
+
+Wskazanie nowego połączenia z kluczem wymaga `connections:view`, przy publikacji
+i przy testowaniu szkicu, tak jak w kolekcji; połączenie, którym czyta już
+opublikowana wersja, pozostaje dostępne dla każdego, kto edytuje agenta.
+Ta sama zasada dotyczy czytnika organizacji: wybranie tam połączenia z kluczem
+też wymaga `connections:view`, chyba że już jest czytnikiem organizacji.
+
+Kanał zapisuje pliki wiadomości, zanim wie, który agent odpowie, więc gdy czytnikiem
+organizacji jest połączenie, plik z kanału jest zapisywany nieprzeczytany i
+czytany na turę tak, jak czyta agent tej tury.
+
+Połączenie dostaje tylko to, co potrafi przeczytać. Arkusz nie ma stron, które
+model wizyjny mógłby narysować, więc czyta go czytnik wbudowany; tak samo format,
+którego Docling Serve nie przyjmuje. Połączenie usunięte, wstrzymane albo
+zmienione na inny rodzaj nie jest po cichu zastępowane: odczyt kończy się błędem,
+który je nazywa.
+
+**Czekanie na odczyt.** Odpowiedź przesłania i `GET /files/{id}/info` niosą
+`read_status`: `ready`, `pending` w trakcie zadania, `failed` z powodem w
+`read_error` albo `unread` dla czytnika *brak*. Klucz API odpytuje go z
+uprawnieniem `agents:run`, tym samym co przy przesłaniu, i widzi tylko własne
+pliki. Konsola pokazuje *Czytam…* na
+kafelku pliku i wstrzymuje Wyślij, aż wszystkie pliki zostaną przeczytane. Tura,
+która przychodzi, gdy plik jest jeszcze `pending` (z API, kanału albo widżetu),
+czeka na niego do `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, a potem idzie dalej: model
+dowiaduje się, że tekst jest jeszcze czytany. Gdy odczyt skończy się później,
+historia kolejnych tur niesie przy tamtej wiadomości jego tekst albo powód, dla
+którego go nie odczytano, więc pliku nie trzeba wysyłać ponownie. Nieudany odczyt jest opisany tak
+samo, z powodem, a plik, którego nic nie czytało, jest nazwany jako
+nieprzeczytany. Połączenie czyta najwyżej `CHAT_ATTACHMENT_READ_MAX_PAGES` stron w
+czasie `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; awaria jest ponawiana raz, odmowa
+dokumentu jest ostateczna.
+
+**Agenci, którzy otwierają oryginały.** Agent z workspace'em, którego środowisko
+samo czyta dokument, dostaje plik i nigdy nie czeka na czytnik wbudowany. Jego
+podgląd to krótki podgląd wbudowany. Tekst z połączenia parsera, jeśli jest,
+trafia obok pliku jako jego tekstowy towarzysz (ta sama zasada co
+[`skip_document_text_companions`](reference/spec.md)), bo odczyt skanu przez
+model wizyjny jest lepszy niż to, co środowisko wyciągnie z warstwy tekstowej.
+
+Jeśli agent późniejszej tury czyta inaczej niż ten, dla którego plik przesłano,
+plik jest na tę turę czytany ponownie nowym czytnikiem.
+
+Znaki NUL są usuwane z wyodrębnionego tekstu przed zapisem, aby PostgreSQL mógł
+przyjąć przesłany plik. Oryginalne bajty pozostają bez zmian. Wbudowany czytnik czyta ligatury złożone w druku jako ich litery (`ﬂoor` jako
+`floor`), tak samo jak baza wiedzy, plik odczytany z połączonego konta i krok
+dokumentu w workflow.
 
 Zmiennej `CHAT_PDF_PARSER`, która kiedyś wybierała między trzema parserami, już
 nie ma. Obie alternatywy były opakowane w `except Exception: return
@@ -612,7 +676,9 @@ markdown) w kolejności dokumentu:
 | PyMuPDF | `.pdf`; `.docx` przez wbudowany czytnik Worda | niczego |
 | LiteParse | `.pdf`, `.docx`; obrazy (`.png`, `.jpg`, `.tiff`, `.svg`, …); formaty biurowe (`.xlsx`, `.pptx`, `.odt`, `.csv`, `.rtf`, …) | LibreOffice **dla `.docx` i pozostałych formatów biurowych** — obrazy są konwertowane natywnie |
 | LlamaParse | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.csv`, `.rtf`, `.epub`, `.html`, obrazy | Klucz LlamaParse w vaulcie organizacji, wskazany przez kolekcję (`llamaparse_secret_id`). Nie ma klucza na poziomie wdrożenia |
-| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; obrazy (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | Docling Serve zarejestrowany jako połączenie usługi, wskazany przez kolekcję (`docling_connection_id`) |
+| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; obrazy (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | Docling Serve zarejestrowany jako połączenie usługi, wskazany przez kolekcję (`parser_connection_id`) |
+| Model wizyjny | `.pdf`; obrazy (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`); stronicowane formaty biurowe (`.docx`, `.pptx`, `.odt`, `.odp`, …) po zamianie na PDF przez LibreOffice | Model wizyjny za API zgodnym z OpenAI, zarejestrowany jako połączenie usługi i wskazany przez kolekcję |
+| Serwer Markdown | Formaty Doclinga, stronicowane formaty biurowe, `.xls`, `.ods`, `.gif`, `.epub`; serwer odrzuca to, czego nie czyta | Serwer zgodny z [kontraktem Markdown](#markdown-http), zarejestrowany jako połączenie usługi i wskazany przez kolekcję |
 
 Plik `.docx`, `.pptx` lub `.xlsx` jest sprawdzany pod kątem zbyt dużego lub
 uszkodzonego archiwum, zanim dostanie go jakikolwiek parser, według limitów archiwów czatu
@@ -643,28 +709,95 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 | LiteParse | Lokalny, bez klucza, świadomy układu; czyta formaty biurowe i obrazy; wyjście w markdownie |
 | LlamaParse | Złożone układy i skanowane PDF-y; chmura, rozliczana za stronę |
 | Docling | Układ, tabele i strony zachowane wiernie, z OCR, na Docling Serve, który prowadzisz sam; czyta też Word, Excel, PowerPoint, HTML i obrazy |
+| Model wizyjny | Skany, pismo odręczne, prace w dwóch kolumnach i PDF-y z zepsutą warstwą tekstową: model taki jak dots.ocr, olmOCR albo Qwen-VL czyta każdą stronę jak obraz |
+| Serwer Markdown | Parser, który już prowadzisz (MinerU, Marker, własny), za jednym małym kontraktem |
 
 ### Opcje PyMuPDF { #pymupdf-options }
 
 | Ustawienie | Domyślnie | Opis |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` zapisuje każdą tabelę jako tabelę markdown w miejscu, w którym leży na stronie: jej pierwszy wiersz jest nagłówkiem, a linie wewnątrz komórki są łączone przez `<br>`; linia zwykłego tekstu, która wyglądałaby jak markdown (`# 3`, `1. Step`, `- note`, początkowy `\|`), jest poprzedzana ukośnikiem wstecznym. `text` zachowuje wcześniejsze wyjście: tylko bloki tekstu, bez tabel. |
-| `pymupdf_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki: tekst w górnych lub dolnych 15% co najmniej 70% stron, przy czym przy porównywaniu stron liczby są pomijane, więc liczy się też stopka z numerem strony. Usuwany jest tylko taki tekst, między którym a krawędzią strony nie ma innego tekstu: linia sekcji powtarzana pod nagłówkiem, który zmienia się co stronę, zostaje. Dotyczy dokumentów od trzech stron. `false` zostawia każdą linię. |
+| `pymupdf_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki według reguły poniżej. `false` zostawia każdą linię. |
 
 Kolekcja utworzona przed pojawieniem się tego ustawienia przy następnym wciąganiu
 czyta `markdown`. Wybierz `text`, aby zachować poprzednie wyjście. PyMuPDF znajduje
 tylko tabele z liniami; tabela bez obramowań zostaje tekstem, a jego wyszukiwarka
 tabel potrafi scalić wiersz nagłówka albo zawinięty wiersz w jedną komórkę.
+Komórka wypełniona tym samym kolorem dwa razy, tak jak Word eksportuje cieniowaną
+komórkę, jest szukana jako jedna komórka, więc jej wypełnienie nie dodaje kolumn.
+Tabela zapisuje każdy znak ze swoich komórek raz: blok tekstu, który biegnie przez
+dwie tabele, zachowuje tylko swoje wiersze spoza ich komórek, umieszczone przed
+pierwszą tabelą poniżej nich, a w przeciwnym razie po ostatniej.
+
+Powtarzające się nagłówki i stopki PyMuPDF i LiteParse znajdują tak samo, linia po
+linii, w dokumentach od trzech stron. Linia jest kandydatem, gdy zaczyna się w
+górnych lub dolnych 15% swojej strony. Linie są tą samą powtarzającą się linią, gdy
+ich tekst jest równy albo różni się tylko numerem tej strony: etykietą strony, którą
+deklaruje PDF, a w przeciwnym razie pozycją strony plus jedno stałe przesunięcie.
+Dlatego `Spring Forum 2026 – page 3` się powtarza, a `Day 1 – 13 May` nad `Day 2 –
+14 May` nie, bo zmieniają się dwie liczby. Linia się powtarza, gdy jest na co
+najmniej 70% stron z tekstem albo stron nieparzystych lub parzystych, dla
+naprzemiennych nagłówków książki.
+
+Na każdej stronie powtarzające się linie są zdejmowane od krawędzi do środka, a
+pierwsza linia należąca do samej strony to zatrzymuje, więc linia sekcji powtarzana
+pod nagłówkiem zmieniającym się co stronę zostaje. Pierwsza strona, na której jest
+powtarzająca się linia, ją zachowuje, więc nazwa, którą niesie tylko nagłówek,
+zostaje w dokumencie raz; linia będąca samym numerem strony znika ze wszystkich
+stron. Obrócona strona zostaje bez zmian. Linia LiteParse jest usuwana tylko tam,
+gdzie słowo w słowo pasuje do początku lub końca strony; w przeciwnym razie zostaje.
+
+#### Co PyMuPDF czyta z tekstu strony { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF zapisuje strukturę, którą PDF deklaruje o swoim tekście, nigdy strukturę
+zgadywaną z wyglądu tekstu:
+
+- **Nagłówki** (tylko `markdown`) pochodzą z konspektu PDF, czyli jego zakładek.
+  Wpis konspektu staje się nagłówkiem `#` na swoim poziomie, na linii, którą
+  wskazuje, gdy ta linia zawiera tytuł wpisu. PDF bez konspektu nie dostaje
+  nagłówków; rozmiar czcionki nie służy do ich zgadywania.
+- **Wyróżnienia** (tylko `markdown`): pogrubienie i kursywa są zapisywane jako
+  `**pogrubienie**` i `*kursywa*`, a tekst pod adnotacją wyróżnienia jako
+  `==wyróżnienie==`.
+- **Listy**: linia zaczynająca się od znaku punktora jest elementem listy, `- ` w
+  `markdown` i `• ` w `text`. Listy nie są zagnieżdżane.
+- **Przypisy**: przypis, do którego prowadzi link z odwołania, trafia zaraz za
+  akapit, który go cytuje, jako `[^1]` i `[^1]: treść` w `markdown` oraz `[1]` w
+  `text`. Eksporty z Worda nie mają takich linków, więc ich przypisy zostają na
+  miejscu.
+- **Czcionki Symbol**: tekst złożony w Symbol lub OpenSymbol, na przykład greckie
+  litery i µ zapisane przez Word lub LibreOffice, czyta się jako znaki widoczne na
+  stronie zamiast liter łacińskich lub nieczytelnych kodów.
+- **Ligatury** czyta się jako ich litery: `ﬂoor` to `floor`, a `Konﬁguration` to
+  `Konfiguration`, więc wyszukiwanie słowa je znajduje. `ß`, umlauty i `œ` są
+  literami, nie ligaturami, i zostają.
+- **Linki internetowe** (tylko `markdown`) są zapisywane jako `[etykieta](url)` na
+  znakach, których środek leży w obszarze linku, a link zawinięty na dwie linie
+  jest jednym linkiem. Zapisywane są tylko adresy `http`, `https` i `mailto`; każdy
+  inny link zachowuje swój tekst. Link w tabeli lub nagłówku zachowuje tylko tekst.
+  Wynik `text` zachowuje słowa bez adresu.
 
 ### Opcje LiteParse { #liteparse-options }
 
 | Ustawienie | Domyślnie | Uwagi |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. `text` zachowuje siatkę przestrzenną. |
+| `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. Komórka tabeli zapisana w kilku wierszach zachowuje je, połączone `<br>`, gdy jej wiersze zawierają dokładnie tekst komórki; komórka bez obramowania, której ramka pomija zawinięty wiersz, zachowuje jeden wiersz z LiteParse. `text` zachowuje siatkę przestrzenną. |
+| `liteparse_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki według tej samej reguły. Własne usuwanie LiteParse nigdy nie jest używane: usuwa ono też linie treści blisko góry strony. `false` zostawia każdą linię. |
 | `auto_ocr` | `true` | Uruchamia tanie sprawdzenie warstwy tekstowej LiteParse dla każdego dokumentu i OCR-uje tylko to, co tego potrzebuje. OCR dominuje w koszcie parsowania. |
 | `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. |
 | `liteparse_dpi` | `150` | Wyżej czyta blade skany, ale wolniej. |
 | `max_pages` | `1000` | Ustawienie, które ogranicza koszt jednego dokumentu; `parse_timeout_seconds` ogranicza tylko czas oczekiwania. |
+
+W wyniku `markdown` linki internetowe z PDF są zapisywane jako `[etykieta](url)`
+na słowach, które obejmują. Własne linki LiteParse nie są używane: część gubi, a
+inne umieszcza w linii nad tą, którą obejmują. Linki pochodzą zamiast tego z
+adnotacji linków strony, według tej samej reguły co w PyMuPDF: słowo należy do
+linku, gdy jego środek leży w obszarze linku.
+
+Akapit zmienia się tylko tam, gdzie jego słowa dokładnie odpowiadają jego tekstowi,
+więc akapit, którego nie da się dopasować, zachowuje tekst bez linków. Kropka lub
+przecinek po linku zostaje poza nim, tak jak GitHub kończy autolink. Zapisywane są
+tylko adresy `http`, `https` i `mailto`. Linki w tabelach nie są zapisywane.
 
 ### Opcje Docling { #docling-options }
 
@@ -687,7 +820,7 @@ przestrzeni wektorowej.
 
 | Ustawienie | Domyślnie | Uwagi |
 |---------|---------|-------|
-| `docling_connection_id` | brak | Wymagane, gdy parserem jest Docling. Musi być aktywnym połączeniem *Parser dokumentów*, z którego organizacja może korzystać. |
+| `parser_connection_id` | brak | Wymagane, gdy parserem jest Docling. Musi być aktywnym połączeniem *Parser dokumentów* w stylu Docling, z którego organizacja może korzystać. Wcześniej `docling_connection_id`; migracja 0429 zmieniła nazwę w zapisanych kolekcjach i dokumentach. |
 | `ocr` | `false` | Włącza OCR w Docling. Przy wyłączonym skan PDF nie ma tekstu, a wgranie jest odrzucane z komunikatem „włącz OCR”. |
 | `auto_ocr` | `true` | Włączone: OCR tylko obszarów bitmapowych strony. Wyłączone: OCR każdej strony. |
 | `docling_ocr_languages` | puste | Do ośmiu dwuliterowych kodów (`de`, `en`). Docling odrzuca trzyliterowe kody Tesseract, dlatego to osobne pole od `ocr_language`. Puste używa domyślnego ustawienia silnika. |
@@ -719,6 +852,67 @@ konwersją, bo gotowa została już odebrana.
 Sprawdzone z Docling Serve 1.39.0. Starszy serwer nie potrafi wskazać
 nieudanych stron, a oferowane presety OCR nie są sprawdzane względem tego, co
 jest zainstalowane.
+
+### Opcje modelu wizyjnego { #vision-model-options }
+
+Model dokumentów taki jak [dots.ocr](https://github.com/rednote-hilab/dots.ocr),
+[olmOCR](https://github.com/allenai/olmocr) albo Qwen-VL, serwowany za API
+zgodnym z OpenAI (vLLM, SGLang, Ollama), czyta stronę z jej obrazu. Nigdy nie
+patrzy na warstwę tekstową, więc brakująca mapa fontów albo stara warstwa OCR nie
+może go zmylić. Platforma sama rysuje każdą stronę, wysyła ją do
+`POST {adres}/chat/completions` z promptem, po cztery strony naraz, i zachowuje
+odpowiedź jako Markdown tej strony, więc chunki zachowują numery stron. Plik Word
+albo PowerPoint jest najpierw zamieniany na PDF przez LibreOffice.
+
+Połączenie to *Parser dokumentów* w stylu **Model wizyjny (zgodny z OpenAI)**:
+adres razem z `/v1`, **model** tak, jak nazywa go serwer, i — gdy serwer go
+wymaga — klucz z Vaulta o przeznaczeniu `openai_compatible`, wysyłany jako
+`Authorization: Bearer`. **Test** pobiera `/models` serwera i zgłasza „serwer nie
+udostępnia tego modelu”, gdy nazwy tam nie ma.
+
+| Ustawienie | Domyślnie | Opis |
+|---------|---------|-------|
+| `parser_connection_id` | brak | Wymagane. Aktywne połączenie *Parser dokumentów* w stylu wizyjnym. |
+| `vision_prompt` | puste | O co model jest proszony dla każdej strony, do 4000 znaków. Puste oznacza wbudowany prompt, który prosi o Markdown z tabelami, wzorami w LaTeX i bez stałych nagłówków. Model trenowany na własnym prompcie (dots.ocr, olmOCR) czyta najlepiej z tamtym. |
+| `liteparse_dpi` | `150` | Jak dokładnie strona jest rysowana. Strona większa niż 12 megapikseli jest rysowana mniejsza, bo model i tak ją zmniejsza. |
+| `max_pages` | `1000` | Czytane strony, od strony 1. Każda strona to jedno wywołanie modelu, więc to ogranicza koszt dokumentu. |
+| `parse_timeout_seconds` | `600` | Jak długo platforma czeka na cały dokument; jedna strona może zająć z tego najwyżej pięć minut. |
+
+Strona, którą model odrzuci, kończy dokument błędem i jest wskazana numerem;
+tak samo strona, którą model przerwał na limicie wyjścia (`finish_reason:
+length`), bo jej tekst byłby niepełny. Obraz większy niż 50 milionów pikseli
+jest odrzucany przed dekodowaniem, podobnie jak obraz wielostronicowy, którego
+strony razem przekraczają 200 milionów.
+Awaria, zajęty serwer albo odpowiedź, która nie jest chat completion, są
+ponawiane przez kolejkę. Model, który odpowie na stronę niczym, zostawia ją pustą.
+Odpowiedź modelu to niezaufany tekst: nigdy nie trafia do logu ani komunikatu o
+błędzie.
+
+### Opcje serwera Markdown { #markdown-http }
+
+Serwerem zgodnym z tym kontraktem może być dowolny parser, który już prowadzisz,
+albo cienki adapter przed nim (MinerU, Marker, potok olmOCR):
+
+- `GET {adres}/health` odpowiada `200`, opcjonalnie z
+  `{"name": "...", "version": "..."}`.
+- `POST {adres}/parse` przyjmuje plik jako pole multipart `file` i opcje jako
+  pole JSON `options`: `{"max_pages": 1000, "ocr": false, "language": "eng"}`.
+  Gdy połączenie ma klucz, jest wysyłany jako `Authorization: Bearer <klucz>`
+  (przeznaczenie w Vaulcie `document_parser`).
+- Odpowiada `{"pages": [{"number": 1, "markdown": "..."}, ...]}` w kolejności
+  czytania. Dokument bez stron, na przykład arkusz, może zwrócić jedną stronę.
+
+`401` albo `403` to odrzucony klucz, `408`, `429` albo `5xx` to awaria, którą
+kolejka ponawia, a każde inne `4xx` to odmowa dokumentu przez serwer, która go
+kończy. **Test** woła `/health` i zgłasza wersję, którą serwer poda.
+
+| Ustawienie | Domyślnie | Opis |
+|---------|---------|-------|
+| `parser_connection_id` | brak | Wymagane. Aktywne połączenie *Parser dokumentów* w stylu Markdown. |
+| `ocr` | `false` | Wysyłane jako `options.ocr`. Czy serwer to potrafi, zależy od niego. |
+| `ocr_language` | `eng` | Wysyłane jako `options.language`. |
+| `max_pages` | `1000` | Wysyłane jako `options.max_pages`; strony ponad limit są odrzucane. |
+| `parse_timeout_seconds` | `600` | Jak długo platforma czeka na odpowiedź. |
 
 ### Konfiguracja chunkowania { #chunking-configuration }
 
@@ -851,6 +1045,28 @@ przez `app/services/embedding_resolution.py` w oparciu o katalog w
 | **Model i szerokość** | Zapisywane na bazie wiedzy przy tworzeniu (`embedding_model`, `embedding_dim`) i nigdy potem niezmieniane — `PgVectorStore` zapisuje `embedding vector(N)` raz, więc drugi model albo nie da się zapisać, albo jest po cichu porównywany z wektorami z innej przestrzeni. Nowa kolekcja wybiera jeden z modeli, które serwuje jej provider; nie ma wartości domyślnej wdrożenia. |
 | **Provider** | Który dostawca obsługuje ten model (`embedding_provider`). **Zmienialny**, inaczej niż model: ten sam model o tej samej szerokości produkuje wektory w tej samej przestrzeni niezależnie od tego, skąd jest serwowany, więc `PATCH /kb/{id}` przenosi kolekcję między providerami i zostawia wszystko, co już zaindeksowane, ważne. |
 | **Poświadczenie** | Klucz z vault wybrany na kolekcji (`embedding_secret_id`), czyli to, za co organizacja jest rozliczana i co musi być kluczem **dla tego providera**. Nie ma klucza embeddingowego na poziomie wdrożenia: nowa kolekcja osobista albo organizacyjna musi wskazać klucz, a kolekcja bez używalnego klucza odmawia indeksowania i wyszukiwania, dopóki go nie dostanie. Provider `ollama` jest **bezkluczowy** — to Ollama w sieci samego wdrożenia — więc kolekcja u niego nie wskazuje żadnego klucza i zostaje odrzucona, jeśli spróbuje; zamiast tego wskazuje **połączenie usługi** (`embedding_endpoint_id`), wiersz w Knowledge → Integrations, który niesie adres, własny organizacji albo ogólnowdrożeniowy, zarejestrowany przez administratora aplikacji. Własny provider `openai_compatible` osiąga się tak samo, a jego klucz mieszka na połączeniu ([niżej](#a-custom-openai-compatible-endpoint-and-the-test)). Kolekcja **app-scoped** nie należy do żadnej organizacji, więc nie ma vaultu, z którego mogłaby wskazać klucz; może embedować wyłącznie przez providera bezkluczowego na połączeniu ogólnowdrożeniowym, a wybór providera z kluczem jest dla niej odrzucany tam, gdzie provider był wybierany. |
+
+#### Co jest osadzane i oceniane słowami kluczowymi { #what-is-embedded-and-keyword-scored }
+
+Fragment jest zapisywany razem z linkami, aby agent mógł podać adres użytkownikowi,
+a cytowanie go pokazywało. Adres linku nie mówi jednak nic o znaczeniu fragmentu,
+więc osadzany tekst to fragment bez adresów:
+
+- `[strona z cennikiem](https://example.com/p?utm_source=mail)` jest osadzana jako `strona z cennikiem`;
+- autolink, taki jak `<https://docs.example.com>`, traci nawiasy i zachowuje adres, który jest jedynym tekstem, jaki pokazuje;
+- znak ucieczki Markdown traci ukośnik, więc `1\. Krok` jest osadzany jako `1. Krok`.
+
+Obrazy, inline HTML, kod oraz linki referencyjne i ich definicje są osadzane tak,
+jak zapisano. Fragment ze strony `text` jest osadzany tak, jak jest zapisany. Link
+przecięty na dwie części przez strategię `recursive` lub `fixed` nie zostaje
+rozpoznany i pozostaje w osadzanym tekście.
+
+Nowy fragment zapisuje te reguły w metadanych (`embedding_text`, obecnie `2`).
+Fragment zapisany wcześniej nie ma tego zapisu i był osadzony jako zapisany tekst,
+więc **Test** osadzeń osadza go ponownie tak, jak jest zapisany, i nadal przechodzi;
+przetwórz bazę wiedzy ponownie, aby usunąć adresy linków z jej osadzeń.
+Wyszukiwanie hybrydowe od razu ocenia każdy fragment na tym samym tekście bez
+adresów, bo żaden zapisany wynik nie musi się z nim zgadzać.
 
 #### Własny endpoint zgodny z OpenAI i Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -2161,12 +2377,40 @@ wszystkie obrazy z jej zasobów - niektóre eksporty wymieniają na każdej stro
 wszystkie obrazy dokumentu. LiteParse i Docling przekazują obrazy, które znalazły,
 razem z własnym wynikiem. Identyczne bajty obrazu są opisywane raz na dokument.
 
-PyMuPDF renderuje też jako obraz rysunek, który strona składa z
-linii i kształtów, na przykład schemat połączeń albo schemat blokowy: krótkie
-podpisy wydrukowane w nim i tuż obok idą razem z rysunkiem i znikają z tekstu, a
-tabela, którą PyMuPDF znajdzie w jego obrębie, jest uznawana za linie rysunku.
-Obramowanie tabeli i ramka wokół obrazu nie są rysunkami. Obrócona strona nie jest
+PyMuPDF renderuje też jako obraz rysunek, który strona składa z linii i kształtów,
+na przykład schemat połączeń albo schemat blokowy. Wiersz tekstu wewnątrz rysunku,
+który jest sam w swoim kształcie, na przykład nazwa pola, idzie razem z rysunkiem i
+znika z tekstu; akapit wewnątrz rysunku i tekst tuż obok niego są renderowane razem
+z rysunkiem i zostają tekstem.
+
+Tabela, którą PyMuPDF tam znajdzie, jest uznawana za linie rysunku tylko wtedy, gdy
+jej komórki przecinają linie krzywe lub ukośne, jak zaciski na schemacie połączeń;
+tabela z haczykiem albo zaokrąglonym obramowaniem zostaje tabelą. Obramowanie tabeli
+i ramka wokół obrazu nie są rysunkami, podobnie jak ramka wokół sekcji tekstu, także
+podzielona na wiersze tak, jak edytor tekstu eksportuje obramowane pole: jej
+nagłówek i akapity zostają tekstem. Części jednego rysunku, których obszary na
+siebie nachodzą, są jednym rysunkiem, renderowanym raz. Obrócona strona nie jest
 przeszukiwana pod kątem rysunków.
+
+#### Co PyMuPDF opisuje zamiast obrazu { #what-pymupdf-describes-for-a-picture }
+
+Obraz w PDF często nie jest tym, co pokazuje strona: zdjęcie wklejone na część
+schematu, strzałka albo podpis narysowane na zrzucie ekranu, białe pole zasłaniające
+jego część albo ścieżka przycięcia, która go kadruje. PyMuPDF rozstrzyga dla każdego
+obrazu, który rysuje strona:
+
+| Co strona robi z obrazem | Co jest opisywane |
+|--------------------------|-------------------|
+| Nic na nim nie narysowano | Zapisany obraz z przezroczystością nałożoną na białe tło. Rysunek kreskowy zapisany jako czarny tusz z maską przezroczystości nie trafia już do modelu jako czarny prostokąt |
+| Coś na nim narysowano albo napisano, albo przycina go ścieżka przycięcia | Render strony w widocznej części, w rozdzielczości samego obrazu, ograniczony jak podgląd strony |
+| Obrazy nachodzące na siebie, z rysunkami na nich (zrzut ekranu z powiększonym wycinkiem) | Jeden wspólny render; każdy z nich jest pomijany jako **grouped** |
+| Zasłonięty przez późniejszy obraz, widoczny wewnątrz renderowanego obrazu, umieszczony ponownie w tym samym miejscu albo całkowicie wycięty | Nic: pomijany jako **hidden**, **folded**, **duplicate** albo **clipped** |
+| Wydrukowany na nim tekst główny (tło) albo grupa większa niż maksymalny rozmiar | Obrazy po kolei, jak wyżej |
+
+Obrócona strona, obrócony albo pochylony obraz i obraz, którego nie da się dopasować
+do tego, co rysuje strona, są opisywane tak, jak zostały zapisane. Pasek z gradientem
+liczy się jako obraz, bo PyMuPDF wymienia go wśród obrazów. Podgląd uploadu pokazuje
+każdy obraz, który nie jest opisywany osobno, z powodem i obrazem, który go opisuje.
 
 #### Gdzie trafia opis { #where-a-description-goes }
 
@@ -2203,6 +2447,7 @@ nie zostaną zaindeksowane ponownie.
 | LiteParse, `markdown` | Z odwołań LiteParse do obrazów (`![](img_p1_1.png)`). Odwołanie wewnątrz akapitu, wiersza tabeli lub bloku kodu stawia opis za tym blokiem. Żadne odwołanie nie trafia do chunka, przy opisie włączonym i wyłączonym. |
 | LiteParse, `text` | Z bloków rycin LiteParse dopasowanych do linii, które zapisał. Na stronie z kilkoma kolumnami opis trafia za pas kolumn, a strona, której nie da się dopasować, dostaje opisy na końcu. |
 | Docling | Z obrazów, które przychodzą w wyniku Doclinga. |
+| Model wizyjny, serwer Markdown | Nie opisuje ich model kolekcji: te parsery zwracają Markdown bez obrazów. Model wizyjny sam wpisuje do strony, co pokazuje obraz (wbudowany prompt prosi o jedno zdanie w nawiasach kwadratowych). |
 
 Znane ograniczenia, każde wynika z wyjścia samego silnika: LiteParse dzieli akapit
 w miejscu, gdzie wypada górna krawędź ryciny, w obu formatach, więc opis może trafić
@@ -2234,15 +2479,23 @@ zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Ponow
 to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, liczy się jako
 nieopisany.
 
-#### Minimalny rozmiar obrazu { #minimum-picture-size }
+#### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
 
-`image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`)
-pomija obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane:
-punktory, ikony i linie. `0` opisuje wszystko. Duży obraz jest opisywany nawet
-wtedy, gdy jest prawie pusty, jak tło, co kosztuje wywołanie modelu. Ustawienie
-dotyczy PyMuPDF, LiteParse i Doclinga, które podają, gdzie leży obraz; konsola
-pokazuje stronę ze znajomymi obrazami oznaczonymi jako opisane albo pominięte przy
-wybranej wartości.
+`image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`) pomija
+obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane: punktory,
+ikony i linie. `0` opisuje wszystko.
+
+`image_description.max_image_area_percent` (domyślnie `90`, od `0` do `100`) pomija
+obrazy narysowane na większym ułamku strony: tło na całą stronę albo zeskanowana
+strona pod własnym tekstem kosztuje wywołanie modelu i powtarza to, co strona już
+mówi. Strona bez własnego tekstu zachowuje taki obraz, bo to wszystko, co mówi:
+eksport z jednym obrazem na stronę albo skan czytany z wyłączonym OCR. `100` opisuje
+każdy obraz.
+
+Oba ustawienia dotyczą PyMuPDF, LiteParse i Doclinga, które podają, gdzie leży
+obraz; konsola pokazuje stronę ze znajomymi obrazami oznaczonymi jako opisane albo
+pominięte przy wybranych wartościach, a podgląd uploadu wymienia pominięte jako za
+małe albo za duże.
 
 #### Zachowane opisy i obrazy { #kept-descriptions-and-pictures }
 

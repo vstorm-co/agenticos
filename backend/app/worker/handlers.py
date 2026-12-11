@@ -25,16 +25,17 @@ def _each_tick(sweep: Callable[[], Awaitable[object]]) -> Callable[[Tick], Await
 
 
 def ingest() -> Handlers:
-    """What an ingest child loads: its pool's three kinds, and nothing that runs an agent.
+    """What an ingest child loads: its pool's kinds, and nothing that runs an agent.
 
     A child holds its imports for its whole life, once per child, so loading
     only the parsing and embedding stack - not the agent runtime the other pools
     need - is a quarter of its memory and half its start-up (#2229).
     """
-    from app.worker.tasks import portability_tasks, project_tasks, rag_tasks
+    from app.worker.tasks import chat_file_tasks, portability_tasks, project_tasks, rag_tasks
 
     return by_kind(
         [
+            Handler(jobs.READ_CHAT_FILE, chat_file_tasks.read_chat_file),
             Handler(jobs.PORTABLE_TRANSFER, portability_tasks.portable_transfer),
             Handler(jobs.MOVE_PROJECT_WORKSPACE, project_tasks.move_project_workspace),
             Handler(jobs.INGEST_DOCUMENT, rag_tasks.ingest_document),
@@ -94,6 +95,7 @@ def production() -> Handlers:
             *ingest().values(),
             Handler(jobs.PROCESS_CHANNEL_CONTROL, channel_tasks.process_channel_message),
             Handler(jobs.PROCESS_CHANNEL_MESSAGE, channel_tasks.process_channel_message),
+            Handler(jobs.PROCESS_CHANNEL_PRESS, channel_tasks.process_channel_press),
             Handler(jobs.PROCESS_CHANNEL_DELIVERY, channel_tasks.process_channel_delivery),
             Handler(jobs.PROCESS_EMAIL_DELIVERY, channel_tasks.process_email_delivery),
             Handler(jobs.PROCESS_WHATSAPP_DELIVERY, channel_tasks.process_whatsapp_delivery),
@@ -251,6 +253,7 @@ def _settlers() -> dict[str, Settler]:
         case_generation_tasks,
         case_key_tasks,
         channel_tasks,
+        chat_file_tasks,
         conversation_environment_tasks,
         conversation_tasks,
         dropbox_tasks,
@@ -259,6 +262,7 @@ def _settlers() -> dict[str, Settler]:
         portability_tasks,
         project_tasks,
         rag_tasks,
+        run_tasks,
     )
 
     return {
@@ -289,6 +293,7 @@ def _settlers() -> dict[str, Settler]:
         ),
         jobs.INGEST_DOCUMENT.kind: _settler(jobs.INGEST_DOCUMENT, rag_tasks.settle_lost_ingest),
         jobs.PARSE_DOCUMENT.kind: _settler(jobs.PARSE_DOCUMENT, rag_tasks.settle_lost_parse),
+        jobs.READ_CHAT_FILE.kind: _settler(jobs.READ_CHAT_FILE, chat_file_tasks.settle_lost_read),
         jobs.SYNC_COLLECTION.kind: _settler(
             jobs.SYNC_COLLECTION, rag_tasks.settle_lost_collection_sync
         ),
@@ -306,6 +311,7 @@ def _settlers() -> dict[str, Settler]:
         jobs.COLLECT_APP_TASK_RUN.kind: _settler(
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
+        jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
     }
 
 

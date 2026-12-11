@@ -408,6 +408,7 @@ function ResourcePin({
     const current: AgentVersionRef = {
       agent_id: strOrNull(ref["agent_id"]),
       version_id: strOrNull(ref["version_id"]),
+      ...(ref["follow_live"] === true ? { follow_live: true } : {}),
     };
     return (
       <AgentVersionPicker value={current} onChange={onChange} disabled={disabled} error={error} />

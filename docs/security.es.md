@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "bd31f2aec810"
 ---
 
 # Seguridad { #security }
@@ -284,6 +284,11 @@ que lo que puede hacer está acotado por controles que la página no puede cambi
   workflows, cada uno vinculado en la capability Workflows del agent, activo, iniciado a mano y
   ejecutable por la persona detrás del run que publica. Un run sin nadie detrás no puede
   declararlos ni cambiarlos. Una restauración los comprueba de nuevo.
+- **Un agent es uno que la persona podría ejecutar.** Una acción puede nombrar en su lugar
+  uno de los subagents del agent que publica. Se ejecuta como el lector, con sus permisos,
+  aprobaciones y budget, en una conversación que es suya; sus preguntas se responden en la
+  consola, y los archivos que presentó se abren con el acceso propio del lector. Consulta
+  [un agent como acción](artifacts.md#agent-actions).
 - **La redacción de la página no decide nada.** La etiqueta es texto plano sin caracteres
   ocultos; la consola titula su diálogo con el nombre propio del workflow y cita la etiqueta.
 - **Una persona confirma cada run.** El diálogo muestra cada valor de entrada como texto, con los

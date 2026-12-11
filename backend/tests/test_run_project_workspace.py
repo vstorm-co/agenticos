@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
-from pydantic_ai.workspaces import WorkspaceUnavailableError
+from pydantic_ai.workspaces import WorkspaceUnavailableError, WrapperWorkspace
 
 from app.agents.audience import RunAudience
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
@@ -1464,6 +1464,42 @@ async def test_a_workspace_the_console_cannot_address_presents_nothing(
     await setup.original.write_bytes("report.pdf", b"%PDF")
     with pytest.raises(BadRequestError, match="cannot be shown"):
         await setup.selector.present("report.pdf")
+
+
+class _MountedAtWorkspace(WrapperWorkspace):
+    """A document worked in from `/workspace`, as a sandbox's volume is mounted."""
+
+    async def working_dir(self) -> str:
+        return "/workspace"
+
+
+async def test_a_file_outside_the_working_directory_is_not_presented(
+    setup: SimpleNamespace,
+) -> None:
+    """The console reads a workspace from its working directory down, so a card for
+    `/scratch/report.pdf` would be one whose Download can never find its file."""
+    setup.selector.agent_workspace_id = uuid4()
+    setup.selector.original = _MountedAtWorkspace(setup.original)
+    await setup.original.write_bytes("/scratch/report.pdf", b"%PDF")
+    await setup.original.write_bytes("/workspace/report.pdf", b"%PDF")
+
+    with pytest.raises(BadRequestError, match="Copy it into the workspace"):
+        await setup.selector.present("/scratch/report.pdf")
+    answer = json.loads(await setup.selector.present("/workspace/report.pdf"))
+    assert answer["presented_file"]["path"] == "/workspace/report.pdf"
+
+
+@pytest.mark.parametrize("path", ["node_modules/report.pdf", ".agenticos/report.pdf"])
+async def test_a_file_the_file_browser_hides_is_not_presented(
+    setup: SimpleNamespace, path: str
+) -> None:
+    """The listing leaves toolchain and platform folders out, and the card would
+    call the file deleted the moment its turn ended."""
+    setup.selector.agent_workspace_id = uuid4()
+    await setup.original.write_bytes(path, b"%PDF")
+
+    with pytest.raises(BadRequestError, match="Copy it into the workspace"):
+        await setup.selector.present(path)
 
 
 async def test_presenting_needs_a_file_that_exists_and_is_not_a_folder(

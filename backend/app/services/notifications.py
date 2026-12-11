@@ -68,7 +68,7 @@ from app.core.currency import sum_usd
 from app.core.permissions import OrgRoleName
 from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
@@ -98,6 +98,7 @@ from app.repositories import member as member_repo
 from app.repositories import organization as organization_repo
 from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
+from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.change_event import ChangeEvent
 from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.improvement import NextStepBlocked
@@ -848,11 +849,16 @@ class NotificationService:
             f"{approval.tool_id} ({approval.account})" if approval.account else approval.tool_id
             for approval in approvals
         ]
-        asked_by, summary = await self._asked_by(run, agent)
+        # A workflow's step is waiting on the call too: say which workflow (#3938).
+        workflow = (
+            await self._workflow_of(run) if run.surface == RunSurface.WORKFLOW.value else None
+        )
+        asked_by, summary = await self._asked_by(run, agent, workflow=workflow)
         calls = approval_email_calls(approvals)
         left = len(approvals) - len(calls)
         render_context = {
             "agent_name": agent.name,
+            **({"workflow_name": workflow} if workflow is not None else {}),
             **agent_face(agent),
             **_outcome_links(run),
             "tools": ", ".join(tools) if tools else "a tool call",
@@ -926,7 +932,9 @@ class NotificationService:
             return ""
         return user.full_name or user.email
 
-    async def _asked_by(self, run: AgentRun, agent: Agent) -> tuple[str, str]:
+    async def _asked_by(
+        self, run: AgentRun, agent: Agent, *, workflow: str | None
+    ) -> tuple[str, str]:
         """The sentence naming who asked, and the in-app summary, for an approval.
 
         A chat message from an unlinked person runs as the binding's publisher,
@@ -935,6 +943,13 @@ class NotificationService:
         audience is still resolved from `run.user_id`.
         """
         summary = f"{agent.name} is waiting on your approval"
+        if run.surface == RunSurface.WORKFLOW.value:
+            if workflow is None:
+                return "", summary
+            return (
+                f"Asked in the workflow {workflow}.",
+                f"{agent.name} is waiting on your approval in {workflow}",
+            )
         if not (run.initiated_by_publisher_fallback and run.channel_identity_id is not None):
             return "", summary
         identity = await channel_identity_repo.get_by_id(self.db, run.channel_identity_id)
@@ -949,6 +964,22 @@ class NotificationService:
             f"Asked in {platform} by {name} (unverified){through}.",
             f"{agent.name} is waiting on an approval {asked}",
         )
+
+    async def _workflow_of(self, run: AgentRun) -> str | None:
+        """The name of the workflow whose agent step owns `run`, or none once it is gone."""
+        node = await workflow_run_repo.find_node_run_for_agent_run(
+            self.db, run.id, organization_id=run.organization_id
+        )
+        if node is None:
+            return None
+        workflows = await workflow_run_repo.workflows_for_runs(
+            self.db,
+            run_ids={node.workflow_run_id},
+            organization_id=run.organization_id,
+            public_only=False,
+        )
+        workflow = workflows.get(node.workflow_run_id)
+        return workflow.name if workflow is not None else None
 
     async def _chat_bot_name(self, run: AgentRun) -> str | None:
         """The bot the run's chat reached the agent through, or none once it is unbound."""
@@ -3020,6 +3051,8 @@ class NotificationService:
         if rule.node_instance_id is not None:
             query.append(("step", str(rule.node_instance_id)))
         query.extend(("outcome", outcome) for outcome in rule.outcomes)
+        # The log page shows test runs unless told otherwise; an alert counts real runs.
+        query.append(("test", "0"))
         path = self._link(
             f"/workflows/{workflow.id}/logs?{urlencode(query)}", workflow.organization_id
         )

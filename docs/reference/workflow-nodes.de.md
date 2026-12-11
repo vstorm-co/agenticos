@@ -1,5 +1,5 @@
 ---
-source_sha: "84e8932f92bd"
+source_sha: "baa7330a02c6"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -850,9 +850,17 @@ Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
 ## agent.run { #agent-run }
 
 Fragt einen veröffentlichten Agent in genau der Version, die der Schritt
-festlegt, über denselben Runner wie Chat und API, mit Budget, Freigaben,
-Guardrails und Run-Historie des Agents. Der Run wird mit der Oberfläche
-`workflow` festgehalten. Gebundene `sources` werden als nummerierter Kontext an
+festlegt, oder mit `agent.follow_live` in der Version, die beim Ausführen des
+Schritts live ist, über denselben Runner wie Chat und API, mit Budget, Freigaben,
+Guardrails und Run-Historie des Agents.
+
+Eine Live-Version, die nicht laufen kann -
+der Agent wurde archiviert, nie veröffentlicht oder abgeschaltet, oder dem Principal
+des Runs fehlt `agents:run` -, lässt den Schritt mit dem Grund der Registry
+fehlschlagen; es gibt nie einen Rückgriff auf eine ältere Version. Der Agent-Run
+hält die antwortende Version fest, und die Run-Ansicht zeigt sie als „live (vN)“.
+
+Der Run wird mit der Oberfläche `workflow` festgehalten. Gebundene `sources` werden als nummerierter Kontext an
 den Prompt angehängt. Ein freigabepflichtiger Tool-Aufruf hält den Schritt an,
 und die Entscheidung setzt denselben Agent-Run fort.
 

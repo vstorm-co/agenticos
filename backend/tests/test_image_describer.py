@@ -343,6 +343,32 @@ async def test_every_picture_found_is_recorded_with_what_became_of_it() -> None:
     assert {(p.page_num, p.page_size) for p in document.pictures} == {(1, (100.0, 100.0))}
 
 
+@pytest.mark.parametrize(
+    ("text", "fate"),
+    [
+        # A background or a scan behind its own text layer repeats what the page says.
+        ("The page says this in words of its own, long enough to read. " * 2, "too_large"),
+        # A page that is one picture (an image export, a scan read with OCR off): the
+        # picture is all it says, and dropping it would leave the document empty.
+        ("Page 3", "too_large"),
+        ("", "described"),
+        ("  \n\n  ", "described"),
+    ],
+)
+async def test_the_maximum_size_keeps_a_page_sized_picture_that_is_all_the_page_says(
+    text: str, fate: str
+) -> None:
+    document = _document(b"page")
+    page = document.pages[0]
+    page.content = page.content.replace("Text of the page.", text)
+    page.page_size = (100.0, 100.0)
+    page.images[0].bbox = (0.0, 0.0, 100.0, 100.0)
+
+    await process(DocumentProcessor(RAGSettings(), _Scripted("Invoice 114, 4 350 EUR.")), document)
+
+    assert [p.fate for p in document.pictures] == [PictureFate(fate)]
+
+
 async def test_a_recorded_description_is_kept_to_its_limit() -> None:
     document = _document(b"a")
 

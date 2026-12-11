@@ -74,6 +74,12 @@ interface FileCardProps {
    * collapsed four of those into this one.
    */
   compact?: boolean;
+  /**
+   * What is happening to it, said in place of the type and size on a chip: being
+   * read by a document parser, or not read at all. `detail` is the whole reason,
+   * on hover, when the line has to truncate it.
+   */
+  status?: { label: string; tone: "busy" | "failed"; detail?: string };
   onOpen?: () => void;
   onRemove?: () => void;
   /** Removing it, in the words of whichever surface holds it. */
@@ -102,6 +108,7 @@ export function FileCard({
   imageUrl,
   typeLabel,
   compact = false,
+  status,
   onOpen,
   onRemove,
   removeLabel,
@@ -190,8 +197,22 @@ export function FileCard({
           <span title={name} className="truncate text-xs leading-tight font-medium">
             {name}
           </span>
-          {meta !== "" && (
-            <span className="text-muted-foreground truncate text-[11px]">{meta}</span>
+          {status ? (
+            <span
+              role="status"
+              title={status.detail ?? status.label}
+              className={cn(
+                "flex min-w-0 items-center gap-1 text-[11px]",
+                status.tone === "failed" ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {status.tone === "busy" && <Spinner className="h-3 w-3 shrink-0" />}
+              <span className="truncate">{status.label}</span>
+            </span>
+          ) : (
+            meta !== "" && (
+              <span className="text-muted-foreground truncate text-[11px]">{meta}</span>
+            )
           )}
         </span>
       </>

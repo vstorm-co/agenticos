@@ -47,6 +47,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
 from app.db.models.agent_run import RunStatus
+from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
 from app.db.models.user import User
 from app.db.session import get_db_context
@@ -303,6 +304,7 @@ def _as_history(
     exclude_message_id: UUID | None,
     spoken: dict[UUID, str] | None = None,
     voices: dict[UUID, str] | None = None,
+    late: dict[UUID, str] | None = None,
 ) -> list[HistoryMessage]:
     """Transcript rows as the replayer wants them, minus the turn being answered.
 
@@ -312,10 +314,13 @@ def _as_history(
     and what it answers - see `ConversationService._spoken`. A prompt of a turn
     a guardrail stopped reads as `REFUSED_TURN`, with nothing its files added
     (#2578). Another agent's answer reads as `voices` gives it - see
-    `ConversationService._voices` - and never with its tool calls.
+    `ConversationService._voices` - and never with its tool calls. A prompt whose
+    files a parser read after its turn carries that text too, as `late` gives it -
+    see `ConversationService._read_since`.
     """
     spoken = spoken or {}
     voices = voices or {}
+    late = late or {}
     history: list[HistoryMessage] = []
     for row in rows:
         if row.id == exclude_message_id:
@@ -386,6 +391,7 @@ def _as_history(
                         row.id, row.model_content if row.model_content is not None else row.content
                     )
                     + ((row.attachment_context or "") if row.model_content is None else "")
+                    + late.get(row.id, "")
                 ),
                 # The size of the request this answer came out of: the anchor the
                 # compaction estimator measures against, in place of counting
@@ -570,8 +576,9 @@ class ConversationService:
             )
             spoken = await self._spoken(since, conversation)
             voices = await self._voices(since, conversation, answering_agent_id)
+            late = await self._read_since(since)
             tail = await self._restore_capability_loads(
-                build_message_history(_as_history(since, exclude_message_id, spoken, voices)),
+                build_message_history(_as_history(since, exclude_message_id, spoken, voices, late)),
                 [row for row in since if row.id not in voices],
                 exclude_message_id,
             )
@@ -656,6 +663,30 @@ class ConversationService:
             self.db, conversation_id=conversation.id, owner_user_id=conversation.user_id
         )
 
+    async def _read_since(self, rows: Sequence[Message]) -> dict[UUID, str]:
+        """For each prompt whose briefing said a file was still being read, the text a
+        parser has read since. Only those prompts are looked up."""
+        # Function-local: `attachments` reaches this module through `file_upload`.
+        from app.services.attachments import STILL_BEING_READ, read_since_its_turn
+
+        waited = {
+            row.id: row.attachment_context
+            for row in rows
+            if row.role == "user"
+            and row.model_content is None
+            and row.attachment_context is not None
+            and STILL_BEING_READ in row.attachment_context
+        }
+        read: dict[UUID, list[ChatFile]] = {}
+        for chat_file in await chat_file_repo.settled_since_sent(self.db, waited):
+            message_id = chat_file.message_id
+            if message_id is not None and message_id in waited:
+                read.setdefault(message_id, []).append(chat_file)
+        return {
+            message_id: read_since_its_turn(waited[message_id], files)
+            for message_id, files in read.items()
+        }
+
     async def _from_transcript(
         self,
         conversation_id: UUID,
@@ -668,7 +699,8 @@ class ConversationService:
         rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
         spoken = await self._spoken(rows, conversation)
         voices = await self._voices(rows, conversation, answering_agent_id)
-        history = build_message_history(_as_history(rows, exclude_message_id, spoken, voices))
+        late = await self._read_since(rows)
+        history = build_message_history(_as_history(rows, exclude_message_id, spoken, voices, late))
         return ModelHistory(
             bounded_model_history(
                 await self._restore_capability_loads(

@@ -2915,6 +2915,7 @@ class ApprovalFilters:
             still on: the call decides those, and the console may not.
         answerable_by: Only the platform's own calls that always ask, on runs acting
             for this person.
+        run_ids: Only the calls these runs parked on - a workflow run's agent steps.
     """
 
     statuses: Sequence[str] | None = None
@@ -2923,6 +2924,7 @@ class ApprovalFilters:
     created_to: datetime | None = None
     outside_live_calls: bool = False
     answerable_by: UUID | None = None
+    run_ids: Sequence[UUID] | None = None
 
 
 async def list_approvals(
@@ -2978,6 +2980,8 @@ async def list_approvals(
     if narrowing.triggered_by_user_id is not None:
         clauses.append(requester_id == narrowing.triggered_by_user_id)
         clauses.append(~asked_by_stranger)
+    if narrowing.run_ids is not None:
+        clauses.append(ToolApproval.run_id.in_(list(narrowing.run_ids)))
     if narrowing.created_from is not None:
         clauses.append(ToolApproval.created_at >= narrowing.created_from)
     if narrowing.created_to is not None:
@@ -3636,3 +3640,25 @@ async def consume_mcp_app_approval(
     approval.mcp_app_consumed_at = at
     await db.flush()
     await db.refresh(approval)
+
+
+async def version_numbers_of(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
+) -> dict[UUID, int]:
+    """The version number each of these agent runs executed, in one query.
+
+    A run of another organization, a run that recorded no version and a version
+    since deleted are left out.
+    """
+    if not run_ids:
+        return {}
+    rows = await db.execute(
+        select(AgentRun.id, AgentVersion.version)
+        .join(AgentVersion, AgentVersion.id == AgentRun.agent_version_id)
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentVersion.organization_id == organization_id,
+            AgentRun.id.in_(run_ids),
+        )
+    )
+    return dict(rows.tuples().all())

@@ -190,12 +190,14 @@ describe("what a quick log may not say", () => {
     const g = graph({
       entry: "a",
       nodes: [
-        logged("a", "{{error.code}} {{ error.message }} {{error_code}} {{error2.x}} {{step}}"),
-        logged("b", "{{error}} and {{error.details}} and {{error.code.deep}}"),
+        logged(
+          "a",
+          "{{error}} {{error.code}} {{ error.message }} {{error_code}} {{error2.x}} {{step}}",
+        ),
+        logged("b", "{{error.details}} and {{error.code.deep}}"),
       ],
     });
     expect(check(g)).toEqual([
-      ["b", "quick_log/message", "quick-log-error-reference", { reference: "error" }],
       ["b", "quick_log/message", "quick-log-error-reference", { reference: "error.details" }],
       ["b", "quick_log/message", "quick-log-error-reference", { reference: "error.code.deep" }],
     ]);

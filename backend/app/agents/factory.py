@@ -11,6 +11,7 @@ chat, a Slack mention or the public API - which is what makes "the Builder is
 just another client" true rather than aspirational.
 """
 
+import copy
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
@@ -396,6 +397,7 @@ def build_agent(
     refuse_ungateable_approvals(spec)
     from app.agents.capabilities.workflows import WORKFLOW_IDS_RESOURCE, workflow_ids_of
     from app.agents.table_bindings import TABLE_GRANTS_RESOURCE
+    from app.services.app_agent_actions import SUBAGENT_IDS_RESOURCE, subagent_ids
 
     bindings = spec.bindings()
     if voice is not None:
@@ -447,6 +449,7 @@ def build_agent(
                 grant.table_id: frozenset(grant.operations) for grant in spec.table_bindings
             },
             WORKFLOW_IDS_RESOURCE: frozenset(workflow_ids_of(spec)),
+            SUBAGENT_IDS_RESOURCE: subagent_ids(spec),
             # Where the agent's web readers may go: a drawing fetches an image by
             # address only from a host one of them would itself reach.
             WEB_REACH_RESOURCE: web_reach(bindings),
@@ -957,7 +960,12 @@ def _output_type(schema: dict[str, Any] | None) -> OutputSpec[AgentOutput]:
     """
     if schema is None:
         return [str, DeferredToolRequests]
-    answer = StructuredDict(schema, name="answer", description="The answer, in the shape asked for")
+    # StructuredDict writes its name and description into the dict it is given. The
+    # spec's own schema is what a parked run's history provenance digests, so it
+    # must reach the resume byte for byte as it was when the run paused.
+    answer = StructuredDict(
+        copy.deepcopy(schema), name="answer", description="The answer, in the shape asked for"
+    )
     if _grammar_expresses(schema):
         return [answer, DeferredToolRequests]
     return [ToolOutput(answer, strict=False), DeferredToolRequests]

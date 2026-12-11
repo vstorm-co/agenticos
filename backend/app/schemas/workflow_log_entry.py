@@ -17,7 +17,9 @@ class LogFilters:
 
     `outcome` lists the ports a line may have left by: any of them matches, and a value of
     ports joined by `", "` counts as each of them.
-    `run` is a whole run id or the start of one (hex digits and dashes).
+    `run` is a whole run id or the start of one (hex digits and dashes), or `last`: the
+    newest run of the workflow that wrote a line, among the lines the other conditions
+    (test runs, public origin) admit.
     """
 
     node_instance_id: UUID | None = None
@@ -36,9 +38,16 @@ _UUID_SHAPE = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 _HEX = frozenset("0123456789abcdefABCDEF")
 
 
-def is_run_filter(run: str) -> bool:
+LAST_RUN = "last"
+"""A run filter that names the newest run instead of one."""
+
+
+def is_run_filter(run: str, *, allow_last: bool = False) -> bool:
     """A whole run id (dashes or not) or its first 4 or more characters, dashes where
-    an id has them: the text cast a prefix is compared with."""
+    an id has them: the text cast a prefix is compared with. `allow_last` also admits
+    `LAST_RUN`."""
+    if allow_last and run == LAST_RUN:
+        return True
     if len(run) == 32:
         return all(char in _HEX for char in run)
     if not 4 <= len(run) <= len(_UUID_SHAPE):

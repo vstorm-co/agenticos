@@ -410,6 +410,7 @@ from app.services.approvals import (
     runs_as_its_person,
     withhold,
 )
+from app.services.attachment_reading import turn_files
 from app.services.attachments import (
     UPLOAD_DIR,
     AttachmentRouter,
@@ -2482,6 +2483,13 @@ def _bind_mcp_provenance(
             update={"mcp_destination_digest": _mcp_destination_digest(sources)}
         )
     )
+
+
+@dataclass
+class _NewRunRow:
+    """The row `_assemble` created for a new run, so a failure after it can end it."""
+
+    row: AgentRun | None = None
 
 
 def _history_provenance(
@@ -4559,52 +4567,60 @@ class AgentRunnerService:
             and not ctx.has(Perm.CONNECTIONS_MANAGE)
         ):
             model_profile_id = None
-        prepared = await self._assemble(
-            ctx,
-            agent=agent,
-            spec=spec,
-            existing_run=None,
-            surface=surface,
-            said=said,
-            conversation_id=conversation_id,
-            channel_key=channel_key,
-            memory_room_key=memory_room_key,
-            channel_directory=channel_directory,
-            model_profile_id=model_profile_id,
-            user_name=user_name,
-            acts_for_sender=acts_for_sender,
-            extra_toolsets=extra_toolsets,
-            exposure=exposure,
-            decided={},
-            resuming={},
-            already_spent={},
-            already_started={},
-            already_continuing={},
-            version_id=version_id,
-            environment_id=effective_environment_id,
-            approval_mode=await self._allowed_approval_mode(ctx, approval_mode, surface=surface),
-            local=local,
-            project_execution_target=project_execution_target,
-            answer_only=aside,
-            organization_mcp_only=organization_mcp_only,
-            decision_model=decision_model,
-            # Passed in rather than set on the built deps like `on_compaction`:
-            # whether a gap is briefed or offered as a tool decides what is built.
-            request_connection=request_connection,
-            isolation=isolation,
-            request_computer_access=request_computer_access,
-            run_limit_usd=run_limit_usd,
-            public_origin=public_origin,
-            voice=voice,
-            # And this one because preparing already opens the sandbox session.
-            on_sandbox_wait=on_sandbox_wait,
-            person_time_zone=person_time_zone,
-            is_test=test or draft,
-            test_spec=test_spec,
-            skill_bodies=skill_bodies,
-            context_bodies=context_bodies,
-            watch_receipt=watch_receipt,
-        )
+        new_run = _NewRunRow()
+        try:
+            prepared = await self._assemble(
+                ctx,
+                agent=agent,
+                spec=spec,
+                existing_run=None,
+                new_run=new_run,
+                surface=surface,
+                said=said,
+                conversation_id=conversation_id,
+                channel_key=channel_key,
+                memory_room_key=memory_room_key,
+                channel_directory=channel_directory,
+                model_profile_id=model_profile_id,
+                user_name=user_name,
+                acts_for_sender=acts_for_sender,
+                extra_toolsets=extra_toolsets,
+                exposure=exposure,
+                decided={},
+                resuming={},
+                already_spent={},
+                already_started={},
+                already_continuing={},
+                version_id=version_id,
+                environment_id=effective_environment_id,
+                approval_mode=await self._allowed_approval_mode(
+                    ctx, approval_mode, surface=surface
+                ),
+                local=local,
+                project_execution_target=project_execution_target,
+                answer_only=aside,
+                organization_mcp_only=organization_mcp_only,
+                decision_model=decision_model,
+                # Passed in rather than set on the built deps like `on_compaction`:
+                # whether a gap is briefed or offered as a tool decides what is built.
+                request_connection=request_connection,
+                isolation=isolation,
+                request_computer_access=request_computer_access,
+                run_limit_usd=run_limit_usd,
+                public_origin=public_origin,
+                voice=voice,
+                # And this one because preparing already opens the sandbox session.
+                on_sandbox_wait=on_sandbox_wait,
+                person_time_zone=person_time_zone,
+                is_test=test or draft,
+                test_spec=test_spec,
+                skill_bodies=skill_bodies,
+                context_bodies=context_bodies,
+                watch_receipt=watch_receipt,
+            )
+        except Exception as exc:
+            await self._end_unstarted_run(new_run.row, exc)
+            raise
         prepared.output_schema = output_schema
         prepared.run_limit_usd = run_limit_usd
         if on_compaction is not None:
@@ -4613,6 +4629,32 @@ class AgentRunnerService:
             # takes fourteen arguments about the run.
             prepared.built.deps.on_compaction = on_compaction
         return prepared
+
+    async def _end_unstarted_run(self, run: AgentRun | None, exc: Exception) -> None:
+        """End, as failed, a new run whose preparation refused after creating its row.
+
+        Opening the workspace, admitting a routine's activation and reaching a
+        local service all come after the row exists. A caller that commits its
+        own work past the refusal - a channel turn posting it to the chat - would
+        otherwise commit the row as `running`, and the conversation's workspace
+        guard then refused every later turn until the stale-run sweep (#3934). A
+        transaction the failure itself broke is rolled back with the row in it.
+        """
+        if run is None or run.status != RunStatus.RUNNING.value or not self.db.is_active:
+            return
+        await agent_run_repo.finish_run(
+            self.db,
+            run=run,
+            status=RunStatus.FAILED.value,
+            input_tokens=0,
+            output_tokens=0,
+            cost_usd=Decimal(0),
+            cost_is_partial=False,
+            ended_at=datetime.now(UTC),
+            error=exc.message[:1000]
+            if isinstance(exc, AppException)
+            else "The run could not be prepared.",
+        )
 
     async def _completion_judge(
         self, ctx: AuthContext, spec: AgentSpec, *, surface: RunSurface
@@ -4738,6 +4780,7 @@ class AgentRunnerService:
         agent: Agent,
         spec: AgentSpec,
         existing_run: AgentRun | None,
+        new_run: _NewRunRow | None = None,
         expected_history_provenance: HistoryProvenance | None = None,
         surface: RunSurface,
         said: str | None = None,
@@ -5559,6 +5602,8 @@ class AgentRunnerService:
                 if speech_defaults is not None
                 else None,
             )
+            if new_run is not None:
+                new_run.row = run
         elif run.skill_uses_recorded:
             # Recorded up to the park; this segment's uses are unknown until its own
             # finish writes them. A segment already lost stays lost.
@@ -8841,15 +8886,24 @@ class AgentRunnerService:
         assembled: str | list[Any] = prompt
         attachment_context: str | None = None
         if attachments:
+            can_parse = prepared.spec.skip_document_text_companions or (
+                prepared.workspace is not None and prepared.workspace.parses_documents
+            )
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                can_parse=prepared.spec.skip_document_text_companions
-                or (prepared.workspace is not None and prepared.workspace.parses_documents),
+                can_parse=can_parse,
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            assembled = await router.build_prompt(prompt, attachments)
+            # Read the way this agent reads documents (#3986); the rows stay as stored.
+            read = await turn_files(
+                attachments,
+                organization_id=prepared.run.organization_id,
+                spec=prepared.spec,
+                reads_originals=can_parse and prepared.workspace is not None,
+            )
+            assembled = await router.build_prompt(prompt, read)
             attachment_context = router.context or None
             if redacts and attachment_context is not None:
                 attachment_context = scrubbed(attachment_context)

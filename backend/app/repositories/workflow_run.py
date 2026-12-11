@@ -28,6 +28,7 @@ from sqlalchemy import (
     false,
     func,
     literal,
+    not_,
     or_,
     select,
     true,
@@ -106,6 +107,7 @@ async def create_run(
     inline_result_bytes: int = 0,
     entry_node_id: UUID | None = None,
     tested_step_node_id: UUID | None = None,
+    reused_node_ids: Sequence[str] | None = None,
 ) -> WorkflowRun:
     # `root_run_id` is NOT NULL, so it must be known before the first
     # `INSERT` - not filled in after a flush "mints" the id, which never gets
@@ -122,6 +124,7 @@ async def create_run(
         draft_graph_snapshot=draft_graph_snapshot,
         entry_node_id=entry_node_id,
         tested_step_node_id=tested_step_node_id,
+        reused_node_ids=None if reused_node_ids is None else list(reused_node_ids),
         mode=mode,
         triggered_by=triggered_by,
         public_origin=public_origin,
@@ -358,11 +361,12 @@ async def list_runs(
         if filters.mode is not None:
             where.append(WorkflowRun.mode == filters.mode.value)
         if filters.step_test is not None:
-            where.append(
-                WorkflowRun.tested_step_node_id.is_not(None)
-                if filters.step_test
-                else WorkflowRun.tested_step_node_id.is_(None)
+            # A run continued from a step tests the draft from there on: it is no step test.
+            step_test = and_(
+                WorkflowRun.tested_step_node_id.is_not(None),
+                WorkflowRun.reused_node_ids.is_(None),
             )
+            where.append(step_test if filters.step_test else not_(step_test))
         if filters.triggered_by is not None:
             where.append(WorkflowRun.triggered_by == filters.triggered_by.value)
         if filters.created_after is not None:
@@ -1420,6 +1424,7 @@ async def create_attempt(
     started_at: datetime,
     reserved_usd: Decimal | None = None,
     receipt_only: bool = False,
+    stand_in: str | None = None,
     agent_run_id: UUID | None = None,
 ) -> NodeAttempt:
     attempt = NodeAttempt(
@@ -1430,6 +1435,7 @@ async def create_attempt(
         idempotency_key=idempotency_key,
         retry_guarantee=retry_guarantee,
         receipt_only=receipt_only,
+        stand_in=stand_in,
         reserved_usd=reserved_usd,
         status=NodeAttemptStatus.IN_FLIGHT.value,
         started_at=started_at,

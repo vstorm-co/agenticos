@@ -1,5 +1,5 @@
 ---
-source_sha: "eefe45ff0d26"
+source_sha: "460d7b31ac94"
 ---
 
 # Workflows { #workflows }
@@ -352,7 +352,10 @@ Każdy inny parametr - liczba, wybór, przełącznik, lista wpisana jako JSON - 
 kontrolkę, a **Data** obok bierze wartość z wcześniejszego kroku zamiast niej. **Data**
 pokazuje tylko wartości osiągalne w tym miejscu i o zgodnym typie, pogrupowane według
 kroków, każdą z rodzajem wartości, a gdy takich nie ma, mówi **No compatible upstream
-outputs**. Parametr pokazuje wtedy, co czyta - *Run an agent › text* - a **×** wraca do
+outputs**. To przeszukiwalne drzewo: kroki startują zwinięte, poza tymi, z których pole
+już czyta albo które nazywa szablon, a wyszukiwanie rozwija trafienia. Zagnieżdżone pole
+otwiera się strzałką. Podgląd parametru tekstowego zachowuje podziały wierszy, a długi
+tekst zwija za **Show more**. Parametr pokazuje wtedy, co czyta, co czyta - *Run an agent › text* - a **×** wraca do
 wpisanej wartości.
 
 Wymagany parametr bez wartości to problem walidacji, oznaczany na kroku, a nie
@@ -437,12 +440,20 @@ Przycisk **Data** oferuje wartości bez kształtu każdemu parametrowi, z **Fiel
 ścieżkę. Przytrzymanie przeciąganego pola przy górnej lub dolnej krawędzi formularza
 go przewija, więc da się sięgnąć parametru poza widokiem.
 
-**Keep as test data** zostawia wyjście na kroku, a **Set test data** pozwala wpisać je
-jako obiekt JSON o rozmiarze najwyżej 64 000 bajtów. Przebieg testowy przekazuje dane
-testowe dalej zamiast uruchamiać krok, więc wolne wywołanie modelu albo zapis do żywego
-systemu robi się raz i używa ponownie. Krok decydujący o drodze nigdy nie trzyma danych
-testowych, a publikacja usuwa je wszystkie: opublikowana wersja zawsze uruchamia swoje
-kroki. Ikona pinezki oznacza kartę, a **Remove test data** je usuwa.
+**Pin step** zostawia wyjście na kroku, a **Edit pinned data** pozwala wpisać je
+jako obiekt JSON o rozmiarze najwyżej 64 000 bajtów. Przebieg testowy przekazuje przypięte
+dane dalej zamiast uruchamiać krok, więc wolne wywołanie modelu albo zapis do żywego
+systemu robi się raz i używa ponownie. Krok decydujący o drodze nie może zostać przypięty,
+a publikacja usuwa wszystkie przypięcia: opublikowana wersja zawsze uruchamia swoje
+kroki. Ikona pinezki oznacza kartę, a **Unpin step** je usuwa. **Pin step** i **Unpin step**
+są też w menu kontekstowym kroku. Przypięcie lub odpięcie nie oznacza szkicu jako
+zmienionego.
+
+Gdy ustawienia przypiętego kroku zmienią się po przypięciu, **Edited since pinned**
+pojawia się pod kartą, w oknie kroku i w dymku przypięć, bo przypięte dane mogą już nie
+pasować do tego, co krok by wytworzył. Nic nie jest odpinane za Ciebie. Przesunięcie,
+zmiana nazwy ani wyłączenie kroku się nie liczą, a przypięcia sprzed tej kontroli nigdy
+nie ostrzegają.
 
 **Test step** uruchamia sam krok i jest głównym przyciskiem panelu, dopóki nie ma
 danych. Przebieg zachowuje tylko ten krok i kroki do niego prowadzące, a każdy z nich o
@@ -461,7 +472,7 @@ krok nazywa realną rzecz, którą ma Twoja organizacja:
 
 | Pole wyboru | Co przypina |
 |---|---|
-| **Agent** i **Version** | Agenta, po jego awatarze i opisie, a potem jedną z jego opublikowanych wersji, z oznaczoną wersją live oraz datą i notatką każdej. Zmiana agenta czyści przypiętą wersję, bo wersja należy do jednego agenta. Karta kroku pokazuje wtedy awatar agenta i „nazwa · v3” |
+| **Agent** i **Version** | Agenta, po jego awatarze i opisie, a potem jedną z jego opublikowanych wersji, z oznaczoną wersją live oraz datą i notatką każdej, albo **Always the live version**. Zmiana agenta czyści przypiętą wersję, bo wersja należy do jednego agenta. Karta kroku pokazuje wtedy awatar agenta i „nazwa · v3” lub „nazwa · live” |
 | **Table** i **Columns** | [Virtual Table](virtual-tables.md), a potem kolumny, które krok odczytuje — ograniczone do bieżącego schematu tej tabeli |
 | **Secret** | Sekret w [vault](secrets.md), przez referencję. Krok zapisuje id sekretu, nigdy jego wartość |
 | **MCP server** i **Tool** | Jeden z [serwerów MCP](mcp.md) organizacji, ze znakiem jego usługi, a potem jedno z narzędzi, które wypisał przy ostatnim teście. Wybór wymaga prawa do edycji workflow - z roli lub z udzielonego dostępu, tak jak publikacja kroku - a nie `mcp:manage`; tylko osoba zarządzająca serwerami może przetestować serwer lub dodać kolejny |
@@ -502,7 +513,7 @@ promptu, modelu lub instrukcji. Krok mieści do 50 przypadków, a ich uruchomien
 
 ### Agenci z katalogu { #an-agent-configured-in-the-step }
 
-**Run an agent** wybiera opublikowanego agenta z katalogu i przypina jego aktualną opublikowaną wersję. Możesz wybrać starszą wersję; opublikowany workflow zachowuje niezmienne przypięcie. W istniejącym niekompletnym kroku **Użyj opublikowanej wersji** uzupełnia brak przed testem. Agentów tworzysz i edytujesz w Agent Builderze.
+**Run an agent** wybiera opublikowanego agenta z katalogu i przypina jego aktualną opublikowaną wersję. Możesz wybrać starszą wersję albo **Always the live version**. Przypięta wersja jest niezmienna: opublikowany workflow nadal ją uruchamia. **Always the live version** uruchamia tę wersję, która jest live w chwili uruchomienia kroku, czyli tę, którą obsługuje domyślne środowisko agenta. Jeśli ta wersja nie może się uruchomić, krok kończy się błędem z powodem i nigdy nie wraca do starszej. Karta runa pokazuje „live (v4)”, czyli wersję, która odpowiedziała. W istniejącym niekompletnym kroku **Użyj opublikowanej wersji** uzupełnia brak przed testem. Agentów tworzysz i edytujesz w Agent Builderze.
 
 Starsze grafy z agentem skonfigurowanym wewnątrz kroku nadal działają. Edytor zachowuje tę konfigurację, dopóki świadomie nie zastąpisz jej agentem z katalogu. Nowych agentów nie buduje się w workflows. **Max cost (USD)** nadal ogranicza wykonanie obok pozostałych budżetów.
 
@@ -533,11 +544,30 @@ zewnętrzną krawędź, a każde logowane wyjście ma swój pasek. Usuń szybki 
 przestać logować ten krok.
 
 **Wiadomość** to szablon o długości od 1 do 500 znaków, domyślnie
-`{{step}} → {{outcome}}`. Może używać `{{step}}`, czyli nazwy kroku, oraz
-`{{outcome}}`, czyli wyjścia, którym krok wyszedł. Może też używać pól wyjścia kroku
-przez ich ścieżkę, na przykład `{{record.id}}`, oraz `{{error.code}}` i
-`{{error.message}}` dla błędu. Odwołanie, które nie daje się rozwiązać, jest puste, tak
-samo jak indeks listy: ścieżki przechodzą tylko przez obiekty.
+`{{step}} → {{outcome}}: {{output}}{{error}}`, więc wiersz pokazuje, co krok przekazał
+dalej albo dlaczego zawiódł. Może używać:
+
+| Odwołanie | Zapisuje |
+|---|---|
+| `{{step}}` | Nazwę kroku |
+| `{{outcome}}` | Wyjście, którym krok wyszedł, albo `error` |
+| `{{output}}`, `{{output.record.id}}` | Całe wyjście kroku jako zwarty JSON albo jedno jego pole |
+| `{{input}}`, `{{input.prompt}}` | To, z czym krok wywołano, albo jedno jego pole |
+| `{{error}}` | Komunikat błędu nieudanego kroku |
+| `{{error.code}}`, `{{error.message}}` | Kod albo komunikat błędu |
+
+Goła ścieżka, na przykład `{{record.id}}`, czyta wyjście, tak jak `{{output.record.id}}`.
+Krok, którego wyjście ma pole o nazwie `output` lub `input`, czyta je przez korzeń, jako
+`{{output.output}}`. Odwołanie, które nie daje się rozwiązać, jest puste, tak samo jak
+indeks listy: ścieżki przechodzą tylko przez obiekty. Wejście jest znane, gdy krok kończy
+się lub zawodzi w swojej własnej próbie; zamykający wiersz pętli i wynik, który dotarł
+późno, nie mają wejścia, więc `{{input}}` nic tam nie zapisuje. Wiersz jest ucinany po
+2000 znakach.
+
+Wpisanie `{{` w wiadomości wyświetla `step`, `outcome`, `output`, `input` i `error`;
+pisz dalej, a pojawią się pola samego kroku, każde z informacją, co zawiera. **{ }**
+obok wiadomości wstawia jedno z tych pięciu w miejscu kursora. Odwołanie, którego krok
+mieć nie może, jest podkreślone.
 
 **Outputs** wybiera, które wyniki zapisują linię. Domyślnie każde wyjście; zaznacz
 mniej, aby logować tylko je, a usuń szybki log, aby nie logować nic. Szybki log nie
@@ -554,8 +584,7 @@ Wiersz nie jest zapisywany dla kroku pominiętego, wyłączonego lub nigdy niero
 ani dla takiego, który [ponowienie od nieudanego kroku](#running-a-workflow) ponownie
 wykorzystało zamiast uruchomić. Log nigdy nie zmienia przebiegu: wiadomość, której nie
 da się zapisać, jest pomijana, a przebieg toczy się dalej tak, jak by się toczył. Przebieg
-testowy też zapisuje wiersze, oznaczone jako testowe, a wiersz z kroku, który przekazał
-przypięte dane testowe, jest oznaczony jako przypięty.
+testowy też zapisuje wiersze, oznaczone jako testowe, a wiersz z przypiętego kroku jest oznaczony jako przypięty.
 
 Wiersze są przechowywane razem z przebiegiem i usuwane razem z nim, gdy retencja historii
 usuwa przebieg (zob. [Ustawienia workflow](#workflow-settings)). Czytasz je na
@@ -836,10 +865,30 @@ zawiódł, pokazuje błąd pod swoją kartą i raz się trzęsie.
 
 Połączenie mówi, ile elementów nim przeszło, gdy krok przed nim przekazał listę, a
 pasek na dole mówi, jak run stoi, z **Open run** do jego strony. Dopóki run trwa,
-kwadrat obok **Test draft** go zatrzymuje, bez pytania. Kanwa zachowuje run po jego końcu;
-następna edycja go ukrywa i zostawia pasek z informacją, że graf się od tego czasu
-zmienił, nadal z **Open run**. Krok,
-który poczekał i poszedł dalej, liczy jedną próbę, nie dwie.
+kwadrat obok **Test draft** go zatrzymuje, bez pytania. Kanwa zachowuje run po jego końcu, a edycja
+szkicu zachowuje stany jego kroków: krok zmieniony od runa albo dodany nie pokazuje
+żadnego, a pasek mówi **Draft changed since last run**, nadal z **Open run**.
+Przesunięcie karty, zmiana nazwy i przypięcie danych nie liczą się jako edycja.
+
+Gdy przebieg testowy zawiedzie, pasek oferuje **Continue**. Uruchamia on przebieg
+testowy bieżącego szkicu od nieudanego kroku: kroki przed nim, których od tego czasu nie
+zmieniono, przekazują to, co wytworzyły w nieudanym runie, i widnieje przy nich
+**Reused**, a nieudany krok i wszystko po nim działa. Poprawiasz więc krok i idziesz dalej
+od niego, bez ponownego uruchamiania wcześniejszych.
+
+Kroki decydujące o drodze - gałąź,
+pętla, zatwierdzenie, decyzja - działają ponownie, więc zatwierdzenie pyta jeszcze raz,
+a decyzja może pójść inną drogą. Błąd wewnątrz pętli wznawia od pętli.
+
+Pętla przed nieudanym krokiem
+wykonuje całe swoje ciało ponownie dla każdego elementu, więc e-mail, żądanie albo zapis
+do tabeli w niej dzieje się jeszcze raz; zmiana w ciele pętli liczy się jako zmiana pętli. **Continue** nie
+jest oferowane, gdy zawiódł sam wyzwalacz albo wejście runa zawiera plik. **Test draft**
+zawsze startuje od początku, a **Retry from failed step** ponawia własną wersję
+nieudanego runa. Na liście runów kontynuowany run widnieje jako **Draft (test) ·
+continued from** jego krok.
+
+Krok, który poczekał i poszedł dalej, liczy jedną próbę, nie dwie.
 **Test draft** czeka, dopóki zmiana się zapisuje, i mówi, czemu nie może ruszyć, gdy szkic
 ma problemy.
 
@@ -916,7 +965,9 @@ w pętli pokazuje jego wejście i wyjście w tej iteracji. Trwający run odświe
 Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
 [Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera
 run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
-czeka kilka kroków, każdy ma osobny wpis.
+czeka kilka kroków, każdy ma osobny wpis. Dostajesz też powiadomienie: osoba,
+której zadano pytanie, otrzymuje powiadomienie **Zatwierdzenia i pytania w przepływach**
+(Workflow approvals and questions), które podaje agenta i workflow i otwiera run.
 
 Run czekający na krok [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 widać w skrzynce odbiorczej osoby zatwierdzającej oraz w zakładce **Zatwierdzenia (Approvals)**
@@ -925,6 +976,17 @@ w oknie przeglądu. Markdown otwiera się jako sformatowany tekst. Jeśli krok
 zezwala na edycję, wybierz **Edytuj**, aby zmienić Markdown, lub edytuj propozycję
 w zwykłym tekście bezpośrednio. Przed zatwierdzeniem swojej wersji możesz użyć
 **Przywróć oryginał (Restore original)** lub **Pokaż zmiany (Show changes)**.
+
+Gdy run czeka na człowieka, jego strona to pokazuje. Na liście kroków czekający
+krok ma pod swoim czasem napis **Czeka na decyzję** (Waiting for a decision) lub
+**Czeka na odpowiedź** (Waiting for an answer). Panel **Czeka na Twoją decyzję**
+(Waiting on your decision) nad kanwą wymienia to, o czym możesz tam zdecydować:
+prośbę kroku **Ask for approval** albo zapisu przez
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call) oraz wywołanie
+narzędzia, na którym zatrzymał się agent w kroku agenta. To ostatnie jest
+zatwierdzeniem samego agenta, o którym decydują osoby dopuszczone przez ustawienia
+zatwierdzeń agenta, więc jest też w zakładce **Zatwierdzenia (Approvals)**.
+Pytania zachowują swój formularz odpowiedzi poniżej.
 
 Krok przekazuje wtedy
 dalej `final`, `original` i `edited`, więc kolejny krok wysyła to, co osoba
@@ -956,7 +1018,9 @@ podlinkować. **Runs** na liście workflow pokazuje przebiegi wszystkich workflo
 razem. Na stronie przebiegu kliknięcie kroku pokazuje jego **Input** i **Output** z
 tego przebiegu. Wiersze, które zapisał [szybki log](#quick-log) kroku, widać pod krokiem.
 
-**Retry from failed step** rozpoczyna nowy przebieg tej samej wersji z tym samym wejściem. Wykorzystuje wyniki zakończonych kroków i wywołań bloku Pythona, nie powtarzając ich zapisów. Pętla działa ponownie i wykorzystuje zakończone pomyślnie kroki każdego elementu. Krok Resume link generuje nowy adres: adres poprzedniego przebiegu nie może wznowić nowego.
+**Retry from failed step** rozpoczyna nowy przebieg tej samej wersji z tym samym wejściem. Wykorzystuje wyniki zakończonych kroków i wywołań bloku Pythona, nie powtarzając ich zapisów. Pętla działa ponownie i wykorzystuje zakończone pomyślnie kroki każdego elementu. Krok Resume link generuje nowy adres: adres poprzedniego przebiegu nie może wznowić nowego. Krok użyty ponownie pokazuje **Reused**, nigdy **Running**, z czasem, jaki zajął w runie, który go wykonał, i linkiem do tego runa; podsumowanie runa liczy kroki użyte ponownie. Krok, który w przebiegu testowym przekazał przypięte dane, pokazuje **Pinned**.
+
+Nieudany krok **Run an agent** pokazuje **Open agent run**, który otwiera własny run agenta z każdym wywołaniem modelu i narzędzia aż do błędu, oraz **Error reference** do podania, gdy pytasz o ten błąd.
 
 **Debug in editor** przypina do kroków wersji
 roboczej to, co każdy krok poza pętlą przekazał w tym przebiegu, więc przebieg
@@ -988,8 +1052,11 @@ runa, jest oznaczony **Finished after the run stopped**, a ponowienie go używa.
 **Logs**, w menu **More** w nagłówku edytora, wyświetla to, co szybkie logi workflow
 zapisały w jego przebiegach, od najnowszych: kiedy, krok, jego wynik i wiadomość. Zawęż
 wiersze po **Step**, **Outcome** i **Written** (ostatnia godzina, doba, tydzień albo 30
-dni), przeszukaj wiadomości i włącz **Include test runs** - dopóki tego nie zrobisz,
-przebiegi testowe są pominięte. Aby zobaczyć wiersze jednego przebiegu, wklej jego
+dni), przeszukaj wiadomości. Przebiegi testowe są domyślnie na liście, bo szybki log przydaje
+się najbardziej podczas testowania: przełącznik **Test runs** obok wyszukiwania je
+ukrywa. **Last run only** pokazuje wiersze najnowszego runa, który coś zapisał, i podąża
+za nowym runem, gdy startuje. Alerty liczą tylko prawdziwe runy, niezależnie od tego, co
+pokazuje strona. Aby zobaczyć wiersze jednego przebiegu, wklej jego
 identyfikator w polu **Run** albo wpisz kilka pierwszych znaków (co najmniej cztery);
 **Show only this run** przy wierszu wypełnia to pole, a **See in Logs** na stronie
 przebiegu otwiera log przefiltrowany do tego przebiegu. Wiersz otwiera przebieg, który
@@ -1046,6 +1113,13 @@ tego wyzwalacza.
 **Manual** to wyzwalacz, który osoba uruchamia przyciskiem **Test draft**; **API request** to ten, który wywołuje system, a **Trigger** pokazuje jego endpoint i przykładowe żądanie. Daj któremuś **pola wejścia**, a run poprosi o to, czego potrzebuje: **Test draft** i **Start a run** pokazują formularz z jednym polem na każde pole zamiast
 JSON-a, z typem pola, a wywołanie API, którego wejście nie pasuje, jest odrzucane z
 listą błędnych pól. Zobacz [core.input](reference/workflow-nodes.md#core-input).
+
+Gdy nie ma pól wejścia, okno prosi o JSON. Błąd wskazuje wiersz, kolumnę i sposób
+poprawki, a **Format JSON** porządkuje wpisany tekst. Przy polach każde pole pokazuje swój
+typ. Okno zaczyna od wejścia Twojego ostatniego testu. **Keep this input for test runs**
+przypina je do wyzwalacza, więc **Test draft** startuje od razu z zachowanymi wartościami.
+Pyta ponownie, gdy zachowane wejście zawiera plik albo serwer je odrzuci. **Change test
+input** w dymku przypiętych kroków otwiera okno ponownie.
 
 Dla zagnieżdżonych obiektów i tablic skonfiguruj opcjonalne `input_schema`
 JSON Schema Draft 2020-12 w **Manual**, **API request** lub **Called by a workflow**

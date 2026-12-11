@@ -11,7 +11,7 @@ overrides = [
 
 [[package]]
 name = "agenticos"
-version = "1.116.0"
+version = "1.120.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiogram" },

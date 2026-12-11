@@ -1699,10 +1699,25 @@ sends reaches a personal chat through Teams' consent card; in a group chat or a
 channel the answer names it instead, because Teams does not take a file from a
 bot there. A chart is drawn into the message.
 
-**A trigger can post its answer into Teams.** Each conversation the bot is in is
-remembered, and a trigger can name one of the organization's team channels or
-group chats: every fire's answer is then posted there as a new message, under the
-trigger's name. A personal chat is never offered — it is somebody's own.
+**A routine can post its answer into Teams.** Each conversation the bot is in is
+remembered. Under **Also post the answer to Teams**, a routine names a team channel
+its agent's own bot is in, or a group chat that bot is in and Teams lists you in.
+Every fire's answer is then posted there by the bot as a new message, under the
+routine's name, with nobody mentioning it. A personal chat is never offered — it
+is somebody's own.
+
+A group chat is private to the people in it, so these rules apply:
+
+- Only the routine's creator can choose a group chat, and only one that Teams
+  lists their linked account in.
+- If somebody else changes anything but whether the routine is paused, such as
+  its message, name or schedule, the post stops.
+- Teams is asked again before every post. If the creator has left the chat or
+  unlinked their account, or Teams does not answer, nothing is posted.
+
+The run log keeps every answer either way. To keep your own memory and connections
+out of a shared chat, turn off **Run as me**: the routine then runs as the agent,
+with only the agent's own access.
 
 ## Google Chat { #google-chat }
 
@@ -2542,7 +2557,9 @@ surface, so a difference between the console and Mattermost remains visible.
 **The bot's own words follow the sender's language.** The agent answers in the
 language it is asked in. What the bot adds around that answer - the rating card
 and its comment form, `/help` and the other commands, the link invitation, the
-reply to an empty answer - follows the language the linked member chose for the
+reply to an empty answer, and what the message says while the agent works
+("Searching the web…", "Preparing the answer…", Slack's "is thinking…",
+Discord's "On it.") - follows the language the linked member chose for the
 console. French is translated; a phrase not yet translated stays in English. A
 sender nobody has linked gets English, except on Discord, where the rating form
 follows the presser's Discord client language. Telegram's command menu and the
@@ -2571,6 +2588,8 @@ Teams app package are set once per bot and stay in English.
     Discord slash commands and message-context commands also use durable admission. Deferred reply credentials are organization-vault encrypted, rotated with attachment handles and restored only during routing. Requested reply files are stored under the organization's generated-file quota and retention before the final snapshot commits, so recovery can deliver them without replaying tools. Empty terminal replies use the run's status notice rather than internal error text. A stop request commits before its confirmation and prefers the sender's running root task over a newer completed side question. Native thread imports exclude `/btw` questions.
 
 - **The sender can add context while a run works.** Before its next model request, the worker consumes up to eight queued text additions from the same sender in the same thread. Access and input guardrails are checked again. Another person's message, a file, an unrelated command or a late addition stays queued for its own turn. Only messages addressed to the bot are consumed. This also works across workers. `/status` and `/stop` (or plain `status` and `stop`) refer only to the sender's own latest root run in that thread. Stop takes effect before the next model request; an already running action may finish. `/btw` uses an independent queue entry and always runs without tools, including when another worker owns the main turn.
+
+- **A button that continues a run waits its turn.** A press on Approve, Reject or an answer is acknowledged at once, and the run then continues in the same queue as the thread's messages: after a turn already running there, and before messages sent while it continues, which wait instead of being refused because the conversation's workspace is busy. A pick on a multi-select question continues nothing and is taken immediately. A run that is refused while it is being prepared is recorded as failed at once, so it never blocks the thread's next turn.
 
 - **Missing personal services explain their requirements.** If the agent needs a personal MCP service that is unavailable, `check_service_access` returns a reason, the missing steps and a settings link where appropriate. Linking the channel identity and connecting the service are separate steps. No remote operation starts and no publisher's or organization's account substitutes for the sender's personal account. A response using a personal source still goes to the participants in the current thread.
 

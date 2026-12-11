@@ -151,16 +151,31 @@ DOCLING_PDF_FORMATS: set[str] = {
     ".csv",
 }
 
+# A vision model reads what can be drawn as pages: a PDF, a picture, and an office
+# document LibreOffice turns into a PDF first. A spreadsheet has no pages to draw.
+VISION_IMAGE_FORMATS: set[str] = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
+VISION_PDF_FORMATS: set[str] = {".pdf"} | VISION_IMAGE_FORMATS | LITEPARSE_PAGED_OFFICE_FORMATS
+
+# What a server answering the Markdown contract is sent. Which of these it actually
+# reads is its own answer: one it does not take is refused by the server.
+MARKDOWN_HTTP_PDF_FORMATS: set[str] = (
+    DOCLING_PDF_FORMATS | LITEPARSE_PAGED_OFFICE_FORMATS | {".xls", ".ods", ".gif", ".epub"}
+)
+
 PYMUPDF_FORMATS: set[str] = NATIVE_FORMATS | PYMUPDF_PDF_FORMATS
 LITEPARSE_FORMATS: set[str] = NATIVE_FORMATS | LITEPARSE_PDF_FORMATS
 LLAMAPARSE_FORMATS: set[str] = NATIVE_FORMATS | LLAMAPARSE_PDF_FORMATS
 DOCLING_FORMATS: set[str] = NATIVE_FORMATS | DOCLING_PDF_FORMATS
+VISION_FORMATS: set[str] = NATIVE_FORMATS | VISION_PDF_FORMATS
+MARKDOWN_HTTP_FORMATS: set[str] = NATIVE_FORMATS | MARKDOWN_HTTP_PDF_FORMATS
 
 PARSER_FORMATS: dict[str, set[str]] = {
     "pymupdf": PYMUPDF_FORMATS,
     "liteparse": LITEPARSE_FORMATS,
     "llamaparse": LLAMAPARSE_FORMATS,
     "docling": DOCLING_FORMATS,
+    "openai_vision": VISION_FORMATS,
+    "markdown_http": MARKDOWN_HTTP_FORMATS,
 }
 
 
@@ -242,7 +257,7 @@ class DocumentParser(BaseModel):
 class PdfParser(BaseModel):
     """PDF parsing settings."""
 
-    method: str = "pymupdf"  # Runtime: pymupdf, llamaparse, liteparse, docling
+    method: str = "pymupdf"  # pymupdf, llamaparse, liteparse, docling, openai_vision, markdown_http
     api_key: str = ""
     tier: str = "agentic"
     # LiteParse-specific. ocr_server_url=None falls back to bundled Tesseract.
@@ -255,13 +270,19 @@ class PdfParser(BaseModel):
     pymupdf_output_format: str = "markdown"
     pymupdf_remove_headers_footers: bool = True
     liteparse_output_format: str = "markdown"
+    liteparse_remove_headers_footers: bool = True
     liteparse_dpi: float = 150.0
     liteparse_max_pages: int = 1000
-    # Docling Serve. Its page limit and deadline are the two `liteparse_*` values
-    # above; renaming them would touch every stored caller for no gain.
-    docling_connection_id: UUID | None = None
-    docling_base_url: str | None = None
-    docling_api_key: str = Field(default="", repr=False)
+    # The document parser connection Docling, the vision parser and the Markdown
+    # parser send documents to, resolved: its address, key and (for a vision
+    # connection) model. Their page limit, deadline and drawing resolution are the
+    # `liteparse_*` values above; renaming them would touch every stored caller for
+    # no gain.
+    parser_connection_id: UUID | None = None
+    parser_base_url: str | None = None
+    parser_api_key: str = Field(default="", repr=False)
+    parser_model: str | None = None
+    vision_prompt: str | None = None
     docling_ocr_languages: list[str] = Field(default_factory=list)
     docling_ocr_preset: str = "auto"
     docling_table_mode: str = "accurate"
@@ -320,5 +341,6 @@ class RAGSettings(BaseModel):
     pdf_parser: PdfParser = Field(default_factory=PdfParser)
     enable_image_description: bool = True
     min_image_area_percent: float = Field(default=0.5, ge=0.0, le=100.0)
+    max_image_area_percent: float = Field(default=90.0, ge=0.0, le=100.0)
     image_description_model: str = ""
     gdrive_ingestion: bool = True

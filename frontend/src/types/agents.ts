@@ -7,6 +7,7 @@
  * backend will reject at publish.
  */
 
+import type { AttachmentReaderKind } from "./organization";
 import type { PromotionOverride } from "@/types/promotion-gate";
 import type { SecretRequirement } from "./secrets";
 import type { Visibility } from "./sharing";
@@ -442,6 +443,13 @@ export type StarterIcon =
 export type StarterIcons = Record<string, StarterIcon>;
 export type StarterTitles = Record<string, string>;
 
+/** An agent's own chat attachment reader: built-in, a parser connection, or none. */
+export interface AttachmentReaderSpec {
+  kind: AttachmentReaderKind;
+  /** The document parser connection; set exactly when `kind` is `connection`. */
+  connection_id?: string | null;
+}
+
 export interface AgentSpec {
   /**
    * Stamped by the server, never authored here.
@@ -458,6 +466,11 @@ export interface AgentSpec {
   /** The system prompt; `{{name}}` is filled in when each run starts (#2065). */
   instructions: string;
   skip_document_text_companions?: boolean;
+  /**
+   * What reads documents attached in this agent's chats, instead of the
+   * organization's choice. Absent or null follows the organization.
+   */
+  attachment_reader?: AttachmentReaderSpec | null;
   /** Custom variables the instructions may use. Optional here, always on the wire. */
   variables?: PromptVariableSpec[];
   /** Up to four first messages an empty chat offers. Optional here, always on the wire. */

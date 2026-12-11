@@ -23,9 +23,10 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import takewhile
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from markdown_it import MarkdownIt, rules_inline
+from markdown_it.helpers import parseLinkLabel
 from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
 from markdown_it.utils import EnvType
@@ -39,6 +40,10 @@ Span = tuple[int, int]
 
 _SOURCE_KEY = "_atomic_source"
 _SPANS_KEY = "_atomic_spans"
+_MARKS_KEY = "_inline_marks"
+
+_ATOMIC_RULES = frozenset({"link", "image", "autolink", "html_inline"})
+_MARKED_RULES = frozenset({"link", "autolink", "escape"})
 
 _DELIMITER_CELL = re.compile(r":?-+:?")
 _HTML_TAG = re.compile(r"<[^<>]*>")
@@ -63,6 +68,23 @@ def _is_delimiter_row(line: str) -> bool:
     body = line.strip()
     body = body.removeprefix("|").removesuffix("|")
     return all(_DELIMITER_CELL.fullmatch(cell.strip()) is not None for cell in body.split("|"))
+
+
+class InlineMark(NamedTuple):
+    """A link, autolink or backslash escape markdown-it parsed, in page offsets.
+
+    Attributes:
+        rule: `link`, `autolink` or `escape`.
+        start: Offset of its first character.
+        end: Offset just past its last character.
+        label_end: For a link, the offset of the `]` closing its label; `end`
+            for the other rules.
+    """
+
+    rule: str
+    start: int
+    end: int
+    label_end: int
 
 
 class BlockKind(StrEnum):
@@ -100,6 +122,9 @@ class Block:
         atomic: Links, images and inline HTML inside the block that must not be
             cut; for an HTML block, its tags. Empty for code.
         label: A footnote's label; `None` for every other kind.
+        marks: Links, autolinks and backslash escapes inside the block, one per
+            parse, not merged: what the embedded text leaves out. Empty where
+            `atomic` is not parsed inline (code, HTML).
     """
 
     kind: BlockKind
@@ -111,6 +136,7 @@ class Block:
     parts: tuple[Span, ...] = ()
     atomic: tuple[Span, ...] = ()
     label: str | None = None
+    marks: tuple[InlineMark, ...] = ()
 
 
 def strip_control_characters(text: str) -> str:
@@ -163,19 +189,28 @@ def _escape_line(line: str) -> str:
     return f"\\{line}" if opens_block else line
 
 
-def _recording(rule: Callable[[StateInline, bool], bool]) -> Callable[[StateInline, bool], bool]:
+def _recording(
+    name: str, rule: Callable[[StateInline, bool], bool]
+) -> Callable[[StateInline, bool], bool]:
     """Wrap an inline rule so the span it consumes is noted in the parse's `env`.
 
     Only the top-level source is recorded: the image rule parses its alt text in a
     nested state whose offsets mean nothing to the caller. Recording into `env`
-    rather than module state keeps concurrent parses apart.
+    rather than module state keeps concurrent parses apart. Links, images,
+    autolinks and inline HTML go to the atomic spans; links, autolinks and
+    escapes to the marks.
     """
 
     def recorded(state: StateInline, silent: bool) -> bool:
         start = state.pos
         matched = rule(state, silent)
         if matched and not silent and state.src == state.env.get(_SOURCE_KEY):
-            state.env[_SPANS_KEY].append((start, state.pos))
+            if name in _ATOMIC_RULES:
+                state.env[_SPANS_KEY].append((start, state.pos))
+            if name in _MARKED_RULES:
+                # The label was already matched once, so this finds the same `]`.
+                label_end = parseLinkLabel(state, start, True) if name == "link" else state.pos
+                state.env[_MARKS_KEY].append(InlineMark(name, start, state.pos, label_end))
         return matched
 
     return recorded
@@ -191,8 +226,9 @@ for _name, _rule in (
     ("image", rules_inline.image),
     ("autolink", rules_inline.autolink),
     ("html_inline", rules_inline.html_inline),
+    ("escape", rules_inline.escape),
 ):
-    _MARKDOWN.inline.ruler.at(_name, _recording(_rule))
+    _MARKDOWN.inline.ruler.at(_name, _recording(_name, _rule))
 
 
 class _Lines:
@@ -225,25 +261,36 @@ class _Lines:
         return self.span(number, number + 1)
 
 
-def _atomic_spans(sources: list[Span], text: str, env: EnvType) -> tuple[Span, ...]:
-    """Links and images inside each of the `sources` slices of `text`, overlaps merged.
+def _inline(
+    sources: list[Span], text: str, env: EnvType
+) -> tuple[tuple[Span, ...], tuple[InlineMark, ...]]:
+    """The atomic spans and the marks inside each of the `sources` slices of `text`.
 
+    Atomic spans are links, images, autolinks and inline HTML, overlaps merged.
     Each source is parsed on its own, with the page's `env` so reference-style
     links resolve against the page's definitions.
     """
     found: list[Span] = []
+    marks: list[InlineMark] = []
     for base, end in sources:
         source = text[base:end]
         spans: list[Span] = []
-        _MARKDOWN.parseInline(source, {**env, _SOURCE_KEY: source, _SPANS_KEY: spans})
+        recorded: list[InlineMark] = []
+        _MARKDOWN.parseInline(
+            source, {**env, _SOURCE_KEY: source, _SPANS_KEY: spans, _MARKS_KEY: recorded}
+        )
         found.extend((base + start, base + stop) for start, stop in spans)
+        marks.extend(
+            InlineMark(mark.rule, base + mark.start, base + mark.end, base + mark.label_end)
+            for mark in recorded
+        )
     merged: list[Span] = []
     for start, stop in sorted(found):
         if merged and start < merged[-1][1]:
             merged[-1] = (merged[-1][0], max(merged[-1][1], stop))
         else:
             merged.append((start, stop))
-    return tuple(merged)
+    return tuple(merged), tuple(marks)
 
 
 def _is_closed_fence(lines: _Lines, marker: str, first: int, last: int) -> bool:
@@ -271,13 +318,15 @@ def _table(lines: _Lines, text: str, first: int, last: int, env: EnvType) -> Blo
     end = lines.trim(first, last)
     span = lines.span(first, last)
     parts = tuple(lines.line(number) for number in range(first + 2, end))
+    atomic, marks = _inline([lines.line(first), *parts], text, env)
     return Block(
         kind=BlockKind.TABLE,
         start=span[0],
         end=span[1],
         head=(lines.starts[first], lines.line(first + 1)[1]),
         parts=parts,
-        atomic=_atomic_spans([lines.line(first), *parts], text, env),
+        atomic=atomic,
+        marks=marks,
     )
 
 
@@ -300,12 +349,14 @@ def _list(
     lines: _Lines, text: str, first: int, last: int, items: list[Span], env: EnvType
 ) -> Block:
     span = lines.span(first, last)
+    atomic, marks = _inline([span], text, env)
     return Block(
         kind=BlockKind.LIST,
         start=span[0],
         end=span[1],
         parts=tuple(items),
-        atomic=_atomic_spans([span], text, env),
+        atomic=atomic,
+        marks=marks,
     )
 
 
@@ -321,13 +372,15 @@ def _simple(
     label: str | None = None,
 ) -> Block:
     span = lines.span(first, last)
+    atomic, marks = _inline([span], text, env)
     return Block(
         kind=kind,
         start=span[0],
         end=span[1],
         level=level,
         label=label,
-        atomic=_atomic_spans([span], text, env),
+        atomic=atomic,
+        marks=marks,
     )
 
 

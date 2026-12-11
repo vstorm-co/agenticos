@@ -1182,6 +1182,7 @@ def test_workflow_migrations_preserve_main_notification_types(table: str) -> Non
             "channel_binding_requested",
             "channel_binding_decided",
             "content_reported",
+            "workflow_input_requested",
         ):
             assert f"'{event}'" in definition
     finally:
@@ -4266,6 +4267,7 @@ class TestServiceConnectionsRename:
                 "service_connections_ck_service_connections_kind_check",
                 "service_connections_ck_service_connections_deployment_k_44ad",
                 "service_connections_price_embedding_check",
+                "service_connections_vision_model_check",
             }
             fk = next(
                 f

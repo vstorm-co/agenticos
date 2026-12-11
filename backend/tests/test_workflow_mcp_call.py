@@ -19,6 +19,7 @@ from mcp.types import (
 )
 
 from app.core.permissions import AuthContext
+from app.db.models.notification import NotificationEventType
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.repositories import mcp_connection_repo
 from app.services.workflow_execution import context
@@ -202,6 +203,9 @@ async def test_a_tool_not_marked_read_only_waits_for_approval_without_being_call
     assert '"name": "Ada"' in request["details"]
     assert request["approver_user_ids"] == [APPROVER]
     assert server.notified[0]["recipients"] == [APPROVER]
+    # Every channel each approver keeps on for workflow approvals, not the console alone (#3938).
+    assert server.notified[0]["event_type"] is NotificationEventType.WORKFLOW_INPUT_REQUESTED
+    assert server.notified[0]["channels"] is None
 
 
 async def test_a_server_with_no_label_is_named_by_its_name(server):
