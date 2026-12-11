@@ -6995,10 +6995,6 @@
         "title": "Gemeldete Nachrichten",
         "body": "Nachrichten, die Mitglieder in Chats gemeldet haben. Weisen Sie eine Meldung ab oder entfernen Sie die Nachricht für alle."
       },
-      "tables-scopes": {
-        "title": "Wessen Tabellen",
-        "body": "Ihre eigenen Tabellen, die der Organisation, die Agents füllen, die Ihrer Projekte und die mit Ihnen geteilten, jeder Tab mit seiner Anzahl."
-      },
       "tables-start-with": {
         "title": "Mit einer Vorlage beginnen",
         "body": "Eine Notiz, ein Kalender, eine Roadmap, ein CRM oder Besprechungsnotizen entstehen in einem Schritt, mit Spalten und Ansichten. Aufgabenboard öffnet Ihr eigenes Board."
@@ -9350,6 +9346,7 @@
       "home": {
         "tabsLabel": "Wessen Tabellen",
         "scope": {
+          "all": "Alle Tabellen",
           "mine": "Meine",
           "organization": "Organisation",
           "agents": "Agents",

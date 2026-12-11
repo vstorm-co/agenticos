@@ -1,5 +1,5 @@
 ---
-source_sha: "2437d01cd0de"
+source_sha: "7cf955f5baf8"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -70,12 +70,14 @@ consola; el trigger de la tabla se ejecuta de forma asíncrona sin retrasar el C
 
 ## La página de inicio de Tablas { #tables-home }
 
-**Tablas** se abre en cinco pestañas, cada una con su recuento: **Mías** (las tablas
-que posees y tu propio tablero de tareas), **Organización** (las que puede abrir
-cualquiera en ella), **Agentes** (tableros de tareas de agentes y tablas en las que
-ha escrito un agente), **Proyectos** (tableros de tareas de proyectos y tablas
-vinculadas a un proyecto) y **Compartidas conmigo**. Una tabla puede contar en más de
-una pestaña. La pestaña se guarda en la dirección, así que un enlace la abre.
+**Tablas** muestra todas las tablas que puedes abrir en una sola lista, con el cambio
+más reciente primero; **Pertenece a** indica de quién es cada una. **Filtros** la
+reduce a **Mías** (las tablas que posees y tu propio tablero de tareas),
+**Organización** (las que puede abrir cualquiera en ella), **Agentes** (tableros de
+tareas de agentes y tablas en las que ha escrito un agente), **Proyectos** (tableros
+de tareas de proyectos y tablas vinculadas a un proyecto) o **Compartidas conmigo**,
+cada una con su recuento. Una tabla puede contar en más de una. El filtro se guarda
+en la dirección (`?scope=`), así que un enlace lo abre.
 
 **Nueva tabla** pregunta primero por dónde empezar: **Tabla en blanco**, **Tablero de
 tareas** o una plantilla. Una plantilla crea una tabla en un paso y la abre. **Nota**, **Calendario**,

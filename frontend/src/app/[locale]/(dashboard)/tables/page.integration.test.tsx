@@ -137,25 +137,17 @@ describe("the tables home", () => {
     expect(await screen.findByText("Orders")).toBeVisible();
   });
 
-  it("opens on Mine with every tab's count, newest change first, and keeps the tab in the URL", async () => {
+  it("lists every table newest change first, with no tabs to pick from", async () => {
     serve();
-    const user = userEvent.setup();
     render(<TablesPage />, { wrapper });
     await screen.findByText("Orders");
-    expect(lastListParams()).toMatchObject({ scope: "mine", sort: "last_change" });
-    expect(screen.getByRole("tab", { name: "Mine 1" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Shared with me 3" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: "Agents 2" }));
-
-    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "agents" }));
-    expect(window.location.search).toBe("?tab=agents");
-    await user.click(screen.getByRole("tab", { name: "Mine 1" }));
-    expect(window.location.search).toBe("");
+    expect(lastListParams()).toMatchObject({ sort: "last_change" });
+    expect(lastListParams()).not.toHaveProperty("scope");
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
-  it("opens on the tab a link names", async () => {
-    params = new URLSearchParams("tab=shared");
+  it("narrows to whose tables a link names", async () => {
+    params = new URLSearchParams("scope=shared");
     serve({ list: listed([]) });
     render(<TablesPage />, { wrapper });
 
@@ -307,10 +299,10 @@ describe("the tables home", () => {
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 
-  it("shows the filtered-empty copy, not the tab's own, once a search matches nothing", async () => {
+  it("shows the filtered-empty copy, not the empty list's, once a search matches nothing", async () => {
     serve({ list: listed([]) });
     render(<TablesPage />, { wrapper });
-    await screen.findByText("You have no tables of your own yet");
+    await screen.findByText("No tables yet");
 
     await userEvent.type(screen.getByPlaceholderText("Search tables…"), "zzz");
 
@@ -331,7 +323,7 @@ describe("the tables home", () => {
       ],
     });
     render(<TablesPage />, { wrapper });
-    await screen.findByText("You have no tables of your own yet");
+    await screen.findByText("No tables yet");
     expect(screen.queryByRole("region", { name: "Pages" })).toBeNull();
 
     await userEvent.type(screen.getByPlaceholderText("Search tables…"), "acme");
@@ -358,7 +350,7 @@ describe("the tables home", () => {
     serve({ list: listed([]) });
     vi.mocked(apiClient.post).mockResolvedValue({ ...table(), id: "t-new", name: "Invoices" });
     render(<TablesPage />, { wrapper });
-    await screen.findByText("You have no tables of your own yet");
+    await screen.findByText("No tables yet");
 
     await userEvent.click(screen.getByRole("button", { name: "New table" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Blank table/ }));
@@ -396,7 +388,7 @@ describe("the tables home", () => {
       })
       .mockResolvedValueOnce({ created: 1, failed: [] });
     render(<TablesPage />, { wrapper });
-    await screen.findByText("You have no tables of your own yet");
+    await screen.findByText("No tables yet");
 
     await userEvent.click(screen.getByRole("button", { name: "New table" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Blank table/ }));

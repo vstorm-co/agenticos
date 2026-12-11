@@ -33,10 +33,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   useDebounced,
 } from "@/components/ui";
 import { useTablePins, useTableTemplates, useTables, usePermissions } from "@/hooks";
@@ -61,8 +57,9 @@ function presetFor(table: TableRead, csv: CsvStart): CsvPreset {
   };
 }
 
-function parseScope(value: string | null): TableScope {
-  return TABLE_SCOPES.find((scope) => scope === value) ?? "mine";
+/** `null` lists every table the caller may open. */
+function parseScope(value: string | null): TableScope | null {
+  return TABLE_SCOPES.find((scope) => scope === value) ?? null;
 }
 
 export default function TablesPage() {
@@ -71,9 +68,9 @@ export default function TablesPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const search = useDebounced(query);
-  // Kept in the URL like the workflows list's status, so a link can open a tab or the archive.
-  const [tabParam, setTabParam] = useUrlState("tab");
-  const scope = parseScope(tabParam);
+  // Kept in the URL like the workflows list's status, so a link can open a filter or the archive.
+  const [scopeParam, setScopeParam] = useUrlState("scope");
+  const scope = parseScope(scopeParam);
   const [shownParam, setShownParam] = useUrlState("show");
   const shown: Shown = shownParam === "all" ? "all" : "live";
   const { tables, total, scopes, isLoading, error, refetch, create } = useTables({
@@ -127,12 +124,6 @@ export default function TablesPage() {
       );
   };
 
-  const changeScope = (next: string) => {
-    const chosen = parseScope(next);
-    setTabParam(chosen === "mine" ? null : chosen);
-    setPage(0);
-  };
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
@@ -158,110 +149,124 @@ export default function TablesPage() {
         }
       />
 
-      <Tabs value={scope} onValueChange={changeScope} className="flex min-h-0 flex-1 flex-col">
-        <TabsList aria-label={th("tabsLabel")} className="shrink-0" data-tour="tables-scopes">
-          {TABLE_SCOPES.map((value) => (
-            <TabsTrigger key={value} value={value} className="gap-1.5">
-              {th(`scope.${value}`)}{" "}
-              {scopes && (
-                <span className="text-muted-foreground text-xs tabular-nums">{scopes[value]}</span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={scope} className="flex min-h-0 flex-1 flex-col gap-6 pt-4">
-          {pins.pinned.length > 0 && !search && (
-            <section aria-labelledby="tables-pinned" className="space-y-3">
-              <h2
-                id="tables-pinned"
-                className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-              >
-                {th("pinned")}
-              </h2>
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-                {pins.pinned.map((table) => (
-                  <PinnedTableCard
-                    key={table.id}
-                    table={table}
-                    onUnpin={() => pins.unpin(table.id)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {search && <PageHits search={search} />}
-
-          <ListCard
-            fill
-            aria-label={th("recent")}
-            title={th("recent")}
-            counted={isLoading ? null : t("shownCount", { count: total })}
-            controls={
-              <ListFilters compact mobilePopover active={Number(shown !== "live")}>
-                <Select
-                  value={shown}
-                  onValueChange={(value) => {
-                    setShownParam(value === "all" ? "all" : null);
-                    setPage(0);
-                  }}
-                >
-                  <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SHOWN.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(`shown.${value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </ListFilters>
-            }
-            data-tour="tables-catalog"
-          >
-            {isLoading && tables.length === 0 ? (
-              <CatalogLoading kind="resource" />
-            ) : error && tables.length === 0 ? (
-              <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
-            ) : tables.length === 0 ? (
-              <ListCardEmpty
-                onClearFilters={
-                  search
-                    ? () => {
-                        setQuery("");
-                        setPage(0);
-                      }
-                    : undefined
-                }
-                icon={Table2}
-                title={search ? t("empty.filteredTitle") : th(`empty.${scope}`)}
-                description={search ? undefined : t("empty.description")}
-              />
-            ) : (
-              <RecentTables
-                tables={tables}
-                isPinned={pins.isPinned}
-                canPin={!pins.isFull && !pins.isSaving}
-                onPin={pins.pin}
-                onUnpin={pins.unpin}
-              />
-            )}
-            {total > PAGE_SIZE && (
-              <div>
-                <PaginationBar
-                  page={page}
-                  pageSize={PAGE_SIZE}
-                  total={total}
-                  isLoading={isLoading}
-                  onPage={setPage}
+      <div className="flex min-h-0 flex-1 flex-col gap-6">
+        {pins.pinned.length > 0 && !search && (
+          <section aria-labelledby="tables-pinned" className="space-y-3">
+            <h2
+              id="tables-pinned"
+              className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
+            >
+              {th("pinned")}
+            </h2>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+              {pins.pinned.map((table) => (
+                <PinnedTableCard
+                  key={table.id}
+                  table={table}
+                  onUnpin={() => pins.unpin(table.id)}
                 />
-              </div>
-            )}
-          </ListCard>
-        </TabsContent>
-      </Tabs>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {search && <PageHits search={search} />}
+
+        <ListCard
+          fill
+          aria-label={th("recent")}
+          title={th("recent")}
+          counted={isLoading ? null : t("shownCount", { count: total })}
+          controls={
+            <ListFilters
+              compact
+              mobilePopover
+              active={Number(shown !== "live") + Number(scope !== null)}
+            >
+              <Select
+                value={scope ?? "all"}
+                onValueChange={(value) => {
+                  setScopeParam(parseScope(value));
+                  setPage(0);
+                }}
+              >
+                <SelectTrigger size="sm" className="w-44" aria-label={th("tabsLabel")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{th("scope.all")}</SelectItem>
+                  {TABLE_SCOPES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {th(`scope.${value}`)}
+                      {scopes ? ` · ${scopes[value]}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={shown}
+                onValueChange={(value) => {
+                  setShownParam(value === "all" ? "all" : null);
+                  setPage(0);
+                }}
+              >
+                <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SHOWN.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(`shown.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </ListFilters>
+          }
+          data-tour="tables-catalog"
+        >
+          {isLoading && tables.length === 0 ? (
+            <CatalogLoading kind="resource" />
+          ) : error && tables.length === 0 ? (
+            <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+          ) : tables.length === 0 ? (
+            <ListCardEmpty
+              onClearFilters={
+                search
+                  ? () => {
+                      setQuery("");
+                      setPage(0);
+                    }
+                  : undefined
+              }
+              icon={Table2}
+              title={
+                search ? t("empty.filteredTitle") : scope ? th(`empty.${scope}`) : t("empty.title")
+              }
+              description={search ? undefined : t("empty.description")}
+            />
+          ) : (
+            <RecentTables
+              tables={tables}
+              isPinned={pins.isPinned}
+              canPin={!pins.isFull && !pins.isSaving}
+              onPin={pins.pin}
+              onUnpin={pins.unpin}
+            />
+          )}
+          {total > PAGE_SIZE && (
+            <div>
+              <PaginationBar
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={total}
+                isLoading={isLoading}
+                onPage={setPage}
+              />
+            </div>
+          )}
+        </ListCard>
+      </div>
 
       {canCreate && (
         <NewTableDialog

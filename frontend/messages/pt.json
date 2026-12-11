@@ -7071,10 +7071,6 @@
         "title": "Mensagens denunciadas",
         "body": "Mensagens que os membros denunciaram nos chats. Rejeite uma denúncia ou remova a mensagem para todos."
       },
-      "tables-scopes": {
-        "title": "De quem são as tabelas",
-        "body": "Suas próprias tabelas, as da organização, as que agentes preenchem, as dos seus projetos e as compartilhadas com você, cada aba com sua contagem."
-      },
       "tables-start-with": {
         "title": "Começar com um modelo",
         "body": "Uma nota, um calendário, um roadmap, um CRM ou notas de reunião são criados em uma etapa, com colunas e visualizações. Quadro de tarefas abre o seu próprio quadro."
@@ -10047,6 +10043,7 @@
       "home": {
         "tabsLabel": "De quem são as tabelas",
         "scope": {
+          "all": "Todas as tabelas",
           "mine": "Minhas",
           "organization": "Organização",
           "agents": "Agentes",

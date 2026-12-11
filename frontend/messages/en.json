@@ -7187,10 +7187,6 @@
         "title": "Reported messages",
         "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
       },
-      "tables-scopes": {
-        "title": "Whose tables",
-        "body": "Your own tables, the organization's, those agents fill, those of your projects, and the ones shared with you, each tab with its count."
-      },
       "tables-start-with": {
         "title": "Start from a template",
         "body": "A note, a calendar, a roadmap, a CRM or meeting notes comes with its columns and views, made in one step. Task board opens your own board."
@@ -10163,6 +10159,7 @@
       "home": {
         "tabsLabel": "Whose tables",
         "scope": {
+          "all": "All tables",
           "mine": "Mine",
           "organization": "Organization",
           "agents": "Agents",

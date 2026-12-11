@@ -6843,10 +6843,6 @@
         "title": "Messages signalés",
         "body": "Messages signalés par les membres dans les chats. Rejetez un signalement ou supprimez le message pour tous."
       },
-      "tables-scopes": {
-        "title": "Tables de qui",
-        "body": "Vos propres tables, celles de l’organisation, celles que remplissent les agents, celles de vos projets et celles partagées avec vous, chaque onglet avec son nombre."
-      },
       "tables-start-with": {
         "title": "Partir d’un modèle",
         "body": "Une note, un calendrier, une feuille de route, un CRM ou des notes de réunion se créent en une étape, avec leurs colonnes et leurs vues. Tableau de tâches ouvre votre propre tableau."
@@ -9596,6 +9592,7 @@
       "home": {
         "tabsLabel": "Tables de qui",
         "scope": {
+          "all": "Toutes les tables",
           "mine": "Les miennes",
           "organization": "Organisation",
           "agents": "Agents",

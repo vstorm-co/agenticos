@@ -66,7 +66,7 @@ Agent galleries show publication state as a ring round the avatar. Needs attenti
 
 Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. Agent, workflow, MCP server, app and dataset cards show their state as a ring round the avatar or icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards lift a little when pointed at and press in when clicked.
 
-Tables open on their own home instead of a gallery: tabs by whose they are, templates, pinned tables with a live preview and a list of recent changes; see [the Tables home](virtual-tables.md#tables-home).
+Tables open on their own home instead of a gallery: one list with a filter by whose they are, templates, pinned tables with a live preview and a list of recent changes; see [the Tables home](virtual-tables.md#tables-home).
 
 In Build, Instructions has its own writing surface; Model and the optional Variables, Voice and First messages settings share one panel with separators. The primary model stays visible. Thinking and Answer format remain within Model settings; missing required configuration and validation errors remain reachable.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "2437d01cd0de"
+source_sha: "7cf955f5baf8"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -70,12 +70,14 @@ asynchrone Ausführung des Tabellen-Triggers verzögert die CRUD-Antwort nicht.
 
 ## Die Tabellen-Startseite { #tables-home }
 
-**Tabellen** öffnet sich mit fünf Tabs, jeder mit seiner Anzahl: **Meine** (Tabellen,
-die Ihnen gehören, und Ihr eigenes Aufgabenboard), **Organisation** (Tabellen, die
-jeder darin öffnen kann), **Agents** (Aufgabenboards von Agents und Tabellen, in die
-ein Agent geschrieben hat), **Projekte** (Aufgabenboards von Projekten und mit einem
-Projekt verknüpfte Tabellen) und **Mit mir geteilt**. Eine Tabelle kann in mehreren
-Tabs zählen. Der Tab steht in der Adresse, sodass ein Link ihn öffnet.
+**Tabellen** zeigt alle Tabellen, die Sie öffnen können, in einer Liste, neueste
+Änderung zuerst; **Gehört zu** sagt, wem jede gehört. **Filter** grenzt sie auf
+**Meine** (Tabellen, die Ihnen gehören, und Ihr eigenes Aufgabenboard),
+**Organisation** (Tabellen, die jeder darin öffnen kann), **Agents** (Aufgabenboards
+von Agents und Tabellen, in die ein Agent geschrieben hat), **Projekte**
+(Aufgabenboards von Projekten und mit einem Projekt verknüpfte Tabellen) oder **Mit
+mir geteilt** ein, jeweils mit Anzahl. Eine Tabelle kann in mehreren zählen. Der
+Filter steht in der Adresse (`?scope=`), sodass ein Link ihn öffnet.
 
 **Neue Tabelle** fragt zuerst, womit Sie beginnen: **Leere Tabelle**, **Aufgabenboard**
 oder eine Vorlage. Eine Vorlage legt eine Tabelle in einem Schritt an und öffnet sie. **Notiz**,

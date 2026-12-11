@@ -1,5 +1,5 @@
 ---
-source_sha: "1062e4d2ee30"
+source_sha: "ee697018edf2"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -74,7 +74,7 @@ Agent-Galerien zeigen den Veröffentlichungsstatus als Ring um den Avatar. Ein k
 
 Ressourcenkataloge verwenden zurückhaltende Abstände, neutrale Metadaten und einheitliche Aktionen. Projekte, Wissensbasen und Datensätze behalten Zugriff, Größe und wichtige Verknüpfungen ohne Zeitstempel auf den Karten. Karten für Agenten, Workflows, MCP-Server, Apps und Datensätze zeigen ihren Zustand als Ring um Avatar oder Symbol statt als Statusabzeichen: grün in Gebrauch, bernsteinfarben bei einem Entwurf oder wenn etwas Aufmerksamkeit braucht, gestrichelt archiviert oder ausgeschaltet. Zeigt man auf eine Karte, steht der Zustand als ein Wort unter dem Bild, und Screenreader lesen dasselbe Wort vor. Karten heben sich beim Zeigen leicht an und geben beim Klicken nach.
 
-Tabellen öffnen sich auf ihrer eigenen Startseite statt in einer Galerie: Tabs danach, wem sie gehören, Vorlagen, angeheftete Tabellen mit Live-Vorschau und eine Liste der letzten Änderungen; siehe [die Tabellen-Startseite](virtual-tables.md#tables-home).
+Tabellen öffnen sich auf ihrer eigenen Startseite statt in einer Galerie: eine Liste mit einem Filter danach, wem sie gehören, Vorlagen, angeheftete Tabellen mit Live-Vorschau und eine Liste der letzten Änderungen; siehe [die Tabellen-Startseite](virtual-tables.md#tables-home).
 
 In Build haben Anweisungen eine eigene Schreibfläche; Modell und die optionalen Variablen, Sprache und ersten Nachrichten teilen ein Panel mit Trennlinien. Das Hauptmodell bleibt sichtbar. Thinking und Answer format bleiben in den Modelleinstellungen; fehlende Pflichtkonfiguration und Validierungsfehler bleiben erreichbar.
 

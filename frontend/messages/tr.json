@@ -4379,6 +4379,7 @@
       "home": {
         "tabsLabel": "Kimin tabloları",
         "scope": {
+          "all": "Tüm tablolar",
           "mine": "Benim",
           "organization": "Kuruluş",
           "agents": "Agent'lar",
@@ -11110,10 +11111,6 @@
       "org-reports": {
         "title": "Bildirilen mesajlar",
         "body": "Üyelerin sohbetlerde bildirdiği mesajlar. Bir bildirimi reddedin veya mesajı herkes için kaldırın."
-      },
-      "tables-scopes": {
-        "title": "Kimin tabloları",
-        "body": "Kendi tablolarınız, kuruluşun tabloları, agent'ların doldurdukları, projelerinizinkiler ve sizinle paylaşılanlar; her sekme kendi sayısıyla."
       },
       "tables-start-with": {
         "title": "Bir şablonla başlayın",

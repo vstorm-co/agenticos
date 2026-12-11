@@ -64,11 +64,13 @@ asynchronous and never delays the CRUD response.
 
 ## The Tables home { #tables-home }
 
-**Tables** opens on five tabs, each with its count: **Mine** (tables you own and your
-own task board), **Organization** (tables everyone in it can open), **Agents** (agent
-task boards and tables an agent has written to), **Projects** (project task boards
-and tables linked to a project) and **Shared with me**. A table can count in more
-than one tab. The tab is kept in the address, so a link opens it.
+**Tables** lists every table you can open in one list, newest change first; **Belongs
+to** says whose each one is. **Filters** narrows it to **Mine** (tables you own and
+your own task board), **Organization** (tables everyone in it can open), **Agents**
+(agent task boards and tables an agent has written to), **Projects** (project task
+boards and tables linked to a project) or **Shared with me**, each with its count.
+A table can count in more than one. The filter is kept in the address (`?scope=`),
+so a link opens it.
 
 **New table** first asks what to start from: **Blank table**, **Task board** or a
 template. A template makes a table in one step and opens it. **Note**, **Calendar**,

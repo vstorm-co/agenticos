@@ -7071,10 +7071,6 @@
         "title": "Gemelde berichten",
         "body": "Berichten die leden in chats hebben gemeld. Wijs een melding af of verwijder het bericht voor iedereen."
       },
-      "tables-scopes": {
-        "title": "Wiens tabellen",
-        "body": "Je eigen tabellen, die van de organisatie, die agents vullen, die van je projecten en die met je gedeeld zijn, elk tabblad met zijn aantal."
-      },
       "tables-start-with": {
         "title": "Begin met een sjabloon",
         "body": "Een notitie, kalender, roadmap, CRM of vergadernotities maak je in één stap, met kolommen en weergaven. Takenbord opent je eigen bord."
@@ -10047,6 +10043,7 @@
       "home": {
         "tabsLabel": "Wiens tabellen",
         "scope": {
+          "all": "Alle tabellen",
           "mine": "Van mij",
           "organization": "Organisatie",
           "agents": "Agents",

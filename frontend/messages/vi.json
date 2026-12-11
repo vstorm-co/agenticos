@@ -7148,10 +7148,6 @@
         "title": "Tin nhắn bị báo cáo",
         "body": "Tin nhắn mà thành viên đã báo cáo trong các cuộc trò chuyện. Bỏ qua báo cáo hoặc xóa tin nhắn cho mọi người."
       },
-      "tables-scopes": {
-        "title": "Bảng của ai",
-        "body": "Bảng của riêng bạn, của tổ chức, do agent điền, của các dự án của bạn và được chia sẻ với bạn, mỗi thẻ kèm số lượng."
-      },
       "tables-start-with": {
         "title": "Bắt đầu từ mẫu",
         "body": "Ghi chú, lịch, lộ trình, CRM hoặc ghi chú cuộc họp được tạo trong một bước, kèm cột và chế độ xem. Bảng công việc mở bảng của riêng bạn."
@@ -10124,6 +10120,7 @@
       "home": {
         "tabsLabel": "Bảng của ai",
         "scope": {
+          "all": "Tất cả bảng",
           "mine": "Của tôi",
           "organization": "Tổ chức",
           "agents": "Agent",

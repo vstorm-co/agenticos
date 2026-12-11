@@ -1431,13 +1431,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   {
-    id: "tables-scopes",
-    page: ROUTES.TABLES,
-    target: "tables-scopes",
-    permission: Perm.tablesView,
-    inTour: true,
-  },
-  {
     id: "tables-start-with",
     page: ROUTES.TABLES,
     target: "tables-start-with",

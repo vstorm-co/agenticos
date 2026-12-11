@@ -1,5 +1,5 @@
 ---
-source_sha: "2437d01cd0de"
+source_sha: "7cf955f5baf8"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -68,12 +68,14 @@ wyzwalacza tabeli nie opóźnia odpowiedzi CRUD.
 
 ## Strona główna Tabel { #tables-home }
 
-**Tabele** otwierają się na pięciu zakładkach, każda z licznikiem: **Moje** (tabele,
-których jesteś właścicielem, i Twoja tablica zadań), **Organizacja** (tabele, które
-może otworzyć każdy w organizacji), **Agenci** (tablice zadań agentów i tabele, do
-których pisał agent), **Projekty** (tablice zadań projektów i tabele połączone z
-projektem) oraz **Udostępnione mi**. Tabela może się liczyć w kilku zakładkach.
-Zakładka jest zapisana w adresie, więc link ją otwiera.
+**Tabele** pokazują wszystkie tabele, które możesz otworzyć, na jednej liście, od
+najnowszej zmiany; **Należy do** mówi, czyja jest każda z nich. **Filtry** zawężają
+listę do **Moje** (tabele, których jesteś właścicielem, i Twoja tablica zadań),
+**Organizacja** (tabele, które może otworzyć każdy w organizacji), **Agenci**
+(tablice zadań agentów i tabele, do których pisał agent), **Projekty** (tablice
+zadań projektów i tabele połączone z projektem) albo **Udostępnione mi**, każda z
+licznikiem. Tabela może się liczyć w kilku z nich. Filtr jest zapisany w adresie
+(`?scope=`), więc link go otwiera.
 
 **Nowa tabela** najpierw pyta, od czego zacząć: **Pusta tabela**, **Tablica zadań**
 albo szablon. Szablon tworzy tabelę w jednym kroku i ją otwiera. **Notatka**, **Kalendarz**,

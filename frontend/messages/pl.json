@@ -4737,6 +4737,7 @@
       "home": {
         "tabsLabel": "Czyje tabele",
         "scope": {
+          "all": "Wszystkie tabele",
           "mine": "Moje",
           "organization": "Organizacja",
           "agents": "Agenci",
@@ -9383,10 +9384,6 @@
       "org-reports": {
         "title": "Zgłoszone wiadomości",
         "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
-      },
-      "tables-scopes": {
-        "title": "Czyje tabele",
-        "body": "Twoje własne tabele, tabele organizacji, tabele wypełniane przez agentów, tabele Twoich projektów i te udostępnione Tobie, każda zakładka ze swoją liczbą."
       },
       "tables-start-with": {
         "title": "Zacznij od szablonu",
