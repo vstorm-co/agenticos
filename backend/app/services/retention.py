@@ -54,6 +54,7 @@ from app.repositories import (
     deployment_settings_repo,
     generated_media_repo,
     member_repo,
+    organization_repo,
     retention_repo,
 )
 from app.schemas.retention import RetentionRead, RetentionUpdate
@@ -557,6 +558,21 @@ class RetentionService:
             target_id=str(result.organization_id),
             details={"removed": result.removed, "failed": sorted(result.failed)},
         )
+
+    async def effective_days(self, organization_id: UUID, cls: RetentionClass) -> int | None:
+        """How many days one class of an organization's rows lives, or None for ever.
+
+        Ungated: the caller has already decided what may be read from it, and a period
+        says nothing the rows it bounds would not.
+        """
+        organization = await organization_repo.get_by_id(self.db, organization_id)
+        settings_row = await deployment_settings_repo.get(self.db)
+        return effective_policy(
+            organization=organization.retention_days if organization else None,
+            defaults=getattr(settings_row, "retention_defaults", None),
+            ceilings=getattr(settings_row, "retention_max_days", None),
+            audit_floor_days=getattr(settings_row, "audit_retention_floor_days", None),
+        )[cls]
 
     async def _read_for(self, organization: Organization) -> RetentionRead:
         settings_row = await deployment_settings_repo.get(self.db)

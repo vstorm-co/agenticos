@@ -747,3 +747,141 @@ class HousekeepingDigest(BaseModel):
     items: list[HousekeepingDigestItem]
     types: list[HousekeepingDigestType]
     organization: HousekeepingDigestOrganization | None
+
+
+ActivityMeasure = Literal[
+    "runs",
+    "fires",
+    "opened_days",
+    "read_days",
+    "syncs",
+    "search_days",
+    "uses",
+    "messages",
+    "calls",
+    "eval_runs",
+]
+"""What one series of a resource's activity counts."""
+
+ActivityGap = Literal["created", "retention", "tracking_started"]
+"""Why a resource's activity starts later than the window does."""
+
+
+class ActivityWeek(BaseModel):
+    """One Monday-started week of a resource's activity.
+
+    A week before `series_start` is not kept: its counts are null, never zero,
+    because nothing on record says what happened in it.
+    """
+
+    week_start: date
+    kept: bool
+    primary: int | None
+    secondary: int | None = None
+    flagged: int | None = None
+    """An agent's runs on the model its suggestion is about."""
+    cost_usd: Decimal | None = None
+    """What the week's runs spent; null without money, or where the count's rows carry no cost."""
+
+
+class ActivityMarker(BaseModel):
+    """A dated event drawn across the chart; it may fall before the window."""
+
+    kind: Literal["last_used", "model_change"]
+    at: datetime
+    model_label: str | None = None
+    """For a model change: the label of the model the agent moved to."""
+
+
+class ActivityFigures(BaseModel):
+    """Totals over the kept weeks that the series alone do not show; null where not offered."""
+
+    failed: int | None = None
+    """A workflow's runs still on record that failed."""
+    callers: int | None = None
+    """The agents that called an MCP connection here."""
+    people: int | None = None
+    """The people who wrote to a channel bot."""
+
+
+class AgentUses(BaseModel):
+    """An agent and how many of its runs used a skill over the window."""
+
+    agent_id: UUID
+    uses: int
+
+
+class HousekeepingActivity(BaseModel):
+    """A resource's activity over the last 13 weeks, for its detail panel."""
+
+    primary: ActivityMeasure
+    secondary: ActivityMeasure | None
+    weeks: list[ActivityWeek]
+    series_start: date
+    """The first week whose data is complete."""
+    gap_reason: ActivityGap | None
+    """Why `series_start` is later than the window's first week; null when it is not."""
+    top_agents: list[AgentUses] | None = None
+    markers: list[ActivityMarker]
+    figures: ActivityFigures
+
+
+class MonthCost(BaseModel):
+    """What a resource spent in one calendar month, in the reader's time zone."""
+
+    month: date
+    cost_usd: Decimal | None
+    """Null when retention removed part of the month, whose total is then unknown."""
+    kept: bool
+    partial: bool
+    """The current month, so far."""
+
+
+TimelineKind = Literal[
+    "created",
+    "first_published",
+    "last_used",
+    "last_changed",
+    "suggestion_raised",
+    "action_planned",
+    "kept_until",
+    "expires",
+]
+
+
+class HousekeepingTimelineEvent(BaseModel):
+    """One dated fact about a resource, for a panel without per-day activity."""
+
+    kind: TimelineKind
+    at: datetime
+    actor_user_id: UUID | None = None
+
+
+class HousekeepingItemRead(BaseModel):
+    """Everything the Housekeeping detail panel shows about one resource.
+
+    Every amount is null for a caller who may not see spending: `monthly_cost_usd`,
+    `monthly_costs`, each week's `cost_usd`, and each suggestion's saving.
+    """
+
+    resource_type: str
+    resource_id: UUID
+    name: str
+    identity: HousekeepingIdentity
+    owner: HousekeepingOwner | None
+    parent_id: UUID | None
+    created_at: datetime | None
+    muted: bool
+    suggestions: list[HousekeepingFindingRead]
+    planned_action: HousekeepingPlannedActionRead | None
+    keep: HousekeepingKeepRead | None
+    activity: HousekeepingActivity | None
+    """Null for a resource without per-day records: an API key, a secret, a skill fork."""
+    monthly_cost_usd: Decimal | None
+    """Spend over the last 30 days; null without money or without a cost of its own."""
+    monthly_costs: list[MonthCost] | None
+    timeline: list[HousekeepingTimelineEvent]
+    history: list[HousekeepingHistoryItem]
+    history_total: int
+    usage: ResourceUsageRead | None
+    """The resource's Usage card, for the types that have one."""

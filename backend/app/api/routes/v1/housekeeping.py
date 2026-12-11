@@ -131,6 +131,7 @@ async def list_housekeeping_history(
     own: bool = Query(False),
     actor_user_id: UUID | None = Query(None),
     resource_type: HousekeepingResourceType | None = Query(None),
+    resource_id: UUID | None = Query(None),
 ) -> Any:
     """What was decided and done about housekeeping, newest first: settings changed, keeps
     and their withdrawal, what the policy paused, revoked or called off, and every archive,
@@ -139,7 +140,8 @@ async def list_housekeeping_history(
     Whoever holds `org:settings` reads all of it; anyone else reads what they did, and
     what the policy did on its own to a key, routine or knowledge base of theirs. `own`
     asks for that part alone, whoever the caller is. `actor_user_id` keeps what one person
-    did, and `resource_type` what concerned one type; neither widens what the caller reads.
+    did, `resource_type` what concerned one type, and `resource_id` with it what concerned
+    one resource - a 422 without the type; none widens what the caller reads.
     """
     return await service.history(
         ctx,
@@ -148,6 +150,7 @@ async def list_housekeeping_history(
         own=own,
         actor_user_id=actor_user_id,
         resource_type=resource_type,
+        resource_id=resource_id,
     )
 
 

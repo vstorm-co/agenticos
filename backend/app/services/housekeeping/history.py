@@ -18,12 +18,19 @@ from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import add_details_hook
+from app.core.exceptions import ValidationError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
 from app.repositories import housekeeping_repo, organization_repo, user_repo
-from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, COUNTED, AuditTarget
+from app.repositories.housekeeping import (
+    CLOSED_WITH_THE_ACTION,
+    COUNTED,
+    AuditSubject,
+    AuditTarget,
+    resource_parent,
+)
 from app.schemas.housekeeping import (
     HousekeepingChange,
     HousekeepingHistoryItem,
@@ -433,6 +440,21 @@ def _why(
     )
 
 
+async def audit_subject(
+    db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_id: UUID
+) -> AuditSubject:
+    """One resource as its audit entries name it: with the parent a routine, an eval suite
+    or a skill fork is recorded on."""
+    rows = await housekeeping_repo.resources(
+        db, organization_id=organization_id, resource_type=resource_type, ids=[resource_id]
+    )
+    return AuditSubject(
+        resource_type=resource_type,
+        resource_id=resource_id,
+        parent_id=resource_parent(rows[0]) if rows else None,
+    )
+
+
 async def read_history(
     db: AsyncSession,
     ctx: AuthContext,
@@ -442,17 +464,34 @@ async def read_history(
     own: bool = False,
     actor_user_id: UUID | None = None,
     resource_type: str | None = None,
+    resource_id: UUID | None = None,
 ) -> HousekeepingHistoryList:
     """The organization's housekeeping history, newest first.
 
     Whoever manages the organization's settings reads all of it unless `own` asks for
     their part; anyone else reads the entries they made, and what the policy did on its
-    own to a key, routine or knowledge base of theirs. `actor_user_id` and
-    `resource_type` narrow what the caller may read, never widen it.
+    own to a key, routine or knowledge base of theirs. `actor_user_id`, `resource_type`
+    and `resource_id` - which needs the type beside it - narrow what the caller may read,
+    never widen it.
     """
+    if resource_id is not None and resource_type is None:
+        raise ValidationError(
+            message="A resource is named by its type and its id together",
+            details={"resource_id": str(resource_id)},
+        )
     everything = ctx.has(Perm.ORG_SETTINGS) and not own
     if not everything and ctx.user_id is None:
         return HousekeepingHistoryList(items=[], total=0)
+    subject = (
+        None
+        if resource_type is None or resource_id is None
+        else await audit_subject(
+            db,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+    )
     rows, total = await housekeeping_repo.history(
         db,
         organization_id=ctx.organization_id,
@@ -480,6 +519,7 @@ async def read_history(
         policy_actions=[POLICY_PAUSED],
         skip=skip,
         limit=limit,
+        subject=subject,
     )
     entries = [entry(row) for row in rows]
     keys = sorted(

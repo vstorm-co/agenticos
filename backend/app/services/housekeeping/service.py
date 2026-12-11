@@ -174,11 +174,11 @@ def zone_of(name: str | None) -> tzinfo:
         return UTC
 
 
-def week_starts(now: datetime, zone: tzinfo) -> list[datetime]:
-    """The Mondays at midnight in `zone` that start the last `HISTORY_WEEKS` weeks, oldest first."""
+def week_starts(now: datetime, zone: tzinfo, *, weeks: int = HISTORY_WEEKS) -> list[datetime]:
+    """The Mondays at midnight in `zone` that start the last `weeks` weeks, oldest first."""
     local = now.astimezone(zone)
     monday = datetime.combine(local.date() - timedelta(days=local.weekday()), time(), tzinfo=zone)
-    return [monday - timedelta(weeks=back) for back in range(HISTORY_WEEKS - 1, -1, -1)]
+    return [monday - timedelta(weeks=back) for back in range(weeks - 1, -1, -1)]
 
 
 def _week(start: datetime, findings: list[HousekeepingFinding], *, money: bool) -> HousekeepingWeek:
@@ -1249,10 +1249,12 @@ class HousekeepingService:
         own: bool = False,
         actor_user_id: UUID | None = None,
         resource_type: str | None = None,
+        resource_id: UUID | None = None,
     ) -> HousekeepingHistoryList:
         """What was decided and done about housekeeping, newest first, as far as the caller
         may read it: all of it for whoever manages the organization's settings, unless
-        `own` asks for their part alone; `actor_user_id` and `resource_type` narrow it."""
+        `own` asks for their part alone; `actor_user_id`, `resource_type` and `resource_id`
+        narrow it."""
         return await read_history(
             self.db,
             ctx,
@@ -1261,6 +1263,7 @@ class HousekeepingService:
             own=own,
             actor_user_id=actor_user_id,
             resource_type=resource_type,
+            resource_id=resource_id,
         )
 
     async def _keep_reads(

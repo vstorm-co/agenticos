@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
+from app.core.exceptions import ValidationError
 from app.core.permissions import AuthContext
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
@@ -520,6 +521,58 @@ class TestFilters:
         )
 
         assert (filtered.items, filtered.total) == ([], 0)
+
+    async def test_one_resource_reads_its_own_entries_and_those_on_its_parent(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        routine, sibling = await tenant.routine(agent), await tenant.routine(agent)
+        for trigger in (routine, sibling):
+            await _suggest(tenant, "routine", trigger.id)
+            await _audit(
+                tenant,
+                "agent.trigger_paused",
+                actor=tenant.owner,
+                target_type="agent",
+                target_id=agent.id,
+                details={"trigger_id": str(trigger.id)},
+            )
+        await _audit(
+            tenant,
+            "housekeeping.keep_recorded",
+            actor=tenant.owner,
+            target_type="routine",
+            target_id=routine.id,
+            details={"reason": "seasonal", "expires_at": None},
+        )
+        service = HousekeepingService(db)
+
+        one = await service.history(tenant.owner, resource_type="routine", resource_id=routine.id)
+        agents = await service.history(tenant.owner, resource_type="agent", resource_id=agent.id)
+
+        assert [(item.kind, item.resource_id) for item in one.items] == [
+            ("kept", routine.id),
+            ("paused", routine.id),
+        ]
+        assert one.total == 2
+        assert (agents.items, agents.total) == ([], 0)
+
+    async def test_a_resource_is_named_by_its_type_and_id_together(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        with pytest.raises(ValidationError):
+            await HousekeepingService(db).history(tenant.owner, resource_id=uuid.uuid4())
+
+    async def test_naming_a_resource_never_widens_what_a_member_reads(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member, _, routine_id = await self._decisions(tenant)
+
+        read = await HousekeepingService(db).history(
+            member, resource_type="routine", resource_id=routine_id
+        )
+
+        assert (read.items, read.total) == ([], 0)
 
 
 class TestChannelBots:
