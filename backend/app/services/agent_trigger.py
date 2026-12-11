@@ -1808,6 +1808,13 @@ class AgentTriggerService:
         await hold_housekeeping_then_audit(
             self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
         )
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id,
+            resource_type="routine",
+            resource_id=updated.id,
+            actor_user_id=ctx.subject_id,
+            change=_housekeeping_change(changes, before=cadence_before, after=_cadence(updated)),
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -1820,13 +1827,6 @@ class AgentTriggerService:
                 "name": trigger.name,
                 "changes": _audit_changes(changes),
             },
-        )
-        await HousekeepingService(self.db).reconsider(
-            ctx.organization_id,
-            resource_type="routine",
-            resource_id=updated.id,
-            actor_user_id=ctx.subject_id,
-            change=_housekeeping_change(changes, before=cadence_before, after=_cadence(updated)),
         )
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(updated, "can_manage", True)  # noqa: B010

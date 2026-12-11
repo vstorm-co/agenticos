@@ -13,7 +13,9 @@ organization:
 
 Postgres aborts one side and the person gets a 500. The order is fixed by
 `hold_housekeeping_then_audit`, called before the first audit entry of any such
-change. Static, as `test_audit_lock_order.py` is: a runtime check needs two
+change. A notice key-shares its recipient's user row, so whatever housekeeping
+writes to a person - a planned pause called off, a pause made - comes before the
+audit chain lock too. Static, as `test_audit_lock_order.py` is: a runtime check needs two
 concurrent transactions and a deadlock to observe, and passes vacuously without
 one.
 """
@@ -220,3 +222,82 @@ def test_each_pass_writes_its_notices_before_its_first_audit_entry() -> None:
                 f"{_where(path, loop.lineno)} {function.name}() notifies and audits in one "
                 "loop, so each pass after the first notifies under the audit chain lock."
             )
+
+
+PAUSED = frozenset({"routine", "knowledge_base"})
+"""The types whose planned pause a reconsider calls off, telling whoever was warned."""
+
+
+def _may_call_off(call: ast.Call) -> bool:
+    name = _name(call) or ""
+    if name.startswith("call_off"):
+        return True
+    if name != "reconsider":
+        return False
+    kind = next((word.value for word in call.keywords if word.arg == "resource_type"), None)
+    return not isinstance(kind, ast.Constant) or kind.value in PAUSED
+
+
+@cache
+def _calling_off(path: Path) -> frozenset[str]:
+    """Private helpers in `path` that reach a call that may call off a pause."""
+    tree = dict(_parsed())[path]
+    found: set[str] = set()
+    while True:
+        more = {
+            function.name
+            for function in _functions(tree)
+            if function.name.startswith("_")
+            and function.name not in found
+            and any(_may_call_off(call) or _name(call) in found for call in _calls(function))
+        }
+        if not more:
+            return frozenset(found)
+        found |= more
+
+
+def _calls_off(path: Path, node: ast.AST) -> list[int]:
+    return [
+        call.lineno
+        for call in _calls(node)
+        if _may_call_off(call) or _name(call) in _calling_off(path)
+    ]
+
+
+def _pausing_changes() -> list[tuple[Path, Function]]:
+    """Functions outside housekeeping that audit and may call off a planned pause."""
+    return [
+        (path, function)
+        for path, tree in _parsed()
+        if not path.is_relative_to(HOUSEKEEPING)
+        for function in _functions(tree)
+        if _audits(function) and _calls_off(path, function)
+    ]
+
+
+def test_the_sweep_finds_the_changes_that_may_call_off_a_pause() -> None:
+    found = {(path.name, function.name) for path, function in _pausing_changes()}
+    assert {
+        ("sync_source.py", "update_source"),
+        ("sync_source.py", "delete_source"),
+        ("agent_trigger.py", "update"),
+        ("knowledge_base.py", "archive"),
+    } <= found
+
+
+def test_each_change_calls_off_a_pause_before_its_first_audit_entry() -> None:
+    """Calling off a planned pause notifies whoever was warned of it, so a change that
+    audits first writes that notice under the audit chain lock."""
+    for path, function in _pausing_changes():
+        first_audit = min(_audits(function))
+        late = [line for line in _calls_off(path, function) if line > first_audit]
+        assert not late, (
+            f"{_where(path, late[0])} {function.name}() reconsiders a routine or base after "
+            f"its audit entry at line {first_audit}. Reconsider before the audit entry."
+        )
+        for loop in ast.walk(function):
+            if isinstance(loop, ast.For | ast.AsyncFor | ast.While):
+                assert not (_audits(loop) and _calls_off(path, loop)), (
+                    f"{_where(path, loop.lineno)} {function.name}() audits and reconsiders a "
+                    "routine or base in one loop."
+                )
