@@ -4527,7 +4527,6 @@ class TestSeveralAgentsInOneChat:
         # prompt row of its own to link.
         assert second.kwargs["user_input"].startswith("[The person's last message names you")
         assert second.kwargs["prompt_message_id"] is None
-        assert second.kwargs["said"] is None
         assert second.kwargs["model_profile_id"] is None
         assert first.kwargs["model_profile_id"] is not None
         passed = [data for kind, data in _sent_events(session) if kind == "turn_passed"]

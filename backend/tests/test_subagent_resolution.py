@@ -989,7 +989,8 @@ class TestAPublishedDelegate:
         parent, delegate = toolsets.await_args_list
         terms = ("with_the_person", "read_alone", "quotes_others")
         assert {k: delegate.kwargs[k] for k in terms} == {k: parent.kwargs[k] for k in terms}
-        assert delegate.kwargs["read_alone"] is not shared
+        # Quoted input answers where its authors read it, as a shared chat does.
+        assert delegate.kwargs["read_alone"] is not (shared or quotes_others)
         assert delegate.kwargs["quotes_others"] is quotes_others
 
     async def test_it_answers_with_the_environments_test_connections_too(self):
