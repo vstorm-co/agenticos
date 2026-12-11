@@ -13,8 +13,9 @@
 
 Each test runs against the upstream `OpenRouterModel` and our
 `ReasoningResendOpenRouterModel` where both apply, so a difference between them
-is the adapter's doing. The refusal #3091 saw ("cannot be modified") did not
-recur; the resend tests use the recorded refusal's envelope with its wording.
+is the adapter's doing. The resend tests use the recorded signature refusal as
+it came and, since the refusal #3091 saw ("cannot be modified") did not recur,
+the recorded envelope with that wording.
 """
 
 import copy
@@ -24,7 +25,7 @@ from pathlib import Path
 
 import httpx2
 import pytest
-from pydantic_ai.exceptions import ModelHTTPError, ModelRequestRejectedError
+from pydantic_ai.exceptions import ModelRequestRejectedError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -183,21 +184,23 @@ async def test_the_echo_anthropic_accepted_is_the_one_pydantic_ai_sends(
     assert _signatures(a3) == ["SIG_3", "SIG_4"]
 
 
-@pytest.mark.parametrize("model_class", MODELS)
-@pytest.mark.parametrize("stream", [False, True], ids=["request", "stream"])
-async def test_anthropics_signature_refusal_is_raised_as_upstream_raises_it(
-    model_class: type[OpenRouterModel], stream: bool
-):
-    """Anthropic's own wording of a bad signature is not one the adapter resends.
+WORDINGS = pytest.mark.parametrize(
+    "wording", [None, MODIFIED_REFUSAL], ids=["recorded-signature", "cannot-be-modified"]
+)
 
-    Azure's wording of the same refusal adds "bound to a different conversation",
-    which the adapter does resend; Anthropic's does not, so the error reaches the
-    run exactly as the upstream model raises it, after a single request.
-    """
+
+@WORDINGS
+@pytest.mark.parametrize("stream", [False, True], ids=["request", "stream"])
+async def test_the_upstream_model_alone_raises_the_refusal_the_adapter_resends(
+    wording: str | None, stream: bool
+):
+    """Unwrapped, a reasoning refusal fails the request after one attempt."""
     label = "b2_signature_changed_stream" if stream else "b1_signature_changed"
-    replay = Replay(_recorded(label), _recorded("b3_resend_without_reasoning_stream"))
-    model = replay.model(model_class)
-    history = await _first_history(model_class)
+    replay = Replay(
+        _recorded(label, message=wording), _recorded("b3_resend_without_reasoning_stream")
+    )
+    model = replay.model(OpenRouterModel)
+    history = await _first_history(OpenRouterModel)
 
     with pytest.raises(ModelRequestRejectedError) as raised:
         if stream:
@@ -207,14 +210,16 @@ async def test_anthropics_signature_refusal_is_raised_as_upstream_raises_it(
             await model.request(history, SETTINGS, PARAMS)
 
     assert raised.value.status_code == 400
-    assert "Invalid `signature` in `thinking` block" in str(raised.value.body)
-    assert not refused_reasoning(raised.value)
+    assert (wording or "Invalid `signature` in `thinking` block") in str(raised.value.body)
+    assert refused_reasoning(raised.value)
     assert len(replay.bodies) == 1
 
 
-async def test_a_refused_stream_is_resent_once_before_its_first_event():
+@WORDINGS
+async def test_a_refused_stream_is_resent_once_before_its_first_event(wording: str | None):
+    """The recorded signature refusal as it came, and #3091's wording in its envelope."""
     replay = Replay(
-        _recorded("b2_signature_changed_stream", message=MODIFIED_REFUSAL),
+        _recorded("b2_signature_changed_stream", message=wording),
         _recorded("b3_resend_without_reasoning_stream"),
     )
     model = replay.model(ReasoningResendOpenRouterModel)
@@ -230,19 +235,30 @@ async def test_a_refused_stream_is_resent_once_before_its_first_event():
     assert _signatures(stream.get()) == ["SIG_6", "SIG_7"]
 
 
-async def test_the_upstream_model_alone_fails_on_the_refusal_the_adapter_resends():
+@pytest.mark.parametrize("model_class", MODELS)
+@pytest.mark.parametrize("stream", [False, True], ids=["request", "stream"])
+async def test_another_refusal_is_raised_as_upstream_raises_it(
+    model_class: type[OpenRouterModel], stream: bool
+):
+    """A 400 about anything but the reasoning reaches the run unchanged, after one request."""
+    label = "b2_signature_changed_stream" if stream else "b1_signature_changed"
+    other = "messages.1.content.0: tool_use ids must be unique"
     replay = Replay(
-        _recorded("b2_signature_changed_stream", message=MODIFIED_REFUSAL),
-        _recorded("b3_resend_without_reasoning_stream"),
+        _recorded(label, message=other), _recorded("b3_resend_without_reasoning_stream")
     )
-    model = replay.model(OpenRouterModel)
-    history = await _first_history(OpenRouterModel)
+    model = replay.model(model_class)
+    history = await _first_history(model_class)
 
-    with pytest.raises(ModelHTTPError) as raised:
-        async with model.request_stream(history, SETTINGS, PARAMS):
-            pass
+    with pytest.raises(ModelRequestRejectedError) as raised:
+        if stream:
+            async with model.request_stream(history, SETTINGS, PARAMS):
+                pass
+        else:
+            await model.request(history, SETTINGS, PARAMS)
 
-    assert refused_reasoning(raised.value)
+    assert raised.value.status_code == 400
+    assert other in str(raised.value.body)
+    assert not refused_reasoning(raised.value)
     assert len(replay.bodies) == 1
 
 
