@@ -102,6 +102,20 @@ export interface SteerDraft {
 export type { QueuedMessage } from "@/types/chat";
 
 /** One conversation, including the one a first question has not named yet. */
+/**
+ * Frames that come only once a new conversation's run is stored: the model is
+ * being called, a turn was saved, the run parked or ended.
+ */
+const LISTABLE_AFTER: ReadonlySet<string> = new Set([
+  "model_request_start",
+  "model_setup_required",
+  "message_saved",
+  "tool_approval_required",
+  "user_question_required",
+  "error",
+  "complete",
+]);
+
 interface ConversationRef {
   id: string | null;
 }
@@ -110,6 +124,12 @@ interface UseChatOptions {
   conversationId?: string | null;
   requestedQuestionRunId?: string | null;
   onConversationCreated?: (conversationId: string) => void;
+  /**
+   * A conversation this socket started can be listed: its run is stored, so a
+   * listing read now names the agent it is with. `conversation_created` comes
+   * before the run, and a list read then drew the row with no agent.
+   */
+  onConversationListable?: (conversationId: string) => void;
   /**
    * An assistant turn reached the database.
    *
@@ -210,6 +230,7 @@ export function useChat(options: UseChatOptions = {}) {
     conversationId,
     requestedQuestionRunId,
     onConversationCreated,
+    onConversationListable,
     onTurnSaved,
     onTurnInterrupted,
     testing,
@@ -280,6 +301,8 @@ export function useChat(options: UseChatOptions = {}) {
   const stopConfirmedRef = useRef(false);
   const currentUserMessageIdRef = useRef<string | null>(null);
   const createdConversationIdRef = useRef<string | null>(null);
+  // Created on this socket and not yet offered to the conversation list.
+  const unlistedConversationRef = useRef<string | null>(null);
   const setCurrentMessageId = useCallback((id: string | null) => {
     currentMessageIdRef.current = id;
   }, []);
@@ -815,6 +838,12 @@ export function useChat(options: UseChatOptions = {}) {
         return newMsgId;
       };
 
+      const unlisted = unlistedConversationRef.current;
+      if (unlisted !== null && LISTABLE_AFTER.has(wsEvent.type)) {
+        unlistedConversationRef.current = null;
+        onConversationListable?.(unlisted);
+      }
+
       switch (wsEvent.type) {
         case "user_prompt": {
           turnFileSourceRef.current = turnFileSourceFromEvent(wsEvent.data);
@@ -1121,6 +1150,7 @@ export function useChat(options: UseChatOptions = {}) {
           // belongs to the chat lifecycle, before another turn can be sent.
           useWorkOnStore.getState().adopt(conversation_id);
           createdConversationIdRef.current = conversation_id;
+          unlistedConversationRef.current = conversation_id;
           attachedRef.current = conversation_id;
           if (conversationApi.getState().currentConversationId === null) {
             adoptCreatedConversation(conversation_id);
@@ -2100,6 +2130,7 @@ export function useChat(options: UseChatOptions = {}) {
       setCurrentConversationId,
       setCurrentMessageId,
       onConversationCreated,
+      onConversationListable,
       onTurnSaved,
       onTurnInterrupted,
       settleAttachedStop,

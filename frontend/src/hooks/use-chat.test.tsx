@@ -1085,6 +1085,20 @@ describe("useChat - failures and interruptions", () => {
     },
   );
 
+  it("offers a new conversation to the list once its run is stored, not when it is created", () => {
+    const listable = vi.fn();
+    const { result } = renderHook(() => useChat({ onConversationListable: listable }), {
+      wrapper,
+    });
+    act(() => result.current.sendMessage("first"));
+    receive("conversation_created", { conversation_id: "c-new" });
+    expect(listable).not.toHaveBeenCalled();
+    receive("model_request_start", {});
+    expect(listable).toHaveBeenCalledExactlyOnceWith("c-new");
+    receive("complete", { conversation_id: "c-new" });
+    expect(listable).toHaveBeenCalledOnce();
+  });
+
   it("uses the newly created conversation when the first turn stops", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("first"));

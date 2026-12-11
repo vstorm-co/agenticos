@@ -91,6 +91,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A new chat appears in the chat list with its agent's face: it is listed once its first run is stored, instead of showing the AgenticOS mark for a moment.
 - Settings › Memory scrolls once: the list scrolls inside its card, and the page no longer gains a second, empty scroll as long as every memory.
 - An approval's Details shows a command or script as a code block with its lines kept, instead of wrapping it in a narrow value column.
 - Application updates on the Deployment page say how this deployment is updated: the connected host updater, an updater that does not respond, a deployment pipeline, the desktop app for a workspace it runs on a computer, or not connected, with the exact install commands. A refused update names its reason (for example not enough disk space) instead of a code. A pipeline deploy no longer disconnects the updater: `make prod` and `scripts/deploy.sh` keep its overlay when `backend/.env` sets `UPDATE_STATE_DIR`, and the helper refuses to recreate the services with a proxy other than `PROXY` in `backend/.env`. Diagnostics shows its opt-out setting on a line of its own.
