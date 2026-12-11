@@ -10,6 +10,8 @@ import type {
 } from "@/lib/workflows/types";
 import type { EditorSelection, WorkflowClipboard } from "@/stores/workflow-editor-store";
 
+import { stepSettingsDigest } from "@/lib/workflows/step-settings";
+
 import { copySelection, pasteClipboard } from "./clipboard";
 
 function node(id: string, config: Record<string, unknown> = {}): NodeInstance {
@@ -334,5 +336,55 @@ describe("copying and pasting around loops (#2770)", () => {
       "other",
     );
     expect(pasteClipboard(clip, minter()).clipboard.nodes[0]).not.toHaveProperty("scope_id");
+  });
+});
+
+describe("a pasted pin's digest", () => {
+  const ids = (() => {
+    let n = 0;
+    return () => `new-${++n}`;
+  })();
+  const clipOf = (digest: string | undefined, nodes: NodeInstance[]): WorkflowClipboard => ({
+    nodes: nodes.map((n, i) => ({
+      ...n,
+      ...(i === 0 && digest !== undefined ? { pinned_output: { a: 1 }, pin_digest: digest } : {}),
+    })),
+    edges: [],
+    bindings: [],
+    scopes: [],
+  });
+
+  it("is re-stamped when it matched the settings it was copied with", () => {
+    const base = clipOf(undefined, [node("p")]);
+    const current = pasteClipboard(base, ids).clipboard.nodes[0];
+    expect(current?.pin_digest).toBeUndefined();
+
+    const digest = stepSettingsDigest({ nodes: base.nodes, bindings: base.bindings }, "p");
+    const pasted = pasteClipboard(clipOf(digest, [node("p")]), ids).clipboard.nodes[0];
+    expect(pasted?.pin_digest).toBe(digest);
+  });
+
+  it("keeps a stale digest as it was", () => {
+    const pasted = pasteClipboard(clipOf("stale", [node("p")]), ids).clipboard.nodes[0];
+    expect(pasted?.pin_digest).toBe("stale");
+  });
+
+  it("follows a binding's remapped source", () => {
+    const bindings = [binding("p", nodeOutputRef("q"))];
+    const nodes = [node("p"), node("q")];
+    const digest = stepSettingsDigest({ nodes, bindings }, "p");
+    const clip: WorkflowClipboard = {
+      nodes: [{ ...nodes[0]!, pinned_output: { a: 1 }, pin_digest: digest }, nodes[1]!],
+      edges: [],
+      bindings,
+      scopes: [],
+    };
+    const pasted = pasteClipboard(clip, ids).clipboard;
+    const again = stepSettingsDigest(
+      { nodes: pasted.nodes, bindings: pasted.bindings },
+      pasted.nodes[0]!.id,
+    );
+    expect(pasted.nodes[0]?.pin_digest).toBe(again);
+    expect(again).not.toBe(digest);
   });
 });

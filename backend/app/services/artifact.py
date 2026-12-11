@@ -39,6 +39,7 @@ from markdown_it import MarkdownIt
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.spec import AgentSpec
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -130,7 +131,7 @@ from app.schemas.artifact import (
     WorkflowLogParts,
     stored_binding,
 )
-from app.services import artifact_actions, rate_limit
+from app.services import app_agent_actions, artifact_actions, rate_limit
 from app.services.access import (
     ARTIFACT,
     accessible_ids,
@@ -881,6 +882,7 @@ async def publish(
     table_grants: Mapping[UUID, frozenset[str]] | None = None,
     actions: Sequence[ActionRequest] | None = None,
     workflow_ids: Collection[UUID] = (),
+    agent_ids: Collection[UUID] = (),
 ) -> PublishedArtifact:
     """Publish from a run, on a short-lived session of its own. See :func:`publish_with`."""
     async with get_db_context() as db:
@@ -901,6 +903,7 @@ async def publish(
             table_grants=table_grants,
             actions=actions,
             workflow_ids=workflow_ids,
+            agent_ids=agent_ids,
         )
 
 
@@ -922,6 +925,7 @@ async def publish_with(
     table_grants: Mapping[UUID, frozenset[str]] | None = None,
     actions: Sequence[ActionRequest] | None = None,
     workflow_ids: Collection[UUID] = (),
+    agent_ids: Collection[UUID] = (),
 ) -> PublishedArtifact:
     """Publish a page as a new version of the agent's artifact of this name.
 
@@ -976,6 +980,7 @@ async def publish_with(
             actions is, like one with bindings, changed only by a run acting for a
             member.
         workflow_ids: The workflows the agent's spec binds.
+        agent_ids: The subagents the agent's spec names: the agents an action may run.
 
     Raises:
         AuthorizationError: The name belongs to an artifact this run's person
@@ -1040,6 +1045,7 @@ async def publish_with(
         person=person,
         organization_id=organization_id,
         allowed=workflow_ids,
+        allowed_agents=agent_ids,
         same_bytes=same_bytes,
     )
     checks = await check_bindings(
@@ -1136,7 +1142,8 @@ async def publish_with(
             "version": version.number,
             "agent_id": str(agent_id),
             "query_fingerprint": digest,
-            "actions": [a["workflow_id"] for a in canonical_actions],
+            "actions": [a["workflow_id"] for a in canonical_actions if "workflow_id" in a],
+            **_agent_actions_audited(canonical_actions),
         },
     )
     await _audit_automatic_consent(
@@ -1163,6 +1170,7 @@ async def _checked_actions(
     person: AuthContext | None,
     organization_id: UUID,
     allowed: Collection[UUID],
+    allowed_agents: Collection[UUID],
     same_bytes: bool,
 ) -> artifact_actions.ActionsChecked:
     """The actions a publish declares, checked; the empty outcome when it keeps them.
@@ -1181,7 +1189,12 @@ async def _checked_actions(
     if requested is None:
         return artifact_actions.ActionsChecked()
     checked = await artifact_actions.check_actions(
-        db, organization_id=organization_id, requested=requested, person=person, allowed=allowed
+        db,
+        organization_id=organization_id,
+        requested=requested,
+        person=person,
+        allowed=allowed,
+        allowed_agents=allowed_agents,
     )
     if checked.problems:
         raise BadRequestError(message=" ".join(checked.problems), details={"name": name})
@@ -2333,6 +2346,13 @@ iframe {{ border: 0; width: 100%; height: 100%; display: block; }}
 """.encode()
 
 
+def _agent_actions_audited(actions: Sequence[dict[str, str]]) -> dict[str, list[str]]:
+    """The agents a published version may run (#3898), when it declares any: kept apart
+    from `actions`, which has only ever listed workflow ids."""
+    agents = [a["agent_id"] for a in actions if "agent_id" in a]
+    return {"agent_actions": agents} if agents else {}
+
+
 def _refuse_key(ctx: AuthContext) -> None:
     """Following a page is a person's preference; a key changes none of them."""
     if ctx.api_key_id is not None:
@@ -2839,12 +2859,14 @@ class ArtifactService:
         """
         if not stored:
             return
-        allowed = await self._allowed_workflows(artifact)
-        if allowed is None:
+        from app.agents.capabilities.workflows import workflow_ids_of
+
+        spec = await self._publishing_spec(artifact)
+        if spec is None:
             raise AuthorizationError(
                 message=(
-                    "This version runs workflows, but the page's agent is gone, so it can't be "
-                    "restored."
+                    "This version runs workflows or agents, but the page's agent is gone, so "
+                    "it can't be restored."
                 ),
                 details={"artifact_id": artifact.id},
             )
@@ -2853,7 +2875,8 @@ class ArtifactService:
             stored,
             organization_id=artifact.organization_id,
             person=ctx,
-            allowed=allowed,
+            allowed=frozenset(workflow_ids_of(spec)),
+            allowed_agents=app_agent_actions.subagent_ids(spec),
         )
         if problems:
             raise AuthorizationError(
@@ -2866,8 +2889,13 @@ class ArtifactService:
         runs now, in the page's environment; `None` when that agent or spec is gone."""
         # Function-local: the capability package reaches the services through the factory.
         from app.agents.capabilities.workflows import workflow_ids_of
-        from app.agents.spec import AgentSpec
 
+        spec = await self._publishing_spec(artifact)
+        return None if spec is None else frozenset(workflow_ids_of(spec))
+
+    async def _publishing_spec(self, artifact: Artifact) -> AgentSpec | None:
+        """The spec the page's agent runs now, in the page's environment; `None` when
+        that agent or spec is gone."""
         if artifact.agent_id is None:
             return None
         agent = await agent_repo.get(
@@ -2888,7 +2916,7 @@ class ArtifactService:
         )
         if version is None:
             return None
-        return frozenset(workflow_ids_of(AgentSpec.model_validate(version.spec)))
+        return AgentSpec.model_validate(version.spec)
 
     async def _reresolved(
         self, ctx: AuthContext, artifact: Artifact, stored: list[StoredBinding]
@@ -3753,6 +3781,61 @@ class ArtifactService:
         return await artifact_actions.start_action(
             self.db, ctx, artifact, view.version, workflow_id, data.input
         )
+
+    async def start_agent_action(
+        self,
+        ctx: AuthContext,
+        artifact_id: UUID,
+        version_id: UUID,
+        agent_id: UUID,
+        data: ArtifactActionRunCreate,
+    ) -> ArtifactActionRunStarted:
+        """Queue a run of an agent the version declares, as the caller, from the page (#3898).
+
+        As :meth:`start_action`, for an agent: its input is a `prompt` and the task's
+        `files`, and it answers the run request the page reads the run by.
+
+        Raises:
+            NotFoundError: As for :meth:`start_action`, or a task not of this App.
+            AuthorizationError: Not a member acting as themselves, a task the caller may
+                only read, or one whose conversation another member opened.
+            BadRequestError: The input is not a prompt and the task's files.
+            RateLimitError: Too many runs started from this page in the last minute.
+        """
+        artifact = await self.get(ctx, artifact_id)
+        view = await self._served(ctx, artifact)
+        if view.version is None or view.version.id != version_id:
+            raise NotFoundError(
+                message="This version of the app is not the one being served",
+                details={"artifact_id": str(artifact_id), "version_id": str(version_id)},
+            )
+        task = (
+            await AppTaskService(self.db).for_agent_action(ctx, data.task_id, artifact)
+            if data.task_id is not None
+            else None
+        )
+        return await app_agent_actions.start(
+            self.db,
+            ctx,
+            artifact,
+            view.version,
+            agent_id,
+            data.input,
+            task=task,
+            idempotency_key=data.idempotency_key,
+        )
+
+    async def agent_action_run(
+        self, ctx: AuthContext, artifact_id: UUID, request_id: UUID
+    ) -> ArtifactActionRun:
+        """How an agent run this page queued for the caller stands (#3898).
+
+        Raises:
+            NotFoundError: The artifact is not the caller's to open, or the run is not one
+                this page queued for them.
+        """
+        artifact = await self.get(ctx, artifact_id)
+        return await app_agent_actions.state(self.db, ctx, artifact, request_id)
 
     async def action_run(
         self, ctx: AuthContext, artifact_id: UUID, run_id: UUID

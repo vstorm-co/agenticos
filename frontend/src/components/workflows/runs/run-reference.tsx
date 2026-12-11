@@ -73,6 +73,19 @@ export function RunRetryReference({ runId, workflowId }: { runId: string; workfl
   });
 }
 
+/** Where a reused step really ran: a link to that earlier run. */
+export function RunReusedReference({ runId, workflowId }: { runId: string; workflowId: string }) {
+  const t = useTranslations("pages.workflows");
+  return t.rich("runReusedFrom", {
+    id: t("runTitle", { id: shortRunId(runId) }),
+    run: (label) => (
+      <RunLink workflowId={workflowId} runId={runId}>
+        {label}
+      </RunLink>
+    ),
+  });
+}
+
 type SourceRun = Omit<WorkflowRunReference, "workflow_name"> & { workflow_name?: string };
 
 export function RunSource({

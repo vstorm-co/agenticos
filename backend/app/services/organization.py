@@ -44,9 +44,11 @@ from app.schemas.organization import (
     OrganizationUpdate,
 )
 from app.services import skill_library, speech_to_text
+from app.services.attachment_reading import reader_kind
 from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
+from app.services.ingestion_config import IngestionConfigService
 from app.services.invitation_admission import admits
 from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
@@ -111,6 +113,8 @@ def _org_read(
         console_role_defaults=stored_role_defaults(org.console_role_defaults),
         console_notices=ConsoleNotices.model_validate(org.console_notices or {}),
         chat_cost_visibility=chat_cost_policy(org.chat_cost_visibility),
+        attachment_reader=reader_kind(org.attachment_reader),
+        attachment_reader_connection_id=org.attachment_reader_connection_id,
         chat_home_defaults=ChatHomeOverrides.model_validate(org.chat_home_defaults)
         if org.chat_home_defaults is not None
         else None,
@@ -718,6 +722,14 @@ class OrganizationService:
                     details={"from": before_visibility, "to": org.chat_cost_visibility},
                 )
 
+        if data.model_fields_set & {"attachment_reader", "attachment_reader_connection_id"}:
+            org = await self._set_attachment_reader(
+                org,
+                data,
+                requester_id=requester_id,
+                may_view_connections=holds(Perm.CONNECTIONS_VIEW),
+            )
+
         if "chat_home_defaults" in data.model_fields_set:
             org = await organization_repo.set_chat_home_defaults(
                 self.db,
@@ -849,6 +861,61 @@ class OrganizationService:
             name=data.name,
             avatar_url=data.avatar_url,
         )
+
+    async def _set_attachment_reader(
+        self,
+        org: Organization,
+        data: OrganizationUpdate,
+        *,
+        requester_id: UUID,
+        may_view_connections: bool,
+    ) -> Organization:
+        """Choose what reads documents attached to the organization's chats (#3986).
+
+        A connection is checked as a collection's parser is: a document parser of
+        this organization's, switched on, and one that carries a key is named only
+        with `connections:view` (Codex on #3991), unless it already is the default.
+        Files already uploaded keep their text; a turn reads one again only for an
+        agent whose reader differs from it.
+        """
+        kind = reader_kind(data.attachment_reader or org.attachment_reader)
+        connection_id = data.attachment_reader_connection_id if kind == "connection" else None
+        if kind == "connection":
+            if connection_id is None:
+                raise refused_field(
+                    "attachment_reader_connection_id",
+                    "Choose the document parser connection that reads attachments.",
+                )
+            connection = await IngestionConfigService(self.db).document_parser_service(
+                org.id, connection_id, field="attachment_reader_connection_id"
+            )
+            if (
+                connection.secret_id is not None
+                and not may_view_connections
+                and connection.id != org.attachment_reader_connection_id
+            ):
+                raise AuthorizationError(
+                    message="Naming a keyed document parser connection requires 'connections:view'"
+                )
+        before = (org.attachment_reader, org.attachment_reader_connection_id)
+        org = await organization_repo.set_attachment_reader(
+            self.db, org, reader=kind, connection_id=connection_id
+        )
+        if before != (kind, connection_id):
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.attachment_reader_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={
+                    "from": before[0],
+                    "to": kind,
+                    "connection_id": str(connection_id) if connection_id else None,
+                },
+            )
+        return org
 
     async def _set_member_setup(
         self, org: Organization, policy: MemberSetupPolicy | None

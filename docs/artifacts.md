@@ -579,7 +579,8 @@ door or anywhere in such a run's chain.
 
 ## Actions { #actions }
 
-A page can start a [workflow](workflows.md), but only when a person agrees. The page
+A page can start a [workflow](workflows.md), or ask an existing agent for something
+([an agent as an action](#agent-actions)), but only when a person agrees. The page
 does not act: it asks, the console shows the person what would happen, and the run
 belongs to them. This is how a page becomes a small app - a form that files a request,
 a button that approves an invoice - without the page holding any power of its own.
@@ -593,6 +594,9 @@ name) and a **label**, the word the page uses for it.
 ```json
 {"actions": [{"workflow": "Approve invoice", "label": "Approve"}]}
 ```
+
+An entry may name an agent instead, with `agent`; see
+[an agent as an action](#agent-actions).
 
 A workflow can be an action only when all of these hold:
 
@@ -620,7 +624,8 @@ time the page is opened and again when a run starts.
 When the console opens a page, it lists the actions the **served version** declares
 that this viewer may run now: each with the workflow's real name, the page's label and
 the fields its trigger asks for. One the viewer may not run is left out. The viewer's
-strip has a **Workflows** menu, with links to each workflow’s runs.
+strip has a **Workflows** menu, with links to each workflow’s runs; a page that also
+runs agents calls it **Run** and links each agent's page.
 
 A page gets no actions, and its `run` call is rejected at once, when it is shown:
 
@@ -709,6 +714,42 @@ A run that waits on someone is read for ten minutes of the tab being visible. Af
 that the page's promise settles with the last state, `paused: true` and no `finished`,
 and the page hears nothing more; the line in the viewer is the way to the run. A page
 that is reloaded or closed is told nothing.
+
+### An agent as an action { #agent-actions }
+
+An action can name an existing agent instead of a workflow, so a page hands a request
+to an agent the organization already trusts:
+
+```json
+{"actions": [{"agent": "Contract reviewer", "label": "Review"}]}
+```
+
+The agent must be one of the publishing agent's [subagents](reference/capabilities.md#delegation),
+which is what that agent's author reviewed, and the person behind the publishing run must
+be able to run it. A viewer is offered it only when they may run it themselves; a restore
+checks it again, as it does a workflow.
+
+An agent action takes two fields: `prompt`, the request in words (required, at most
+500,000 characters), and `files`, 1 to 20 ids of the open [task's](#app-tasks) current
+inputs. Each file reaches the agent as the person's own chat attachment, read as
+[any attachment](file-processing.md#who-reads-an-attachment) is. Files need a task.
+
+The run is the **viewer's**: it is queued as an API run of the agent, with their
+permissions, approvals and budget, and audited as `artifact.action_started` with the
+agent and the run request. In a task, every agent run continues one conversation, in the
+task's Project, owned by the person who ran the first; another member running the
+agent in that task is refused, because the conversation is theirs. The task bar links it.
+
+When the agent asks a question, the run waits (`awaiting_answer`). A card above the page
+shows the questions, and answering there continues the **same run** through the run's
+own answers route (`POST /runs/{id}/answers`). A run waiting on an approval links its
+conversation, where it is approved. The card lists the files the agent presented with
+`present_file`, with **Open** and **Download**: each opens where it is kept, under the
+viewer's own access, and nothing is copied or made again.
+
+The page reads the projection a workflow's run gives, plus `questions` (each question's
+wording, header, choices and whether several may be picked) and `results` (each
+presented file's id within the run, its name and its size), never where a file is kept.
 
 ### Working in a task { #app-tasks }
 
@@ -801,7 +842,7 @@ tasks.
 | Outstanding work | the workflow runs' own admission quota, which also answers `rate_limited` |
 
 Past a limit the person sees a message and the page gets `rate_limited`. Every start is
-audited as `artifact.action_started` with the page, the version, the workflow and the run
+audited as `artifact.action_started` with the page, the version, the workflow or agent and the run
 - never the input, which is the person's and is on the run itself. See
 [governance](governance.md#audit) and [the security page](security.md#a-page-that-starts-workflows).
 

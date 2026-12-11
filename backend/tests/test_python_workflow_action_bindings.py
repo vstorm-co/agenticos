@@ -367,7 +367,10 @@ def test_direct_actions_validate_table_and_agent_settings_alongside_inputs():
     agent = {"agent_id": str(uuid4()), "version_id": str(uuid4())}
     agent_call = ActionBinding(type="agent.run", direct=True)
     config, inputs = agent_call.resolve_call({"agent": agent, "prompt": "Hello"})
-    assert config is not None and config.model_dump(mode="json")["agent"] == agent
+    assert config is not None and config.model_dump(mode="json")["agent"] == {
+        **agent,
+        "follow_live": False,
+    }
     assert inputs is not None and inputs.model_dump()["prompt"] == "Hello"
     with pytest.raises(ValueError, match="monetary_terms"):
         agent_call.resolve_call({"agent": agent, "prompt": "Hello", "monetary_terms": {}})

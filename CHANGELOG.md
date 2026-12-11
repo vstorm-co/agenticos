@@ -21,10 +21,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- **The Mac disk images are notarized too.** The app inside was notarized, but the
-  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
-  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
-  publishing it.
 - A member deactivated during a run no longer keeps acting through it: exporting a vault key to a coding agent, handing over Codex or ChatGPT plan credentials, a personal coding session's project access, searching project chats, and bringing agents into a chat or passing the turn now all check that the account is still active (#3863, #3866).
 - A run started with an API key no longer acts as a deployment administrator in project tools unless the key has the deployment-admin scope (#3864).
 - A published page's owner who left the organization or was deactivated no longer edits the page, or reads its data, through their runs (#3865).
@@ -38,7 +34,121 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `backend/alembic/versions/0429_drop_departed_member_grants.py` deletes every grant made directly to a person who is no longer a member of the grant's organization. Removing a member used to leave those grants in place, so a widget, hosted page or channel binding the person had published kept lending the grant's access, and inviting them back restored every old share. Group grants, the grants of deactivated accounts, which keep their membership, and those of anyone removed who has since rejoined are untouched; review the shares of people who rejoined if they should not have kept them. A downgrade does not restore the deleted grants.
+- Migration `backend/alembic/versions/0432_drop_departed_member_grants.py` deletes every grant made directly to a person who is no longer a member of the grant's organization. Removing a member used to leave those grants in place, so a widget, hosted page or channel binding the person had published kept lending the grant's access, and inviting them back restored every old share. Group grants, the grants of deactivated accounts, which keep their membership, and those of anyone removed who has since rejoined are untouched; review the shares of people who rejoined if they should not have kept them. A downgrade does not restore the deleted grants.
+
+## [1.120.0] - 2026-12-10
+
+### Added
+
+- **Two more document parsers: a vision model and a Markdown server.** A collection can
+  read through a vision model behind an OpenAI-compatible API, such as dots.ocr,
+  olmOCR or a Qwen-VL on vLLM, which reads each page as a picture and suits scans,
+  handwriting and complex layouts, or through any server answering the documented
+  [Markdown contract](docs/file-processing.md#markdown-http), such as MinerU or Marker.
+  Both are *Document parser* service connections beside Docling Serve, with a Test
+  that checks the address, the key and, for a vision model, that the model is served.
+- **Organizations choose what reads chat attachments.** Under organization settings,
+  *Reading chat attachments* is the built-in reader, a document parser connection or
+  none, and an agent can choose its own under **Build**. A parser connection reads in
+  the background: the file's chip says it is being read and Send waits for it. An
+  agent with a workspace that opens originals gets the file without waiting for the
+  built-in reader. See [Who reads an attachment](docs/file-processing.md#who-reads-an-attachment).
+- Chats accept code, logs and other plain text (`.log`, `.jsonl`, `.go`, `.rs`,
+  `.java`, `.c`, `.cpp` and more), and operators can list further extensions in
+  `CHAT_EXTRA_UPLOAD_EXTENSIONS`, stored for agents with a workspace without being read.
+- **An App can ask an existing agent to do something.** A page may declare one of its
+  agent's subagents as an action; the person confirms, and the agent runs as them with
+  the request and the App task's files. Every agent run of a task continues one
+  conversation in the task's Project. The agent's questions appear above the page and
+  answering them continues the same run, and the files it presented open or download
+  from where they are kept. See [an agent as an action](docs/artifacts.md#agent-actions).
+- **Continue a failed test run from the failed step.** The canvas run bar offers
+  **Continue**: a test run of the current draft that starts at the failed step, where
+  the unchanged steps before it hand on what they output in the failed run. Steps that
+  decide the route run again, and a loop before the failed step runs its whole body
+  again, side effects included. The run bar keeps its step states after an edit, says
+  **Draft changed since last run**, and shows no state on a step edited since.
+- **Always the live version** in a **Run an agent** step follows the agent's live
+  version at run time, and fails with the reason instead of falling back when it cannot
+  run. The run card names the version that answered.
+- **Reused** and **Pinned** step states in the run view, with the original run's time
+  and link for a reused step, and **Open agent run** with an error reference on a failed
+  agent step.
+- **Keep this input for test runs** in the test dialog pins the input on the trigger,
+  so **Test draft** starts with it. The dialog prefills from the last test, shows each
+  field's type, explains JSON mistakes with their line and column, and formats JSON.
+- **Edited since pinned** warns when a pinned step's settings change after it was
+  pinned. **Pin step** and **Unpin step** are in the step's right-click menu.
+- **Quick Log values.** Messages can use `{{output}}`, `{{input}}` and `{{error}}`, and
+  new quick logs write the step's output or error by default. The message editor lists
+  the values on `{{` and has an insert button. The Logs page shows test runs by default,
+  has a **Test runs** switch and a **Last run only** filter.
+- **Floo** is in the MCP server catalog, under Development: an agent can create, deploy
+  and manage Floo web apps with their hosting, Postgres, auth, scheduled jobs and storage.
+  It connects with a Floo API key.
+
+### Changed
+
+- **A channel's live status speaks the sender's language.** While the agent works, the
+  message it is writing says what it is doing - "Searching the web…", "Preparing the
+  answer…", a browse that needs a person, the elapsed time, Slack's "is thinking…",
+  Discord's "On it." - in the linked member's console language, as the rating card and
+  the commands already do. French is translated; other languages fall back to English.
+- **Data** on a step's parameter is a searchable tree with steps folded until needed,
+  and a text value's preview keeps its line breaks and folds long text.
+- Pinned data is now named **Pin step**, **Unpin step** and **Edit pinned data**.
+- New quick logs write each step's output into their lines by default. Log lines are
+  read by the people who can read the run, so the audience does not change; existing
+  quick logs keep their message.
+- The workflow **Logs** page includes test runs unless its **Test runs** switch is
+  off, so a saved Logs link without `test=0` now shows test lines too. Alert links
+  name `test=0`; the API still leaves test runs out unless `include_test` is set.
+
+### Fixed
+
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
+- With **Tool search** on and search running locally (`keywords`, `local_bm25`, or `auto` on a model without native tool search), the description of `search_tools` now tells the model to look for a tool by the action it performs, such as "search documents", and then to call that tool with the user's question. Before, a model told to search the knowledge base often sent its question to `search_tools` and got an unrelated tool or nothing back, so it searched again or answered without the knowledge base.
+- **Download** and **Open** on a file card in a chat no longer answer "No such file"
+  for a file that is there. The card named the file as the agent's sandbox saw it
+  (`/workspace/report.pdf`) and the workspace listing named it `report.pdf`; the
+  server now matches the two the way the console does, so cards in earlier
+  conversations download too. A file in a workspace too deep or too large for its
+  listing is read from the sandbox host instead of being called missing, a refused
+  download no longer stays on the card once the file can be read, and an agent can
+  no longer present a file outside the workspace's own folders, such as `/tmp`, as
+  a card that could never be opened. Until its listing has answered, a card shows a
+  placeholder instead of flashing "deleted or moved" when a turn ends.
+- **SharePoint and OneDrive sources download their files again on tenants that
+  refuse pre-authenticated URLs.** A sync listed the library and then failed every
+  file with *SharePoint answered HTTP 401*: it fetched each file from the
+  `tempauth` address Graph hands out, which a tenant can already refuse and
+  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
+  `contentStream`, with the app's token, and the worker no longer connects to the
+  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
+  Word **Read document** tools read the same way.
+- A right-button drag on the canvas no longer opens the step picker in Windows browsers.
+- A refused run names the step instead of its id.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0429_document_parser_readers.py` adds the
+  reading state to `chat_files`, the attachment reader to `organizations` and a
+  `model` column to `service_connections`, and renames `docling_connection_id` to
+  `parser_connection_id` in every stored ingestion configuration. A client that sends
+  `docling_connection_id` must send `parser_connection_id`. Downgrading moves
+  collections on a vision model or Markdown server back to PyMuPDF and deletes those
+  connections.
+- New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
+  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800), `CHAT_ATTACHMENT_READS_PER_MINUTE`
+  (20), `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` (60) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
+  (empty). The defaults need no change.
+- Migration `backend/alembic/versions/0430_app_task_conversation.py` adds
+  `conversation_id` to `app_tasks`, the conversation an App task's agent runs continue.
+- Migration `backend/alembic/versions/0431_node_attempt_stand_in.py` adds `node_attempts.stand_in` and
+  `workflow_runs.reused_node_ids`, both nullable, with no backfill.
 
 ## [1.119.0] - 2026-12-10
 
@@ -24461,7 +24571,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...HEAD
+[1.120.0]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...v1.120.0
 [1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
 [1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
 [1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0

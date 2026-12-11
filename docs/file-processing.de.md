@@ -1,5 +1,5 @@
 ---
-source_sha: "9022a6766eb6"
+source_sha: "5d81217e21cd"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -116,6 +116,8 @@ Text in seinem Prompt.
 | **E-Mail** | application/vnd.ms-outlook | .msg | Kopfzeilen und Text aus den OLE/MAPI-Streams über `olefile` (BSD) gelesen; eingebettete Anhänge werden nur namentlich aufgelistet, nicht rekursiv extrahiert. Als Kontext an den Prompt angehängt. |
 | **Text** | text/plain, text/markdown, text/csv, text/html, text/xml, application/xml, application/json | .txt, .md, .csv, .html, .xml, .json | Direkt als UTF-8 dekodiert (XML nach seiner deklarierten BOM/Kodierung). Als Kontext an den Prompt angehängt. |
 | **Archiv** | application/zip, application/x-zip-compressed, application/gzip, application/x-gzip | .zip, .tar.gz, .tgz | Beim Hochladen vollständig gelesen und abgelehnt, wenn es unsicher ist (siehe [Archive](#archives)). Sein Text ist die Liste dessen, was es enthält. Wird in den Workspace entpackt; ein Agent ohne Workspace lehnt es ab. |
+| **Code und Logs** | jeder angegebene Typ; nach Endung eingeordnet | .log, .jsonl, .ndjson, .tsv, .ini, .cfg, .conf, .properties, .c, .h, .cpp, .hpp, .cs, .go, .rs, .java, .kt, .swift, .rb, .php, .lua, .r, .scala, .dart, .sql, .sh, .bash, .zsh, .ps1, .bat, .tf, .hcl, .proto, .graphql, .vue, .svelte, .tex, .bib, .rst, .adoc, .srt, .vtt, .diff, .patch, .lock und weitere | Als UTF-8-Text dekodiert, wie in der Zeile darüber. |
+| **Vom Betreiber gelistet** | gespeichert als `application/octet-stream` | was `CHAT_EXTRA_UPLOAD_EXTENSIONS` nennt | Ohne Text gespeichert (Dateityp `binary`). Wird in den Workspace geschrieben; ein Agent ohne Workspace erfährt, dass er die Datei nicht öffnen kann. |
 
 ### Wohin ein Anhang geht, hängt vom Agent ab { #where-an-attachment-goes-depends-on-the-agent }
 
@@ -347,13 +349,80 @@ Datei geht, hängt davon ab, ob der Agent einen Workspace hat, und das entscheid
 `prepare`, das noch nicht gelaufen ist, wenn eine Oberfläche ihren Prompt
 zusammenbaut.
 
-### PDF-Parsing (Chat) { #pdf-parsing-chat }
+### Wer einen Anhang liest { #who-reads-an-attachment }
 
-Chat-Anhänge werden mit **PyMuPDF** gelesen, und das ist nicht konfigurierbar.
-Ein Anhang gehört zu keiner Collection, es gibt also keine gespeicherte
-Konfiguration, aus der eine Parser-Wahl gelesen werden könnte. NUL-Zeichen
-werden vor dem Speichern aus dem extrahierten Text entfernt, damit PostgreSQL
-den Upload annehmen kann. Die Originalbytes der PDF-Datei bleiben erhalten. Gesetzte Ligaturen werden als ihre Buchstaben gelesen (`ﬂoor` als `floor`), hier wie in einer Wissensdatenbank, in einer Datei aus einem verbundenen Konto und im Dokumentschritt eines Workflows.
+Ein im Chat angehängtes PDF, Word-Dokument, Tabellenblatt, eine Präsentation,
+OpenDocument-Datei oder E-Mail wird von einem **Leser** in Text verwandelt. Die
+Organisation wählt ihn in ihren Einstellungen (*Chat-Anhänge lesen*,
+`attachment_reader` über `PATCH /orgs/{id}`, das `org:settings` braucht und als
+`organization.attachment_reader_changed` auditiert wird):
+
+| Leser | Was beim Hochladen geschieht |
+|---|---|
+| Eingebaut (`builtin`, Standard) | Die Leser aus der Tabelle oben, während des Hochladens: PyMuPDF für ein PDF, `python-docx` für Word und so weiter. |
+| Eine Parser-Verbindung (`connection`) | Eine Dienstverbindung *Dokumentparser* liest die Datei in einem Hintergrundjob: Docling Serve, ein [Vision-Modell](#vision-model-options) oder ein [Markdown-Server](#markdown-http). Das Hochladen antwortet sofort mit `read_status: pending`. |
+| Keiner (`none`) | Nichts liest sie. Die Datei wird gespeichert und geht als Datei an einen Agenten. |
+
+Ein Agent kann in seiner Spec anders wählen (`attachment_reader`, unter **Build**
+→ *Chat-Anhänge lesen*): ein Agent für Scans mit einem Vision-Modell, ein
+Coding-Agent mit keinem Leser. Fehlt das Feld, folgt der Agent der Organisation.
+Eine dort genannte Verbindung wird beim Veröffentlichen geprüft und schon dort
+abgelehnt, wenn die Organisation sie nicht nutzen darf, nicht erst beim ersten
+Hochladen. Die Konsole lädt für den Agenten hoch, an den sie schreibt
+(`POST /files/upload?agent_id=`), damit die Datei so gelesen wird, wie dieser
+Agent liest; ein Hochladen ohne Agent nutzt den Leser der Organisation.
+
+Eine Verbindung mit Schlüssel neu zu nennen, erfordert `connections:view`, beim
+Veröffentlichen und beim Testen des Entwurfs, wie bei einer Sammlung; die
+Verbindung, mit der die veröffentlichte Version schon liest, bleibt für jeden
+nutzbar, der den Agenten bearbeitet. Für den Leser der Organisation gilt dieselbe
+Regel: Eine dort gewählte Verbindung mit Schlüssel erfordert ebenfalls
+`connections:view`, sofern sie nicht schon der Leser der Organisation ist.
+
+Ein Kanal speichert die Dateien einer
+Nachricht, bevor er weiß, welcher Agent antwortet; ist eine Verbindung der Leser
+der Organisation, wird eine Kanaldatei ungelesen gespeichert und für den Zug so
+gelesen, wie dessen Agent liest.
+
+Eine Verbindung bekommt nur, was sie liest. Ein Tabellenblatt hat keine Seiten,
+die ein Vision-Modell zeichnen könnte, also liest es der eingebaute Leser;
+ebenso ein Format, das Docling Serve nicht annimmt. Eine inzwischen gelöschte,
+pausierte oder zu einer anderen Art geänderte Verbindung wird nicht still
+ersetzt: Das Lesen schlägt fehl und nennt sie.
+
+**Auf das Lesen warten.** Die Antwort des Hochladens und `GET /files/{id}/info`
+tragen `read_status`: `ready`, `pending` während der Job läuft, `failed` mit einem
+Grund in `read_error` oder `unread` für den Leser *keiner*. Ein API-Schlüssel
+fragt ihn mit `agents:run` ab, dem Bereich des Hochladens, und sieht nur seine
+eigenen Dateien. Die Konsole zeigt
+*Wird gelesen…* auf der Kachel der Datei und hält Senden zurück, bis jede Datei
+gelesen ist. Ein Zug, der eintrifft, während eine Datei noch `pending` ist (über
+die API, einen Kanal oder ein Widget), wartet bis zu
+`CHAT_ATTACHMENT_READ_WAIT_SECONDS` darauf und geht dann weiter: Das Modell erfährt,
+dass der Text noch gelesen wird. Endet das Lesen später, trägt der Verlauf der
+folgenden Züge bei dieser Nachricht seinen Text mit oder den Grund, warum er nicht
+gelesen werden konnte, sodass die Datei nicht erneut gesendet werden muss. Ein fehlgeschlagenes Lesen wird ebenso gesagt,
+mit dem Grund, und eine Datei, die nichts gelesen hat, wird als ungelesen
+benannt. Eine Verbindung liest höchstens `CHAT_ATTACHMENT_READ_MAX_PAGES` Seiten
+innerhalb von `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; ein Ausfall wird einmal
+wiederholt, eine Ablehnung des Dokuments ist endgültig.
+
+**Agenten, die Originale öffnen.** Ein Agent mit Workspace, dessen Laufzeit ein
+Dokument selbst liest, bekommt die Datei und wartet nie auf den eingebauten
+Leser. Seine Vorschau ist die kurze eingebaute. Der Text einer
+Parser-Verbindung, falls vorhanden, wird als Textbegleiter neben die Datei
+geschrieben (dieselbe Regel wie
+[`skip_document_text_companions`](reference/spec.md)), weil die Lesart eines Scans
+durch ein Vision-Modell besser ist als das, was die Laufzeit aus der Textebene
+bekäme.
+
+Liest der Agent eines späteren Zuges anders als der, für den die Datei
+hochgeladen wurde, wird sie für diesen Zug mit dem neuen Leser erneut gelesen.
+
+NUL-Zeichen werden vor dem Speichern aus dem extrahierten Text entfernt, damit
+PostgreSQL den Upload annehmen kann. Die Originalbytes bleiben erhalten. Der eingebaute Leser liest gesetzte Ligaturen als ihre Buchstaben (`ﬂoor` als
+`floor`), wie eine Wissensdatenbank, eine Datei aus einem verbundenen Konto und der
+Dokumentschritt eines Workflows.
 
 Die Variable `CHAT_PDF_PARSER`, die früher zwischen drei Parsern wählte, gibt es
 nicht mehr. Beide Alternativen waren in `except Exception: return
@@ -656,7 +725,9 @@ Dokumentreihenfolge behält:
 | PyMuPDF | `.pdf`; `.docx` über den eingebauten Word-Leser | nichts |
 | LiteParse | `.pdf`, `.docx`; Bilder (`.png`, `.jpg`, `.tiff`, `.svg`, …); Office-Formate (`.xlsx`, `.pptx`, `.odt`, `.csv`, `.rtf`, …) | LibreOffice **für `.docx` und die übrigen Office-Formate** — Bilder werden nativ konvertiert |
 | LlamaParse | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.csv`, `.rtf`, `.epub`, `.html`, Bilder | Ein LlamaParse-Schlüssel im Vault der Organisation, von der Collection benannt (`llamaparse_secret_id`). Einen Deployment-Schlüssel gibt es nicht |
-| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; Bilder (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | Ein als Dienstverbindung registrierter Docling Serve, von der Collection benannt (`docling_connection_id`) |
+| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; Bilder (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | Ein als Dienstverbindung registrierter Docling Serve, von der Collection benannt (`parser_connection_id`) |
+| Vision-Modell | `.pdf`; Bilder (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`); seitenbasierte Office-Formate (`.docx`, `.pptx`, `.odt`, `.odp`, …), sobald LibreOffice sie in ein PDF verwandelt hat | Ein Vision-Modell hinter einer OpenAI-kompatiblen API, als Dienstverbindung registriert und von der Collection benannt |
+| Markdown-Server | Die Formate von Docling, die seitenbasierten Office-Formate, `.xls`, `.ods`, `.gif`, `.epub`; der Server lehnt ab, was er nicht liest | Ein Server nach dem [Markdown-Vertrag](#markdown-http), als Dienstverbindung registriert und von der Collection benannt |
 
 Eine `.docx`, `.pptx` oder `.xlsx` wird auf ein zu großes oder fehlerhaftes
 Archiv geprüft, bevor ein Parser sie erhält, mit den Archivgrenzen des Chats
@@ -687,6 +758,8 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 | LiteParse | Lokal, ohne Schlüssel, layoutbewusst; liest Office-Formate und Bilder; Markdown-Ausgabe |
 | LlamaParse | Komplexe Layouts und gescannte PDFs; Cloud, seitenweise abgerechnet |
 | Docling | Layout, Tabellen und Seiten bleiben erhalten, mit OCR, auf einem Docling Serve, den Sie selbst betreiben; liest auch Word, Excel, PowerPoint, HTML und Bilder |
+| Vision-Modell | Scans, Handschrift, zweispaltige Aufsätze und PDFs mit kaputter Textebene: Ein Modell wie dots.ocr, olmOCR oder ein Qwen-VL liest jede Seite als Bild |
+| Markdown-Server | Ein Parser, den Sie bereits betreiben (MinerU, Marker, ein eigener), hinter einem kleinen Vertrag |
 
 ### PyMuPDF-Optionen { #pymupdf-options }
 
@@ -804,7 +877,7 @@ das Speichern: Ein Parserwechsel verschiebt keinen Vektorraum.
 
 | Einstellung | Standard | Hinweise |
 |---------|---------|-------|
-| `docling_connection_id` | keine | Erforderlich, solange Docling der Parser ist. Muss eine aktive *Dokumentparser*-Verbindung sein, die die Organisation nutzen darf. |
+| `parser_connection_id` | keine | Erforderlich, solange Docling der Parser ist. Muss eine aktive *Dokumentparser*-Verbindung im Docling-Stil sein, die die Organisation nutzen darf. Hieß `docling_connection_id`; Migration 0429 hat es in gespeicherten Collections und Dokumenten umbenannt. |
 | `ocr` | `false` | Schaltet die OCR von Docling ein. Ist sie aus, hat ein gescanntes PDF keinen Text, und der Upload wird mit „OCR einschalten“ abgelehnt. |
 | `auto_ocr` | `true` | An: OCR nur für die Bitmap-Bereiche einer Seite. Aus: OCR für jede Seite. |
 | `docling_ocr_languages` | leer | Bis zu acht zweibuchstabige Codes (`de`, `en`). Docling lehnt die dreibuchstabigen Codes von Tesseract ab, daher ein eigenes Feld neben `ocr_language`. Leer nutzt den Standard der Engine. |
@@ -839,6 +912,71 @@ mit einer neuen Konvertierung wiederholt, weil die fertige schon abgeholt ist.
 Getestet mit Docling Serve 1.39.0. Ein älterer Server kann die fehlgeschlagenen
 Seiten nicht benennen, und die angebotenen OCR-Presets werden nicht gegen das
 Installierte geprüft.
+
+### Optionen des Vision-Modells { #vision-model-options }
+
+Ein Dokumentmodell wie [dots.ocr](https://github.com/rednote-hilab/dots.ocr),
+[olmOCR](https://github.com/allenai/olmocr) oder ein Qwen-VL, bereitgestellt hinter
+einer OpenAI-kompatiblen API (vLLM, SGLang, Ollama), liest eine Seite aus ihrem
+Bild. Es schaut nie auf die Textebene, also kann eine fehlende Font-Tabelle oder
+eine alte OCR-Ebene es nicht täuschen. Die Plattform zeichnet jede Seite selbst,
+schickt sie mit dem Prompt an `POST {Adresse}/chat/completions`, vier Seiten
+gleichzeitig, und behält die Antwort als Markdown dieser Seite, sodass Chunks
+ihre Seitenzahlen behalten. Eine Word- oder PowerPoint-Datei wird zuerst von
+LibreOffice in ein PDF verwandelt.
+
+Die Verbindung ist ein *Dokumentparser* im Stil **Vision-Modell
+(OpenAI-kompatibel)**: die Adresse einschließlich `/v1`, das **Modell**, wie der
+Server es nennt, und, wenn der Server einen verlangt, ein Vault-Schlüssel mit dem
+Zweck `openai_compatible`, gesendet als `Authorization: Bearer`. **Test** liest
+`/models` des Servers und meldet „der Server stellt dieses Modell nicht bereit“,
+wenn der Name dort fehlt.
+
+| Einstellung | Standard | Hinweise |
+|---------|---------|-------|
+| `parser_connection_id` | keine | Erforderlich. Eine aktive *Dokumentparser*-Verbindung im Vision-Stil. |
+| `vision_prompt` | leer | Worum das Modell für jede Seite gebeten wird, bis zu 4000 Zeichen. Leer nutzt den eingebauten Prompt, der um Markdown mit Tabellen, Formeln in LaTeX und ohne Kopf- und Fußzeilen bittet. Ein Modell, das auf einen eigenen Prompt trainiert ist (dots.ocr, olmOCR), liest damit am besten. |
+| `liteparse_dpi` | `150` | Wie fein eine Seite gezeichnet wird. Eine Seite über 12 Megapixel wird kleiner gezeichnet, da das Modell sie ohnehin verkleinert. |
+| `max_pages` | `1000` | Gelesene Seiten, ab Seite 1. Jede Seite ist ein Modellaufruf, das begrenzt also die Kosten eines Dokuments. |
+| `parse_timeout_seconds` | `600` | Wie lange die Plattform auf das ganze Dokument wartet; eine Seite darf davon höchstens fünf Minuten brauchen. |
+
+Eine Seite, die das Modell ablehnt, lässt das Dokument scheitern und wird mit
+ihrer Nummer benannt, ebenso eine Seite, die das Modell an seinem Ausgabelimit
+abgebrochen hat (`finish_reason: length`), weil ihr Text unvollständig wäre. Ein
+Bild mit mehr als 50 Millionen Pixeln wird vor dem Dekodieren abgelehnt, ebenso
+ein mehrseitiges Bild, dessen Seiten zusammen mehr als 200 Millionen ergeben. Ein Ausfall, ein ausgelasteter Server oder eine Antwort,
+die keine Chat Completion ist, wird von der Warteschlange wiederholt. Beantwortet
+das Modell eine Seite mit nichts, bleibt sie leer. Die Antwort des Modells ist
+nicht vertrauenswürdiger Text: Sie erreicht nie eine Logzeile oder
+Fehlermeldung.
+
+### Optionen des Markdown-Servers { #markdown-http }
+
+Ein Server nach diesem Vertrag kann jeder Parser sein, den Sie bereits betreiben,
+oder ein dünner Adapter davor (MinerU, Marker, eine olmOCR-Pipeline):
+
+- `GET {Adresse}/health` antwortet mit `200`, optional mit
+  `{"name": "...", "version": "..."}`.
+- `POST {Adresse}/parse` nimmt die Datei als Multipart-Feld `file` und die
+  Optionen als JSON-Feld `options`: `{"max_pages": 1000, "ocr": false,
+  "language": "eng"}`. Hat die Verbindung einen Schlüssel, wird er als
+  `Authorization: Bearer <Schlüssel>` gesendet (Vault-Zweck `document_parser`).
+- Er antwortet `{"pages": [{"number": 1, "markdown": "..."}, ...]}` in
+  Lesereihenfolge. Ein Dokument ohne Seiten, etwa ein Tabellenblatt, darf eine
+  Seite liefern.
+
+Ein `401` oder `403` ist ein abgelehnter Schlüssel, ein `408`, `429` oder `5xx`
+ein Ausfall, den die Warteschlange wiederholt, und jedes andere `4xx` die
+Ablehnung des Dokuments durch den Server, die es beendet. **Test** ruft
+`/health` auf und meldet die Version, die der Server nennt.
+
+| Einstellung | Standard | Hinweise |
+|---------|---------|-------|
+| `parser_connection_id` | keine | Erforderlich. Eine aktive *Dokumentparser*-Verbindung im Markdown-Stil. |
+| `ocr` | `false` | Gesendet als `options.ocr`. Ob der Server das kann, ist seine Sache. |
+| `ocr_language` | `eng` | Gesendet als `options.language`. |
+| `max_pages` | `1000` | Gesendet als `options.max_pages`; Seiten darüber hinaus werden verworfen. |
+| `parse_timeout_seconds` | `600` | Wie lange die Plattform auf die Antwort wartet. |
 
 ### Chunking-Konfiguration { #chunking-configuration }
 
@@ -2484,6 +2622,7 @@ Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
 | LiteParse, `markdown` | Aus den Bildverweisen von LiteParse (`![](img_p1_1.png)`). Ein Verweis in einem Absatz, einer Tabellenzeile oder einem Codeblock setzt die Beschreibung hinter diesen Block. Kein Verweis gelangt in einen Chunk, ob die Beschreibung an oder aus ist. |
 | LiteParse, `text` | Aus den Abbildungsblöcken von LiteParse, abgebildet auf die Zeilen, die es geschrieben hat. Auf einer Seite mit mehreren Spalten kommt die Beschreibung hinter das Spaltenband, und eine Seite, die sich nicht abbilden lässt, bekommt ihre Beschreibungen am Ende. |
 | Docling | Aus den Bildern, die im Ergebnis von Docling mitkommen. |
+| Vision-Modell, Markdown-Server | Nicht vom Modell der Collection beschrieben: Diese Parser liefern Markdown und keine Bilder. Ein Vision-Modell schreibt selbst in die Seite, was ein Bild zeigt (der eingebaute Prompt bittet um einen Satz in eckigen Klammern). |
 
 Bekannte Grenzen, jede aus der Ausgabe der Engine selbst: LiteParse trennt einen
 Absatz dort, wo die Oberkante einer Abbildung liegt, in beiden Formaten, sodass

@@ -37,6 +37,7 @@ import * as codingAccounts from "./coding-accounts/[[...path]]/route";
 import * as subscriptionAccounts from "./subscription-accounts/[[...path]]/route";
 import * as context from "./context/[[...path]]/route";
 import * as conversations from "./conversations/[[...path]]/route";
+import * as fileInfo from "./files/[id]/info/route";
 import * as datasets from "./datasets/[[...path]]/route";
 import * as authoring from "./authoring/[[...path]]/route";
 import * as evalRuns from "./eval-runs/[[...path]]/route";
@@ -275,6 +276,13 @@ describe("the proxied route mounts", () => {
     );
     expect(response.status).toBe(401);
   });
+  it("limits an attachment's state to session-authenticated reads", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(fileInfo)).toEqual(["GET"]);
+    const response = await fileInfo.GET(new NextRequest("http://localhost/api/files/f1/info"));
+    expect(response.status).toBe(401);
+  });
+
   it("limits organization currency to session-authenticated reads", async () => {
     const { NextRequest } = await import("next/server");
     expect(Object.keys(orgCurrency)).toEqual(["GET"]);

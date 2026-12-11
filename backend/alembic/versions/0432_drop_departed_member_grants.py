@@ -14,15 +14,15 @@ not touched. A deactivated account keeps its membership row and its grants.
 
 The rows are not restored on downgrade: they named access nobody should hold.
 
-Revision ID: 0429_drop_departed_member_grants
-Revises: 0428_workflow_input_notices
+Revision ID: 0432_drop_departed_member_grants
+Revises: 0431_node_attempt_stand_in
 Create Date: 2026-12-08
 """
 
 from alembic import op
 
-revision: str = "0429_drop_departed_member_grants"
-down_revision: str = "0428_workflow_input_notices"
+revision: str = "0432_drop_departed_member_grants"
+down_revision: str = "0431_node_attempt_stand_in"
 branch_labels: None = None
 depends_on: None = None
 

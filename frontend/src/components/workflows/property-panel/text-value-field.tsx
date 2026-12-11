@@ -1,9 +1,10 @@
 "use client";
 
-import { type DragEvent, useMemo, useRef, useState } from "react";
+import { type DragEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Label } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { droppedField } from "@/lib/workflows/field-drag";
 import {
   parseTemplate,
@@ -27,6 +28,49 @@ import { nodeNames } from "./problems";
 import { TemplateBox } from "./template-box";
 import { templateSuggestions } from "./template-suggest";
 
+/** How many lines a preview shows before the rest is offered. Keep in step with `line-clamp-4`. */
+const PREVIEW_LINES = 4;
+
+/** What the text will read as, with its line breaks, folded when it runs long. */
+function ValuePreview({ text, label }: { text: string; label: string }) {
+  const t = useTranslations("workflows");
+  const body = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  // Lines are counted, which is also what a layout-less test can see; a long line that
+  // wraps past the clamp is caught by measuring.
+  const long = overflows || text.split("\n").length > PREVIEW_LINES;
+  useLayoutEffect(() => {
+    // The paragraph renders with the preview, so it is there once layout runs.
+    const element = body.current as HTMLParagraphElement;
+    const measure = () => setOverflows(!open && element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text, open]);
+  return (
+    <div className="text-muted-foreground space-y-0.5 text-xs">
+      <p className="text-foreground/70 text-[10px] font-semibold tracking-wide uppercase">
+        {label}
+      </p>
+      <p ref={body} className={cn("break-words whitespace-pre-wrap", !open && "line-clamp-4")}>
+        {text}
+      </p>
+      {(long || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen((shown) => !shown)}
+          aria-expanded={open}
+          className="text-brand hover:underline"
+        >
+          {open ? t("templatePreviewLess") : t("templatePreviewMore")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** A placeholder may name any value in reach: whatever it holds becomes text. */
 const ANY_VALUE = {};
 
@@ -38,6 +82,11 @@ function refOf(candidate: SourceCandidate, extraPath: readonly string[] = []): N
     port: candidate.port,
     field_path: [...candidate.fieldPath, ...extraPath],
   };
+}
+
+/** The step and output a reference reads from, as the picker names them. */
+function sourceOf(ref: NodeOutputRef): { nodeId: Uuid; port: string } {
+  return { nodeId: ref.node_id, port: ref.port };
 }
 
 /** What the field holds as text: a literal string, or a template written out. */
@@ -197,6 +246,7 @@ export function TextValueField({
             candidates={candidates}
             names={names}
             label={t("dataSourceInsert", { field: label })}
+            referenced={template === undefined ? [] : outputRefs(template).map(sourceOf)}
             onPick={(candidate) => insert(refOf(candidate))}
           />
         )}
@@ -219,11 +269,7 @@ export function TextValueField({
       {unknown !== null && (
         <p className="text-destructive text-xs">{t("templateUnknown", { placeholder: unknown })}</p>
       )}
-      {previewed && (
-        <p className="text-muted-foreground text-xs">
-          <span className="font-medium">{t("templatePreview")}</span> {preview.text}
-        </p>
-      )}
+      {previewed && <ValuePreview text={preview.text} label={t("templatePreview")} />}
       {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
     </div>
   );

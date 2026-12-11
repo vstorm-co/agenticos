@@ -1,4 +1,4 @@
-"""Migration `0429_drop_departed_member_grants`: only a leaver's direct grants go.
+"""Migration `0432_drop_departed_member_grants`: only a leaver's direct grants go.
 
 Run against real PostgreSQL, on a scratch database holding only the two tables
 the revision reads, with the columns it reads.
@@ -20,7 +20,7 @@ from app.core.config import settings
 
 SCRATCH_DATABASE = f"agenticos_departed_member_grants_test_p{os.getpid()}"
 _MIGRATION = (
-    Path(__file__).parents[1] / "alembic" / "versions" / "0429_drop_departed_member_grants.py"
+    Path(__file__).parents[1] / "alembic" / "versions" / "0432_drop_departed_member_grants.py"
 )
 
 

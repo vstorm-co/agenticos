@@ -1,5 +1,5 @@
 ---
-source_sha: "c6f90dec748b"
+source_sha: "77b4a69438fa"
 ---
 
 # Aplicaciones { #artifacts }
@@ -599,7 +599,8 @@ de workflow admitido por una puerta pública ni nada en la cadena de ese run.
 
 ## Acciones { #actions }
 
-Una página puede iniciar un [workflow](workflows.md), pero solo cuando una persona está de acuerdo.
+Una página puede iniciar un [workflow](workflows.md), o pedir algo a un agent existente
+([un agent como acción](#agent-actions)), pero solo cuando una persona está de acuerdo.
 La página no actúa: pide, la consola le muestra a la persona qué ocurriría, y el run es suyo.
 Así una página se convierte en una pequeña app - un formulario que presenta una solicitud, un
 botón que aprueba una factura - sin que la página tenga ningún poder propio.
@@ -613,6 +614,9 @@ exacto) y una **label**, la palabra con la que la página lo nombra.
 ```json
 {"actions": [{"workflow": "Approve invoice", "label": "Approve"}]}
 ```
+
+Una entrada puede nombrar en su lugar un agent, con `agent`; consulta
+[un agent como acción](#agent-actions).
 
 Un workflow puede ser una acción solo si se cumple todo esto:
 
@@ -640,7 +644,8 @@ abre la página y de nuevo cuando se inicia un run.
 Cuando la consola abre una página, lista las acciones que declara la **versión servida** y que
 este lector puede ejecutar ahora: cada una con el nombre real del workflow, la label de la página
 y los campos que pide su trigger. Una que el lector no puede ejecutar se omite. La franja del
-visor incluye un menú **Workflows** con enlaces a las ejecuciones de cada flujo.
+visor incluye un menú **Workflows** con enlaces a las ejecuciones de cada flujo; una
+página que también ejecuta agents lo llama **Run** y enlaza la página de cada agent.
 
 Una página no recibe acciones, y su llamada `run` se rechaza de inmediato, cuando se muestra:
 
@@ -725,6 +730,45 @@ a alguien se lee durante diez minutos con la pestaña visible. Pasado ese tiempo
 página se resuelve con el último estado, `paused: true` y sin `finished`, y la página no oye nada
 más; la línea del visor es el camino hasta el run. A una página que se recarga o se cierra no se le
 dice nada.
+
+### Un agent como acción { #agent-actions }
+
+Una acción puede nombrar un agent existente en lugar de un workflow, de modo que una
+página pasa una petición a un agent en el que la organización ya confía:
+
+```json
+{"actions": [{"agent": "Contract reviewer", "label": "Review"}]}
+```
+
+El agent debe ser uno de los [subagents](reference/capabilities.md#delegation) del agent
+que publica la página - lo que revisó su autor -, y la persona detrás del run de
+publicación debe poder ejecutarlo. A un lector solo se le ofrece si puede ejecutarlo él
+mismo; una restauración lo vuelve a comprobar, como a un workflow.
+
+Una acción de agent tiene dos campos: `prompt`, la petición en palabras (obligatorio, como
+mucho 500.000 caracteres), y `files`, de 1 a 20 ids de las entradas actuales de la
+[tarea](#app-tasks) abierta. Cada archivo llega al agent como adjunto de chat propio de la
+persona y se lee como [cualquier adjunto](file-processing.md#who-reads-an-attachment). Los
+archivos necesitan una tarea.
+
+El run es del **lector**: entra en la cola como un run del agent por API, con sus
+permisos, aprobaciones y budget, y se audita como `artifact.action_started` con el agent y
+la solicitud de run. En una tarea, cada run del agent continúa una sola conversación, en
+el Proyecto de la tarea, propiedad de quien ejecutó el primero; otro miembro que ejecute
+el agent en esa tarea recibe un rechazo, porque la conversación no es suya. La barra de la
+tarea la enlaza.
+
+Cuando el agent hace una pregunta, el run espera (`awaiting_answer`). Una tarjeta sobre la
+página muestra las preguntas, y responder ahí continúa **el mismo run** por la ruta de
+respuestas del propio run (`POST /runs/{id}/answers`). Un run que espera una aprobación
+enlaza su conversación, donde se aprueba. La tarjeta lista los archivos que el agent
+presentó con `present_file`, con **Open** y **Download**: cada uno se abre donde está
+guardado, con el acceso propio del lector, y nada se copia ni se vuelve a generar.
+
+La página lee la misma proyección que da el run de un workflow, más `questions` (el texto,
+el encabezado y las opciones de cada pregunta, y si se pueden elegir varias) y `results`
+(el id de cada archivo presentado dentro del run, su nombre y su tamaño), nunca dónde se
+guarda un archivo.
 
 ### Trabajar en una tarea { #app-tasks }
 
@@ -818,7 +862,7 @@ proyecto o la App borra sus tareas.
 | Trabajo pendiente | la cuota de admisión propia de los runs de workflow, que también responde `rate_limited` |
 
 Pasado un límite, la persona ve un mensaje y la página recibe `rate_limited`. Cada inicio se
-audita como `artifact.action_started` con la página, la versión, el workflow y el run - nunca la
+audita como `artifact.action_started` con la página, la versión, el workflow o el agent y el run - nunca la
 entrada, que es de la persona y está en el propio run. Consulta [gobernanza](governance.md#audit) y
 [la página de seguridad](security.md#a-page-that-starts-workflows).
 

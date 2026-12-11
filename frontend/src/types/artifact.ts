@@ -10,6 +10,8 @@ export type ArtifactTheme = "light" | "dark";
  * from a short-lived signed address (`ArtifactView`).
  */
 
+import type { PresentedFile } from "@/lib/presented-file";
+import type { ParkedQuestion } from "./runs";
 import type { Visibility } from "./sharing";
 import type { ColumnTypeName } from "./tables";
 
@@ -379,10 +381,13 @@ export interface ArtifactActionField {
   options: string[];
 }
 
-/** A declared action the viewer may run now. */
+/** A declared action the viewer may run now: a workflow, or one of the page's agent's subagents (#3898). */
 export interface ArtifactActionView {
-  workflow_id: string;
-  /** The workflow's own name - never the page's wording. */
+  /** Absent from a server that predates agent actions: a workflow. */
+  kind?: "workflow" | "agent";
+  workflow_id: string | null;
+  agent_id?: string | null;
+  /** The workflow's or the agent's own name - never the page's wording. */
   name: string;
   /** What the page calls it: page copy, shown only as a quote. */
   label: string;
@@ -414,6 +419,14 @@ export interface ArtifactActionRun {
   delivering?: boolean;
   /** Why its files could not be saved to its task. */
   delivery_error?: string | null;
+  /** An agent's run: what it asks its person and waits on (#3898). */
+  questions?: ParkedQuestion[];
+  /** An agent's run: its own id, which its answers are sent to. */
+  agent_run_id?: string | null;
+  /** An agent's run: the conversation it works in, one per App task. */
+  conversation_id?: string | null;
+  /** An agent's run: the existing files it presented, where they are kept. */
+  results?: PresentedFile[];
 }
 
 /** A delivered file as the page may name it. */

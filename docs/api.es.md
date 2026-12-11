@@ -1,5 +1,5 @@
 ---
-source_sha: "e34d1bf59d8c"
+source_sha: "a86fec574536"
 ---
 
 # La API HTTP { #the-http-api }
@@ -642,7 +642,7 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` lista de la más reciente a la más antigua - por
 `created_at` y luego por `seq`, la posición que ocupó una línea en el log al escribirse.
 Se acota con `node_instance_id` (un paso), `outcome` (un puerto o `error`; repítelo para coincidir con cualquiera de varios, y una
-línea que salió por varios puertos coincide con cada uno), `run` (un id de run o sus primeros 4 o más caracteres), `q` (texto en el mensaje) y la ventana de
+línea que salió por varios puertos coincide con cada uno), `run` (un id de run, sus primeros 4 o más caracteres, o `last` para el run más reciente que escribió una línea), `q` (texto en el mensaje) y la ventana de
 tiempo `from` (inclusive) y `to` (exclusivo); `include_test=true` añade las líneas que
 escribieron los runs de prueba.
 

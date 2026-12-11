@@ -410,6 +410,7 @@ from app.services.approvals import (
     runs_as_its_person,
     withhold,
 )
+from app.services.attachment_reading import turn_files
 from app.services.attachments import (
     UPLOAD_DIR,
     AttachmentRouter,
@@ -8893,15 +8894,24 @@ class AgentRunnerService:
         assembled: str | list[Any] = prompt
         attachment_context: str | None = None
         if attachments:
+            can_parse = prepared.spec.skip_document_text_companions or (
+                prepared.workspace is not None and prepared.workspace.parses_documents
+            )
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                can_parse=prepared.spec.skip_document_text_companions
-                or (prepared.workspace is not None and prepared.workspace.parses_documents),
+                can_parse=can_parse,
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            assembled = await router.build_prompt(prompt, attachments)
+            # Read the way this agent reads documents (#3986); the rows stay as stored.
+            read = await turn_files(
+                attachments,
+                organization_id=prepared.run.organization_id,
+                spec=prepared.spec,
+                reads_originals=can_parse and prepared.workspace is not None,
+            )
+            assembled = await router.build_prompt(prompt, read)
             attachment_context = router.context or None
             if redacts and attachment_context is not None:
                 attachment_context = scrubbed(attachment_context)

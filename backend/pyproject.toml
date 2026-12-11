@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.119.0"
+version = "1.120.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -923,6 +923,13 @@ include = [
     "app/services/ingestion_config.py",
     "app/services/rag/failures.py",
     "app/services/rag/docling.py",
+    # The other document parsers a collection or a chat may send a file to (#3986),
+    # and the reading of chat attachments they serve: what leaves for a third-party
+    # server, and what a turn waits on.
+    "app/services/rag/parser_errors.py",
+    "app/services/rag/vision.py",
+    "app/services/rag/markdown_http.py",
+    "app/services/attachment_reading.py",
     "app/services/rag_scratch.py",
     # Who hears that a run stopped on its budget or parked on an approval. The
     # emails are the only signal for a run nobody was watching — a Slack
@@ -1201,6 +1208,7 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/app_agent_actions.py",
     "app/db/models/app_task.py",
     "app/schemas/app_task.py",
     "app/repositories/app_task.py",
@@ -1469,6 +1477,7 @@ include = [
     "app/services/embed_generated_media.py",
     "app/api/routes/v1/embed_generated_media.py",
     "app/worker/tasks/generated_media_tasks.py",
+    "app/worker/tasks/chat_file_tasks.py",
     # What this deployment calls itself, who may register, and whether it is open
     # at all. The identity half is cosmetic; the other two are refusals - a sign-up
     # policy applied on the only unauthenticated paths that mint an account, and a
@@ -2066,6 +2075,13 @@ include = [
     # the same judgement the vault and the exception handlers are held to.
     "app/services/rag/failures.py",
     "app/services/rag/docling.py",
+    # The other document parsers a collection or a chat may send a file to (#3986),
+    # and the reading of chat attachments they serve: what leaves for a third-party
+    # server, and what a turn waits on.
+    "app/services/rag/parser_errors.py",
+    "app/services/rag/vision.py",
+    "app/services/rag/markdown_http.py",
+    "app/services/attachment_reading.py",
     "app/services/rag_scratch.py",
     # Who hears that a run stopped on its budget or parked on an approval. The
     # emails are the only signal for a run nobody was watching — a Slack
@@ -2344,6 +2360,7 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/app_agent_actions.py",
     "app/db/models/app_task.py",
     "app/schemas/app_task.py",
     "app/repositories/app_task.py",
@@ -2612,6 +2629,7 @@ include = [
     "app/services/embed_generated_media.py",
     "app/api/routes/v1/embed_generated_media.py",
     "app/worker/tasks/generated_media_tasks.py",
+    "app/worker/tasks/chat_file_tasks.py",
     # What this deployment calls itself, who may register, and whether it is open
     # at all. The identity half is cosmetic; the other two are refusals - a sign-up
     # policy applied on the only unauthenticated paths that mint an account, and a

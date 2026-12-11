@@ -208,6 +208,8 @@ export interface NodeInstance {
   disabled?: boolean;
   /** Data a test run hands on as this step's output instead of running it. */
   pinned_output?: Record<string, unknown> | null;
+  /** A digest of the step's settings when its data was pinned; absent for an older pin. */
+  pin_digest?: string | null;
   /** A line written to the workflow's log each time the step settles; null for none. */
   quick_log?: QuickLog | null;
 }
@@ -216,7 +218,7 @@ export interface NodeInstance {
 export const QUICK_LOG_MESSAGE_MAX = 500;
 
 /** What a quick log says unless the builder writes something else. */
-export const QUICK_LOG_DEFAULT_MESSAGE = "{{step}} → {{outcome}}";
+export const QUICK_LOG_DEFAULT_MESSAGE = "{{step}} → {{outcome}}: {{output}}{{error}}";
 
 /** Mirrors `QuickLog`: a message template and the outputs that log, null for every one. */
 export interface QuickLog {
@@ -641,6 +643,8 @@ export interface WorkflowTestedStep {
   node_id: Uuid;
   label: string | null;
   definition_id: string | null;
+  /** The run went on past the step: a failed test run continued from it, not a step test. */
+  continued?: boolean;
 }
 
 export interface WorkflowRunList {
@@ -698,6 +702,12 @@ export interface WorkflowNodeRunRead {
   approval?: WorkflowStepDecision | null;
   /** The agent run a parked agent step waits on; null otherwise and once it moved on. */
   waiting_agent_run_id?: Uuid | null;
+  /** How the step stood in for a real try: `reused` from the run it retries, `pinned` from test data. Absent on older rows. */
+  stand_in?: "reused" | "pinned" | null;
+  /** The agent run the step's latest try started, for an agent step. */
+  agent_run_id?: Uuid | null;
+  /** The version of the agent that run used. */
+  agent_version_number?: number | null;
 }
 
 /** Questions the reading caller may answer for one suspended agent step. */
@@ -799,8 +809,11 @@ export interface WorkflowRunStart {
   workflow_id: Uuid;
   mode?: "real" | "test";
   input?: Record<string, unknown>;
-  /** Test only this step of the draft, with what earlier steps are known to hand on. */
-  step?: { node_id: Uuid; outputs: Record<Uuid, Record<string, unknown>> };
+  /**
+   * Test only this step of the draft, with what earlier steps are known to hand on;
+   * `onward` also runs every step after it.
+   */
+  step?: { node_id: Uuid; outputs: Record<Uuid, Record<string, unknown>>; onward?: boolean };
 }
 
 /** What a run history is narrowed to, and which page of it. */

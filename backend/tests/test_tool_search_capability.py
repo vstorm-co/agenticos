@@ -4,16 +4,22 @@ What is worth pinning: the chosen strategy reaches the library unchanged, `auto`
 becomes the library's `None` rather than a string it does not know, the capability
 declares no tool for the model to be shown or asked to approve, and - the reason
 the capability exists at all - it is what makes the factory hide the MCP toolsets
-behind search. An agent that does not bind it pays nothing.
+behind search. An agent that does not bind it pays nothing. Where search runs
+locally, the text the model reads about `search_tools` is pinned too.
 """
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai import Agent, Tool
 from pydantic_ai.capabilities import ToolSearch
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.profiles import ModelProfile
 
 from app.agents.capabilities import build, get
 from app.agents.capabilities._registry import CapabilityBinding, CapabilityBuildContext
 from app.agents.capabilities.tool_search import ToolSearchConfig, build_tool_search
+from app.agents.capabilities.tool_search._capability import SEARCH_QUERIES, SEARCH_TEXT, Strategy
 from app.core.exceptions import BadRequestError
 
 
@@ -159,3 +165,38 @@ def test_exact_platform_operation_beats_unrelated_nested_configuration_schemas()
     ]
     assert rank_tools(ctx, ["get_virtual_table"], tools)[0] == "agenticos_get_virtual_table"
     assert rank_tools(ctx, ["table schema"], tools)[0] == "agenticos_get_virtual_table"
+
+
+class TestWhatTheModelReads:
+    """The text that keeps a content question out of `search_tools` (#3962)."""
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("strategy", ["auto", "keywords", "local_bm25"])
+    async def test_the_query_description_reaches_the_built_tool(self, strategy: Strategy) -> None:
+        """Where search runs locally, the `queries` schema carries our text, not the library's.
+
+        The model has no native tool search, like Bedrock Converse, so `auto` falls
+        back to the local `search_tools` it would otherwise drop.
+        """
+        seen: list[AgentInfo] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(info)
+            return ModelResponse(parts=[TextPart("done")])
+
+        def search_documents(query: str) -> str:
+            """Search the organization's documents for passages relevant to a question."""
+            return query
+
+        agent = Agent(
+            FunctionModel(respond, profile=ModelProfile(supported_native_tools=frozenset())),
+            tools=[Tool(search_documents, defer_loading=True)],
+            capabilities=[build_tool_search(strategy, 10)],
+        )
+        await agent.run("What is our refund policy?")
+
+        (search,) = [tool for tool in seen[0].function_tools if tool.name == "search_tools"]
+        assert search.description == SEARCH_TEXT.render()
+        assert (
+            search.parameters_json_schema["properties"]["queries"]["description"] == SEARCH_QUERIES
+        )

@@ -1,5 +1,5 @@
 ---
-source_sha: "c6f90dec748b"
+source_sha: "77b4a69438fa"
 ---
 
 # Aplikacje { #artifacts }
@@ -600,7 +600,8 @@ przez publiczne wejście albo cokolwiek w łańcuchu takiego runa.
 
 ## Akcje { #actions }
 
-Strona może uruchomić [workflow](workflows.md), ale tylko gdy człowiek się zgodzi. Strona
+Strona może uruchomić [workflow](workflows.md) albo poprosić o coś istniejącego agenta
+([agent jako akcja](#agent-actions)), ale tylko gdy człowiek się zgodzi. Strona
 nie działa sama: prosi, konsola pokazuje osobie, co by się stało, a run należy do niej.
 Tak strona staje się małą aplikacją - formularzem, który składa wniosek, przyciskiem,
 który zatwierdza fakturę - bez żadnej własnej władzy.
@@ -614,6 +615,9 @@ dokładna nazwa) i **label**, czyli słowo, którym strona go nazywa.
 ```json
 {"actions": [{"workflow": "Approve invoice", "label": "Approve"}]}
 ```
+
+Wpis może zamiast tego wskazać agenta, kluczem `agent`; zobacz
+[agent jako akcja](#agent-actions).
 
 Workflow może być akcją tylko wtedy, gdy spełnione jest wszystko naraz:
 
@@ -643,7 +647,8 @@ i jeszcze raz, gdy startuje run.
 Gdy konsola otwiera stronę, wymienia akcje, które **podana wersja** deklaruje i które ten
 oglądający może teraz uruchomić: każdą z prawdziwą nazwą workflowu, labelem strony
 i polami, o które prosi jego trigger. Akcja, której oglądający uruchomić nie może, jest
-pominięta. Menu **Workflow** na pasku zawiera linki do runów dostępnych workflowów.
+pominięta. Menu **Workflow** na pasku zawiera linki do runów dostępnych workflowów;
+strona, która uruchamia też agentów, nazywa je **Uruchom** i linkuje stronę każdego agenta.
 
 Strona nie dostaje akcji, a jej wywołanie `run` jest od razu odrzucane, gdy jest
 pokazywana:
@@ -732,6 +737,43 @@ czekający na kogoś jest czytany przez dziesięć minut, gdy karta jest widoczn
 promise strony kończy się ostatnim stanem, `paused: true` i bez `finished`, a strona
 niczego więcej nie słyszy; wiersz w oglądającym jest drogą do runa. Strona przeładowana
 albo zamknięta nie dostaje żadnej informacji.
+
+### Agent jako akcja { #agent-actions }
+
+Akcja może wskazać istniejącego agenta zamiast workflowu, więc strona przekazuje prośbę
+agentowi, któremu organizacja już ufa:
+
+```json
+{"actions": [{"agent": "Contract reviewer", "label": "Review"}]}
+```
+
+Agent musi być jednym z [subagentów](reference/capabilities.md#delegation) agenta, który
+publikuje stronę - to jest to, co przejrzał autor tego agenta - a osoba stojąca za runem
+publikacji musi móc go uruchomić. Oglądający dostaje go tylko wtedy, gdy sam może go
+uruchomić; przywrócenie wersji sprawdza go ponownie, tak jak workflow.
+
+Akcja agenta ma dwa pola: `prompt`, prośbę słowami (wymagany, najwyżej 500 000 znaków),
+i `files`, od 1 do 20 id bieżących wejść otwartego [zadania](#app-tasks). Każdy plik
+trafia do agenta jako własny załącznik czatu osoby i jest czytany jak
+[każdy załącznik](file-processing.md#who-reads-an-attachment). Pliki wymagają zadania.
+
+Run należy do **oglądającego**: trafia do kolejki jako run agenta przez API, z jego
+uprawnieniami, zatwierdzeniami i budżetem, i jest audytowany jako `artifact.action_started`
+z agentem i żądaniem runu. W zadaniu każdy run agenta kontynuuje jedną rozmowę,
+w Projekcie zadania, należącą do osoby, która uruchomiła pierwszy; inny członek
+uruchamiający agenta w tym zadaniu dostaje odmowę, bo rozmowa jest tamtej osoby. Pasek
+zadania linkuje tę rozmowę.
+
+Gdy agent zadaje pytanie, run czeka (`awaiting_answer`). Karta nad stroną pokazuje
+pytania, a odpowiedź tam kontynuuje **ten sam run** przez własną ścieżkę odpowiedzi runu
+(`POST /runs/{id}/answers`). Run czekający na zatwierdzenie linkuje swoją rozmowę, gdzie
+się go zatwierdza. Karta wymienia pliki, które agent pokazał przez `present_file`,
+z przyciskami **Otwórz** i **Pobierz**: każdy otwiera się tam, gdzie jest przechowywany,
+na własnym dostępie oglądającego, i nic nie jest kopiowane ani tworzone od nowa.
+
+Strona czyta tę samą projekcję co przy runie workflowu, a do tego `questions` (treść
+każdego pytania, nagłówek, opcje i to, czy można wybrać kilka) oraz `results` (id każdego
+pokazanego pliku w obrębie runu, jego nazwę i rozmiar), nigdy miejsce przechowywania pliku.
 
 ### Praca w zadaniu { #app-tasks }
 
@@ -824,8 +866,8 @@ usuwa jej zadania.
 | Zaległa praca | własna kwota przyjęć runów workflowów, która też odpowiada `rate_limited` |
 
 Po przekroczeniu limitu osoba widzi komunikat, a strona dostaje `rate_limited`. Każdy
-start jest audytowany jako `artifact.action_started` ze stroną, wersją, workflowem i
-runem - nigdy z wejściem, które należy do osoby i jest na samym runie. Zobacz
+start jest audytowany jako `artifact.action_started` ze stroną, wersją, workflowem albo
+agentem i runem - nigdy z wejściem, które należy do osoby i jest na samym runie. Zobacz
 [governance](governance.md#audit) i [stronę o bezpieczeństwie](security.md#a-page-that-starts-workflows).
 
 ## Jedna nazwa, jeden link { #one-name-one-link }

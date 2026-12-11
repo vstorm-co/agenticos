@@ -505,11 +505,11 @@ class RAGDocumentService:
         if override is not None:
             config = override.applied_to(config)
         # Every upload, not only an overridden one: an override can switch a
-        # collection to Docling, and a stored Docling collection's connection can
+        # collection to a connected parser, and a stored collection's connection can
         # have been paused since. Refused here rather than in a worker.
         # Checked as the collection: an app-scoped one belongs to no organization and
         # may name only deployment-wide connections, whoever uploads to it.
-        await ingestion.check_docling_connection(
+        await ingestion.check_parser_connection(
             None if collection.scope == KBScope.APP.value else ctx.organization_id,
             config,
             name_field=False,
@@ -1341,7 +1341,7 @@ class RAGDocumentService:
         elif doc.ingestion_override:
             config = IngestionOverride.model_validate(doc.ingestion_override).applied_to(config)
         ingestion = IngestionConfigService(self.db)
-        await ingestion.check_docling_connection(
+        await ingestion.check_parser_connection(
             None if kb is not None and kb.scope == KBScope.APP.value else doc.organization_id,
             config,
             name_field=False,

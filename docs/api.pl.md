@@ -1,5 +1,5 @@
 ---
-source_sha: "e34d1bf59d8c"
+source_sha: "a86fec574536"
 ---
 
 # API HTTP { #the-http-api }
@@ -606,8 +606,8 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` zwraca linie od najnowszej - według `created_at`,
 potem `seq`, czyli miejsca, które linia zajęła w logu przy zapisie. Zawężają je
 `node_instance_id` (jeden krok), `outcome` (port albo `error`; powtórz go, by dopasować dowolny z kilku, a wiersz, który
-wyszedł kilkoma portami, pasuje do każdego z nich), `run` (id runa albo jego
-pierwsze 4 lub więcej znaków), `q` (tekst w wiadomości) oraz okno czasu `from` (włącznie)
+wyszedł kilkoma portami, pasuje do każdego z nich), `run` (id runa, jego
+pierwsze 4 lub więcej znaków albo `last` dla najnowszego runa, który zapisał linię), `q` (tekst w wiadomości) oraz okno czasu `from` (włącznie)
 i `to` (wyłącznie); `include_test=true` dodaje linie zapisane przez runy testowe. `skip`
 i `limit` przeglądają wynik - `limit` to najwyżej 100 - a `total` liczy wszystkie
 pasujące linie, więc klient pobiera strony, aż `skip` go osiągnie.
