@@ -136,7 +136,7 @@ export function useResourceIdentity(finding: IdentifiedResource): {
     case "workflow":
       return {
         mark:
-          identity.icon && identity.icon in RESOURCE_ICONS ? (
+          identity.icon && Object.hasOwn(RESOURCE_ICONS, identity.icon) ? (
             <TypeMark icon={RESOURCE_ICONS[identity.icon as ResourceIconName]} own />
           ) : (
             fallback
