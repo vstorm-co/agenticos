@@ -1,5 +1,5 @@
 ---
-source_sha: "828c9ce30c3f"
+source_sha: "a065b80e5669"
 ---
 
 # Governance { #governance }
@@ -3173,7 +3173,10 @@ jest dla niej zapisywane osobno; czyta dziennik audytu. **Ustawienia organizacji
 Budżet i zgody → Porządki** zawierają już tylko kartę **Historia** z odnośnikiem do
 niej.
 
-- Zmiana ustawień porządków, zachowanie i zakończenie zachowania.
+- Zmiana ustawień porządków, zachowanie z dniem, w którym miało się skończyć, i
+  zakończenie zachowania. Zachowanie, które wygasło, trafia na listę bez
+  wskazania osoby przy przebiegu, w którym wróciła jego podpowiedź
+  (`housekeeping.keep_expired`); takie, po którym nic nie wróciło, nie trafia.
 - Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
   (`housekeeping.policy_paused`) i unieważniony klucz.
 - Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z

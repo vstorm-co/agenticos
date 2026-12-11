@@ -175,6 +175,11 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
     t("dueOn", {
       date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.due_at)),
     });
+  const until =
+    item.until &&
+    t("until", {
+      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.until)),
+    });
   const who =
     item.actor_user_id === null
       ? t(item.system ? "bySystem" : "byPolicy")
@@ -205,6 +210,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
         {change && <span>{change}</span>}
         {stopped && <span>{stopped}</span>}
         {due && <span>{due}</span>}
+        {until && <span>{until}</span>}
         {settings.lines.map((line) => (
           <span key={line}>{line}</span>
         ))}
@@ -308,7 +314,7 @@ function useWhy(): (item: HousekeepingHistoryItem) => string | null {
   const locale = useLocale();
   return (item) => {
     const { kind, reason, days } = item;
-    if (kind === "kept" || kind === "keep_withdrawn")
+    if (kind === "kept" || kind === "keep_withdrawn" || kind === "keep_expired")
       return reason && KEEP_REASONS.includes(reason) ? tKeep(`reasons.${reason}`) : null;
     if (kind === "pause_called_off")
       return reason && CALL_OFF_REASONS.includes(reason) ? t(`calledOff.${reason}`) : null;

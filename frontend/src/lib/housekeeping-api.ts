@@ -311,6 +311,7 @@ export type HousekeepingHistoryKind =
   | "settings_updated"
   | "kept"
   | "keep_withdrawn"
+  | "keep_expired"
   | "paused_by_policy"
   | "revoked_by_policy"
   | "pause_called_off"
@@ -359,7 +360,7 @@ export interface HousekeepingHistoryItem {
   resource_type: HousekeepingResourceType | null;
   resource_id: string | null;
   resource_name: string | null;
-  /** A keep's reason, why a pause was called off, or the suggestion's reason. */
+  /** A keep's reason, why a pause was called off, or the suggestion's reason; `pause_planned` or `paused_by_housekeeping` when a pause, not a suggestion, was open. */
   reason: string | null;
   days: number | null;
   /** The suggestion's own figures, which its reason is worded with. */
@@ -369,6 +370,8 @@ export interface HousekeepingHistoryItem {
   stopped: Record<string, number>;
   /** For a planned pause or revocation, when it was to happen. */
   due_at: string | null;
+  /** For a keep, or one that ran out, when it was set to end. */
+  until: string | null;
   /** For a settings change, each value it moved; empty on an entry from before they were kept. */
   settings: HousekeepingSettingChange[];
   /** For a change that settled a suggestion: which part changed, e.g. `model`. */

@@ -11346,6 +11346,7 @@
           "settings_updated": "Settings changed",
           "kept": "Kept",
           "keep_withdrawn": "Keep stopped",
+          "keep_expired": "Keep ran out",
           "paused_by_policy": "Paused by housekeeping",
           "revoked_by_policy": "Revoked by housekeeping",
           "pause_called_off": "Pause called off",
@@ -11393,6 +11394,7 @@
           "later": "Its revocation moved more than a week away"
         },
         "dueOn": "Due {date}",
+        "until": "Until {date}",
         "retrying": "It will try again on the next nightly pass",
         "pausePlannedFor": "Pause planned for {date}",
         "pausedByHousekeeping": "Paused by housekeeping",

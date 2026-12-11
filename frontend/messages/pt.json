@@ -11230,6 +11230,7 @@
           "settings_updated": "Configurações alteradas",
           "kept": "Mantido",
           "keep_withdrawn": "Não é mais mantido",
+          "keep_expired": "Manutenção expirada",
           "paused_by_policy": "Pausado pela arrumação",
           "revoked_by_policy": "Revogado pela arrumação",
           "pause_called_off": "Pausa cancelada",
@@ -11277,6 +11278,7 @@
           "later": "A revogação passou para mais de uma semana depois"
         },
         "dueOn": "Previsto para {date}",
+        "until": "Até {date}",
         "retrying": "Nova tentativa na próxima passagem noturna",
         "pausePlannedFor": "Pausa planeada para {date}",
         "pausedByHousekeeping": "Pausado pela arrumação",

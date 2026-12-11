@@ -13659,6 +13659,7 @@
           "settings_updated": "Ayarlar değiştirildi",
           "kept": "Saklandı",
           "keep_withdrawn": "Saklama bırakıldı",
+          "keep_expired": "Saklama süresi doldu",
           "paused_by_policy": "Temizlik tarafından duraklatıldı",
           "revoked_by_policy": "Temizlik tarafından iptal edildi",
           "pause_called_off": "Duraklatmadan vazgeçildi",
@@ -13706,6 +13707,7 @@
           "later": "İptali bir haftadan daha ileri kaydı"
         },
         "dueOn": "Tarih: {date}",
+        "until": "Bitiş: {date}",
         "retrying": "Bir sonraki gece çalışmasında yeniden denenecek",
         "pausePlannedFor": "Duraklatma {date} için planlandı",
         "pausedByHousekeeping": "Temizlik tarafından duraklatıldı",

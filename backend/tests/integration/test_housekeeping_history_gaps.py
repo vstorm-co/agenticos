@@ -10,15 +10,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.core.audit as audit_module
 from app.core.audit import set_api_key
 from app.core.permissions import AuthContext
+from app.db.models.agent import AgentStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.housekeeping import HousekeepingPlannedAction
+from app.db.models.housekeeping import HousekeepingKeep, HousekeepingPlannedAction
 from app.db.models.notification import Notification
 from app.repositories import api_key as api_key_repo
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import (
     HousekeepingHistoryItem,
+    HousekeepingKeepCreate,
     HousekeepingSettingChange,
     HousekeepingSettingsUpdate,
     HousekeepingVia,
@@ -721,3 +723,62 @@ class TestAFailure:
         assert [(i.resource_id, i.resource_name) for i in failed] == [(broken.id, broken.name)]
         [note] = await _told(db, "api_key_revoke_failed")
         assert note.render_context == {"wording": "api_key_revoke_failed", "key_name": broken.name}
+
+
+class TestAKeepRunningOut:
+    async def _kept(
+        self, tenant: Tenant, *, archived_days: int
+    ) -> tuple[uuid.UUID, HousekeepingKeep]:
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=archived_days)
+        service = HousekeepingService(tenant.db)
+        await service.compute(tenant.org.id, now=NOW)
+        keep = await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="agent", resource_id=agent.id, reason="seasonal", duration="3m"
+            ),
+        )
+        return agent.id, keep
+
+    async def test_lets_its_suggestion_back_and_is_listed_with_the_date_it_ended(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent_id, keep = await self._kept(tenant, archived_days=181)
+        assert keep.expires_at is not None
+        kept_until = keep.expires_at
+        keep.expires_at = NOW - timedelta(days=1)
+        await db.flush()
+
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        for finding in await housekeeping_repo.open_findings(db, organization_id=tenant.org.id):
+            finding.closed_at = NOW
+        await db.flush()
+        await service.compute(tenant.org.id, now=NOW + timedelta(days=1))
+
+        assert len(await housekeeping_repo.open_findings(db, organization_id=tenant.org.id)) == 1
+        [row] = await _actions(db, "housekeeping.keep_expired")
+        assert row.actor_user_id is None
+        assert row.details is not None and row.details["rules"] == ["archived_long"]
+        ended, kept = await _history(tenant, tenant.owner)
+        assert (ended.kind, ended.resource_id, ended.actor_user_id, ended.system) == (
+            "keep_expired",
+            agent_id,
+            None,
+            False,
+        )
+        assert (ended.reason, ended.until) == ("seasonal", NOW - timedelta(days=1))
+        assert (kept.kind, kept.until) == ("kept", kept_until)
+
+    async def test_that_lets_nothing_back_is_not_listed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        _, keep = await self._kept(tenant, archived_days=10)
+        keep.expires_at = NOW - timedelta(days=1)
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        await db.flush()
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _actions(db, "housekeeping.keep_expired") == []
+        assert [item.kind for item in await _history(tenant, tenant.owner)] == ["kept"]

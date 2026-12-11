@@ -11307,6 +11307,7 @@
           "settings_updated": "Đã đổi cài đặt",
           "kept": "Đã giữ lại",
           "keep_withdrawn": "Thôi giữ lại",
+          "keep_expired": "Đã hết hạn giữ lại",
           "paused_by_policy": "Dọn dẹp đã tạm dừng",
           "revoked_by_policy": "Dọn dẹp đã thu hồi",
           "pause_called_off": "Đã hủy tạm dừng",
@@ -11354,6 +11355,7 @@
           "later": "Việc thu hồi đã lùi xa hơn một tuần"
         },
         "dueOn": "Hạn: {date}",
+        "until": "Đến {date}",
         "retrying": "Sẽ thử lại ở lượt chạy đêm tiếp theo",
         "pausePlannedFor": "Đã lên lịch tạm dừng vào {date}",
         "pausedByHousekeeping": "Đã tạm dừng bởi dọn dẹp",

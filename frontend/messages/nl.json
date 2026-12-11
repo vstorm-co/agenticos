@@ -11230,6 +11230,7 @@
           "settings_updated": "Instellingen gewijzigd",
           "kept": "Behouden",
           "keep_withdrawn": "Niet meer behouden",
+          "keep_expired": "Behouden verlopen",
           "paused_by_policy": "Gepauzeerd door opruimen",
           "revoked_by_policy": "Ingetrokken door opruimen",
           "pause_called_off": "Pauze afgeblazen",
@@ -11277,6 +11278,7 @@
           "later": "De intrekking schoof meer dan een week op"
         },
         "dueOn": "Gepland op {date}",
+        "until": "Tot {date}",
         "retrying": "Nieuwe poging bij de volgende nachtelijke ronde",
         "pausePlannedFor": "Pauze gepland op {date}",
         "pausedByHousekeeping": "Gepauzeerd door opruimen",

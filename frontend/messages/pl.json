@@ -7210,6 +7210,7 @@
           "settings_updated": "Zmieniono ustawienia",
           "kept": "Zachowano",
           "keep_withdrawn": "Przestano zachowywać",
+          "keep_expired": "Zachowanie wygasło",
           "paused_by_policy": "Wstrzymane przez porządki",
           "revoked_by_policy": "Unieważnione przez porządki",
           "pause_called_off": "Odwołano wstrzymanie",
@@ -7257,6 +7258,7 @@
           "later": "Unieważnienie przesunęło się o ponad tydzień"
         },
         "dueOn": "Termin: {date}",
+        "until": "Do {date}",
         "retrying": "Kolejna próba przy następnym nocnym przebiegu",
         "pausePlannedFor": "Wstrzymanie zaplanowane na {date}",
         "pausedByHousekeeping": "Wstrzymane przez porządki",

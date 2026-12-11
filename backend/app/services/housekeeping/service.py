@@ -77,7 +77,7 @@ from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.describe import Description, describe
-from app.services.housekeeping.history import RESOLVED, read_history
+from app.services.housekeeping.history import KEEP_EXPIRED, RESOLVED, read_history
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -299,6 +299,8 @@ class HousekeepingService:
         open findings are left as they are, unserved. `now` is the moment the evidence is judged at;
         `clock`, the time it really is (by default), dates the automatic pause's
         warning and deadline, so a pass that runs late never shortens the notice.
+        A keep whose time ran out is recorded for History once it lets a suggestion
+        back.
         """
         at = now or datetime.now(UTC)
         organization = await organization_repo.get_by_id(self.db, organization_id)
@@ -351,7 +353,47 @@ class HousekeepingService:
             as_of=at,
             now=clock or datetime.now(UTC),
         ).apply()
+        await self._audit_lapsed(organization_id, at=at, opened=set(wanted))
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
+
+    async def _audit_lapsed(
+        self,
+        organization_id: UUID,
+        *,
+        at: datetime,
+        opened: set[tuple[str, UUID, str]],
+    ) -> None:
+        """Record each keep that ran out and so let a suggestion back, with what it let back.
+
+        Once per keep: a suggestion it let back that closes and is raised again later is
+        not the keep running out again.
+        """
+        if not opened:
+            return
+        for keep in await housekeeping_repo.lapsed_keeps(
+            self.db, organization_id=organization_id, now=at, unrecorded_by=KEEP_EXPIRED
+        ):
+            rules = sorted(
+                rule
+                for resource_type, resource_id, rule in opened
+                if (resource_type, resource_id) == (keep.resource_type, keep.resource_id)
+            )
+            if not rules:
+                continue
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action=KEEP_EXPIRED,
+                target_type=keep.resource_type,
+                target_id=str(keep.resource_id),
+                details={
+                    "keep_id": str(keep.id),
+                    "reason": keep.reason,
+                    "expires_at": None if keep.expires_at is None else keep.expires_at.isoformat(),
+                    "rules": rules,
+                },
+            )
 
     async def reconsider(
         self,

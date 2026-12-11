@@ -35,12 +35,14 @@ from app.services.housekeeping.visibility import may_see_money
 
 RESOLVED = "housekeeping.finding_resolved"
 POLICY_PAUSED = "housekeeping.policy_paused"
+KEEP_EXPIRED = "housekeeping.keep_expired"
 
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     RESOLVED: "resolved",
     "housekeeping.settings_updated": "settings_updated",
     "housekeeping.keep_recorded": "kept",
     "housekeeping.keep_revoked": "keep_withdrawn",
+    KEEP_EXPIRED: "keep_expired",
     POLICY_PAUSED: "paused_by_policy",
     "housekeeping.pause_planned": "pause_planned",
     "housekeeping.key_revocation_planned": "revocation_planned",
@@ -274,7 +276,13 @@ def _why(
         )
     if item.kind in ("pause_planned", "revocation_planned"):
         return _Why(days=_days(details.get("days", details.get("unused_days"))))
-    if item.kind in ("kept", "keep_withdrawn", "pause_called_off", "revocation_withdrawn"):
+    if item.kind in (
+        "kept",
+        "keep_withdrawn",
+        "keep_expired",
+        "pause_called_off",
+        "revocation_withdrawn",
+    ):
         reason = details.get("reason")
         return _Why(reason=reason if isinstance(reason, str) else None)
     if item.kind == "paused_by_policy":
@@ -436,6 +444,9 @@ async def read_history(
                 ),
                 due_at=_moment(details.get("due_at"))
                 if item.kind in ("pause_planned", "revocation_planned")
+                else None,
+                until=_moment(details.get("expires_at"))
+                if item.kind in ("kept", "keep_expired")
                 else None,
                 stopped=(
                     _STOPPED.validate_python(details.get("stopped", {}))

@@ -10770,6 +10770,7 @@
           "settings_updated": "Réglages modifiés",
           "kept": "Conservé",
           "keep_withdrawn": "Plus conservé",
+          "keep_expired": "Conservation expirée",
           "paused_by_policy": "Mis en pause par le rangement",
           "revoked_by_policy": "Révoqué par le rangement",
           "pause_called_off": "Pause annulée",
@@ -10817,6 +10818,7 @@
           "later": "Sa révocation a été repoussée de plus d’une semaine"
         },
         "dueOn": "Prévu le {date}",
+        "until": "Jusqu’au {date}",
         "retrying": "Nouvel essai lors du prochain passage nocturne",
         "pausePlannedFor": "Pause prévue le {date}",
         "pausedByHousekeeping": "Mis en pause par le rangement",

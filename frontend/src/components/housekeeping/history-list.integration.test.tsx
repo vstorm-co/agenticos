@@ -49,6 +49,7 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     via: null,
     system: false,
     due_at: null,
+    until: null,
     resource_type: "agent",
     resource_id: "agent-1",
     resource_name: "Refund desk",
@@ -335,6 +336,33 @@ describe("the housekeeping history", () => {
     expect(within(entry("Inbox")).getByText("Paused it")).toBeInTheDocument();
     expect(within(entry("Tweaked")).getByText("Changed its settings")).toBeInTheDocument();
     expect(entry("Unsaid").querySelectorAll("div:last-child > span")).toHaveLength(1);
+  });
+
+  it("says until when a keep was set and when one ran out, with its reason", async () => {
+    answer([
+      item({
+        kind: "keep_expired",
+        actor_user_id: null,
+        actor_name: null,
+        resource_name: "Seasonal agent",
+        reason: "seasonal",
+        until: "2026-12-01T09:00:00+00:00",
+      }),
+      item({
+        kind: "kept",
+        resource_name: "Forever agent",
+        reason: "seasonal",
+        until: null,
+      }),
+    ]);
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    await screen.findByText("Seasonal agent");
+    const ended = entry("Seasonal agent");
+    expect(within(ended).getByText("Keep ran out")).toBeInTheDocument();
+    expect(within(ended).getByText("By housekeeping")).toBeInTheDocument();
+    expect(within(ended).getByText("Until Dec 1, 2026")).toBeInTheDocument();
+    expect(within(entry("Forever agent")).queryByText(/^Until /)).not.toBeInTheDocument();
   });
 
   it("says a pause housekeeping planned or made is why an action counted", async () => {

@@ -419,6 +419,7 @@ HousekeepingHistoryKind = Literal[
     "settings_updated",
     "kept",
     "keep_withdrawn",
+    "keep_expired",
     "paused_by_policy",
     "revoked_by_policy",
     "pause_called_off",
@@ -529,6 +530,7 @@ class HousekeepingHistoryItem(BaseModel):
             `pause_planned`, the `due_at` it was planned for.
         fields: For a settings change, which settings changed.
         due_at: For a planned pause or revocation, when it was to happen.
+        until: For a keep, or one that ran out, when it was set to end.
         stopped: For an archived agent, how many of each kind the archive switched off with it.
         settings: For a settings change, each value it moved, before and after; empty for
             an entry recorded before values were.
@@ -552,6 +554,7 @@ class HousekeepingHistoryItem(BaseModel):
     params: dict[str, JsonValue] = Field(default_factory=dict)
     fields: list[str] = Field(default_factory=list)
     due_at: datetime | None = None
+    until: datetime | None = None
     stopped: dict[str, int] = Field(default_factory=dict)
     settings: list[HousekeepingSettingChange] = Field(default_factory=list)
     change: str | None = None

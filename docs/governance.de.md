@@ -1,5 +1,5 @@
 ---
-source_sha: "828c9ce30c3f"
+source_sha: "a065b80e5669"
 ---
 
 # Governance { #governance }
@@ -3392,7 +3392,10 @@ warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das Audit-Log.
 **Organisationseinstellungen → Budget und Freigaben → Aufräumen** enthält nur noch
 eine Karte **Verlauf**, die dorthin verlinkt.
 
-- Eine Änderung der Einstellungen, ein Behalten und dessen Ende.
+- Eine Änderung der Einstellungen, ein Behalten mit dem Tag, an dem es enden
+  sollte, und dessen Ende. Ein abgelaufenes Behalten erscheint ohne genannte
+  Person beim Durchlauf, der seinen Vorschlag zurückbringt
+  (`housekeeping.keep_expired`); eines, nach dem nichts zurückkommt, nicht.
 - Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
   pausierte Routine oder Datenbank (`housekeeping.policy_paused`) und ein
   widerrufener Schlüssel.

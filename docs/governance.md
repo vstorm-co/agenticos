@@ -3001,7 +3001,10 @@ why. Nothing is stored for it; it reads the audit log. **Organization settings â
 Budget and approvals â†’ Housekeeping** keeps only a **History** card linking to
 it.
 
-- A change to the housekeeping settings, a keep, and a keep stopped.
+- A change to the housekeeping settings, a keep with the day it was set to end,
+  and a keep stopped. A keep that ran out is listed, with nobody named, on the
+  pass whose suggestion it let back (`housekeeping.keep_expired`); one that let
+  nothing back is not.
 - What the policy did on its own, with nobody named: a routine or base it paused
   (`housekeeping.policy_paused`) and a key it revoked.
 - A pause or revocation it planned, with the day it is due and who was warned

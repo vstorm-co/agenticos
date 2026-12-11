@@ -1,5 +1,5 @@
 ---
-source_sha: "828c9ce30c3f"
+source_sha: "a065b80e5669"
 ---
 
 # Governance { #governance }
@@ -3202,7 +3202,10 @@ cuándo y por qué. No se guarda nada aparte para él; lee el registro de audito
 **Organization settings → Budget and approvals → Housekeeping** solo conserva una
 tarjeta **Historial** que enlaza con ella.
 
-- Un cambio en la configuración de la limpieza, un conservar y su fin.
+- Un cambio en la configuración de la limpieza, un conservar con el día en que
+  debía terminar, y su fin. Un conservar que expiró aparece, sin nombrar a
+  nadie, en la pasada en que su sugerencia vuelve (`housekeeping.keep_expired`);
+  uno tras el que no vuelve nada, no.
 - Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
   que pausó (`housekeeping.policy_paused`) y una clave que revocó.
 - Una pausa o una revocación que planificó, con el día previsto y a quién se

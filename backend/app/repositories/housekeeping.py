@@ -1224,6 +1224,28 @@ async def active_keeps(
     return list(result.scalars().all())
 
 
+async def lapsed_keeps(
+    db: AsyncSession, *, organization_id: UUID, now: datetime, unrecorded_by: str
+) -> list[HousekeepingKeep]:
+    """The organization's unwithdrawn keeps whose time ran out, less those with an
+    `unrecorded_by` audit entry naming them already."""
+    result = await db.execute(
+        select(HousekeepingKeep)
+        .where(
+            HousekeepingKeep.organization_id == organization_id,
+            HousekeepingKeep.revoked_at.is_(None),
+            HousekeepingKeep.expires_at <= now,
+            ~exists().where(
+                AppAdminAuditLog.organization_id == organization_id,
+                AppAdminAuditLog.action == unrecorded_by,
+                AppAdminAuditLog.details["keep_id"].astext == cast(HousekeepingKeep.id, String),
+            ),
+        )
+        .order_by(HousekeepingKeep.expires_at, HousekeepingKeep.id)
+    )
+    return list(result.scalars().all())
+
+
 async def unrevoked_keep(
     db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_id: UUID
 ) -> HousekeepingKeep | None:
