@@ -10338,12 +10338,12 @@
       "transport": "Collector could not be reached. The next hourly heartbeat will try again.",
       "rejected": "Collector refused the report. Check its configuration and protocol version.",
       "scope": "Hourly installation health and version, 30-day activity buckets, grouped run/job/ingestion errors, and pseudonymous foreground users by web/desktop/mobile. No conversations, prompts, files, keys, account names or email addresses. Approximate country/region only; raw events 7 days, daily activity and aggregates 90 days.",
-      "disable": "To disable, set this in the backend and frontend .env files and restart the services:"
+      "disable": "To disable, set this in the backend and frontend .env files and restart the services:",
+      "disableTitle": "Turn off diagnostics"
     },
     "adminUpdates": {
       "title": "Application updates",
-      "hint": "Compose server · deployment admin",
-      "installed": "Installed: {version}",
+      "hint": "Deployment administrators only",
       "available": "Version {version} is available",
       "releaseUnavailable": "Release information is temporarily unavailable.",
       "latestInstalled": "No newer stable release reported.",
@@ -10353,9 +10353,6 @@
       "downtime": "Allow at least five minutes of maintenance; migration duration depends on the database. Preparation leaves the current version running.",
       "reconnecting": "The API may be restarting. The host updater continues independently; reconnecting…",
       "statusUnavailable": "Cannot read update status. Retry before starting another operation.",
-      "agentOffline": "Local updater is not reachable",
-      "setupTitle": "Connect this server once",
-      "setupHint": "Install the host updater and enable the optional Compose overlay. The API receives only its local socket and cannot run Docker commands.",
       "setupGuide": "Installation and recovery guide",
       "backupSaved": "Backup reference:",
       "failure": "Operation stopped: {reason}",
@@ -10387,7 +10384,63 @@
         "failed": "Stopped · operator attention required",
         "cancelled": "Cancelled"
       },
-      "loading": "Checking releases…"
+      "loading": "Checking releases…",
+      "installedLabel": "Installed version",
+      "connected": "Connected",
+      "notResponding": "Not responding",
+      "notConnected": "Not connected",
+      "setupInstall": "To update from this page, install the host updater once on the server, from the AgenticOS checkout. Use your own path, Compose project name and proxy (nginx or traefik, as PROXY in backend/.env):",
+      "setupConnect": "Then add this line to backend/.env and restart the API and worker. Deploys with make prod or scripts/deploy.sh keep the connection from then on:",
+      "scheduledFor": "Starts {time}",
+      "refused": "The updater refused: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Host updater",
+          "hint": "Prepare a release, back it up and apply it from this page. Nothing is applied until you confirm."
+        },
+        "offline": {
+          "title": "Host updater",
+          "hint": "The API is connected to the updater's socket, but the helper does not answer. Check it on the server:"
+        },
+        "desktop": {
+          "title": "Desktop app",
+          "hint": "This workspace runs on this computer, set up by the AgenticOS desktop app. Update the desktop app first, then choose Update local workspace… in its menu. It backs up the database, files and keys before restarting."
+        },
+        "pipeline": {
+          "title": "Deployment pipeline",
+          "hint": "Releases reach this server through your deployment pipeline. Start it there; this page does not trigger it."
+        },
+        "none": {
+          "title": "Host updater",
+          "hint": "This server is updated by whoever deployed it. The updater supports one Linux server with systemd and Docker Compose; other setups use their deployment pipeline."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "not enough free disk space for the backups and images.",
+        "checkout_modified": "the server's checkout has local changes. Commit or discard them first.",
+        "checkout_changed": "the server was deployed another way after preparation. Prepare the update again.",
+        "not_newer": "this version is not newer than the installed one.",
+        "invalid_release": "this is not a published stable release.",
+        "unsupported_release": "this release cannot be installed by the updater.",
+        "unsupported_docker_version": "Docker Engine 24 and Compose 2.24 or later are required.",
+        "unsupported_configuration": "the updater does not support this server's configuration.",
+        "proxy_mismatch": "the updater was installed for a different proxy than PROXY in backend/.env. Reinstall it with the matching --proxy.",
+        "multi_host_requires_pipeline": "workers run on more than one host. Use your deployment pipeline.",
+        "custom_media_requires_pipeline": "files are stored outside the default media folder. Use your deployment pipeline.",
+        "external_storage_requires_pipeline": "files are stored outside this server. Use your deployment pipeline.",
+        "infrastructure_change_requires_pipeline": "this release changes infrastructure images. Use your deployment pipeline.",
+        "removed_services_require_pipeline": "this release removes services. Use your deployment pipeline.",
+        "drain_timeout": "running work did not finish within 15 minutes. Nothing was changed; try again later.",
+        "backup_failed": "the backup failed.",
+        "health_failed": "the new version did not become healthy.",
+        "interrupted": "the updater stopped during the operation.",
+        "manual_recovery_required": "the previous version could not be restarted. Recover it on the server.",
+        "operation_active": "another update is already in progress.",
+        "cannot_cancel": "an update that has started cannot be cancelled.",
+        "invalid_schedule": "choose a time within the next seven days.",
+        "command_failed": "a command on the server failed. See journalctl -u agenticos-updater.",
+        "operation_failed": "the operation failed. See journalctl -u agenticos-updater."
+      }
     },
     "adminSettingsLayout": {
       "title": "Deployment settings",

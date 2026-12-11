@@ -5531,12 +5531,12 @@
       "transport": "Nie można połączyć się z kolektorem. Kolejny heartbeat spróbuje za godzinę.",
       "rejected": "Kolektor odrzucił raport. Sprawdź konfigurację i wersję protokołu.",
       "scope": "Co godzinę stan i wersja instalacji, przedziały aktywności z 30 dni, grupy błędów uruchomień/zadań/ingestii oraz pseudonimowa aktywność web/desktop/mobile. Bez rozmów, promptów, plików, kluczy, nazw kont i adresów e-mail. Tylko przybliżony kraj/region; zdarzenia 7 dni, aktywność dzienna i agregaty 90 dni.",
-      "disable": "Aby wyłączyć, ustaw poniższą wartość w plikach .env backendu i frontendu oraz uruchom usługi ponownie:"
+      "disable": "Aby wyłączyć, ustaw poniższą wartość w plikach .env backendu i frontendu oraz uruchom usługi ponownie:",
+      "disableTitle": "Wyłączenie diagnostyki"
     },
     "adminUpdates": {
       "title": "Aktualizacje aplikacji",
-      "hint": "Serwer Compose · administrator wdrożenia",
-      "installed": "Zainstalowana: {version}",
+      "hint": "Tylko administratorzy wdrożenia",
       "available": "Dostępna jest wersja {version}",
       "releaseUnavailable": "Informacje o wydaniach są chwilowo niedostępne.",
       "latestInstalled": "Brak informacji o nowszym stabilnym wydaniu.",
@@ -5546,9 +5546,6 @@
       "downtime": "Zarezerwuj przynajmniej pięć minut przerwy; czas migracji zależy od bazy. Przygotowanie pozostawia bieżącą wersję uruchomioną.",
       "reconnecting": "API może się restartować. Updater działa niezależnie; ponawiam połączenie…",
       "statusUnavailable": "Nie można odczytać stanu. Odśwież go przed rozpoczęciem kolejnej operacji.",
-      "agentOffline": "Lokalny updater jest niedostępny",
-      "setupTitle": "Podłącz ten serwer jednorazowo",
-      "setupHint": "Zainstaluj updater na hoście i włącz opcjonalną nakładkę Compose. API otrzymuje tylko lokalny socket i nie wykonuje poleceń Dockera.",
       "setupGuide": "Instalacja i odzyskiwanie",
       "backupSaved": "Identyfikator kopii:",
       "failure": "Operacja zatrzymana: {reason}",
@@ -5580,7 +5577,63 @@
         "failed": "Zatrzymana · wymagana interwencja",
         "cancelled": "Anulowana"
       },
-      "loading": "Sprawdzanie wersji…"
+      "loading": "Sprawdzanie wersji…",
+      "installedLabel": "Zainstalowana wersja",
+      "connected": "Połączony",
+      "notResponding": "Nie odpowiada",
+      "notConnected": "Niepołączony",
+      "setupInstall": "Aby aktualizować z tej strony, zainstaluj raz updater na serwerze, z katalogu AgenticOS. Podaj własną ścieżkę, nazwę projektu Compose i proxy (nginx lub traefik, jak PROXY w backend/.env):",
+      "setupConnect": "Potem dodaj tę linię do backend/.env i uruchom ponownie API i workera. Wdrożenia przez make prod lub scripts/deploy.sh zachowają połączenie:",
+      "scheduledFor": "Start {time}",
+      "refused": "Updater odmówił: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Updater na serwerze",
+          "hint": "Przygotuj wydanie, zrób kopię i zastosuj je z tej strony. Nic nie zostanie zastosowane bez Twojego potwierdzenia."
+        },
+        "offline": {
+          "title": "Updater na serwerze",
+          "hint": "API jest podłączone do gniazda updatera, ale usługa nie odpowiada. Sprawdź ją na serwerze:"
+        },
+        "desktop": {
+          "title": "Aplikacja desktopowa",
+          "hint": "Ta przestrzeń działa na tym komputerze i założyła ją aplikacja desktopowa AgenticOS. Najpierw zaktualizuj aplikację, potem wybierz w jej menu Update local workspace…. Przed restartem zapisuje kopię bazy, plików i kluczy."
+        },
+        "pipeline": {
+          "title": "Pipeline wdrożeniowy",
+          "hint": "Wydania trafiają na ten serwer przez Twój pipeline. Uruchom go tam; ta strona go nie uruchamia."
+        },
+        "none": {
+          "title": "Updater na serwerze",
+          "hint": "Ten serwer aktualizuje ten, kto go wdrożył. Updater obsługuje jeden serwer Linux z systemd i Docker Compose; inne konfiguracje korzystają z pipeline'u."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "za mało miejsca na dysku na kopie i obrazy.",
+        "checkout_modified": "katalog na serwerze ma lokalne zmiany. Najpierw je zatwierdź lub odrzuć.",
+        "checkout_changed": "po przygotowaniu serwer został wdrożony inną drogą. Przygotuj aktualizację ponownie.",
+        "not_newer": "ta wersja nie jest nowsza od zainstalowanej.",
+        "invalid_release": "to nie jest opublikowane stabilne wydanie.",
+        "unsupported_release": "updater nie może zainstalować tego wydania.",
+        "unsupported_docker_version": "wymagany Docker Engine 24 i Compose 2.24 lub nowsze.",
+        "unsupported_configuration": "updater nie obsługuje konfiguracji tego serwera.",
+        "proxy_mismatch": "updater zainstalowano dla innego proxy niż PROXY w backend/.env. Zainstaluj go ponownie z pasującym --proxy.",
+        "multi_host_requires_pipeline": "workery działają na więcej niż jednym hoście. Użyj pipeline'u wdrożeniowego.",
+        "custom_media_requires_pipeline": "pliki leżą poza domyślnym katalogiem media. Użyj pipeline'u wdrożeniowego.",
+        "external_storage_requires_pipeline": "pliki leżą poza tym serwerem. Użyj pipeline'u wdrożeniowego.",
+        "infrastructure_change_requires_pipeline": "to wydanie zmienia obrazy infrastruktury. Użyj pipeline'u wdrożeniowego.",
+        "removed_services_require_pipeline": "to wydanie usuwa usługi. Użyj pipeline'u wdrożeniowego.",
+        "drain_timeout": "trwająca praca nie skończyła się w 15 minut. Nic nie zmieniono; spróbuj później.",
+        "backup_failed": "kopia zapasowa się nie powiodła.",
+        "health_failed": "nowa wersja nie przeszła kontroli zdrowia.",
+        "interrupted": "updater zatrzymał się w trakcie operacji.",
+        "manual_recovery_required": "nie udało się ponownie uruchomić poprzedniej wersji. Przywróć ją na serwerze.",
+        "operation_active": "inna aktualizacja już trwa.",
+        "cannot_cancel": "rozpoczętej aktualizacji nie można anulować.",
+        "invalid_schedule": "wybierz termin w ciągu najbliższych siedmiu dni.",
+        "command_failed": "polecenie na serwerze się nie powiodło. Zobacz journalctl -u agenticos-updater.",
+        "operation_failed": "operacja się nie powiodła. Zobacz journalctl -u agenticos-updater."
+      }
     },
     "skills": {
       "allCategories": "Wszystkie kategorie",

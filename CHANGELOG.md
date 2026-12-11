@@ -89,11 +89,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Application updates on the Deployment page say how this deployment is updated: the connected host updater, an updater that does not respond, a deployment pipeline, the desktop app for a workspace it runs on a computer, or not connected, with the exact install commands. A refused update names its reason (for example not enough disk space) instead of a code. A pipeline deploy no longer disconnects the updater: `make prod` and `scripts/deploy.sh` keep its overlay when `backend/.env` sets `UPDATE_STATE_DIR`, and the helper refuses to recreate the services with a proxy other than `PROXY` in `backend/.env`. Diagnostics shows its opt-out setting on a line of its own.
 - Tables, and the other views that mint an id in the browser, load on a deployment served over plain HTTP from a host other than `localhost`, such as a LAN address. The browser offers `crypto.randomUUID` only on HTTPS and `localhost`, so the Tables page failed with **This section failed to load**; the console now falls back to `crypto.getRandomValues` everywhere, and a lint rule refuses a new direct call. That error page shows the console's own blob, which blinks and follows the pointer, instead of the desktop app's.
 - The phone and desktop apps open on the chat, as signing in on the web does, instead of the dashboard.
 
 ### Upgrading
 
+- A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.
 - Migration `backend/alembic/versions/0429_calendar_timeline_views.py` lets a saved table view be a calendar or a timeline. Downgrading is refused while such a view exists: remove those views first.
 - Migration `backend/alembic/versions/0430_tool_approval_plan.py` records a tool call that ran under an approved plan (`tool_approvals.decided_via = 'plan'` and `plan_approval_id`). Downgrading is refused while such a row exists.
 - Migration `backend/alembic/versions/0431_table_pins.py` adds `table_pins`, each person's pinned tables. Downgrading drops the pins.

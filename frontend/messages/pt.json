@@ -10222,12 +10222,12 @@
       "transport": "Não foi possível acessar o coletor. O próximo heartbeat horário tentará novamente.",
       "rejected": "O coletor recusou o relatório. Verifique a configuração dele e a versão do protocolo.",
       "scope": "Saúde e versão da instalação por hora, grupos de atividade dos últimos 30 dias, erros agrupados de execuções/tarefas/ingestões e usuários ativos pseudonimizados por web/desktop/mobile. Nenhuma conversa, prompt, arquivo, chave, nome de conta ou endereço de e-mail. Apenas país/região aproximados; eventos brutos por 7 dias, atividade diária e agregados por 90 dias.",
-      "disable": "Para desativar, defina isto nos arquivos .env do backend e do frontend e reinicie os serviços:"
+      "disable": "Para desativar, defina isto nos arquivos .env do backend e do frontend e reinicie os serviços:",
+      "disableTitle": "Desativar diagnósticos"
     },
     "adminUpdates": {
       "title": "Atualizações da aplicação",
-      "hint": "Servidor Compose · administrador da implantação",
-      "installed": "Instalada: {version}",
+      "hint": "Apenas administradores da implantação",
       "available": "A versão {version} está disponível",
       "releaseUnavailable": "As informações da versão estão temporariamente indisponíveis.",
       "latestInstalled": "Nenhuma versão estável mais recente foi informada.",
@@ -10237,9 +10237,6 @@
       "downtime": "Reserve pelo menos cinco minutos de manutenção; a duração da migração depende do banco de dados. A preparação mantém a versão atual em execução.",
       "reconnecting": "A API pode estar reiniciando. O atualizador do host continua de forma independente; reconectando…",
       "statusUnavailable": "Não é possível ler o status da atualização. Tente novamente antes de iniciar outra operação.",
-      "agentOffline": "O atualizador local não está acessível",
-      "setupTitle": "Conecte este servidor uma vez",
-      "setupHint": "Instale o atualizador do host e ative a sobreposição opcional do Compose. A API recebe apenas o seu socket local e não pode executar comandos do Docker.",
       "setupGuide": "Guia de instalação e recuperação",
       "backupSaved": "Referência do backup:",
       "failure": "Operação interrompida: {reason}",
@@ -10271,7 +10268,63 @@
         "failed": "Interrompido · requer atenção do operador",
         "cancelled": "Cancelado"
       },
-      "loading": "Verificando versões…"
+      "loading": "Verificando versões…",
+      "installedLabel": "Versão instalada",
+      "connected": "Conectado",
+      "notResponding": "Não responde",
+      "notConnected": "Não conectado",
+      "setupInstall": "Para atualizar a partir desta página, instale uma vez o atualizador no servidor, a partir do checkout do AgenticOS. Use seu caminho, nome do projeto Compose e proxy (nginx ou traefik, como PROXY em backend/.env):",
+      "setupConnect": "Depois adicione esta linha a backend/.env e reinicie a API e o worker. Implantações com make prod ou scripts/deploy.sh mantêm a conexão a partir daí:",
+      "scheduledFor": "Começa {time}",
+      "refused": "O atualizador recusou: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Atualizador do servidor",
+          "hint": "Prepare uma versão, faça o backup e aplique-a nesta página. Nada é aplicado sem sua confirmação."
+        },
+        "offline": {
+          "title": "Atualizador do servidor",
+          "hint": "A API está conectada ao socket do atualizador, mas o serviço não responde. Verifique-o no servidor:"
+        },
+        "desktop": {
+          "title": "Aplicativo de desktop",
+          "hint": "Este espaço de trabalho roda neste computador, configurado pelo aplicativo de desktop AgenticOS. Atualize primeiro o aplicativo e depois escolha Update local workspace… no menu dele. Ele faz backup do banco, arquivos e chaves antes de reiniciar."
+        },
+        "pipeline": {
+          "title": "Pipeline de implantação",
+          "hint": "As versões chegam a este servidor pelo seu pipeline de implantação. Inicie-o lá; esta página não o dispara."
+        },
+        "none": {
+          "title": "Atualizador do servidor",
+          "hint": "Este servidor é atualizado por quem o implantou. O atualizador suporta um servidor Linux com systemd e Docker Compose; outras configurações usam seu pipeline."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "não há espaço em disco suficiente para os backups e imagens.",
+        "checkout_modified": "o checkout do servidor tem alterações locais. Faça commit ou descarte-as primeiro.",
+        "checkout_changed": "o servidor foi implantado de outra forma após a preparação. Prepare a atualização novamente.",
+        "not_newer": "esta versão não é mais nova que a instalada.",
+        "invalid_release": "esta não é uma versão estável publicada.",
+        "unsupported_release": "o atualizador não pode instalar esta versão.",
+        "unsupported_docker_version": "são necessários Docker Engine 24 e Compose 2.24 ou mais recentes.",
+        "unsupported_configuration": "o atualizador não suporta a configuração deste servidor.",
+        "proxy_mismatch": "o atualizador foi instalado para um proxy diferente do PROXY em backend/.env. Reinstale-o com o --proxy correto.",
+        "multi_host_requires_pipeline": "os workers rodam em mais de um host. Use seu pipeline de implantação.",
+        "custom_media_requires_pipeline": "os arquivos estão fora da pasta de mídia padrão. Use seu pipeline de implantação.",
+        "external_storage_requires_pipeline": "os arquivos estão fora deste servidor. Use seu pipeline de implantação.",
+        "infrastructure_change_requires_pipeline": "esta versão muda imagens de infraestrutura. Use seu pipeline de implantação.",
+        "removed_services_require_pipeline": "esta versão remove serviços. Use seu pipeline de implantação.",
+        "drain_timeout": "o trabalho em andamento não terminou em 15 minutos. Nada foi alterado; tente mais tarde.",
+        "backup_failed": "o backup falhou.",
+        "health_failed": "a nova versão não ficou saudável.",
+        "interrupted": "o atualizador parou durante a operação.",
+        "manual_recovery_required": "a versão anterior não pôde ser reiniciada. Recupere-a no servidor.",
+        "operation_active": "outra atualização já está em andamento.",
+        "cannot_cancel": "uma atualização iniciada não pode ser cancelada.",
+        "invalid_schedule": "escolha um horário dentro dos próximos sete dias.",
+        "command_failed": "um comando no servidor falhou. Veja journalctl -u agenticos-updater.",
+        "operation_failed": "a operação falhou. Veja journalctl -u agenticos-updater."
+      }
     },
     "adminSettingsLayout": {
       "title": "Configurações da implantação",

@@ -10144,12 +10144,12 @@
       "transport": "Kollektor nicht erreichbar. Der nächste stündliche Heartbeat versucht es erneut.",
       "rejected": "Der Kollektor hat den Bericht abgelehnt. Konfiguration und Protokollversion prüfen.",
       "scope": "Stündlicher Installationszustand und Version, Aktivitätsbereiche der letzten 30 Tage, gruppierte Lauf-/Job-/Importfehler und pseudonyme Vordergrundaktivität für Web/Desktop/Mobil. Keine Gespräche, Prompts, Dateien, Schlüssel, Kontonamen oder E-Mail-Adressen. Nur ungefährer Staat/Region; Ereignisse 7 Tage, tägliche Aktivität und Aggregate 90 Tage.",
-      "disable": "Zum Deaktivieren diesen Wert in den .env-Dateien von Backend und Frontend setzen und die Dienste neu starten:"
+      "disable": "Zum Deaktivieren diesen Wert in den .env-Dateien von Backend und Frontend setzen und die Dienste neu starten:",
+      "disableTitle": "Diagnose ausschalten"
     },
     "adminUpdates": {
       "title": "Anwendungsupdates",
-      "hint": "Compose-Server · Deployment-Admin",
-      "installed": "Installiert: {version}",
+      "hint": "Nur Deployment-Administratoren",
       "available": "Version {version} ist verfügbar",
       "releaseUnavailable": "Versionsinformationen sind vorübergehend nicht verfügbar.",
       "latestInstalled": "Keine neuere stabile Version gemeldet.",
@@ -10159,9 +10159,6 @@
       "downtime": "Mindestens fünf Minuten Wartung einplanen; Migrationen hängen von der Datenbank ab. Während der Vorbereitung läuft die aktuelle Version weiter.",
       "reconnecting": "Die API startet möglicherweise neu. Der Host-Updater arbeitet unabhängig weiter; Verbindung wird erneuert…",
       "statusUnavailable": "Updatestatus nicht lesbar. Vor einer neuen Operation erneut prüfen.",
-      "agentOffline": "Lokaler Updater nicht erreichbar",
-      "setupTitle": "Diesen Server einmal verbinden",
-      "setupHint": "Host-Updater installieren und das optionale Compose-Overlay aktivieren. Die API erhält nur dessen lokalen Socket und führt keine Docker-Befehle aus.",
       "setupGuide": "Installations- und Wiederherstellungsanleitung",
       "backupSaved": "Sicherungsreferenz:",
       "failure": "Operation gestoppt: {reason}",
@@ -10193,7 +10190,63 @@
         "failed": "Gestoppt · Eingriff erforderlich",
         "cancelled": "Abgebrochen"
       },
-      "loading": "Versionen werden geprüft…"
+      "loading": "Versionen werden geprüft…",
+      "installedLabel": "Installierte Version",
+      "connected": "Verbunden",
+      "notResponding": "Antwortet nicht",
+      "notConnected": "Nicht verbunden",
+      "setupInstall": "Um von dieser Seite aus zu aktualisieren, installieren Sie den Host-Updater einmalig auf dem Server, aus dem AgenticOS-Checkout. Verwenden Sie Ihren Pfad, Compose-Projektnamen und Proxy (nginx oder traefik, wie PROXY in backend/.env):",
+      "setupConnect": "Fügen Sie dann diese Zeile zu backend/.env hinzu und starten Sie API und Worker neu. Deployments mit make prod oder scripts/deploy.sh behalten die Verbindung danach bei:",
+      "scheduledFor": "Startet {time}",
+      "refused": "Der Updater hat abgelehnt: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Host-Updater",
+          "hint": "Bereiten Sie ein Release vor, sichern Sie es und wenden Sie es auf dieser Seite an. Nichts wird ohne Ihre Bestätigung angewendet."
+        },
+        "offline": {
+          "title": "Host-Updater",
+          "hint": "Die API ist mit dem Socket des Updaters verbunden, aber der Dienst antwortet nicht. Prüfen Sie ihn auf dem Server:"
+        },
+        "desktop": {
+          "title": "Desktop-App",
+          "hint": "Dieser Workspace läuft auf diesem Computer und wurde von der AgenticOS-Desktop-App eingerichtet. Aktualisieren Sie zuerst die Desktop-App und wählen Sie dann in ihrem Menü Update local workspace…. Vor dem Neustart sichert sie Datenbank, Dateien und Schlüssel."
+        },
+        "pipeline": {
+          "title": "Deployment-Pipeline",
+          "hint": "Releases erreichen diesen Server über Ihre Deployment-Pipeline. Starten Sie sie dort; diese Seite löst sie nicht aus."
+        },
+        "none": {
+          "title": "Host-Updater",
+          "hint": "Dieser Server wird von denjenigen aktualisiert, die ihn bereitgestellt haben. Der Updater unterstützt einen Linux-Server mit systemd und Docker Compose; andere Setups nutzen ihre Deployment-Pipeline."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "nicht genug freier Speicher für Sicherungen und Images.",
+        "checkout_modified": "der Checkout auf dem Server hat lokale Änderungen. Committen oder verwerfen Sie sie zuerst.",
+        "checkout_changed": "der Server wurde nach der Vorbereitung auf anderem Weg bereitgestellt. Bereiten Sie das Update erneut vor.",
+        "not_newer": "diese Version ist nicht neuer als die installierte.",
+        "invalid_release": "dies ist kein veröffentlichtes stabiles Release.",
+        "unsupported_release": "der Updater kann dieses Release nicht installieren.",
+        "unsupported_docker_version": "Docker Engine 24 und Compose 2.24 oder neuer sind erforderlich.",
+        "unsupported_configuration": "der Updater unterstützt die Konfiguration dieses Servers nicht.",
+        "proxy_mismatch": "der Updater wurde für einen anderen Proxy installiert als PROXY in backend/.env. Installieren Sie ihn mit passendem --proxy neu.",
+        "multi_host_requires_pipeline": "Worker laufen auf mehr als einem Host. Verwenden Sie Ihre Deployment-Pipeline.",
+        "custom_media_requires_pipeline": "Dateien liegen außerhalb des Standard-Medienordners. Verwenden Sie Ihre Deployment-Pipeline.",
+        "external_storage_requires_pipeline": "Dateien liegen außerhalb dieses Servers. Verwenden Sie Ihre Deployment-Pipeline.",
+        "infrastructure_change_requires_pipeline": "dieses Release ändert Infrastruktur-Images. Verwenden Sie Ihre Deployment-Pipeline.",
+        "removed_services_require_pipeline": "dieses Release entfernt Dienste. Verwenden Sie Ihre Deployment-Pipeline.",
+        "drain_timeout": "laufende Arbeit wurde nicht innerhalb von 15 Minuten fertig. Nichts wurde geändert; versuchen Sie es später erneut.",
+        "backup_failed": "die Sicherung ist fehlgeschlagen.",
+        "health_failed": "die neue Version wurde nicht gesund.",
+        "interrupted": "der Updater wurde während des Vorgangs beendet.",
+        "manual_recovery_required": "die vorherige Version konnte nicht neu gestartet werden. Stellen Sie sie auf dem Server wieder her.",
+        "operation_active": "ein anderes Update läuft bereits.",
+        "cannot_cancel": "ein begonnenes Update kann nicht abgebrochen werden.",
+        "invalid_schedule": "wählen Sie einen Zeitpunkt innerhalb der nächsten sieben Tage.",
+        "command_failed": "ein Befehl auf dem Server ist fehlgeschlagen. Siehe journalctl -u agenticos-updater.",
+        "operation_failed": "der Vorgang ist fehlgeschlagen. Siehe journalctl -u agenticos-updater."
+      }
     },
     "adminSettingsLayout": {
       "title": "Bereitstellungseinstellungen",

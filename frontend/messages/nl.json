@@ -10222,12 +10222,12 @@
       "transport": "De collector kon niet worden bereikt. De heartbeat van het volgende uur probeert het opnieuw.",
       "rejected": "De collector weigerde het rapport. Controleer de configuratie en de protocolversie.",
       "scope": "Elk uur de status en versie van de installatie, gegroepeerde gebruiksaantallen over 30 dagen, gegroepeerde fouten bij runs, taken en het inlezen van documenten, en gepseudonimiseerde gebruikers met de app of het tabblad op de voorgrond, uitgesplitst naar web, desktop en mobiel. Gesprekken, prompts, bestanden, sleutels, accountnamen en e-mailadressen worden niet meegestuurd. Land of regio wordt alleen bij benadering bepaald. Ruwe gebeurtenissen worden 7 dagen bewaard, dagelijkse activiteit en samengevoegde gegevens 90 dagen.",
-      "disable": "Om het uit te schakelen, stel je dit in de .env-bestanden van backend en frontend in en herstart je de services:"
+      "disable": "Om het uit te schakelen, stel je dit in de .env-bestanden van backend en frontend in en herstart je de services:",
+      "disableTitle": "Diagnostiek uitzetten"
     },
     "adminUpdates": {
       "title": "Applicatie-updates",
-      "hint": "Compose-server · installatiebeheerder",
-      "installed": "Geïnstalleerd: {version}",
+      "hint": "Alleen deployment-beheerders",
       "available": "Versie {version} is beschikbaar",
       "releaseUnavailable": "Release-informatie is tijdelijk niet beschikbaar.",
       "latestInstalled": "Geen nieuwere stabiele release gemeld.",
@@ -10237,9 +10237,6 @@
       "downtime": "Reken op minstens vijf minuten onderhoud; de duur van de migratie hangt af van de database. Tijdens de voorbereiding blijft de huidige versie draaien.",
       "reconnecting": "De API herstart misschien. De host-updater gaat zelfstandig verder; opnieuw verbinden…",
       "statusUnavailable": "Kan de updatestatus niet lezen. Probeer het opnieuw voordat je een andere bewerking start.",
-      "agentOffline": "Lokale updater is niet bereikbaar",
-      "setupTitle": "Koppel deze server één keer",
-      "setupHint": "Installeer de host-updater en schakel de optionele Compose-overlay in. De API krijgt alleen de lokale socket ervan en kan geen Docker-commando's uitvoeren.",
       "setupGuide": "Installatie- en herstelgids",
       "backupSaved": "Referentie van de back-up:",
       "failure": "Bewerking gestopt: {reason}",
@@ -10271,7 +10268,63 @@
         "failed": "Gestopt · aandacht van een operator vereist",
         "cancelled": "Geannuleerd"
       },
-      "loading": "Releases controleren…"
+      "loading": "Releases controleren…",
+      "installedLabel": "Geïnstalleerde versie",
+      "connected": "Verbonden",
+      "notResponding": "Reageert niet",
+      "notConnected": "Niet verbonden",
+      "setupInstall": "Installeer de host-updater eenmalig op de server, vanuit de AgenticOS-checkout, om vanaf deze pagina bij te werken. Gebruik je eigen pad, Compose-projectnaam en proxy (nginx of traefik, zoals PROXY in backend/.env):",
+      "setupConnect": "Voeg daarna deze regel toe aan backend/.env en herstart de API en worker. Deploys met make prod of scripts/deploy.sh houden de verbinding daarna vast:",
+      "scheduledFor": "Start {time}",
+      "refused": "De updater weigerde: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Host-updater",
+          "hint": "Bereid een release voor, maak een back-up en pas hem toe vanaf deze pagina. Er wordt niets toegepast zonder jouw bevestiging."
+        },
+        "offline": {
+          "title": "Host-updater",
+          "hint": "De API is verbonden met de socket van de updater, maar de dienst antwoordt niet. Controleer hem op de server:"
+        },
+        "desktop": {
+          "title": "Desktop-app",
+          "hint": "Deze werkruimte draait op deze computer, opgezet door de AgenticOS-desktop-app. Werk eerst de desktop-app bij en kies daarna Update local workspace… in het menu. Vóór de herstart maakt hij een back-up van database, bestanden en sleutels."
+        },
+        "pipeline": {
+          "title": "Deployment-pipeline",
+          "hint": "Releases bereiken deze server via je deployment-pipeline. Start hem daar; deze pagina start hem niet."
+        },
+        "none": {
+          "title": "Host-updater",
+          "hint": "Deze server wordt bijgewerkt door wie hem heeft uitgerold. De updater ondersteunt één Linux-server met systemd en Docker Compose; andere opstellingen gebruiken hun pipeline."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "niet genoeg vrije schijfruimte voor de back-ups en images.",
+        "checkout_modified": "de checkout op de server heeft lokale wijzigingen. Commit of verwerp ze eerst.",
+        "checkout_changed": "de server is na de voorbereiding op een andere manier uitgerold. Bereid de update opnieuw voor.",
+        "not_newer": "deze versie is niet nieuwer dan de geïnstalleerde.",
+        "invalid_release": "dit is geen gepubliceerde stabiele release.",
+        "unsupported_release": "de updater kan deze release niet installeren.",
+        "unsupported_docker_version": "Docker Engine 24 en Compose 2.24 of nieuwer zijn vereist.",
+        "unsupported_configuration": "de updater ondersteunt de configuratie van deze server niet.",
+        "proxy_mismatch": "de updater is geïnstalleerd voor een andere proxy dan PROXY in backend/.env. Installeer hem opnieuw met de juiste --proxy.",
+        "multi_host_requires_pipeline": "workers draaien op meer dan één host. Gebruik je deployment-pipeline.",
+        "custom_media_requires_pipeline": "bestanden staan buiten de standaard mediamap. Gebruik je deployment-pipeline.",
+        "external_storage_requires_pipeline": "bestanden staan buiten deze server. Gebruik je deployment-pipeline.",
+        "infrastructure_change_requires_pipeline": "deze release wijzigt infrastructuur-images. Gebruik je deployment-pipeline.",
+        "removed_services_require_pipeline": "deze release verwijdert diensten. Gebruik je deployment-pipeline.",
+        "drain_timeout": "lopend werk was niet binnen 15 minuten klaar. Er is niets gewijzigd; probeer het later opnieuw.",
+        "backup_failed": "de back-up is mislukt.",
+        "health_failed": "de nieuwe versie werd niet gezond.",
+        "interrupted": "de updater stopte tijdens de bewerking.",
+        "manual_recovery_required": "de vorige versie kon niet opnieuw starten. Herstel hem op de server.",
+        "operation_active": "er loopt al een andere update.",
+        "cannot_cancel": "een gestarte update kan niet worden geannuleerd.",
+        "invalid_schedule": "kies een tijdstip binnen de komende zeven dagen.",
+        "command_failed": "een opdracht op de server is mislukt. Zie journalctl -u agenticos-updater.",
+        "operation_failed": "de bewerking is mislukt. Zie journalctl -u agenticos-updater."
+      }
     },
     "adminSettingsLayout": {
       "title": "Installatie-instellingen",

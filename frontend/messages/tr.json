@@ -3516,7 +3516,8 @@
       "transport": "Veri toplayıcıya ulaşılamadı. Sonraki saatlik heartbeat yeniden deneyecek.",
       "rejected": "Veri toplayıcı raporu reddetti. Yapılandırmasını ve protokol sürümünü kontrol edin.",
       "scope": "Saatlik kurulum durumu ve sürümü, 30 günlük etkinlik dilimleri, gruplanmış run/iş/içeri aktarma hataları ve web/desktop/mobile için takma adlı etkin kullanıcılar. Konuşmalar, promptlar, dosyalar, anahtarlar, hesap adları veya e-posta adresleri dahil değildir. Yalnızca yaklaşık ülke/bölge bilgisi; ham olaylar 7 gün, günlük etkinlik ve toplamlar 90 gün tutulur.",
-      "disable": "Devre dışı bırakmak için bunu backend ve frontend .env dosyalarına ekleyip servisleri yeniden başlatın:"
+      "disable": "Devre dışı bırakmak için bunu backend ve frontend .env dosyalarına ekleyip servisleri yeniden başlatın:",
+      "disableTitle": "Tanılamayı kapat"
     },
     "kb": {
       "addOneKeepKnowledge": "Bu bilgi tabanını otomatik olarak eşzamanlı tutmak için bir tane ekleyin.",
@@ -4919,8 +4920,7 @@
     },
     "adminUpdates": {
       "title": "Uygulama güncellemeleri",
-      "hint": "Compose sunucusu · dağıtım yöneticisi",
-      "installed": "Yüklü sürüm: {version}",
+      "hint": "Yalnızca dağıtım yöneticileri",
       "available": "{version} sürümü kullanıma sunuldu",
       "releaseUnavailable": "Sürüm bilgileri geçici olarak kullanılamıyor.",
       "latestInstalled": "Daha yeni kararlı sürüm bildirilmedi.",
@@ -4930,9 +4930,6 @@
       "downtime": "En az beş dakikalık bakım süresi ayırın; geçişin ne kadar süreceği veritabanına bağlıdır. Hazırlık sırasında mevcut sürüm çalışmaya devam eder.",
       "reconnecting": "API yeniden başlıyor olabilir. Host updater bağımsız çalışmaya devam ediyor; yeniden bağlanılıyor…",
       "statusUnavailable": "Güncelleme durumu okunamıyor. Başka bir işlem başlatmadan önce yeniden deneyin.",
-      "agentOffline": "Yerel updater’a ulaşılamıyor",
-      "setupTitle": "Bu sunucuyu bir kez bağlayın",
-      "setupHint": "Host updater’ı yükleyip isteğe bağlı Compose overlay’ini etkinleştirin. API yalnızca yerel socket’e erişir ve Docker komutlarını çalıştıramaz.",
       "setupGuide": "Kurulum ve kurtarma kılavuzu",
       "backupSaved": "Yedek referansı:",
       "failure": "İşlem durduruldu: {reason}",
@@ -4964,7 +4961,63 @@
         "failed": "Durduruldu · operatör müdahalesi gerekiyor",
         "cancelled": "İptal edildi"
       },
-      "loading": "Sürümler kontrol ediliyor…"
+      "loading": "Sürümler kontrol ediliyor…",
+      "installedLabel": "Yüklü sürüm",
+      "connected": "Bağlı",
+      "notResponding": "Yanıt vermiyor",
+      "notConnected": "Bağlı değil",
+      "setupInstall": "Bu sayfadan güncellemek için sunucu güncelleyicisini AgenticOS dizininden sunucuya bir kez kurun. Kendi yolunuzu, Compose proje adınızı ve proxy'nizi kullanın (backend/.env içindeki PROXY gibi nginx veya traefik):",
+      "setupConnect": "Ardından bu satırı backend/.env dosyasına ekleyin ve API ile worker'ı yeniden başlatın. make prod veya scripts/deploy.sh ile yapılan dağıtımlar bağlantıyı bundan sonra korur:",
+      "scheduledFor": "Başlangıç {time}",
+      "refused": "Güncelleyici reddetti: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Sunucu güncelleyicisi",
+          "hint": "Bir sürümü hazırlayın, yedekleyin ve bu sayfadan uygulayın. Onayınız olmadan hiçbir şey uygulanmaz."
+        },
+        "offline": {
+          "title": "Sunucu güncelleyicisi",
+          "hint": "API güncelleyicinin soketine bağlı, ancak hizmet yanıt vermiyor. Sunucuda kontrol edin:"
+        },
+        "desktop": {
+          "title": "Masaüstü uygulaması",
+          "hint": "Bu çalışma alanı bu bilgisayarda çalışır ve AgenticOS masaüstü uygulaması tarafından kurulmuştur. Önce masaüstü uygulamasını güncelleyin, sonra menüsünden Update local workspace… seçin. Yeniden başlatmadan önce veritabanını, dosyaları ve anahtarları yedekler."
+        },
+        "pipeline": {
+          "title": "Dağıtım hattı",
+          "hint": "Sürümler bu sunucuya dağıtım hattınızla ulaşır. Onu orada başlatın; bu sayfa onu tetiklemez."
+        },
+        "none": {
+          "title": "Sunucu güncelleyicisi",
+          "hint": "Bu sunucuyu onu dağıtan kişi günceller. Güncelleyici systemd ve Docker Compose içeren tek bir Linux sunucusunu destekler; diğer kurulumlar kendi dağıtım hattını kullanır."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "yedekler ve imajlar için yeterli disk alanı yok.",
+        "checkout_modified": "sunucudaki dizinde yerel değişiklikler var. Önce bunları kaydedin veya atın.",
+        "checkout_changed": "sunucu hazırlıktan sonra başka bir yolla dağıtıldı. Güncellemeyi yeniden hazırlayın.",
+        "not_newer": "bu sürüm yüklü olandan daha yeni değil.",
+        "invalid_release": "bu yayımlanmış kararlı bir sürüm değil.",
+        "unsupported_release": "güncelleyici bu sürümü kuramaz.",
+        "unsupported_docker_version": "Docker Engine 24 ve Compose 2.24 veya daha yenisi gerekir.",
+        "unsupported_configuration": "güncelleyici bu sunucunun yapılandırmasını desteklemiyor.",
+        "proxy_mismatch": "güncelleyici backend/.env içindeki PROXY'den farklı bir proxy için kuruldu. Uygun --proxy ile yeniden kurun.",
+        "multi_host_requires_pipeline": "worker'lar birden fazla sunucuda çalışıyor. Dağıtım hattınızı kullanın.",
+        "custom_media_requires_pipeline": "dosyalar varsayılan medya klasörünün dışında. Dağıtım hattınızı kullanın.",
+        "external_storage_requires_pipeline": "dosyalar bu sunucunun dışında saklanıyor. Dağıtım hattınızı kullanın.",
+        "infrastructure_change_requires_pipeline": "bu sürüm altyapı imajlarını değiştiriyor. Dağıtım hattınızı kullanın.",
+        "removed_services_require_pipeline": "bu sürüm hizmetleri kaldırıyor. Dağıtım hattınızı kullanın.",
+        "drain_timeout": "süren işler 15 dakika içinde bitmedi. Hiçbir şey değişmedi; daha sonra tekrar deneyin.",
+        "backup_failed": "yedekleme başarısız oldu.",
+        "health_failed": "yeni sürüm sağlıklı duruma geçmedi.",
+        "interrupted": "güncelleyici işlem sırasında durdu.",
+        "manual_recovery_required": "önceki sürüm yeniden başlatılamadı. Sunucuda kurtarın.",
+        "operation_active": "başka bir güncelleme zaten sürüyor.",
+        "cannot_cancel": "başlamış bir güncelleme iptal edilemez.",
+        "invalid_schedule": "önümüzdeki yedi gün içinde bir zaman seçin.",
+        "command_failed": "sunucuda bir komut başarısız oldu. journalctl -u agenticos-updater çıktısına bakın.",
+        "operation_failed": "işlem başarısız oldu. journalctl -u agenticos-updater çıktısına bakın."
+      }
     },
     "workflows": {
       "title": "Workflowlar",

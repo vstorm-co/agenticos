@@ -9771,12 +9771,12 @@
       "transport": "Le collecteur n’a pas pu être joint. Le prochain heartbeat horaire réessaiera.",
       "rejected": "Le collecteur a refusé le rapport. Vérifiez sa configuration et la version du protocole.",
       "scope": "Santé et version de l’installation chaque heure, tranches d’activité sur 30 jours, erreurs groupées de run/tâche/ingestion, et utilisateurs actifs pseudonymisés par web/desktop/mobile. Aucune conversation, aucun prompt, fichier, clé, nom de compte ni adresse e-mail. Pays/région approximatifs uniquement ; événements bruts 7 jours, activité quotidienne et agrégats 90 jours.",
-      "disable": "Pour désactiver, définissez ceci dans les fichiers .env du backend et du frontend et redémarrez les services :"
+      "disable": "Pour désactiver, définissez ceci dans les fichiers .env du backend et du frontend et redémarrez les services :",
+      "disableTitle": "Désactiver les diagnostics"
     },
     "adminUpdates": {
       "title": "Mises à jour de l’application",
-      "hint": "Serveur Compose · administrateur du déploiement",
-      "installed": "Installée : {version}",
+      "hint": "Administrateurs du déploiement uniquement",
       "available": "La version {version} est disponible",
       "releaseUnavailable": "Les informations de version sont temporairement indisponibles.",
       "latestInstalled": "Aucune version stable plus récente signalée.",
@@ -9786,9 +9786,6 @@
       "downtime": "Prévoyez au moins cinq minutes de maintenance ; la durée de la migration dépend de la base de données. La préparation laisse la version actuelle en fonctionnement.",
       "reconnecting": "L’API redémarre peut-être. L’updater de l’hôte continue de façon indépendante ; reconnexion…",
       "statusUnavailable": "Impossible de lire l’état de la mise à jour. Réessayez avant de lancer une autre opération.",
-      "agentOffline": "L’updater local est injoignable",
-      "setupTitle": "Connecter ce serveur une fois",
-      "setupHint": "Installez l’updater de l’hôte et activez l’overlay Compose optionnel. L’API ne reçoit que son socket local et ne peut pas exécuter de commandes Docker.",
       "setupGuide": "Guide d’installation et de récupération",
       "backupSaved": "Référence de la sauvegarde :",
       "failure": "Opération arrêtée : {reason}",
@@ -9820,7 +9817,63 @@
         "failed": "Arrêtée · intervention d’un opérateur requise",
         "cancelled": "Annulée"
       },
-      "loading": "Vérification des versions…"
+      "loading": "Vérification des versions…",
+      "installedLabel": "Version installée",
+      "connected": "Connecté",
+      "notResponding": "Ne répond pas",
+      "notConnected": "Non connecté",
+      "setupInstall": "Pour mettre à jour depuis cette page, installez une fois le programme de mise à jour sur le serveur, depuis le dépôt AgenticOS. Indiquez votre chemin, le nom du projet Compose et le proxy (nginx ou traefik, comme PROXY dans backend/.env) :",
+      "setupConnect": "Ajoutez ensuite cette ligne à backend/.env et redémarrez l'API et le worker. Les déploiements avec make prod ou scripts/deploy.sh conservent ensuite la connexion :",
+      "scheduledFor": "Début {time}",
+      "refused": "Le programme de mise à jour a refusé : {reason}",
+      "methods": {
+        "updater": {
+          "title": "Programme de mise à jour",
+          "hint": "Préparez une version, sauvegardez-la et appliquez-la depuis cette page. Rien n'est appliqué sans votre confirmation."
+        },
+        "offline": {
+          "title": "Programme de mise à jour",
+          "hint": "L'API est connectée au socket du programme, mais il ne répond pas. Vérifiez-le sur le serveur :"
+        },
+        "desktop": {
+          "title": "Application de bureau",
+          "hint": "Cet espace de travail tourne sur cet ordinateur, installé par l'application de bureau AgenticOS. Mettez d'abord à jour l'application, puis choisissez Update local workspace… dans son menu. Elle sauvegarde la base, les fichiers et les clés avant de redémarrer."
+        },
+        "pipeline": {
+          "title": "Pipeline de déploiement",
+          "hint": "Les versions arrivent sur ce serveur par votre pipeline de déploiement. Lancez-le là-bas ; cette page ne le déclenche pas."
+        },
+        "none": {
+          "title": "Programme de mise à jour",
+          "hint": "Ce serveur est mis à jour par ceux qui l'ont déployé. Le programme prend en charge un serveur Linux avec systemd et Docker Compose ; les autres configurations utilisent leur pipeline."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "pas assez d'espace disque pour les sauvegardes et les images.",
+        "checkout_modified": "le dépôt du serveur a des modifications locales. Validez-les ou annulez-les d'abord.",
+        "checkout_changed": "le serveur a été déployé autrement après la préparation. Préparez à nouveau la mise à jour.",
+        "not_newer": "cette version n'est pas plus récente que celle installée.",
+        "invalid_release": "ce n'est pas une version stable publiée.",
+        "unsupported_release": "le programme ne peut pas installer cette version.",
+        "unsupported_docker_version": "Docker Engine 24 et Compose 2.24 ou plus récents sont requis.",
+        "unsupported_configuration": "le programme ne prend pas en charge la configuration de ce serveur.",
+        "proxy_mismatch": "le programme a été installé pour un autre proxy que PROXY dans backend/.env. Réinstallez-le avec le bon --proxy.",
+        "multi_host_requires_pipeline": "les workers tournent sur plusieurs hôtes. Utilisez votre pipeline de déploiement.",
+        "custom_media_requires_pipeline": "les fichiers sont hors du dossier media par défaut. Utilisez votre pipeline de déploiement.",
+        "external_storage_requires_pipeline": "les fichiers sont stockés hors de ce serveur. Utilisez votre pipeline de déploiement.",
+        "infrastructure_change_requires_pipeline": "cette version change des images d'infrastructure. Utilisez votre pipeline de déploiement.",
+        "removed_services_require_pipeline": "cette version supprime des services. Utilisez votre pipeline de déploiement.",
+        "drain_timeout": "le travail en cours ne s'est pas terminé en 15 minutes. Rien n'a été modifié ; réessayez plus tard.",
+        "backup_failed": "la sauvegarde a échoué.",
+        "health_failed": "la nouvelle version n'est pas devenue saine.",
+        "interrupted": "le programme s'est arrêté pendant l'opération.",
+        "manual_recovery_required": "la version précédente n'a pas pu redémarrer. Restaurez-la sur le serveur.",
+        "operation_active": "une autre mise à jour est déjà en cours.",
+        "cannot_cancel": "une mise à jour commencée ne peut pas être annulée.",
+        "invalid_schedule": "choisissez un moment dans les sept prochains jours.",
+        "command_failed": "une commande a échoué sur le serveur. Voir journalctl -u agenticos-updater.",
+        "operation_failed": "l'opération a échoué. Voir journalctl -u agenticos-updater."
+      }
     },
     "adminSettingsLayout": {
       "title": "Paramètres du déploiement",

@@ -5,7 +5,10 @@ import { apiClient } from "@/lib/api-client";
 import { DiagnosticsCard } from "./diagnostics-card";
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
+}));
 afterEach(() => vi.clearAllMocks());
 const status = {
   enabled: true,

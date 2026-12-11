@@ -10299,12 +10299,12 @@
       "transport": "Không thể kết nối tới collector. Heartbeat hằng giờ tiếp theo sẽ thử lại.",
       "rejected": "Collector từ chối báo cáo. Hãy kiểm tra cấu hình và phiên bản giao thức của nó.",
       "scope": "Tình trạng và phiên bản cài đặt hằng giờ, các nhóm hoạt động 30 ngày, lỗi run/job/nạp dữ liệu được gom nhóm, và người dùng đang dùng ở nền trước dưới dạng ẩn danh theo web/desktop/mobile. Không có hội thoại, prompt, tệp, key, tên tài khoản hay địa chỉ email. Chỉ có quốc gia/khu vực xấp xỉ; sự kiện thô lưu 7 ngày, hoạt động hằng ngày và số liệu tổng hợp lưu 90 ngày.",
-      "disable": "Để tắt, hãy đặt giá trị này trong các tệp .env của backend và frontend rồi khởi động lại các dịch vụ:"
+      "disable": "Để tắt, hãy đặt giá trị này trong các tệp .env của backend và frontend rồi khởi động lại các dịch vụ:",
+      "disableTitle": "Tắt chẩn đoán"
     },
     "adminUpdates": {
       "title": "Cập nhật ứng dụng",
-      "hint": "Máy chủ Compose · quản trị viên triển khai",
-      "installed": "Đã cài: {version}",
+      "hint": "Chỉ quản trị viên triển khai",
       "available": "Đã có phiên bản {version}",
       "releaseUnavailable": "Thông tin bản phát hành tạm thời không khả dụng.",
       "latestInstalled": "Không có bản phát hành ổn định mới hơn.",
@@ -10314,9 +10314,6 @@
       "downtime": "Hãy dành ít nhất năm phút bảo trì; thời gian migration phụ thuộc vào cơ sở dữ liệu. Bước chuẩn bị vẫn giữ phiên bản hiện tại chạy.",
       "reconnecting": "API có thể đang khởi động lại. Trình cập nhật trên máy chủ vẫn tiếp tục độc lập; đang kết nối lại…",
       "statusUnavailable": "Không thể đọc trạng thái cập nhật. Hãy thử lại trước khi bắt đầu thao tác khác.",
-      "agentOffline": "Không kết nối được tới trình cập nhật cục bộ",
-      "setupTitle": "Kết nối máy chủ này một lần",
-      "setupHint": "Cài trình cập nhật trên máy chủ và bật lớp phủ Compose tuỳ chọn. API chỉ nhận socket cục bộ của nó và không thể chạy lệnh Docker.",
       "setupGuide": "Hướng dẫn cài đặt và khôi phục",
       "backupSaved": "Tham chiếu bản sao lưu:",
       "failure": "Thao tác đã dừng: {reason}",
@@ -10348,7 +10345,63 @@
         "failed": "Đã dừng · cần người vận hành xử lý",
         "cancelled": "Đã huỷ"
       },
-      "loading": "Đang kiểm tra các bản phát hành…"
+      "loading": "Đang kiểm tra các bản phát hành…",
+      "installedLabel": "Phiên bản đã cài",
+      "connected": "Đã kết nối",
+      "notResponding": "Không phản hồi",
+      "notConnected": "Chưa kết nối",
+      "setupInstall": "Để cập nhật từ trang này, hãy cài trình cập nhật máy chủ một lần trên máy chủ, từ thư mục AgenticOS. Dùng đường dẫn, tên dự án Compose và proxy của bạn (nginx hoặc traefik, như PROXY trong backend/.env):",
+      "setupConnect": "Sau đó thêm dòng này vào backend/.env và khởi động lại API và worker. Các lần triển khai bằng make prod hoặc scripts/deploy.sh sẽ giữ kết nối từ đó:",
+      "scheduledFor": "Bắt đầu {time}",
+      "refused": "Trình cập nhật đã từ chối: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Trình cập nhật máy chủ",
+          "hint": "Chuẩn bị một bản phát hành, sao lưu và áp dụng nó từ trang này. Không có gì được áp dụng khi bạn chưa xác nhận."
+        },
+        "offline": {
+          "title": "Trình cập nhật máy chủ",
+          "hint": "API đã kết nối tới socket của trình cập nhật, nhưng dịch vụ không phản hồi. Kiểm tra trên máy chủ:"
+        },
+        "desktop": {
+          "title": "Ứng dụng máy tính",
+          "hint": "Không gian làm việc này chạy trên máy tính này, do ứng dụng máy tính AgenticOS thiết lập. Hãy cập nhật ứng dụng trước, rồi chọn Update local workspace… trong menu của nó. Ứng dụng sao lưu cơ sở dữ liệu, tệp và khóa trước khi khởi động lại."
+        },
+        "pipeline": {
+          "title": "Quy trình triển khai",
+          "hint": "Bản phát hành đến máy chủ này qua quy trình triển khai của bạn. Hãy chạy nó ở đó; trang này không kích hoạt nó."
+        },
+        "none": {
+          "title": "Trình cập nhật máy chủ",
+          "hint": "Máy chủ này được cập nhật bởi người đã triển khai nó. Trình cập nhật hỗ trợ một máy chủ Linux có systemd và Docker Compose; các thiết lập khác dùng quy trình triển khai riêng."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "không đủ dung lượng đĩa cho bản sao lưu và image.",
+        "checkout_modified": "thư mục trên máy chủ có thay đổi cục bộ. Hãy commit hoặc bỏ chúng trước.",
+        "checkout_changed": "máy chủ đã được triển khai theo cách khác sau khi chuẩn bị. Hãy chuẩn bị lại bản cập nhật.",
+        "not_newer": "phiên bản này không mới hơn phiên bản đã cài.",
+        "invalid_release": "đây không phải bản phát hành ổn định đã công bố.",
+        "unsupported_release": "trình cập nhật không thể cài bản phát hành này.",
+        "unsupported_docker_version": "cần Docker Engine 24 và Compose 2.24 trở lên.",
+        "unsupported_configuration": "trình cập nhật không hỗ trợ cấu hình của máy chủ này.",
+        "proxy_mismatch": "trình cập nhật được cài cho proxy khác với PROXY trong backend/.env. Hãy cài lại với --proxy phù hợp.",
+        "multi_host_requires_pipeline": "worker chạy trên nhiều máy chủ. Hãy dùng quy trình triển khai của bạn.",
+        "custom_media_requires_pipeline": "tệp nằm ngoài thư mục media mặc định. Hãy dùng quy trình triển khai của bạn.",
+        "external_storage_requires_pipeline": "tệp được lưu ngoài máy chủ này. Hãy dùng quy trình triển khai của bạn.",
+        "infrastructure_change_requires_pipeline": "bản phát hành này thay đổi image hạ tầng. Hãy dùng quy trình triển khai của bạn.",
+        "removed_services_require_pipeline": "bản phát hành này gỡ bỏ dịch vụ. Hãy dùng quy trình triển khai của bạn.",
+        "drain_timeout": "công việc đang chạy chưa xong trong 15 phút. Không có gì thay đổi; hãy thử lại sau.",
+        "backup_failed": "sao lưu thất bại.",
+        "health_failed": "phiên bản mới không đạt trạng thái khỏe mạnh.",
+        "interrupted": "trình cập nhật đã dừng giữa chừng.",
+        "manual_recovery_required": "không thể khởi động lại phiên bản trước. Hãy khôi phục trên máy chủ.",
+        "operation_active": "một bản cập nhật khác đang chạy.",
+        "cannot_cancel": "không thể hủy bản cập nhật đã bắt đầu.",
+        "invalid_schedule": "hãy chọn thời điểm trong bảy ngày tới.",
+        "command_failed": "một lệnh trên máy chủ thất bại. Xem journalctl -u agenticos-updater.",
+        "operation_failed": "thao tác thất bại. Xem journalctl -u agenticos-updater."
+      }
     },
     "adminSettingsLayout": {
       "title": "Cài đặt triển khai",
