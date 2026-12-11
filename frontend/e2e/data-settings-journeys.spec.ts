@@ -1,5 +1,12 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowListed, nowMatching, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  confirmItIsYou,
+  nowListed,
+  nowMatching,
+  submitDialog,
+  readWithoutModel,
+} from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -135,6 +142,7 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),

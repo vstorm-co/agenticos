@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
+import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog, readWithoutModel } from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
@@ -43,6 +43,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),

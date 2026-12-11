@@ -1,5 +1,5 @@
 ---
-source_sha: "6c334f1c3f93"
+source_sha: "50d473116cb1"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2565,6 +2565,13 @@ elige allí un perfil de modelo con visión. Esa sección no queda plegada con e
 resto de los detalles de análisis, porque cada imagen que lee es una llamada al
 modelo cobrada a su clave; el prompt, la temperatura, el reasoning y el tamaño
 mínimo de imagen esperan en sus **Ajustes del modelo**.
+
+Una base de conocimiento nueva empieza con **Describir imágenes** y **Leer
+páginas escaneadas (OCR)** activados, porque sin ellos las etiquetas de un
+diagrama y las palabras de un escaneo quedan fuera del índice. No se elige un
+modelo por nadie: ningún perfil indica que lea imágenes, así que Create espera,
+con un aviso bajo el selector, hasta que se elija uno o se desactiven ambos. Una
+base creada por la API sin configuración de ingesta no lee ninguno de los dos.
 
 El selector es el del builder de agents: un provider, un modelo y su clave se
 definen sin salir del diálogo — un deployment sin perfiles de modelo no es un

@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- A new knowledge base starts with **Describe images** and **Read scanned pages (OCR)** on, so a diagram's labels and a scan's words reach the index without anyone looking for the switches. The model that reads them is not chosen for you: Create waits, with the reason under the picker, until one is chosen or both are turned off. A base created through the API without an ingestion configuration still reads neither.
 - The built-in image description prompt asks for everything a picture shows, small details included: all its text word for word, every value of a chart or table with its label and unit, how a diagram's parts connect, and what a photo shows, most important first. It replaces a prompt that asked the model to be concise, and a knowledge base still holding that prompt word for word gets the new one; a prompt somebody wrote stays.
 - A picture's description reaches the index up to the knowledge base's chunk size (2,500 characters by default) instead of being cut at 1,500, so the details at the end of a long description stay searchable. The built-in prompt asks the model to keep within 4,000 characters, which is what the preview shows.
 - The assistant's bubble is a small card: its name and × on top, the whole sentence across its width rather than clipped to a line between the buttons, and **Not now** beside its action underneath.

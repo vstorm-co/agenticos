@@ -1,5 +1,5 @@
 ---
-source_sha: "6c334f1c3f93"
+source_sha: "50d473116cb1"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2502,6 +2502,13 @@ Ta sekcja nie jest zwinięta razem z pozostałymi szczegółami parsowania, bo k
 odczytany przez nią obraz to wywołanie modelu rozliczane na jego klucz; prompt,
 temperatura, reasoning i minimalny rozmiar obrazu czekają w jej **Ustawieniach
 modelu**.
+
+Nowa baza wiedzy startuje z włączonymi **Opisuj obrazy** i **Czytaj zeskanowane
+strony (OCR)**, bo baza bez nich pomija w indeksie podpisy diagramów i słowa
+skanów. Model nie jest wybierany za nikogo: żaden profil nie mówi, że czyta
+obrazy, więc Create czeka, z informacją pod pickerem, aż model zostanie wybrany
+albo oba przełączniki wyłączone. Baza wiedzy utworzona przez API bez konfiguracji
+ingestii nie czyta ani jednego, ani drugiego.
 
 Picker jest ten sam, którego używa builder agentów, więc provider, model i jego
 klucz da się zdefiniować bez wychodzenia z dialogu — wdrożenie bez żadnego

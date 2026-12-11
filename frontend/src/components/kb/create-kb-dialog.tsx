@@ -51,6 +51,8 @@ import { useKnowledgeBases, usePermissions } from "@/hooks";
 import { submitFailure } from "@/lib/api-error";
 import {
   DEFAULT_INGESTION_CONFIG,
+  NEW_KB_INGESTION_CONFIG,
+  readingModelUnchosen,
   INGESTION_FORM_FIELDS,
   ingestionProblems,
   isConnectedParser,
@@ -83,7 +85,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
   // to a deployment admin only, the one caller the API lets create one.
   const [deploymentWide, setDeploymentWide] = useState(false);
   const { isAppAdmin } = usePermissions();
-  const [ingestion, setIngestion] = useState<IngestionConfig>(DEFAULT_INGESTION_CONFIG);
+  const [ingestion, setIngestion] = useState<IngestionConfig>(NEW_KB_INGESTION_CONFIG);
   const [embeddingModel, setEmbeddingModel] = useState<string | null>(null);
   const [embeddingProvider, setEmbeddingProvider] = useState<string | null>(null);
   const [embeddingSecretId, setEmbeddingSecretId] = useState<string | null>(null);
@@ -129,11 +131,8 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
   const scope = deploymentWide ? "app" : audience.mode === "private" ? "personal" : "org";
   const gate = useProbeGate({ endpoint: embeddingEndpointId, model: typedModel, scope });
 
-  // Nobody has chosen an ingestion configuration until it differs from what is
-  // shown, and sending one they did not choose is not a harmless default: the
-  // API fills a *missing* object from this deployment's settings, which an
-  // operator may have set to something other than the platform's. Posting the
-  // form's starting values would quietly overrule that.
+  // Sent only when it differs from what the API fills a missing object with,
+  // which the form's own start - pictures and scans read by a model - does.
   const chosen = !sameIngestion(ingestion, DEFAULT_INGESTION_CONFIG);
   const [draftInvalid, setDraftInvalid] = useState(false);
   const localProblems = chosen
@@ -146,11 +145,15 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
   // without one there is nothing for the collection to read with.
   const parserUnconnected =
     isConnectedParser(ingestion.pdf_parser) && !ingestion.parser_connection_id;
+  // Refused by the server with no field to route the refusal to, so said here,
+  // where the picker it names is in view.
+  const modelUnchosen = readingModelUnchosen(ingestion);
   const canSubmit =
     name.trim().length > 0 &&
     provider !== "" &&
     model !== "" &&
     !parserUnconnected &&
+    !modelUnchosen &&
     Object.keys(localProblems).length === 0 &&
     (!custom || gate.token !== null);
   // What the disabled Create says on hover.
@@ -163,9 +166,11 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
     (custom && (embeddingEndpointId === null || typedModel === ""));
   const createBlockedBy = settingsMissing
     ? t("blockedMissingSettings")
-    : custom && gate.token === null
-      ? t("blockedRunTest")
-      : null;
+    : modelUnchosen
+      ? t("chooseReadingModel")
+      : custom && gate.token === null
+        ? t("blockedRunTest")
+        : null;
   // The parsing details open themselves when something in them becomes owed -
   // LlamaParse's key or a parser's connection still unchosen - or refused. They
   // open on that change only, so a person can fold them away again, and never
@@ -213,7 +218,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
     setName("");
     setDescription("");
     setAudience(EVERYONE);
-    setIngestion(DEFAULT_INGESTION_CONFIG);
+    setIngestion(NEW_KB_INGESTION_CONFIG);
     setEmbeddingModel(null);
     setEmbeddingProvider(null);
     setEmbeddingSecretId(null);
@@ -495,9 +500,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                   open={detailsOpen}
                   onOpenChange={setDetailsOpen}
                 >
-                  <p className="text-muted-foreground text-xs">
-                    {t("leftAloneCollectionInherits")}
-                  </p>
+                  <p className="text-muted-foreground text-xs">{t("defaultsSuitMostDocuments")}</p>
                   <IngestionSettings
                     idPrefix="kb-new"
                     value={ingestion}

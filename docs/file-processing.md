@@ -2359,6 +2359,13 @@ section is not folded away with the other parsing details, because every picture
 it reads is a model call billed to the model's key; the prompt, temperature,
 reasoning and minimum picture size wait under its **Model settings**.
 
+A new knowledge base starts with **Describe images** and **Read scanned pages
+(OCR)** on, because a base without them leaves a diagram's labels and a scan's
+words out of the index. No model is chosen for it: no profile states that it
+reads pictures, so Create waits, saying so under the picker, until one is chosen
+or both switches are turned off. A knowledge base created through the API
+without an ingestion configuration reads neither.
+
 The picker is the one the agent builder uses, so a provider, a model and its key
 can be defined without leaving the dialog — a deployment with no model profiles
 yet is not a dead end. What it does not offer is deleting a profile: that

@@ -1,5 +1,5 @@
 ---
-source_sha: "6c334f1c3f93"
+source_sha: "50d473116cb1"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2669,6 +2669,14 @@ Abschnitt ist nicht mit den übrigen Parsing-Details eingeklappt, denn jedes
 Bild, das er liest, ist ein Modellaufruf auf Rechnung des Modellschlüssels;
 Prompt, Temperatur, Reasoning und Mindestgröße der Bilder warten unter seinen
 **Modelleinstellungen**.
+
+Eine neue Wissensdatenbank beginnt mit eingeschaltetem **Bilder beschreiben**
+und **Gescannte Seiten lesen (OCR)**, denn ohne sie fehlen die Beschriftungen
+eines Diagramms und die Wörter eines Scans im Index. Ein Modell wird nicht für
+Sie gewählt: kein Profil gibt an, dass es Bilder liest, also wartet Create, mit
+einem Hinweis unter der Auswahl, bis eines gewählt oder beide Schalter
+ausgeschaltet sind. Eine über die API ohne Ingestion-Konfiguration angelegte
+Wissensdatenbank liest keines von beiden.
 
 Die Auswahl ist dieselbe, die der Agent-Builder nutzt, ein Provider, ein Modell
 und sein Schlüssel lassen sich also festlegen, ohne den Dialog zu verlassen —

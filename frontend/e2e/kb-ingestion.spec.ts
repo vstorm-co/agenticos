@@ -10,6 +10,7 @@ import {
   chooseEmbeddingKey,
   chooseLlamaParseKey,
   pageHeading,
+  readWithoutModel,
 } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
@@ -104,6 +105,7 @@ test.describe("Ingestion settings", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Name").fill(KB_NAME);
     await chooseEmbeddingKey(page, dialog, SEEDED_EMBEDDING_KEY_LABEL);
+    await readWithoutModel(dialog);
 
     // The parser is the one choice offered up front, as cards; the rest of the
     // parsing settings wait in a fold that opens itself for LlamaParse's key.

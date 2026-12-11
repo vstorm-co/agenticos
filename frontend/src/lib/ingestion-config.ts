@@ -98,6 +98,28 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
 };
 
 /**
+ * What the form for a new knowledge base starts from: the defaults, with pictures
+ * described and scanned pages read by a model.
+ *
+ * Both on because a base that skips them leaves a diagram's labels and a scan's
+ * every word out of the index, and nobody finds out until a search misses. Not
+ * the API's defaults: there is no model to read with until somebody picks one,
+ * and the form cannot pick for them - no profile says it reads images - so it
+ * asks, and a client posting no configuration gets text alone rather than a
+ * refusal.
+ */
+export const NEW_KB_INGESTION_CONFIG: IngestionConfig = {
+  ...DEFAULT_INGESTION_CONFIG,
+  ocr: true,
+  describe_images: true,
+};
+
+/** Whether `config` sends something to a model without naming the model. */
+export function readingModelUnchosen(config: IngestionConfig): boolean {
+  return readsWithModel(config) && config.image_description.model_profile_id === null;
+}
+
+/**
  * One option in a menu, as keys under `kb`.
  *
  * Keys rather than words for the usual reason - a module constant cannot call a
