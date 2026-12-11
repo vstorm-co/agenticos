@@ -117,7 +117,7 @@ export function TableChart({ directive }: { directive: ChartDirective }) {
           records.data.items,
           group,
           value,
-          (cell) => (group ? formatCellValue(group, cell, boolLabel, locale) : "") || t("empty"),
+          (cell) => formatCellValue(group, cell, boolLabel, locale) || t("empty"),
           t("other"),
         )
       : [];

@@ -223,6 +223,28 @@ describe("RecordPage", () => {
     expect(await screen.findByText("Q1 renewal")).toBeTruthy();
   });
 
+  it("names a record by a no in words, and an unnamed one as untitled", async () => {
+    const done: ColumnDef = { ...columns[0]!, id: "c9", label: "Done", type: "boolean" };
+    vi.mocked(apiClient.get).mockImplementation((url: string) =>
+      url === "/tables/t1"
+        ? Promise.resolve({ ...table, columns: [done] })
+        : url === "/tables/t1/records/r1"
+          ? Promise.resolve({ ...record, values: { c9: false } })
+          : serve(url),
+    );
+    const shown = render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByRole("heading", { name: "False" })).toBeTruthy();
+    shown.unmount();
+
+    vi.mocked(apiClient.get).mockImplementation((url: string) =>
+      url === "/tables/t1"
+        ? Promise.resolve({ ...table, columns: columns.map((c) => ({ ...c, archived: true })) })
+        : serve(url),
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByRole("heading", { name: "Untitled record" })).toBeTruthy();
+  });
+
   it("reads the record again on Retry when it was the read that failed", async () => {
     let failing = true;
     vi.mocked(apiClient.get).mockImplementation(

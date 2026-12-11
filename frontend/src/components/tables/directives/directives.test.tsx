@@ -129,6 +129,13 @@ describe("chartRows", () => {
     ]);
   });
 
+  it("sums a record without the number as nothing", () => {
+    const blank = { ...deal("d4", "Lead", "won", 0), values: { [NAME]: "Lead", [STAGE]: "won" } };
+    expect(
+      chartRows([records[0]!, blank], stage, column(AMOUNT, "Amount", "number"), label, "Other"),
+    ).toEqual([{ group: "won", value: 100 }]);
+  });
+
   it("sums a number column per group and counts a multi-select under each option", () => {
     const tagged = { ...records[0]!, values: { [STAGE]: ["won", "lost"], [AMOUNT]: 7 } };
     const amount = column(AMOUNT, "Amount", "number");

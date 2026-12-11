@@ -2647,6 +2647,18 @@ describe("the calendar tab", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not a single-select"));
   });
 
+  it("offers a reader no day to add a record on, and no description where the table has none", async () => {
+    serve({
+      tableFixture: { ...dated(), can_edit: false, description: null },
+      viewsFixture: withCalendar(),
+    });
+    arriveAt("view=calendar&viewId=v-cal");
+    renderPage();
+    await screen.findByTestId("calendar-view");
+    expect(screen.queryByRole("button", { name: "add-on-day" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Customer orders")).not.toBeInTheDocument();
+  });
+
   it("offers no calendar settings to who cannot manage the view", async () => {
     serve({ tableFixture: dated(), viewsFixture: withCalendar({ can_manage: false }) });
     arriveAt("view=calendar&viewId=v-cal");

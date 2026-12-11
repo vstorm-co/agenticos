@@ -374,3 +374,11 @@ it("words the hourly breaker in the reader's language", async () => {
   expect(english("kind.budgetExceeded", values)).toContain("its hourly budget");
   expect(polish("kind.budgetExceeded", values)).toContain("godzinowy");
 });
+
+it("words a row whose kept values leave some out, with nothing where each was", () => {
+  const empty = (kind: string) => notificationSummary(worded(kind, {}), t, stop);
+  expect(empty("approval_requested")).toBe("kind.approvalRequested()");
+  expect(empty("budget_exceeded")).toBe("kind.budgetExceeded(,,,$0.00,$0.00)");
+  expect(empty("workflow_input_requested")).toBe("kind.workflowApproval()");
+  expect(empty("budget_warning")).toBe("kind.budgetWarning(,,$0.00)");
+});
