@@ -8779,7 +8779,7 @@
       },
       "table-columns": {
         "title": "Jej kolumny",
-        "body": "Dodaj kolumnę, zmień jej nazwę, wybierz typ i to, czy jest opcjonalna, albo zarchiwizuj tę, której już nie używasz. Każdy zapis to nowa wersja schematu, a rekordy zachowują swoje wartości."
+        "body": "Columns jest w tym menu. Dodaj kolumnę, zmień jej nazwę, wybierz typ i to, czy jest opcjonalna, albo zarchiwizuj tę, której już nie używasz. Każdy zapis to nowa wersja schematu, a rekordy zachowują swoje wartości."
       },
       "table-triggers": {
         "title": "Gdy przybędzie rekord",
@@ -15654,7 +15654,8 @@
           "min": "Min",
           "max": "Maks"
         }
-      }
+      },
+      "dragColumn": "Przeciągnij, aby przesunąć {column}"
     },
     "filters": {
       "button": "Filtr",
@@ -15731,7 +15732,9 @@
       "changeType": "Zmień typ",
       "fill": "Wypełniaj agentem",
       "fillSettings": "Ustawienia wypełniania",
-      "filledByAgent": "Wypełniana przez agenta"
+      "filledByAgent": "Wypełniana przez agenta",
+      "moveLeft": "Przesuń w lewo",
+      "moveRight": "Przesuń w prawo"
     },
     "import": {
       "title": "Import rekordów z CSV",

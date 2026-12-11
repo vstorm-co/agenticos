@@ -6389,7 +6389,7 @@
       },
       "table-columns": {
         "title": "Ihre Spalten",
-        "body": "Fügen Sie eine Spalte hinzu, benennen Sie eine um, wählen Sie ihren Typ und ob sie optional ist, oder archivieren Sie eine, die Sie nicht mehr nutzen. Jedes Speichern ist eine neue Schemaversion, und Datensätze behalten ihre Werte."
+        "body": "Columns finden Sie in diesem Menü. Fügen Sie eine Spalte hinzu, benennen Sie eine um, wählen Sie ihren Typ und ob sie optional ist, oder archivieren Sie eine, die Sie nicht mehr nutzen. Jedes Speichern ist eine neue Schemaversion, und Datensätze behalten ihre Werte."
       },
       "table-triggers": {
         "title": "Wenn ein Datensatz hinzukommt",
@@ -14475,7 +14475,8 @@
           "min": "Min",
           "max": "Max"
         }
-      }
+      },
+      "dragColumn": "Ziehen, um {column} zu verschieben"
     },
     "filters": {
       "button": "Filter",
@@ -14552,7 +14553,9 @@
       "changeType": "Typ ändern",
       "fill": "Mit einem Agenten füllen",
       "fillSettings": "Einstellungen zum Füllen",
-      "filledByAgent": "Von einem Agenten gefüllt"
+      "filledByAgent": "Von einem Agenten gefüllt",
+      "moveLeft": "Nach links",
+      "moveRight": "Nach rechts"
     },
     "import": {
       "title": "Datensätze aus CSV importieren",

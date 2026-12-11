@@ -6261,7 +6261,7 @@
       },
       "table-columns": {
         "title": "Ses colonnes",
-        "body": "Ajoutez une colonne, renommez-en une, choisissez son type et si elle est facultative, ou archivez-en une que vous n’utilisez plus. Chaque enregistrement crée une nouvelle version du schéma, et les enregistrements gardent leurs valeurs."
+        "body": "Columns se trouve dans ce menu. Ajoutez une colonne, renommez-en une, choisissez son type et si elle est facultative, ou archivez-en une que vous n’utilisez plus. Chaque enregistrement crée une nouvelle version du schéma, et les enregistrements gardent leurs valeurs."
       },
       "table-triggers": {
         "title": "Quand un enregistrement est ajouté",
@@ -14157,7 +14157,8 @@
           "min": "Min",
           "max": "Max"
         }
-      }
+      },
+      "dragColumn": "Faites glisser pour déplacer {column}"
     },
     "filters": {
       "button": "Filtrer",
@@ -14234,7 +14235,9 @@
       "changeType": "Changer le type",
       "fill": "Remplir avec un agent",
       "fillSettings": "Réglages du remplissage",
-      "filledByAgent": "Remplie par un agent"
+      "filledByAgent": "Remplie par un agent",
+      "moveLeft": "Déplacer à gauche",
+      "moveRight": "Déplacer à droite"
     },
     "import": {
       "title": "Importer des enregistrements depuis un CSV",

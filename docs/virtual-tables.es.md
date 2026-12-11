@@ -1,5 +1,5 @@
 ---
-source_sha: "e9c504dcdc4e"
+source_sha: "d93b6f30f8b9"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -763,7 +763,7 @@ pide un filtro o una búsqueda.
 
 **Sort**, junto a **Filter**, elige una columna y el orden ascendente o descendente para la tabla, la lista o las tarjetas dentro de cada carril Kanban. También ofrece columnas ordenables ocultas y fechas del sistema. El botón muestra la columna y la dirección activas. El servidor ordena antes de paginar, incluidos los registros aún no cargados. **Save view** conserva el orden con los filtros y la presentación; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. **Default order: oldest first** restaura el orden por fecha de creación.
 
-**View settings** controla el orden y la visibilidad de columnas, incluidos los campos del sistema. Arrastra una columna o usa las flechas; ocultar un campo del sistema conserva su valor automático. **Wrap text** muestra el texto completo con saltos de línea; desactívalo para filas compactas. Elige fechas automáticas, ISO, día primero, mes primero o largas, y hora automática, de 24 horas, de 12 horas u oculta. Las fechas conservan su día; las marcas de tiempo usan la zona del lector. **Save view** guarda los ajustes; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. El formato no cambia valores ni filtros.
+**View settings** controla el orden y la visibilidad de columnas, incluidos los campos del sistema. Arrastra una columna o usa las flechas; en Table, arrastra el encabezado de una columna sobre otro o elige **Move left** o **Move right** en su menú; ocultar un campo del sistema conserva su valor automático. **Wrap text** muestra el texto completo con saltos de línea; desactívalo para filas compactas. Elige fechas automáticas, ISO, día primero, mes primero o largas, y hora automática, de 24 horas, de 12 horas u oculta. Las fechas conservan su día; las marcas de tiempo usan la zona del lector. **Save view** guarda los ajustes; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. El formato no cambia valores ni filtros.
 
 Un tablero kanban sin agrupación guardada utiliza automáticamente la única columna activa de selección única. Si hay varias, elige cuál forma los carriles. Guardar una vista conserva la agrupación. Las filas de lista nombran los campos secundarios y muestran **Unnamed record** si el título está vacío. **Triggers** ofrece **Open workflows** cuando ningún workflow se inicia aún desde la tabla.
 

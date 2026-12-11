@@ -6581,7 +6581,7 @@
       },
       "table-columns": {
         "title": "Its columns",
-        "body": "Add a column, rename one, choose its type and whether it is optional, or archive one you no longer use. Each save is a new schema version, and records keep their values."
+        "body": "Columns is in this menu: add a column, rename one, choose its type and whether it is optional, or archive one you no longer use. Each save is a new schema version, and records keep their values."
       },
       "table-triggers": {
         "title": "When a record is added",
@@ -14869,7 +14869,8 @@
           "min": "Min",
           "max": "Max"
         }
-      }
+      },
+      "dragColumn": "Drag to move {column}"
     },
     "filters": {
       "button": "Filter",
@@ -14946,7 +14947,9 @@
       "changeType": "Change type",
       "fill": "Fill with an agent",
       "fillSettings": "Agent fill settings",
-      "filledByAgent": "Filled by an agent"
+      "filledByAgent": "Filled by an agent",
+      "moveLeft": "Move left",
+      "moveRight": "Move right"
     },
     "import": {
       "title": "Import records from CSV",

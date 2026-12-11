@@ -6453,7 +6453,7 @@
       },
       "table-columns": {
         "title": "Suas colunas",
-        "body": "Adicione uma coluna, renomeie uma, escolha o tipo e se ela é opcional, ou arquive uma que você não usa mais. Cada salvamento cria uma nova versão do esquema, e os registros mantêm seus valores."
+        "body": "Columns está neste menu. Adicione uma coluna, renomeie uma, escolha o tipo e se ela é opcional, ou arquive uma que você não usa mais. Cada salvamento cria uma nova versão do esquema, e os registros mantêm seus valores."
       },
       "table-triggers": {
         "title": "Quando um registro é adicionado",
@@ -14753,7 +14753,8 @@
           "min": "Mín",
           "max": "Máx"
         }
-      }
+      },
+      "dragColumn": "Arraste para mover {column}"
     },
     "filters": {
       "button": "Filtrar",
@@ -14830,7 +14831,9 @@
       "changeType": "Alterar tipo",
       "fill": "Preencher com um agente",
       "fillSettings": "Configurações de preenchimento",
-      "filledByAgent": "Preenchida por um agente"
+      "filledByAgent": "Preenchida por um agente",
+      "moveLeft": "Mover para a esquerda",
+      "moveRight": "Mover para a direita"
     },
     "import": {
       "title": "Importar registros de CSV",

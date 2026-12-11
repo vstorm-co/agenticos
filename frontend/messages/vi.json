@@ -6518,7 +6518,7 @@
       },
       "table-columns": {
         "title": "Các cột",
-        "body": "Thêm cột, đổi tên, chọn kiểu và có bắt buộc hay không, hoặc lưu trữ cột bạn không dùng nữa. Mỗi lần lưu là một phiên bản lược đồ mới, và các bản ghi giữ nguyên giá trị."
+        "body": "Columns nằm trong menu này. Thêm cột, đổi tên, chọn kiểu và có bắt buộc hay không, hoặc lưu trữ cột bạn không dùng nữa. Mỗi lần lưu là một phiên bản lược đồ mới, và các bản ghi giữ nguyên giá trị."
       },
       "table-triggers": {
         "title": "Khi một bản ghi được thêm",
@@ -14830,7 +14830,8 @@
           "min": "Nhỏ nhất",
           "max": "Lớn nhất"
         }
-      }
+      },
+      "dragColumn": "Kéo để di chuyển {column}"
     },
     "filters": {
       "button": "Bộ lọc",
@@ -14907,7 +14908,9 @@
       "changeType": "Đổi kiểu",
       "fill": "Điền bằng tác tử",
       "fillSettings": "Cài đặt điền",
-      "filledByAgent": "Được tác tử điền"
+      "filledByAgent": "Được tác tử điền",
+      "moveLeft": "Chuyển sang trái",
+      "moveRight": "Chuyển sang phải"
     },
     "import": {
       "title": "Nhập bản ghi từ CSV",

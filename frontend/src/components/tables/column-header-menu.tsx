@@ -4,7 +4,9 @@ import { useTranslations } from "next-intl";
 import {
   Archive,
   ArrowDown,
+  ArrowLeft,
   ArrowLeftRight,
+  ArrowRight,
   ArrowUp,
   ChevronDown,
   EyeOff,
@@ -38,6 +40,10 @@ export interface ColumnActions {
   onFill?: (column: ColumnDef) => void;
   onHide: (column: ColumnDef) => void;
   onArchive?: (column: ColumnDef) => void;
+  /** Move the column one place along the screen; the keyboard's and a phone's way to drag it. */
+  onMove?: (column: ColumnDef, step: -1 | 1) => void;
+  /** Whether there is a column on that side to move past. */
+  canMove?: (column: ColumnDef, step: -1 | 1) => boolean;
 }
 
 /**
@@ -113,6 +119,22 @@ export function ColumnHeaderMenu({
           <DropdownMenuItem onSelect={() => actions.onFill?.(column)}>
             <Sparkles className="size-4" /> {column.fill ? t("fillSettings") : t("fill")}
           </DropdownMenuItem>
+        )}
+        {actions.onMove && (
+          <>
+            <DropdownMenuItem
+              disabled={!actions.canMove?.(column, -1)}
+              onSelect={() => actions.onMove?.(column, -1)}
+            >
+              <ArrowLeft className="size-4" /> {t("moveLeft")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!actions.canMove?.(column, 1)}
+              onSelect={() => actions.onMove?.(column, 1)}
+            >
+              <ArrowRight className="size-4" /> {t("moveRight")}
+            </DropdownMenuItem>
+          </>
         )}
         <DropdownMenuItem onSelect={() => actions.onHide(column)}>
           <EyeOff className="size-4" /> {t("hide")}

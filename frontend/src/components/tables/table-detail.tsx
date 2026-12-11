@@ -42,7 +42,7 @@ import type { ColumnActions } from "@/components/tables/column-header-menu";
 import { HiddenColumnsPopover } from "@/components/tables/hidden-columns-popover";
 import { ViewSettingsPopover } from "@/components/tables/view-settings-popover";
 import { TableDisplayContext } from "@/components/tables/table-display-context";
-import { DEFAULT_TABLE_DISPLAY, orderedTableColumns } from "@/lib/table-display";
+import { DEFAULT_TABLE_DISPLAY, orderedTableColumns, viewColumnKey } from "@/lib/table-display";
 import type { TableDisplay } from "@/types/tables";
 import { useFormulaProblem } from "@/components/tables/formula-problem";
 import { RecordDetailSheet } from "@/components/tables/record-detail-sheet";
@@ -408,6 +408,18 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   // the scope's leader changes the board itself.
   const canManage = canEdit && table.can_manage;
   const allColumns = [...liveColumns, ...TABLE_SYSTEM_COLUMNS];
+  // Dragging a header onto another, or its menu's Move left/right: the same
+  // order View settings keeps, held on screen until the view is saved.
+  const moveColumn = (key: string, toKey: string) =>
+    setDisplay((current) => {
+      const order = orderedTableColumns(allColumns, current.column_order).map(viewColumnKey);
+      const from = order.indexOf(key);
+      const to = order.indexOf(toKey);
+      if (from < 0 || to < 0 || from === to) return current;
+      order.splice(from, 1);
+      order.splice(to, 0, key);
+      return { ...current, column_order: order };
+    });
   const columns = orderedTableColumns(allColumns, display.column_order).filter((column) =>
     column.system
       ? !display.hidden_system_columns.includes(column.system)
@@ -583,6 +595,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
 
   // Share, import, export and archive: the desktop's "…" menu, and plain rows of
   // the header's own menu on a phone.
+  const openColumns = () => {
+    // The last save's refusal is not about this editing session.
+    changeSchema.reset();
+    setSchemaOpen(true);
+  };
   const moreActions: {
     key: string;
     icon: typeof Share2;
@@ -590,6 +607,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     onSelect: () => void;
     disabled?: boolean;
   }[] = [
+    // Columns is the schema editor: opened now and then, so a row here rather
+    // than a button beside Triggers on every visit.
+    ...(canManage
+      ? [{ key: "columns", icon: Settings2, label: t("columns"), onSelect: openColumns }]
+      : []),
     ...(!taskBoard
       ? [{ key: "share", icon: Share2, label: t("share"), onSelect: () => setShareOpen(true) }]
       : []),
@@ -681,28 +703,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     }),
   };
 
-  const openColumns = () => {
-    // The last save's refusal is not about this editing session.
-    changeSchema.reset();
-    setSchemaOpen(true);
-  };
-  // Inside a project tab on a phone, Columns and Triggers are rows of "…" and
-  // New task is the one button: four in a row was a toolbar over a toolbar.
+  // Inside a project tab on a phone, Triggers is a row of "…" and New task is
+  // the one button: three in a row was a toolbar over a toolbar.
   const foldedOnPhone = embedded ? "max-sm:hidden" : undefined;
   const secondaryActions = (
     <>
-      {canManage && (
-        <Button
-          variant="outline"
-          size="sm"
-          className={foldedOnPhone}
-          data-tour="table-columns"
-          onClick={openColumns}
-        >
-          <Settings2 className="h-4 w-4" aria-hidden />
-          {t("columns")}
-        </Button>
-      )}
       <Button
         variant="outline"
         size="sm"
@@ -735,6 +740,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             className={embedded ? undefined : "max-md:hidden"}
             aria-label={t("more")}
             title={t("more")}
+            data-tour="table-columns"
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>
@@ -751,11 +757,6 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         >
           {embedded && (
             <>
-              {canManage && (
-                <DropdownMenuItem className="sm:hidden" onSelect={openColumns}>
-                  <Settings2 className="h-4 w-4" /> {t("columns")}
-                </DropdownMenuItem>
-              )}
               <DropdownMenuItem className="sm:hidden" onSelect={() => setTriggersOpen(true)}>
                 <Zap className="h-4 w-4" /> {tTriggers("button")}
               </DropdownMenuItem>
@@ -764,7 +765,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           )}
           {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
             <Fragment key={key}>
-              {key === "archive" && <DropdownMenuSeparator />}
+              {(key === "archive" || (key === "share" && canManage)) && <DropdownMenuSeparator />}
               <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
                 <Icon className="h-4 w-4" /> {label}
               </DropdownMenuItem>
@@ -1157,6 +1158,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     sort={sort}
                     onSort={setSort}
                     onOpenRecord={setOpenRecord}
+                    onMoveColumn={moveColumn}
                   />
                   {(grid.isFetchingNextPage || grid.truncated) && (
                     <p className="text-muted-foreground mt-2 text-center text-xs">

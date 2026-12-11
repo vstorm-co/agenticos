@@ -862,4 +862,34 @@ describe("selection bar", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     expect(screen.getByRole("toolbar", { name: "2 selected" })).toBeInTheDocument();
   });
+
+  it("moves a column by dropping its header on another's", () => {
+    const onMoveColumn = vi.fn();
+    renderEditable({ onMoveColumn, columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+    const header = (key: string) => document.querySelector(`[data-column-drag="${key}"]`)!;
+
+    fireEvent.dragStart(header("c2"), { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
+    fireEvent.dragOver(header("c1"), { dataTransfer: { dropEffect: "" } });
+    fireEvent.drop(header("c1"));
+
+    expect(onMoveColumn).toHaveBeenCalledWith("c2", "c1");
+  });
+
+  it("moves a column one place from its menu, and not past either end", async () => {
+    const user = userEvent.setup();
+    const onMoveColumn = vi.fn();
+    renderEditable({ onMoveColumn, columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+
+    await user.click(screen.getByRole("button", { name: "Name column actions" }));
+    expect(screen.getByRole("menuitem", { name: "Move left" })).toHaveAttribute("data-disabled");
+    await user.click(screen.getByRole("menuitem", { name: "Move right" }));
+
+    expect(onMoveColumn).toHaveBeenCalledWith("c1", "c2");
+  });
+
+  it("makes no header draggable where the order cannot change", () => {
+    renderEditable({ columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+
+    expect(document.querySelector("[data-column-drag]")).toBeNull();
+  });
 });

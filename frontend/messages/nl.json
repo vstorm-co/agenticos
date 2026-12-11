@@ -6453,7 +6453,7 @@
       },
       "table-columns": {
         "title": "De kolommen",
-        "body": "Voeg een kolom toe, hernoem er een, kies het type en of hij optioneel is, of archiveer een kolom die je niet meer gebruikt. Elke keer opslaan is een nieuwe schemaversie, en records behouden hun waarden."
+        "body": "Columns staat in dit menu. Voeg een kolom toe, hernoem er een, kies het type en of hij optioneel is, of archiveer een kolom die je niet meer gebruikt. Elke keer opslaan is een nieuwe schemaversie, en records behouden hun waarden."
       },
       "table-triggers": {
         "title": "Wanneer een record wordt toegevoegd",
@@ -14753,7 +14753,8 @@
           "min": "Min",
           "max": "Max"
         }
-      }
+      },
+      "dragColumn": "Sleep om {column} te verplaatsen"
     },
     "filters": {
       "button": "Filter",
@@ -14830,7 +14831,9 @@
       "changeType": "Type wijzigen",
       "fill": "Vullen met een agent",
       "fillSettings": "Instellingen voor vullen",
-      "filledByAgent": "Gevuld door een agent"
+      "filledByAgent": "Gevuld door een agent",
+      "moveLeft": "Naar links",
+      "moveRight": "Naar rechts"
     },
     "import": {
       "title": "Records importeren uit CSV",

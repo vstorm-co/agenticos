@@ -2213,7 +2213,8 @@
           "min": "En küçük",
           "max": "En büyük"
         }
-      }
+      },
+      "dragColumn": "{column} sütununu taşımak için sürükleyin"
     },
     "filters": {
       "button": "Filtrele",
@@ -2290,7 +2291,9 @@
       "changeType": "Türü değiştir",
       "fill": "Bir ajanla doldur",
       "fillSettings": "Doldurma ayarları",
-      "filledByAgent": "Bir ajan tarafından dolduruluyor"
+      "filledByAgent": "Bir ajan tarafından dolduruluyor",
+      "moveLeft": "Sola taşı",
+      "moveRight": "Sağa taşı"
     },
     "import": {
       "title": "CSV dosyasından kayıt içe aktar",
@@ -10838,7 +10841,7 @@
       },
       "table-columns": {
         "title": "Sütunları",
-        "body": "Sütun ekleyin, yeniden adlandırın, türünü ve isteğe bağlı olup olmadığını seçin veya artık kullanmadıklarınızı arşivleyin. Her kaydetme yeni bir şema sürümü oluşturur; kayıtların değerleri korunur."
+        "body": "Columns bu menüde. Sütun ekleyin, yeniden adlandırın, türünü ve isteğe bağlı olup olmadığını seçin veya artık kullanmadıklarınızı arşivleyin. Her kaydetme yeni bir şema sürümü oluşturur; kayıtların değerleri korunur."
       },
       "table-triggers": {
         "title": "Kayıt eklendiğinde",

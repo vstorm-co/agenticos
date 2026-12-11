@@ -5,7 +5,7 @@ import { useTableDisplay } from "./table-display-context";
 import { RecordSourceBadge } from "./record-source-badge";
 import { markdownDocument } from "@/lib/markdown-document";
 
-import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
@@ -160,6 +160,7 @@ export function TableGridView({
   columnActions,
   onAddColumn,
   onEndReached,
+  onMoveColumn,
 }: {
   tableId: string;
   /** The view on screen, or the unsaved all-records one: what footer choices are kept under. */
@@ -189,6 +190,11 @@ export function TableGridView({
   onAddColumn?: () => void;
   /** Called as the scroll nears the last record, to load the next page. */
   onEndReached?: () => void;
+  /**
+   * Put the column `key` where `toKey` is, by dragging a header onto another
+   * or from its menu. Like sorting, it changes this screen until the view is saved.
+   */
+  onMoveColumn?: (key: string, toKey: string) => void;
 }) {
   const t = useTranslations("tables.cells");
   const locale = useLocale();
@@ -205,6 +211,8 @@ export function TableGridView({
   const [editing, setEditing] = useState<EditingCell | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   // Only the rows in view count: a selection made on another page, or of a
   // record since deleted, is not what the bar offers to delete.
@@ -395,11 +403,70 @@ export function TableGridView({
   const columnName = (column: ColumnDef) =>
     column.system ? tMetadata(SYSTEM_HEADING[column.system]) : column.label;
 
+  /** The column beside this one on screen, for the menu's Move left and Move right. */
+  const neighbour = (column: ColumnDef, step: -1 | 1) => columns[columns.indexOf(column) + step];
+  const moveActions =
+    columnActions && onMoveColumn
+      ? {
+          ...columnActions,
+          onMove: (column: ColumnDef, step: -1 | 1) => {
+            const next = neighbour(column, step);
+            if (next) onMoveColumn(column.system ?? column.id, next.system ?? next.id);
+          },
+          canMove: (column: ColumnDef, step: -1 | 1) => neighbour(column, step) !== undefined,
+        }
+      : columnActions;
+
+  /** A header that can be dragged onto another to take its place. */
+  const draggableHeader = (key: string, name: string, header: ReactNode) =>
+    onMoveColumn ? (
+      // The menu's Move left and Move right are the keyboard's way to do this.
+      <div
+        role="presentation"
+        draggable
+        data-column-drag={key}
+        title={tGrid("dragColumn", { column: name })}
+        className={cn(
+          "-mx-1.5 cursor-grab rounded-md px-1.5 py-0.5 active:cursor-grabbing",
+          dropTarget === key && dragged !== key && "bg-accent ring-ring ring-1",
+          dragged === key && "opacity-50",
+        )}
+        onDragStart={(event) => {
+          setDragged(key);
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", key);
+        }}
+        onDragOver={(event) => {
+          if (dragged === null) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          setDropTarget(key);
+        }}
+        onDragLeave={() => setDropTarget((current) => (current === key ? null : current))}
+        onDrop={(event) => {
+          event.preventDefault();
+          if (dragged !== null && dragged !== key) onMoveColumn(dragged, key);
+          setDragged(null);
+          setDropTarget(null);
+        }}
+        onDragEnd={() => {
+          setDragged(null);
+          setDropTarget(null);
+        }}
+      >
+        {header}
+      </div>
+    ) : (
+      header
+    );
+
   const tableColumns: Column<RecordRead>[] = columns.map((column) => ({
     key: column.system ?? column.id,
-    header:
-      columnActions && !column.system ? (
-        <ColumnHeaderMenu column={column} sort={sort} actions={columnActions} />
+    header: draggableHeader(
+      column.system ?? column.id,
+      columnName(column),
+      moveActions && !column.system ? (
+        <ColumnHeaderMenu column={column} sort={sort} actions={moveActions} />
       ) : (
         <span className="inline-flex items-center gap-1.5">
           {/* A system column by what it holds - a time, or who - like any other
@@ -412,6 +479,7 @@ export function TableGridView({
           {columnName(column)}
         </span>
       ),
+    ),
     // Numbers read right-aligned, so their digits line up down the column.
     align: isNumeric(column.type) ? ("right" as const) : undefined,
     className: cn(
