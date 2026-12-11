@@ -5579,7 +5579,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Thuê bao",
     "eventSources": "Nguồn sự kiện",
-    "more": "Thêm"
+    "more": "Thêm",
+    "housekeeping": "Dọn dẹp"
   },
   "navigation": {
     "dashboard": "Bảng điều khiển",
@@ -6951,6 +6952,14 @@
       "workflow-python-bind-function": {
         "title": "Liên kết hàm",
         "body": "Chọn một hành động, đặt tên Python và cấu hình các thiết lập cố định cho hành động đó."
+      },
+      "housekeeping-summary": {
+        "title": "Những gì Dọn dẹp tìm thấy",
+        "body": "Những gì chờ bạn xem lại, khoản có thể tiết kiệm, những gì Dọn dẹp sẽ tạm dừng hoặc thu hồi trong tuần này và những gì bạn đã gác lại. Mỗi con số mở tab của nó."
+      },
+      "housekeeping-tabs": {
+        "title": "Xem lại, lên kế hoạch và xem lịch sử",
+        "body": "Cần xem lại nhóm các đề xuất theo loại. Sắp diễn ra cho biết Dọn dẹp sẽ làm gì và khi nào, Đã ẩn và giữ lại là những gì bạn đã hoãn, tắt thông báo hoặc giữ lại, còn Lịch sử là những gì đã được làm."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",
@@ -31101,6 +31110,91 @@
       "until": "Ẩn đến {date}",
       "remindNow": "Nhắc tôi ngay",
       "empty": "Bạn chưa ẩn mục nào"
+    },
+    "page": {
+      "title": "Dọn dẹp",
+      "subtitle": "Những gì không được dùng trong {organization}, và điều gì sẽ diễn ra tiếp theo",
+      "asOf": "tính đến {date}",
+      "loadFailed": "Không thể tải Dọn dẹp.",
+      "off": "Dọn dẹp đang tắt nên không có đề xuất hay kế hoạch nào.",
+      "switchOn": "Bật lên",
+      "summary": {
+        "toReview": "Cần xem lại",
+        "couldSave": "Có thể tiết kiệm / tháng",
+        "comingUp": "Sắp diễn ra tuần này",
+        "hiddenAndKept": "Đã ẩn và giữ lại"
+      },
+      "tabs": {
+        "review": "Cần xem lại",
+        "comingUp": "Sắp diễn ra",
+        "hidden": "Đã ẩn và giữ lại",
+        "history": "Lịch sử"
+      },
+      "review": {
+        "loadFailed": "Không thể tải các đề xuất.",
+        "empty": "Không có gì cần xem lại",
+        "emptyHint": "Dọn dẹp không có đề xuất nào bạn có thể xử lý. Những gì bạn đã gác lại nằm trong Đã ẩn và giữ lại.",
+        "groupBy": "Nhóm theo",
+        "group": {
+          "type": "Loại",
+          "owner": "Chủ sở hữu",
+          "rule": "Quy tắc"
+        },
+        "comingUp": "{count, plural, other {# việc diễn ra trong tuần này}}",
+        "seeComingUp": "Xem mục sắp diễn ra",
+        "pauses": "{name} sẽ tạm dừng vào {date}",
+        "revokes": "{name} sẽ bị thu hồi vào {date}",
+        "unnamed": "Tài nguyên chưa đặt tên",
+        "count": "{count, plural, other {# đề xuất}}",
+        "countAndSaving": "{count, plural, other {# đề xuất}} · {amount}/tháng",
+        "openList": "Mở {list}",
+        "showMore": "{count, plural, other {Hiện thêm #}}",
+        "organization": "Tổ chức"
+      },
+      "row": {
+        "perMonth": "{amount}/tháng",
+        "firstSeen": "{reason}, phát hiện lần đầu {date}",
+        "member": "Thành viên",
+        "owner": "Thuộc về {name}"
+      },
+      "sections": {
+        "agents": "Agent",
+        "knowledgeBases": "Kho tri thức",
+        "routines": "Tác vụ định kỳ",
+        "workflows": "Workflow",
+        "integrations": "Tích hợp (MCP)",
+        "skills": "Skill",
+        "channelBots": "Bot kênh",
+        "apiKeys": "Khóa API",
+        "models": "Mô hình",
+        "evalSuites": "Bộ kiểm thử",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Đã lưu trữ từ lâu",
+        "no_history": "Bản nháp chưa từng xuất bản",
+        "agent_unused": "Agent không ai dùng",
+        "agent_expensive_model": "Agent ít dùng trên mô hình đắt tiền",
+        "agent_archived_bindings": "Agent gắn với tài nguyên đã lưu trữ",
+        "workflow_no_history": "Workflow chưa từng xuất bản",
+        "workflow_unused": "Workflow không bao giờ chạy",
+        "routine_unread": "Tác vụ định kỳ không ai đọc",
+        "routine_paused": "Tác vụ định kỳ tạm dừng từ lâu",
+        "routine_cadence": "Tác vụ định kỳ chạy nhiều hơn số lần được đọc",
+        "routine_unchanged": "Tác vụ định kỳ luôn cho cùng một câu trả lời",
+        "knowledge_unsearched": "Kho tri thức không ai tìm kiếm",
+        "kb_sync_cadence": "Kho tri thức đồng bộ nhiều hơn số lần được tìm",
+        "kb_noop_sync": "Lần đồng bộ kho tri thức không thay đổi gì",
+        "skill_unused": "Skill không agent nào nạp",
+        "fork_unused": "Fork của skill không ai dùng",
+        "mcp_unused": "Server MCP không được gọi",
+        "mcp_personal_unused": "Server MCP cá nhân bạn chưa từng gọi",
+        "bot_unused": "Bot kênh không ai nhắn tin",
+        "api_key_unused": "Khóa API không ai dùng",
+        "secret_unreferenced": "Khóa trong vault không được tham chiếu",
+        "eval_schedule_unchanged": "Kiểm thử định kỳ chạy lại mà không có thay đổi",
+        "model_profile_no_history": "Mô hình không được dùng"
+      }
     }
   },
   "accountActivity": {

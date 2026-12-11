@@ -175,7 +175,8 @@
     "developerAccess": "API i MCP",
     "subscriptions": "Subskrypcje",
     "eventSources": "Źródła zdarzeń",
-    "more": "Więcej"
+    "more": "Więcej",
+    "housekeeping": "Porządki"
   },
   "auth": {
     "mfa": {
@@ -8744,6 +8745,14 @@
       "workspace-background": {
         "title": "Praca w tle",
         "body": "Śledź tematy, nad którymi pracują Twoi agenci, i wracaj do wyników."
+      },
+      "housekeeping-summary": {
+        "title": "Co znalazły porządki",
+        "body": "Co czeka na Twój przegląd, ile by to zaoszczędziło, co porządki wstrzymają lub unieważnią w tym tygodniu i co odłożono. Każda liczba otwiera swoją zakładkę."
+      },
+      "housekeeping-tabs": {
+        "title": "Przeglądaj, planuj i sprawdzaj historię",
+        "body": "Do przejrzenia grupuje sugestie według typu. Wkrótce pokazuje, co i kiedy zrobią porządki, Ukryte i zachowane to, co odroczono, wyciszono lub zachowano, a Historia to, co zostało zrobione."
       },
       "org-system-agents": {
         "title": "Usługi w tle",
@@ -30868,6 +30877,91 @@
       "until": "Ukryte do {date}",
       "remindNow": "Przypomnij teraz",
       "empty": "Nic tu nie ukryto"
+    },
+    "page": {
+      "title": "Porządki",
+      "subtitle": "Co nie jest używane w {organization} i co stanie się dalej",
+      "asOf": "stan na {date}",
+      "loadFailed": "Nie udało się wczytać porządków.",
+      "off": "Porządki są wyłączone, więc nic nie jest proponowane ani planowane.",
+      "switchOn": "Włącz je",
+      "summary": {
+        "toReview": "Do przejrzenia",
+        "couldSave": "Możliwa oszczędność / mies.",
+        "comingUp": "W tym tygodniu",
+        "hiddenAndKept": "Ukryte i zachowane"
+      },
+      "tabs": {
+        "review": "Do przejrzenia",
+        "comingUp": "Wkrótce",
+        "hidden": "Ukryte i zachowane",
+        "history": "Historia"
+      },
+      "review": {
+        "loadFailed": "Nie udało się wczytać sugestii.",
+        "empty": "Nic do przejrzenia",
+        "emptyHint": "Porządki nie mają sugestii, na które możesz zareagować. To, co odłożono, znajdziesz w zakładce Ukryte i zachowane.",
+        "groupBy": "Grupuj według",
+        "group": {
+          "type": "Typ",
+          "owner": "Właściciel",
+          "rule": "Reguła"
+        },
+        "comingUp": "{count, plural, one {W tym tygodniu stanie się # rzecz} few {W tym tygodniu staną się # rzeczy} many {W tym tygodniu stanie się # rzeczy} other {W tym tygodniu stanie się # rzeczy}}",
+        "seeComingUp": "Zobacz, co wkrótce",
+        "pauses": "{name}: wstrzymanie {date}",
+        "revokes": "{name}: unieważnienie {date}",
+        "unnamed": "Zasób bez nazwy",
+        "count": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}}",
+        "countAndSaving": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}} · {amount}/mies.",
+        "openList": "Otwórz: {list}",
+        "showMore": "{count, plural, one {Pokaż jeszcze #} few {Pokaż jeszcze #} many {Pokaż jeszcze #} other {Pokaż jeszcze #}}",
+        "organization": "Organizacja"
+      },
+      "row": {
+        "perMonth": "{amount}/mies.",
+        "firstSeen": "{reason}, wykryto po raz pierwszy {date}",
+        "member": "Członek",
+        "owner": "Właściciel: {name}"
+      },
+      "sections": {
+        "agents": "Agenci",
+        "knowledgeBases": "Bazy wiedzy",
+        "routines": "Rutyny",
+        "workflows": "Workflowy",
+        "integrations": "Integracje (MCP)",
+        "skills": "Skille",
+        "channelBots": "Boty kanałów",
+        "apiKeys": "Klucze API",
+        "models": "Modele",
+        "evalSuites": "Suity ewaluacji",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Długo w archiwum",
+        "no_history": "Szkic, którego nigdy nie opublikowano",
+        "agent_unused": "Agent, którego nikt nie używa",
+        "agent_expensive_model": "Rzadko używany agent na drogim modelu",
+        "agent_archived_bindings": "Agent powiązany z zarchiwizowanymi zasobami",
+        "workflow_no_history": "Workflow, którego nigdy nie opublikowano",
+        "workflow_unused": "Workflow, który nigdy się nie uruchamia",
+        "routine_unread": "Rutyna, której nikt nie czyta",
+        "routine_paused": "Rutyna długo wstrzymana",
+        "routine_cadence": "Rutyna uruchamia się częściej, niż ktoś ją czyta",
+        "routine_unchanged": "Rutyna, która wciąż daje tę samą odpowiedź",
+        "knowledge_unsearched": "Baza wiedzy, której nikt nie przeszukuje",
+        "kb_sync_cadence": "Baza wiedzy synchronizowana częściej, niż jest przeszukiwana",
+        "kb_noop_sync": "Synchronizacje bazy wiedzy, które niczego nie zmieniają",
+        "skill_unused": "Skill, którego nie wczytuje żaden agent",
+        "fork_unused": "Fork skilla, którego nikt nie używa",
+        "mcp_unused": "Serwer MCP, którego nic nie wywołuje",
+        "mcp_personal_unused": "Osobisty serwer MCP, którego nigdy nie wywołujesz",
+        "bot_unused": "Bot kanału, do którego nikt nie pisze",
+        "api_key_unused": "Klucz API, którego nikt nie używa",
+        "secret_unreferenced": "Klucz w vaulcie, do którego nic się nie odwołuje",
+        "eval_schedule_unchanged": "Zaplanowana ewaluacja powtarzana bez zmian",
+        "model_profile_no_history": "Model, którego nic nie używa"
+      }
     }
   },
   "accountActivity": {

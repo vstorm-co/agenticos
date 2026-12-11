@@ -388,7 +388,8 @@
     "whatsNewDone": "Anladım",
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "housekeeping": "Temizlik"
   },
   "layout": {
     "breadcrumb": "Gezinme yolu",
@@ -10719,6 +10720,14 @@
       "evals-suites": {
         "title": "İncelenecek test paketleri",
         "body": "Temizliğin yalnızca bir değişiklikten sonra çalıştırmayı önerdiği zamanlanmış test paketleri. Her biri kendi agent'ının Evals sekmesinde açılır; İncele burada işlem yapar."
+      },
+      "housekeeping-summary": {
+        "title": "Temizliğin buldukları",
+        "body": "İncelemenizi bekleyenler, ne kadar tasarruf sağlayacakları, temizliğin bu hafta neyi duraklatacağı veya iptal edeceği ve kenara koyduklarınız. Her sayı kendi sekmesini açar."
+      },
+      "housekeeping-tabs": {
+        "title": "İncele, planla, geçmişe bak",
+        "body": "İncelenecek, önerileri türe göre gruplar. Yakında, temizliğin neyi ne zaman yapacağını; Gizlenen ve tutulan, ertelediklerinizi, sessize aldıklarınızı veya tuttuklarınızı; Geçmiş ise yapılanları gösterir."
       },
       "workflows-review-banner": {
         "title": "Göz atmaya değer",
@@ -27940,6 +27949,91 @@
       "until": "{date} tarihine kadar gizli",
       "remindNow": "Şimdi hatırlat",
       "empty": "Gizlediğiniz bir şey yok"
+    },
+    "page": {
+      "title": "Temizlik",
+      "subtitle": "{organization} içinde kullanılmayanlar ve sırada ne olacağı",
+      "asOf": "{date} itibarıyla",
+      "loadFailed": "Temizlik yüklenemedi.",
+      "off": "Temizlik kapalı, bu yüzden hiçbir şey önerilmiyor veya planlanmıyor.",
+      "switchOn": "Aç",
+      "summary": {
+        "toReview": "İncelenecek",
+        "couldSave": "Olası tasarruf / ay",
+        "comingUp": "Bu hafta planlanan",
+        "hiddenAndKept": "Gizlenen ve tutulan"
+      },
+      "tabs": {
+        "review": "İncelenecek",
+        "comingUp": "Yakında",
+        "hidden": "Gizlenen ve tutulan",
+        "history": "Geçmiş"
+      },
+      "review": {
+        "loadFailed": "Öneriler yüklenemedi.",
+        "empty": "İncelenecek bir şey yok",
+        "emptyHint": "Temizliğin üzerinde işlem yapabileceğiniz bir önerisi yok. Kenara koyduklarınız Gizlenen ve tutulan sekmesinde.",
+        "groupBy": "Gruplandır",
+        "group": {
+          "type": "Tür",
+          "owner": "Sahip",
+          "rule": "Kural"
+        },
+        "comingUp": "{count, plural, one {Bu hafta # şey olacak} other {Bu hafta # şey olacak}}",
+        "seeComingUp": "Yakında olanları gör",
+        "pauses": "{name}: {date} tarihinde duraklatılacak",
+        "revokes": "{name}: {date} tarihinde iptal edilecek",
+        "unnamed": "Adsız kaynak",
+        "count": "{count, plural, one {# öneri} other {# öneri}}",
+        "countAndSaving": "{count, plural, one {# öneri} other {# öneri}} · {amount}/ay",
+        "openList": "{list} aç",
+        "showMore": "{count, plural, one {# tane daha göster} other {# tane daha göster}}",
+        "organization": "Organizasyon"
+      },
+      "row": {
+        "perMonth": "{amount}/ay",
+        "firstSeen": "{reason}, ilk görülme {date}",
+        "member": "Üye",
+        "owner": "Sahibi: {name}"
+      },
+      "sections": {
+        "agents": "Agent'lar",
+        "knowledgeBases": "Bilgi tabanları",
+        "routines": "Rutinler",
+        "workflows": "Workflow'lar",
+        "integrations": "Entegrasyonlar (MCP)",
+        "skills": "Skill'ler",
+        "channelBots": "Kanal botları",
+        "apiKeys": "API anahtarları",
+        "models": "Modeller",
+        "evalSuites": "Test paketleri",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Uzun süredir arşivde",
+        "no_history": "Hiç yayımlanmamış taslak",
+        "agent_unused": "Kimsenin kullanmadığı agent",
+        "agent_expensive_model": "Pahalı bir modelde nadiren kullanılan agent",
+        "agent_archived_bindings": "Arşivlenmiş kaynaklara bağlı agent",
+        "workflow_no_history": "Hiç yayımlanmamış workflow",
+        "workflow_unused": "Hiç çalışmayan workflow",
+        "routine_unread": "Kimsenin okumadığı rutin",
+        "routine_paused": "Uzun süredir duraklatılmış rutin",
+        "routine_cadence": "Okunduğundan daha sık çalışan rutin",
+        "routine_unchanged": "Hep aynı yanıtı veren rutin",
+        "knowledge_unsearched": "Kimsenin aramadığı bilgi tabanı",
+        "kb_sync_cadence": "Arandığından daha sık eşitlenen bilgi tabanı",
+        "kb_noop_sync": "Hiçbir şey değiştirmeyen bilgi tabanı eşitlemeleri",
+        "skill_unused": "Hiçbir agent'ın yüklemediği skill",
+        "fork_unused": "Kimsenin kullanmadığı skill fork'u",
+        "mcp_unused": "Hiçbir şeyin çağırmadığı MCP sunucusu",
+        "mcp_personal_unused": "Hiç çağırmadığınız kişisel MCP sunucusu",
+        "bot_unused": "Kimsenin mesaj atmadığı kanal botu",
+        "api_key_unused": "Kimsenin kullanmadığı API anahtarı",
+        "secret_unreferenced": "Hiçbir şeyin başvurmadığı vault anahtarı",
+        "eval_schedule_unchanged": "Değişiklik olmadan yinelenen zamanlanmış test",
+        "model_profile_no_history": "Hiçbir şeyin kullanmadığı model"
+      }
     }
   },
   "accountActivity": {

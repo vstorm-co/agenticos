@@ -5502,7 +5502,8 @@
     "developerAccess": "API en MCP",
     "subscriptions": "Abonnementen",
     "eventSources": "Gebeurtenisbronnen",
-    "more": "Meer"
+    "more": "Meer",
+    "housekeeping": "Opruimen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6958,6 +6959,14 @@
       "skills-arrange": {
         "title": "De bibliotheek ordenen",
         "body": "Bekijk skills per agent die ze gebruikt, per herkomst of per categorie. Ordenen verandert niets aan wie een skill kan zien."
+      },
+      "housekeeping-summary": {
+        "title": "Wat Opruimen heeft gevonden",
+        "body": "Wat op jouw beoordeling wacht, wat het zou besparen, wat Opruimen deze week pauzeert of intrekt, en wat je hebt uitgesteld. Elk cijfer opent zijn tabblad."
+      },
+      "housekeeping-tabs": {
+        "title": "Beoordelen, plannen en terugkijken",
+        "body": "Te beoordelen groepeert de suggesties per type. Binnenkort toont wat Opruimen wanneer doet, Verborgen en behouden wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wat er is gedaan."
       },
       "skills-import": {
         "title": "Pakket importeren",
@@ -30985,6 +30994,91 @@
       "until": "Verborgen tot {date}",
       "remindNow": "Herinner me nu",
       "empty": "Niets door jou verborgen"
+    },
+    "page": {
+      "title": "Opruimen",
+      "subtitle": "Wat ongebruikt is in {organization}, en wat er hierna gebeurt",
+      "asOf": "per {date}",
+      "loadFailed": "Opruimen kon niet worden geladen.",
+      "off": "Opruimen staat uit, dus er wordt niets voorgesteld of gepland.",
+      "switchOn": "Inschakelen",
+      "summary": {
+        "toReview": "Te beoordelen",
+        "couldSave": "Mogelijke besparing / maand",
+        "comingUp": "Deze week gepland",
+        "hiddenAndKept": "Verborgen en behouden"
+      },
+      "tabs": {
+        "review": "Te beoordelen",
+        "comingUp": "Binnenkort",
+        "hidden": "Verborgen en behouden",
+        "history": "Geschiedenis"
+      },
+      "review": {
+        "loadFailed": "De suggesties konden niet worden geladen.",
+        "empty": "Niets te beoordelen",
+        "emptyHint": "Opruimen heeft geen suggestie waar jij iets mee kunt. Wat je hebt uitgesteld, vind je onder Verborgen en behouden.",
+        "groupBy": "Groeperen op",
+        "group": {
+          "type": "Type",
+          "owner": "Eigenaar",
+          "rule": "Regel"
+        },
+        "comingUp": "{count, plural, one {Deze week gebeurt # ding} other {Deze week gebeuren # dingen}}",
+        "seeComingUp": "Bekijk binnenkort",
+        "pauses": "{name} wordt gepauzeerd op {date}",
+        "revokes": "{name} wordt ingetrokken op {date}",
+        "unnamed": "Naamloze resource",
+        "count": "{count, plural, one {# suggestie} other {# suggesties}}",
+        "countAndSaving": "{count, plural, one {# suggestie} other {# suggesties}} · {amount}/mnd",
+        "openList": "{list} openen",
+        "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
+        "organization": "De organisatie"
+      },
+      "row": {
+        "perMonth": "{amount}/mnd",
+        "firstSeen": "{reason}, voor het eerst gezien op {date}",
+        "member": "Lid",
+        "owner": "Eigendom van {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Kennisbanken",
+        "routines": "Routines",
+        "workflows": "Workflows",
+        "integrations": "Integraties (MCP)",
+        "skills": "Skills",
+        "channelBots": "Kanaalbots",
+        "apiKeys": "API-sleutels",
+        "models": "Modellen",
+        "evalSuites": "Eval-suites",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Lang gearchiveerd",
+        "no_history": "Concept nooit gepubliceerd",
+        "agent_unused": "Agent die niemand gebruikt",
+        "agent_expensive_model": "Weinig gebruikte agent op een duur model",
+        "agent_archived_bindings": "Agent gekoppeld aan gearchiveerde resources",
+        "workflow_no_history": "Workflow nooit gepubliceerd",
+        "workflow_unused": "Workflow die nooit draait",
+        "routine_unread": "Routine die niemand leest",
+        "routine_paused": "Routine al lang gepauzeerd",
+        "routine_cadence": "Routine draait vaker dan ze gelezen wordt",
+        "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
+        "knowledge_unsearched": "Kennisbank die niemand doorzoekt",
+        "kb_sync_cadence": "Kennisbank vaker gesynchroniseerd dan doorzocht",
+        "kb_noop_sync": "Synchronisaties van een kennisbank die niets veranderen",
+        "skill_unused": "Skill die geen agent laadt",
+        "fork_unused": "Skill-fork die niemand gebruikt",
+        "mcp_unused": "MCP-server die door niets wordt aangeroepen",
+        "mcp_personal_unused": "Persoonlijke MCP-server die je nooit aanroept",
+        "bot_unused": "Kanaalbot die niemand een bericht stuurt",
+        "api_key_unused": "API-sleutel die niemand gebruikt",
+        "secret_unreferenced": "Vault-sleutel waar niets naar verwijst",
+        "eval_schedule_unchanged": "Geplande eval herhaald zonder wijziging",
+        "model_profile_no_history": "Model dat door niets wordt gebruikt"
+      }
     }
   },
   "accountActivity": {

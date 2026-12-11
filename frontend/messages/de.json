@@ -5432,7 +5432,8 @@
     "developerAccess": "API & MCP",
     "subscriptions": "Abonnements",
     "eventSources": "Ereignisquellen",
-    "more": "Mehr"
+    "more": "Mehr",
+    "housekeeping": "Aufräumen"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -6664,6 +6665,14 @@
       "workspace-background": {
         "title": "Arbeit im Hintergrund",
         "body": "Verfolge die Themen deiner Agenten und kehre zu ihren Ergebnissen zurück."
+      },
+      "housekeeping-summary": {
+        "title": "Was Aufräumen gefunden hat",
+        "body": "Was auf deine Prüfung wartet, was es sparen würde, was Aufräumen diese Woche pausiert oder widerruft und was du zurückgestellt hast. Jede Zahl öffnet ihren Tab."
+      },
+      "housekeeping-tabs": {
+        "title": "Prüfen, planen, zurückblicken",
+        "body": "Zu prüfen gruppiert die Vorschläge nach Typ. Demnächst zeigt, was Aufräumen wann tut, Ausgeblendet und behalten, was du zurückgestellt, stummgeschaltet oder behalten hast, und Verlauf, was erledigt wurde."
       },
       "org-system-agents": {
         "title": "Hintergrunddienste",
@@ -30487,6 +30496,91 @@
       "until": "Ausgeblendet bis {date}",
       "remindNow": "Jetzt erinnern",
       "empty": "Nichts von dir ausgeblendet"
+    },
+    "page": {
+      "title": "Aufräumen",
+      "subtitle": "Was in {organization} ungenutzt ist und was als Nächstes passiert",
+      "asOf": "Stand {date}",
+      "loadFailed": "Aufräumen konnte nicht geladen werden.",
+      "off": "Aufräumen ist ausgeschaltet, daher wird nichts vorgeschlagen oder geplant.",
+      "switchOn": "Einschalten",
+      "summary": {
+        "toReview": "Zu prüfen",
+        "couldSave": "Mögliche Ersparnis / Monat",
+        "comingUp": "Diese Woche geplant",
+        "hiddenAndKept": "Ausgeblendet und behalten"
+      },
+      "tabs": {
+        "review": "Zu prüfen",
+        "comingUp": "Demnächst",
+        "hidden": "Ausgeblendet und behalten",
+        "history": "Verlauf"
+      },
+      "review": {
+        "loadFailed": "Die Vorschläge konnten nicht geladen werden.",
+        "empty": "Nichts zu prüfen",
+        "emptyHint": "Aufräumen hat keinen Vorschlag, um den du dich kümmern kannst. Was du zurückgestellt hast, findest du unter Ausgeblendet und behalten.",
+        "groupBy": "Gruppieren nach",
+        "group": {
+          "type": "Typ",
+          "owner": "Eigentümer",
+          "rule": "Regel"
+        },
+        "comingUp": "{count, plural, one {Diese Woche passiert # Sache} other {Diese Woche passieren # Dinge}}",
+        "seeComingUp": "Demnächst ansehen",
+        "pauses": "{name} wird am {date} pausiert",
+        "revokes": "{name} wird am {date} widerrufen",
+        "unnamed": "Unbenannte Ressource",
+        "count": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
+        "countAndSaving": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {amount}/Monat",
+        "openList": "{list} öffnen",
+        "showMore": "{count, plural, one {# weiteren anzeigen} other {# weitere anzeigen}}",
+        "organization": "Die Organisation"
+      },
+      "row": {
+        "perMonth": "{amount}/Monat",
+        "firstSeen": "{reason}, zuerst gesehen am {date}",
+        "member": "Mitglied",
+        "owner": "Gehört {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Wissensdatenbanken",
+        "routines": "Routinen",
+        "workflows": "Workflows",
+        "integrations": "Integrationen (MCP)",
+        "skills": "Skills",
+        "channelBots": "Kanal-Bots",
+        "apiKeys": "API-Schlüssel",
+        "models": "Modelle",
+        "evalSuites": "Eval-Suites",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Lange archiviert",
+        "no_history": "Entwurf nie veröffentlicht",
+        "agent_unused": "Agent, den niemand nutzt",
+        "agent_expensive_model": "Selten genutzter Agent auf einem teuren Modell",
+        "agent_archived_bindings": "Agent mit archivierten Ressourcen verknüpft",
+        "workflow_no_history": "Workflow nie veröffentlicht",
+        "workflow_unused": "Workflow, der nie läuft",
+        "routine_unread": "Routine, die niemand liest",
+        "routine_paused": "Routine seit Langem pausiert",
+        "routine_cadence": "Routine läuft öfter, als sie gelesen wird",
+        "routine_unchanged": "Routine, die immer dieselbe Antwort gibt",
+        "knowledge_unsearched": "Wissensdatenbank, die niemand durchsucht",
+        "kb_sync_cadence": "Wissensdatenbank öfter synchronisiert als durchsucht",
+        "kb_noop_sync": "Wissensdatenbank-Synchronisierungen, die nichts ändern",
+        "skill_unused": "Skill, den kein Agent lädt",
+        "fork_unused": "Skill-Fork, den niemand nutzt",
+        "mcp_unused": "MCP-Server, den nichts aufruft",
+        "mcp_personal_unused": "Persönlicher MCP-Server, den du nie aufrufst",
+        "bot_unused": "Kanal-Bot, dem niemand schreibt",
+        "api_key_unused": "API-Schlüssel, den niemand nutzt",
+        "secret_unreferenced": "Vault-Schlüssel, auf den nichts verweist",
+        "eval_schedule_unchanged": "Geplante Evaluation ohne Änderung wiederholt",
+        "model_profile_no_history": "Modell, das nichts nutzt"
+      }
     }
   },
   "accountActivity": {

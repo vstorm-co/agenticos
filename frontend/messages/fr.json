@@ -5318,7 +5318,8 @@
     "backgroundWork": "Travail d’arrière-plan",
     "developerAccess": "API et MCP",
     "eventSources": "Sources d’événements",
-    "more": "Plus"
+    "more": "Plus",
+    "housekeeping": "Rangement"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -6758,6 +6759,14 @@
       "skills-arrange": {
         "title": "Organiser la bibliothèque",
         "body": "Affichez les skills par agent qui les utilise, par origine ou par catégorie. L’organisation ne change rien à qui peut voir un skill."
+      },
+      "housekeeping-summary": {
+        "title": "Ce que le rangement a trouvé",
+        "body": "Ce qui attend votre examen, ce que cela économiserait, ce que le rangement mettra en pause ou révoquera cette semaine, et ce que vous avez mis de côté. Chaque chiffre ouvre son onglet."
+      },
+      "housekeeping-tabs": {
+        "title": "Examiner, planifier et consulter l'historique",
+        "body": "À examiner regroupe les suggestions par type. À venir indique ce que le rangement fera et quand, Masqués et conservés ce que vous avez reporté, masqué ou conservé, et Historique ce qui a été fait."
       },
       "skills-import": {
         "title": "Importer un paquet",
@@ -29210,6 +29219,91 @@
       "until": "Masqué jusqu'au {date}",
       "remindNow": "Me le rappeler maintenant",
       "empty": "Rien de masqué par vous"
+    },
+    "page": {
+      "title": "Rangement",
+      "subtitle": "Ce qui est inutilisé dans {organization}, et ce qui va se passer",
+      "asOf": "au {date}",
+      "loadFailed": "Impossible de charger le rangement.",
+      "off": "Le rangement est désactivé : rien n'est suggéré ni planifié.",
+      "switchOn": "L'activer",
+      "summary": {
+        "toReview": "À examiner",
+        "couldSave": "Économie possible / mois",
+        "comingUp": "Prévu cette semaine",
+        "hiddenAndKept": "Masqués et conservés"
+      },
+      "tabs": {
+        "review": "À examiner",
+        "comingUp": "À venir",
+        "hidden": "Masqués et conservés",
+        "history": "Historique"
+      },
+      "review": {
+        "loadFailed": "Impossible de charger les suggestions.",
+        "empty": "Rien à examiner",
+        "emptyHint": "Le rangement n'a aucune suggestion sur laquelle vous pouvez agir. Ce que vous avez mis de côté se trouve dans Masqués et conservés.",
+        "groupBy": "Regrouper par",
+        "group": {
+          "type": "Type",
+          "owner": "Propriétaire",
+          "rule": "Règle"
+        },
+        "comingUp": "{count, plural, one {# action prévue cette semaine} other {# actions prévues cette semaine}}",
+        "seeComingUp": "Voir à venir",
+        "pauses": "{name} : pause le {date}",
+        "revokes": "{name} : révocation le {date}",
+        "unnamed": "Ressource sans nom",
+        "count": "{count, plural, one {# suggestion} other {# suggestions}}",
+        "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mois",
+        "openList": "Ouvrir {list}",
+        "showMore": "{count, plural, one {Afficher # de plus} other {Afficher # de plus}}",
+        "organization": "L'organisation"
+      },
+      "row": {
+        "perMonth": "{amount}/mois",
+        "firstSeen": "{reason}, repéré pour la première fois le {date}",
+        "member": "Membre",
+        "owner": "Propriétaire : {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Bases de connaissances",
+        "routines": "Routines",
+        "workflows": "Workflows",
+        "integrations": "Intégrations (MCP)",
+        "skills": "Skills",
+        "channelBots": "Bots de canal",
+        "apiKeys": "Clés API",
+        "models": "Modèles",
+        "evalSuites": "Suites d'évaluation",
+        "vault": "Vault"
+      },
+      "rules": {
+        "archived_long": "Archivé depuis longtemps",
+        "no_history": "Brouillon jamais publié",
+        "agent_unused": "Agent que personne n'utilise",
+        "agent_expensive_model": "Agent peu utilisé sur un modèle coûteux",
+        "agent_archived_bindings": "Agent lié à des ressources archivées",
+        "workflow_no_history": "Workflow jamais publié",
+        "workflow_unused": "Workflow qui ne s'exécute jamais",
+        "routine_unread": "Routine que personne ne lit",
+        "routine_paused": "Routine en pause depuis longtemps",
+        "routine_cadence": "Routine exécutée plus souvent qu'elle n'est lue",
+        "routine_unchanged": "Routine qui donne toujours la même réponse",
+        "knowledge_unsearched": "Base de connaissances que personne ne consulte",
+        "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
+        "kb_noop_sync": "Synchronisations de base de connaissances sans changement",
+        "skill_unused": "Skill qu'aucun agent ne charge",
+        "fork_unused": "Fork de skill que personne n'utilise",
+        "mcp_unused": "Serveur MCP que rien n'appelle",
+        "mcp_personal_unused": "Serveur MCP personnel que vous n'appelez jamais",
+        "bot_unused": "Bot de canal auquel personne n'écrit",
+        "api_key_unused": "Clé API que personne n'utilise",
+        "secret_unreferenced": "Clé du vault que rien ne référence",
+        "eval_schedule_unchanged": "Évaluation planifiée relancée sans changement",
+        "model_profile_no_history": "Modèle que rien n'utilise"
+      }
     }
   },
   "accountActivity": {

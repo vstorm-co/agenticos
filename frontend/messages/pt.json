@@ -5502,7 +5502,8 @@
     "developerAccess": "API e MCP",
     "subscriptions": "Assinaturas",
     "eventSources": "Fontes de eventos",
-    "more": "Mais"
+    "more": "Mais",
+    "housekeeping": "Arrumação"
   },
   "navigation": {
     "dashboard": "Painel",
@@ -6958,6 +6959,14 @@
       "skills-arrange": {
         "title": "Organizar a biblioteca",
         "body": "Veja as skills pelo agente que as usa, pela origem ou pela categoria. Organizar não muda quem pode ver uma skill."
+      },
+      "housekeeping-summary": {
+        "title": "O que a arrumação encontrou",
+        "body": "O que espera sua revisão, quanto economizaria, o que a arrumação vai pausar ou revogar esta semana e o que você deixou de lado. Cada número abre sua aba."
+      },
+      "housekeeping-tabs": {
+        "title": "Revisar, planejar e consultar o histórico",
+        "body": "Para revisar agrupa as sugestões por tipo. Em breve mostra o que a arrumação fará e quando, Ocultos e mantidos o que você adiou, silenciou ou manteve, e Histórico o que foi feito."
       },
       "skills-import": {
         "title": "Importar pacote",
@@ -30985,6 +30994,91 @@
       "until": "Oculto até {date}",
       "remindNow": "Lembrar agora",
       "empty": "Nada ocultado por você"
+    },
+    "page": {
+      "title": "Arrumação",
+      "subtitle": "O que não é usado em {organization} e o que acontece a seguir",
+      "asOf": "em {date}",
+      "loadFailed": "Não foi possível carregar a arrumação.",
+      "off": "A arrumação está desligada, então nada é sugerido nem planejado.",
+      "switchOn": "Ligar",
+      "summary": {
+        "toReview": "Para revisar",
+        "couldSave": "Economia possível / mês",
+        "comingUp": "Previsto para esta semana",
+        "hiddenAndKept": "Ocultos e mantidos"
+      },
+      "tabs": {
+        "review": "Para revisar",
+        "comingUp": "Em breve",
+        "hidden": "Ocultos e mantidos",
+        "history": "Histórico"
+      },
+      "review": {
+        "loadFailed": "Não foi possível carregar as sugestões.",
+        "empty": "Nada para revisar",
+        "emptyHint": "A arrumação não tem sugestões sobre as quais você possa agir. O que você deixou de lado está em Ocultos e mantidos.",
+        "groupBy": "Agrupar por",
+        "group": {
+          "type": "Tipo",
+          "owner": "Proprietário",
+          "rule": "Regra"
+        },
+        "comingUp": "{count, plural, one {# coisa acontece esta semana} other {# coisas acontecem esta semana}}",
+        "seeComingUp": "Ver o que vem em breve",
+        "pauses": "{name}: pausa em {date}",
+        "revokes": "{name}: revogação em {date}",
+        "unnamed": "Recurso sem nome",
+        "count": "{count, plural, one {# sugestão} other {# sugestões}}",
+        "countAndSaving": "{count, plural, one {# sugestão} other {# sugestões}} · {amount}/mês",
+        "openList": "Abrir {list}",
+        "showMore": "{count, plural, one {Mostrar mais #} other {Mostrar mais #}}",
+        "organization": "A organização"
+      },
+      "row": {
+        "perMonth": "{amount}/mês",
+        "firstSeen": "{reason}, visto pela primeira vez em {date}",
+        "member": "Membro",
+        "owner": "Pertence a {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Bases de conhecimento",
+        "routines": "Rotinas",
+        "workflows": "Workflows",
+        "integrations": "Integrações (MCP)",
+        "skills": "Skills",
+        "channelBots": "Bots de canal",
+        "apiKeys": "Chaves de API",
+        "models": "Modelos",
+        "evalSuites": "Suítes de avaliação",
+        "vault": "Cofre"
+      },
+      "rules": {
+        "archived_long": "Arquivado há muito tempo",
+        "no_history": "Rascunho nunca publicado",
+        "agent_unused": "Agent que ninguém usa",
+        "agent_expensive_model": "Agent pouco usado em um modelo caro",
+        "agent_archived_bindings": "Agent vinculado a recursos arquivados",
+        "workflow_no_history": "Workflow nunca publicado",
+        "workflow_unused": "Workflow que nunca é executado",
+        "routine_unread": "Rotina que ninguém lê",
+        "routine_paused": "Rotina pausada há muito tempo",
+        "routine_cadence": "Rotina executada mais vezes do que é lida",
+        "routine_unchanged": "Rotina que sempre dá a mesma resposta",
+        "knowledge_unsearched": "Base de conhecimento que ninguém pesquisa",
+        "kb_sync_cadence": "Base de conhecimento sincronizada mais do que pesquisada",
+        "kb_noop_sync": "Sincronizações da base de conhecimento que não mudam nada",
+        "skill_unused": "Skill que nenhum agent carrega",
+        "fork_unused": "Fork de skill que ninguém usa",
+        "mcp_unused": "Servidor MCP que nada chama",
+        "mcp_personal_unused": "Servidor MCP pessoal que você nunca chama",
+        "bot_unused": "Bot de canal que não recebe mensagens",
+        "api_key_unused": "Chave de API que ninguém usa",
+        "secret_unreferenced": "Chave do cofre que nada referencia",
+        "eval_schedule_unchanged": "Avaliação agendada repetida sem mudanças",
+        "model_profile_no_history": "Modelo que nada usa"
+      }
     }
   },
   "accountActivity": {
