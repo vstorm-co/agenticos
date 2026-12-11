@@ -933,3 +933,26 @@ class TestAnAccountDeleted:
             row.details is None or "housekeeping" not in row.details
             for row in await _actions(db, "agent.trigger_paused")
         )
+
+
+class TestARoutineEntryWithNoActor:
+    async def test_reaches_the_routine_s_owner_and_nobody_else(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        owner = await tenant.person("member")
+        other = await tenant.person("member")
+        routine = await tenant.routine(await tenant.agent(), creator=owner)
+        await _suggest(tenant, "routine", routine.id, rule="routine_unread")
+
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=None,
+            target_type="agent",
+            target_id=routine.agent_id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        [item] = (await HousekeepingService(db).history(owner)).items
+        assert (item.kind, item.resource_id, item.actor_user_id) == ("paused", routine.id, None)
+        assert (await HousekeepingService(db).history(other)).items == []

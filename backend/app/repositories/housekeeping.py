@@ -2314,7 +2314,11 @@ def _restored_after_a_counted_entry(
 
 
 def _owned_by(organization_id: UUID, user_id: UUID) -> ColumnElement[bool]:
-    """An entry about a key, routine or base the person owns: what the policy acts on alone."""
+    """An entry about a key, routine or base the person owns: what the policy acts on alone.
+
+    A routine's own entries name its agent as the target and the routine in
+    `details.trigger_id`; housekeeping's name the routine itself.
+    """
     owned = (
         ("api_key", ApiKey.id, ApiKey.organization_id, ApiKey.user_id),
         (
@@ -2341,7 +2345,16 @@ def _owned_by(organization_id: UUID, user_id: UUID) -> ColumnElement[bool]:
                 ),
             )
             for resource_type, id_column, organization_column, owner_column in owned
-        )
+        ),
+        and_(
+            AppAdminAuditLog.target_type == "agent",
+            AppAdminAuditLog.details["trigger_id"].astext.in_(
+                select(cast(AgentTrigger.id, String)).where(
+                    AgentTrigger.organization_id == organization_id,
+                    AgentTrigger.created_by_user_id == user_id,
+                )
+            ),
+        ),
     )
 
 
