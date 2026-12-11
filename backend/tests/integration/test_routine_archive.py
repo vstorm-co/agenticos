@@ -12,12 +12,13 @@ from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.locks import LockScope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -214,6 +215,47 @@ async def test_archived_watches_leave_room_under_the_limit_and_paused_ones_do_no
 
 
 class TestArchivingARoutine:
+    @pytest.mark.parametrize("change", ["pause", "archive"])
+    async def test_a_change_takes_the_housekeeping_lock_before_the_routines_row(
+        self, db: AsyncSession, change: str
+    ):
+        """Auto-pause pauses routines while it holds the housekeeping lock, so a change
+        that locked the routine first and reconsidered it after could deadlock with it."""
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        trigger = await _trigger(db, org, agent, user)
+        ctx = _owner(org, user)
+        service = AgentTriggerService(db)
+        statements: list[tuple[str, tuple[object, ...]]] = []
+
+        def record(_conn, _cursor, statement, parameters, _context, _executemany) -> None:
+            values = parameters.values() if isinstance(parameters, dict) else parameters
+            statements.append((statement, tuple(values or ())))
+
+        connection = (await db.connection()).sync_connection
+        assert connection is not None
+        event.listen(connection, "before_cursor_execute", record)
+        try:
+            if change == "pause":
+                await service.update(ctx, agent.id, trigger.id, TriggerUpdate(is_active=False))
+            else:
+                await service.archive(ctx, agent.id, trigger.id)
+        finally:
+            event.remove(connection, "before_cursor_execute", record)
+
+        housekeeping = next(
+            index
+            for index, (statement, values) in enumerate(statements)
+            if "pg_advisory_xact_lock" in statement
+            and LockScope.HOUSEKEEPING_PER_ORGANIZATION.value in values
+        )
+        row = next(
+            index
+            for index, (statement, _) in enumerate(statements)
+            if "agent_triggers" in statement and "FOR UPDATE" in statement
+        )
+        assert housekeeping < row
+
     async def test_archive_hides_it_and_restore_brings_it_back_paused(self, db: AsyncSession):
         org, user = await _org(db)
         agent = await _agent(db, org, user)

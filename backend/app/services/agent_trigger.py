@@ -71,6 +71,7 @@ from app.core.field_errors import field_details, refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import GithubAppSecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
+from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import (
@@ -4786,9 +4787,13 @@ class AgentTriggerService:
                 different agent than the one in the path, or created by someone else
                 and the caller lacks `agents:edit`.
         """
-        # Publication locks the agent before withdrawing routine consent. Keep
-        # that order when an edit locks both rows for model-surface admission.
+        # Publication locks the agent, then housekeeping; auto-pause holds housekeeping
+        # while it pauses a routine. A locking read takes all three in that order.
         agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_RUN, for_update=for_update)
+        if for_update:
+            await hold_subject(
+                self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id
+            )
         trigger = await agent_trigger_repo.get(
             self.db, trigger_id, organization_id=ctx.organization_id, for_update=for_update
         )
