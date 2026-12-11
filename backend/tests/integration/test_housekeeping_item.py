@@ -11,6 +11,9 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
+from app.db.models.channel_identity import ChannelIdentity
+from app.db.models.channel_session import ChannelSession
+from app.db.models.conversation import Conversation, Message
 from app.db.models.housekeeping import READ_DAYS_STARTED, HousekeepingReadDay
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.resource_last_use import UsageAggregation
@@ -414,6 +417,43 @@ class TestOtherTypes:
         assert item.activity.weeks[-1].primary == 1
         assert item.monthly_cost_usd == Decimal(3)
         assert item.usage is None
+
+    async def test_a_bot_spends_what_the_runs_answering_its_chats_cost(
+        self, tenant: Tenant
+    ) -> None:
+        db = tenant.db
+        bot = await _bot(db, tenant)
+        identity = ChannelIdentity(
+            platform=bot.platform, platform_user_id="u1", platform_username="p"
+        )
+        conversation = Conversation(organization_id=tenant.org.id, user_id=None)
+        db.add_all([identity, conversation])
+        await db.flush()
+        answered = NOW - timedelta(days=2)
+        run = await _run(tenant, await _old_agent(tenant), answered, cost="2")
+        db.add_all(
+            [
+                ChannelSession(
+                    bot_id=bot.id,
+                    identity_id=identity.id,
+                    platform_chat_id="c1",
+                    conversation_id=conversation.id,
+                ),
+                Message(
+                    conversation_id=conversation.id,
+                    role="assistant",
+                    content="hi",
+                    run_id=run.id,
+                    created_at=answered,
+                ),
+            ]
+        )
+        await db.flush()
+
+        item = await _item(tenant, tenant.owner, "channel_bot", bot.id)
+
+        assert item.usage is not None
+        assert item.monthly_cost_usd == Decimal(2)
 
     async def test_the_newest_history_entries_come_with_a_total(self, tenant: Tenant) -> None:
         agent = await tenant.agent(archived_days=200)

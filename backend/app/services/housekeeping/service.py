@@ -1602,9 +1602,9 @@ class HousekeepingService:
         monthly_cost: Decimal | None = None
         if money and resource_type in MONTH_RETENTION:
             monthly_cost = (
-                await reader.spent_since(now - COST_WINDOW)
-                if usage is None
-                else usage.cost_30d_usd or Decimal(0)
+                usage.cost_30d_usd
+                if usage is not None and usage.cost_30d_usd is not None
+                else await reader.spent_since(now - COST_WINDOW)
             )
         history = await read_history(
             self.db,
