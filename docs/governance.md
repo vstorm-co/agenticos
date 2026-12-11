@@ -3009,7 +3009,10 @@ audit entries do, and nothing deletes those yet ([Retention](#retention)).
 - What the policy did on its own, with nobody named: a routine or base it paused
   (`housekeeping.policy_paused`) and a key it revoked.
 - A pause or revocation it planned, with the day it is due and who was warned
-  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`). While a
+  key's warning stands, its entry gives the day the key is revoked now, the same
+  day the API keys page shows: a limit raised by less than a week moves that day
+  without a second warning.
 - A pause it called off, and why: kept, paused by hand, used again, archived or
   deleted, no longer suggested, or the policy switched off. Each writes
   `housekeeping.pause_called_off`. A key's warning withdrawn, because the key

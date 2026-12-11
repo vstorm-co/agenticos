@@ -1,5 +1,5 @@
 ---
-source_sha: "7448cbd9e8c1"
+source_sha: "2a97ce880930"
 ---
 
 # Governance { #governance }
@@ -3182,7 +3182,10 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   (`housekeeping.policy_paused`) i unieważniony klucz.
 - Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z
   tym, kogo ostrzeżono (`housekeeping.pause_planned`,
-  `housekeeping.key_revocation_planned`).
+  `housekeeping.key_revocation_planned`). Dopóki ostrzeżenie klucza obowiązuje,
+  jego wpis podaje dzień, w którym klucz zostanie teraz unieważniony, ten sam,
+  który pokazuje strona kluczy API: limit podniesiony o mniej niż tydzień
+  przesuwa ten dzień bez drugiego ostrzeżenia.
 - Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie, ponowne użycie,
   archiwizacja lub usunięcie, brak podpowiedzi albo wyłączenie polityki. Każde
   zapisuje `housekeeping.pause_called_off`. Wycofane ostrzeżenie o kluczu, bo

@@ -1,5 +1,5 @@
 ---
-source_sha: "7448cbd9e8c1"
+source_sha: "2a97ce880930"
 ---
 
 # Governance { #governance }
@@ -3403,7 +3403,10 @@ verlinkt.
   widerrufener Schlüssel.
 - Eine geplante Pause oder ein geplanter Widerruf, mit dem fälligen Tag und wer
   gewarnt wurde (`housekeeping.pause_planned`,
-  `housekeeping.key_revocation_planned`).
+  `housekeeping.key_revocation_planned`). Solange die Warnung eines Schlüssels
+  gilt, nennt sein Eintrag den Tag, an dem der Schlüssel jetzt widerrufen wird,
+  denselben, den die Seite der API-Schlüssel zeigt: Ein um weniger als eine
+  Woche angehobenes Limit verschiebt diesen Tag ohne zweite Warnung.
 - Eine abgesagte Pause und warum: behalten, von Hand pausiert, wieder genutzt,
   archiviert oder gelöscht, nicht mehr vorgeschlagen oder die Richtlinie
   ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`. Eine

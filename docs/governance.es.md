@@ -1,5 +1,5 @@
 ---
-source_sha: "7448cbd9e8c1"
+source_sha: "2a97ce880930"
 ---
 
 # Governance { #governance }
@@ -3211,6 +3211,9 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   que pausó (`housekeeping.policy_paused`) y una clave que revocó.
 - Una pausa o una revocación que planificó, con el día previsto y a quién se
   avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+  Mientras el aviso de una clave sigue en pie, su entrada da el día en que la
+  clave se revoca ahora, el mismo que muestra la página de claves de API: un
+  límite subido menos de una semana mueve ese día sin un segundo aviso.
 - Una pausa que se canceló, y por qué: se conservó, se pausó a mano, se volvió a
   usar, se archivó o se borró, ya no se sugiere o se apagó la política. Cada una
   escribe `housekeeping.pause_called_off`. Un aviso sobre una clave retirado,

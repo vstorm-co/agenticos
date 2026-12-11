@@ -2453,6 +2453,29 @@ async def history(
     return [], total or 0
 
 
+async def newest_entries(
+    db: AsyncSession, *, organization_id: UUID, action: str, target_ids: Sequence[UUID]
+) -> dict[str, UUID]:
+    """The id of the newest audit entry of `action` on each of these targets, by target."""
+    if not target_ids:
+        return {}
+    result = await db.execute(
+        select(AppAdminAuditLog.target_id, AppAdminAuditLog.id)
+        .where(
+            AppAdminAuditLog.organization_id == organization_id,
+            AppAdminAuditLog.action == action,
+            AppAdminAuditLog.target_id.in_([str(target_id) for target_id in target_ids]),
+        )
+        .distinct(AppAdminAuditLog.target_id)
+        .order_by(
+            AppAdminAuditLog.target_id,
+            AppAdminAuditLog.created_at.desc(),
+            AppAdminAuditLog.seq.desc(),
+        )
+    )
+    return {target_id: entry_id for target_id, entry_id in result.tuples() if target_id}
+
+
 async def planned_on(
     db: AsyncSession, *, organization_id: UUID, keys: Sequence[tuple[str, UUID]]
 ) -> list[HousekeepingPlannedAction]:
