@@ -1,5 +1,5 @@
 ---
-source_sha: "469aa8e1bf4f"
+source_sha: "2b6a1a8779ae"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1736,11 +1736,25 @@ wysłany przez agenta trafia do czatu osobistego przez kartę zgody Teams; w cza
 grupowym albo na kanale odpowiedź go wymienia, bo Teams nie przyjmuje tam plików od
 bota. Wykres jest rysowany w wiadomości.
 
-**Trigger może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
-bot, jest zapamiętywana, a trigger może wskazać jeden z kanałów zespołu albo czatów
-grupowych organizacji: odpowiedź z każdego uruchomienia jest wtedy publikowana tam
-jako nowa wiadomość, pod nazwą triggera. Czat osobisty nigdy nie jest proponowany —
-należy do kogoś.
+**Rutyna może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
+bot, jest zapamiętywana. W polu **Also post the answer to Teams** rutyna wskazuje
+kanał zespołu, w którym jest bot jej agenta, albo czat grupowy, w którym jest ten
+bot i w którym Teams pokazuje Ciebie. Odpowiedź z każdego uruchomienia bot publikuje tam
+jako nową wiadomość, pod nazwą rutyny, bez wspominania go przez nikogo. Czat
+osobisty nigdy nie jest proponowany — należy do kogoś.
+
+Czat grupowy jest prywatny dla jego uczestników, więc obowiązują te zasady:
+
+- Czat grupowy może wybrać tylko twórca rutyny i tylko taki, w którym Teams pokazuje
+  jego połączone konto.
+- Jeśli ktoś inny zmieni w rutynie cokolwiek poza jej wstrzymaniem, na przykład jej
+  wiadomość, nazwę lub harmonogram, publikowanie się zatrzymuje.
+- Przed każdą publikacją Teams jest pytany ponownie. Jeśli twórca opuścił czat albo
+  odłączył konto, albo Teams nie odpowiada, nic nie zostaje opublikowane.
+
+Dziennik runów i tak zachowuje każdą odpowiedź. Aby Twoja pamięć i połączenia nie
+trafiały do wspólnego czatu, wyłącz **Uruchamiaj jako ja** (Run as me): rutyna działa
+wtedy jako agent, tylko z dostępem samego agenta.
 
 ## Google Chat { #google-chat }
 
@@ -2634,7 +2648,9 @@ więc różnica między konsolą a Mattermost pozostaje widoczna.
 **Własne słowa bota są w języku osoby, która pisze.** Agent odpowiada w języku
 pytania. To, co bot dodaje wokół odpowiedzi - karta oceny i jej formularz
 komentarza, `/help` i pozostałe polecenia, zaproszenie do połączenia konta,
-komunikat przy pustej odpowiedzi - jest w języku, który połączony członek wybrał
+komunikat przy pustej odpowiedzi oraz to, co wiadomość mówi, gdy agent pracuje
+("Searching the web…", "Preparing the answer…", "is thinking…" Slacka, "On it."
+Discorda) - jest w języku, który połączony członek wybrał
 dla konsoli. Francuski jest przetłumaczony; zdanie jeszcze nieprzetłumaczone
 zostaje po angielsku. Osoba bez połączonego konta dostaje angielski, z wyjątkiem
 Discorda, gdzie formularz oceny jest w języku jej klienta Discorda. Menu poleceń
@@ -2664,6 +2680,8 @@ angielsku.
     Polecenia slash i polecenia kontekstowe Discorda również korzystają z trwałej kolejki. Dane odroczonej odpowiedzi są szyfrowane sejfem organizacji, rotowane razem z uchwytami załączników i odtwarzane tylko na czas routingu. Zamówione pliki odpowiedzi są zapisywane z limitem i retencją plików generowanych organizacji przed zatwierdzeniem końcowej migawki, więc odzyskanie nie powtarza narzędzi. Pusta odpowiedź końcowa używa komunikatu statusu zamiast wewnętrznego błędu. Żądanie zatrzymania jest zatwierdzane przed potwierdzeniem i wybiera trwające zadanie główne nadawcy przed nowszym zakończonym pytaniem pobocznym. Import wątku pomija pytania `/btw`.
 
 - **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
+
+- **Przycisk, który wznawia run, czeka na swoją kolej.** Naciśnięcie Approve, Reject lub odpowiedzi jest potwierdzane od razu, a run wznawia się w tej samej kolejce co wiadomości wątku: po turze, która już tam trwa, i przed wiadomościami wysłanymi w trakcie wznowienia, które czekają, zamiast dostać odmowę z powodu zajętego obszaru roboczego rozmowy. Zaznaczenie opcji w pytaniu wielokrotnego wyboru niczego nie wznawia i jest przyjmowane natychmiast. Run odrzucony w trakcie przygotowania jest od razu zapisywany jako nieudany, więc nie blokuje następnej tury wątku.
 
 - **Brak osobistej usługi zwraca konkretne wymagania.** Jeśli agent potrzebuje niedostępnej osobistej usługi MCP, `check_service_access` zwraca powód, brakujące kroki i odpowiedni link do ustawień. Powiązanie tożsamości kanału i połączenie usługi to osobne kroki. Żadna operacja zewnętrzna nie rusza, a konto publikującego lub organizacji nie zastępuje osobistego konta nadawcy. Odpowiedź oparta na osobistym źródle nadal widzą uczestnicy bieżącego wątku.
 

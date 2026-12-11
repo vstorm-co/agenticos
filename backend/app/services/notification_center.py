@@ -1549,6 +1549,8 @@ class NotificationCenterService:
             except ValueError:
                 return _Gate(visible=False)
             return _Gate(visible=key in cache.housekeeping_actionable)
+        if gate is ContentGate.MEMBERS_MANAGE:
+            return _Gate(visible=ctx.has(Perm.MEMBERS_MANAGE))
         raise AssertionError(f"unhandled content gate: {gate}")  # pragma: no cover
 
     def _collections_visible(

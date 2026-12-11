@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -119,6 +119,38 @@ beforeEach(() => {
 });
 
 describe("PortalTriggerDialog", () => {
+  it("inserts a sample field into the message for an existing provider preset", async () => {
+    const user = userEvent.setup();
+    serve();
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    render(<PortalTriggerDialog portal={GMAIL} connectionId="mail" open onOpenChange={vi.fn()} />, {
+      wrapper,
+    });
+
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(dialog.getByRole("button", { name: /Any new message/ }));
+    await user.click(dialog.getByRole("button", { name: "Continue" }));
+    await user.type(dialog.getByLabelText("Message"), "Summarize ");
+    await user.click(dialog.getByText("Event fields"));
+    await user.click(dialog.getByText("Or paste example JSON"));
+    fireEvent.change(dialog.getByLabelText("Example JSON object"), {
+      target: { value: JSON.stringify({ subject: "Review tomorrow", sender: "example" }) },
+    });
+    await user.click(dialog.getByRole("button", { name: "Use example" }));
+    await user.click(dialog.getByRole("button", { name: "Insert subject" }));
+    await user.click(dialog.getByRole("button", { name: "Create" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/agents/a1/triggers",
+      expect.objectContaining({
+        portal_key: "google",
+        preset_key: "any_message",
+        prompt: "Summarize {{ subject }}",
+        event_prompt_template: true,
+      }),
+    );
+  });
+
   it.each([null, "contributors", "anyone"])(
     "creates from a preset with the chosen author policy %s",
     async (authors) => {

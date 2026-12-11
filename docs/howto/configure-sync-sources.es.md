@@ -1,5 +1,5 @@
 ---
-source_sha: "1da387a2c64d"
+source_sha: "efe139c494b2"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -648,8 +648,10 @@ siguiente sincronización vuelva a listar la carpeta de la fuente.
 Cuando algo ha cambiado, la sincronización lista la carpeta y descarga todos los
 archivos de los tipos configurados. Un archivo cuyo contenido no ha cambiado se
 omite entonces antes de embeberlo, así que solo los archivos nuevos y modificados
-cuestan un embedding. Un archivo se descarga desde la dirección que Graph da para
-él, sin el token de la app. Un archivo que supera el límite de documento de la
+cuestan un embedding. Un archivo se descarga desde el propio Microsoft Graph (el
+`contentStream` del elemento), con el token de la app. No se usa la dirección de
+descarga preautenticada de SharePoint: un tenant ya puede rechazarla, y Microsoft
+la retira el 1 de abril de 2027. Un archivo que supera el límite de documento de la
 base de conocimiento (`MAX_UPLOAD_SIZE_MB`, 50 MB por defecto) no se descarga y
 cuenta como archivo fallido.
 
@@ -665,8 +667,9 @@ archivo que el listado no nombró.
 
 ### Red { #network }
 
-El worker necesita HTTPS de salida hacia `login.microsoftonline.com`,
-`graph.microsoft.com` y los hosts `*.sharepoint.com` de tu tenant. Nada de lo que
+El worker necesita HTTPS de salida hacia `login.microsoftonline.com` y
+`graph.microsoft.com`. No se conecta a los hosts `*.sharepoint.com` de tu tenant.
+Nada de lo que
 escribe quien edita una fuente se convierte en una dirección a la que se conecte
 el worker: la URL del sitio es solo un nombre que Graph busca. Las nubes
 nacionales de Microsoft, como US Government y China, usan otros hosts y no están

@@ -48,10 +48,12 @@ import type { Suggestion } from "@/lib/suggestions-api";
 import { timeAgo } from "@/lib/utils";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
+import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { ApprovalsWaiting } from "./approvals-waiting";
 import styles from "./inbox-row.module.css";
 import { QuestionsWaiting } from "./questions-waiting";
 import { SuggestionRows } from "./suggestion-rows";
+import { WorkflowQuestionsWaiting } from "./workflow-questions-waiting";
 
 type Filter = "all" | "urgent" | "watches" | "suggestions" | "done";
 
@@ -97,15 +99,25 @@ export function InboxPage() {
   // anything here, so it leads the list wherever urgent things are shown.
   const pending = usePendingApprovals();
   const questions = useWaitingChatQuestions();
+  const workflowQuestions = useWaitingWorkflowQuestions();
   const approvals = pending.count;
   const isLoading = suggested.isLoading || pending.isLoading;
   const error = suggested.error ?? pending.error;
   const refetch = () => Promise.all([suggested.refetch(), pending.refetch()]);
   const showsUrgent = filter === "all" || filter === "urgent";
   const showsApprovals = showsUrgent && !isLoading && !error && approvals > 0;
-  const waiting = suggestions.length + approvals + questions.count;
+  const waiting = suggestions.length + approvals + questions.count + workflowQuestions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
-  const counted = !isLoading && !questions.isLoading && !error && !questions.error && waiting > 0;
+  const showsWorkflowQuestions =
+    showsUrgent && (workflowQuestions.items.length > 0 || !!workflowQuestions.error);
+  const questionsLoading = questions.isLoading || workflowQuestions.isLoading;
+  const counted =
+    !isLoading &&
+    !questionsLoading &&
+    !error &&
+    !questions.error &&
+    !workflowQuestions.error &&
+    waiting > 0;
   const changeFilter = (value: string) => {
     const next = FILTERS.find((each) => each === value);
     if (next) setFilter(next === "all" ? null : next);
@@ -114,6 +126,7 @@ export function InboxPage() {
   const list = (
     <ListCard fill namedByPage title={t("title")} contentClassName="@container/inbox p-0">
       {showsQuestions && <QuestionsWaiting questions={questions} />}
+      {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
       {showsApprovals && (
         <ApprovalsWaiting
           tools={pending.tools}
@@ -123,7 +136,7 @@ export function InboxPage() {
       )}
       {filter === "done" ? (
         <Decided />
-      ) : isLoading || (showsUrgent && questions.isLoading) ? (
+      ) : isLoading || (showsUrgent && questionsLoading) ? (
         <LoadingState variant="skeleton-list" rows={3} className="p-5" />
       ) : error ? (
         <ErrorState
@@ -132,7 +145,7 @@ export function InboxPage() {
           cta={{ label: ts("retry"), onClick: () => void refetch() }}
         />
       ) : open.length === 0 ? (
-        !showsApprovals && !showsQuestions && <Nothing filter={filter} />
+        !showsApprovals && !showsQuestions && !showsWorkflowQuestions && <Nothing filter={filter} />
       ) : (
         <SuggestionRows items={open} expandedDetails />
       )}

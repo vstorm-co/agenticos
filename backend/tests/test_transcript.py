@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Literal
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic_ai.messages import (
@@ -576,6 +576,38 @@ class TestWritingTheTranscript:
             "co tu widzisz",
             "\n---\nAttached file: raport.csv",
         )
+
+    async def test_a_turn_that_waited_on_a_read_moves_the_history_revision(
+        self, conversations, files
+    ):
+        """The read may settle while the model answers, when no message held the
+        file yet: this run's checkpoint would keep "still being read" for good
+        (Codex on #3991). Another turn's files leave the revision alone."""
+        from app.services.attachments import STILL_BEING_READ
+
+        conversations.forget_history_from_message = AsyncMock()
+        attachment = MagicMock(id=uuid.uuid4(), user_id=uuid.uuid4())
+
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt="Read it",
+            answer="Not ready yet.",
+            attachments=[attachment],
+            attachment_context=f"\n---\nAttached file: scan.pdf\n{STILL_BEING_READ}",
+        )
+        conversations.forget_history_from_message.assert_awaited_once_with(
+            ANY, conversations.create_message.return_value.id
+        )
+
+        conversations.forget_history_from_message.reset_mock()
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt="Read it",
+            answer="Done.",
+            attachments=[attachment],
+            attachment_context="\n---\nAttached file: scan.pdf\nIts text follows.",
+        )
+        conversations.forget_history_from_message.assert_not_awaited()
 
     async def test_a_file_with_no_caption_still_gets_a_turn_to_hang_off(self, conversations, files):
         """Somebody drops an image and says nothing. That is a turn, and its body

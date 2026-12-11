@@ -1,25 +1,43 @@
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 """RAG document service."""
 
+import asyncio
+import io
 import logging
+import os
+import tempfile
+import weakref
+from dataclasses import dataclass
+from collections.abc import AsyncGenerator, Collection, Mapping
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.blocking import run_blocking
+from PIL import Image, UnidentifiedImageError
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorWriterKind, VectorScope
 from app.services.rag.config import get_supported_formats
 from app.services.rag.documents import has_indexable_text
 from app.services.rag.ingestion import IngestionService
-from app.services.rag.models import CollectionInfo, DocumentChunk
+from app.services.rag.image_describer import DescriptionKey
+from app.services.rag.models import (
+    CollectionInfo,
+    DocumentChunk,
+    IngestionWarnings,
+    PictureRecord,
+)
+from app.services.rag import page_render
 from app.services.rag.parsed_snapshot import stored_snapshot_chunks
 from app.services.rag.vectorstore import BaseVectorStore
 from app.repositories import (
@@ -29,19 +47,25 @@ from app.repositories import (
     rag_document_repo,
     user_repo,
 )
+from app.repositories import rag_document_picture as document_picture_repo
+from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
 from app.schemas.rag import (
     RAGCollectionInfo,
     RAGIngestionStatus,
     RAGIngestResponse,
+    RAGDocumentPage,
+    RAGDocumentPages,
     RAGParsedContent,
     RAGParsedPage,
+    RAGParsedPicture,
     RAGTrackedDocumentItem,
     RAGTrackedDocumentList,
 )
 from app.schemas.sync_source import blank_is_absent
-from app.services.file_storage import get_file_storage
+from app.services.file_storage import get_file_storage, sniff_image_header
 from app.services.background_jobs import enqueue
+from app.services.collection_access import readable_kb
 from app.services import rag_scratch
 from app.services.notifications import NotificationService
 from app.services.collection_access import refuse_archived
@@ -54,11 +78,70 @@ from app.services.ingestion_config import (
 from app.worker.jobs import (
     DISCARD_VECTOR_DOCUMENT,
     INGEST_DOCUMENT,
+    PARSE_DOCUMENT,
     DiscardVectorDocument,
     IngestDocument,
+    ParseDocument,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _drawable(data: bytes) -> bool:
+    """Whether an image's declared canvas is one a browser can be asked to decode.
+
+    Read from the header alone; the pixels are never decoded here.
+    """
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            width, height = image.size
+    except Image.DecompressionBombError, UnidentifiedImageError, OSError:
+        return False
+    return 0 < width * height <= settings.CHAT_IMAGE_MAX_PIXELS
+
+
+@dataclass(frozen=True, slots=True)
+class AgentPicture:
+    """A stored picture an agent may open: where it is and what it is, not its bytes."""
+
+    storage_path: str
+    size: int
+    mime_type: str
+    document: RAGDocument
+    page: int
+
+
+_ORIGINAL_COPIES = 4
+"""Object-store originals copied to this host's temporary storage at once.
+
+An upload is at most `MAX_UPLOAD_SIZE_MB`, so four copies bound the disk a burst
+of page requests can take; a fifth waits for one to be removed.
+"""
+_copy_gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = (
+    weakref.WeakKeyDictionary()
+)
+
+_PAGE_RENDERS = 2
+"""Page previews this process draws at once.
+
+A render holds up to `page_render.MAX_PIXELS` of RGB, about 36 MB, and the file
+pool would otherwise run as many as it has threads; two bound what a burst of
+page requests can add to an API process. A third waits for one to finish.
+"""
+_render_gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _loop_gate(
+    gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore], size: int
+) -> asyncio.Semaphore:
+    """The running loop's own semaphore from `gates`, made at `size` on first use."""
+    loop = asyncio.get_running_loop()
+    gate = gates.get(loop)
+    if gate is None:
+        gate = gates[loop] = asyncio.Semaphore(size)
+    return gate
 
 
 def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
@@ -90,6 +173,7 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
         vector_document_id=doc.vector_document_id,
         chunk_count=doc.chunk_count,
         has_file=bool(doc.storage_path),
+        parse_state=doc.parse_state,
         has_parsed_content=bool(
             (doc.status == DocumentStatus.STORED and doc.parsed_content_path)
             or (doc.status == DocumentStatus.DONE and doc.vector_document_id)
@@ -101,6 +185,35 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
         embedding_model=doc.embedding_model,
         was_overridden=doc.ingestion_override is not None,
         organizational_unit=doc.organizational_unit,
+        ingestion_warnings=(
+            IngestionWarnings.model_validate(doc.ingestion_warnings)
+            if doc.ingestion_warnings
+            else None
+        ),
+    )
+
+
+def _picture_in_scope(doc: RAGDocument, scope: VectorScope | None, organization_id: UUID) -> bool:
+    """Whether a search under `scope` reads this document's chunks: the rule the vector filter applies.
+
+    A collection with no scope is one the search resolved to no base, so it reads nothing here.
+    """
+    if scope is None:
+        return False
+    if scope.knowledge_base_id is None:
+        return doc.organization_id == scope.tenant and (
+            not scope.operator_unfiled_only
+            or (doc.knowledge_base_id is None and doc.writer_kind == VectorWriterKind.OPERATOR)
+        )
+    if doc.knowledge_base_id is not None:
+        return doc.knowledge_base_id in (
+            scope.knowledge_base_id,
+            *scope.additional_knowledge_base_ids,
+        )
+    return (
+        scope.takes_unfiled
+        and doc.organization_id == scope.tenant
+        and (not scope.operator_unfiled_only or doc.writer_kind == VectorWriterKind.OPERATOR)
     )
 
 
@@ -165,6 +278,10 @@ class RAGDocumentService:
         counts = await rag_document_repo.ingestion_counts_for_kb(self.db, kb_id)
         return _ingestion_status(counts)
 
+    def tracked(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
+        """One document as the listings show it, for a caller that polls a single row."""
+        return _tracked_item(doc)
+
     async def get_document(self, doc_id: str) -> RAGDocument:
         """Get a RAG document by ID.
 
@@ -222,6 +339,7 @@ class RAGDocumentService:
         initiated_by_user_id: UUID | None = None,
         knowledge_gap_topic_id: UUID | None = None,
         writer_kind: VectorWriterKind = VectorWriterKind.DOCUMENT,
+        status: DocumentStatus = DocumentStatus.PROCESSING,
     ) -> RAGDocument:
         """Create a new RAG document tracking record.
 
@@ -263,13 +381,30 @@ class RAGDocumentService:
             NotFoundError: If `knowledge_base_id` names no knowledge base.
         """
         if source_path:
+            scope = await self._filing_scope(knowledge_base_id)
+            pictures = await rag_document_repo.failed_attempt_pictures(
+                self.db,
+                collection_name=collection_name,
+                source_path=source_path,
+                organization_id=organization_id,
+                scope=scope,
+            )
             await rag_document_repo.discard_failed(
                 self.db,
                 collection_name=collection_name,
                 source_path=source_path,
                 organization_id=organization_id,
-                scope=await self._filing_scope(knowledge_base_id),
+                scope=scope,
             )
+            if pictures:
+                from app.core.background import spawn_after_commit
+                from app.services.file_storage import delete_files_best_effort
+
+                spawn_after_commit(
+                    self.db,
+                    delete_files_best_effort(pictures),
+                    name="delete-discarded-pictures",
+                )
         return await rag_document_repo.create(
             self.db,
             collection_name=collection_name,
@@ -295,6 +430,7 @@ class RAGDocumentService:
             initiated_by_user_id=initiated_by_user_id,
             knowledge_gap_topic_id=knowledge_gap_topic_id,
             writer_kind=writer_kind,
+            status=status,
         )
 
     async def _filing_scope(self, knowledge_base_id: UUID | None) -> CollectionScope | None:
@@ -323,8 +459,13 @@ class RAGDocumentService:
         knowledge_base_id: UUID | None = None,
         organizational_unit: str | None = None,
         knowledge_gap_topic_id: UUID | None = None,
+        index: bool = True,
     ) -> RAGIngestResponse:
         """Validate, persist, and queue an uploaded file for ingestion.
+
+        With `index` false the file is kept as a stored original (`STORED`) and
+        nothing is queued: it is parsed for a preview (`request_parse`) and
+        indexed (`retry_ingestion`) when the uploader asks.
 
         Takes the `knowledge_bases` row rather than a collection name, because
         the row is what says how its documents are read. The caller has already
@@ -366,11 +507,11 @@ class RAGDocumentService:
         if override is not None:
             config = override.applied_to(config)
         # Every upload, not only an overridden one: an override can switch a
-        # collection to Docling, and a stored Docling collection's connection can
+        # collection to a connected parser, and a stored collection's connection can
         # have been paused since. Refused here rather than in a worker.
         # Checked as the collection: an app-scoped one belongs to no organization and
         # may name only deployment-wide connections, whoever uploads to it.
-        await ingestion.check_docling_connection(
+        await ingestion.check_parser_connection(
             None if collection.scope == KBScope.APP.value else ctx.organization_id,
             config,
             name_field=False,
@@ -426,10 +567,19 @@ class RAGDocumentService:
             organizational_unit=blank_is_absent(organizational_unit),
             initiated_by_user_id=ctx.user_id,
             knowledge_gap_topic_id=knowledge_gap_topic_id,
+            status=DocumentStatus.PROCESSING if index else DocumentStatus.STORED,
         )
         doc_id = rag_doc.id
 
         await vector_store.create_collection(collection_name)
+        if not index:
+            return RAGIngestResponse(
+                id=str(doc_id),
+                status=DocumentStatus.STORED,
+                filename=filename,
+                collection=collection_name,
+                message="File stored. Parse it to preview, or index it.",
+            )
 
         await self._queue_parse(
             doc_id,
@@ -509,6 +659,7 @@ class RAGDocumentService:
         *,
         chunk_count: int,
         replaced_document_id: str | None,
+        warnings: IngestionWarnings | None,
         attempt: int,
     ) -> bool:
         """Mark a document as successfully ingested, retiring what it replaced.
@@ -536,10 +687,16 @@ class RAGDocumentService:
         no longer matches the row's current one belongs to a superseded retry
         and is silently ignored, matching the delivery sweep's own "who still
         holds the claim" rule one layer up (Decision 3).
+
+        `warnings` is the same shape of trap and always written: a completion
+        that left the column alone would keep the last attempt's count of
+        undescribed pictures on a document whose pictures are now all described.
+        `None`, or warnings that say nothing, clear it.
         """
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
             return False
+        stored = warnings.model_dump(mode="json", exclude_none=True) if warnings else None
         updated = await rag_document_repo.update_status(
             self.db,
             doc.id,
@@ -548,6 +705,8 @@ class RAGDocumentService:
             chunk_count=chunk_count,
             completed_at=datetime.now(UTC),
             expected_attempt=attempt,
+            ingestion_warnings=stored or None,
+            clear_ingestion_warnings=not stored,
         )
         if updated is None:
             # No row matched: deleted after the read above, or moved on to a newer
@@ -575,6 +734,199 @@ class RAGDocumentService:
         # `ingestion_failed` still fires, and a connector run still reports its
         # whole-attempt figure through `sync_completed`.
         return True
+
+    async def cached_image_descriptions(
+        self, doc_id: str, key: DescriptionKey, digests: Collection[str]
+    ) -> dict[str, str]:
+        """The kept descriptions of this document's pictures, by the sha256 of their bytes."""
+        return await image_description_repo.get_many(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            model=key.model,
+            settings_hash=key.settings_hash,
+            digests=digests,
+        )
+
+    async def remember_image_descriptions(
+        self,
+        doc_id: str,
+        key: DescriptionKey,
+        found: Mapping[str, str],
+        current: Collection[str],
+    ) -> None:
+        """Keep `found` for this document and drop what it no longer holds.
+
+        Raises:
+            IntegrityError: The document was deleted while it was parsed, which
+                the caller treats as a reason to stop keeping, not to fail.
+        """
+        await image_description_repo.put_many(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            model=key.model,
+            settings_hash=key.settings_hash,
+            found=found,
+        )
+        await image_description_repo.retain(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            model=key.model,
+            settings_hash=key.settings_hash,
+            digests=current,
+        )
+
+    async def keep_picture(
+        self, doc_id: str, digest: str, data: bytes, *, mime_type: str, page_num: int
+    ) -> str | None:
+        """Store one described picture of a document and return the id its tag carries.
+
+        The path is the document's own and the picture's digest, so storing the
+        same picture again, on a retry or a reindex, overwrites the same file and
+        returns the row it already has.
+
+        Kept under the type its own bytes say, and only as PNG, JPEG, GIF or
+        WebP: `mime_type` is the parser's word, and a parser service can label
+        anything, HTML included, which the console would then serve from its
+        own origin. A picture whose canvas is past `CHAT_IMAGE_MAX_PIXELS`, which
+        a few kilobytes can declare, is not kept either, since a reader's
+        browser would have to decode it whole. Either returns `None`, so its tag
+        carries no id.
+
+        Raises:
+            IntegrityError: The document was deleted while it was parsed.
+        """
+        sniffed = sniff_image_header(data)
+        if sniffed is None or not _drawable(data):
+            logger.info("A picture of %s declared as %s is not an image kept", doc_id, mime_type)
+            return None
+        mime_type = sniffed
+        storage_path = f"rag/pictures/{doc_id}/{digest}"
+        # The row first: a document deleted mid-parse refuses it before any file
+        # is written, so no picture is left in storage with nothing pointing at it.
+        picture_id = await document_picture_repo.keep(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            image_sha256=digest,
+            mime_type=mime_type,
+            page_num=page_num,
+            storage_path=storage_path,
+        )
+        await get_file_storage().save_at(storage_path, data)
+        return str(picture_id)
+
+    async def retain_pictures(self, doc_id: str, digests: Collection[str]) -> list[str]:
+        """Drop the stored pictures this document no longer holds; returns the files to delete."""
+        return await document_picture_repo.retain(
+            self.db, rag_document_id=UUID(doc_id), digests=digests
+        )
+
+    async def document_picture(self, doc_id: str, picture_id: UUID) -> tuple[str, str]:
+        """Where one stored picture of this document is kept, and its media type.
+
+        The storage path rather than the bytes: a route streams it, since a
+        picture can be several megabytes and nothing meters these reads.
+
+        Raises:
+            NotFoundError: The document holds no picture with this id.
+        """
+        picture = await document_picture_repo.get(self.db, picture_id)
+        if picture is None or str(picture.rag_document_id) != doc_id:
+            raise NotFoundError(
+                message="Picture not found", details={"picture_id": str(picture_id)}
+            )
+        return picture.storage_path, picture.mime_type
+
+    async def readable_picture(self, ctx: AuthContext, picture_id: UUID) -> tuple[bytes, str]:
+        """A stored document picture this caller may read, read whole, and its media type.
+
+        For a caller that copies it somewhere bounded; a route streams it from
+        :meth:`readable_picture_file` instead.
+
+        Raises:
+            NotFoundError: No picture with this id is within the caller's reach.
+        """
+        storage_path, mime_type = await self.readable_picture_file(ctx, picture_id)
+        return await get_file_storage().load(storage_path), mime_type
+
+    async def readable_picture_file(self, ctx: AuthContext, picture_id: UUID) -> tuple[str, str]:
+        """Where a stored document picture this caller may read is kept, and its media type.
+
+        Found by the id its description tag names, and held to the rule the
+        knowledge base's own picture route applies: the caller must be able to
+        read the base the document is in. A picture out of reach is not found,
+        never refused, so an id says nothing about what lies outside it.
+
+        Raises:
+            NotFoundError: No picture with this id is within the caller's reach.
+        """
+        picture = await document_picture_repo.get(self.db, picture_id)
+        doc = (
+            await rag_document_repo.get_by_id(self.db, picture.rag_document_id)
+            if picture is not None
+            else None
+        )
+        kb = (
+            await knowledge_base_repo.get_by_id(self.db, doc.knowledge_base_id)
+            if doc is not None and doc.knowledge_base_id is not None
+            else None
+        )
+        if (
+            picture is None
+            or doc is None
+            or kb is None
+            or not await readable_kb(self.db, ctx, kb)
+            # The rule the base's listing uses, so the two cannot disagree.
+            or not await rag_document_repo.is_in_collection_scope(
+                self.db, doc.id, scope=CollectionScope.of(kb)
+            )
+        ):
+            raise NotFoundError(
+                message="Picture not found", details={"picture_id": str(picture_id)}
+            )
+        return picture.storage_path, picture.mime_type
+
+    async def picture_for_agent(
+        self,
+        picture_id: str,
+        *,
+        organization_id: UUID,
+        collection_names: Collection[str],
+        vector_scopes: Mapping[str, VectorScope],
+    ) -> AgentPicture:
+        """A stored picture an agent bound to these collections may open, not yet read.
+
+        Held to the same scope as the agent's search: a document of a collection
+        the agent is not bound to, of another knowledge base on the same name, or
+        of another organization is not found, never refused, so an id says
+        nothing about what lies outside the agent's reach. Its size comes from
+        storage, so the caller can hold it against a limit before reading it.
+
+        Returns:
+            Where it is stored, its size, media type, document and page.
+
+        Raises:
+            NotFoundError: No picture with this id is in the agent's scope.
+        """
+        missing = NotFoundError(message="Picture not found", details={"picture_id": picture_id})
+        try:
+            key = UUID(picture_id)
+        except ValueError:
+            raise missing from None
+        picture = await document_picture_repo.get(self.db, key)
+        if picture is None:
+            raise missing
+        doc = await rag_document_repo.get_by_id(self.db, picture.rag_document_id)
+        if doc is None or doc.collection_name not in collection_names:
+            raise missing
+        if not _picture_in_scope(doc, vector_scopes.get(doc.collection_name), organization_id):
+            raise missing
+        return AgentPicture(
+            storage_path=picture.storage_path,
+            size=await get_file_storage().size(picture.storage_path),
+            mime_type=picture.mime_type,
+            document=doc,
+            page=picture.page_num,
+        )
 
     async def discard_untracked(
         self, collection_name: str, vector_document_id: str, *, scope: VectorScope
@@ -663,6 +1015,9 @@ class RAGDocumentService:
             for path in (stale.storage_path, stale.parsed_content_path)
             if path
         ]
+        storage_paths += await document_picture_repo.storage_paths(
+            self.db, [stale.id for stale in superseded]
+        )
         for stale in superseded:
             await rag_document_repo.delete(self.db, stale.id)
         if storage_paths:
@@ -794,6 +1149,11 @@ class RAGDocumentService:
                 message="This document is filed under no knowledge base; upload it again",
                 details={"doc_id": doc_id, "filename": doc.filename},
             )
+        if doc.parse_state == ParseState.PARSING:
+            raise BadRequestError(
+                message="This document is still being parsed; index it once the parse ends",
+                details={"doc_id": doc_id},
+            )
         if doc.status == DocumentStatus.STORED:
             if doc.filesize > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
                 raise BadRequestError(
@@ -814,6 +1174,7 @@ class RAGDocumentService:
             status=DocumentStatus.PROCESSING,
             error_message="",
             completed_at=None,
+            clear_ingestion_warnings=True,
             ingestion_attempt=new_attempt,
             # Conditioned on the attempt this read still saw, not an
             # unconditional write - two concurrent retries reading the same
@@ -823,8 +1184,16 @@ class RAGDocumentService:
             # `fail_ingestion` one layer up.
             expected_attempt=doc.ingestion_attempt,
             ingestion_config=doc.ingestion_config,
+            # The check above read the row before the awaits since; a preview
+            # admitted meanwhile is refused here, in the same statement.
+            unless_parsing=True,
         )
         if updated is None:
+            if await rag_document_repo.is_parsing(self.db, doc.id):
+                raise BadRequestError(
+                    message="This document is still being parsed; index it once the parse ends",
+                    details={"doc_id": doc_id},
+                )
             raise NotFoundError(message="Document not found", details={"doc_id": doc_id})
         await self._queue_parse(
             updated.id,
@@ -840,6 +1209,98 @@ class RAGDocumentService:
             replace_own_only=True,
         )
         return updated
+
+    async def request_parse(
+        self, doc_id: str, *, override: IngestionOverride | None
+    ) -> RAGDocument:
+        """Parse a stored original for a preview, without indexing it.
+
+        Reads it with its base's current settings and `override` as an index
+        would (`_take_current_settings`), and queues a `parse-document` job that
+        writes the parsed-text snapshot the document's Parsed view reads. The
+        previous snapshot's file is removed once this commits.
+
+        Raises:
+            BadRequestError: If the document is not a stored original with its
+                file, is filed under no knowledge base, or is already parsing.
+        """
+        doc = await self.get_document(doc_id)
+        storage_path = doc.storage_path
+        if doc.status != DocumentStatus.STORED or not storage_path:
+            raise BadRequestError(
+                message="Only a stored original can be parsed before it is indexed",
+                details={"doc_id": doc_id, "status": doc.status},
+            )
+        if doc.knowledge_base_id is None:
+            raise BadRequestError(message="Choose a knowledge base before parsing this original")
+        if doc.parse_state == ParseState.PARSING:
+            raise BadRequestError(
+                message="This document is already being parsed", details={"doc_id": doc_id}
+            )
+        if doc.organization_id is not None:
+            await assert_organization_within_budget(self.db, doc.organization_id)
+        await self._take_current_settings(doc, override=override)
+        previous = doc.parsed_content_path
+        dispatch = uuid4()
+        started = await rag_document_repo.start_parse(self.db, doc.id, dispatch=dispatch)
+        if started is None:
+            raise BadRequestError(
+                message="This document is already being parsed", details={"doc_id": doc_id}
+            )
+        if previous:
+            from app.core.background import spawn_after_commit
+            from app.services.file_storage import delete_files_best_effort
+
+            spawn_after_commit(
+                self.db, delete_files_best_effort([previous]), name="delete-parsed-snapshot"
+            )
+        scratch = rag_scratch.preview_scratch_path(started.id, filename=started.filename)
+        if settings.FILE_STORAGE_BACKEND == "local":
+            file_data = await get_file_storage().load(storage_path)
+            scratch.parent.mkdir(parents=True, exist_ok=True)
+            async with await anyio.open_file(scratch, "wb") as file:
+                await file.write(file_data)
+        await enqueue(
+            self.db,
+            PARSE_DOCUMENT,
+            ParseDocument(
+                rag_document_id=started.id,
+                dispatch=dispatch,
+                collection_name=started.collection_name,
+                filepath=str(scratch),
+                source_path=started.filename,
+            ),
+            organization_id=started.organization_id,
+        )
+        return started
+
+    async def complete_parse(
+        self,
+        doc_id: str,
+        *,
+        dispatch: UUID,
+        parsed_content_path: str,
+        pictures: list[PictureRecord],
+    ) -> bool:
+        """Record a preview's snapshot and pictures; False when the row stopped waiting for it."""
+        return await rag_document_repo.settle_parse(
+            self.db,
+            UUID(doc_id),
+            dispatch=dispatch,
+            state=ParseState.PARSED,
+            parsed_content_path=parsed_content_path,
+            pictures=[picture.model_dump(mode="json") for picture in pictures],
+        )
+
+    async def fail_parse(self, doc_id: str, *, dispatch: UUID, error_message: str) -> bool:
+        """Put a preview's failure on the row; False when the row stopped waiting for it."""
+        return await rag_document_repo.settle_parse(
+            self.db,
+            UUID(doc_id),
+            dispatch=dispatch,
+            state=ParseState.FAILED,
+            error_message=error_message,
+        )
 
     async def vector_scope(self, doc: RAGDocument) -> VectorScope:
         """The scope this document's chunks are stamped and read under (#1684, #2537).
@@ -884,7 +1345,7 @@ class RAGDocumentService:
         elif doc.ingestion_override:
             config = IngestionOverride.model_validate(doc.ingestion_override).applied_to(config)
         ingestion = IngestionConfigService(self.db)
-        await ingestion.check_docling_connection(
+        await ingestion.check_parser_connection(
             None if kb is not None and kb.scope == KBScope.APP.value else doc.organization_id,
             config,
             name_field=False,
@@ -1091,13 +1552,22 @@ class RAGDocumentService:
         no longer lists holds the ingester for the collection, removes the
         vectors through it first and calls this only when that succeeded - so a
         failed vector delete leaves the row for the next run to try again,
-        rather than vectors nothing tracks. A synced document stores no file.
+        rather than vectors nothing tracks. A synced document stores no
+        original, only the pictures its description tags name.
         """
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
             return
+        pictures = await document_picture_repo.storage_paths(self.db, [doc.id])
         await rag_document_repo.delete(self.db, doc.id)
         await self._content_changed(doc)
+        if pictures:
+            from app.core.background import spawn_after_commit
+            from app.services.file_storage import delete_files_best_effort
+
+            spawn_after_commit(
+                self.db, delete_files_best_effort(pictures), name="delete-document-pictures"
+            )
 
     async def get_parsed_content(
         self, doc_id: str, vector_store: BaseVectorStore
@@ -1152,7 +1622,83 @@ class RAGDocumentService:
             chunk_count=len(chunks),
             has_text=any(page.has_text for page in pages),
             pages=pages,
+            describes_pictures=doc.ingestion_config.get("describe_images") is True,
+            image_model=doc.image_description_model,
+            pictures=[
+                RAGParsedPicture.model_validate(picture) for picture in doc.parse_pictures or []
+            ]
+            if doc.status == DocumentStatus.STORED
+            else [],
         )
+
+    async def original_pages(self, doc_id: str) -> RAGDocumentPages:
+        """The pages of a document's PDF original; none for any other file."""
+        async with self._pdf_original(doc_id) as source:
+            if source is None:
+                return RAGDocumentPages(pages=[])
+            sizes = await run_blocking(page_render.page_sizes, source)
+        return RAGDocumentPages(
+            pages=[
+                RAGDocumentPage(page_num=number, width=width, height=height)
+                for number, (width, height) in enumerate(sizes, start=1)
+            ]
+        )
+
+    async def render_original_page(self, doc_id: str, page_num: int, width: int) -> bytes:
+        """One page of a document's PDF original, as a JPEG.
+
+        Raises:
+            NotFoundError: If the original is not a stored PDF, or has no such page.
+        """
+        async with self._pdf_original(doc_id) as source:
+            if source is None:
+                image = None
+            else:
+                async with _loop_gate(_render_gates, _PAGE_RENDERS):
+                    image = await run_blocking(page_render.render_page, source, page_num, width)
+        if image is None:
+            raise NotFoundError(
+                message="No such page in this document's original",
+                details={"doc_id": doc_id, "page_num": page_num},
+            )
+        return image
+
+    @asynccontextmanager
+    async def _pdf_original(self, doc_id: str) -> AsyncGenerator[Path | None]:
+        """The stored PDF original as a file on this host; None for any other file.
+
+        An object store's original is streamed to a temporary file and removed
+        once the caller is done, rather than read whole: a page request holding
+        an upload of up to the size limit in memory, while its render waits on
+        the shared pool, adds up across concurrent requests. At most
+        `_ORIGINAL_COPIES` such files exist at once, so a burst cannot fill the
+        host's temporary storage either.
+        """
+        doc = await self.get_document(doc_id)
+        storage = get_file_storage()
+        if (
+            doc.filetype != "pdf"
+            or not doc.storage_path
+            or not await storage.exists(doc.storage_path)
+        ):
+            yield None
+            return
+        local = storage.get_full_path(doc.storage_path)
+        if local is not None:
+            yield local
+            return
+        async with _loop_gate(_copy_gates, _ORIGINAL_COPIES):
+            handle, name = tempfile.mkstemp(prefix="agenticos-original-", suffix=".pdf")
+            os.close(handle)
+            copy = anyio.Path(name)
+            try:
+                async with await anyio.open_file(name, "wb") as out:
+                    async for chunk in await storage.open_stream(doc.storage_path):
+                        await out.write(chunk)
+                yield Path(name)
+            finally:
+                with anyio.CancelScope(shield=True):
+                    await copy.unlink(missing_ok=True)
 
     async def get_download_info(self, doc_id: str) -> tuple[str, str, str]:
         """Get file download information for a document.

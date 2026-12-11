@@ -930,7 +930,7 @@ class TestDelivery:
         )
         assert row.context_url == (
             f"/workflows/{setup.workflow_id}/logs?step={setup.mail.id}"
-            f"&outcome=error&outcome=out&org={setup.org_id}"
+            f"&outcome=error&outcome=out&test=0&org={setup.org_id}"
         )
         assert row.render_context["workflow_id"] == str(setup.workflow_id)
         assert row.render_context["page_url"].endswith(row.context_url)

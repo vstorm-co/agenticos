@@ -39,6 +39,7 @@ import {
   estimateConnectionProbe,
   isKeyedStyle,
   KEY_PURPOSE_BY_STYLE,
+  MODEL_STYLE,
   probeConnection,
   SERVICE_CONNECTION_STYLES,
   testServiceConnection,
@@ -74,6 +75,8 @@ const STYLE_LABELS: Readonly<Record<ServiceConnectionStyle, string>> = {
   openai_compatible: "apiStyleOpenAICompatible",
   liteparse: "apiStyleLiteparse",
   docling: "apiStyleDocling",
+  openai_vision: "apiStyleVision",
+  markdown_http: "apiStyleMarkdown",
 };
 
 const ADDRESS_EXAMPLES: Readonly<Record<ServiceConnectionStyle, string>> = {
@@ -81,16 +84,44 @@ const ADDRESS_EXAMPLES: Readonly<Record<ServiceConnectionStyle, string>> = {
   openai_compatible: "openaiCompatibleAddressExample",
   liteparse: "ocrAddressExample",
   docling: "doclingAddressExample",
+  openai_vision: "visionAddressExample",
+  markdown_http: "markdownAddressExample",
 };
 
-/** The sentence a Docling test earns, by outcome. */
-const DOCLING_TEST_MESSAGES: Readonly<Record<ServiceConnectionTestResult["outcome"], string>> = {
-  ok: "doclingTestOk",
-  key_refused: "doclingTestKeyRefused",
-  key_required: "doclingTestKeyRequired",
-  unreachable: "doclingTestUnreachable",
-  not_docling: "doclingTestNotDocling",
+/** The sentence a parser test earns, by outcome. */
+const PARSER_TEST_MESSAGES: Readonly<
+  Record<Exclude<ServiceConnectionTestResult["outcome"], "ok" | "wrong_server">, string>
+> = {
+  key_refused: "parserTestKeyRefused",
+  key_required: "parserTestKeyRequired",
+  unreachable: "parserTestUnreachable",
+  model_missing: "parserTestModelMissing",
 };
+
+/** What "it answered, but not as this server" means for each parser style. */
+const WRONG_SERVER_MESSAGES: Readonly<Record<ServiceConnectionStyle, string>> = {
+  ollama: "parserTestWrongServer",
+  openai_compatible: "parserTestWrongServer",
+  liteparse: "parserTestWrongServer",
+  docling: "parserTestNotDocling",
+  openai_vision: "parserTestNotVision",
+  markdown_http: "parserTestNotMarkdown",
+};
+
+/** The sentence one parser test earns. */
+function parserTestMessage(
+  result: ServiceConnectionTestResult,
+  style: ServiceConnectionStyle,
+  t: (key: string, values?: Record<string, string>) => string,
+): string {
+  if (result.outcome === "ok") {
+    return result.version
+      ? t("parserTestOkVersion", { version: result.version })
+      : t("parserTestOk");
+  }
+  if (result.outcome === "wrong_server") return t(WRONG_SERVER_MESSAGES[style]);
+  return t(PARSER_TEST_MESSAGES[result.outcome]);
+}
 
 /**
  * Register or edit one connection. The kind and the API style are chosen when it
@@ -125,6 +156,7 @@ export function ServiceConnectionDialog({
     connection?.provider ?? defaults?.style ?? FIRST_STYLE.embedding,
   );
   const [baseUrl, setBaseUrl] = useState(connection?.base_url ?? "");
+  const [model, setModel] = useState(connection?.model ?? "");
   const [secretId, setSecretId] = useState<string | null>(connection?.secret_id ?? null);
   const [price, setPrice] = useState(
     connection?.price_per_million_tokens == null
@@ -156,10 +188,13 @@ export function ServiceConnectionDialog({
     values: string;
     result: ServiceConnectionTestResult;
   } | null>(null);
+  const namesModel = style === MODEL_STYLE;
+  const trimmedModel = model.trim();
   const testValues = JSON.stringify({
     kind,
     provider: style,
     base_url: baseUrl.trim(),
+    model: namesModel ? trimmedModel : null,
     secret_id: keyed ? secretId : null,
     service_id: connection?.id ?? null,
     deployment_owned: deploymentOwned,
@@ -189,6 +224,7 @@ export function ServiceConnectionDialog({
       setKind(defaults?.kind ?? "embedding");
       setStyle(defaults?.style ?? FIRST_STYLE.embedding);
       setBaseUrl("");
+      setModel("");
       setSecretId(null);
       setPrice("");
       setDeploymentWide(false);
@@ -205,6 +241,7 @@ export function ServiceConnectionDialog({
         fields: [
           "name",
           "base_url",
+          "model",
           "kind",
           "provider",
           "secret_id",
@@ -222,7 +259,7 @@ export function ServiceConnectionDialog({
     if (failure.toast) toast.error(failure.toast);
   };
 
-  // What a Docling test tried is what it reports on; any edit to it clears the report.
+  // What a parser test tried is what it reports on; any edit to it clears the report.
   const runConnectionTest = async () => {
     setTesting(true);
     setTestResult(null);
@@ -232,6 +269,7 @@ export function ServiceConnectionDialog({
           kind,
           provider: style,
           base_url: trimmedUrl,
+          ...(namesModel ? { model: trimmedModel } : {}),
           ...(keyed && secretId !== null && secretId !== connection?.secret_id
             ? { secret_id: secretId }
             : {}),
@@ -264,6 +302,9 @@ export function ServiceConnectionDialog({
     ...(connection && active !== connection.is_active ? { is_active: active } : {}),
     ...(connection && name.trim() !== connection.name ? { name: name.trim() } : {}),
     ...(addressChanged ? { base_url: trimmedUrl } : {}),
+    ...(connection && namesModel && trimmedModel !== (connection.model ?? "")
+      ? { model: trimmedModel }
+      : {}),
     ...(keyChanged && secretId !== null ? { secret_id: secretId } : {}),
     ...(priceChanged
       ? { price_per_million_tokens: trimmedPrice === "" ? null : trimmedPrice }
@@ -281,6 +322,7 @@ export function ServiceConnectionDialog({
           kind,
           provider: style,
           base_url: trimmedUrl,
+          ...(namesModel ? { model: trimmedModel } : {}),
           ...(deploymentWide ? { deployment_wide: true } : {}),
           ...(keyed && secretId !== null ? { secret_id: secretId } : {}),
           ...(priced && trimmedPrice !== "" ? { price_per_million_tokens: trimmedPrice } : {}),
@@ -297,14 +339,14 @@ export function ServiceConnectionDialog({
   const unchanged = editing && Object.keys(changes()).length === 0;
   const blocked = needsTest && gate.token === null;
   // What the disabled Save or Register says on hover; an unchanged form needs no reason.
-  const submitBlockedBy =
-    name.trim() === "" || trimmedUrl === ""
-      ? t("blockedMissingSettings")
-      : unchanged
-        ? null
-        : blocked
-          ? t("blockedRunTest")
-          : null;
+  const missing = name.trim() === "" || trimmedUrl === "" || (namesModel && trimmedModel === "");
+  const submitBlockedBy = missing
+    ? t("blockedMissingSettings")
+    : unchanged
+      ? null
+      : blocked
+        ? t("blockedRunTest")
+        : null;
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
@@ -402,6 +444,25 @@ export function ServiceConnectionDialog({
               placeholder={t(ADDRESS_EXAMPLES[style])}
             />
           </FormField>
+          {namesModel && (
+            <FormField
+              label={t("visionModel")}
+              htmlFor="service-connection-model"
+              description={t("visionModelHint")}
+              error={errors.model}
+            >
+              <Input
+                id="service-connection-model"
+                value={model}
+                spellCheck={false}
+                onChange={(e) => {
+                  setModel(e.target.value);
+                  setTestResult(null);
+                }}
+                placeholder={t("visionModelExample")}
+              />
+            </FormField>
+          )}
           {isKeyedStyle(style) &&
             (keyed ? (
               <div className="space-y-1.5">
@@ -435,8 +496,8 @@ export function ServiceConnectionDialog({
                     kind="api_key"
                     purpose={KEY_PURPOSE_BY_STYLE[style]}
                     suggestedName={
-                      style === "docling"
-                        ? t("apiStyleDocling")
+                      kind === "document_parser"
+                        ? t(STYLE_LABELS[style])
                         : t("embeddingsKeyName", { provider: t("apiStyleOpenAICompatible") })
                     }
                     endpoint={trimmedUrl}
@@ -508,7 +569,7 @@ export function ServiceConnectionDialog({
                   : "border-destructive/50 text-destructive rounded-lg border p-3 text-sm"
               }
             >
-              {t(DOCLING_TEST_MESSAGES[testResult.outcome], { version: testResult.version ?? "" })}
+              {parserTestMessage(testResult, style, t)}
             </p>
           )}
           {needsTest && (
@@ -533,7 +594,9 @@ export function ServiceConnectionDialog({
               <Button
                 type="button"
                 variant="outline"
-                disabled={saving || testing || trimmedUrl === ""}
+                disabled={
+                  saving || testing || trimmedUrl === "" || (namesModel && trimmedModel === "")
+                }
                 onClick={runConnectionTest}
               >
                 {testing ? (
@@ -576,7 +639,7 @@ export function ServiceConnectionDialog({
             <Button
               type="button"
               variant="ghost"
-              disabled={saving || name.trim() === "" || trimmedUrl === ""}
+              disabled={saving || missing}
               onClick={() => setConfirming(true)}
             >
               {t("saveWithoutTest")}
@@ -588,7 +651,7 @@ export function ServiceConnectionDialog({
               onClick={() =>
                 submit(needsTest && gate.token !== null ? { probe_token: gate.token } : {})
               }
-              disabled={saving || blocked || unchanged || name.trim() === "" || trimmedUrl === ""}
+              disabled={saving || blocked || unchanged || missing}
             >
               {editing
                 ? saving

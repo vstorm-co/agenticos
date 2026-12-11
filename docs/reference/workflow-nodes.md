@@ -787,9 +787,17 @@ not a number, fails with `CHANNEL_TARGET_INVALID` before anything is sent.
 
 ## agent.run { #agent-run }
 
-Asks a published agent, at the exact version the step pins, through the same
+Asks a published agent, at the exact version the step pins or, with
+`agent.follow_live`, at whichever version is live when the step runs, through the same
 runner as chat and the API, with the agent's budget, approvals, guardrails and
-run history. The run is recorded with the surface `workflow`. Bound `sources`
+run history.
+
+A live version that cannot run - the agent was archived, never
+published, switched off, or the run's principal lost `agents:run` - fails the step
+with the registry's reason; it never falls back to an older version. The agent run
+records the version that answered, and the run view shows it as "live (vN)".
+
+The run is recorded with the surface `workflow`. Bound `sources`
 are appended to the prompt as numbered context. An approval-gated tool call
 parks the step, and the decision resumes the same agent run.
 
@@ -811,8 +819,16 @@ An agent with an answer format of its own hands its object on as `structured`.
 with that schema, and an answer that breaks it is sent back to the model to be
 fixed. The object is checked once more before anything downstream runs. An
 agent that never produces one that fits fails the step with `AGENT_RUN_FAILED`,
-and an answer with no object where one was asked for fails it with
-`STRUCTURED_OUTPUT_MISMATCH`.
+and the error message names the rule the last answer broke, or says the model
+kept answering in another form. It never quotes the answer. An answer with no
+object where one was asked for fails the step with `STRUCTURED_OUTPUT_MISMATCH`.
+
+A model that cannot be forced to call a tool while it thinks, such as Claude,
+which thinks by default from the 5 family, gets the schema through its
+provider's own JSON schema output instead of an `answer` tool. A schema that a
+strict grammar cannot express, such as one with a free JSON value or numeric
+bounds, is always sent as a non-strict tool. Such a model can answer it in text
+and be sent back to try again.
 
 | Agent run ended | Step result |
 |---|---|
@@ -821,7 +837,7 @@ and an answer with no object where one was asked for fails it with
 | Awaiting answer | Waits for the person, then resumes the same conversation |
 | Budget exceeded | `AGENT_BUDGET_EXCEEDED` |
 | Guardrail blocked | `AGENT_GUARDRAIL_BLOCKED` |
-| Otherwise | `AGENT_RUN_FAILED` |
+| Otherwise | `AGENT_RUN_FAILED`, with the reason the run stored |
 
 Bound `attachments` are images from the run's files - a download, a rendered PDF
 page, a transformed photo - shown to the agent as pictures rather than as a link it
@@ -1324,8 +1340,20 @@ grants nothing. A run's files are listed and downloaded from its page.
 | `convert.csv_to_json` | A CSV file as a JSON file of rows | write |
 | `convert.json_to_csv` | A JSON list of flat objects as a CSV file | write |
 | `convert.text_to_file` | Text as a TXT file | write |
+| `convert.markdown_to_email` | Markdown as an email body, its table and document images attached inline | read |
 | `convert.pdf_to_png` | Chosen PDF pages as PNG images | write |
 | `image.transform` | Crops, resizes, rotates or converts an image | write |
+
+`convert.markdown_to_email` turns a rich text cell or an agent's answer into an
+email body. Each image the text shows from a table, or from a knowledge base
+document as `picture:<id>`, is read as the run's principal and attached inline,
+named in the HTML by `cid:`; a public `https://` image is left as written.
+
+Its
+`body` and `attachments` are in the shape Microsoft Graph takes, so they bind
+straight into the `message` of the Outlook *Send mail* or *Create draft* step. An
+image the run cannot read is `EMAIL_IMAGE_NOT_FOUND`, and images past 3 MiB in all
+are `EMAIL_IMAGES_TOO_LARGE`, under the 4 MB Graph accepts in one request.
 
 A download follows the same SSRF and credential rules as `http.request`, up to five
 redirects. Its body is counted as it arrives and refused past `max_bytes`, and its

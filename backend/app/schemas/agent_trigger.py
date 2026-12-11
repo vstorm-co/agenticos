@@ -3,7 +3,7 @@
 import re
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -12,11 +12,13 @@ from pydantic import (
     ConfigDict,
     Field,
     JsonValue,
+    StringConstraints,
     computed_field,
     field_validator,
     model_validator,
 )
 
+from app.core import event_prompt
 from app.core.config import settings
 from app.core.cron import cron_has_next
 from app.db.models.agent_trigger import MIN_INTERVAL_SECONDS, EventSource, TriggerDeliveryStatus
@@ -33,6 +35,25 @@ from app.schemas.routine_tool_keys import RoutineAccessMode
 # past its own limit. Capping at the column's own ceiling refuses both before a row
 # is touched; a cadence longer than 68 years is a cron expression's job anyway.
 MAX_INTERVAL_SECONDS = 2_147_483_647
+
+
+TriggerPrompt = Annotated[
+    str, StringConstraints(min_length=1, max_length=10000, strip_whitespace=True)
+]
+
+
+class TriggerPromptPreviewRequest(BaseSchema):
+    # JSON object keys and sample strings are event data, including surrounding space.
+    model_config = ConfigDict(str_strip_whitespace=False)
+
+    prompt: TriggerPrompt
+    sample: dict[str, JsonValue]
+
+
+class TriggerPromptPreview(BaseSchema):
+    model_config = ConfigDict(str_strip_whitespace=False)
+
+    rendered_prompt: str
 
 
 def valid_time_zone(value: str | None) -> str | None:
@@ -515,7 +536,11 @@ class TriggerCreate(MonetaryInputSchema):
             "creator may let run are reviewed as it is created."
         ),
     )
-    prompt: str = Field(min_length=1, max_length=10000)
+    prompt: TriggerPrompt
+    event_prompt_template: bool = Field(
+        default=False,
+        description="Opt into inline {{ field.path }} references for matched event deliveries.",
+    )
     source_id: UUID | None = None
     # An optional human title; null lists the trigger by its agent's name instead.
     name: str | None = Field(default=None, max_length=120)
@@ -657,6 +682,8 @@ class TriggerCreate(MonetaryInputSchema):
         else:
             self._reject_schedule_fields()
             self._validate_event()
+            if self.event_prompt_template:
+                event_prompt.parse_references(self.prompt)
         return self
 
     def _validate_schedule(self) -> None:
@@ -719,6 +746,8 @@ class TriggerCreate(MonetaryInputSchema):
         )
 
     def _reject_event_fields(self) -> None:
+        if self.event_prompt_template:
+            raise ValueError("event_prompt_template is only valid for event triggers")
         if self.source_id is not None:
             raise ValueError("source_id is only valid for event triggers")
         if self.event_source is not None:
@@ -745,6 +774,7 @@ class TriggerCreate(MonetaryInputSchema):
 
 _UPDATE_NOT_NULLABLE = (
     "prompt",
+    "event_prompt_template",
     "is_active",
     "runs_as_creator",
     "overlap",
@@ -787,7 +817,8 @@ class TriggerUpdate(MonetaryInputSchema):
         description="Pause after this many consecutive unsuccessful executions; null disables this limit. Waiting and delivery failures do not count.",
     )
 
-    prompt: str | None = Field(default=None, min_length=1, max_length=10000)
+    prompt: TriggerPrompt | None = None
+    event_prompt_template: bool | None = None
     source_id: UUID | None = None
     name: str | None = Field(default=None, max_length=120)
     schedule_kind: Literal["interval", "cron"] | None = None
@@ -996,6 +1027,7 @@ class TriggerRead(BaseSchema, TimestampSchema):
     event_source: EventSourceName | None = None
     event_config: dict[str, Any] = Field(default_factory=dict)
     prompt: str
+    event_prompt_template: bool = False
     source_id: UUID | None = None
     # Null on an event trigger, which has no scheduled next fire.
     next_fire_at: datetime | None = None

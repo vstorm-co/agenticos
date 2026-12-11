@@ -69,6 +69,8 @@ def _result(*, replaced: str | None = None) -> MagicMock:
         chunk_count=3,
         replaced_document_id=replaced,
         error_message=None,
+        model_unusable=False,
+        warnings=None,
     )
 
 
@@ -1160,3 +1162,36 @@ async def test_usage_policy_refusal_stops_source_before_next_file_and_retains_pa
     documents.fail_ingestion.assert_awaited_once()
     connector.download_file.assert_awaited_once()
     connector.aclose.assert_awaited_once()
+
+
+async def test_an_unusable_description_model_stops_the_source_and_names_it():
+    """The next file would meet the same refusal: the run ends at the first, the
+    way it does when the embedding budget refuses, and the log says why."""
+    refusal = "The image description model cannot be used (ModelAuthenticationError)"
+    connector = _connector()
+    connector.list_files.return_value = RemoteListing(
+        files=[
+            RemoteFile(id="one", name="one.md", source_path="gdrive://one"),
+            RemoteFile(id="two", name="two.md", source_path="gdrive://two"),
+        ]
+    )
+    refused = _result()
+    refused.status = IngestionStatus.ERROR
+    refused.document_id = None
+    refused.refused = True
+    refused.model_unusable = True
+    refused.error_message = refusal
+    async with _syncing(mode="full", listing=[], connector=connector) as (ingest, documents):
+        ingest.return_value = refused
+        with patch("app.services.rag_sync.RAGSyncService") as sync_service:
+            sync_service.return_value.complete_sync = AsyncMock(return_value=MagicMock())
+            answer = await rag_tasks._run_source_sync(
+                str(uuid.uuid4()), sync_log_id=str(uuid.uuid4())
+            )
+            completed = sync_service.return_value.complete_sync.await_args.kwargs
+    assert answer["status"] == "error"
+    ingest.assert_awaited_once()
+    connector.download_file.assert_awaited_once()
+    documents.fail_ingestion.assert_awaited_once()
+    assert refusal in completed["error_message"]
+    assert completed["failed"] == 1

@@ -123,6 +123,7 @@ class _Absent:
 
 _SERVICE_DEPS = (
     deps.get_agent_registry_service,
+    deps.get_agent_presence_service,
     deps.get_portability_service,
     # The org-wide `GET /triggers` and `POST /triggers/readiness` are the gated trigger
     # routes, so past their gate the stub answers 404 like the rest; the per-agent
@@ -316,6 +317,7 @@ CALLS: tuple[Call, ...] = (
     Call("GET", "/assistant/configuration", Perm.ORG_SETTINGS),
     Call("POST", "/assistant/install", Perm.ORG_SETTINGS),
     Call("GET", "/agents/capabilities", Perm.AGENTS_VIEW),
+    Call("GET", "/agents/presence", Perm.AGENTS_VIEW),
     Call("GET", "/agents/capabilities/mirage/backends", Perm.AGENTS_VIEW),
     Call("GET", "/agents/prompt-variables", Perm.AGENTS_VIEW),
     Call("GET", "/agents/templates", Perm.AGENTS_VIEW),

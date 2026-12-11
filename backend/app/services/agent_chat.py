@@ -49,6 +49,7 @@ from app.agents.ephemeral_media import dump_messages
 from app.agents.factory import AgentOutput, answer_text, redacts_question_secrets
 from app.agents.failures import run_failure_summary
 from app.agents.loop_guard import ToolLoopStopped
+from app.agents.pass_turn import PassTurn
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
@@ -78,6 +79,7 @@ from app.services.agent_runner import (
     _partial_reason,
     input_screen_for,
 )
+from app.services.attachment_reading import turn_files
 from app.services.attachments import AttachmentRouter
 from app.services.conversation import (
     ConversationService,
@@ -536,6 +538,7 @@ class ChatAgentRunner:
         testing: Testing = Testing(test=False, draft=False),
         steering: SteeringInbox | None = None,
         visual_reports: VisualReports | None = None,
+        pass_turn: PassTurn | None = None,
     ) -> ChatTurn:
         """Run the named agent for this turn and record what it consumed.
 
@@ -597,6 +600,8 @@ class ChatAgentRunner:
                 model at its next request (#2087).
             visual_reports: Where the console reports how each drawing rendered,
                 so `draw` can tell the model what broke (#2171).
+            pass_turn: `pass_turn`, where other agents take part in the chat; it
+                records who answers next for the surface to run.
 
         Returns:
             The answer to show and persist, and the model that produced it. A
@@ -648,6 +653,7 @@ class ChatAgentRunner:
             person_time_zone=person_time_zone,
             draft=testing.draft,
             test=testing.test,
+            extra_toolsets=None if pass_turn is None else [pass_turn.toolset()],
         )
         # The approval channel was wired by `prepare`; these are the halves only a
         # live surface can provide. Without `ask_user`, an agent whose instructions
@@ -709,15 +715,24 @@ class ChatAgentRunner:
         # it back: written before the input edge has read the prompt.
         briefed: tuple[UUID, UUID] | None = None
         if attachments:
+            can_parse = prepared.spec.skip_document_text_companions or (
+                prepared.workspace is not None and prepared.workspace.parses_documents
+            )
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                can_parse=prepared.spec.skip_document_text_companions
-                or (prepared.workspace is not None and prepared.workspace.parses_documents),
+                can_parse=can_parse,
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            user_input = await router.build_prompt(_as_text(user_input), attachments)
+            # Read the way this agent reads documents (#3986); the rows stay as stored.
+            read = await turn_files(
+                attachments,
+                organization_id=prepared.run.organization_id,
+                spec=prepared.spec,
+                reads_originals=can_parse and prepared.workspace is not None,
+            )
+            user_input = await router.build_prompt(_as_text(user_input), read)
             briefing = (
                 scrubbed(router.context)
                 if router.context and prepared.deps.redacts_question_secrets

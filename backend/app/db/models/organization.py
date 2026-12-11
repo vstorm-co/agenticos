@@ -201,6 +201,27 @@ class Organization(Base, TimestampMixin):
     chat_may_waive_approvals: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
+    # What reads the text out of a document attached to a chat here: `builtin`
+    # (PyMuPDF and the format readers), `connection` (the document parser named
+    # below - a Docling Serve, a vision model or a Markdown server) or `none` (the
+    # file only: an agent with a workspace reads it itself). An agent may choose
+    # otherwise in its spec (`attachment_reader`). Not a CHECK pairing it with the
+    # connection: deleting the connection nulls the id, and the reader then refuses
+    # by name rather than the delete failing.
+    attachment_reader: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="builtin", server_default="builtin"
+    )
+    attachment_reader_connection_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("service_connections.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # How many agents may take part in one console chat: the one it started with
+    # and every one brought in with `@` since.
+    max_agents_per_chat: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=6, server_default="6"
+    )
+
     # Whether a routine's creator may let it follow its agent's future access
     # without a new review (`docs/design/routine-access.md`). Off by default:
     # it accepts changes nobody has seen yet, unlike a waiver of a named tool.
@@ -316,6 +337,10 @@ class Organization(Base, TimestampMixin):
         CheckConstraint(
             "chat_cost_visibility IS NULL OR chat_cost_visibility IN ('everyone', 'spend_privileged', 'nobody')",
             name="ck_organization_chat_cost_visibility",
+        ),
+        CheckConstraint(
+            "attachment_reader IN ('builtin', 'connection', 'none')",
+            name="attachment_reader",
         ),
         # Zero is not a tighter cap, it is an organization whose agents can never
         # answer - and it is one keystroke away from the number somebody meant to

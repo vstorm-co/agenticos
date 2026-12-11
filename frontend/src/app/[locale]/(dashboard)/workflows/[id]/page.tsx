@@ -24,7 +24,7 @@ import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon"
 import { PageHeader } from "@/components/dashboard/page-header";
 import { FindingActions, FindingBadge, UsageCard } from "@/components/housekeeping";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
-import { LiveRun, LiveRunStop, StaleRun, WorkflowCanvas } from "@/components/workflows/canvas";
+import { LiveRun, LiveRunStop, WorkflowCanvas } from "@/components/workflows/canvas";
 import {
   ConflictBanner,
   DebugRun,
@@ -178,14 +178,9 @@ export default function WorkflowEditorPage({ params }: PageProps) {
   const [triggersOpen, setTriggersOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
-  // The test run started from Run, shown on the canvas until the next edit.
+  // The test run started from Run or Continue, shown on the canvas until it is hidden.
   const [liveRunId, setLiveRunId] = useState<string | null>(null);
-  // That run once an edit ended its overlay: its page stays one click away.
-  const [staleRunId, setStaleRunId] = useState<string | null>(null);
-  const startedRun = (runId: string) => {
-    setStaleRunId(null);
-    setLiveRunId(runId);
-  };
+  const startedRun = (runId: string) => setLiveRunId(runId);
   // A past run whose data "Debug in editor" brings into the draft.
   const [debugRunId, setDebugRunId] = useUrlState("debug");
 
@@ -380,23 +375,15 @@ export default function WorkflowEditorPage({ params }: PageProps) {
             <WorkflowCanvas workflow={workflow} catalog={nodes} readOnly={!editing} />
           ) : (
             <LiveRun
+              key={liveRunId}
               workflowId={workflow.id}
               runId={liveRunId}
+              catalog={nodes}
               onClose={() => setLiveRunId(null)}
-              onStale={() => {
-                setStaleRunId(liveRunId);
-                setLiveRunId(null);
-              }}
+              onContinued={startedRun}
             >
               <WorkflowCanvas workflow={workflow} catalog={nodes} readOnly={!editing} />
             </LiveRun>
-          )}
-          {liveRunId === null && staleRunId !== null && (
-            <StaleRun
-              workflowId={workflow.id}
-              runId={staleRunId}
-              onClose={() => setStaleRunId(null)}
-            />
           )}
         </div>
         <WorkflowSummary workflow={workflow} catalog={nodes} editing={editing} />

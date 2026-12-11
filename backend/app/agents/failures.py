@@ -6,9 +6,49 @@ there, from the handle the subagents library settles. It lives here so both
 layers write the same sentence for the same failure (#699).
 """
 
-from pydantic_ai.exceptions import ContentFilterError, ModelHTTPError, UsageLimitExceeded
+from pydantic_ai import ModelRetry
+from pydantic_ai.exceptions import (
+    ContentFilterError,
+    ModelHTTPError,
+    UnexpectedModelBehavior,
+    UsageLimitExceeded,
+)
 
 from app.core.exceptions import AppException
+
+# How often the model may be sent back to fix an answer that does not fit the
+# spec's `output_schema` before the run fails on it.
+OUTPUT_RETRIES = 2
+
+
+class OutputSchemaRetry(ModelRetry):
+    """Schema feedback whose stored diagnosis never includes the model's values."""
+
+    def __init__(self, message: str, *, schema_path: str) -> None:
+        super().__init__(message)
+        self.diagnosis = f"The answer did not match its output schema at {schema_path}"
+
+
+def output_failure(cause: BaseException | None) -> str | None:
+    """Why a run spent its output retries, or `None` for any other failure.
+
+    Pydantic AI raises the same `UnexpectedModelBehavior` for every way out of
+    the budget, so its message is matched against the pinned SDK's. The last
+    schema refusal names the rule broken, never the answer; with none, the
+    model kept answering in the wrong form - prose where an object was asked
+    for, or JSON that is not one.
+    """
+    if not isinstance(cause, UnexpectedModelBehavior) or str(cause) != (
+        f"Exceeded maximum output retries ({OUTPUT_RETRIES})"
+    ):
+        return None
+    nested = cause.__cause__
+    while nested is not None:
+        if isinstance(nested, OutputSchemaRetry):
+            return nested.diagnosis
+        nested = nested.__cause__
+    return f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} retries"
+
 
 CONTENT_FILTER_SUMMARY = (
     "The model provider blocked this response with its content filter. "
@@ -74,6 +114,8 @@ def run_failure_summary(exc: BaseException) -> str:
         return str(cause)
     if isinstance(cause, ContentFilterError):
         return CONTENT_FILTER_SUMMARY
+    if (spent := output_failure(cause)) is not None:
+        return f"{spent}. The run stopped without an answer."
     diagnosis = type(cause).__name__
     if isinstance(cause, UsageLimitExceeded):
         # Not a fault to retry: the same task stops at the same limit again.

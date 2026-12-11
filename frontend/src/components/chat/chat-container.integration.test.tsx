@@ -23,6 +23,7 @@ import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { initialCall } from "@/lib/voice/call-reducer";
 import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
+import { useWorkOnStore } from "@/stores/work-on-store";
 import {
   useAgentSelectionStore,
   useAuthStore,
@@ -41,6 +42,16 @@ import {
  * whatever it was handed under whichever transcript was on screen. A hook test
  * asserting on `delegations` proves the state; this proves what the reader gets.
  */
+
+// Off for every test but the one that runs in the desktop app.
+const shell = vi.hoisted(() => ({ desktop: false, local: vi.fn() }));
+vi.mock("@/hooks/use-shell", () => ({
+  useShell: () => (shell.desktop ? { platform: "macos", window: "main" } : null),
+}));
+vi.mock("@/lib/desktop/commands", async (original) => ({
+  ...(await original<typeof import("@/lib/desktop/commands")>()),
+  getLocalState: shell.local,
+}));
 
 const { get, upload } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -2799,4 +2810,57 @@ describe("main-chat floating workspace entry", () => {
     expect(button.closest(".composer-box")).not.toBeNull();
     expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
   });
+});
+
+it("sends a message naming another agent as that agent, past this computer's check", async () => {
+  // The agent picked works on this computer with a folder it was given; the
+  // check for it is still awaiting the app when the named agent takes over.
+  shell.desktop = true;
+  shell.local.mockReturnValue(new Promise(() => {}));
+  const base = get.getMockImplementation()!;
+  get.mockImplementation((url: string) =>
+    url === "/agents"
+      ? Promise.resolve({
+          items: [
+            {
+              id: "a-1",
+              name: "AgenticOS",
+              slug: "agenticos",
+              status: "published",
+              local_workspace: true,
+            },
+            { id: "a-2", name: "Writer", slug: "writer", status: "published" },
+          ],
+          total: 2,
+        })
+      : base(url),
+  );
+  useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+  useWorkOnStore.getState().rememberForAgent("a-1", {
+    folder: "/Users/person",
+    mode: "full_access",
+    computer_grant: "consent",
+    computer_grant_agent: "a-1",
+  });
+  const user = userEvent.setup();
+  try {
+    mount();
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
+    await user.type(editor, "@");
+    await user.click(await screen.findByRole("option", { name: /Writer/ }));
+    await user.type(editor, " draft the reply{Enter}");
+
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agent_id: "a-2",
+          message: expect.stringContaining("draft the reply"),
+        }),
+      ),
+    );
+    expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-2");
+  } finally {
+    shell.desktop = false;
+    useWorkOnStore.getState().rememberForAgent("a-1", null);
+  }
 });

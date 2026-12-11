@@ -52,6 +52,8 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
+    field_validator,
     model_validator,
 )
 from pydantic_ai.settings import ModelSettings, ThinkingEffort
@@ -73,19 +75,22 @@ from app.repositories import organization_secret_repo, service_connection_repo
 from app.services.access import SECRET, resolve_access
 from app.services.model_profile import ModelProfileService
 from app.services.rag import embedding_providers
+from app.services.rag._pictures import PictureStore
 from app.services.rag.config import (
     EMBEDDING_DIMENSIONS,
     PdfParser,
     RAGSettings,
 )
-from app.services.rag.docling import DoclingTarget, ParserTaskStore
+from app.services.rag.docling import ParserTaskStore
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     IMAGE_DESCRIPTION_PROMPT,
     BaseImageDescriber,
+    DeferredDescriber,
+    DescriptionCache,
     PydanticAIImageDescriber,
 )
-from app.services.service_connection import DOCLING_PROVIDER
+from app.services.rag.parser_errors import ParserEndpoint
 
 __all__ = [
     "ChunkingStrategy",
@@ -98,13 +103,14 @@ __all__ = [
     "LiteParseOutputFormat",
     "LlamaParseTier",
     "PdfParserName",
+    "PyMuPDFOutputFormat",
     "deployment_defaults",
     "parse_override",
 ]
 
 
 class PdfParserName(StrEnum):
-    """Which of the four implemented parsers reads a PDF.
+    """Which of the six implemented parsers reads a PDF.
 
     `pymupdf` is local, fast and free, and the only one that extracts embedded
     images for description. `llamaparse` is a cloud service billed per page
@@ -112,12 +118,36 @@ class PdfParserName(StrEnum):
     tables as ASCII grids rather than flattening them into markdown. `docling`
     is the organization's own Docling Serve, reached through a service connection:
     page-accurate markdown with tables and OCR, on hardware the organization runs.
+    `openai_vision` draws every page and has a vision model (dots.ocr, olmOCR, a
+    Qwen-VL) behind an OpenAI-compatible API read it, ignoring the text layer.
+    `markdown_http` sends the file to any server answering the Markdown contract
+    (MinerU, Marker, the organization's own). The last three name a
+    `document_parser` service connection of the same provider.
     """
 
     PYMUPDF = "pymupdf"
     LLAMAPARSE = "llamaparse"
     LITEPARSE = "liteparse"
     DOCLING = "docling"
+    OPENAI_VISION = "openai_vision"
+    MARKDOWN_HTTP = "markdown_http"
+
+    @property
+    def connected(self) -> bool:
+        """Whether this parser sends documents to a `document_parser` connection."""
+        return self in CONNECTED_PARSERS
+
+
+CONNECTED_PARSERS = frozenset(
+    {PdfParserName.DOCLING, PdfParserName.OPENAI_VISION, PdfParserName.MARKDOWN_HTTP}
+)
+"""The parsers that name a document parser connection, whose provider is the parser's name."""
+
+PARSER_LABELS: dict[str, str] = {
+    "docling": "Docling Serve",
+    "openai_vision": "vision model",
+    "markdown_http": "Markdown parser",
+}
 
 
 class DoclingTableMode(StrEnum):
@@ -134,6 +164,18 @@ class LlamaParseTier(StrEnum):
     COST_EFFECTIVE = "cost_effective"
     AGENTIC = "agentic"
     AGENTIC_PLUS = "agentic_plus"
+
+
+class PyMuPDFOutputFormat(StrEnum):
+    """What PyMuPDF renders a page as.
+
+    `markdown` reads tables as tables, in place, and escapes plain text where it
+    would otherwise read as markup. `text` is the earlier output: the page's text
+    blocks joined, nothing detected, nothing escaped.
+    """
+
+    MARKDOWN = "markdown"
+    TEXT = "text"
 
 
 class LiteParseOutputFormat(StrEnum):
@@ -154,6 +196,7 @@ class ChunkingStrategy(StrEnum):
     RECURSIVE = "recursive"
     MARKDOWN = "markdown"
     FIXED = "fixed"
+    STRUCTURED = "structured"
 
 
 class ImageDescription(BaseModel):
@@ -190,6 +233,27 @@ class ImageDescription(BaseModel):
             "How hard the model reasons before describing an image. Unset means "
             "no reasoning is requested; a level a provider does not have maps to "
             "its closest one."
+        ),
+    )
+
+    min_image_area_percent: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn smaller than this share of their page are not described: "
+            "icons, bullets and rules cost a model call each and add nothing to search. "
+            "0 describes every picture."
+        ),
+    )
+    max_image_area_percent: float = Field(
+        default=90.0,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn over more than this share of their page are not described: "
+            "a full-page background or a scanned page behind its own text costs a model "
+            "call and repeats what the page already says. 100 describes every picture."
         ),
     )
 
@@ -269,12 +333,38 @@ class IngestionConfig(BaseModel):
             "'eng' not 'en', and '+'-joined for several ('eng+pol')."
         ),
     )
+    pymupdf_output_format: PyMuPDFOutputFormat = Field(
+        default=PyMuPDFOutputFormat.MARKDOWN,
+        description=(
+            "What PyMuPDF returns. Markdown puts tables back as tables where they "
+            "sit on the page and escapes text that would read as markup; text keeps "
+            "the page's text blocks as they are, with no table detection."
+        ),
+    )
+    pymupdf_remove_headers_footers: bool = Field(
+        default=True,
+        description=(
+            "Let PyMuPDF drop running headers and footers: text at the top or bottom "
+            "of at least 70% of the pages (or of the odd or even ones), the same or "
+            "differing only in the page number. The first page each one is on keeps "
+            "it. Turn this off to keep every line of a page."
+        ),
+    )
     liteparse_output_format: LiteParseOutputFormat = Field(
         default=LiteParseOutputFormat.MARKDOWN,
         description=(
             "What LiteParse returns. Markdown reconstructs headings, tables and "
             "lists from the layout, which is what the markdown chunking strategy "
             "splits on; text keeps the spatial grid instead."
+        ),
+    )
+    liteparse_remove_headers_footers: bool = Field(
+        default=True,
+        description=(
+            "Let LiteParse drop running headers and footers by the same rule as "
+            "PyMuPDF: text at the top or bottom of at least 70% of the pages (or of "
+            "the odd or even ones), the same or differing only in the page number. "
+            "The first page each one is on keeps it. Turn this off to keep every line."
         ),
     )
     liteparse_dpi: float = Field(
@@ -301,13 +391,22 @@ class IngestionConfig(BaseModel):
             "limit, capped at 3000 seconds so its refusal arrives before the job's own."
         ),
     )
-    docling_connection_id: UUID | None = Field(
+    parser_connection_id: UUID | None = Field(
         default=None,
         json_schema_extra={"x-resource": "local_service"},
         description=(
-            "The Docling Serve the parser sends documents to: a service connection of "
-            "kind `document_parser`, the organization's own or the deployment's. "
-            "Required when the parser is Docling. Ignored by the other parsers."
+            "The `document_parser` service connection the parser sends documents to, "
+            "whose provider is the parser. Required for `docling`, `openai_vision` and "
+            "`markdown_http`; ignored by the others."
+        ),
+    )
+    vision_prompt: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=4000,
+        description=(
+            "What the vision model is asked for each page; empty uses the built-in "
+            "Markdown prompt. Ignored by the other parsers."
         ),
     )
     docling_ocr_languages: list[Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")]] = Field(
@@ -346,6 +445,16 @@ class IngestionConfig(BaseModel):
     )
     image_description: ImageDescription = Field(default_factory=ImageDescription)
 
+    @property
+    def reads_with_model(self) -> bool:
+        """Whether a model reads part of each document: its pictures, or its scans.
+
+        PyMuPDF reads a scanned page by sending it to the image model, so its OCR
+        needs that model as much as describing pictures does. The other parsers
+        OCR on their own.
+        """
+        return self.describe_images or (self.ocr and self.pdf_parser is PdfParserName.PYMUPDF)
+
     @model_validator(mode="after")
     def overlap_fits_inside_a_chunk(self) -> IngestionConfig:
         """An overlap as large as the chunk advances by almost nothing.
@@ -381,6 +490,15 @@ class ImageDescriptionOverride(BaseModel):
     prompt: str | None = Field(default=None, min_length=1, max_length=4000)
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
+    min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+    max_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("min_image_area_percent", "max_image_area_percent")
+    @classmethod
+    def _not_null(cls, value: float | None, info: ValidationInfo) -> float:
+        if value is None:
+            raise ValueError(f"{info.field_name} cannot be null; omit it to inherit")
+        return value
 
     def applied_to(self, base: ImageDescription) -> ImageDescription:
         return base.model_copy(update=self.model_dump(exclude_unset=True))
@@ -404,7 +522,10 @@ class IngestionOverride(BaseModel):
     llamaparse_tier: LlamaParseTier | None = None
     auto_ocr: bool | None = None
     ocr_language: str | None = Field(default=None, pattern=r"^[a-z]{3}(\+[a-z]{3})*$")
+    pymupdf_output_format: PyMuPDFOutputFormat | None = None
+    pymupdf_remove_headers_footers: bool | None = None
     liteparse_output_format: LiteParseOutputFormat | None = None
+    liteparse_remove_headers_footers: bool | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
     parse_timeout_seconds: float | None = Field(default=None, gt=0.0, le=3600.0)
@@ -550,13 +671,14 @@ def rag_settings_for(
     *,
     llamaparse_api_key: str | None = None,
     ocr_server_url: str | None = None,
-    docling: DoclingTarget | None = None,
+    parser: ParserEndpoint | None = None,
 ) -> RAGSettings:
     """Turn a collection's choices into the settings object the pipeline takes.
 
     `llamaparse_api_key` is the resolved credential of the vault key the
     configuration names; `ocr_server_url` the address of the service connection it
-    names; `docling` the address and key of the Docling connection it names. They
+    names; `parser` the address, key and model of the document parser connection it
+    names. They
     arrive resolved because the configuration holds ids, not values: a credential
     must not sit in a stored row, and an address is a row an operator may edit or
     turn off between two parses.
@@ -574,18 +696,52 @@ def rag_settings_for(
             liteparse_ocr_language=config.ocr_language,
             liteparse_timeout_seconds=config.parse_timeout_seconds,
             liteparse_auto_ocr=config.auto_ocr,
+            pymupdf_output_format=config.pymupdf_output_format.value,
+            pymupdf_remove_headers_footers=config.pymupdf_remove_headers_footers,
             liteparse_output_format=config.liteparse_output_format.value,
+            liteparse_remove_headers_footers=config.liteparse_remove_headers_footers,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,
-            docling_connection_id=docling.connection_id if docling else None,
-            docling_base_url=docling.base_url if docling else None,
-            docling_api_key=(docling.api_key or "") if docling else "",
+            parser_connection_id=parser.connection_id if parser else None,
+            parser_base_url=parser.base_url if parser else None,
+            parser_api_key=(parser.api_key or "") if parser else "",
+            parser_model=parser.model if parser else None,
+            vision_prompt=config.vision_prompt,
             docling_ocr_languages=list(config.docling_ocr_languages),
             docling_ocr_preset=config.docling_ocr_preset,
             docling_table_mode=config.docling_table_mode.value,
         ),
         enable_image_description=config.describe_images,
+        min_image_area_percent=config.image_description.min_image_area_percent,
+        max_image_area_percent=config.image_description.max_image_area_percent,
     )
+
+
+def _chosen_reading_model(config: IngestionConfig) -> UUID:
+    """The model profile that reads this collection's pictures or scans.
+
+    There is no organization default to fall back on, and the model profile
+    service's own refusal speaks of an agent. A collection that switched OCR on
+    under PyMuPDF may not know that this asks for a model at all.
+
+    Raises:
+        BadRequestError: If no model profile is chosen.
+    """
+    chosen = config.image_description.model_profile_id
+    if chosen is not None:
+        return chosen
+    if config.describe_images:
+        message = (
+            "This knowledge base describes pictures and has no model chosen to describe "
+            "them. Choose one under Read by a model in its settings."
+        )
+    else:
+        message = (
+            "This knowledge base reads scanned pages with PyMuPDF, which sends them to a "
+            "model, and has no model chosen. Choose one under Read by a model in its "
+            "settings, or turn OCR off."
+        )
+    raise refused_field("model_profile_id", message)
 
 
 class IngestionConfigService:
@@ -602,7 +758,7 @@ class IngestionConfigService:
     async def resolved_image_model(
         self, organization_id: UUID, config: IngestionConfig
     ) -> str | None:
-        """The `provider:model` image description will use, or `None` if off.
+        """The `provider:model` that reads pictures or scans, or `None` if none does.
 
         Called when a configuration is *set* rather than when it is used, which
         is this platform's habit: a model profile that does not resolve is a
@@ -612,14 +768,14 @@ class IngestionConfigService:
         the transcript of what read a document should not change with it.
 
         Raises:
-            NotFoundError: If the named profile is not this organization's, or
-                image description is on and the organization has no default.
-            BadRequestError: If the profile is not a chat model or has no usable credential.
+            NotFoundError: If the named profile is not this organization's.
+            BadRequestError: If a model reads the documents and none is chosen,
+                or the profile is not a chat model or has no usable credential.
         """
-        if not config.describe_images:
+        if not config.reads_with_model:
             return None
         spec = await ModelProfileService(self.db).resolve_for_organization(
-            organization_id, profile_id=config.image_description.model_profile_id
+            organization_id, profile_id=_chosen_reading_model(config)
         )
         return f"{spec.provider}:{spec.model}"
 
@@ -665,25 +821,25 @@ class IngestionConfigService:
         the organization that owns the document is enough to unseal it.
 
         Raises:
-            BadRequestError: If the configuration asks for image description and
-                the ingestion has no organization to resolve a profile in - a
+            BadRequestError: If the configuration asks a model to read pictures or
+                scans and the ingestion has no organization to resolve a profile in - a
                 document ingested by a connector sync that predates organization
                 stamping, say. Refusing is the point: the alternative is a
                 document indexed with its diagrams silently missing, which looks
                 exactly like a document whose diagrams were never there.
         """
-        if not config.describe_images:
+        if not config.reads_with_model:
             return None
         if organization_id is None:
             raise BadRequestError(
                 message=(
-                    "This collection describes the images in its documents, and this "
+                    "This collection has a model read the images in its documents, and this "
                     "ingestion has no organization to resolve a model profile in."
                 ),
                 details={"model_profile_id": str(config.image_description.model_profile_id)},
             )
         spec = await ModelProfileService(self.db).resolve_for_organization(
-            organization_id, profile_id=config.image_description.model_profile_id
+            organization_id, profile_id=_chosen_reading_model(config)
         )
         return PydanticAIImageDescriber(
             model=spec.build(),
@@ -697,23 +853,41 @@ class IngestionConfigService:
         config: IngestionConfig,
         *,
         task_store: ParserTaskStore | None = None,
+        description_cache: DescriptionCache | None = None,
+        picture_store: PictureStore | None = None,
+        defer_model: bool = False,
     ) -> DocumentProcessor:
         """The parser/chunker pair a document is about to be run through.
+
+        `defer_model` is a preview's parse, which is the parser alone: the model is
+        resolved, so a profile that has gone is still refused, but asked nothing.
+        What it would read is marked for the preview, and read when indexed.
+
+        `description_cache` keeps each picture's description as it arrives and
+        `picture_store` the described pictures; both are used only when the
+        collection describes pictures and the model is asked.
 
         Every credential and address is resolved here, before the document is
         ingested, so a connection that has gone, been turned off or lost its key
         fails before any parsing starts. The queue retries such a failure once,
         as it does a LlamaParse key that is gone.
         """
+        rag_settings = rag_settings_for(
+            config,
+            llamaparse_api_key=await self._llamaparse_key(organization_id, config),
+            ocr_server_url=await self._ocr_server_url(organization_id, config),
+            parser=await self._parser_endpoint(organization_id, config),
+        )
+        describer = await self.build_describer(organization_id, config)
+        asked = describer is not None and not defer_model
+        if describer is not None and defer_model:
+            describer = DeferredDescriber()
         return DocumentProcessor(
-            settings=rag_settings_for(
-                config,
-                llamaparse_api_key=await self._llamaparse_key(organization_id, config),
-                ocr_server_url=await self._ocr_server_url(organization_id, config),
-                docling=await self._docling_target(organization_id, config),
-            ),
-            image_describer=await self.build_describer(organization_id, config),
+            settings=rag_settings,
+            image_describer=describer,
             parser_task_store=task_store,
+            description_cache=description_cache if asked else None,
+            picture_store=picture_store if asked else None,
         )
 
     async def check_llamaparse_secret(
@@ -776,76 +950,103 @@ class IngestionConfigService:
             return
         await self._ocr_service(organization_id, config.ocr_endpoint_id)
 
-    async def check_docling_connection(
+    async def check_parser_connection(
         self, organization_id: UUID | None, config: IngestionConfig, *, name_field: bool = True
     ) -> None:
-        """Refuse a Docling collection with no usable connection, while the form is open.
+        """Refuse a collection on a connected parser with no usable connection, while the form is open.
 
         Args:
-            name_field: Whether the caller sent `docling_connection_id`. An upload
+            name_field: Whether the caller sent `parser_connection_id`. An upload
                 never does - it can only switch the parser - so its refusal names no
                 field, which would mark a control the upload form does not have.
 
         Raises:
-            BadRequestError: If the parser is Docling and no connection is named, or
-                the named one is not visible to this collection, is not a Docling
-                document parser, or is turned off.
+            BadRequestError: If the parser sends documents to a connection and none is
+                named, or the named one is not visible to this collection, is not a
+                document parser of that parser's provider, or is turned off.
         """
-        if config.pdf_parser is not PdfParserName.DOCLING:
+        if not config.pdf_parser.connected:
             return
-        if config.docling_connection_id is None:
+        label = PARSER_LABELS[config.pdf_parser.value]
+        if config.parser_connection_id is None:
             if not name_field:
                 raise BadRequestError(
                     message=(
-                        "This collection has no Docling connection, so an upload cannot "
-                        "choose Docling."
+                        f"This collection has no {label} connection, so an upload cannot "
+                        f"choose that parser."
                     )
                 )
             raise refused_field(
-                "docling_connection_id",
-                "Choose the Docling Serve this collection parses with; there is no "
+                "parser_connection_id",
+                f"Choose the {label} this collection parses with; there is no "
                 "deployment-wide default.",
             )
-        await self._document_parser_service(
-            organization_id, config.docling_connection_id, name_field=name_field
+        await self.document_parser_service(
+            organization_id,
+            config.parser_connection_id,
+            provider=config.pdf_parser.value,
+            name_field=name_field,
         )
 
-    async def _docling_target(
+    async def _parser_endpoint(
         self, organization_id: UUID | None, config: IngestionConfig
-    ) -> DoclingTarget | None:
-        """Where a Docling parse goes and the key it takes, or None for the other parsers.
+    ) -> ParserEndpoint | None:
+        """Where a connected parser sends the document, or None for the local parsers.
 
         Raises:
-            BadRequestError: If the connection is gone, turned off, not a Docling
-                document parser, or keyed and its key is gone, cannot be unsealed or
-                is not an API key. Our own words, so they reach the document row whole.
+            BadRequestError: As `resolve_parser_endpoint`, and when no connection is named.
         """
-        if config.pdf_parser is not PdfParserName.DOCLING:
+        if not config.pdf_parser.connected:
             return None
-        if config.docling_connection_id is None:
+        if config.parser_connection_id is None:
+            label = PARSER_LABELS[config.pdf_parser.value]
             raise BadRequestError(
-                message="This collection is set to Docling but names no Docling connection."
+                message=f"This collection is set to the {label} parser but names no connection."
             )
-        row = await self._document_parser_service(organization_id, config.docling_connection_id)
-        api_key: str | None = None
-        if row.requires_key:
-            api_key = await self._docling_key(row)
-        return DoclingTarget(
-            connection_id=row.id, base_url=row.base_url.rstrip("/"), api_key=api_key
+        return await self.resolve_parser_endpoint(
+            organization_id, config.parser_connection_id, provider=config.pdf_parser.value
         )
 
-    async def _docling_key(self, row: ServiceConnection) -> str:
-        """The unsealed key of a keyed Docling connection.
+    async def resolve_parser_endpoint(
+        self, organization_id: UUID | None, service_id: UUID, *, provider: str | None = None
+    ) -> ParserEndpoint:
+        """A document parser connection resolved for one use: address, key and model.
+
+        `provider` is the one the caller's parser speaks; None takes the connection's
+        own, which is how a chat attachment's reader names a connection.
+
+        Raises:
+            BadRequestError: If the connection is gone, turned off, not a document
+                parser of that provider, or keyed and its key is gone, cannot be
+                unsealed or is not an API key. Our own words, so they reach the
+                document row whole.
+        """
+        row = await self.document_parser_service(
+            organization_id, service_id, provider=provider, name_field=False
+        )
+        api_key: str | None = None
+        if row.requires_key:
+            api_key = await self._connection_key(row)
+        return ParserEndpoint(
+            connection_id=row.id,
+            base_url=row.base_url.rstrip("/"),
+            api_key=api_key,
+            model=row.model,
+        )
+
+    async def _connection_key(self, row: ServiceConnection) -> str:
+        """The unsealed key of a keyed document parser connection.
 
         What the vault or the cipher said stays in the log's exception class; the
         message names the connection and what to do.
         """
+        details = {"parser_connection_id": row.id}
         gone = BadRequestError(
             message=(
-                f"The vault key of the Docling connection '{row.name}' no longer holds a "
+                f"The vault key of the document parser '{row.name}' no longer holds a "
                 "usable key. Choose another key on the connection."
             ),
-            details={"docling_connection_id": row.id},
+            details=details,
         )
         if row.secret_id is None or row.organization_id is None:
             raise gone
@@ -857,10 +1058,10 @@ class IngestionConfigService:
         if not may_send(secret_row.endpoints, row.base_url):
             raise BadRequestError(
                 message=(
-                    f"The vault key of the Docling connection '{row.name}' is not stored for "
+                    f"The vault key of the document parser '{row.name}' is not stored for "
                     f"the connection's address. {NOT_STORED_FOR_ADDRESS}"
                 ),
-                details={"docling_connection_id": row.id},
+                details=details,
             )
         try:
             secret = unseal_secret(
@@ -870,21 +1071,23 @@ class IngestionConfigService:
                 key_version=secret_row.key_version,
             )
         except Exception as exc:
-            logger.warning("docling_secret_unusable", extra={"error_type": type(exc).__name__})
+            logger.warning(
+                "document_parser_secret_unusable", extra={"error_type": type(exc).__name__}
+            )
             raise BadRequestError(
                 message=(
-                    f"The vault key of the Docling connection '{row.name}' could not be "
+                    f"The vault key of the document parser '{row.name}' could not be "
                     "unsealed. Store it again, or choose another."
                 ),
-                details={"docling_connection_id": row.id},
+                details=details,
             ) from exc
         if not isinstance(secret, ApiKeySecret):
             raise BadRequestError(
                 message=(
-                    f"The vault entry of the Docling connection '{row.name}' does not hold "
+                    f"The vault entry of the document parser '{row.name}' does not hold "
                     "an API key. Choose one that does."
                 ),
-                details={"docling_connection_id": row.id},
+                details=details,
             )
         return secret.api_key.get_secret_value()
 
@@ -981,31 +1184,39 @@ class IngestionConfigService:
             )
         return row
 
-    async def _document_parser_service(
-        self, organization_id: UUID | None, service_id: UUID, *, name_field: bool = True
+    async def document_parser_service(
+        self,
+        organization_id: UUID | None,
+        service_id: UUID,
+        *,
+        provider: str | None = None,
+        name_field: bool = True,
+        field: str = "parser_connection_id",
     ) -> ServiceConnection:
-        """The Docling connection a collection names, if it may use it.
+        """The document parser connection a collection or a chat names, if it may use it.
 
-        With `name_field` false the refusal is plain, because the caller (an upload)
-        never sent `docling_connection_id` and a field error would mark a control
-        it does not have.
+        With `name_field` false the refusal is plain, because the caller (an upload,
+        a worker) never sent the field and a field error would mark a control it
+        does not have. `provider` None accepts any document parser.
         """
 
         def refuse(message: str) -> BadRequestError:
             if name_field:
-                return refused_field("docling_connection_id", message)
-            return BadRequestError(message=message)
+                return refused_field(field, message)
+            return BadRequestError(message=message, details={field: service_id})
 
         row = await service_connection_repo.get_visible(
             self.db, service_id, organization_id=organization_id
         )
         if row is None:
-            raise refuse("That service connection is not one this collection may name.")
-        if (
-            row.kind != ServiceConnectionKind.DOCUMENT_PARSER.value
-            or row.provider != DOCLING_PROVIDER
-        ):
+            raise refuse("That service connection is not one this may name.")
+        if row.kind != ServiceConnectionKind.DOCUMENT_PARSER.value:
             raise refuse(f"'{row.name}' is not a document parser.")
+        if provider is not None and row.provider != provider:
+            raise refuse(
+                f"'{row.name}' is a {PARSER_LABELS.get(row.provider, row.provider)}, not a "
+                f"{PARSER_LABELS.get(provider, provider)}."
+            )
         if not row.is_active:
             raise refuse(
                 f"'{row.name}' is turned off. Turn it on under Knowledge, or choose another."

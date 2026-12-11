@@ -6,6 +6,7 @@ the run only once nothing is left pending, and a question only once every one of
 its call's questions is answered; and whatever was decided is said in the chat.
 """
 
+import dataclasses
 import uuid
 from contextlib import ExitStack
 from datetime import UTC, datetime
@@ -29,6 +30,8 @@ from app.services.channels.base import (
     press_value,
     read_press,
 )
+from app.services.channels.identity_scope import identity_scope
+from app.services.channels.ingress import conversation_queue
 from app.services.channels.prompts import (
     LINK_FIRST,
     NOT_ASKED,
@@ -40,6 +43,7 @@ from app.services.channels.prompts import (
     call_action,
     call_summary,
 )
+from app.worker.jobs import PROCESS_CHANNEL_PRESS, ChannelPress
 
 pytestmark = pytest.mark.anyio
 
@@ -51,7 +55,27 @@ APPROVAL_ID = uuid.uuid4()
 
 
 def _bot() -> MagicMock:
-    return MagicMock(id=uuid.uuid4(), organization_id=ORG, is_active=True, api_base_url=None)
+    return MagicMock(
+        id=uuid.uuid4(),
+        organization_id=ORG,
+        is_active=True,
+        api_base_url=None,
+        authorization_generation=uuid.uuid4(),
+    )
+
+
+async def _pressed(service: ChannelPrompts, press: IncomingPress) -> list[ChannelPress]:
+    """Press, then run every continuation the press queued, as the worker would."""
+    with patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued:
+        await service.press(press)
+    jobs: list[ChannelPress] = []
+    for call in queued.await_args_list:
+        job = call.args[2]
+        assert call.args[1] is PROCESS_CHANNEL_PRESS
+        assert call.kwargs["concurrency_key"] == conversation_queue(job.bot_id, "C1:1.0")
+        jobs.append(job)
+        await service.continue_press(job)
+    return jobs
 
 
 def _prompt(kind: str = APPROVAL, **fields: Any) -> MagicMock:
@@ -97,6 +121,7 @@ class _Patched:
         bot: MagicMock,
         prompt: MagicMock | None,
         role: str | None,
+        app_name: str | None = None,
         adapter_hooks: dict[str, Any] | None = None,
     ) -> None:
         self.adapter = MagicMock(**(adapter_hooks or {}))
@@ -115,7 +140,12 @@ class _Patched:
             self.answered.append(value)
             return prompt
 
+        branding = MagicMock(app_name=app_name) if app_name is not None else None
         self.patches = [
+            patch(
+                "app.services.deployment_settings.deployment_settings_repo.get",
+                new=AsyncMock(return_value=branding),
+            ),
             patch(f"{_MODULE}.get_adapter", return_value=self.adapter),
             patch(f"{_MODULE}.unseal_bot_token", return_value="xoxb"),
             patch(f"{_MODULE}.channel_bot_repo.get_for_inbound", new=AsyncMock(return_value=bot)),
@@ -469,6 +499,38 @@ class TestOffering:
         delete.assert_awaited_once_with(service.db, rows)
         assert [choice.label for choice in second.choices] == ["B", "Done", SKIP]
 
+    async def test_a_platform_call_is_asked_for_in_the_deployments_own_name(self):
+        """An operator who renamed the deployment does not see the product's name in chat."""
+        bot = _bot()
+        call = ParkedCall(
+            id=uuid.uuid4(),
+            tool_call_id="c1",
+            tool_name="agenticos_create_routine",
+            tool_args={"name": "Weekly digest"},
+        )
+        service = ChannelPrompts(_session())
+
+        async def create(db: Any, **fields: Any) -> MagicMock:
+            return MagicMock(id=uuid.uuid4(), **{"multi_select": False, **fields})
+
+        with _Patched(bot=bot, prompt=None, role="member", app_name="Acme AI") as env:
+            with (
+                patch(
+                    f"{_MODULE}.agent_run_repo.get_run",
+                    new=AsyncMock(
+                        return_value=MagicMock(id=RUN, user_id=USER, runs_as_agent=False)
+                    ),
+                ),
+                patch(f"{_MODULE}.channel_prompt_repo.for_run", new=AsyncMock(return_value=[])),
+                patch(f"{_MODULE}.channel_prompt_repo.create", new=create),
+                patch.object(service.runner, "parked_calls", new=AsyncMock(return_value=[call])),
+                patch.object(service.runner, "parked_questions", new=AsyncMock(return_value=[])),
+            ):
+                await service.offer(bot, platform="slack", platform_chat_id="C1", run_id=RUN)
+            sent = env.adapter.send_prompt.await_args_list[0].args[1]
+
+        assert sent.text == "I need your approval to *create routine in Acme AI*: `Weekly digest`"
+
     @pytest.mark.security
     async def test_an_approval_sent_before_a_later_failure_keeps_its_row_and_the_session(self):
         """`offer` never raises, so the caller's session commits: the buttons already sent stay valid."""
@@ -686,6 +748,12 @@ class TestTheApprovalReadsAsARequest:
     def test_the_platform_server_is_named_as_the_product_is(self):
         assert call_action("agenticos_create_routine") == "create routine in AgenticOS"
 
+    def test_the_platform_server_takes_the_name_it_is_given(self):
+        assert (
+            call_action("agenticos_create_routine", product="Acme AI")
+            == "create routine in Acme AI"
+        )
+
     def test_a_catalog_server_is_named_as_its_catalog_entry(self):
         assert call_action("github_create_issue") == "create issue in GitHub"
 
@@ -865,7 +933,7 @@ class TestPressingAnApproval:
             ):
                 approvals_service.return_value.decide = AsyncMock()
                 resume = service.runner.resume
-                await service.press(_press(prompt, choice, bot))
+                await _pressed(service, _press(prompt, choice, bot))
             return env, approvals_service.return_value.decide, resume, offered
 
     async def test_approving_decides_continues_and_says_what_it_said(self):
@@ -1038,7 +1106,7 @@ class TestPressingAQuestion:
                 patch.object(service, "offer", new=AsyncMock()),
             ):
                 answer = service.runner.answer
-                await service.press(_press(prompt, choice, bot))
+                await _pressed(service, _press(prompt, choice, bot))
             return env, answer
 
     async def test_somebody_else_pressing_writes_nothing(self):
@@ -1057,7 +1125,7 @@ class TestPressingAQuestion:
                 ),
             ),
         ):
-            await service.press(_press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 0, bot))
 
         assert env.answered == []
         assert env.said() == [NOT_ASKED]
@@ -1158,7 +1226,7 @@ class TestPressingAQuestion:
             patch(f"{_MODULE}.agent_run_repo.get_run", new=AsyncMock(return_value=gone)),
             patch.object(service.runner, "answer", new=AsyncMock(side_effect=refusal)) as answer,
         ):
-            await service.press(_press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 0, bot))
 
         assert answer.await_args.args[2] == {}
         assert env.said() == ["This run is not waiting for an answer"]
@@ -1214,7 +1282,7 @@ class TestPressingAQuestion:
             patch.object(service.runner, "answer", new=AsyncMock(return_value=_segment(""))),
             patch.object(service, "offer", new=AsyncMock()),
         ):
-            await service.press(_press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 0, bot))
 
         assert env.said() == ["Done."]
 
@@ -1347,7 +1415,7 @@ class TestAPressThatLostTheRace:
             patch(f"{_MODULE}.ApprovalService") as approvals_service,
         ):
             approvals_service.return_value.decide = AsyncMock(side_effect=decide_raises)
-            await service.press(_press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 0, bot))
         return env, prompt
 
     @pytest.mark.security
@@ -1375,8 +1443,8 @@ class TestAPressThatLostTheRace:
             patch(f"{_MODULE}.ApprovalService") as approvals_service,
         ):
             approvals_service.return_value.decide = AsyncMock(side_effect=gone)
-            await service.press(_press(prompt, 0, bot))
-            await service.press(_press(prompt, 1, bot))
+            await _pressed(service, _press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 1, bot))
 
         assert approvals_service.return_value.decide.await_count == 1
         assert env.answered == [{"settled": "decided"}]
@@ -1418,7 +1486,7 @@ class TestAPressThatLostTheRace:
             ),
             patch.object(service, "_answer", new=AsyncMock(side_effect=gone)),
         ):
-            await service.press(_press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 0, bot))
 
         assert env.answered == [{"settled": "answered"}]
         assert env.said() == ["This run is not waiting for an answer"]
@@ -1471,7 +1539,7 @@ class TestAPressThatLostTheRace:
                 ),
             ),
         ):
-            await service.press(_press(prompt, 0, bot))
+            await _pressed(service, _press(prompt, 0, bot))
 
         assert env.answered == []
         assert env.said() == [NOT_ASKED]
@@ -1489,7 +1557,7 @@ class TestPressesThatNameNothing:
                 platform_chat_id="C",
                 value=value,
             )
-            await ChannelPrompts(_session()).press(press)
+            await _pressed(ChannelPrompts(_session()), press)
 
         env.adapter.acknowledge.assert_not_awaited()
 
@@ -1498,7 +1566,7 @@ class TestPressesThatNameNothing:
         """`claim` is scoped to the bot the press arrived on."""
         bot = _bot()
         with _Patched(bot=bot, prompt=None, role="member") as env:
-            await ChannelPrompts(_session()).press(_press(_prompt(), 0, bot))
+            await _pressed(ChannelPrompts(_session()), _press(_prompt(), 0, bot))
 
         env.adapter.acknowledge.assert_not_awaited()
 
@@ -1509,7 +1577,7 @@ class TestPressesThatNameNothing:
         bot = _bot()
         steps = _prompt(FOLLOW_UP, choices=["Make it a table"], chat_type="private")
         with _Patched(bot=bot, prompt=steps, role="member") as env:
-            await ChannelPrompts(_session()).press(_press(steps, 0, bot))
+            await _pressed(ChannelPrompts(_session()), _press(steps, 0, bot))
 
         env.adapter.acknowledge.assert_not_awaited()
         assert env.answered == []
@@ -1518,7 +1586,7 @@ class TestPressesThatNameNothing:
         bot = _bot()
         bot.is_active = False
         with _Patched(bot=bot, prompt=_prompt(), role="member") as env:
-            await ChannelPrompts(_session()).press(_press(_prompt(), 0, bot))
+            await _pressed(ChannelPrompts(_session()), _press(_prompt(), 0, bot))
 
         env.adapter.acknowledge.assert_not_awaited()
 
@@ -1530,7 +1598,7 @@ class TestPressesThatNameNothing:
             _Patched(bot=bot, prompt=prompt, role="member") as env,
             patch(f"{_MODULE}.member_repo.get_active", new=AsyncMock(return_value=None)),
         ):
-            await ChannelPrompts(_session()).press(_press(prompt, 0, bot))
+            await _pressed(ChannelPrompts(_session()), _press(prompt, 0, bot))
 
         assert env.said() == [LINK_FIRST]
 
@@ -1907,3 +1975,249 @@ async def test_a_resumed_reaction_keeps_the_text_reply_instead_of_deleting_progr
         bind.assert_awaited_once_with(db, run_id=RUN, role="assistant", source_id="native-answer")
     else:
         bind.assert_not_awaited()
+
+
+class TestAPressWaitsInTheChatsQueue:
+    """A press that continues a run is serialized with the chat's messages (#3934)."""
+
+    async def test_the_press_is_acknowledged_and_queued_without_continuing_the_run(self):
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+            patch.object(service.runner, "resume", new=AsyncMock()) as resume,
+            patch(f"{_MODULE}.ApprovalService") as approvals,
+        ):
+            await service.press(_press(prompt, 0, bot))
+
+        env.adapter.acknowledge.assert_awaited_once()
+        resume.assert_not_awaited()
+        approvals.return_value.decide.assert_not_called()
+        assert env.answered == []
+        job = queued.await_args.args[2]
+        assert queued.await_args.args[1] is PROCESS_CHANNEL_PRESS
+        assert queued.await_args.kwargs["concurrency_key"] == conversation_queue(
+            bot.id, prompt.platform_chat_id
+        )
+        assert (job.prompt_id, job.bot_id, job.authorization_generation) == (
+            prompt.id,
+            bot.id,
+            bot.authorization_generation,
+        )
+        assert job.organization_id == ORG
+
+    @pytest.mark.security
+    async def test_the_job_holds_no_credential_and_one_waits_per_person_and_prompt(self):
+        """Discord's acknowledgement handle is the interaction's bearer token, and
+        repeated presses must not pile up in the chat's queue (Codex on #3968)."""
+        bot = _bot()
+        prompt = _prompt()
+        press = dataclasses.replace(
+            _press(prompt, 0, bot), ack_id="interaction-token", trigger_id="form-handle"
+        )
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin"),
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(press)
+
+        job = queued.await_args.args[2]
+        assert "interaction-token" not in job.model_dump_json()
+        assert "form-handle" not in job.model_dump_json()
+        assert queued.await_args.kwargs["dedupe_key"] == f"channel-press:{prompt.id}:U1"
+        assert queued.await_args.kwargs["dedupe_active"] is True
+
+    @pytest.mark.security
+    async def test_a_matrix_press_carries_its_server_so_erasure_finds_it(self):
+        bot = _bot()
+        bot.platform = "matrix"
+        bot.api_base_url = "https://matrix.example.org/"
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin"),
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(_press(prompt, 0, bot))
+
+        assert queued.await_args.args[2].server_url == identity_scope(bot)["server_url"]
+
+    async def test_a_press_inside_the_chats_own_delivery_continues_at_once(self):
+        """A numbered answer typed as a message is already in the chat's queue; queued
+        again it would land behind messages sent after it (Codex on #3968)."""
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+            patch.object(service, "_settle", new=AsyncMock(return_value=None)) as settle,
+        ):
+            await service.press(_press(prompt, 0, bot), in_chat_queue=True)
+
+        queued.assert_not_awaited()
+        settle.assert_awaited_once()
+        env.adapter.settle_prompt.assert_awaited_once()
+
+    async def test_a_multi_select_pick_is_taken_at_once_and_queues_nothing(self):
+        bot = _bot()
+        prompt = _prompt(QUESTION, multi_select=True)
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch(f"{_MODULE}.channel_prompt_repo.for_call", new=AsyncMock(return_value=[prompt])),
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(_press(prompt, 0, bot))
+
+        assert env.picked == [["Formal"]]
+        queued.assert_not_awaited()
+
+    async def test_a_multi_select_pick_that_is_refused_says_why_and_queues_nothing(self):
+        bot = _bot()
+        prompt = _prompt(QUESTION, multi_select=True)
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(
+                service, "_toggle", new=AsyncMock(side_effect=BadRequestError(message="Too late"))
+            ),
+            patch.object(service, "_close_if_decided_elsewhere", new=AsyncMock()) as closed,
+            patch(f"{_MODULE}.enqueue", new=AsyncMock()) as queued,
+        ):
+            await service.press(_press(prompt, 0, bot))
+
+        assert env.said() == ["Too late"]
+        closed.assert_awaited_once()
+        queued.assert_not_awaited()
+
+    @staticmethod
+    def _job(bot: MagicMock, prompt: MagicMock, **changes: Any) -> ChannelPress:
+        press = _press(prompt, 0, bot)
+        fields: dict[str, Any] = {
+            "organization_id": ORG,
+            "bot_id": bot.id,
+            "authorization_generation": bot.authorization_generation,
+            "prompt_id": prompt.id,
+            "platform": press.platform,
+            "platform_user_id": press.platform_user_id,
+            "platform_chat_id": press.platform_chat_id,
+            "value": press.value,
+        }
+        return ChannelPress(**{**fields, **changes})
+
+    @pytest.mark.security
+    async def test_a_bot_reconnected_while_the_press_waited_continues_nothing(self):
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(service, "_settle", new=AsyncMock()) as settle,
+        ):
+            await service.continue_press(
+                self._job(bot, prompt, authorization_generation=uuid.uuid4())
+            )
+
+        settle.assert_not_awaited()
+        assert env.said() == []
+
+    @pytest.mark.security
+    async def test_a_bot_of_another_organization_continues_nothing(self):
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin"),
+            patch.object(service, "_settle", new=AsyncMock()) as settle,
+        ):
+            await service.continue_press(self._job(bot, prompt, organization_id=uuid.uuid4()))
+
+        settle.assert_not_awaited()
+
+    async def test_a_prompt_answered_while_the_press_waited_is_left_alone(self):
+        bot = _bot()
+        prompt = _prompt(answered_at="meanwhile")
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(service, "_settle", new=AsyncMock()) as settle,
+        ):
+            await service.continue_press(self._job(bot, prompt))
+
+        settle.assert_not_awaited()
+        env.adapter.settle_prompt.assert_not_awaited()
+
+    async def test_a_presser_unlinked_while_the_press_waited_is_told_to_link(self):
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role=None) as env,
+            patch.object(service, "_settle", new=AsyncMock()) as settle,
+        ):
+            await service.continue_press(self._job(bot, prompt))
+
+        settle.assert_not_awaited()
+        assert env.said() == [LINK_FIRST]
+
+    async def test_a_mattermost_press_tells_the_workers_adapter_its_server(self):
+        """Settling patches the post on the bot's own server (Codex on #3968)."""
+        bot = _bot()
+        bot.api_base_url = "https://chat.example.com"
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(service, "_settle", new=AsyncMock(return_value=None)),
+        ):
+            await service.continue_press(self._job(bot, prompt, platform="mattermost"))
+            await service.continue_press(self._job(bot, prompt))
+
+        env.adapter.prepare_connection.assert_called_once_with(
+            str(bot.id), api_base_url="https://chat.example.com", app_token=None
+        )
+        assert env.adapter.settle_prompt.await_count == 2
+
+    async def test_a_value_that_names_nothing_continues_nothing(self):
+        bot = _bot()
+        prompt = _prompt()
+        service = ChannelPrompts(_session())
+        with (
+            _Patched(bot=bot, prompt=prompt, role="admin") as env,
+            patch.object(service, "_settle", new=AsyncMock()) as settle,
+        ):
+            await service.continue_press(self._job(bot, prompt, value="nonsense"))
+
+        settle.assert_not_awaited()
+        env.adapter.send_message.assert_not_awaited()
+
+
+async def test_the_worker_continues_a_queued_press_on_a_session_of_its_own():
+    from app.worker import handlers, jobs
+    from app.worker.tasks import channel_tasks
+
+    job = MagicMock()
+    session = MagicMock()
+
+    class _Context:
+        async def __aenter__(self) -> MagicMock:
+            return session
+
+        async def __aexit__(self, *exc: object) -> None:
+            return None
+
+    with (
+        patch.object(channel_tasks, "get_db_context", return_value=_Context()),
+        patch(f"{_MODULE}.ChannelPrompts.continue_press", new=AsyncMock()) as continued,
+    ):
+        await channel_tasks.process_channel_press(job)
+
+    continued.assert_awaited_once_with(job)
+    assert (
+        handlers.production()[jobs.PROCESS_CHANNEL_PRESS.kind].run
+        is channel_tasks.process_channel_press
+    )

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type InputField,
   fieldCaption,
+  formValuesFrom,
   initialValues,
   inputFieldsOf,
   inputSchemaOf,
@@ -310,5 +311,66 @@ describe("serverFieldProblems", () => {
     expect(serverFieldProblems([{ field: "seats.0", type: "int_type" }], fields).problems).toEqual({
       seats: "integer",
     });
+  });
+});
+
+describe("formValuesFrom", () => {
+  const fields = [
+    field({ name: "email" }),
+    field({ name: "devices", type: "string_list" }),
+    field({ name: "price", type: "number" }),
+    field({ name: "seats", type: "integer" }),
+    field({ name: "urgent", type: "boolean" }),
+    field({ name: "due", type: "date" }),
+    field({ name: "plan", type: "choice", options: ["basic", "pro"] }),
+  ];
+  const input = {
+    email: "a@b.co",
+    devices: ["leaf-01", "leaf-02"],
+    price: 12.5,
+    seats: 3,
+    urgent: true,
+    due: "2026-12-10",
+    plan: "pro",
+  };
+
+  it("is the inverse of runInputFrom for every field type", () => {
+    expect(runInputFrom(fields, formValuesFrom(fields, input))).toEqual({ input });
+  });
+
+  it("leaves an optional field out again when the input did not hold it", () => {
+    // A switch is always sent, off when untouched, so it is not a field that can be left out.
+    const optional = fields
+      .filter((entry) => entry.type !== "boolean")
+      .map((entry) => ({ ...entry, required: false }));
+    expect(runInputFrom(optional, formValuesFrom(optional, { email: "a@b.co" }))).toEqual({
+      input: { email: "a@b.co" },
+    });
+  });
+
+  it("never fills a file field, whatever the input holds for it", () => {
+    const files = [field({ name: "cv", type: "file" }), field({ name: "scans", type: "files" })];
+    const ref = { kind: "file", file_id: "f1", content_type: "text/plain", byte_size: 1 };
+    expect(formValuesFrom(files, { cv: ref, scans: [ref] })).toEqual({});
+  });
+
+  it("skips a value of the wrong type instead of showing it as something else", () => {
+    const values = formValuesFrom(fields, {
+      email: 5,
+      devices: "a",
+      price: "x",
+      seats: null,
+      urgent: "yes",
+      due: 20261210,
+      plan: ["pro"],
+      unknown: "ignored",
+    });
+    expect(values).toEqual({});
+  });
+
+  it("leaves out a list its lines would give back changed, so a run never sends it altered", () => {
+    for (const devices of [["rack\nslot"], ["leaf-01", ""], [" leaf-01"]]) {
+      expect(formValuesFrom(fields, { devices })).toEqual({});
+    }
   });
 });

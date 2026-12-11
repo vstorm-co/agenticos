@@ -237,6 +237,43 @@ async def start_artifact_action(
     return await service.start_action(ctx, artifact_id, version_id, workflow_id, data)
 
 
+@router.post(
+    "/{artifact_id}/versions/{version_id}/agent-actions/{agent_id}/runs",
+    response_model=ArtifactActionRunStarted,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        400: {"description": "The input is not a `prompt` and the task's `files`"},
+        429: {"description": "Too many starts from this page"},
+    },
+)
+async def start_artifact_agent_action(
+    artifact_id: UUID,
+    version_id: UUID,
+    agent_id: UUID,
+    data: ArtifactActionRunCreate,
+    service: ArtifactSvc,
+    ctx: Auth,
+) -> Any:
+    """Run an agent the page declares, as the caller. The console asks the person first.
+
+    The input is `{"prompt": ..., "files": [task input ids]}`; files need a `task_id`,
+    and every agent run of one task continues one conversation. The run is queued and
+    the answer is the run request to read it by. A 403 for an impersonated session, a
+    404 for anything else that does not fit, never saying which.
+    """
+    return await service.start_agent_action(ctx, artifact_id, version_id, agent_id, data)
+
+
+@router.get("/{artifact_id}/actions/agent-runs/{request_id}", response_model=ArtifactActionRun)
+async def get_artifact_agent_action_run(
+    artifact_id: UUID, request_id: UUID, service: ArtifactSvc, ctx: Auth
+) -> Any:
+    """How an agent run this page queued for the caller stands: its status, latest answer,
+    the questions it waits on (answer them at `POST /runs/{agent_run_id}/answers`), the
+    files it presented and a short error. A 404 for any other run."""
+    return await service.agent_action_run(ctx, artifact_id, request_id)
+
+
 @router.get("/{artifact_id}/actions/runs/{run_id}", response_model=ArtifactActionRun)
 async def get_artifact_action_run(
     artifact_id: UUID, run_id: UUID, service: ArtifactSvc, ctx: Auth
@@ -585,12 +622,12 @@ async def get_map_tile(z: int, x: int, y: int) -> Response:
 
 
 @content_router.get("/visual-frame", response_class=Response)
-async def get_visual_frame() -> Response:
+async def get_visual_frame(diagram: bool = False) -> Response:
     """The page a visual is drawn in: fixed, holding no visual, under the app sandbox.
 
     The console posts the drawing into it while the agent writes it.
     """
-    return visual_frame_response(await frame_document())
+    return visual_frame_response(await frame_document(), diagram=diagram)
 
 
 @content_router.get(

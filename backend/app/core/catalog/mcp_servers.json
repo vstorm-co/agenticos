@@ -1320,6 +1320,17 @@
     "icon": "railway"
   },
   {
+    "key": "floo",
+    "name": "Floo",
+    "description": "Create, deploy and manage production web apps, with hosting, Postgres, auth, scheduled jobs and storage.",
+    "category": "development",
+    "auth": "token",
+    "url": "https://api.getfloo.com/mcp",
+    "docs_url": "https://getfloo.com/docs/guides/mcp",
+    "token_hint": "A Floo API key (FLOO_KEY) from your Floo account, for the organizations and apps the agent should manage. It is sent as an Authorization: Bearer header.",
+    "icon": ""
+  },
+  {
     "key": "replit",
     "name": "Replit",
     "description": "Turn ideas into apps and websites.",

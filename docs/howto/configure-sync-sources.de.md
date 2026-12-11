@@ -1,5 +1,5 @@
 ---
-source_sha: "1da387a2c64d"
+source_sha: "efe139c494b2"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -652,8 +652,11 @@ daher den Ordner der Quelle erneut auflisten.
 Hat sich etwas geändert, listet der Sync den Ordner auf und lädt jede Datei der
 konfigurierten Typen herunter. Eine Datei, deren Inhalt sich nicht geändert hat,
 wird dann vor dem Einbetten übersprungen, sodass nur neue und geänderte Dateien
-eine Einbettung kosten. Eine Datei wird von der Adresse heruntergeladen, die Graph
-für sie angibt, ohne das Token der App. Eine Datei über der Dokumentgrenze der
+eine Einbettung kosten. Eine Datei wird von Microsoft Graph selbst
+heruntergeladen (dem `contentStream` des Elements), mit dem Token der App. Die
+vorab authentifizierte SharePoint-Downloadadresse wird nicht verwendet: Ein Tenant
+kann sie bereits ablehnen, und Microsoft schaltet sie am 1. April 2027 ab. Eine
+Datei über der Dokumentgrenze der
 Wissensbasis (`MAX_UPLOAD_SIZE_MB`, standardmäßig 50 MB) wird nicht
 heruntergeladen und zählt als fehlgeschlagene Datei.
 
@@ -670,8 +673,9 @@ entfernt wie eine Datei, die die Auflistung nicht genannt hat.
 
 ### Netzwerk { #network }
 
-Der Worker braucht ausgehendes HTTPS zu `login.microsoftonline.com`,
-`graph.microsoft.com` und den `*.sharepoint.com`-Hosts Ihres Tenants. Nichts, was
+Der Worker braucht ausgehendes HTTPS zu `login.microsoftonline.com` und
+`graph.microsoft.com`. Mit den `*.sharepoint.com`-Hosts Ihres Tenants verbindet er
+sich nicht. Nichts, was
 der Bearbeiter einer Quelle eintippt, wird zu einer Adresse, mit der sich der
 Worker verbindet: Die Site-URL ist nur ein Name, den Graph nachschlägt. Die
 nationalen Clouds von Microsoft, etwa US Government und China, nutzen andere Hosts

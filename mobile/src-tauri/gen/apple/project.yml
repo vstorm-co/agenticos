@@ -73,6 +73,9 @@ targets:
         # app that asks for the microphone without saying why.
         NSMicrophoneUsageDescription: To dictate a message and talk to your agents by voice.
         NSFaceIDUsageDescription: To unlock AgenticOS.
+        # Only the system's TLS; answering export compliance here lets a release
+        # reach App Store review without a question in App Store Connect.
+        ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: co.vstorm.agenticos

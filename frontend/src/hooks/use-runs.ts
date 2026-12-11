@@ -365,7 +365,16 @@ export function useDelegatedRuns(parentRunId: string) {
  * with the query disabled there is no `[]` from a refusal for the queue to draw
  * as "nothing waiting".
  */
-export function useApprovals(options?: { enabled?: boolean; skip?: number }) {
+export function useApprovals(options?: {
+  enabled?: boolean;
+  skip?: number;
+  /**
+   * Keep polling while the page is hidden. The desktop app's console window
+   * closes to the tray hidden, and it still has to see a new approval to raise
+   * its notification.
+   */
+  refetchInBackground?: boolean;
+}) {
   // The queue is server-paged. It used to ask for no page at all and take the
   // route's default fifty, so with fifty or more waiting, the request an alert
   // was about was the one row its reader could not reach - the alert addresses
@@ -382,6 +391,7 @@ export function useApprovals(options?: { enabled?: boolean; skip?: number }) {
     },
     networkMode: "offlineFirst",
     refetchInterval: 30_000,
+    refetchIntervalInBackground: options?.refetchInBackground ?? false,
     enabled: options?.enabled ?? true,
     // The previous page stays on screen while the next loads. Not only to avoid
     // a flash of empty table: `total` is what the pager counts, and a page
@@ -401,7 +411,55 @@ export function useApprovals(options?: { enabled?: boolean; skip?: number }) {
   };
 }
 
-export function useDecideApproval() {
+/**
+ * The calls the given runs are parked on: a workflow run's waiting agent steps (#3938).
+ *
+ * Without `approvals:decide` the server answers only the reader's own platform
+ * calls, so an empty list here means nothing this reader may decide.
+ */
+export function useParkedCalls(runIds: readonly string[]) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.runs.approvalsOf(runIds),
+    queryFn: () => parkedCallsOf(runIds),
+    enabled: runIds.length > 0,
+    refetchInterval: 15_000,
+  });
+  return {
+    // A forced refetch ignores `enabled`; with no run named the queue is unfiltered.
+    approvals: runIds.length > 0 ? (data ?? []) : [],
+    isLoading: runIds.length > 0 && isLoading,
+    error,
+    refetch,
+  };
+}
+
+/** `GET /approvals` takes at most this many `run_id` filters in one request. */
+const RUN_FILTER_LIMIT = 50;
+
+/** The pending calls the runs parked on, asked for in batches the API accepts. */
+async function parkedCallsOf(runIds: readonly string[]): Promise<ToolApproval[]> {
+  if (runIds.length === 0) return [];
+  const batches: string[][] = [];
+  for (let start = 0; start < runIds.length; start += RUN_FILTER_LIMIT) {
+    batches.push(runIds.slice(start, start + RUN_FILTER_LIMIT));
+  }
+  const pages = await Promise.all(
+    batches.map((batch) =>
+      apiClient.get<ApprovalList>("/approvals", {
+        params: batch.map((id): [string, string] => ["run_id", id]),
+      }),
+    ),
+  );
+  return pages.flatMap((page) => page.items);
+}
+
+/**
+ * Decide a parked tool call.
+ *
+ * `resumesRun: false` is for a run something else continues - a workflow's agent
+ * step wakes on the decision by itself, and refuses a resume from the client.
+ */
+export function useDecideApproval({ resumesRun = true }: { resumesRun?: boolean } = {}) {
   const t = useTranslations("pages.runs");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -424,6 +482,7 @@ export function useDecideApproval() {
         return;
       }
       toast.success(approved ? t("decisionApproved") : t("decisionRejected"));
+      if (!resumesRun) return;
       // A cached page can still include a just-decided row, or omit a pending
       // row on another page. Let the server check the full run after every
       // decision; its still-pending refusal is expected and does not run a model.

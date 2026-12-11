@@ -71,8 +71,11 @@ async def _put(
     kb: KnowledgeBase | None = None,
     tenant: uuid.UUID | None = ORG,
     vector: str = "[0.1,0.2,0.3]",
+    marker: int | None = None,
 ) -> None:
-    meta: dict[str, str] = {}
+    meta: dict[str, str | int] = {}
+    if marker is not None:
+        meta["embedding_text"] = marker
     if tenant is not None:
         meta["organization_id"] = str(tenant)
     if kb is not None:
@@ -126,6 +129,18 @@ async def test_the_stored_vector_comes_back_with_the_text(engine: AsyncEngine) -
     )
 
     assert chunk.embedding == [0.5, 0.25, 0.125]
+
+
+async def test_the_embedding_text_marker_comes_back_as_an_int(engine: AsyncEngine) -> None:
+    kb = _kb()
+    await _put(engine, "a", "x" * 120, kb=kb)
+    await _put(engine, "b", "y" * 130, kb=kb, marker=2)
+
+    chunks = await _store(engine).probe_chunks(
+        COLLECTION, kb.vector_scope, min_length=FLOOR, shortest=2
+    )
+
+    assert [chunk.embedding_text for chunk in chunks] == [None, 2]
 
 
 async def test_an_unfiled_readable_chunk_is_a_candidate(engine: AsyncEngine) -> None:

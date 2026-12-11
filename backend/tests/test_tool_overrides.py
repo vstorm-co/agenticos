@@ -159,7 +159,7 @@ class TestWhatTheModelSees:
 
         offered = await _tools_offered(spec, resources={"kb_collection_names": ["kb_1"]})
 
-        assert [tool.name for tool in offered] == ["search_refund_policy"]
+        assert [tool.name for tool in offered] == ["search_refund_policy", "view_picture"]
 
     @pytest.mark.anyio
     async def test_a_reworded_description_reaches_the_model(self):
@@ -180,10 +180,10 @@ class TestWhatTheModelSees:
 
         offered = await _tools_offered(spec, resources={"kb_collection_names": ["kb_1"]})
 
-        assert [tool.description for tool in offered] == [
+        assert [tool.description for tool in offered if tool.name != "view_picture"] == [
             "Search the refund policy before quoting a window."
         ]
-        assert [tool.name for tool in offered] == ["search_documents"]
+        assert [tool.name for tool in offered] == ["search_documents", "view_picture"]
 
     @pytest.mark.anyio
     async def test_a_renamed_tool_still_belongs_to_the_capability_that_owns_it(self):
@@ -200,7 +200,7 @@ class TestWhatTheModelSees:
 
         offered = await _tools_offered(spec, resources={"kb_collection_names": ["kb_1"]})
 
-        assert [tool.capability_id for tool in offered] == ["knowledge"]
+        assert [tool.capability_id for tool in offered] == ["knowledge", "knowledge"]
 
     @pytest.mark.anyio
     async def test_an_override_cannot_reach_another_capabilitys_tool(self):
@@ -225,6 +225,7 @@ class TestWhatTheModelSees:
 
         assert {tool.name: tool.capability_id for tool in offered} == {
             "search_documents": "knowledge",
+            "view_picture": "knowledge",
             "create_chart": "charts",
         }
 
@@ -372,9 +373,9 @@ class TestSpecsPublishedBeforeThisExisted:
 
         offered = await _tools_offered(spec, resources={"kb_collection_names": ["kb_1"]})
 
-        assert [(tool.name, tool.description) for tool in offered] == [
-            ("search_orders", "Search the order archive.")
-        ]
+        assert [
+            (tool.name, tool.description) for tool in offered if tool.name != "view_picture"
+        ] == [("search_orders", "Search the order archive.")]
 
     def test_the_old_keys_are_rewritten_rather_than_kept_alongside(self):
         """Two ways to rename one tool is the arrangement this replaced."""

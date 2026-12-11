@@ -221,11 +221,19 @@ export function useDownloadTeamsPackage() {
 }
 
 /** Where a trigger can post: the Teams channels and group chats the organization's bots are in. */
-export function useTeamsConversations(enabled = true) {
+/**
+ * Where a routine may post in Teams: the agent's own bot's channels, and the group
+ * chats where the reader talks to that bot (#3854).
+ */
+export function useTeamsConversations(agentId: string | null, enabled = true) {
   return useQuery({
-    queryKey: qk.channelBots.teamsConversations(),
+    queryKey: qk.channelBots.teamsConversations(agentId),
     queryFn: async () =>
-      (await apiClient.get<{ items: TeamsConversation[] }>("/channels/teams-conversations")).items,
+      (
+        await apiClient.get<{ items: TeamsConversation[] }>("/channels/teams-conversations", {
+          params: agentId ? { agent_id: agentId } : undefined,
+        })
+      ).items,
     enabled,
   });
 }

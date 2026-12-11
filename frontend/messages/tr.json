@@ -389,6 +389,7 @@
     "developerAccess": "API ve MCP",
     "eventSources": "Olay kaynakları",
     "more": "Daha fazla",
+    "reports": "Bildirimler",
     "housekeeping": "Temizlik"
   },
   "layout": {
@@ -516,9 +517,11 @@
     "triggerLabel": "Bildirimler{count, plural, =0 {} other {, # okunmamış}}",
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
+      "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
       "budgetExceeded": "{agent} durduruldu: {scope, select, agent {aylık budget'ı} group {bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {organizasyonun aylık budget'ı} other {bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
       "budgetWarning": "{group}, {limit} aylık budget'ının %{share} kadarını kullandı.",
       "workflowApproval": "Onay gerekiyor: {title}",
+      "workflowQuestion": "{agent}, {workflow} içinde size bir soru soruyor",
       "runCompleted": "{agent} bir run'ı tamamladı.",
       "routineFinished": "{routine} tamamlandı.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -710,7 +713,6 @@
     "deleted": "Bilgi tabanı silindi",
     "description": "AI erişimi için kullanılan belge koleksiyonlarınızı yönetin.",
     "documentRemoved": "Belge kaldırıldı",
-    "embeddingsSaved": "Embedding provider güncellendi",
     "failedCloneIntegration": "Entegrasyon kopyalanamadı",
     "failedDelete": "Bilgi tabanı silinemedi",
     "failedDeleteDocument": "Belge silinemedi",
@@ -720,7 +722,6 @@
     "failedTriggerSync": "Eşitleme başlatılamadı",
     "failedUpdate": "Bilgi tabanı güncellenemedi",
     "inactive": "Etkin değil",
-    "ingestionSaved": "Alım ayarları kaydedildi",
     "integrationCloned": "Entegrasyon bu bilgi tabanına kopyalandı",
     "namePlaceholder": "Ürün belgeleri",
     "scopeApp": "Uygulama genelinde",
@@ -801,6 +802,7 @@
     "cancelled": "İptal edildi",
     "done": "Tamamlandı",
     "error": "Başarısız oldu",
+    "picturesNotDescribed": "Açıklanamayan görseller: {total} görselden {failed}",
     "processing": "İşleniyor",
     "running": "Çalışıyor",
     "stored": "Saklandı · dizine eklenmedi"
@@ -1356,16 +1358,16 @@
     "stepTestInsideALoop": "Döngü içindeki adım her öğe için bir kez çalışır; onun yerine döngüyü test edin.",
     "stepTestWriteTitle": "Yazan bir adım test edilsin mi?",
     "stepTestWriteDescription": "Test gerçek işlemi yapar: kayıtlar yazılır ve mesajlar gerçek bir run’da olduğu gibi gönderilir.",
-    "stepPin": "Test verisi olarak sakla",
-    "stepPinWrite": "Test verisi belirle",
-    "stepPinEdit": "Test verisini düzenle",
-    "stepUnpin": "Test verisini kaldır",
-    "stepPinnedHint": "Test verisi: test run’ları adımı çalıştırmadan bu veriyi aktarır. Yayımlanan sürümler adımı her zaman çalıştırır.",
-    "stepPinEditor": "JSON biçiminde test verisi",
+    "stepPin": "Adımı sabitle",
+    "stepPinWrite": "Veriyi sabitle",
+    "stepPinEdit": "Sabitlenmiş veriyi düzenle",
+    "stepUnpin": "Adımın sabitlemesini kaldır",
+    "stepPinEdited": "Sabitlendikten sonra düzenlendi",
+    "stepPinnedHint": "Test run’ları adımı çalıştırmak yerine bu veriyi kullanır. Yayımlanmış sürümler adımı her zaman çalıştırır.",
+    "stepPinEditor": "Sabitlenmiş veri (JSON)",
     "stepPinSave": "Kaydet",
     "stepPinCancel": "İptal",
-    "stepPinNotJson": "Geçerli JSON değil.",
-    "stepPinNotObject": "Test verisi, süslü parantezler içindeki bir JSON nesnesi olmalıdır.",
+    "stepPinNotObject": "Sabitlenmiş veri bir JSON nesnesi olmalıdır.",
     "stepPinTooLarge": "Test verisi en fazla {limit} bayt olabilir.",
     "stepHasPinnedData": "Sabitlenmiş veri var: test run’ları adımı çalıştırmak yerine bu veriyi kullanır.",
     "nodeSummaryFirst": "İlk {count} öğe",
@@ -1634,6 +1636,9 @@
     "conditionWrite": "İfade olarak yaz",
     "dataSourceButton": "Veri",
     "dataSourceWhole": "aktardığı her şey",
+    "dataSourceSearch": "Adımlarda ve alanlarda ara",
+    "dataSourceNoMatch": "Eşleşen yok.",
+    "dataSourceFieldFolds": "{field} alanları",
     "dataSourceInsert": "Önceki bir adımdan {field} alanına veri ekle",
     "dataSourceRead": "{field} değerini önceki bir adımdan al",
     "dataSourceClear": "Bunun yerine {field} değerini yaz",
@@ -1664,7 +1669,7 @@
     "openScopeLabel": "Döngü gövdesini aç",
     "bindingPathLabel": "İçindeki alan",
     "bindingPathPlaceholder": "ör. record_id veya fields.Email",
-    "bindingJsonInvalid": "Geçerli JSON olmadığından kaydedilmedi.",
+    "bindingJsonInvalid": "Kaydedilmedi.",
     "validationTriggerNotEntry": "Gözetimsiz her tür için bir trigger kullanın.",
     "triggerHintManual": "Düzenleyicinin sağ üstündeki Run düğmesiyle veya run sayfasından başlatın. Başlarken sorulacak alanları tanımlayın.",
     "dataValueSetOnce": "Her run için bir kez ayarlanır ve asla üzerine yazılmaz: sonraki adımlar bu değeri okur ama değiştiremez. Değiştirmek için ondan yeni bir değer oluşturan bir adım ekleyin.",
@@ -1738,6 +1743,16 @@
     "quickLogNoOutputs": "En az bir çıktı seçin.",
     "quickLogNoPorts": "Bu adımın çıktısı yok; başarısız olduğunda bir log satırı yazar.",
     "quickLogMark": "Bir log satırı yazar",
+    "quickLogInsert": "Değer ekle",
+    "quickLogSuggestions": "Kullanabileceğiniz değerler",
+    "quickLogStep": "Adım adı",
+    "quickLogOutcome": "Çıkış yaptığı port",
+    "quickLogOutput": "Tüm çıktı",
+    "quickLogInput": "Tüm girdi",
+    "quickLogError": "Hata",
+    "quickLogInputField": "Girdi · {type}",
+    "quickLogField": "Çıktı · {type}",
+    "quickLogFieldUntyped": "Çıktı",
     "menuSwitchOff": "Kapat",
     "menuResetSize": "Boyutu sıfırla",
     "menuSwitchOn": "Aç",
@@ -1800,7 +1815,9 @@
     "bindingDropUnreachable": "Bu adım diğerinden veri okuyamaz: diğer adım her zaman önce çalışmıyor.",
     "validationBindingTemplateNotText": "Şablon metin üretir; bu alan metin kabul etmiyor.",
     "templateUnknown": "{placeholder}, bu adımın okuyabileceği bir alanı belirtmiyor.",
-    "templatePreview": "Önizleme:",
+    "templatePreview": "Önizleme",
+    "templatePreviewMore": "Daha fazla göster",
+    "templatePreviewLess": "Daha az göster",
     "templateSuggestions": "Önceki adımlardaki değerler",
     "triggerHintCall": "Başka bir workflow’daki Run a workflow adımı bunu girdisiyle başlatır; girdi bu giriş sözleşmesine göre doğrulanır. Sonraki adımlar girdiyi payload olarak okur.",
     "pickerWorkflowLabel": "Workflow",
@@ -1865,6 +1882,12 @@
     "nodeSummaryAnd": " ve ",
     "nodeSummaryOr": " veya ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · canlı",
+    "cardAgentLiveVersion": "{name} · canlı (v{version})",
+    "pickerVersionAlwaysLive": "Her zaman canlı sürüm",
+    "stepOpenAgentRun": "Agent run’ını aç",
+    "stepErrorReference": "Hata referansı",
+    "stepErrorReferenceCopy": "Hata referansını kopyala",
     "pickerVersionLive": "Canlı",
     "triggerHintForm": "Yayımlamak bu workflow’a bu alanları içeren herkese açık bir sayfa verir. Her yanıt sizin adınıza bir run başlatır; bağlantıyı Trigger gösterir. Sonraki adımlar yanıtları payload olarak okur.",
     "stepTabEvals": "Evals",
@@ -2414,7 +2437,9 @@
       "runsOf": "Bu workflow’ların run’ları",
       "task": "Görev",
       "savedInProject": "Dosyalar {project} içinde, {folder} klasörüne kaydedilir; üyeler orada görür.",
-      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz."
+      "savedPersonal": "Kişisel bir görev: dosyalarını yalnızca siz görürsünüz.",
+      "whyAgent": "“{page}” sayfası bu ajandan sizin adınıza, erişiminiz ve bütçenizle çalışmasını istiyor. Devam etmeden önce ne göndereceğini kontrol edin.",
+      "runsOfAgents": "Bu sayfanın çalıştırdığı ajanlar ve iş akışları"
     },
     "consent": {
       "confirmed": "Veriler onaylandı",
@@ -2779,7 +2804,27 @@
       "aWorkflow": "bir iş akışı",
       "notSaved": "{workflow} sonuçları kaydedilemedi",
       "saveAgain": "Yeniden kaydet",
-      "savingAgain": "Kaydediliyor…"
+      "savingAgain": "Kaydediliyor…",
+      "conversation": "Konuşma"
+    },
+    "agentRun": {
+      "title": "{name} çalıştırması",
+      "status": {
+        "queued": "Başlamayı bekliyor",
+        "running": "Çalışıyor",
+        "awaiting_answer": "Size bir sorusu var",
+        "awaiting_approval": "Onay bekliyor",
+        "completed": "Tamamlandı",
+        "failed": "Tamamlanmadı"
+      },
+      "openConversation": "Konuşmayı aç",
+      "close": "Kapat",
+      "answerFailed": "Yanıtınız gönderilmedi. Tekrar deneyin.",
+      "results": "Gösterdiği dosyalar",
+      "open": "Aç",
+      "download": "İndir",
+      "downloadNamed": "{name} indir",
+      "downloadFailed": "Dosya indirilemedi."
     }
   },
   "mcpOauth": {
@@ -3177,7 +3222,6 @@
       "filedUnder": "{unit} altında dosyalandı",
       "filedUnderNext": "Eklediğiniz sonraki dosyalar <strong>{unit}</strong> altında dosyalanır.",
       "groupRelatedDocumentsInto": "Agentların yanıt verirken kullandığı belgeler. Bir bilgi tabanı oluşturup içine dosya yükleyin, ardından tabanın sayfasından veya agent Builder içinden bunu agenta ekleyin.",
-      "howDocumentsAreRead": "Belgeler nasıl okunur",
       "images": "+ görsel",
       "imagesDescribedBy": "Görselleri açıklayan model: {model}",
       "integrations": "Entegrasyonlar",
@@ -3249,7 +3293,6 @@
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
       "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir.",
-      "editDetails": "Ayrıntıları düzenle",
       "restore": "Geri yükle",
       "archiveKnowledgeBase": "Bilgi tabanını arşivle",
       "archivedTitle": "Bu bilgi tabanı arşivlendi",
@@ -3846,6 +3889,7 @@
       "speechUseOrganizationDefaults": "Organizasyon varsayılanlarını kullan",
       "speechOrganizationDefaultsHint": "Organizasyonun sağlayıcı, model, ses ve anahtarını birlikte kullanın. Bu ajanın kendi sesini yapılandırmak için kapatın.",
       "improveFromGaps": "İyileştir",
+      "background": "Arka plan",
       "filterToReview": "İncelenecek",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir agent önermiyor.",
@@ -4072,6 +4116,8 @@
       "prefAnnouncementTrigger": "Bir dağıtım yöneticisi, dağıtım genelinde seçilen kitleye mesaj gönderir.",
       "prefWorkflowNotification": "Workflow bildirimleri",
       "prefWorkflowNotificationTrigger": "Görebildiğiniz bir workflow, adımlarından biri aracılığıyla size mesaj gönderir.",
+      "prefWorkflowInputRequested": "Workflow onayları ve soruları",
+      "prefWorkflowInputRequestedTrigger": "Bir workflow kararınızı bekliyor ya da bir agent adımı size soru soruyor.",
       "prefWorkflowLogAlert": "Workflow log uyarıları",
       "prefWorkflowLogAlertTrigger": "Görebildiğiniz bir workflowun logu, uyarı eşiğini aşar.",
       "prefArtifactOwnerChanged": "Sayfa sahipliği değişiklikleri",
@@ -4202,6 +4248,8 @@
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
       "openMobileApp": "Mobil uygulamayı kur",
       "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
+      "prefContentReported": "Bildirilen mesajlar",
+      "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
       "prefApiKeyRevocation": "Kullanılmayan API anahtarları",
       "prefApiKeyRevocationTrigger": "API anahtarlarınızdan biri kimse kullanmadığı için iptal edilmek üzere ya da iptal edildi."
     },
@@ -4561,7 +4609,9 @@
         "cancelled": "İptal edildi",
         "notReached": "Ulaşılmadı",
         "starting": "Başlıyor",
-        "switchedOff": "Kapalı"
+        "switchedOff": "Kapalı",
+        "reused": "Yeniden kullanıldı",
+        "pinned": "Sabitlendi"
       },
       "startRun": "Run başlat",
       "startRunTitle": "Run başlat",
@@ -4571,9 +4621,13 @@
       "modeReal": "Yayımlanmış sürüm",
       "startRunInput": "Girdi (JSON)",
       "startRunInputInvalid": {
-        "notJson": "Geçerli JSON değil.",
         "notObject": "Girdi bir JSON nesnesi olmalı."
       },
+      "startRunJsonHint": "JSON yerine bir form doldurmak için tetikleyiciye girdi alanları ekleyin.",
+      "startRunKeepInput": "Bu girdiyi test run’ları için sakla",
+      "startRunKeepInputHint": "Taslağı test et, siz değiştirene kadar bu değerleri kullanır.",
+      "startRunKeepInputFiles": "Dosya içeren girdi saklanamaz.",
+      "startRunSaving": "Taslak kaydediliyor…",
       "cancel": "İptal",
       "runColumns": {
         "id": "Run kimliği",
@@ -4760,13 +4814,18 @@
       "runDraft": "Taslağı test et",
       "runHint": "Yayımlanmış sürüm yerine taslağı çalıştırır (Ctrl veya Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# adım sabitlendi} other {# adım sabitlendi}}",
-      "runPinnedHint": "Bu adımlar testte çalışmaz; bunun yerine sabitlenmiş test verilerini aktarır. {steps}",
+      "runPinnedHint": "Sabitlenmiş adımlar testte çalışmaz. Sabitlenmiş verilerini kullanır.",
+      "runPinnedEdited": "Bazı sabitlenmiş adımlar sabitlendikten sonra düzenlendi",
+      "runChangeTestInput": "Test girdisini değiştir",
       "runNeedsSteps": "Önce bir adım ekleyin",
       "runBlockedByProblems": "{count, plural, one {Önce # sorunu çözün} other {Önce # sorunu çözün}}",
       "liveRunTitle": "Deneme run'ı",
       "liveRunSteps": "{count, plural, one {# adım tamamlandı} other {# adım tamamlandı}}",
       "liveRunOpen": "Runı aç",
       "liveRunClose": "Runı gizle",
+      "liveRunChanged": "Taslak son run’dan beri değişti",
+      "liveRunContinue": "Devam et",
+      "liveRunContinueHint": "Taslağı başarısız adımdan itibaren çalıştır",
       "activeOn": "Etkin",
       "activeOff": "Duraklatıldı",
       "activeHintOn": "Tetikleyici runları kendiliğinden başlatır. Duraklatmak için kapatın.",
@@ -4801,6 +4860,8 @@
       "runModeTest": "Taslak (test)",
       "runModeStep": "Adım testi",
       "runModeStepNamed": "Adım testi · {step}",
+      "runModeContinued": "Taslak (test) · devam ettirildi",
+      "runModeContinuedNamed": "Taslak (test) · {step} adımından devam ettirildi",
       "runModeReal": "Yayımlandı",
       "runFilterAnyStatus": "Tüm durumlar",
       "runFilterAnyMode": "Tüm sürümler",
@@ -4840,7 +4901,9 @@
       "logFilterAnyOutcome": "Tüm sonuçlar",
       "logFilterSince": "Yazılma zamanı",
       "logFilterAnySince": "Tüm zamanlar",
-      "logIncludeTest": "Test runlarını dahil et",
+      "logIncludeTest": "Test run’ları",
+      "logLastRun": "Yalnızca son run",
+      "logLastRunValue": "Son run",
       "logTest": "test",
       "logPinned": "sabitlendi",
       "logsEmpty": "Henüz log yok",
@@ -4916,7 +4979,11 @@
       "stepFailRun": "Runı başarısız olarak bitir",
       "stepResolved": "Adım çözümlendi",
       "runStepFinishedLate": "Run durduktan sonra tamamlandı.",
+      "runStepWaitingApproval": "Karar bekliyor",
+      "runStepWaitingQuestion": "Yanıt bekliyor",
       "runRetryOf": "<run>{id}</run> yeniden denendi",
+      "runReusedFrom": "<run>{id}</run> içinden yeniden kullanıldı",
+      "runStepsReused": "{count, plural, one {# adım yeniden kullanıldı} other {# adım yeniden kullanıldı}}",
       "runCopyId": "{id} runının tam kimliğini kopyala",
       "runStartedBy": "Başlatan {trigger}",
       "runDebug": "Editörde hata ayıkla",
@@ -4968,7 +5035,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "{id} runını aç",
-      "liveRunStale": "Son test runından bu yana grafik değişti.",
       "moreActions": "Diğer işlemler",
       "statusArchived": "Arşivlendi",
       "statusNeverPublished": "Taslak, yayımlanmadı",
@@ -5074,6 +5140,8 @@
       "nameRequired": "Bu iş akışı için bir ad girin.",
       "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
       "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar.",
+      "runApprovalsTitle": "Kararınızı bekliyor",
+      "runApprovalsFailed": "Onaylar yüklenemedi.",
       "nothingToReview": "İncelenecek bir şey yok",
       "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir workflow önermiyor."
     },
@@ -5322,6 +5390,7 @@
       "stepApprovalsCounted": "{count, plural, one {# bekliyor} other {# bekliyor}}",
       "stepApprovalExpires": "son kullanma: {at}",
       "stepApprovalNamed": "{count, plural, one {# belirlenmiş onaylayıcı} other {# belirlenmiş onaylayıcı}}",
+      "stepApprovalReview": "Öneriyi incele",
       "stepApprovalProposal": "Öneri",
       "stepApprovalRestore": "Özgün hâle döndür",
       "stepApprovalShowChanges": "Değişiklikleri göster",
@@ -6020,6 +6089,10 @@
       "allow_questions": {
         "title": "Delegate'lerin soru sormasına izin ver",
         "description": "Delegate'in tahmin yürütmek yerine bekleyen kişiye soru sormasını sağlar. Yalnızca sync delegation'da ve bu Agent'a verilmiş uzmanlarda çalışır. Soru onay değildir ve onay yetkisi veremez."
+      },
+      "delegate_without_asking": {
+        "title": "Rutin işleri sormadan devret",
+        "description": "Bu ajanın rutin işleri önce sormadan uygun bir temsilciye devretmesini ve yanıtında kimin ne yaptığını söylemesini sağlar. Kişiye ait kararları yine sorar; onay gerektiren işlemler yine onayı bekler."
       },
       "allow_dynamic": {
         "title": "Agent'ın uzman oluşturmasına izin ver",
@@ -8607,7 +8680,14 @@
       "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}"
     },
     "onePerLine": "Satır başına bir tane",
-    "enableIntegrationTool": "{tool} etkinleştir"
+    "enableIntegrationTool": "{tool} etkinleştir",
+    "attachmentReader": "Sohbet eklerini okuma",
+    "attachmentReaderBuiltin": "Yerleşik okuyucu",
+    "attachmentReaderNone": "Okuma: ajan yalnızca dosyayı alır",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
+    "attachmentReaderOrganization": "Kuruluştaki gibi",
+    "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir."
   },
   "dashboard": {
     "edit": {
@@ -9752,6 +9832,10 @@
         "title": "Kullanıma açın",
         "body": "Yayımlanmış bir agent’ı burada kullanıma açarsınız: web sohbeti, sitenize embed, Slack veya Telegram. Kimlerle paylaşılacağına da burada karar verirsiniz."
       },
+      "agent-background": {
+        "title": "Kendi başına yaptığı işler",
+        "body": "Arka plan, ajanın rutinlerini ve izlemelerini, en son ne yaptıklarını ve durmuş ya da başarısız olmaya devam eden her şeyi listeler - klavyede kimse yokken yaptığı işler."
+      },
       "agent-history": {
         "title": "Her sürüm saklanır",
         "body": "Her yayımlama spec’i bir sürüm olarak sabitler. Bu sürümü bir ortama taşıyabilir, önceki sürüme dönebilir veya run geçmişini bu sürümle karşılaştırabilirsiniz."
@@ -10065,8 +10149,8 @@
         "body": "Koleksiyonun adı, kapsamı ve kontrolleri üstte bulunur. Yenileyebilir, dosya ekleyebilir, okuma biçimini değiştirebilir veya koleksiyonu kaldırabilirsiniz."
       },
       "kb-ingestion": {
-        "title": "Belgeler nasıl okunuyor?",
-        "body": "Koleksiyonun parser’ı, parçalara bölme yöntemi ve embedding modeli dosyalarınızı aranabilir hâle getirir. Bunları değiştirirseniz yeni yüklemeler yeni ayarları kullanır."
+        "title": "Bilgi tabanını düzenle",
+        "body": "Adı, embedding sağlayıcısı, anahtar ve adres ile belgelerin nasıl ayrıştırıldığı. Model oluşturulduğu gibi kalır; ayrıştırma değişiklikleri yeni yüklemelere uygulanır."
       },
       "kb-sync": {
         "title": "Güncel tutun",
@@ -10442,7 +10526,7 @@
       },
       "workflow-logs": {
         "title": "Log’u",
-        "body": "Bu workflow’un quick log ile yazdığı satırlar, en yeni başta olacak şekilde gösterilir. Adım, sonuç veya zamana göre filtreleyin, mesajlarda arayın ve test run’larını dâhil edin. Bir satır onu yazan run’ı açar."
+        "body": "Bu workflow’un adımlarının hızlı logla yazdığı satırlar, en yeniden başlayarak. Adıma, sonuca veya zamana göre daraltın, mesajda arayın ve test run’larını gizleyin. Bir satır, onu yazan run’ı açar."
       },
       "workflow-log-alerts": {
         "title": "Uyarıları",
@@ -10471,6 +10555,10 @@
       "inbox-questions": {
         "title": "Yanıtınızı bekleyen sorular",
         "body": "Agentın yanıtınızı beklediği soruları burada bulun. Yanıtlamak için sohbeti açın."
+      },
+      "inbox-workflow-questions": {
+        "title": "İş akışlarından gelen sorular",
+        "body": "Bekleyen adımın formunu run sayfasında açmak için Yanıtla’yı seçin."
       },
       "inbox-filters": {
         "title": "Kendiliğinden gelenler",
@@ -10632,6 +10720,10 @@
         "title": "Proje takibini yapılandırın",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından bu projenin görev tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
       },
+      "routine-event-prompt": {
+        "title": "Olay alanları",
+        "body": "Olay değerlerinin görünmesini istediğiniz yerlere örnek alanları ekleyin."
+      },
       "routine-access": {
         "title": "Rutin erişimi",
         "body": "Hangi araçların serbestçe çalışacağını, önce soracağını veya kapalı kalacağını seçmek ve eriştiği kaynakları incelemek için rutininizdeki kalkanı kullanın."
@@ -10703,6 +10795,14 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "org-reports": {
+        "title": "Bildirilen mesajlar",
+        "body": "Üyelerin sohbetlerde bildirdiği mesajlar. Bir bildirimi reddedin veya mesajı herkes için kaldırın."
+      },
+      "workflow-run-approvals": {
+        "title": "Run'ın beklediğine karar verin",
+        "body": "Bu run'ın adımlarının ve agent'larının beklediği, karar verebileceğiniz onaylar. Burada karar vermek run'ın devam etmesini sağlar."
       },
       "channels-review-banner": {
         "title": "Göz atmaya değer",
@@ -11169,7 +11269,10 @@
       "modelAndApprovals": "Model ve onaylar",
       "contextUsed": "Kullanılan context",
       "reconnecting": "Yeniden bağlanıyor…",
-      "callOff": "Aramaları Voice kartından açın"
+      "callOff": "Aramaları Voice kartından açın",
+      "attachmentReading": "Okunuyor…",
+      "attachmentReadFailed": "Okunamadı",
+      "waitingForAttachments": "Eklerin okunması bekleniyor"
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -11328,6 +11431,7 @@
       "workedFor": "{duration} çalıştı · {count, plural, =1 {1 adım} other {# adım}}",
       "elapsedSeconds": "{seconds} sn.",
       "elapsedMinutes": "{minutes} dk.{seconds, plural, =0 {} other { # sn.}}",
+      "elapsedHours": "{hours} sa.{minutes, plural, =0 {} other { # dk.}}",
       "stopped": "Durduruldu{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "stoppedAfter": "{duration} sonra durduruldu{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "activityCount": "{count, plural, one {# işlem} other {# işlem}}",
@@ -11426,7 +11530,6 @@
       "messageDelegate": "Delegate'e mesaj gönder",
       "moreEntries": "ve {count, plural, =1 {1 öğe daha} other {# öğe daha}} - tümünü görmek için ham görünümü açın",
       "noArguments": "Argüman yok",
-      "technicalDetails": "Teknik ayrıntılar",
       "noContext": "Bu Agent'a context dosyası eklenmemiş.",
       "noSkills": "Bu Agent'a skill eklenmemiş.",
       "noRelevantDocuments": "İlgili belge bulunamadı",
@@ -11447,6 +11550,15 @@
       "removeStep": "Adımı kaldır",
       "removingStep": "Adım kaldırılıyor",
       "result": "Sonuç",
+      "showRaw": "Ham veriyi göster",
+      "showFormatted": "Biçimli göster",
+      "input": "Girdi",
+      "showMore": "Daha fazla göster",
+      "showLess": "Daha az göster",
+      "showMoreCount": "{count} tane daha göster",
+      "itemCount": "{count, plural, other {# öğe}}",
+      "fieldCount": "{count, plural, other {# alan}}",
+      "rowDetails": "Satır ayrıntıları",
       "errorResult": "Hata",
       "runPython": "Run Python",
       "running": "Çalışıyor…",
@@ -11669,8 +11781,13 @@
       "selectedExecutionTarget": "Komut hedefi seçildi",
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
       "transferredProjectFile": "Proje dosyası aktarıldı",
+      "passingTheTurn": "Sırayı devrediyor",
+      "passedTheTurn": "Sırayı devretti",
       "presentingFile": "Dosya gösteriliyor…",
       "presentedFile": "Dosya gösterildi",
+      "openingPicture": "Görsel açılıyor",
+      "documentPicture": "Belge görseli",
+      "documentPictureFrom": "{document}, sayfa {page}",
       "approveArchiveSkillFork": "{skill} skill'inin {fork} forkunu arşivle",
       "approveDeactivateChannelBot": "{bot} kanal botunu kapat",
       "approveArchiveWatch": "{watch} watch'unuzu arşivle"
@@ -11798,11 +11915,12 @@
       "kind": {
         "mcp": "MCP server'ları",
         "capability": "Capability'ler",
-        "agent": "Agent'lar",
+        "agent": "Görev devrettiği uzmanlar",
         "collection": "Bilgi tabanları",
         "skill": "Skill'ler",
         "context": "Context dosyaları",
         "member": "Kişiler",
+        "participant": "Bu sohbete dahil et",
         "project": "Project'ler",
         "conversation": "Chat'ler"
       },
@@ -12351,7 +12469,91 @@
       "shared": "Sizinle paylaşıldı"
     },
     "runFailedNoAnswer": "Agent yanıt vermedi.",
-    "viewRun": "Run'ı görüntüle"
+    "viewRun": "Run'ı görüntüle",
+    "presence": {
+      "heading": "Ajanlar",
+      "thinking": "Düşünüyor",
+      "waitingApproval": "Onayını bekliyor",
+      "waitingAnswer": "Sana bir sorusu var",
+      "stopped": "Durdu",
+      "done": "Yanıt hazır",
+      "forAgent": "{name} için",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, other {# ajan daha}}",
+      "showFewer": "Daha az göster",
+      "pin": "{name} sabitle",
+      "unpin": "{name} sabitlemeyi kaldır",
+      "runsOf": "{name} çalıştırmaları",
+      "place": {
+        "chat": "Sohbet",
+        "routine": "Rutin",
+        "channel": "Kanal",
+        "delegation": "Devredildi",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Boşta",
+        "thinking": "Düşünüyor",
+        "working": "Çalışıyor",
+        "waiting": "Seni bekliyor",
+        "stopped": "Durdu",
+        "done": "Yanıt hazır"
+      },
+      "newChatWith": "{name} ile yeni sohbet",
+      "approveAction": "Onayla: {action}",
+      "approveVia": "{action} · isteyen {name}",
+      "moreApprovals": "{count, plural, one {Bundan sonra # çağrı daha bekliyor} other {Bundan sonra # çağrı daha bekliyor}}",
+      "approve": "Onayla",
+      "reject": "Reddet",
+      "answerInChat": "Sohbette yanıtla",
+      "answerPlaceholder": "Yanıtınız",
+      "answerLabel": "{name} adlı ajana yanıt ver",
+      "send": "Gönder",
+      "answerSent": "Gönderildi. {name} devam ediyor.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Tarayıcısı veya ekranı açık",
+      "watchScreen": "{name} ekranını izle",
+      "watch": "Ekranı izle"
+    },
+    "moderation": {
+      "report": "Bildir",
+      "titleMember": "Bu mesajı bildir",
+      "titleAgent": "Bu yanıtı bildir",
+      "description": "Bu kuruluşta üyeleri yöneten kişiler bildirimi inceleyecek. Bildirilen kişi kimin bildirdiğini öğrenmez.",
+      "reasonLabel": "Sorun ne?",
+      "reasons": {
+        "offensive": "Saldırgan",
+        "harassment": "Taciz",
+        "harmful": "Zararlı veya tehlikeli",
+        "spam": "Spam",
+        "other": "Başka bir şey"
+      },
+      "noteLabel": "Ayrıntılar",
+      "blockAuthor": "{name} kişisini engelle",
+      "submit": "Bildirimi gönder",
+      "reported": "Bildirildi. Teşekkürler.",
+      "reportedAndBlocked": "Bildirildi ve {name} engellendi.",
+      "reportFailed": "Bildirim gönderilemedi.",
+      "hiddenBlocked": "Engellediğiniz bir üyeden gelen mesaj.",
+      "showAnyway": "Göster",
+      "reasonPlaceholder": "Bir neden seçin",
+      "noteHint": "İsteğe bağlı. Yalnızca bildirimleri inceleyenler görür.",
+      "blockHint": "Bu kişinin mesajları bu kuruluşta sizden gizlenir. Kendisine haber verilmez."
+    },
+    "aiConsent": {
+      "title": "Mesajlarınız yapay zekâ tarafından işlenir",
+      "body": "Sohbetlerde yazdıklarınız ve eklediğiniz dosyalar, agent'ların yanıt verebilmesi için şu yapay zekâ sağlayıcılarına gönderilir:",
+      "noProviders": "Bu kuruluş henüz bir yapay zekâ provider'ı yapılandırmadı.",
+      "notSold": "Bunları yalnızca size yanıt vermek için işlerler. Bu verileri kuruluşunuz yönetir; sohbetlerinizi ve hesabınızı Ayarlar'dan silebilirsiniz.",
+      "agree": "Kabul et ve devam et",
+      "failed": "Yanıtınız kaydedilemedi.",
+      "checking": "Yapay zekâ işleme onayınız kontrol ediliyor…",
+      "loadFailed": "Yapay zekâ işlemeyi onaylayıp onaylamadığınız kontrol edilemedi.",
+      "retry": "Tekrar dene",
+      "required": "Göndermeden önce aşağıda yapay zekâ işlemeyi onaylayın."
+    }
   },
   "admin": {
     "accountActions": "Hesap işlemleri",
@@ -12659,7 +12861,6 @@
     "cancel": "İptal",
     "cancel2": "İptal",
     "cancel3": "İptal",
-    "changeProvider": "Providerı değiştir",
     "characterCount": "{count, plural, =1 {1 karakter} other {# karakter}}",
     "characters": "Karakter",
     "charactersEachPieceRepeats": "Her parçanın önceki parçayla ortak tuttuğu karakter sayısı. Böylece sınırda bölünen bir cümle aramada yine bulunabilir.",
@@ -12673,18 +12874,17 @@
     "chunkingMarkdownHint": "Başlıklara göre böler; böylece parça tek bir bölümün içinde kalır.",
     "chunkingRecursive": "Özyinelemeli",
     "chunkingRecursiveHint": "Önce paragraflara, sonra cümlelere, ardından sözcüklere göre böler; sığanı kullanır.",
-    "chunkingSummary": "{size, plural, =1 {1 karakter} other {# karakter}}, {overlap, number} örtüşme · {strategy}",
+    "chunkingStructured": "Belge yapısına göre",
+    "chunkingStructuredHint": "Başlıkları, tabloları, listeleri ve kodu bütün tutar; uzun bir bloğu satırlarına, öğelerine veya kod satırlarına göre böler.",
     "chunks": "Parçalar",
     "create": "Oluştur",
     "createKnowledgeBase": "Bilgi tabanı oluştur",
     "creating": "Oluşturuluyor...",
     "chooseKey": "Anahtar seç",
     "describeImages": "Görselleri açıkla",
-    "describedByModelIndexed": "Modelle açıklanıp dizine eklendi",
     "descriptionOptional": "Açıklama (isteğe bağlı)",
     "dimensions": "{count, plural, =1 {1 boyut} other {# boyut}}",
     "edit": "Düzenle",
-    "embeddingDimensions": "· {count, plural, =1 {1 boyut} other {# boyut}}",
     "embeddingProvider": "Embedding providerı",
     "embeddings": "Embeddingler",
     "embeddingsKeyName": "{provider} (embeddingler)",
@@ -12701,15 +12901,10 @@
     "formatTextHint": "Sayfanın uzamsal ızgarasını korur; tablo hizalı kalır ancak yapısal bilgi taşımaz.",
     "frozenAtCreationCollection": "Oluşturulurken sabitlenir: koleksiyonun vektörleri bu modelle üretilir ve sonradan başka bir modelle yeniden dizinlenemez. Embedding ücretini hangi hesabın ödeyeceğini anahtar belirler.",
     "howDocumentsAreParsed": "Belgeler nasıl ayrıştırılır",
-    "howDocumentsAreRead": "Belgeler nasıl okunur",
     "howFinelyPageRendered": "OCR okumadan önce sayfanın hangi çözünürlükte işlendiği. Daha yüksek değer soluk taramaları daha iyi kurtarır ancak daha uzun sürer.",
     "howHardModelThinks": "Görseli açıklamadan önce modelin ne kadar düşündüğü. Providerda bulunmayan bir düzey en yakın düzeye eşlenir.",
     "howLongLiteparseMay": "Vazgeçilmeden önce LiteParse’ın tek belge üzerinde harcayabileceği süre.",
     "howVariedEachDescription": "Her açıklamanın ne kadar çeşitli olacağı. Değiştirilmezse parametre hiç gönderilmez; sıfır göndermekle aynı değildir. Akıl yürütme modelleri bu parametreyi reddeder.",
-    "images": "Görseller",
-    "ingestionRecordedNote": "Bu koleksiyon oluşturulurken hangi ayarlarla dizinlendiği kaydedilir. Değiştirilemez: farklı modellerin ürettiği vektörler karşılaştırılamaz; başka model gerekiyorsa yeni koleksiyon oluşturun.",
-    "ingestionSettings": "İçeri aktarma ayarları",
-    "ingestionSettingsDescription": "Bundan sonra <mono>{name}</mono> koleksiyonuna eklenen belgelerin nasıl okunacağı. Dizine eklenmiş içerik yeniden ayrıştırılmaz.",
     "integrationAddedTo": "{name} içine eklendi",
     "integrationRemoved": "Entegrasyon kaldırıldı",
     "integrationSaved": "Entegrasyon kaydedildi; eşitlemeye başlamak için bilgi tabanında kullanın",
@@ -12735,8 +12930,6 @@
     "name": "Ad",
     "nameCopy": "Kopyanın adı",
     "noParsedContentShow": "Gösterilecek ayrıştırılmış içerik yok",
-    "notDescribedPictureTable": "Açıklanmadı; tablonun görseli aranabilir değildir",
-    "notRead": "Okunmadı",
     "notRequested": "İstenmedi",
     "applyUploadSettings": "Uygula",
     "nothingHereYetAdd": "Henüz bir şey yok. Hangi bilgi tabanlarının kullanacağı belli olmadan önce kaynak bağlamak için bir entegrasyon ekleyin.",
@@ -12778,8 +12971,6 @@
     "problemWholeBetween": "{min} ile {max} arasında bir tam sayı olmalı.",
     "productDocs": "Ürün belgeleri",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "Geçiş, daha önce saklanmış parçalar üzerinde test edilir: yeni sağlayıcı aynı vektörleri döndürüyorsa dizinlenmiş hiçbir şey değişmez – sonraki istek yalnızca yeni sağlayıcıya gider.",
-    "readAsImages": "Görsel olarak oku",
     "readScannedPages": "Taranmış sayfaları oku (OCR)",
     "reasoning": "Akıl yürütme",
     "remove": "Kaldır",
@@ -12792,10 +12983,8 @@
     "reusableIntegrations": "Entegrasyonlar",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
-    "scannedPages": "Taranmış sayfalar",
     "selectKnowledgeBase": "Bilgi tabanı seçin…",
     "sendPicturesInsideDocument": "Belgenin içindeki görselleri modele gönderin ve görseller hakkındaki yanıtları dizine ekleyin. Çalışır anahtarı olan bir model profili gerekir; kaydederken kontrol edilir.",
-    "servedBy": "{provider} tarafından sunuluyor",
     "strategy": "Strateji",
     "temperature": "Temperature",
     "tierAgentic": "Agentic",
@@ -12844,7 +13033,10 @@
     "builtInTesseract": "Yerleşik Tesseract",
     "createKbDescription": "Agent’lara eklendiğinde veya sohbette seçildiğinde agent’lar onda arama yapar.",
     "whoCanSearchIt": "Kimler arayabilir",
-    "parsingDetails": "Parçalama, OCR ve görseller",
+    "parsingDetails": "Parçalama ve ayrıştırma ayrıntıları",
+    "readByModel": "Bir model tarafından okunur",
+    "readByModelHint": "Görseller ve taranmış sayfalar bu modele gönderilir. Her biri, modelin anahtarına faturalanan bir model çağrısıdır.",
+    "modelSettings": "Model ayarları",
     "moreOptions": "Diğer seçenekler",
     "citedFileGone": "Bu dosya artık bilgi tabanında değil; atıf yapıldıktan sonra silinmiş veya değiştirilmiş.",
     "embeddingEndpoint": "Uç nokta",
@@ -12857,17 +13049,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Belge ayrıştırıcı (Docling)",
+    "documentParserServer": "Belge ayrıştırıcı",
     "testConnection": "Bağlantıyı sına",
-    "doclingTestOk": "Docling Serve {version} yanıt verdi.",
-    "doclingTestKeyRefused": "Docling Serve anahtarı reddetti.",
-    "doclingTestKeyRequired": "Bu Docling Serve bir anahtar istiyor. Yukarıdan bir tane seçin.",
-    "doclingTestUnreachable": "Bu adreste yanıt veren yok.",
-    "doclingTestNotDocling": "Bir şey yanıt verdi ama bu Docling Serve değil.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Kendi Docling Serve’iniz. Düzeni, tabloları ve sayfaları korur.",
-    "doclingConnection": "Docling bağlantısı",
-    "doclingConnectionHint": "Bu koleksiyonun dönüştürme için kullandığı Docling Serve. Koleksiyona aittir: bir yükleme başka birini seçemez.",
     "doclingLanguages": "OCR dilleri",
     "doclingLanguagesHint": "“de” veya “en” gibi iki harfli kodlar, en çok {max}. Docling’in varsayılanı için boş bırakın. Eklemek için Enter’a basın.",
     "doclingLanguagePlaceholder": "de, en",
@@ -12919,10 +13104,132 @@
     "blockedRunTest": "Önce testi çalıştırın; test geçince kaydetme açılır.",
     "deploymentWideCollection": "Her kuruluş (tüm dağıtım)",
     "deploymentWideCollectionHint": "Bir kuruluşa değil, dağıtıma aittir: her kuruluş içinde arama yapabilir. Yalnızca dağıtım genelindeki bağlantıları ve anahtarsız provider'ları kullanabilir, vault anahtarı kullanamaz.",
-    "editDetails": "Ayrıntıları düzenle",
     "editDetailsBody": "Bilgi tabanını yeniden adlandırın veya açıklamasını değiştirin. Zaten dizine eklenmiş hiçbir şey değişmez.",
     "endpointPrice": "Fiyat (1 milyon token başına USD)",
-    "endpointPriceHint": "Bu uç noktanın model için aldığı ücret; model için yayımlanmış bir fiyat yoksa - kendi barındırılan bir model ya da bir ağ geçidinin kendi adı. Ücretsizse 0. Fiyat olmadan, aylık dolar bütçesi olan bir kuruluş yayımlanmış fiyatı olmayan bir modelle embedding yapamaz."
+    "endpointPriceHint": "Bu uç noktanın model için aldığı ücret; model için yayımlanmış bir fiyat yoksa - kendi barındırılan bir model ya da bir ağ geçidinin kendi adı. Ücretsizse 0. Fiyat olmadan, aylık dolar bütçesi olan bir kuruluş yayımlanmış fiyatı olmayan bir modelle embedding yapamaz.",
+    "pymupdfOutputFormat": "Çıktı",
+    "pymupdfFormatMarkdown": "Markdown",
+    "pymupdfFormatMarkdownHint": "Tablolar ve biçimlendirme sanılamayacak metin.",
+    "pymupdfFormatText": "Düz metin",
+    "pymupdfFormatTextHint": "Yalnızca metin, önceki sürümlerin ürettiği gibi. Basit belgeler için.",
+    "removeHeadersFooters": "Üst ve alt bilgileri kaldır",
+    "removeHeadersFootersHint": "Sayfaların çoğunun üstünde veya altında tekrarlanan metni, sayfa numarası dahil, atlar. Göründüğü ilk sayfa onu korur.",
+    "minimumPictureSize": "En küçük görsel boyutu",
+    "minimumPictureSizeHint": "Sayfanın bu payından küçük resimler açıklanmaz.",
+    "minimumPictureSizeUnit": "sayfanın %'si",
+    "maximumPictureSize": "En büyük resim boyutu",
+    "maximumPictureSizeHint": "Kendi metni olan bir sayfanın bu payından fazlasını kaplayan resimler açıklanmaz; örneğin tam sayfa arka planlar ve metnin arkasındaki taramalar. Yalnızca bir resimden oluşan sayfa onu korur. 100 hepsini açıklar.",
+    "problemMaxAboveMin": "En küçük resim boyutundan büyük olmalıdır.",
+    "problemPercentBetween": "{min} ile {max} arasında bir sayı.",
+    "imageSizePreviewTitle": "Bilinen görsellerin ölçekli çizildiği bir A4 sayfası",
+    "imageSizeEveryKept": "her görsel açıklanır",
+    "imageSizeAbout": "A4'te yaklaşık {cm} × {cm} cm ({pt} pt)",
+    "imageSizeKept": "açıklanır",
+    "imageSizeSkipped": "atlanır",
+    "imageSizeItem_bullet": "Madde işareti ({width} × {height} pt)",
+    "imageSizeItem_icon": "Simge ({width} × {height} pt)",
+    "imageSizeItem_warning": "Uyarı işareti ({width} × {height} pt)",
+    "imageSizeItem_photo": "Fotoğraf ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "her büyük resim açıklanır",
+    "imageSizeAboutShare": "A4 sayfanın yaklaşık {width} × {height} cm'si",
+    "imageSizeItem_halfPage": "Yarım sayfa şekil ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Tam sayfa diyagram ({width} × {height} pt)",
+    "imageSizeItem_background": "Kenardan kenara arka plan veya tarama ({width} × {height} pt)",
+    "previewTitle": "{name} bilgi tabanına belge ekle",
+    "previewDescription": "Dosyalar kaydedildi ancak henüz aranabilir değil. Her birinin nasıl okunduğunu ve parçalara nasıl bölündüğünü görmek için ayrıştırın, sonra dizine ekleyin.",
+    "previewFiles": "Bu yüklemedeki dosyalar",
+    "previewOriginal": "Orijinal",
+    "previewParsedTitle": "Ayrıştırılmış ve bölünmüş",
+    "previewUploading": "Yükleniyor…",
+    "previewUploadFailed": "Yükleme başarısız",
+    "previewNotParsed": "Henüz ayrıştırılmadı",
+    "previewNotParsedHint": "Dizinin alacağı metni ve parçaları görmek için dosyayı ayrıştırın.",
+    "previewParsing": "Ayrıştırılıyor…",
+    "previewParsingHint": "Büyük PDF'ler, OCR ve görsel açıklamaları birkaç dakika sürebilir.",
+    "previewParseFailed": "Ayrıştırma başarısız",
+    "previewParse": "Ayrıştır",
+    "previewParseAgain": "Yeniden ayrıştır",
+    "previewParseAll": "Tümünü ayrıştır",
+    "previewIndex": "{count, plural, =1 {1 dosyayı dizine ekle} other {# dosyayı dizine ekle}}",
+    "previewIndexQueued": "{count, plural, =1 {1 dosya dizine ekleniyor} other {# dosya dizine ekleniyor}}",
+    "previewCloseHint": "Kapatmak dosyaları kayıtlı tutar. Onları daha sonra belge listesinden dizine ekleyebilirsiniz.",
+    "previewPageImage": "Orijinalin {number}. sayfası",
+    "previewPicture_described": "Model tarafından açıklandı",
+    "previewPicture_failed": "Model bunu açıklayamadı",
+    "previewPicture_too_small": "Açıklanamayacak kadar küçük",
+    "previewPicture_too_large": "Açıklanamayacak kadar büyük",
+    "previewDescribedByModel": "Bir model tarafından açıklandı",
+    "previewDescribedBy": "{model} tarafından açıklandı",
+    "previewUnreadPictures": "Okunmayan görseller",
+    "previewPicturesOff": "Bu dosyadaki görseller okunmuyor: bu bilgi tabanında görselleri açıklama kapalı. Ayarlardan açın, ardından yeniden ayrıştırın.",
+    "previewOpenSettings": "Ayarları aç",
+    "previewPicturesDescribedBy": "Açıklanan görseller: {total} içinden {described}, {model}",
+    "previewPicturesDescribed": "Açıklanan görseller: {total} içinden {described}",
+    "documentSideBySide": "Orijinal ve ayrıştırılmış",
+    "previewPageOf": "sayfa {page} / {total}",
+    "previewPicturePending": "Görsel {number} · dizinlenirken açıklanır",
+    "previewPicturesWaiting": "{count, plural, =1 {1 görsel dizinlemeyi bekliyor} other {# görsel dizinlemeyi bekliyor}}",
+    "previewPicturesWaitingHint": "Bir model bunları dizinlerken açıklar. Ayrıştırma modele hiçbir şey göndermez.",
+    "previewPicturesWaitingHintBy": "{model} bunları dizinlerken açıklar. Ayrıştırma modele hiçbir şey göndermez.",
+    "previewTooSmall": "{count} çok küçük",
+    "previewTooLarge": "{count} çok büyük",
+    "previewSkipped": "{count, plural, =1 {1 tanesi ayrıca açıklanmadı} other {# tanesi ayrıca açıklanmadı}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Üst üste bindiği resimlerle birlikte açıklandı} other {Resim # ile birlikte tek resim olarak açıklandı}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {Aynı resim yeniden yerleştirilmiş} other {Resim # ile aynı resim, bir kez açıklandı}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Üzerine konan bir resim tarafından örtülüyor} other {Üzerine konan resim # tarafından örtülüyor}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Başka bir resmin içinde görünüyor ve orada açıklandı} other {Resim # içinde görünüyor ve orada açıklandı}}",
+    "previewPictureSkipped_clipped": "Kırpılmış: sayfada hiçbir kısmı görünmüyor",
+    "previewPictureSkipped_unreadable": "Dosyadan okunamadı",
+    "previewPicturesSkipped_too_small": "{count, plural, =1 {1 görsel atlandı, çok küçük} other {# görsel atlandı, çok küçük}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 resim atlandı, çok büyük} other {# resim atlandı, çok büyük}}",
+    "previewPicturesSkipped_failed": "{count, plural, =1 {Modelin açıklayamadığı 1 görsel} other {Modelin açıklayamadığı # görsel}}",
+    "previewPicture_pending": "Belge dizinlenirken açıklanacak",
+    "previewScanPending": "Taranmış sayfa, belge dizinlenirken okunacak",
+    "previewScansPending": "Taranmış sayfalar: {count}. Bir model bunları belge dizinlenirken okur.",
+    "previewScansPendingBy": "Taranmış sayfalar: {count}. {model} bunları belge dizinlenirken okur.",
+    "previewNoPictures": "Görselleri açıklama açık. Ayrıştırıcı bu dosyada görsel bulmadı.",
+    "previewClose": "Kapat",
+    "previewRemove": "{name} dosyasını kaldır",
+    "chunkNumber": "Parça {number}",
+    "editKnowledgeBase": "Bilgi tabanını düzenle",
+    "whoCanSearchItLocked": "Bilgi tabanı oluşturulurken belirlendi. Kişilere veya gruplara erişim vermek için Paylaş'ı kullanın.",
+    "parsingAppliesFromNow": "Bundan sonra eklenen belgelere uygulanır. Zaten dizine eklenmiş hiçbir şey yeniden ayrıştırılmaz.",
+    "previewStoredPicture": "Burada anlatılan görsel",
+    "apiStyleVision": "Görsel model (OpenAI uyumlu)",
+    "apiStyleMarkdown": "Markdown sunucusu",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Model",
+    "visionModelHint": "Modelin sunucudaki adı. Test, sunucunun bu modeli sunup sunmadığını denetler.",
+    "parserTestOk": "Sunucu yanıt verdi.",
+    "parserTestOkVersion": "Sunucu yanıt verdi (sürüm {version}).",
+    "parserTestKeyRefused": "Sunucu anahtarı reddetti.",
+    "parserTestKeyRequired": "Bu sunucu bir anahtar gerektiriyor. Yukarıdan birini seçin.",
+    "parserTestUnreachable": "Bu adreste yanıt veren olmadı.",
+    "parserTestModelMissing": "Sunucu yanıt verdi, ancak bu modeli sunmuyor.",
+    "parserTestWrongServer": "Bir şey yanıt verdi, ancak bu bağlantının amaçlandığı sunucu değil.",
+    "parserTestNotDocling": "Bir şey yanıt verdi, ancak bu Docling Serve değil.",
+    "parserTestNotVision": "Bir şey yanıt verdi, ancak OpenAI uyumlu bir model sunucusu gibi değil.",
+    "parserTestNotMarkdown": "Bir şey yanıt verdi, ancak Markdown sözleşmesine uygun değil.",
+    "parserConnection": "Ayrıştırıcı sunucusu",
+    "parserConnectionHint": "Bu koleksiyonun ayrıştırıcısının dönüştürme için kullandığı sunucu. Koleksiyona aittir: bir yükleme başkasını seçemez.",
+    "parserVision": "Görsel model",
+    "parserVisionHint": "Kendi sunucunuzdaki bir görsel model (dots.ocr, olmOCR, Qwen-VL) her sayfayı bir resim olarak okur. Taramalar, el yazısı ve karmaşık düzenler için en iyisidir.",
+    "parserMarkdown": "Markdown sunucusu",
+    "parserMarkdownHint": "MinerU veya Marker gibi Markdown sözleşmesine uyan herhangi bir sunucu: dosyayı alır ve Markdown sayfaları döndürür.",
+    "scannedPagesVision": "Model her sayfayı taranmış olsun ya da olmasın resim olarak okur, bu yüzden açılacak bir şey yoktur.",
+    "scannedPagesMarkdown": "Sunucudan metin katmanı olmayan sayfalara OCR uygulamasını ister. Bunu yapıp yapamayacağı sunucuya bağlıdır.",
+    "markdownOcrLanguageHint": "Sunucuya OCR dili olarak gönderilir, örneğin “eng” veya “eng+tur”.",
+    "visionPrompt": "Sayfa istemi",
+    "visionPromptHint": "Modelden her sayfa için ne istendiği. Yerleşik istem için boş bırakın; kendi istemiyle eğitilmiş bir model (dots.ocr, olmOCR) en iyi onunla okur.",
+    "visionPromptPlaceholder": "Bu sayfayı Markdown’a dönüştür…",
+    "visionResolutionDpi": "Sayfa çözünürlüğü (DPI)",
+    "visionResolutionHint": "Her sayfanın model okumadan önce ne kadar ince çizildiği. Daha yüksek değer küçük yazıyı daha iyi okur ve daha fazla token harcar.",
+    "whereVisionStops": "Modelin durduğu yer. Her sayfa bir model çağrısıdır, bu yüzden bir belgenin maliyetini bu sınırlar.",
+    "howLongVisionMay": "Platformun bir belge için modeli ne kadar beklediği.",
+    "whereMarkdownStops": "Sunucunun durduğu yer. Bir belgenin maliyetini bu sınırlar.",
+    "howLongMarkdownMay": "Platformun bir belge için sunucuyu ne kadar beklediği."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",
@@ -13046,8 +13353,8 @@
     },
     "runAsMe": "Run’ı benim adıma çalıştır",
     "runAsCreator": "Run’ı oluşturan kişi adına çalıştır",
-    "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz.",
-    "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz.",
+    "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
+    "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
     "runAsCreatorOthersHint": "Her run, oluşturan kişinin belleğini ve kendi bağlantılarını kullanır. Bunu yalnızca o kişi açabilir; mesajı, ortamı, filtreyi veya Teams kanalını değiştirmek bu seçeneği kapatır.",
     "actsAsCreator": "Oluşturan kişi adına",
     "personalReachHint": "Bu agent bellek, konuşma araması veya kişisel bağlantı kullanıyor. Schedule veya event, belleğe ve kişisel bağlantılara yalnızca oluşturan kişi adına çalışırken erişir; konuşmalarına hiçbir zaman erişmez.",
@@ -13112,6 +13419,18 @@
     "editDescriptionSchedule": "Mesajı, sıklığı veya ortamı değiştirin.",
     "editDescriptionEvent": "Mesajı, filtreyi veya ortamı değiştirin. Başka bir kaynağa yönlendirmek için bunu silip yenisini oluşturun.",
     "prompt": "Mesaj",
+    "eventPrompt": {
+      "title": "Olay alanları",
+      "enable": "Olay alanlarını iletide kullan",
+      "help": "İmlecin bulunduğu yere bir alan ekleyin veya {example} gibi bir başvuru yazın.",
+      "search": "Olay alanlarını ara",
+      "noFields": "Eşleşen olay alanı yok.",
+      "more": "Daha fazla alan göster",
+      "insert": "{reference} ekle",
+      "preview": "Örnekle önizle",
+      "previewResult": "Birleştirilmiş istem",
+      "previewFailed": "İstem önizlenemedi. Alan başvurularını kontrol edip tekrar deneyin."
+    },
     "promptHelp": "Her çalıştığında agent’a gönderilecek mesaj.",
     "promptPlaceholder": "Dünden beri nelerin değiştiğini özetle.",
     "nameLabel": "Ad",
@@ -13177,8 +13496,10 @@
     "environmentFollows": "yayımları izler",
     "environmentBehind": "{count, plural, =1 {1 sürüm geride} other {# sürüm geride}}",
     "teamsPost": "Yanıtı Teams’e de gönder",
-    "teamsPostHint": "Her çalışmanın yanıtı bu kanal veya grup sohbetine yeni mesaj olarak gönderilir.",
+    "teamsPostHint": "Her çalıştırmanın yanıtını agent'ın botu yeni bir mesaj olarak gönderir: bulunduğu bir kanalda ya da ikinizin de bulunduğu bir grup sohbetinde.",
+    "teamsPostRunsAsYou": "Bot her yanıtı yeni bir mesaj olarak gönderir. Rutin sizin adınıza çalışır, bu yüzden yanıt hafızanızı ve kendi bağlantılarınızın döndürdüklerini içerebilir; yalnızca agent'ın erişebildiğini göndermek için “Run’ı benim adıma çalıştır” seçeneğini kapatın.",
     "teamsPostNowhere": "Gönderme",
+    "teamsPostCurrent": "Daha önce seçilen konuşma",
     "teamsPostUnnamedChannel": "Bir Teams kanalı",
     "teamsPostUnnamedGroup": "Bir Teams grup sohbeti",
     "environmentCaptionDefault": "Çalıştığında varsayılan ortamın işaret ettiği sürümle çalışır.",
@@ -13590,6 +13911,12 @@
       "runAttribution": "Öneriler ayrı bir model kullanır; izleme, seçilen temsilcinin modelini kullanır. Her iki özellik de üye başına aylık arka plan çalışma bütçesini paylaşır.",
       "summary": "Öneriler, izleme ve teslimat zamanları."
     },
+    "agentsPerChat": "Bir sohbetteki ajanlar",
+    "agentsPerChatDescription": "Kişilerin @ ile bir sohbete kaç ajan dahil edebileceği, başlangıçtaki dahil. Her biri kendisi olarak yanıt verir ve diğerlerinin söylediklerini okur.",
+    "agentsPerChatOne": "1 · yalnızca başlangıçtaki ajan",
+    "agentsPerChatCount": "{count, plural, other {# ajan}}",
+    "agentsPerChatSaved": "Bir sohbette artık en fazla {count} ajan olabilir",
+    "agentsPerChatFailed": "Bir sohbetteki ajan sayısı değiştirilemedi",
     "housekeeping": {
       "title": "Temizlik",
       "description": "Neyin temizlenebileceğini önerir: bir süredir kimsenin kullanmadığı şeyleri arşivlemek, uzun süre arşivde kalanları silmek, sonuçlarını kimsenin okumadığı rutinleri ve eşitlemeleri duraklatmak ve onları daha seyrek çalıştırmak. Otomatik duraklatma açıkken temizlik, bir hafta önceden haber vererek bazılarını kendisi duraklatır. Her kuralın kendi eşiği vardır ve kapatılabilir.",
@@ -13711,7 +14038,16 @@
     "routineTrustHint": "Bu açıkken onay kararı verebilen biri, zamanlanmış bir rutinin agent'ını izlemesine izin verebilir: agent'ın daha sonra kazandığı organizasyon hesapları, araçlar ve kaynaklar yeni bir inceleme olmadan kullanılır. Kişisel hesaplar yine de inceleme gerektirir ve erişim genişlediğinde oluşturan kişiye bildirim gider. Varsayılan olarak kapalı.",
     "routineTrustAllowed": "Rutinler artık agent'larına güvenebilir",
     "routineTrustForbidden": "Rutinler artık agent'larına güvenemez",
-    "routineTrustFailed": "Rutinlerin agent'larına güvenip güvenemeyeceği değiştirilemedi"
+    "routineTrustFailed": "Rutinlerin agent'larına güvenip güvenemeyeceği değiştirilemedi",
+    "attachmentReader": "Sohbet eklerini okuma",
+    "attachmentReaderBuiltin": "Yerleşik okuyucu",
+    "attachmentReaderNone": "Okuma: ajan yalnızca dosyayı alır",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
+    "attachmentReaderDescription": "Sohbete eklenen bir PDF’yi, Word dosyasını veya tabloyu ajanın okuduğu metne çeviren şey.",
+    "attachmentReaderHint": "Ayrıştırıcı sunucusu arka planda okur ve Gönder, dosya okunana kadar bekler. Bir ajan kendi okuyucusunu ayarlarından seçebilir.",
+    "attachmentReaderSaved": "Sohbet eki okuyucusu kaydedildi.",
+    "attachmentReaderFailed": "Sohbet eki okuyucusu kaydedilemedi."
   },
   "groups": {
     "title": "Gruplar",
@@ -15473,7 +15809,6 @@
       "string_list": "Metin listesi"
     },
     "invalid": {
-      "notJson": "Geçerli JSON değil.",
       "notObject": "Şema bir nesneyi tanımlamalı: \"type\": \"object\"."
     },
     "agentsOwn": "Agentın yanıt biçimi",
@@ -15692,6 +16027,14 @@
     "openWorkingChat": "Sohbeti aç",
     "preferences": "Gelen kutusu tercihleri",
     "preferencesDescription": "Gelen kutuna hangi otomatik önerilerin ulaşacağını seç.",
+    "workflowQuestions": {
+      "title": "Yanıtınızı bekleyen iş akışı soruları",
+      "failed": "İş akışı soruları yüklenemedi.",
+      "open": "{workflow} iş akışındaki soruyu yanıtla. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent adımı",
+      "answer": "Yanıtla"
+    },
     "questions": {
       "title": "Yanıtınızı bekleyen sorular",
       "open": "Sohbeti aç: {conversation}, {agent} tarafından sorulan soru",
@@ -16282,13 +16625,8 @@
     "organizations": "Organizasyonlarınız",
     "agent": "Kim yanıtlasın",
     "tryExample": "Görevi deneyin",
-    "exampleHint": "Bunlar kurgusal içeriklerdir. Düzenleyip görevi çalıştırabilirsiniz.",
-    "demoHint": "Bu önceden hazırlanmış bir gösterimdir. Kendi içeriğinizi işlemek için yapay zekâyı bağlayın.",
     "material": "İçerik ve soru",
-    "recordedExample": "Önceden hazırlanmış örnek sonuç",
-    "demoNotRun": "Bu örnek önceden yazılmıştır. Yapay zekâ çağrılmadı, düzenlemeleriniz işlenmedi ve başarılı bir çalıştırma kaydedilmedi.",
     "run": "Görevi çalıştırın",
-    "runNotice": "Çalıştırma bu içeriği seçili ajanın modeline gönderir ve sağlayıcı ücreti doğurabilir. Ajanın ve organizasyonun harcama sınırları geçerlidir.",
     "back": "İlk adımlara dönün",
     "connectTitle": "Yapay zekâyı bağlayıp ilk görevi hazırlayın",
     "connectHint": "Paylaşılan bir sohbet modeli seçin veya bir sağlayıcı ekleyin. Bireysel uygulama aboneliği API kullanımını otomatik olarak kapsamaz. Fiyatı sağlayıcı belirler.",
@@ -16441,9 +16779,7 @@
     },
     "preferences": {
       "languageTitle": "Hangi dilde çalışmak istersin?",
-      "languageHint": "Çalışma alanının dilini seç. İstediğin zaman değiştirebilirsin.",
       "appearanceTitle": "Uygulamayı kendi tarzına göre düzenle.",
-      "appearanceHint": "Bir stil ve renk modu seç. Seçimin hemen uygulanır.",
       "position": "{total} adımda {current}. adım",
       "continue": "Devam et",
       "finish": "Kuruluma devam et"
@@ -16558,7 +16894,7 @@
     "node": {
       "agent_run": {
         "name": "Agent çalıştır",
-        "description": "Katalogdaki yayımlanmış bir agent’ı sabitlenmiş bir sürümde çalıştırın ve yanıtını kullanın."
+        "description": "Katalogdan yayımlanmış bir agent’ı çalıştırın - sabit bir sürümde ya da adım çalışırken canlı olan sürümde - ve yanıtını kullanın."
       },
       "ai_classify": {
         "name": "Sınıflandır",
@@ -16603,6 +16939,10 @@
       "convert_json_to_csv": {
         "name": "JSON’dan CSV’ye",
         "description": "Düz nesnelerden oluşan bir JSON listesini CSV dosyasına dönüştürün."
+      },
+      "convert_markdown_to_email": {
+        "name": "Markdown'dan e-postaya",
+        "description": "Markdown'ı e-posta gövdesine dönüştürür; tablo ve belge görselleri satır içi eklenir."
       },
       "convert_pdf_to_png": {
         "name": "PDF sayfalarından görsel",
@@ -17461,7 +17801,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "Katalogdan bir agent ve bu adımın çalıştırdığı yayımlanmış sürümü."
+            "description": "Katalogdan bir agent ve bu adımın çalıştırdığı sürüm: sabit bir sürüm ya da her zaman canlı olan."
           },
           "inline": {
             "description": "Bu adımda yapılandırılan bir agent - model, talimatlar, capability’ler, bilgi ve MCP sunucuları - workflow ile birlikte sürümlenir."
@@ -17817,6 +18157,13 @@
           },
           "file__byte_size": {
             "title": "Bayt cinsinden boyut"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },
@@ -28379,5 +28726,79 @@
   },
   "workspaceHome": {
     "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin."
+  },
+  "agentBackground": {
+    "issuesTitle": "İlgilenilmesi gerekiyor",
+    "unnamedRoutine": "Adsız rutin",
+    "recentTitle": "Son arka plan çalıştırmaları",
+    "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı",
+    "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
+    "routineRun": "Rutin çalıştırması",
+    "watchRun": "İzleme kontrolü",
+    "issue": {
+      "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
+      "routineSetup": "{name} çalışmadan önce kurulmalı",
+      "routineBudget": "{name} aylık bütçesini harcadı",
+      "routineFailing": "{name} son çalıştırmasında başarısız oldu",
+      "watchStopped": "{name} izlemesi durdu",
+      "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
+      "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Bildirilen mesajlar",
+    "reportsDescription": "Üyelerin uygunsuz olarak bildirdiği mesajlar. Herkes için silmek üzere mesajı kaldırın ya da bildirimi reddedin.",
+    "statusLabel": "Durum",
+    "status": {
+      "open": "Açık",
+      "dismissed": "Reddedildi",
+      "content_removed": "Kaldırıldı"
+    },
+    "failedLoad": "Bu liste yüklenemedi.",
+    "empty": {
+      "open": "Açık bildirim yok.",
+      "dismissed": "Reddedilen bildirim yok.",
+      "content_removed": "Kaldırılan mesaj yok."
+    },
+    "anAgent": "Bir agent",
+    "formerMember": "Eski bir üye",
+    "authorBlocked": "Yazar engellendi",
+    "reportedBy": "{name} bildirdi · {ago}",
+    "dismiss": "Reddet",
+    "removeMessage": "Mesajı kaldır",
+    "removeTitle": "Bu mesaj kaldırılsın mı?",
+    "removeDescription": "Sohbetten herkes için silinir ve onunla ilgili tüm açık bildirimler kapatılır. Bu işlem geri alınamaz.",
+    "dismissed": "Bildirim reddedildi.",
+    "removed": "Mesaj kaldırıldı.",
+    "decideFailed": "Karar kaydedilemedi.",
+    "blockedTitle": "Engellenen üyeler",
+    "blockedDescription": "Bu kuruluşta engellediğiniz kişilerin mesajlarını görmezsiniz. Onlara haber verilmez.",
+    "noBlocked": "Kimseyi engellemediniz.",
+    "blockedOn": "{email} · engellendi {ago}",
+    "unblock": "Engeli kaldır",
+    "unblocked": "{name} kişisinin engeli kaldırıldı.",
+    "unblockFailed": "Bu üyenin engeli kaldırılamadı.",
+    "reasons": {
+      "offensive": "Saldırgan",
+      "harassment": "Taciz",
+      "harmful": "Zararlı veya tehlikeli",
+      "spam": "Spam",
+      "other": "Başka bir şey"
+    },
+    "reportCount": "{count, plural, other {# bildirim}}",
+    "emptyHint": "Bir üye bir mesajı bildirdiğinde burada görünür.",
+    "retry": "Tekrar dene",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Daha fazla yükle"
+  },
+  "jsonProblem": {
+    "singleQuote": "Satır {line}, sütun {column}: tek tırnak yerine çift tırnak kullanın.",
+    "unquotedKey": "Satır {line}, sütun {column}: alan adını çift tırnak içine alın.",
+    "unquotedValue": "Satır {line}, sütun {column}: metin değerlerini çift tırnak içine alın.",
+    "trailingComma": "Satır {line}, sütun {column}: son öğeden sonraki virgülü kaldırın.",
+    "missingComma": "Satır {line}, sütun {column}: bundan önce bir virgül eksik.",
+    "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
+    "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
+    "format": "JSON’u biçimlendir"
   }
 }

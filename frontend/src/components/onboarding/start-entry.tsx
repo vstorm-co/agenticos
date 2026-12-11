@@ -1,18 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/locale-navigation";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { useStart } from "@/hooks/use-start";
 import { shouldOfferStart } from "@/lib/onboarding-api";
 import { pendingSharedStart, startIsComplete } from "@/lib/onboarding/scopes";
-import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOnboardingLocationStore } from "@/stores/onboarding-location-store";
 import { StartSkeleton, startLoadingView } from "./start-skeleton";
 import { useStartVariant } from "./start-experience";
 import { StartHub } from "./start-hub";
-import { StartPreferences } from "./start-preferences";
 import { AcceptStagedInvitation } from "@/components/orgs/accept-staged-invitation";
 import { ReceivedInvitations } from "@/components/orgs/received-invitations";
 
@@ -24,19 +22,10 @@ export function StartEntry() {
   const automatic = search.get("welcome") === "1";
   const freshEntry = search.get("entry") === "account" || search.get("entry") === "joined";
   const resuming = search.has("start-step") || search.has("start-scope");
-  const [preferencesFinished, setPreferencesFinished] = useState(false);
-  const wantsPreferences =
-    freshEntry && !resuming && !preferencesFinished && search.get("preferences") !== "done";
   const userId = useAuthStore((state) => state.user?.id);
   const state = useStart();
   const scope = state.data?.organization_id;
   const completed = state.data ? startIsComplete(state.data) : undefined;
-  const showPreferences =
-    wantsPreferences &&
-    !state.isLoading &&
-    !state.error &&
-    !(appAdmin && state.waitingForScope) &&
-    state.data?.scopes === undefined;
   const query = search.toString();
   useEffect(() => {
     if (!userId || !scope || state.error || state.isLoading) return;
@@ -74,26 +63,16 @@ export function StartEntry() {
   }, [established, router]);
   const waitingForScope =
     state.isLoading || (state.waitingForScope && !!organizations.data?.length);
-  // Somebody who has just joined from an invitation, or who runs the
-  // deployment, has an organization to set up: the received list would only
-  // ask them to prove a mailbox in the middle of it. It is for an account
-  // created on its own.
+  // Somebody who has just joined from an invitation, who runs the deployment,
+  // or whom sign-up placed in the company already has an organization to set
+  // up: the received list would only ask them to prove a mailbox in the middle
+  // of it. It is for an account created on its own, with no company yet.
+  const onItsOwn = organizations.data?.every((organization) => organization.is_personal) === true;
   const invitation = search.has("flow") ? (
     <AcceptStagedInvitation presentation="inline" />
-  ) : search.get("entry") === "account" && !appAdmin ? (
+  ) : search.get("entry") === "account" && !appAdmin && onItsOwn ? (
     <ReceivedInvitations presentation="inline" />
   ) : null;
-  if (showPreferences)
-    return (
-      <StartPreferences
-        onContinue={() => {
-          setUrlParam("preferences", "done");
-          setPreferencesFinished(true);
-        }}
-      >
-        {invitation}
-      </StartPreferences>
-    );
   if (established || organizations.isPending || ((automatic || resuming) && waitingForScope))
     return (
       <StartSkeleton

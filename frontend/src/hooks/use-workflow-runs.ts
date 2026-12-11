@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -26,10 +26,14 @@ import {
   type RunHistoryQuery,
   type ReplyExpectationEdit,
   type StepChoice,
+  type WorkflowGraph,
   type WorkflowRunRead,
 } from "@/lib/workflows/types";
+import { ranIn } from "@/lib/workflows/step-data";
 import { toastDone } from "@/lib/toast";
+import { refusalText } from "@/lib/workflows/refusal-text";
 import { isTableRefusalField } from "@/lib/workflows/table-drift";
+import { nodeCopyKey } from "@/lib/workflows/node-copy";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 /** How often a live run is read again - its steps move on their own. */
@@ -43,6 +47,7 @@ export function useWorkflowRuns(
 ) {
   const t = useTranslations("pages.workflows");
   const tErrors = useTranslations("errors");
+  const tNodes = useTranslations("workflowNodes");
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: qk.workflows.runs(workflowId),
@@ -72,7 +77,21 @@ export function useWorkflowRuns(
         : all;
       if (toastFields.length > 0)
         toast.error(
-          toastFields.map((problem) => `${problem.field}: ${problem.message}`).join("\n"),
+          toastFields
+            .map((problem) =>
+              refusalText(
+                problem,
+                graph ??
+                  queryClient.getQueryData<{ draft_graph?: WorkflowGraph | null }>(
+                    qk.workflows.detail(workflowId),
+                  )?.draft_graph,
+                (definitionId) => {
+                  const key = `node.${nodeCopyKey(definitionId)}.name`;
+                  return tNodes.has(key) ? tNodes(key) : definitionId;
+                },
+              ),
+            )
+            .join("\n"),
         );
       else if (all.length === 0) toast.error(getErrorMessage(error, tErrors));
     },
@@ -167,6 +186,7 @@ export function useWorkflowRun(runId: string) {
     onSuccess: (cancelled) => {
       queryClient.setQueryData(qk.workflows.run(runId), cancelled);
       void queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
+      void queryClient.invalidateQueries({ queryKey: qk.workflows.waitingQuestions() });
       toastDone(t("runCancelled"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
@@ -228,4 +248,64 @@ export function useEditReplyExpectation(runId: string, nodeRunId: string) {
       void client.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
     },
   });
+}
+
+/** Where a reused step really ran: the run, and how long it took there. */
+export interface ReusedOrigin {
+  runId: string;
+  durationMs: number | null;
+}
+
+/** An earlier run no longer changes, so what was read of it is kept this long. */
+const ORIGIN_STALE_MS = 60_000;
+
+/** How many retries back a step's real run is looked for. */
+const MAX_CHAIN = 25;
+
+/**
+ * For a retry run, the run that really ran each reused step. It follows
+ * `retry_of_run_id` back through the earlier runs' steps until the step there
+ * was not reused: one read of the steps per run on the way, and one of the run
+ * itself to find the next. Reads go through the query cache, and nothing is
+ * read for a run that is not a retry or has no reused step. A step whose real
+ * run cannot be found has no entry.
+ */
+export function useReusedOrigins(
+  retryOfRunId: string | null,
+  reusedNodeIds: string[],
+): Map<string, ReusedOrigin> {
+  const queryClient = useQueryClient();
+  const wanted = [...reusedNodeIds].sort();
+  const { data } = useQuery({
+    queryKey: ["workflows", "reusedOrigins", retryOfRunId, wanted],
+    enabled: retryOfRunId !== null && wanted.length > 0,
+    queryFn: async () => {
+      const found = new Map<string, ReusedOrigin>();
+      const open = new Set(wanted);
+      let current = retryOfRunId;
+      for (let depth = 0; current !== null && open.size > 0 && depth < MAX_CHAIN; depth += 1) {
+        const runId: string = current;
+        const rows = await queryClient.fetchQuery({
+          queryKey: qk.workflows.runNodes(runId),
+          queryFn: () => listWorkflowRunNodes(runId),
+          staleTime: ORIGIN_STALE_MS,
+        });
+        for (const nodeId of [...open]) {
+          const ran = ranIn(rows.items, nodeId);
+          if (ran === null) continue;
+          found.set(nodeId, { runId, durationMs: ran.durationMs });
+          open.delete(nodeId);
+        }
+        if (open.size === 0) break;
+        const earlier = await queryClient.fetchQuery({
+          queryKey: qk.workflows.run(runId),
+          queryFn: () => getWorkflowRun(runId),
+          staleTime: ORIGIN_STALE_MS,
+        });
+        current = earlier.retry_of_run_id;
+      }
+      return found;
+    },
+  });
+  return useMemo(() => data ?? new Map<string, ReusedOrigin>(), [data]);
 }
