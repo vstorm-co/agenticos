@@ -179,19 +179,25 @@ class TableOperations(Operations):
                 )
             return self._read(table, columns, can_edit=await self._can_edit(ctx, table))
 
-        # Empty audience fields must keep the hash of receipts written before
-        # table creation accepted recipients, including retries across upgrades.
+        # Fields a creation leaves unset keep the hash of receipts written before
+        # the fields existed - recipients, a template, a sprint board's companion -
+        # so a retry across the upgrade replays rather than being refused.
+        unset = {
+            name
+            for name, empty in (
+                ("group_ids", not data.group_ids and not data.user_ids),
+                ("user_ids", not data.group_ids and not data.user_ids),
+                ("template", data.template is None),
+                ("companion_name", data.companion_name is None),
+            )
+            if empty
+        }
         created, _replayed = await run_once(
             self.db,
             ctx,
             operation="table.create",
             operation_key=_checked_key(operation_key),
-            payload=data.model_dump(
-                mode="json",
-                exclude={"group_ids", "user_ids"}
-                if not data.group_ids and not data.user_ids
-                else None,
-            ),
+            payload=data.model_dump(mode="json", exclude=unset or None),
             outcome_type=TableRead,
             action=action,
         )
