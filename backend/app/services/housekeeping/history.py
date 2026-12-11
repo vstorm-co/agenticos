@@ -17,11 +17,12 @@ from uuid import UUID
 from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import add_details_hook
 from app.core.permissions import AuthContext, Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
 from app.repositories import housekeeping_repo, user_repo
-from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, AuditTarget
+from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, COUNTED, AuditTarget
 from app.schemas.housekeeping import (
     HousekeepingChange,
     HousekeepingHistoryItem,
@@ -189,12 +190,13 @@ async def counted(
     target_id: str | None,
     details: dict[str, object],
 ) -> dict[str, JsonValue] | None:
-    """What a resource action about to be audited acted on, for its entry to record.
+    """What a resource action about to be audited acted on, under `COUNTED`, for its entry.
 
     The suggestion open on the resource, or the pause planned for it: its id and rule,
     which History reads once the suggestion is gone - deleting a person's account
     erases the suggestions about their resources, never the entries about what was done to
     them. `None` for an action History does not list, or one nothing was open on.
+    Registered with `record_audit` when this module is imported.
     """
     spec = RESOURCE_ACTIONS.get(action)
     if spec is None:
@@ -207,18 +209,25 @@ async def counted(
     resource_id = target_id if target.id_key is None else details.get(target.id_key)
     if not isinstance(resource_id, str):
         return None
+    try:
+        resource = UUID(resource_id)
+    except ValueError:
+        return None
     acted_on = await housekeeping_repo.open_then(
         db,
         organization_id=organization_id,
         resource_type=target.resource_type,
-        resource_id=resource_id,
+        resource_id=resource,
         at=datetime.now(UTC),
     )
     if isinstance(acted_on, HousekeepingFinding):
-        return {"finding_id": str(acted_on.id), "rule": acted_on.rule}
+        return {COUNTED: {"finding_id": str(acted_on.id), "rule": acted_on.rule}}
     if isinstance(acted_on, HousekeepingPlannedAction):
-        return {"planned_action_id": str(acted_on.id), "rule": acted_on.rule}
+        return {COUNTED: {"planned_action_id": str(acted_on.id), "rule": acted_on.rule}}
     return None
+
+
+add_details_hook(counted)
 
 
 def _planned_then(

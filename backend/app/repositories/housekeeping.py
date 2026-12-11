@@ -2187,7 +2187,7 @@ COUNTED = "housekeeping"
 
 
 async def open_then(
-    db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_id: str, at: datetime
+    db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_id: UUID, at: datetime
 ) -> HousekeepingFinding | HousekeepingPlannedAction | None:
     """The suggestion open on a resource at `at`, else the pause planned for it, the latest
     raised; one closed with the action a moment before still counts."""
@@ -2196,7 +2196,7 @@ async def open_then(
         .where(
             HousekeepingFinding.organization_id == organization_id,
             HousekeepingFinding.resource_type == resource_type,
-            cast(HousekeepingFinding.resource_id, String) == resource_id,
+            HousekeepingFinding.resource_id == resource_id,
             HousekeepingFinding.first_seen_at <= at,
             or_(
                 HousekeepingFinding.closed_at.is_(None),
@@ -2213,7 +2213,7 @@ async def open_then(
         .where(
             HousekeepingPlannedAction.organization_id == organization_id,
             HousekeepingPlannedAction.resource_type == resource_type,
-            cast(HousekeepingPlannedAction.resource_id, String) == resource_id,
+            HousekeepingPlannedAction.resource_id == resource_id,
             HousekeepingPlannedAction.warned_at <= at,
             or_(
                 HousekeepingPlannedAction.closed_at.is_(None),
