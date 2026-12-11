@@ -2284,6 +2284,7 @@ class AgentSession:
             limit=HISTORY_MESSAGES,
             exclude_message_id=prompt_message_id,
             answering_agent_id=agent_id,
+            include_transcript_tools=True,
         )
 
     async def _attached_files(

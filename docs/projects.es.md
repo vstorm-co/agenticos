@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "cf00e8c0cbb3"
+source_sha: "2a400ad943a7"
 ---
 
 # Proyectos { #projects }
@@ -397,6 +397,11 @@ agents responden en él, cuándo se movió por última vez o quién está trabaj
 los nombres al pasar el ratón; quien lo tiene abierto ahora mismo va primero, con
 un punto verde. Un chat fuera de un proyecto sigue siendo de su
 autor, como en el resto de la consola.
+
+Al continuar un chat en la consola, el agente puede usar los argumentos y
+resultados anteriores del historial. Puede volver a usar una herramienta que
+funcionó antes y sigue disponible. Las llamadas nuevas se rigen por el acceso
+del participante actual y las reglas de aprobación vigentes.
 
 Un chat de un proyecto no se comparte por separado, ni por enlace ni con una
 persona: se lee a través del proyecto, así que comparte el proyecto.

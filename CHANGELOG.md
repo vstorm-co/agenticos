@@ -112,6 +112,10 @@ Two things are versioned separately from this file and worth knowing about:
 - Tables, and the other views that mint an id in the browser, load on a deployment served over plain HTTP from a host other than `localhost`, such as a LAN address. The browser offers `crypto.randomUUID` only on HTTPS and `localhost`, so the Tables page failed with **This section failed to load**; the console now falls back to `crypto.getRandomValues` everywhere, and a lint rule refuses a new direct call. That error page shows the console's own blob, which blinks and follows the pointer, instead of the desktop app's.
 - The phone and desktop apps open on the chat, as signing in on the web does, instead of the dashboard.
 
+- **Tool history in shared chats.** Follow-up turns in the console can use earlier
+  tool arguments and results from the transcript and reuse available tools that
+  succeeded earlier. New calls use the current participant's access and approvals.
+
 ### Upgrading
 
 - A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.

@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "cf00e8c0cbb3"
+source_sha: "2a400ad943a7"
 ---
 
 # Projekte { #projects }
@@ -399,6 +399,12 @@ sagt jede Zeile, wessen Chat es ist, welche Agents darin antworten, wann sich
 zuletzt etwas getan hat oder wer gerade darin arbeitet, und wer ihn geöffnet hat - die letzten Gesichter, alle Namen beim Darüberfahren; wer ihn gerade
 offen hat, steht vorn, mit einem grünen Punkt. Ein Chat
 außerhalb eines Projekts bleibt bei seinem Autor, wie überall sonst in der Konsole.
+
+Wenn Sie einen Chat in der Konsole fortsetzen, kann der Agent frühere Argumente
+und Ergebnisse aus dem Chatverlauf verwenden. Er kann ein Werkzeug erneut
+verwenden, wenn es zuvor erfolgreich war und weiter verfügbar ist. Neue Aufrufe
+unterliegen den Berechtigungen des aktuellen Teilnehmers und den geltenden
+Freigaberegeln.
 
 Ein Chat eines Projekts wird nicht für sich geteilt, weder per Link noch mit einer
 Person: Gelesen wird er über das Projekt, also teile das Projekt.
