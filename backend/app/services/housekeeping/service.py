@@ -145,6 +145,16 @@ def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
 
 HISTORY_WEEKS = 8
 
+STALE_AFTER: dict[str, frozenset[str]] = {"schedule": frozenset({"routine_cadence"})}
+"""The suggestions a change closes outright: their evidence describes what it replaced.
+
+A routine retimed by hand fired at its old cadence for the whole window the cadence
+rule reads, so judging it again would only refresh the suggestion the edit answered.
+"""
+
+type ChangeOf = HousekeepingChange | Callable[[], Awaitable[HousekeepingChange]]
+"""What a change did, or how to work it out once a suggestion it settled needs it."""
+
 
 def zone_of(name: str | None) -> tzinfo:
     """A member's own time zone; UTC when they set none or one that does not exist."""
@@ -350,7 +360,8 @@ class HousekeepingService:
         resource_type: str,
         resource_id: UUID,
         actor_user_id: UUID | None,
-        change: HousekeepingChange | None,
+        change: ChangeOf | None,
+        via: str | None = None,
     ) -> int:
         """Judge one changed resource's open findings again, at once, and return how many closed.
 
@@ -364,7 +375,10 @@ class HousekeepingService:
 
         Each finding closed is recorded for History as `actor_user_id` making
         `change`; `None` for a change whose own entry History already counts, an
-        archive, a pause or a revocation, so it is not listed twice.
+        archive, a pause or a revocation, so it is not listed twice. A change given as
+        a callable is worked out only when it settled something. `via` names what
+        acted for the person when it was not them, such as `promotion`. A change in
+        `STALE_AFTER` closes the suggestions it names however they judge.
         """
         changed = (resource_type, resource_id)
         if resource_type in RULE_TYPES.values():
@@ -409,14 +423,28 @@ class HousekeepingService:
             flagged_elsewhere={(finding.resource_type, finding.resource_id) for finding in open_now}
             - {changed},
         )
+        stale = (
+            STALE_AFTER.get(change.what, frozenset())
+            if isinstance(change, HousekeepingChange)
+            else frozenset()
+        )
         settled = []
         for finding in findings:
-            candidate = wanted.get((resource_type, resource_id, finding.rule))
+            candidate = (
+                None
+                if finding.rule in stale
+                else wanted.get((resource_type, resource_id, finding.rule))
+            )
             await self._settle(finding, candidate, at=at, evidence_as_of=evidence_as_of)
             if candidate is None:
                 settled.append(finding)
         if change is not None and settled:
-            await self._resolved_by(settled, actor_user_id=actor_user_id, change=change)
+            await self._resolved_by(
+                settled,
+                actor_user_id=actor_user_id,
+                change=change if isinstance(change, HousekeepingChange) else await change(),
+                via=via,
+            )
         return len(settled)
 
     async def _resolved_by(
@@ -425,6 +453,7 @@ class HousekeepingService:
         *,
         actor_user_id: UUID | None,
         change: HousekeepingChange,
+        via: str | None,
     ) -> None:
         """One History entry per finding a person's change settled, under the lock held."""
         first = findings[0]
@@ -452,7 +481,8 @@ class HousekeepingService:
                     "before": change.before,
                     "after": change.after,
                     "name": name,
-                },
+                }
+                | ({} if via is None else {"via": via}),
             )
 
     async def served_change(

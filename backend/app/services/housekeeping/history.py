@@ -72,9 +72,6 @@ RESOURCE_ACTIONS: dict[str, ResourceAction] = {
     "watch.deleted": ResourceAction(AuditTarget("watch"), "deleted"),
     "knowledge_base.archived": ResourceAction(AuditTarget("knowledge_base"), "archived"),
     "knowledge_base.deleted": ResourceAction(AuditTarget("knowledge_base"), "deleted"),
-    "sync_source.deleted": ResourceAction(
-        AuditTarget("knowledge_base", "knowledge_base_id"), "changed"
-    ),
     "sync_source.updated": ResourceAction(
         AuditTarget("knowledge_base", "knowledge_base_id", only_if=("is_active", "false")),
         "paused",
@@ -200,6 +197,8 @@ def _acting_routine(details: dict[str, object]) -> UUID | None:
 
 def _via(details: dict[str, object], routines: dict[UUID, str | None]) -> HousekeepingVia | None:
     """What the actor acted through, from what the audit log folded into the entry."""
+    if details.get("via") == "promotion":
+        return HousekeepingVia(kind="promotion")
     routine = _acting_routine(details)
     if routine is not None:
         return HousekeepingVia(kind="routine", label=routines.get(routine))

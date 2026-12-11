@@ -11293,7 +11293,8 @@
           "api_key": "{label, select, none {qua một khóa API} other {qua khóa API {label}…}}",
           "assistant": "{label, select, none {qua một trợ lý} other {qua {label}}}",
           "ai_client": "qua một ứng dụng AI",
-          "routine": "{label, select, none {qua một tác vụ định kỳ} other {qua tác vụ định kỳ {label}}}"
+          "routine": "{label, select, none {qua một tác vụ định kỳ} other {qua tác vụ định kỳ {label}}}",
+          "promotion": "qua thăng cấp tự động"
         },
         "byFormer": "Bởi một cựu thành viên",
         "open": "Mở lịch sử",
@@ -11366,6 +11367,7 @@
           "model": "Mô hình: {before} → {after}",
           "syncSchedule": "Đồng bộ: {before} → {after}",
           "schedule": "Lịch chạy: {before} → {after}",
+          "sourceRemoved": "Đã xóa nguồn {name}",
           "paused": "Đã tạm dừng",
           "resumed": "Đã tiếp tục",
           "published": "Đã xuất bản phiên bản mới",

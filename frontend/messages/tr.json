@@ -13645,7 +13645,8 @@
           "api_key": "{label, select, none {bir API anahtarıyla} other {{label}… API anahtarıyla}}",
           "assistant": "{label, select, none {bir asistanla} other {{label} ile}}",
           "ai_client": "bir yapay zekâ istemcisiyle",
-          "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}"
+          "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}",
+          "promotion": "otomatik yükseltmeyle"
         },
         "byFormer": "Yapan: eski bir üye",
         "open": "Geçmişi aç",
@@ -13718,6 +13719,7 @@
           "model": "Model: {before} → {after}",
           "syncSchedule": "Eşitleme: {before} → {after}",
           "schedule": "Zamanlama: {before} → {after}",
+          "sourceRemoved": "{name} kaynağı kaldırıldı",
           "paused": "Duraklatıldı",
           "resumed": "Sürdürüldü",
           "published": "Yeni sürüm yayımlandı",

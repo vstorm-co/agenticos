@@ -11332,7 +11332,8 @@
           "api_key": "{label, select, none {via an API key} other {via API key {label}…}}",
           "assistant": "{label, select, none {via an assistant} other {via {label}}}",
           "ai_client": "via an AI client",
-          "routine": "{label, select, none {via a routine} other {via routine {label}}}"
+          "routine": "{label, select, none {via a routine} other {via routine {label}}}",
+          "promotion": "via automatic promotion"
         },
         "byFormer": "By a former member",
         "open": "Open history",
@@ -11405,6 +11406,7 @@
           "model": "Model: {before} → {after}",
           "syncSchedule": "Sync: {before} → {after}",
           "schedule": "Schedule: {before} → {after}",
+          "sourceRemoved": "Removed source {name}",
           "paused": "Paused it",
           "resumed": "Resumed it",
           "published": "Published a new version",

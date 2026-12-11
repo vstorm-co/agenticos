@@ -281,6 +281,7 @@ function useChange(): (item: HousekeepingHistoryItem) => string | null {
       return t("syncSchedule", { before: minutes(before), after: minutes(after) });
     if (change === "schedule")
       return t("schedule", { before: schedule(before), after: schedule(after) });
+    if (change === "source_removed") return t("sourceRemoved", { name: named(before) });
     return CHANGES.includes(change) ? t(change) : t("other");
   };
 }

@@ -442,8 +442,9 @@ class HousekeepingChange(BaseModel):
     """What a person changed on a resource that may settle its suggestions, for History.
 
     Attributes:
-        what: Which part changed, a key History words: `sync_schedule`, `schedule`,
-            `paused`, `resumed`, `model`, `published`, `deployed`.
+        what: Which part changed, a key History words: `sync_schedule`, `sync_source`,
+            `source_removed`, `schedule`, `routine`, `paused`, `resumed`, `model`,
+            `published`, `deployed`.
         before: The value it had, where the change has one.
         after: The value it has now.
     """
@@ -500,12 +501,13 @@ class HousekeepingVia(BaseModel):
 
     Attributes:
         kind: An organization API key, an in-app assistant such as the Architect, an AI
-            client connected over OAuth, or a routine running as its creator.
+            client connected over OAuth, a routine running as its creator, or an
+            environment's automatic promotion of the version they published.
         label: The key's prefix, the assistant's name or the routine's name; none for
             an AI client, or a routine that is gone.
     """
 
-    kind: Literal["api_key", "assistant", "ai_client", "routine"]
+    kind: Literal["api_key", "assistant", "ai_client", "routine", "promotion"]
     label: str | None = None
 
 

@@ -4618,7 +4618,7 @@ class AgentRegistryService:
             resource_type="agent",
             resource_id=agent.id,
             actor_user_id=ctx.subject_id,
-            change=await housekeeping.served_change(
+            change=lambda: housekeeping.served_change(
                 agent, served_before=previous, what="published"
             ),
         )
@@ -4879,7 +4879,7 @@ class AgentRegistryService:
             resource_type="agent",
             resource_id=agent.id,
             actor_user_id=ctx.subject_id,
-            change=await housekeeping.served_change(
+            change=lambda: housekeeping.served_change(
                 agent, served_before=previous, what="published"
             ),
         )

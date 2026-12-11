@@ -11216,7 +11216,8 @@
           "api_key": "{label, select, none {via een API-sleutel} other {via API-sleutel {label}…}}",
           "assistant": "{label, select, none {via een assistent} other {via {label}}}",
           "ai_client": "via een AI-client",
-          "routine": "{label, select, none {via een routine} other {via routine {label}}}"
+          "routine": "{label, select, none {via een routine} other {via routine {label}}}",
+          "promotion": "via automatische promotie"
         },
         "byFormer": "Door een voormalig lid",
         "open": "Geschiedenis openen",
@@ -11289,6 +11290,7 @@
           "model": "Model: {before} → {after}",
           "syncSchedule": "Synchronisatie: {before} → {after}",
           "schedule": "Planning: {before} → {after}",
+          "sourceRemoved": "Bron {name} verwijderd",
           "paused": "Gepauzeerd",
           "resumed": "Hervat",
           "published": "Nieuwe versie gepubliceerd",

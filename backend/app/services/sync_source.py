@@ -863,8 +863,22 @@ class SyncSourceService:
             NotFoundError: If sync source does not exist.
         """
         source = await self.get_source(source_id)
+        base_id, name = source.knowledge_base_id, source.name
         await sync_source_repo.delete(self.db, UUID(source_id))
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[ctx.organization_id],
+            audit_organization_id=source.organization_id,
+        )
         await self._record(source, "deleted", ctx=ctx)
+        if base_id is not None:
+            await HousekeepingService(self.db).reconsider(
+                ctx.organization_id,
+                resource_type="knowledge_base",
+                resource_id=base_id,
+                actor_user_id=ctx.user_id,
+                change=HousekeepingChange(what="source_removed", before=name),
+            )
 
     async def open_sync_log(self, source: SyncSource, *, collection_name: str) -> SyncLog:
         """The log of a run that is already going - a scheduled one - with nothing queued.

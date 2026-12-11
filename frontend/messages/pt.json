@@ -11216,7 +11216,8 @@
           "api_key": "{label, select, none {via uma chave de API} other {via chave de API {label}…}}",
           "assistant": "{label, select, none {via um assistente} other {via {label}}}",
           "ai_client": "via um cliente de IA",
-          "routine": "{label, select, none {via uma rotina} other {via rotina {label}}}"
+          "routine": "{label, select, none {via uma rotina} other {via rotina {label}}}",
+          "promotion": "via promoção automática"
         },
         "byFormer": "Por um ex-membro",
         "open": "Abrir histórico",
@@ -11289,6 +11290,7 @@
           "model": "Modelo: {before} → {after}",
           "syncSchedule": "Sincronização: {before} → {after}",
           "schedule": "Agendamento: {before} → {after}",
+          "sourceRemoved": "Fonte {name} removida",
           "paused": "Pausado",
           "resumed": "Retomado",
           "published": "Nova versão publicada",

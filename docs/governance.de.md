@@ -1,5 +1,5 @@
 ---
-source_sha: "2df8528e92d1"
+source_sha: "458f5134f814"
 ---
 
 # Governance { #governance }
@@ -2890,13 +2890,20 @@ ob ihre Ergebnisse gelesen werden, sobald sie pausiert ist.
 Manche Änderungen schließen einen Vorschlag stattdessen sofort, weil sie die
 offenen Vorschläge der geänderten Ressource auf der Stelle neu beurteilen: das
 Veröffentlichen, Zurücksetzen oder Hochstufen eines Agents, das Bearbeiten,
-Pausieren oder Fortsetzen einer Routine, das Bearbeiten der
+Pausieren oder Fortsetzen einer Routine, das Bearbeiten oder Löschen der
 Synchronisationsquelle einer Wissensdatenbank und das Widerrufen eines
-API-Schlüssels. Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite
-oder das Nennen eines Modellprofils oder eines Vault-Schlüssels an irgendeiner
-Stelle blendet den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn.
-Eine Änderung öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den
-nächsten Durchlauf.
+API-Schlüssels.
+
+Ein neuer Zeitplan einer Routine schließt ihren Vorschlag, seltener zu laufen,
+unabhängig von der Bewertung, weil die Läufe dahinter nach dem alten liefen; der
+nächste Durchlauf öffnet ihn wieder, wenn der neue Zeitplan noch häufiger ist,
+als ihre Ausgabe gelesen wird.
+
+Das Ausschalten eines Kanal-Bots, das Pausieren einer Eval-Suite oder das Nennen
+eines Modellprofils oder eines Vault-Schlüssels an irgendeiner Stelle blendet
+den Vorschlag sofort aus, und der nächste Durchlauf schließt ihn. Eine Änderung
+öffnet nie einen neuen Vorschlag; das wartet ebenfalls auf den nächsten
+Durchlauf.
 
 ### Schwellen { #housekeeping-thresholds }
 
@@ -3411,9 +3418,12 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   nicht.
 - Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
   anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
-  geändert, eine Bindung entfernt, ein Watch pausiert. Der Eintrag nennt, wer was
-  geändert hat, mit dem Wert davor und danach, wo es einen gibt, und welchen
-  Vorschlag die Änderung erledigt hat. Jede schreibt
+  geändert, eine Synchronisationsquelle gelöscht, eine Bindung entfernt, ein
+  Watch pausiert. Eine Version, die eine Umgebung automatisch hochgestuft hat,
+  wird der Person zugeschrieben, die sie veröffentlicht hat, „über automatische
+  Hochstufung“, und ohne eine solche Person nicht gelistet. Der Eintrag nennt,
+  wer was geändert hat, mit dem Wert davor und danach, wo es einen gibt, und
+  welchen Vorschlag die Änderung erledigt hat. Jede schreibt
   `housekeeping.finding_resolved`. Eine Pause oder ein Archivieren, die einen
   Vorschlag erledigt haben, erscheinen einmal, als sie selbst.
 - Ein Wiederherstellen oder Fortsetzen: eine archivierte Ressource zurückgeholt,

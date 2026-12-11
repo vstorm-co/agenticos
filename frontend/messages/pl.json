@@ -7196,7 +7196,8 @@
           "api_key": "{label, select, none {przez klucz API} other {przez klucz API {label}…}}",
           "assistant": "{label, select, none {przez asystenta} other {przez {label}}}",
           "ai_client": "przez klienta AI",
-          "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}"
+          "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}",
+          "promotion": "przez automatyczną promocję"
         },
         "byFormer": "Przez byłego członka",
         "open": "Otwórz historię",
@@ -7269,6 +7270,7 @@
           "model": "Model: {before} → {after}",
           "syncSchedule": "Synchronizacja: {before} → {after}",
           "schedule": "Harmonogram: {before} → {after}",
+          "sourceRemoved": "Usunięto źródło {name}",
           "paused": "Wstrzymano",
           "resumed": "Wznowiono",
           "published": "Opublikowano nową wersję",

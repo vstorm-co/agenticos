@@ -1,5 +1,5 @@
 ---
-source_sha: "2df8528e92d1"
+source_sha: "458f5134f814"
 ---
 
 # Governance { #governance }
@@ -2737,8 +2737,14 @@ vigilancia, o sobre si alguien lee sus resultados, una vez en pausa.
 
 Algunos cambios cierran una sugerencia al momento, porque vuelven a juzgar en el
 acto las sugerencias abiertas del recurso cambiado: publicar, revertir o
-promover un agent, editar, pausar o reanudar una rutina, editar la fuente de
-sincronización de una base de conocimiento y revocar una clave de API.
+promover un agent, editar, pausar o reanudar una rutina, editar o borrar la
+fuente de sincronización de una base de conocimiento y revocar una clave de API.
+
+El nuevo horario de una rutina cierra su sugerencia de ejecutarse menos, juzgue
+lo que juzgue, porque las ejecuciones detrás de ella siguieron el antiguo; la
+siguiente pasada la vuelve a abrir si el nuevo horario sigue siendo más
+frecuente de lo que se lee su resultado.
+
 Desactivar un bot de canal, pausar una suite de evaluación o nombrar un perfil
 de modelo o una clave del vault en algún sitio oculta su sugerencia al momento,
 y la siguiente pasada la cierra. Un cambio nunca abre una sugerencia nueva; eso
@@ -3218,11 +3224,14 @@ tarjeta **Historial** que enlaza con ella.
   se detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
   canal». Recordar más tarde es personal y no aparece.
 - Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
-  publicado, un horario de sincronización o de rutina cambiado, un vínculo quitado,
-  un watch pausado. Dice quién hizo el cambio y qué cambió, con el valor de antes y
-  el de después cuando lo hay, y qué sugerencia resolvió. Cada uno escribe
-  `housekeeping.finding_resolved`. Una pausa o un archivado que resolvió una
-  sugerencia aparece una vez, como sí mismo.
+  publicado, un horario de sincronización o de rutina cambiado, una fuente de
+  sincronización borrada, un vínculo quitado, un watch pausado. Una versión que
+  un entorno promovió automáticamente se atribuye a quien la publicó, «vía
+  promoción automática», y no aparece cuando nadie lo hizo. Dice quién hizo el
+  cambio y qué cambió, con el valor de antes y el de después cuando lo hay, y
+  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Una
+  pausa o un archivado que resolvió una sugerencia aparece una vez, como sí
+  mismo.
 - Una restauración o una reanudación: un recurso archivado que vuelve, o una
   rutina, una sincronización, un conjunto de evaluación o un bot de canal que se
   enciende de nuevo. Aparece cuando una entrada de esta lista sacó antes de uso

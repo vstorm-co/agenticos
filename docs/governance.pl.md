@@ -1,5 +1,5 @@
 ---
-source_sha: "2df8528e92d1"
+source_sha: "458f5134f814"
 ---
 
 # Governance { #governance }
@@ -2717,11 +2717,18 @@ wstrzymana.
 
 Niektóre zmiany zamykają podpowiedź od razu, bo na miejscu oceniają ponownie
 otwarte podpowiedzi zmienionego zasobu: publikacja, wycofanie albo promocja
-agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja źródła synchronizacji
-bazy wiedzy oraz unieważnienie klucza API. Wyłączenie bota kanału, wstrzymanie
-zestawu ewaluacji albo wskazanie profilu modelu lub klucza w vaulcie w dowolnym
-miejscu od razu ukrywa podpowiedź, a następny przebieg ją zamyka. Zmiana nigdy
-nie otwiera nowej podpowiedzi; to też czeka na następny przebieg.
+agenta, edycja, wstrzymanie lub wznowienie rutyny, edycja lub usunięcie źródła
+synchronizacji bazy wiedzy oraz unieważnienie klucza API.
+
+Nowy harmonogram rutyny zamyka jej podpowiedź, by uruchamiała się rzadziej,
+niezależnie od oceny, bo uruchomienia, na których się opierała, szły według
+starego; następny przebieg otworzy ją znowu, jeśli nowy harmonogram wciąż jest
+częstszy niż odczyty.
+
+Wyłączenie bota kanału, wstrzymanie zestawu ewaluacji albo wskazanie profilu
+modelu lub klucza w vaulcie w dowolnym miejscu od razu ukrywa podpowiedź, a
+następny przebieg ją zamyka. Zmiana nigdy nie otwiera nowej podpowiedzi; to też
+czeka na następny przebieg.
 
 ### Progi { #housekeeping-thresholds }
 
@@ -3188,11 +3195,14 @@ niej.
   zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1 powiązanie z
   kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
 - Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
-  inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte powiązanie,
-  wstrzymany watch. Wpis podaje, kto i co zmienił, z wartością przed i po, jeśli
-  zmiana ją ma, oraz którą podpowiedź rozwiązał. Każda zapisuje
-  `housekeeping.finding_resolved`. Wstrzymanie lub archiwizacja, które rozwiązały
-  podpowiedź, trafiają na listę raz, jako one same.
+  inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte źródło
+  synchronizacji, usunięte powiązanie, wstrzymany watch. Wersję, którą
+  środowisko wypromowało automatycznie, przypisuje się temu, kto ją opublikował,
+  „przez automatyczną promocję”; gdy nikt, wpisu nie ma. Wpis podaje, kto i co
+  zmienił, z wartością przed i po, jeśli zmiana ją ma, oraz którą podpowiedź
+  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Wstrzymanie lub
+  archiwizacja, które rozwiązały podpowiedź, trafiają na listę raz, jako one
+  same.
 - Przywrócenie lub wznowienie: zarchiwizowany zasób przywrócony, rutyna,
   synchronizacja, zestaw ewaluacji lub bot kanału włączone ponownie. Trafia na
   listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo

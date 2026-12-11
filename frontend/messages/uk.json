@@ -11074,7 +11074,8 @@
           "api_key": "{label, select, none {через ключ API} other {через ключ API {label}…}}",
           "assistant": "{label, select, none {через асистента} other {через {label}}}",
           "ai_client": "через клієнт ШІ",
-          "routine": "{label, select, none {через регулярне завдання} other {через регулярне завдання {label}}}"
+          "routine": "{label, select, none {через регулярне завдання} other {через регулярне завдання {label}}}",
+          "promotion": "через автоматичне просування"
         },
         "byFormer": "Хто: колишній учасник",
         "open": "Відкрити історію",
@@ -11147,6 +11148,7 @@
           "model": "Модель: {before} → {after}",
           "syncSchedule": "Синхронізація: {before} → {after}",
           "schedule": "Розклад: {before} → {after}",
+          "sourceRemoved": "Вилучено джерело {name}",
           "paused": "Призупинено",
           "resumed": "Відновлено",
           "published": "Опубліковано нову версію",

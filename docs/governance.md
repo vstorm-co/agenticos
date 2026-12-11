@@ -2573,11 +2573,16 @@ often a routine or watch runs, or whether its output is read, once it is paused.
 
 Some changes close a suggestion at once instead, because they judge the changed
 resource's open suggestions again on the spot: publishing, rolling back or
-promoting an agent, editing, pausing or resuming a routine, editing a knowledge
-base's sync source, and revoking an API key. Switching off a channel bot,
-pausing an eval suite, or naming a model profile or a vault key somewhere hides
-its suggestion at once, and the next pass closes it. A change never opens a new
-suggestion; that waits for the next pass too.
+promoting an agent, editing, pausing or resuming a routine, editing or deleting
+a knowledge base's sync source, and revoking an API key.
+
+A routine's new schedule closes its suggestion to fire less often whatever it
+judges, because the runs behind it fired on the old one; the next pass raises it
+again if the new schedule is still more often than its output is read.
+
+Switching off a channel bot, pausing an eval suite, or naming a model profile or
+a vault key somewhere hides its suggestion at once, and the next pass closes it.
+A change never opens a new suggestion; that waits for the next pass too.
 
 ### Thresholds { #housekeeping-thresholds }
 
@@ -3017,11 +3022,13 @@ it.
   example "Also stopped 3 routines and 1 channel binding". Remind me later is
   personal and is not listed.
 - A change made outside **Review** that settled a suggestion: a new model
-  published, a sync or routine schedule changed, a binding dropped, a watch
-  paused. It names who made the change and what changed, from the value before to
-  the value after where there is one, and which suggestion it settled. Each writes
-  `housekeeping.finding_resolved`. A pause or archive that settled one is listed
-  once, as itself.
+  published, a sync or routine schedule changed, a sync source deleted, a
+  binding dropped, a watch paused. A version an environment promoted
+  automatically is credited to whoever published it, "via automatic promotion",
+  and is not listed when nobody did. It names who made the change and what
+  changed, from the value before to the value after where there is one, and
+  which suggestion it settled. Each writes `housekeeping.finding_resolved`. A
+  pause or archive that settled one is listed once, as itself.
 - A restore or a resume: an archived resource brought back, a routine, sync, eval
   suite or channel bot switched on again. It is listed when an entry above took
   the same resource out of use, or when it settled a suggestion itself. Undo in

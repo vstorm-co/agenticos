@@ -93,7 +93,7 @@ class TestDeletes:
         [item] = await _history(tenant, tenant.owner)
         assert (item.kind, item.resource_type, item.resource_name) == ("deleted", "watch", title)
 
-    async def test_deleting_a_flagged_base_s_sync_source_is_a_change_to_the_base(
+    async def test_deleting_a_flagged_base_s_sync_source_is_listed_once_as_what_settled_it(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         base = await _base(tenant)
@@ -104,11 +104,12 @@ class TestDeletes:
 
         [item] = await _history(tenant, tenant.owner)
         assert (item.kind, item.resource_type, item.resource_id, item.resource_name) == (
-            "changed",
+            "resolved",
             "knowledge_base",
             base.id,
             base.name,
         )
+        assert (item.change, item.before) == ("source_removed", source.name)
 
     async def test_deleting_one_with_nothing_suggested_is_audited_but_not_listed(
         self, db: AsyncSession, tenant: Tenant

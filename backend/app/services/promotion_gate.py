@@ -545,14 +545,18 @@ class PromotionGateService:
                 self.db, agent=agent, update_data={"current_version_id": version.id}
             )
             housekeeping = HousekeepingService(self.db)
+            publisher = version.published_by_user_id
             await housekeeping.reconsider(
                 agent.organization_id,
                 resource_type="agent",
                 resource_id=agent.id,
-                actor_user_id=None,
-                change=await housekeeping.served_change(
+                actor_user_id=publisher,
+                change=None
+                if publisher is None
+                else lambda: housekeeping.served_change(
                     agent, served_before=previous, what="deployed"
                 ),
+                via="promotion",
             )
         await EvalSuiteService(self.db).environment_promoted(
             agent=agent,

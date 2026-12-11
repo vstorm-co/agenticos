@@ -328,9 +328,10 @@ export type HousekeepingHistoryKind =
   | "pause_failed"
   | "revoke_failed";
 
-/** An API key (its prefix), an in-app assistant, an AI client, or a routine (its name). */
+/** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
+ * environment's automatic promotion. */
 export interface HousekeepingVia {
-  kind: "api_key" | "assistant" | "ai_client" | "routine";
+  kind: "api_key" | "assistant" | "ai_client" | "routine" | "promotion";
   label: string | null;
 }
 

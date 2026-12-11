@@ -291,6 +291,19 @@ describe("the housekeeping history", () => {
       item({ ...resolved, resource_type: "watch", resource_name: "Inbox", change: "paused" }),
       item({ ...resolved, resource_name: "Tweaked", change: "routine" }),
       item({ ...resolved, resource_name: "Unsaid", reason: null, change: null }),
+      item({
+        ...resolved,
+        resource_type: "knowledge_base",
+        resource_name: "Intranet",
+        change: "source_removed",
+        before: "Confluence",
+      }),
+      item({
+        ...resolved,
+        resource_name: "Promoted",
+        change: "deployed",
+        via: { kind: "promotion", label: null },
+      }),
     ]);
     render(<HousekeepingHistoryList />, { wrapper });
 
@@ -306,6 +319,11 @@ describe("the housekeeping history", () => {
     expect(within(sync).getByText("Sync: Every hour → Weekly")).toBeInTheDocument();
     expect(within(sync).getByText("Resolved: Synced more often than searched")).toBeInTheDocument();
     expect(within(entry("Wiki")).getByText("Sync: Daily → By hand only")).toBeInTheDocument();
+    expect(within(entry("Intranet")).getByText("Removed source Confluence")).toBeInTheDocument();
+    const promoted = entry("Promoted");
+    expect(within(promoted).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(within(promoted).getByText("via automatic promotion")).toBeInTheDocument();
+    expect(within(promoted).getByText("Deployed a new version")).toBeInTheDocument();
 
     const routine = entry("Daily digest");
     expect(within(routine).getByText(/^Schedule: Every day → /)).toBeInTheDocument();

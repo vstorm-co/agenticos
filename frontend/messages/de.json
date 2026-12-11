@@ -11132,7 +11132,8 @@
           "api_key": "{label, select, none {über einen API-Schlüssel} other {über API-Schlüssel {label}…}}",
           "assistant": "{label, select, none {über einen Assistenten} other {über {label}}}",
           "ai_client": "über einen KI-Client",
-          "routine": "{label, select, none {über eine Routine} other {über Routine {label}}}"
+          "routine": "{label, select, none {über eine Routine} other {über Routine {label}}}",
+          "promotion": "über automatische Hochstufung"
         },
         "byFormer": "Von einem ehemaligen Mitglied",
         "open": "Verlauf öffnen",
@@ -11205,6 +11206,7 @@
           "model": "Modell: {before} → {after}",
           "syncSchedule": "Synchronisierung: {before} → {after}",
           "schedule": "Zeitplan: {before} → {after}",
+          "sourceRemoved": "Quelle {name} entfernt",
           "paused": "Pausiert",
           "resumed": "Fortgesetzt",
           "published": "Neue Version veröffentlicht",
