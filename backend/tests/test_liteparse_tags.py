@@ -6,8 +6,10 @@ real tagged PDFs end to end.
 
 from collections.abc import Sequence
 
+import pytest
 from liteparse.types import ParsedPage, StructureTree, StructureTreeElement, TextItem
 
+from app.services.rag import _liteparse_tags
 from app.services.rag._liteparse_tags import (
     TaggedHeading,
     figure_alts,
@@ -158,9 +160,23 @@ def test_a_chain_of_nested_headings_is_read_in_linear_time() -> None:
 
     headings = page_headings(_page([element], items))
 
+    assert headings is not None
     assert len(headings) == count
     assert headings[0] == TaggedHeading(1, "w0")
     assert headings[-1] == TaggedHeading(6, f"w{count - 1}")
+
+
+def test_headings_naming_one_long_run_past_the_pages_work_keep_liteparses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Every heading names the one run drawn as three items: each costs three.
+    items = [_item(word, 0) for word in ("One", "long", "run")]
+    tree = [_element("H2", 0) for _ in range(4)]
+    assert page_headings(_page(tree, items)) == [TaggedHeading(2, "one long run")] * 4
+
+    monkeypatch.setattr(_liteparse_tags, "PAGE_WORK", 11)
+
+    assert page_headings(_page(tree, items)) is None
 
 
 def _pictures_with_alts(

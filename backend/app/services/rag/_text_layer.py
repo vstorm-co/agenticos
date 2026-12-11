@@ -1140,7 +1140,13 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
         elif key in page.headings and dialect == "markdown":
             close()
             end, level = page.headings[key]
-            text = " ".join(" ".join(page.line((b, k)).text.split()) for k in range(i, end))
+            # Through the inline writer, so a link in the heading keeps its address;
+            # emphasis is left out, as the heading's level already sets it apart.
+            plain = [
+                [(min(style, 0), text, url) for style, text, url in _pieces(page, (b, k), dialect)]
+                for k in range(i, end)
+            ]
+            text = " ".join(" ".join(line.split()) for line in _inline(plain))
             units.append(
                 f"{'#' * level} {_TRAILING_HASHES.sub(lambda m: m.group(0)[:-1] + '\\#', text)}"
             )

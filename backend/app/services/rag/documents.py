@@ -1574,8 +1574,8 @@ class LiteParseParser(BaseDocumentParser):
                 # picture's reference has no token, so only its alt text stays.
                 shown = markdown_with_regions(page, placed, labels) if drawn else page
                 kept_text = markdown_without(shown, drop)
-                if tagged:
-                    kept_text = markdown_with_headings(kept_text, page_headings(page))
+                if tagged and (headings := page_headings(page)) is not None:
+                    kept_text = markdown_with_headings(kept_text, headings)
                 content, unmatched = markdown_with_tokens(
                     markdown_with_tidy_columns(
                         markdown_with_marks(markdown_with_cell_breaks(kept_text, shown), shown)

@@ -44,6 +44,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A link in a heading PyMuPDF takes from a tagged PDF's structure tree keeps its address, instead of the heading being written as plain words.
+- LiteParse stops gathering a tagged page's heading words past the page's million-item bound and keeps the headings LiteParse wrote: thousands of headings naming one long marked run held an ingest worker for seconds.
 - A link address longer than 2,048 characters is refused before it is read: a Word document whose thousands of hyperlinks share one oversized target held an ingest worker for seconds while the same target was scanned for each.
 - PyMuPDF stops matching a page's pictures to its tagged figures at the page's million-comparison bound: a file of a thousand pictures under tens of thousands of figure tags held an ingest worker for seconds, and past the bound its pictures are described without alt text.
 - LiteParse's table tidying joins two columns only when one is a header over nothing and the other values under no header. It joined any two columns no row filled both of, so a sparse table's blank-headed credit column moved under Debit.

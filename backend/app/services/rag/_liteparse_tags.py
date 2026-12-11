@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from app.services.rag._structure import HEADING_LEVELS, alt_hint
+from app.services.rag._text_layer import PAGE_WORK
 
 if TYPE_CHECKING:
     from liteparse.types import ParsedPage, StructureTreeElement
@@ -80,8 +81,13 @@ def has_headings(pages: Sequence[ParsedPage]) -> bool:
     )
 
 
-def page_headings(page: ParsedPage) -> list[TaggedHeading]:
-    """The headings the tree names on `page`, in its order, with the words drawn for them."""
+def page_headings(page: ParsedPage) -> list[TaggedHeading] | None:
+    """The headings the tree names on `page`, in its order, with the words drawn for them.
+
+    None when gathering their words would read more than `PAGE_WORK` text items -
+    headings that all name one marked run drawn as thousands of items - and the
+    page keeps the headings LiteParse wrote.
+    """
     if page.structure_tree is None:
         return []
     drawn: dict[int, list[int]] = {}
@@ -89,10 +95,15 @@ def page_headings(page: ParsedPage) -> list[TaggedHeading]:
         if item.mcid is not None:
             drawn.setdefault(item.mcid, []).append(index)
     found: list[TaggedHeading] = []
+    work = 0
     for element in _elements(page.structure_tree.roots):
         if element.type not in HEADING_LEVELS:
             continue
-        held = sorted(index for mcid in _ids(element) for index in drawn.get(mcid, ()))
+        ids = _ids(element)
+        work += sum(len(drawn.get(mcid, ())) for mcid in ids)
+        if work > PAGE_WORK:
+            return None
+        held = sorted(index for mcid in ids for index in drawn.get(mcid, ()))
         words = _words(" ".join(page.text_items[index].text for index in held))
         if words:
             found.append(TaggedHeading(HEADING_LEVELS[element.type], words))

@@ -573,6 +573,16 @@ class TestTaggedHeadings:
 
         assert markdown(block(first, second), marks=marks) == ["## Neighbourhood watch"]
 
+    def test_a_link_in_a_tagged_heading_keeps_its_address(self) -> None:
+        raw = line("Online manual")
+        marks = PageMarks(
+            headings=[Heading(2, (line_box(raw),))],
+            web_links=[WebLink(area(raw, 7, 13), MANUAL)],
+            highlights=[line_box(raw)],
+        )
+        # The link is kept; the highlight's emphasis is not, a heading being set apart.
+        assert markdown(block(raw), marks=marks) == [f"## Online [manual]({MANUAL})"]
+
     def test_an_empty_tree_turns_the_outline_off(self) -> None:
         raw = line("Serves four.")
         marks = PageMarks(outline=[OutlineEntry(1, "Serves four.", None)], headings=[])
