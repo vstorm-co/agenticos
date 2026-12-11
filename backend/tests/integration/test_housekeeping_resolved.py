@@ -7,6 +7,7 @@ a member reads only the entries they made.
 """
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -398,6 +399,11 @@ class TestARetimedRoutine:
         ).all()
         [item] = await _resolved(tenant, tenant.owner)
         assert item.suggested_again_at == again.first_seen_at == NOW + timedelta(days=1)
+        fires = Decimal(str(again.params["fires"]))
+        a_month_every_three_days = Decimal(str(again.params["cost_30d"])) / fires * 10
+        assert again.estimated_monthly_usd == (
+            a_month_every_three_days * (1 - Decimal(3) / 7)
+        ).quantize(Decimal("0.000001"))
 
 
 async def test_deleting_the_source_a_base_was_flagged_for_records_it_by_name(
