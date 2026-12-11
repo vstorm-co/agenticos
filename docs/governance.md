@@ -2997,9 +2997,10 @@ are never paused: only their owner may change them.
 
 The **History** tab of the **Housekeeping** page lists what was decided and done
 about housekeeping, newest first: who did it, what, to which resource, when and
-why. Nothing is stored for it; it reads the audit log. **Organization settings →
-Budget and approvals → Housekeeping** keeps only a **History** card linking to
-it.
+why. Nothing is stored for it; it reads the audit log, so it lasts as long as
+audit entries do, and nothing deletes those yet ([Retention](#retention)).
+**Organization settings → Budget and approvals → Housekeeping** keeps only a
+**History** card linking to it.
 
 - A change to the housekeeping settings, a keep with the day it was set to end,
   and a keep stopped. A keep that ran out is listed, with nobody named, on the

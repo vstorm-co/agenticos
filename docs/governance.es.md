@@ -1,5 +1,5 @@
 ---
-source_sha: "6a0f193735db"
+source_sha: "d4e8b27f099c"
 ---
 
 # Governance { #governance }
@@ -3198,9 +3198,10 @@ personales nunca se pausan: solo quien las posee puede cambiarlas.
 
 La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
 e hizo en la limpieza, lo más reciente primero: quién, qué, sobre qué recurso,
-cuándo y por qué. No se guarda nada aparte para él; lee el registro de auditoría.
-**Organization settings → Budget and approvals → Housekeeping** solo conserva una
-tarjeta **Historial** que enlaza con ella.
+cuándo y por qué. No se guarda nada aparte para él; lee el registro de
+auditoría, así que dura lo que duren sus entradas, y nada las borra todavía
+([Retención](#retention)). **Organization settings → Budget and approvals →
+Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
 
 - Un cambio en la configuración de la limpieza, un conservar con el día en que
   debía terminar, y su fin. Un conservar que expiró aparece, sin nombrar a

@@ -1,5 +1,5 @@
 ---
-source_sha: "6a0f193735db"
+source_sha: "d4e8b27f099c"
 ---
 
 # Governance { #governance }
@@ -3386,11 +3386,13 @@ sie gehören, darf sie ändern.
 
 ### Verlauf { #housekeeping-history }
 
-Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen entschieden
-und getan wurde, das Neueste zuerst: wer, was, an welcher Ressource, wann und
-warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das Audit-Log.
-**Organisationseinstellungen → Budget und Freigaben → Aufräumen** enthält nur noch
-eine Karte **Verlauf**, die dorthin verlinkt.
+Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen
+entschieden und getan wurde, das Neueste zuerst: wer, was, an welcher Ressource,
+wann und warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das
+Audit-Log und bleibt so lange wie dessen Einträge, die noch nichts löscht
+([Aufbewahrung](#retention)). **Organisationseinstellungen → Budget und
+Freigaben → Aufräumen** enthält nur noch eine Karte **Verlauf**, die dorthin
+verlinkt.
 
 - Eine Änderung der Einstellungen, ein Behalten mit dem Tag, an dem es enden
   sollte, und dessen Ende. Ein abgelaufenes Behalten erscheint ohne genannte

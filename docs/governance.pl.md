@@ -1,5 +1,5 @@
 ---
-source_sha: "6a0f193735db"
+source_sha: "d4e8b27f099c"
 ---
 
 # Governance { #governance }
@@ -3167,11 +3167,12 @@ tylko ich właściciel.
 
 ### Historia { #housekeeping-history }
 
-Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i zrobiono
-w porządkach, od najnowszych: kto, co, z jakim zasobem, kiedy i dlaczego. Nic nie
-jest dla niej zapisywane osobno; czyta dziennik audytu. **Ustawienia organizacji →
-Budżet i zgody → Porządki** zawierają już tylko kartę **Historia** z odnośnikiem do
-niej.
+Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i
+zrobiono w porządkach, od najnowszych: kto, co, z jakim zasobem, kiedy i
+dlaczego. Nic nie jest dla niej zapisywane osobno; czyta dziennik audytu, więc
+trwa tak długo jak wpisy audytu, a tych nic jeszcze nie usuwa
+([Retencja](#retention)). **Ustawienia organizacji → Budżet i zgody → Porządki**
+zawierają już tylko kartę **Historia** z odnośnikiem do niej.
 
 - Zmiana ustawień porządków, zachowanie z dniem, w którym miało się skończyć, i
   zakończenie zachowania. Zachowanie, które wygasło, trafia na listę bez
