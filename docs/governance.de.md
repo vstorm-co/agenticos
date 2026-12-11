@@ -1,5 +1,5 @@
 ---
-source_sha: "859333d3ff54"
+source_sha: "3b9f8076bd0d"
 ---
 
 # Governance { #governance }
@@ -3460,7 +3460,7 @@ Ressource, die sie auflistet. Das Panel zeigt:
   gelesen wurde; die Runs eines Workflows, mit wie vielen der noch
   aufbewahrten fehlgeschlagen sind; die Synchronisierungen einer Wissensbasis
   und die Tage, an denen sie durchsucht wurde; die Nutzungen eines Skills und
-  die Agenten, die ihn am meisten genutzt haben; die Nachrichten, die Menschen
+  wie viele Agenten ihn genutzt haben; die Nachrichten, die Menschen
   an einen Kanal-Bot geschickt haben, und wie viele Personen geschrieben haben;
   die Aufrufe, die ein MCP-Server in dieser Organisation beantwortet hat, und
   wie viele Agenten sie gemacht haben; die Runs eines Modellprofils; die Runs
@@ -3471,13 +3471,22 @@ Ressource, die sie auflistet. Das Panel zeigt:
   Skill-Fork haben kein Diagramm, nur die Daten unten;
 - eine Woche, deren Datensätze die Plattform nicht mehr hat, als nicht
   aufbewahrt statt als null, mit dem Grund: die Ressource gab es noch nicht,
-  die [Aufbewahrung](#retention) hat diese Runs oder Chats entfernt, oder
-  Lesetage wurden noch nicht erfasst. Es nennt das Datum, ab dem die Wochen
-  aufbewahrt sind, nie die Aufbewahrungsfrist;
+  die [Aufbewahrung](#retention) oder die eigene Einstellung eines Workflows,
+  wie lange er Runs behält, hat diese Runs oder Chats entfernt, oder Lesetage
+  wurden noch nicht erfasst. Es nennt das Datum, ab dem die Wochen aufbewahrt
+  sind, nie die Aufbewahrungsfrist. Zwei Lücken zeigt es nicht: die
+  aufbewahrten Wochen folgen der jetzt eingestellten Frist, sodass nach einer
+  Verlängerung die unter der kürzeren entfernten Wochen als null erscheinen, bis
+  die längere verstrichen ist; und das Diagramm eines Kanal-Bots liest die
+  Chats, auf denen seine Sitzungen jetzt sind, sodass ein Chat, den jemand mit
+  `/new` neu begonnen hat, seine früheren Nachrichten, Personen und Kosten
+  auslässt;
 - für wen Beträge sehen darf (`runs:view` oder `budgets:manage`), was sie in
   den letzten 30 Tagen und in jedem der letzten drei Monate und im laufenden
   bis heute ausgegeben hat, wobei ein Monat, in den die Aufbewahrung
-  eingeschnitten hat, als unvollständig markiert ist. Die Wochen eines Agenten,
+  eingeschnitten hat, als unvollständig markiert ist, ebenso der Monat einer
+  Eval-Suite, deren Bewertung durch sie einen Preis verloren hat. Die Wochen
+  eines Agenten,
   einer Routine, einer Beobachtung, eines Workflows und eines Modellprofils
   tragen auch ihre Kosten. Ein Skill, ein MCP-Server, ein API-Schlüssel, ein
   Vault-Schlüssel und ein Skill-Fork haben keine eigenen Kosten;

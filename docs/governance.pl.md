@@ -1,5 +1,5 @@
 ---
-source_sha: "859333d3ff54"
+source_sha: "3b9f8076bd0d"
 ---
 
 # Governance { #governance }
@@ -3236,7 +3236,7 @@ podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
   modelu, którego dotyczy podpowiedź o koszcie; runy rutyny albo obserwacji i
   dni, w których jej wynik otwarto albo przeczytano; runy workflow, z tym, ile
   z wciąż zachowanych się nie powiodło; synchronizacje bazy wiedzy i dni, w
-  których ją przeszukiwano; użycia skilla i agenty, które używały go najczęściej;
+  których ją przeszukiwano; użycia skilla i liczbę agentów, które go używały;
   wiadomości wysłane botowi kanału i liczbę piszących osób; wywołania, na które
   serwer MCP odpowiedział w tej organizacji, i liczbę agentów, które je
   wykonały; runy profilu modelu; runy suity ewaluacji. Run liczy się tak jak
@@ -3245,12 +3245,19 @@ podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
   modelu agenta. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
   daty niżej;
 - tydzień, którego zapisów platforma już nie ma, jako niezachowany, a nie jako
-  zero, z powodem: zasób jeszcze nie istniał, [retencja](#retention) usunęła te
-  runy albo czaty albo dni odczytu nie były jeszcze zapisywane. Podaje datę, od
-  której tygodnie są zachowane, nigdy okres retencji;
+  zero, z powodem: zasób jeszcze nie istniał, [retencja](#retention) albo
+  własne ustawienie workflow, jak długo trzyma runy, usunęły te runy albo czaty
+  albo dni odczytu nie były jeszcze zapisywane. Podaje datę, od której tygodnie
+  są zachowane, nigdy okres retencji. Dwóch luk nie pokazuje: zachowane
+  tygodnie liczą się według okresu ustawionego teraz, więc po wydłużeniu okresu
+  tygodnie usunięte przy krótszym czytają się jako zero, dopóki nie minie
+  dłuższy; a wykres bota kanału czyta czaty, na których są teraz jego sesje,
+  więc czat, który ktoś zaczął od nowa przez `/new`, pomija swoje wcześniejsze
+  wiadomości, osoby i wydatki;
 - temu, kto może widzieć kwoty (`runs:view` albo `budgets:manage`), ile wydał w
   ostatnich 30 dniach i w każdym z trzech ostatnich miesięcy oraz w bieżącym do
-  dziś, z miesiącem, w który weszła retencja, oznaczonym jako niepełny. Tygodnie
+  dziś, z miesiącem, w który weszła retencja, oznaczonym jako niepełny, tak jak
+  miesiąc suity ewaluacji, którego ocenianie straciło przez nią cenę. Tygodnie
   agenta, rutyny, obserwacji, workflow i profilu modelu niosą też swój koszt.
   Skill, serwer MCP, klucz API, klucz vaulta i fork skilla nie mają własnego
   kosztu;
