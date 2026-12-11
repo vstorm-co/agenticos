@@ -2392,7 +2392,12 @@
         "table": "Tabelle",
         "column": "Spalte",
         "value": "Wert",
-        "recordLabel": "Datensatz"
+        "recordLabel": "Datensatz",
+        "rowsLabel": "Zeilen",
+        "rows": "{count, plural, =1 {1 Zeile} other {# Zeilen}}",
+        "rowsUpdating": "{count, plural, =1 {1 Zeile, aktualisiert einen Treffer per externer ID} other {# Zeilen, aktualisieren Treffer per externer ID}}",
+        "imported": "Erstellte Datensätze: {created}, aktualisiert: {updated}",
+        "importFailed": "Zeile {row} abgelehnt: {reason}"
       },
       "runAcpAgent": "Externer ACP-Agent",
       "runningAcpAgent": "Externer ACP-Agent",

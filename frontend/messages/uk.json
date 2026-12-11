@@ -2367,7 +2367,12 @@
         "table": "Таблиця",
         "column": "Стовпчик",
         "value": "Значення",
-        "recordLabel": "Записати"
+        "recordLabel": "Записати",
+        "rowsLabel": "Рядки",
+        "rows": "{count, plural, =1 {1 рядок} other {# рядка} one {# рядок} few {# рядки} many {# рядків}}",
+        "rowsUpdating": "{count, plural, =1 {1 рядок, оновлює збіг за зовнішнім ID} other {# рядка, оновлюють збіги за зовнішнім ID} one {# рядок, оновлює збіг за зовнішнім ID} few {# рядки, оновлюють збіги за зовнішнім ID} many {# рядків, оновлюють збіги за зовнішнім ID}}",
+        "imported": "Створено записів: {created}, оновлено: {updated}",
+        "importFailed": "Рядок {row} відхилено: {reason}"
       },
       "runAcpAgent": "Зовнішній агент ACP",
       "runningAcpAgent": "Зовнішній агент ACP",

@@ -12130,7 +12130,12 @@
         "table": "Tablo",
         "column": "Sütun",
         "value": "Değer",
-        "recordLabel": "Kayıt"
+        "recordLabel": "Kayıt",
+        "rowsLabel": "Satırlar",
+        "rows": "{count, plural, =1 {1 satır} other {# satır}}",
+        "rowsUpdating": "{count, plural, =1 {1 satır, harici kimliğe göre eşleşeni günceller} other {# satır, harici kimliğe göre eşleşenleri günceller}}",
+        "imported": "Oluşturulan kayıtlar: {created}, güncellenen: {updated}",
+        "importFailed": "Satır {row} reddedildi: {reason}"
       },
       "runAcpAgent": "Harici ACP ajanı",
       "runningAcpAgent": "Harici ACP ajanı",

@@ -1314,7 +1314,12 @@
         "table": "Tabela",
         "column": "Kolumna",
         "value": "Wartość",
-        "recordLabel": "Rekord"
+        "recordLabel": "Rekord",
+        "rowsLabel": "Wiersze",
+        "rows": "{count, plural, =1 {1 wiersz} other {# wiersza} few {# wiersze} many {# wierszy}}",
+        "rowsUpdating": "{count, plural, =1 {1 wiersz, aktualizuje rekord o tym samym identyfikatorze zewnętrznym} other {# wiersza, aktualizują rekordy o tych samych identyfikatorach zewnętrznych} few {# wiersze, aktualizują rekordy o tych samych identyfikatorach zewnętrznych} many {# wierszy, aktualizują rekordy o tych samych identyfikatorach zewnętrznych}}",
+        "imported": "Utworzone rekordy: {created}, zaktualizowane: {updated}",
+        "importFailed": "Wiersz {row} odrzucony: {reason}"
       },
       "runAcpAgent": "Zewnętrzny agent ACP",
       "runningAcpAgent": "Zewnętrzny agent ACP",

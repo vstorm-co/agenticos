@@ -2346,7 +2346,12 @@
         "table": "Table",
         "column": "Colonne",
         "value": "Valeur",
-        "recordLabel": "Enregistrement"
+        "recordLabel": "Enregistrement",
+        "rowsLabel": "Lignes",
+        "rows": "{count, plural, =1 {1 ligne} other {# lignes}}",
+        "rowsUpdating": "{count, plural, =1 {1 ligne, met à jour la correspondance par ID externe} other {# lignes, mettent à jour les correspondances par ID externe}}",
+        "imported": "Enregistrements créés : {created}, mis à jour : {updated}",
+        "importFailed": "Ligne {row} refusée : {reason}"
       },
       "approveAcceptImprovement": "Accepter la tentative {attempt} pour {agent} ({verdict, select, better {meilleure} criteria_better {meilleure selon les critères} no_change {sans changement} criteria_worse {pire selon les critères} regression {pire} inconclusive {non concluante} other {non mesurée}}) {publish, select, yes {et la publier} other {comme brouillon}}",
       "approvePublishAgent": "Publier {agent}",

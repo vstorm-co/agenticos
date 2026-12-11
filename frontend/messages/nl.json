@@ -2394,7 +2394,12 @@
         "table": "Tabel",
         "column": "Kolom",
         "value": "Waarde",
-        "recordLabel": "Record"
+        "recordLabel": "Record",
+        "rowsLabel": "Rijen",
+        "rows": "{count, plural, =1 {1 rij} other {# rijen}}",
+        "rowsUpdating": "{count, plural, =1 {1 rij, werkt een overeenkomst op externe ID bij} other {# rijen, werken overeenkomsten op externe ID bij}}",
+        "imported": "Records aangemaakt: {created}, bijgewerkt: {updated}",
+        "importFailed": "Rij {row} geweigerd: {reason}"
       },
       "runAcpAgent": "Externe ACP-agent",
       "runningAcpAgent": "Externe ACP-agent",

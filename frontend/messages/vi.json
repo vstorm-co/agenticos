@@ -2367,7 +2367,12 @@
         "table": "Bảng",
         "column": "Cột",
         "value": "Giá trị",
-        "recordLabel": "Bản ghi"
+        "recordLabel": "Bản ghi",
+        "rowsLabel": "Hàng",
+        "rows": "{count, plural, =1 {1 hàng} other {# hàng}}",
+        "rowsUpdating": "{count, plural, =1 {1 hàng, cập nhật bản ghi khớp theo ID bên ngoài} other {# hàng, cập nhật các bản ghi khớp theo ID bên ngoài}}",
+        "imported": "Đã tạo bản ghi: {created}, đã cập nhật: {updated}",
+        "importFailed": "Hàng {row} bị từ chối: {reason}"
       },
       "previewingVisual": "Đang xem trước hình trực quan",
       "previewVisual": "Xem trước hình trực quan",

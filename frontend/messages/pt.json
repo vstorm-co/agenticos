@@ -2394,7 +2394,12 @@
         "table": "Tabela",
         "column": "Coluna",
         "value": "Valor",
-        "recordLabel": "Registro"
+        "recordLabel": "Registro",
+        "rowsLabel": "Linhas",
+        "rows": "{count, plural, =1 {1 linha} other {# linhas}}",
+        "rowsUpdating": "{count, plural, =1 {1 linha, atualizando a correspondência por ID externo} other {# linhas, atualizando correspondências por ID externo}}",
+        "imported": "Registos criados: {created}, atualizados: {updated}",
+        "importFailed": "Linha {row} recusada: {reason}"
       },
       "runAcpAgent": "Agente ACP externo",
       "runningAcpAgent": "Agente ACP externo",

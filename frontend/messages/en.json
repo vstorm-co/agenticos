@@ -2396,7 +2396,12 @@
         "table": "Table",
         "column": "Column",
         "value": "Value",
-        "recordLabel": "Record"
+        "recordLabel": "Record",
+        "rowsLabel": "Rows",
+        "rows": "{count, plural, =1 {1 row} other {# rows}}",
+        "rowsUpdating": "{count, plural, =1 {1 row, updating a match by external ID} other {# rows, updating matches by external ID}}",
+        "imported": "Created: {created} · updated: {updated}",
+        "importFailed": "Row {row} refused: {reason}"
       },
       "runAcpAgent": "External ACP agent",
       "runningAcpAgent": "External ACP agent",
