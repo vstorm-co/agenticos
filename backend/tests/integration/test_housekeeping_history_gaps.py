@@ -980,3 +980,42 @@ class TestNever:
         assert (await service.history(tenant.owner)).items == []
         assert (await service.history(tenant.owner, own=True)).items == []
         assert (await service.history(tenant.owner, actor_user_id=member.user_id)).items == []
+
+
+class TestRemindMeLater:
+    async def test_is_in_its_author_s_own_history_alone_with_when_it_comes_back(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        routine = await tenant.routine(
+            await tenant.agent(), creator=member, name="Old digest", is_active=True
+        )
+        finding = await housekeeping_repo.add_finding(
+            db,
+            organization_id=tenant.org.id,
+            resource_type="routine",
+            resource_id=routine.id,
+            rule="routine_unread",
+            reason_key="routine_unread",
+            params={"days": 40},
+            estimated_monthly_usd=None,
+            owner_user_id=member.user_id,
+            evidence_as_of=_days_ago(10),
+            now=_days_ago(10),
+        )
+        service = HousekeepingService(db)
+
+        snoozed = await service.snooze(member, finding.id, "1w")
+        await service.unsnooze(member, finding.id)
+        await service.unsnooze(member, finding.id)
+
+        own = (await service.history(member)).items
+        assert [(item.kind, item.resource_id, item.resource_name) for item in own] == [
+            ("unsnoozed", routine.id, "Old digest"),
+            ("snoozed", routine.id, "Old digest"),
+        ]
+        assert own[1].until == snoozed.until
+        assert own[1].reason == "routine_unread"
+        assert own[0].until is None
+        assert (await service.history(tenant.owner)).items == []
+        assert (await service.history(tenant.owner, actor_user_id=member.user_id)).items == []

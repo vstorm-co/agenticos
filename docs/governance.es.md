@@ -1,5 +1,5 @@
 ---
-source_sha: "b4f679c45f68"
+source_sha: "ae2de568a639"
 ---
 
 # Governance { #governance }
@@ -3263,10 +3263,10 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   cuando era eso lo abierto: «Pausa planificada para el 17 dic.», y una vez
   hecha «Pausado por la limpieza». El archivado de un agente dice además qué se
   detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
-  canal». Recordar más tarde es personal y no aparece. La entrada guarda en sus
-  detalles, bajo `housekeeping`, el id y la regla de la sugerencia o de la pausa
-  planificada, así que sigue en la lista cuando la sugerencia se borra con la
-  cuenta de su titular.
+  canal». Recordar más tarde es personal y solo aparece como el último punto de
+  abajo. La entrada guarda en sus detalles, bajo `housekeeping`, el id y la
+  regla de la sugerencia o de la pausa planificada, así que sigue en la lista
+  cuando la sugerencia se borra con la cuenta de su titular.
 - Una clave revocada porque su titular dejó la organización o fue quitado de
   ella, en los mismos términos: cada clave que revoca una baja escribe
   `api_key.revoked` con el motivo `member_removed`, a nombre de quien hizo la
@@ -3288,10 +3288,12 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   el mismo recurso, o cuando resolvió ella misma una sugerencia. Deshacer en
   **Review** aparece igual. Volver a encender un bot de canal anota
   `channel.bot.activated`.
-- **Never** elegido para un recurso, y su **Undo**, que escriben
-  `housekeeping.muted` y `housekeeping.unmuted`. Solo aparecen en la parte
-  propia del Historial de quien los eligió; la lista completa de la organización
-  los omite.
+- **Never** elegido para un recurso y **Recordar más tarde** para una
+  sugerencia, con su **Undo** y **Remind me now**, que escriben
+  `housekeeping.muted`, `housekeeping.unmuted`, `housekeeping.snoozed` y
+  `housekeeping.unsnoozed`. Una sugerencia pospuesta muestra el día en que
+  vuelve. Solo aparecen en la parte propia del Historial de quien los eligió; la
+  lista completa de la organización los omite.
 
 Cada entrada nombra a la persona que actuó y a través de qué, cuando no fue ella
 misma en la consola: una clave de API, el Architect, un cliente de IA o una

@@ -1,5 +1,5 @@
 ---
-source_sha: "b4f679c45f68"
+source_sha: "ae2de568a639"
 ---
 
 # Governance { #governance }
@@ -3460,10 +3460,10 @@ verlinkt.
   den Grund des Vorschlags oder die Pause, wenn sie offen war: „Pause geplant
   für 17. Dez.“, nach ihr „Vom Aufräumen pausiert“. Das Archivieren eines Agents
   nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt: 3 Routinen
-  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nicht. Der
-  Eintrag hält unter `housekeeping` in seinen Details die ID und die Regel des
-  Vorschlags oder der geplanten Pause fest und bleibt so gelistet, wenn der
-  Vorschlag mit dem Konto seiner Person gelöscht wird.
+  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nur als
+  letzter Punkt unten. Der Eintrag hält unter `housekeeping` in seinen Details
+  die ID und die Regel des Vorschlags oder der geplanten Pause fest und bleibt
+  so gelistet, wenn der Vorschlag mit dem Konto seiner Person gelöscht wird.
 - Ein Schlüssel, der widerrufen wurde, weil die Person die Organisation
   verlassen hat oder aus ihr entfernt wurde, unter denselben Bedingungen: Jeder
   Schlüssel, den eine Entfernung widerruft, schreibt `api_key.revoked` mit dem
@@ -3487,10 +3487,12 @@ verlinkt.
   vorher aus dem Betrieb genommen hat oder wenn es selbst einen Vorschlag erledigt
   hat. Rückgängig in **Prüfen** erscheint genauso. Einen Kanal-Bot wieder
   einzuschalten schreibt `channel.bot.activated`.
-- **Nie** für eine Ressource und sein **Rückgängig**, die `housekeeping.muted`
-  und `housekeeping.unmuted` schreiben. Sie erscheinen nur im eigenen Teil des
-  Verlaufs der Person, die sie gewählt hat; die vollständige Liste der
-  Organisation lässt sie aus.
+- **Nie** für eine Ressource und **Später erinnern** für einen Vorschlag, mit
+  ihrem **Rückgängig** und **Jetzt erinnern**, die `housekeeping.muted`,
+  `housekeeping.unmuted`, `housekeeping.snoozed` und `housekeeping.unsnoozed`
+  schreiben. Ein verschobener Vorschlag zeigt den Tag seiner Rückkehr. Sie
+  erscheinen nur im eigenen Teil des Verlaufs der Person, die sie gewählt hat;
+  die vollständige Liste der Organisation lässt sie aus.
 
 Jeder Eintrag nennt die Person, die gehandelt hat, und worüber, wenn sie nicht
 selbst an der Konsole saß: einen API-Schlüssel, den Architect, einen KI-Client

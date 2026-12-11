@@ -555,10 +555,12 @@ describe("the housekeeping history", () => {
     }
   });
 
-  it("names a reader's own Never and its undo, with no reason", async () => {
+  it("names a reader's own Never, Remind me later and their undo", async () => {
     answer([
       item({ kind: "muted", resource_name: "Old digest" }),
       item({ kind: "unmuted", resource_name: "Old base" }),
+      item({ kind: "snoozed", resource_name: "Later key", until: "2027-01-08T09:00:00Z" }),
+      item({ kind: "unsnoozed", resource_name: "Back key" }),
     ]);
 
     render(<HousekeepingHistoryList own />, { wrapper });
@@ -566,5 +568,8 @@ describe("the housekeeping history", () => {
     const muted = (await screen.findByText("Old digest")).closest("li") as HTMLElement;
     expect(within(muted).getByText("Chose never to be reminded")).toBeInTheDocument();
     expect(within(entry("Old base")).getByText("Asked to be reminded again")).toBeInTheDocument();
+    expect(within(entry("Later key")).getByText("Put off for later")).toBeInTheDocument();
+    expect(within(entry("Later key")).getByText("Until Jan 8, 2027")).toBeInTheDocument();
+    expect(within(entry("Back key")).getByText("Brought back now")).toBeInTheDocument();
   });
 });

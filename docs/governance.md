@@ -3062,9 +3062,9 @@ audit entries do, and nothing deletes those yet ([Retention](#retention)).
   open: "Pause planned for Dec 17", or "Paused by housekeeping" once it was
   made. An agent's archive also says what went with it, for example "Also
   stopped 3 routines and 1 channel binding". Remind me later is personal and is
-  not listed. The entry records the suggestion's id and rule, or the planned
-  pause's, under `housekeeping` in its details, so it stays listed after the
-  suggestion is erased with its owner's account.
+  listed only as the last item below. The entry records the suggestion's id and
+  rule, or the planned pause's, under `housekeeping` in its details, so it stays
+  listed after the suggestion is erased with its owner's account.
 - A key revoked because its holder left or was removed from the organization, on
   the same terms: each key a removal revokes writes `api_key.revoked` with the
   reason `member_removed`, named as whoever removed them, "by removing its
@@ -3084,8 +3084,10 @@ audit entries do, and nothing deletes those yet ([Retention](#retention)).
   the same resource out of use, or when it settled a suggestion itself. Undo in
   **Review** is listed the same way. Switching a channel bot back on writes
   `channel.bot.activated`.
-- **Never** chosen for a resource, and its **Undo**, which write
-  `housekeeping.muted` and `housekeeping.unmuted`. They are listed only in the
+- **Never** chosen for a resource and **Remind me later** for a suggestion, with
+  their **Undo** and **Remind me now**, which write `housekeeping.muted`,
+  `housekeeping.unmuted`, `housekeeping.snoozed` and `housekeeping.unsnoozed`. A
+  suggestion put off shows the day it comes back. They are listed only in the
   History of the person who chose them, in their own part; the organization's
   full list leaves them out.
 

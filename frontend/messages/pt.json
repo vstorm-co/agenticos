@@ -11243,7 +11243,9 @@
           "pause_failed": "Não foi possível pausar",
           "revoke_failed": "Não foi possível revogar",
           "muted": "Escolheu nunca mais ser lembrado",
-          "unmuted": "Lembretes reativados"
+          "unmuted": "Lembretes reativados",
+          "snoozed": "Adiado para mais tarde",
+          "unsnoozed": "Trazido de volta agora"
         },
         "types": {
           "agent": "Agent",
