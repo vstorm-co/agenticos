@@ -242,14 +242,14 @@ class AgentArchiveService:
                         {"embed_id": str(row.id), "fields": ["is_active"]},
                     )
                 )
-        for entry in entries:
-            await entry()
         await agent_archive_stop_repo.record(
             self.db,
             organization_id=agent.organization_id,
             agent_id=agent.id,
             items=[(item.kind, item.row.id) for item in items],
         )
+        for entry in entries:
+            await entry()
         counts: dict[ArchiveStopKind, int] = {}
         for item in items:
             counts[item.kind] = counts.get(item.kind, 0) + 1
