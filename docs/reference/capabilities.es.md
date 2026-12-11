@@ -1,5 +1,5 @@
 ---
-source_sha: "4a05fef28ea1"
+source_sha: "03ef13bf16f2"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2139,8 +2139,9 @@ fallida, agotado su tiempo o detenida.
 
 Envía un invitado visible a una llamada de Google Meet. El invitado solo escucha
 y guarda los subtítulos en directo de la llamada como transcripción. No tiene
-cámara ni micrófono y nunca habla. Solo se une con un enlace que dio el miembro,
-y normalmente el anfitrión tiene que admitirlo.
+cámara ni micrófono y nunca habla. Su herramienta indica al agente que lo envíe
+solo a un enlace que dio el miembro, y normalmente el anfitrión tiene que
+admitirlo.
 
 **Avisa a la llamada.** Una vez admitido, el invitado escribe un mensaje en el
 chat de la llamada: la llamada se transcribe a partir de sus subtítulos para la
@@ -2152,7 +2153,10 @@ el chat, queda en false y el miembro avisa a los participantes por su cuenta.
 cuando `meet_leave` se lo pide y después de `max_duration_minutes`. También sale
 dos minutos después de que todos los demás se hayan ido, y tras 15 minutos sin
 subtítulos una vez activados: Meet cuenta a otros tomadores de notas entre las
-personas de la llamada, y nunca hablan. `leave_reason` en su estado dice cuál fue.
+personas de la llamada, y nunca hablan. Si la página deja de mostrar la llamada
+durante un minuto, sale con `page_closed`. Un invitado cuya estancia entera se
+agota antes de que alguien lo admita termina con `lobby_timeout`. `leave_reason`
+en su estado dice cuál fue.
 
 **Como la cuenta de Google del miembro o como invitado.** Google rechaza a la
 mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de sesión
@@ -2162,10 +2166,13 @@ de Google de ese inicio de sesión y se une como su cuenta, con el nombre de la
 cuenta. Para guardarlo, usa **Ajustes → Inicios de sesión → Iniciar sesión en un
 sitio** con `accounts.google.com`, o marca _Mantener mi sesión en_ después de
 iniciar sesión en Google en el [navegador web](#browser-automation). Desde una sala
-compartida, una clave de API o un disparador de eventos, o sin un inicio de sesión
-de Google guardado, se une como invitado llamado `guest_name`. Las cookies van solo
-al propio navegador de sandbox de la reunión, que se destruye cuando el bot sale, y
-el agente nunca las ve. Cuando el miembro está en la llamada con esa cuenta, el bot
+compartida, un chat de proyecto, un chat compartido para editar, una clave de API o
+un disparador de eventos, o sin un inicio de sesión de Google guardado, se une como
+invitado llamado `guest_name`. Las cookies van solo al propio navegador de sandbox
+de la reunión, que se destruye cuando el bot sale, y el agente nunca las ve. Van
+solo a un host de sandbox que gestiona el propio despliegue: su propio sandboxd o
+un host de `BROWSER_CDP_ALLOWED_HOSTS`. En otra conexión de la organización el bot
+se une como invitado. Cuando el miembro está en la llamada con esa cuenta, el bot
 se une como otro dispositivo suyo (*Join here too*) y nunca saca la llamada del
 dispositivo del miembro (*Switch here*). Si Google ya no acepta un inicio de
 sesión guardado, Meet pide un nombre de invitado y el bot se une como invitado.
@@ -2173,7 +2180,7 @@ sesión guardado, Meet pide un nombre de invitado y el bot se une como invitado.
 
 | Herramienta | Hace |
 |---|---|
-| `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro |
+| `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro. Una ejecución que no puede leer esa reunión solo sabe que el invitado ya está allí |
 | `meet_status` | Dónde está el invitado: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió, si se unió como la cuenta del miembro y si el chat muestra su aviso |
 | `meet_transcript` | Las líneas de subtítulos asentadas, como `[HH:MM:SS] Hablante: texto` en UTC |
 | `meet_leave` | Pide al invitado que salga. Sale en segundos y la transcripción se conserva |
@@ -2196,8 +2203,8 @@ quedar bastante por debajo del tamaño de ese pool.
 
 Una reunión y su transcripción pertenecen al miembro que envió al invitado.
 Ningún otro miembro las lee ni las detiene. En un chat de grupo, un chat de
-proyecto o un chat compartido para editar, las herramientas solo hablan de una
-reunión enviada desde esa misma conversación; las demás reuniones del miembro se
+proyecto, un chat compartido para editar, una ejecución con clave de API o un
+disparador de eventos, las herramientas solo hablan de una reunión enviada desde esa misma conversación; las demás reuniones del miembro se
 leen en un chat privado. El invitado se va cuando su miembro deja de estar activo.
 La transcripción es el
 reconocimiento de voz del propio Meet, así que nombres y palabras pueden ser

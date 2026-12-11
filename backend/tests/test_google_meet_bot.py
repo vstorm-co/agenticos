@@ -77,6 +77,11 @@ class TestLinks:
                 "https://meet.google.com/abc-defg-hij?authuser=0",
             ),
             ("https://MEET.google.com/ABC-DEFG-HIJ/#x", "https://meet.google.com/abc-defg-hij"),
+            # The bot sets the interface language itself, so it never makes another call.
+            (
+                "https://meet.google.com/abc-defg-hij?hl=en&authuser=0",
+                "https://meet.google.com/abc-defg-hij?authuser=0",
+            ),
             (
                 "https://meet.google.com/lookup/team-sync",
                 "https://meet.google.com/lookup/team-sync",
@@ -100,6 +105,7 @@ class TestLinks:
             "https://meet.google.com/abc-defg-hij\\..\\landing",
             "https://meet.google.com/lookup/../abc-defg-hij",
             "https://meet.google.com/abc-defg-hij/extra",
+            "https://[",
         ],
     )
     def test_anything_but_an_existing_meeting_is_refused(self, url):
@@ -338,6 +344,25 @@ class TestCaptionBuffer:
             ("Bob", "Morning"),
             ("Cy", "Hi"),
         ]
+
+    def test_a_row_the_call_hands_to_the_next_speaker_keeps_their_words(self):
+        """Bob's words repeat the start of Ann's released line, and are still his own."""
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "Yes I agree to the proposal", 1.0)
+        assert texts(buffer.due(6.0)) == ["Yes I agree to the proposal"]
+
+        assert buffer.add("r1", "Bob", "Yes I agree", 7.0) == []
+
+        assert [(line.speaker, line.text) for line in buffer.flush()] == [("Bob", "Yes I agree")]
+
+    def test_a_row_handed_over_mid_sentence_releases_the_first_speaker_s_words_as_theirs(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "We ship on Friday", 1.0)
+
+        released = buffer.add("r1", "Bob", "We ship", 2.0)
+
+        assert [(line.speaker, line.text) for line in released] == [("Ann", "We ship on Friday")]
+        assert [(line.speaker, line.text) for line in buffer.flush()] == [("Bob", "We ship")]
 
     def test_a_row_gone_from_the_page_is_forgotten(self):
         buffer = CaptionBuffer(forget_seconds=60)
@@ -660,7 +685,7 @@ class TestJoining:
 class TestLeaving:
     async def test_a_guest_left_alone_after_others_were_there_leaves_after_the_grace(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True)
         for at, people in ((10, 2), (20, 1), (60, 3), (70, 1)):
             clock.at(at, lambda people=people: setattr(page, "people", people))
 
@@ -675,7 +700,7 @@ class TestLeaving:
 
     async def test_meet_saying_the_guest_is_the_only_one_here_counts_as_alone(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, people=2)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True, people=2)
         clock.at(30, reveal(page, gm._ALONE))
 
         outcome = await bot(page, FakeSink(), clock, max_seconds=1000).run()
@@ -686,7 +711,7 @@ class TestLeaving:
     async def test_a_count_meet_draws_late_is_not_taken_for_others_having_been_there(self):
         """The People button shows no count at first, then one: nobody else ever came."""
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True)
         clock.at(30, lambda: setattr(page, "people", 1))
 
         outcome = await bot(page, FakeSink(), clock, max_seconds=600).run()
@@ -696,7 +721,9 @@ class TestLeaving:
     async def test_a_call_nobody_speaks_in_once_captions_are_on_is_left_as_silent(self):
         """Other notetakers keep Meet's count above one, and never speak."""
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, people=3)
+        page = FakePage(
+            shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, toolbar=True, people=3
+        )
 
         outcome = await bot(page, FakeSink(), clock, max_seconds=3600).run()
 
@@ -705,7 +732,7 @@ class TestLeaving:
 
     async def test_a_caption_starts_the_silence_over(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, toolbar=True)
         clock.at(
             600,
             lambda: setattr(page, "queue", [{"row": "r1", "speaker": "Ann", "text": "Still here"}]),
@@ -720,7 +747,9 @@ class TestLeaving:
 
     async def test_captions_gone_from_the_page_are_not_counted_as_silence(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, people=2)
+        page = FakePage(
+            shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, toolbar=True, people=2
+        )
         clock.at(15, hide(page, CAPTIONING))
         sink = FakeSink()
 
@@ -731,7 +760,7 @@ class TestLeaving:
 
     async def test_silence_is_not_counted_while_captions_are_off(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True)
 
         outcome = await bot(
             page, FakeSink(), clock, max_seconds=int(core.SILENCE_SECONDS) + 60
@@ -742,7 +771,7 @@ class TestLeaving:
     async def test_a_guest_counted_alone_by_meets_people_button_leaves_after_the_grace(self):
         """Meet no longer says "You're the only one here"; its People button reads 1."""
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, people=2)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True, people=2)
         clock.at(30, lambda: setattr(page, "people", 1))
 
         outcome = await bot(page, FakeSink(), clock, max_seconds=1000).run()
@@ -757,19 +786,63 @@ class TestLeaving:
     @pytest.mark.parametrize("people", [None, True, 2])
     async def test_a_people_button_without_a_count_of_one_keeps_the_guest_in(self, people):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, people=people)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True, people=people)
 
         outcome = await bot(page, FakeSink(), clock, max_seconds=400).run()
 
         assert outcome.reason is MeetingLeaveReason.DURATION
 
     async def test_a_stop_request_read_on_a_heartbeat_leaves(self):
-        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True)
 
-        outcome = await bot(page, FakeSink(stop_after=2), Clock()).run()
+        outcome = await bot(page, FakeSink(stop_after=3), Clock()).run()
 
         assert outcome.reason is MeetingLeaveReason.REQUESTED
         assert page.ran[-1] == "leave"
+
+    async def test_a_stop_requested_while_the_browser_opened_never_asks_to_join(self):
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+
+        outcome = await bot(page, FakeSink(stop_after=1), Clock()).run()
+
+        assert outcome.reason is MeetingLeaveReason.REQUESTED
+        assert page.clicks == [] and "leave" not in page.ran
+
+    async def test_a_stop_requested_while_joining_leaves_before_telling_the_call_anything(self):
+        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON)}, admitted=True)
+        sink = FakeSink(stop_after=2)
+
+        outcome = await bot(page, sink, Clock()).run()
+
+        assert outcome.reason is MeetingLeaveReason.REQUESTED
+        assert "admitted" not in sink.events and sink.notices == []
+        assert page.ran[-1] == "leave"
+
+    async def test_a_page_that_stops_showing_the_call_is_left_as_lost(self):
+        """A blank or error page in the bot's tab: no toolbar, and no ending the bot knows."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, toolbar=True)
+        clock.at(15, lambda: setattr(page, "toolbar", False))
+        clock.at(40, lambda: setattr(page, "toolbar", True))
+        clock.at(50, lambda: setattr(page, "toolbar", False))
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=600).run()
+
+        assert outcome.reason is MeetingLeaveReason.PAGE_CLOSED
+        assert START + 50 + core.GONE_SECONDS <= clock.now < START + 50 + core.GONE_SECONDS + 5
+
+    async def test_a_stay_that_runs_out_in_the_lobby_is_a_lobby_timeout(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._ASK_TO_JOIN)})
+        page.on_click[p(gm._ASK_TO_JOIN)] = lambda: (
+            page.shown.discard(p(gm._ASK_TO_JOIN)),
+            page.shown.add(p(gm._LOBBY)),
+        )
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=60, lobby=300).run()
+
+        assert outcome.reason is MeetingLeaveReason.LOBBY_TIMEOUT
+        assert outcome.error == "The bot's whole stay ran out before anyone let it in."
 
     async def test_a_lost_page_ends_without_trying_to_leave_and_still_reports(self):
         page = FakePage(gone_on={"navigate"})
@@ -792,9 +865,11 @@ class TestLeaving:
         page = FakePage(
             shown={p(gm._JOIN_NOW)},
             admitted=True,
+            toolbar=True,
             queue=[{"row": "r1", "speaker": "Ann", "text": "Last words"}],
         )
-        sink = FakeSink(stop_after=1)
+        # Before joining, at admission, then in the call.
+        sink = FakeSink(stop_after=3)
 
         await bot(page, sink, Clock()).run()
 

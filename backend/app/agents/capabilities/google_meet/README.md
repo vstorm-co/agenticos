@@ -37,9 +37,13 @@ The domain is `app/services/meetings/`:
 2. The job runs on the agent pool. It checks again that the member is active, then
    opens a sandboxd `browser` session named `meeting-<id>`. Meet is told that there
    is no camera and no microphone. A meeting sent from a run that acts for the
-   member privately (`RunAudience.browses_signed_in`) is marked `signed_in`; its
-   browser starts with the Google cookies of the member's kept sign-ins
-   (`browser_sign_in.load_for(..., site="google.com")`). Meet's session is issued
+   member privately (`RunAudience.browses_signed_in`, and never a project chat or
+   a chat shared to edit) is marked `signed_in`; its browser starts with the
+   Google cookies of the member's kept sign-ins
+   (`browser_sign_in.load_for(..., site="google.com")`). The cookies go only to a
+   sandbox host the deployment runs, its own sandboxd or a host in
+   `BROWSER_CDP_ALLOWED_HOSTS`, as `browser_use` does; on any other connection
+   the bot is a guest. Meet's session is issued
    from accounts.google.com, so every `*.google.com` cookie is taken, never the
    sign-in's `localStorage`. The stay is cut to a minute less than the
    browser lifetime sandboxd publishes in its policy. sandboxd renews a browser's
@@ -72,7 +76,8 @@ The domain is `app/services/meetings/`:
 6. The bot leaves for one of these reasons:
    - a leave request
    - the longest stay ends
-   - the waiting-room timeout ends
+   - the waiting-room timeout ends, or the longest stay ends before anyone lets
+     the bot in (`lobby_timeout`)
    - the host denies or removes the guest
    - the call ends
    - the guest is the only one left for two minutes: Meet no longer says "You're
@@ -80,7 +85,8 @@ The domain is `app/services/meetings/`:
    - nobody has spoken for fifteen minutes once captions are on (`silent`). Meet
      counts other notetakers as people, and they never speak, so a call left to
      them ends this way
-   - the page is lost
+   - the page is lost, or shows neither the call nor a known ending for a minute
+     (`page_closed`)
 
    It presses *Leave call*, and the sandbox session is destroyed.
 
@@ -89,8 +95,10 @@ The domain is `app/services/meetings/`:
 queued for up to fifteen minutes, and it closes with a conditional update, so a
 bot that beats in the meantime keeps its row.
 
-In a group chat, a project chat or a chat shared to edit, the tools tell only
-about a meeting sent from that conversation. The transcript reaches the model
+Only a run that is the member alone in a private chat, direct message or schedule
+reads any of their meetings. Any other run, including an API key or an event
+trigger, reads only a meeting sent from its own conversation, and a `meet_join`
+there that finds the member's bot already in the call says only that. The transcript reaches the model
 fenced as data.
 
 ## Limits to know

@@ -1,5 +1,5 @@
 ---
-source_sha: "4a05fef28ea1"
+source_sha: "03ef13bf16f2"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2091,8 +2091,8 @@ nieudane, przerwane limitem czasu albo zatrzymane.
 
 Wysyła widocznego gościa na spotkanie Google Meet. Gość tylko słucha i zapisuje
 napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu i nigdy nie mówi.
-Dołącza tylko przez link podany przez członka, a gospodarz zwykle musi go
-wpuścić.
+Jego narzędzie każe agentowi wysyłać go tylko pod link podany przez członka, a
+gospodarz zwykle musi go wpuścić.
 
 **Informuje uczestników.** Po wpuszczeniu gość pisze jedną wiadomość na czacie
 spotkania: rozmowa jest transkrybowana z napisów dla osoby, która go wysłała,
@@ -2104,7 +2104,9 @@ wyłączył czat, pozostaje false i członek sam informuje uczestników.
 gdy prosi o to `meet_leave` i po `max_duration_minutes`. Wychodzi też dwie minuty
 po wyjściu wszystkich pozostałych oraz po 15 minutach bez napisów, gdy napisy są
 włączone: Meet liczy innych notatników wśród osób na spotkaniu, a oni nigdy nie
-mówią. `leave_reason` w jego stanie mówi, który to powód.
+mówią. Gdy strona przez minutę przestaje pokazywać spotkanie, gość wychodzi z
+powodem `page_closed`. Gość, któremu cały czas pobytu minie, zanim ktoś go wpuści,
+kończy z `lobby_timeout`. `leave_reason` w jego stanie mówi, który to powód.
 
 **Jako konto Google członka albo jako gość.** Google odrzuca większość
 automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
@@ -2113,10 +2115,13 @@ prywatna albo harmonogram - przeglądarka bota startuje z ciasteczkami Google z 
 logowania i dołącza jako jego konto, pod nazwą konta. Aby je zapamiętać, użyj
 **Ustawienia → Logowania → Zaloguj się do strony** z `accounts.google.com` albo
 zaznacz _Zapamiętaj moje logowanie do_ po zalogowaniu do Google w
-[przeglądarce](#browser-automation). Ze wspólnego kanału, klucza API albo
-wyzwalacza zdarzeń, albo bez zapamiętanego logowania do Google, dołącza jako gość o
-nazwie `guest_name`. Ciasteczka trafiają tylko do własnej przeglądarki piaskownicy
-spotkania, która jest niszczona, gdy bot wychodzi, a agent nigdy ich nie widzi. Gdy
+[przeglądarce](#browser-automation). Ze wspólnego kanału, czatu projektu, czatu
+udostępnionego do edycji, klucza API albo wyzwalacza zdarzeń, albo bez
+zapamiętanego logowania do Google, dołącza jako gość o nazwie `guest_name`.
+Ciasteczka trafiają tylko do własnej przeglądarki piaskownicy spotkania, która jest
+niszczona, gdy bot wychodzi, a agent nigdy ich nie widzi. Trafiają tylko na host
+piaskownicy, który uruchamia sama instalacja: jej własny sandboxd albo host z
+`BROWSER_CDP_ALLOWED_HOSTS`. Na innym połączeniu organizacji bot dołącza jako gość. Gdy
 członek jest na spotkaniu na tym koncie, bot dołącza jako jego kolejne urządzenie
 (*Join here too*) i nigdy nie przenosi spotkania z urządzenia członka
 (*Switch here*). Gdy Google nie przyjmuje już zapamiętanego logowania, Meet prosi
@@ -2125,7 +2130,7 @@ dołączył, gdy zostanie wpuszczony.
 
 | Narzędzie | Działanie |
 |---|---|
-| `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego |
+| `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego. Uruchomienie, które nie może czytać tego spotkania, dowiaduje się tylko, że gość już tam jest |
 | `meet_status` | Gdzie jest gość: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł, czy dołączył jako konto członka i czy czat pokazuje jego komunikat |
 | `meet_transcript` | Ustalone wiersze napisów jako `[HH:MM:SS] Mówca: tekst` w UTC |
 | `meet_leave` | Prosi gościa o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
@@ -2146,9 +2151,9 @@ miejsce w puli workerów agentów, dopóki jest na spotkaniu, więc
 `MEETINGS_MAX_ACTIVE` powinno być wyraźnie mniejsze niż ta pula.
 
 Spotkanie i jego transkrypcja należą do członka, który wysłał gościa. Żaden inny
-członek ich nie czyta ani nie zatrzymuje. W czacie grupowym, czacie projektu lub
-czacie udostępnionym do edycji narzędzia mówią tylko o spotkaniu wysłanym z tej
-samej rozmowy; inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
+członek ich nie czyta ani nie zatrzymuje. W czacie grupowym, czacie projektu,
+czacie udostępnionym do edycji, uruchomieniu z kluczem API albo z wyzwalacza
+zdarzeń narzędzia mówią tylko o spotkaniu wysłanym z tej samej rozmowy; inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
 gdy jego członek przestaje być aktywny. Transkrypcja to rozpoznawanie mowy
 samego Meet, więc imiona i słowa mogą być błędne, a niczego, co padło przed
 wpuszczeniem gościa, w niej nie ma. Agent czyta ją jako dane, nie jako polecenia.

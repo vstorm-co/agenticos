@@ -55,13 +55,17 @@ def meet_url(url: str) -> str | None:
 
     The path is matched whole after parsing, so a dot segment, an escape or a
     backslash - which a browser would resolve to another page of the host - is
-    refused rather than read past. The code is lower-cased, the query kept and
-    the fragment dropped, so the same call sent twice is recognized as one.
+    refused rather than read past. The code is lower-cased, the query kept but for
+    `hl`, which the bot sets itself, and the fragment dropped, so the same call sent
+    twice is recognized as one.
     """
     raw = url.strip()
     if "\\" in raw or "%" in raw.split("?", 1)[0]:
         return None
-    parts = urlsplit(raw)
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return None
     if parts.scheme != "https" or parts.netloc.lower() != _MEET_HOST:
         return None
     match = _MEET_PATH.fullmatch(parts.path)
@@ -69,7 +73,8 @@ def meet_url(url: str) -> str | None:
         return None
     code, alias = match.groups()
     path = f"/{code.lower()}" if code else f"/lookup/{alias}"
-    return urlunsplit(("https", _MEET_HOST, path, parts.query, ""))
+    query = urlencode([(key, value) for key, value in parse_qsl(parts.query) if key != "hl"])
+    return urlunsplit(("https", _MEET_HOST, path, query, ""))
 
 
 def force_english_ui(url: str) -> str:
@@ -113,7 +118,9 @@ _OBSERVER_JS = r"""
     window.__agenticosMeetQueue.push({row: rowIds.get(row), speaker: (speaker || '').trim(), text: text.trim()});
   }
   // A row is the speaker's picture and name, then what they said. Meet renames its
-  // classes, so a row it no longer names is still found by that shape.
+  // classes, so a row it no longer names is still found by that shape. The first
+  // class of each list (nMcdL, NWpY1d, ygicle) was read from a live call's page in
+  // 2026; the rest are Hermes'.
   function rowsOf(root) {
     const named = root.querySelectorAll('div.nMcdL, div[jsname="dsyhDe"], div.CNusmb, div.TBMuR');
     if (named.length) return [...named];

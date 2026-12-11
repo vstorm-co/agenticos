@@ -18,6 +18,7 @@ import anyio
 from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 from app.db.models.meeting import (
@@ -35,7 +36,7 @@ from app.services.meetings import _browser
 from app.services.meetings._bot import BotOutcome, BotSettings, CaptionLine
 from app.services.meetings.google_meet import GoogleMeetBot
 from app.services.meetings.service import bot_job_key
-from app.services.sandbox_connection import SandboxConnectionService
+from app.services.sandbox_connection import LOCAL_SERVICE_URLS, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 
 type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
@@ -77,18 +78,18 @@ _FAILED = frozenset(
 )
 
 
-async def _close(
-    db: AsyncSession, meeting: Meeting, outcome: BotOutcome, *, at: datetime | None = None
-) -> None:
+async def _close(db: AsyncSession, meeting: Meeting, outcome: BotOutcome) -> None:
+    """Record why the bot left, unless the row closed meanwhile - by the sweep, most likely."""
     status = MeetingStatus.FAILED if outcome.reason in _FAILED else MeetingStatus.ENDED
-    await meeting_repo.update(
+    await meeting_repo.update_active(
         db,
-        db_meeting=meeting,
+        meeting.id,
+        organization_id=meeting.organization_id,
         values={
             "status": status.value,
             "leave_reason": outcome.reason.value,
             "error": outcome.error[:500] if outcome.error else None,
-            "ended_at": at or datetime.now(UTC),
+            "ended_at": datetime.now(UTC),
         },
     )
 
@@ -111,11 +112,9 @@ class _Reports:
 
     async def _set(self, values: dict[str, object]) -> None:
         async with self.sessions() as db:
-            meeting = await meeting_repo.get(
-                db, self.meeting_id, organization_id=self.organization_id
+            await meeting_repo.update_active(
+                db, self.meeting_id, organization_id=self.organization_id, values=values
             )
-            if meeting is not None and meeting.status in ACTIVE_MEETING_STATUSES:
-                await meeting_repo.update(db, db_meeting=meeting, values=values)
 
     async def waiting(self) -> None:
         await self._set({"status": MeetingStatus.WAITING.value})
@@ -207,8 +206,25 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
             lobby_timeout_seconds=meeting.lobby_timeout_seconds,
             caption_language=meeting.caption_language,
         ),
-        meeting.user_id if meeting.signed_in else None,
+        meeting.user_id if meeting.signed_in and _holds_sign_ins(connection.row.base_url) else None,
     )
+
+
+def _holds_sign_ins(base_url: str) -> bool:
+    """Whether the member's Google cookies may go to the sandbox host at `base_url`.
+
+    An organization's administrators choose its sandbox hosts, and a kept sign-in is
+    the member's own session, so it goes only to a host the operator runs: this
+    deployment's own sandbox, or one in `BROWSER_CDP_ALLOWED_HOSTS`, the browsers the
+    web browser itself carries kept sign-ins into. Checked on the connection as it is
+    when the bot starts, not as it was when the bot was sent. Elsewhere the bot joins
+    as a guest.
+    """
+    if base_url.rstrip("/") in LOCAL_SERVICE_URLS:
+        return True
+    host = urlsplit(base_url).hostname
+    allowed = {entry.strip().lower() for entry in settings.BROWSER_CDP_ALLOWED_HOSTS}
+    return host is not None and host.lower() in allowed
 
 
 async def run_meeting(

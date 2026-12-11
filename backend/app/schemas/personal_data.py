@@ -116,6 +116,39 @@ class OutcomeExport(BaseModel):
     updated_at: datetime | None
 
 
+class MeetingTranscriptLineExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    seq: int
+    speaker: str
+    text: str
+    spoken_at: datetime
+
+
+class MeetingExport(BaseModel):
+    """A visit of their meeting notetaker, with what it transcribed: everyone's words in the call."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    organization_id: UUID
+    agent_id: UUID | None
+    conversation_id: UUID | None
+    run_id: UUID | None
+    platform: str
+    url: str
+    guest_name: str
+    signed_in: bool
+    caption_language: str | None
+    status: str
+    joined_as_account: bool | None
+    chat_notice_sent: bool | None
+    leave_reason: str | None
+    error: str | None
+    created_at: datetime
+    joined_at: datetime | None
+    ended_at: datetime | None
+    transcript: list[MeetingTranscriptLineExport] = Field(default_factory=list)
+
+
 class PhoneCallExport(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
@@ -241,6 +274,7 @@ class PersonalDataExport(BaseModel):
     phone_contacts: list[PhoneContactExport] = Field(default_factory=list)
     phone_case_attempts: list[PhoneCaseAttemptExport] = Field(default_factory=list)
     phone_calls: list[PhoneCallExport] = Field(default_factory=list)
+    meetings: list[MeetingExport] = Field(default_factory=list)
     project_trackers: list[ProjectTrackingExport] = Field(default_factory=list)
     routine_sources: list[RoutineSourceExport] = Field(default_factory=list)
     routine_health: list[RoutineHealthExport] = Field(default_factory=list)

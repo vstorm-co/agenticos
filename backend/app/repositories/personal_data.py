@@ -88,6 +88,7 @@ from app.db.models.knowledge_gap import (
     KnowledgeSearch,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import Meeting, MeetingTranscriptLine
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.message_rating import MessageRating
@@ -2052,6 +2053,52 @@ async def phone_calls_of(db: AsyncSession, user_id: UUID) -> list[PhoneCall]:
             .order_by(PhoneCall.created_at, PhoneCall.id)
         )
     )
+
+
+async def meetings_of(db: AsyncSession, user_id: UUID) -> list[Meeting]:
+    return list(
+        await db.scalars(
+            select(Meeting)
+            .where(Meeting.user_id == user_id)
+            .order_by(Meeting.created_at, Meeting.id)
+        )
+    )
+
+
+async def meeting_lines_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTranscriptLine]:
+    if not meeting_ids:
+        return []
+    return list(
+        await db.scalars(
+            select(MeetingTranscriptLine)
+            .where(MeetingTranscriptLine.meeting_id.in_(meeting_ids))
+            .order_by(MeetingTranscriptLine.meeting_id, MeetingTranscriptLine.seq)
+        )
+    )
+
+
+async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
+    """Their meetings' transcripts in characters, with a fixed allowance for each row."""
+    lines = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.length(MeetingTranscriptLine.speaker)
+                    + func.length(MeetingTranscriptLine.text)
+                    + 128
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    meetings = await db.scalar(
+        select(func.count(Meeting.id) * 4096).where(Meeting.user_id == user_id)
+    )
+    return int(lines or 0) + int(meetings or 0)
 
 
 async def phone_export_size(db: AsyncSession, user_id: UUID) -> int:

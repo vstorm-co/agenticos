@@ -270,6 +270,29 @@ class TestReading:
             with pytest.raises(NotFoundError):
                 await service.get(stranger, None, conversation_id=None)
 
+    async def test_a_member_s_export_holds_their_meetings_and_transcripts_and_no_one_else_s(
+        self, db, world
+    ):
+        from app.services.personal_data import PersonalDataService
+
+        meeting = await join(db, world.ctx)
+        silent = await join(db, world.ctx, url="https://meet.google.com/bbb-cccc-ddd")
+        at = datetime.now(UTC)
+        await meeting_repo.append_lines(db, meeting, lines=[("Ann", "One", at), ("Bob", "Two", at)])
+        colleague = await second_member(db, world.ctx)
+        service = PersonalDataService(db)
+
+        exported = await service.export(world.ctx.subject_id, actor_user_id=world.ctx.subject_id)
+        theirs = await service.export(colleague.subject_id, actor_user_id=colleague.subject_id)
+
+        by_id = {row.id: row for row in exported.meetings}
+        assert set(by_id) == {meeting.id, silent.id}
+        lines = by_id[meeting.id].transcript
+        assert [(line.speaker, line.text) for line in lines] == [("Ann", "One"), ("Bob", "Two")]
+        assert lines[0].seq < lines[1].seq
+        assert by_id[silent.id].transcript == [] and by_id[meeting.id].url == LINK
+        assert theirs.meetings == []
+
     async def test_without_an_id_the_newest_of_this_conversation_is_read(self, db, world):
         conversation = None
         older = await join(db, world.ctx)
@@ -506,6 +529,29 @@ class TestAttending:
         assert bot.stop_seen == [True]
         assert (await reread(db, meeting)).leave_reason == "reaped"
 
+    async def test_a_report_landing_after_the_sweep_closed_the_row_does_not_reopen_it(
+        self, db, world
+    ):
+        """The write itself checks the row is active: a report read before the sweep is refused after it."""
+        meeting = await committed(db, world)
+        org = world.ctx.organization_id
+        admitted = {"status": MeetingStatus.IN_CALL.value, "joined_at": datetime.now(UTC)}
+        async with sessions(db)() as other:
+            await other.execute(
+                update(Meeting)
+                .where(Meeting.id == meeting.id)
+                .values(status=MeetingStatus.FAILED.value, leave_reason="reaped")
+            )
+
+        async with sessions(db)() as late:
+            refused = await meeting_repo.update_active(
+                late, meeting.id, organization_id=org, values=admitted
+            )
+
+        closed = await reread(db, meeting)
+        assert refused is None
+        assert (closed.status, closed.leave_reason, closed.joined_at) == ("failed", "reaped", None)
+
     async def test_a_stay_longer_than_the_browser_is_granted_ends_before_it_and_says_so(
         self, db, world, monkeypatch
     ):
@@ -611,6 +657,37 @@ class TestAttending:
 
         assert opened[0]["cookies"] == []
         assert not bot.settings.signed_in
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("allowed", "sent"), [([], False), (["Sandbox.Ops.Example"], True)])
+    async def test_a_sign_in_goes_only_to_a_sandbox_host_the_operator_runs(
+        self, db, world, monkeypatch, allowed, sent
+    ):
+        """An organization administrator can point the sandbox anywhere; a member's session is not theirs."""
+        monkeypatch.setattr(settings, "BROWSER_CDP_ALLOWED_HOSTS", allowed)
+        meeting = await committed(db, world, signed_in=True)
+        # Moved after the bot was sent: the host it starts on is the one checked.
+        world.connection.base_url = "https://sandbox.ops.example:8443"
+        await db.commit()
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+        loaded: list[uuid.UUID] = []
+
+        async def sign_in(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
+            loaded.append(user_id)
+            return [{"name": "SID", "value": "account-session", "domain": ".google.com"}]
+
+        opened: list[dict[str, object]] = []
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+            sign_in=sign_in,
+        )
+
+        assert bool(loaded) is sent
+        assert bool(opened[0]["cookies"]) is sent
+        assert bot.settings.signed_in is sent
 
     async def test_the_google_sign_in_is_every_google_cookie_the_member_kept(self, db, world):
         await db.commit()

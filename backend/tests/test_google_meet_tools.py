@@ -31,12 +31,15 @@ NOW = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
 
 
 def context(*, admitted: bool = True, tool_call_id: str | None = "call-1") -> RunContext[AgentDeps]:
+    """A run in the member's own private chat, unless `admitted` is false."""
+    person = uuid4() if admitted else None
     deps = AgentDeps(
         organization_id=uuid4() if admitted else None,
-        run_person=uuid4() if admitted else None,
+        run_person=person,
         agent_id=uuid4(),
         run_id=uuid4() if admitted else None,
         conversation_id=uuid4(),
+        audience=RunAudience(user_id=person),
     )
     return RunContext(deps=deps, model=TestModel(), usage=RunUsage(), tool_call_id=tool_call_id)
 
@@ -156,6 +159,7 @@ async def test_a_join_is_keyed_to_its_tool_call_and_committed_before_answering(a
         (None, False),
         (RunAudience(user_id=uuid4(), browses_signed_in=True), True),
         (RunAudience(user_id=uuid4(), room_key="room:slack:C1"), False),
+        (RunAudience(user_id=uuid4(), browses_signed_in=True, shared_transcript=True), False),
     ],
 )
 async def test_only_a_run_that_is_the_member_privately_sends_the_bot_signed_in(
@@ -233,11 +237,19 @@ SHARED = [
     RunAudience(user_id=uuid4(), room_key="room:slack:C1"),
     RunAudience(user_id=uuid4(), shared_transcript=True),
 ]
+NOT_THE_MEMBER_ALONE = [
+    *SHARED,
+    # An API key run: the issuer owns it, but the key's holder is not them.
+    RunAudience(user_id=None),
+    # A trigger acting as its creator, which may not search their other conversations.
+    RunAudience(user_id=uuid4(), searches_conversations=False),
+    None,
+]
 
 
 @pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave", "meet_delete"])
-@pytest.mark.parametrize("audience", SHARED)
-async def test_a_conversation_others_read_is_not_told_about_a_meeting_sent_elsewhere(
+@pytest.mark.parametrize("audience", NOT_THE_MEMBER_ALONE)
+async def test_a_run_that_is_not_the_member_alone_is_not_told_about_a_meeting_sent_elsewhere(
     name, audience, admission
 ):
     ctx = context()
@@ -261,6 +273,20 @@ async def test_a_meeting_sent_from_the_same_shared_conversation_is_read_there(
     admission.service.get.return_value = meeting(conversation_id=ctx.deps.conversation_id)
 
     assert "sent from another conversation" not in await call(name, ctx)
+
+
+@pytest.mark.parametrize("audience", NOT_THE_MEMBER_ALONE)
+async def test_joining_a_call_the_member_s_bot_attends_from_elsewhere_tells_nothing_of_it(
+    audience, admission
+):
+    """Sending the same link again returns the bot already there; this conversation may not read it."""
+    ctx = context()
+    ctx.deps.audience = audience
+    admission.service.join.return_value = meeting()
+
+    answer = await call("meet_join", ctx)
+
+    assert answer == _toolset._ALREADY_THERE
 
 
 async def test_leaving_asks_the_bot_out_and_commits(admission):

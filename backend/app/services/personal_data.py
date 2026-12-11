@@ -42,6 +42,8 @@ from app.schemas.personal_data import (
     ChatGPTRegistrationRead,
     CodingTaskChangeExport,
     ConnectedAccountExport,
+    MeetingExport,
+    MeetingTranscriptLineExport,
     OutcomeExport,
     PersonalDataExport,
     PersonalDataPurge,
@@ -436,6 +438,7 @@ class PersonalDataService:
                     await personal_data_repo.phone_calls_of(self.db, user_id)
                 )
             ],
+            meetings=await self._meetings(content_mfa, user_id),
             project_trackers=[
                 ProjectTrackingExport.model_validate(row)
                 for row in await content_mfa.rows(
@@ -605,6 +608,23 @@ class PersonalDataService:
         )
         return export
 
+    async def _meetings(self, content_mfa: _ExportContentMfa, user_id: UUID) -> list[MeetingExport]:
+        """Their notetaker's visits, each with its transcript in order."""
+        meetings = await content_mfa.rows(await personal_data_repo.meetings_of(self.db, user_id))
+        lines: dict[UUID, list[MeetingTranscriptLineExport]] = {}
+        for line in await personal_data_repo.meeting_lines_of(
+            self.db, [meeting.id for meeting in meetings]
+        ):
+            lines.setdefault(line.meeting_id, []).append(
+                MeetingTranscriptLineExport.model_validate(line)
+            )
+        return [
+            MeetingExport.model_validate(meeting).model_copy(
+                update={"transcript": lines.get(meeting.id, [])}
+            )
+            for meeting in meetings
+        ]
+
     async def _refuse_if_too_large(self, conversation_ids: list[UUID], *, user_id: UUID) -> None:
         """Refuse an export this process would have to hold in memory whole.
 
@@ -634,6 +654,7 @@ class PersonalDataService:
         size += await personal_data_repo.project_tracking_export_size(self.db, user_id)
         size += await personal_data_repo.decision_episode_export_size(self.db, user_id)
         size += await personal_data_repo.phone_export_size(self.db, user_id)
+        size += await personal_data_repo.meeting_export_size(self.db, user_id)
         size += await personal_data_repo.outcome_export_size(self.db, user_id)
         size += await personal_data_repo.private_task_export_size(self.db, user_id)
         ceiling = settings.PERSONAL_DATA_EXPORT_MAX_CHARS

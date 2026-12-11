@@ -6,9 +6,9 @@ back on and when to leave, the same way on every platform. Nothing here touches
 the database; :class:`MeetingSink` is how a run reports, and how it learns that
 someone asked it to leave.
 
-The caption buffer and the stay are ported from the Hermes Agent `google-meet`
+The stay and the reasons to leave are ported from the Hermes Agent `google-meet`
 plugin (MIT, Nous Research); see :mod:`app.services.meetings.google_meet` for
-the notice.
+the notice. The caption buffer is this project's own: Hermes drops only exact repeats.
 """
 
 import contextlib
@@ -188,6 +188,12 @@ SILENCE_SECONDS = 900.0
 A call's people count includes other notetakers, which never speak: a call left
 to them never counts one, but it goes quiet."""
 
+GONE_SECONDS = 60.0
+"""The call's page showing neither the call nor a way it ended for this long means the bot is out.
+
+A blank or error page in the bot's tab says nothing a probe recognizes, and without
+this the bot would heartbeat in no call until its stay ran out."""
+
 TICK_SECONDS = 1.0
 PROBE_SECONDS = 3.0
 CAPTIONS_SECONDS = 5.0
@@ -282,6 +288,8 @@ class _Row:
     """One caption row on the page, and how much of it is already in the transcript."""
 
     speaker: str
+    named: bool = False
+    """The call has named who speaks in this row, rather than the bot's `Unknown`."""
     text: str = ""
     words: list[str] = field(default_factory=list)
     released: list[str] = field(default_factory=list)
@@ -319,18 +327,22 @@ class CaptionBuffer:
         speaker = speaker.strip()[:200]
         held = self._rows.get(row)
         if held is None:
-            held = self._rows[row] = _Row(speaker or "Unknown")
+            held = self._rows[row] = _Row(speaker or "Unknown", named=bool(speaker))
         held.seen = now
-        if held.words[: len(words)] == words and len(words) < len(held.words):
+        # The call reuses a row for whoever speaks next, so their words are new even
+        # when they repeat what the row said before.
+        handed_over = bool(speaker) and held.named and speaker != held.speaker
+        if not handed_over and held.words[: len(words)] == words and len(words) < len(held.words):
             # An older, shorter snapshot of the row reported late.
             return []
         released: list[CaptionLine] = []
-        if held.since is not None and cut(held.words, words) == 0:
+        if held.since is not None and (handed_over or cut(held.words, words) == 0):
             # The row now says something unrelated: what it held was a sentence of its own.
             released = self._release([held])
+        if handed_over or released:
             held.released = []
         if speaker:
-            held.speaker = speaker
+            held.speaker, held.named = speaker, True
         if text != held.text:
             held.text, held.words, held.changed = text, words, now
         if held.since is None and cut(held.released, words) < len(words):
@@ -412,6 +424,8 @@ class MeetingBot:
     _asked: bool = False
     """A join button took a press: the bot asked to join, so a wait after it is the host's."""
     _language_applied: bool = False
+    _gone_since: float | None = None
+    """When the page stopped showing the call without saying how it ended."""
 
     platform_name: ClassVar[str]
     """How participants know the platform, in the chat notice."""
@@ -500,21 +514,29 @@ class MeetingBot:
             return False
         return True if count > 1 else None
 
-    async def _out_of_call(self) -> MeetingLeaveReason | None:
-        """Why the bot is no longer in the call; `None` while it is, or the page does not say."""
+    async def _out_of_call(self, now: float) -> MeetingLeaveReason | None:
+        """Why the bot is no longer in the call; `None` while it is, or the page does not say yet."""
         if await self.page.evaluate(self.in_call_js) is True:
+            self._gone_since = None
             return None
         if await self._shown(self.removed):
             return MeetingLeaveReason.REMOVED
         for target in self.ended:
             if await self._shown(target):
                 return MeetingLeaveReason.CALL_ENDED
+        if self._gone_since is None:
+            self._gone_since = now
+        if now - self._gone_since >= GONE_SECONDS:
+            return MeetingLeaveReason.PAGE_CLOSED
         return None
 
     async def run(self) -> BotOutcome:
         started = self.clock()
         try:
             await self.page.navigate(self.start_url())
+            # Asked to leave while the browser opened: the bot never asks to join.
+            if await self.sink.beat([]):
+                return BotOutcome(MeetingLeaveReason.REQUESTED)
             asked_to_wait = await self._join(started + JOIN_SECONDS)
             if asked_to_wait:
                 await self.sink.waiting()
@@ -603,10 +625,15 @@ class MeetingBot:
         while True:
             now = self.clock()
             if now >= deadline:
-                return BotOutcome(MeetingLeaveReason.DURATION)
+                if in_call:
+                    return BotOutcome(MeetingLeaveReason.DURATION)
+                return BotOutcome(
+                    MeetingLeaveReason.LOBBY_TIMEOUT,
+                    "The bot's whole stay ran out before anyone let it in.",
+                )
             if in_call and now - last_probe >= PROBE_SECONDS:
                 last_probe = now
-                left = await self._out_of_call()
+                left = await self._out_of_call(now)
                 if left is not None:
                     return BotOutcome(left)
                 company = await self._company()
@@ -624,6 +651,9 @@ class MeetingBot:
                     waiting = True
                     await self.sink.waiting()
                 if not lobby and await self.page.evaluate(self.admitted_js) is True:
+                    # Asked to leave while it joined: out before it tells the call anything.
+                    if await self.sink.beat(self._take_unsent()):
+                        return BotOutcome(MeetingLeaveReason.REQUESTED)
                     await self._mute()
                     in_call = True
                     await self.sink.admitted(as_account=settings.signed_in and not self._named)

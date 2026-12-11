@@ -18,6 +18,10 @@ from app.schemas.meeting import GoogleMeetConfig, MeetingRead
 from app.services.access import acting_member
 
 _NO_MEMBER = "Meeting bots act for an admitted member, and this run has none."
+_ALREADY_THERE = (
+    "Meeting bot not sent: the member's notetaker is already in that call, sent from another "
+    "conversation. Ask about it in a private chat with the agent."
+)
 _NOT_HERE = (
     "Meeting unavailable here: it was sent from another conversation, and others read this one. "
     "Ask about it in a private chat with the agent."
@@ -32,10 +36,25 @@ def _readable_here(deps: AgentDeps, meeting: Meeting) -> bool:
     room, a project chat or a chat shared to edit, only a meeting sent from that
     same conversation is told about, since its readers saw the bot sent.
     """
-    audience = deps.audience or RunAudience()
-    if audience.private and not audience.shared_transcript:
+    if _is_the_member_privately(deps):
         return True
     return meeting.conversation_id is not None and meeting.conversation_id == deps.conversation_id
+
+
+def _is_the_member_privately(deps: AgentDeps) -> bool:
+    """Whether this run is the member alone, who may hear about any meeting of theirs.
+
+    Not a run through an API key, which carries its issuer for ownership but is not
+    them; not a trigger, which may not search their other conversations either; and
+    not a project chat or a chat shared to edit, which others read.
+    """
+    audience = deps.audience or RunAudience()
+    return (
+        audience.user_id is not None
+        and audience.private
+        and audience.searches_conversations
+        and not audience.shared_transcript
+    )
 
 
 @dataclass
@@ -100,12 +119,17 @@ class GoogleMeetTools:
                     agent_id=deps.agent_id,
                     conversation_id=deps.conversation_id,
                     run_id=deps.run_id,
-                    signed_in=deps.audience is not None and deps.audience.browses_signed_in,
+                    signed_in=deps.audience is not None
+                    and deps.audience.browses_signed_in
+                    and not deps.audience.shared_transcript,
                     duration_minutes=duration_minutes,
                 )
                 await db.commit()
             except AppException as exc:
                 return f"Meeting bot not sent: {exc.message}"
+        if not _readable_here(deps, meeting):
+            # The member's bot already in that call, sent from a conversation others may not read.
+            return _ALREADY_THERE
         return MeetingRead.model_validate(meeting).model_dump_json()
 
     async def meet_status(self, ctx: RunContext[AgentDeps], meeting_id: UUID | None = None) -> str:

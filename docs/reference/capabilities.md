@@ -2020,8 +2020,8 @@ way.
 
 Sends a visible guest into a Google Meet call. The guest only listens, and it
 keeps the call's live captions as a transcript. It has no camera and no
-microphone and never speaks. It joins only a link the member gave, and the host
-usually has to let it in.
+microphone and never speaks. Its tool tells the agent to send it only to a link
+the member gave, and the host usually has to let it in.
 
 **It tells the call.** Once let in, the guest writes one message in the call's
 chat: the call is transcribed from its captions for the person who sent it, no
@@ -2033,7 +2033,9 @@ false, and the member then tells the participants themselves.
 `meet_leave` asks it to and after `max_duration_minutes`. It also leaves two
 minutes after everyone else has left, and after 15 minutes with no caption once
 captions are on: Meet counts other notetakers among the people in a call, and
-they never speak. `leave_reason` in its status says which.
+they never speak. A page that stops showing the call for a minute is left as
+`page_closed`. A guest whose whole stay runs out before anyone lets it in ends
+as `lobby_timeout`. `leave_reason` in its status says which.
 
 **As the member's Google account, or as a guest.** Google turns most automated
 guests away. When the member kept a Google sign-in and sends the bot from a run
@@ -2042,9 +2044,12 @@ bot's browser starts with that sign-in's Google cookies and joins as their
 account, under the account's name. To keep one, use **Settings → Sign-ins → Sign
 in to a site** with `accounts.google.com`, or tick _Keep me signed in to_ after
 signing in to Google in the [web browser](#browser-automation). From a shared
-room, an API key or an event trigger, or with no kept Google sign-in, it joins as
-a guest named `guest_name`. The cookies go only into the meeting's own sandbox
-browser, which is destroyed when the bot leaves, and the agent never sees them.
+room, a project chat, a chat shared to edit, an API key or an event trigger, or
+with no kept Google sign-in, it joins as a guest named `guest_name`. The cookies
+go only into the meeting's own sandbox browser, which is destroyed when the bot
+leaves, and the agent never sees them. They go only to a sandbox host the
+deployment runs: its own sandboxd, or a host in `BROWSER_CDP_ALLOWED_HOSTS`. On
+another organization connection the bot joins as a guest.
 When the member is in the call on that account, the bot joins as another device
 of theirs (*Join here too*) and never moves the call off the member's own
 (*Switch here*). A kept sign-in that Google no longer accepts makes Meet ask for
@@ -2053,7 +2058,7 @@ says which it was once it is let in.
 
 | Tool | Does |
 |---|---|
-| `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one |
+| `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one. A run that may not read that meeting is told only that the guest is already there |
 | `meet_status` | Where the guest is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, whether it joined as the member's account and whether the chat shows its notice |
 | `meet_transcript` | The settled caption lines, as `[HH:MM:SS] Speaker: text` in UTC |
 | `meet_leave` | Asks the guest to leave. It goes within seconds and the transcript stays |
@@ -2074,9 +2079,10 @@ holds one slot of the agent worker pool while it attends, so keep
 `MEETINGS_MAX_ACTIVE` well below the agent pool's size.
 
 A meeting and its transcript belong to the member who sent the guest. No other
-member reads or stops them. In a group chat, a project chat or a chat shared to
-edit, the tools tell only about a meeting sent from that same conversation; any
-other meeting of the member's is read in a private chat. The guest leaves when
+member reads or stops them. In a group chat, a project chat, a chat shared to
+edit, an API-key run or an event trigger, the tools tell only about a meeting sent
+from that same conversation; any other meeting of the member's is read in a
+private chat. The guest leaves when
 its member stops being an active one. The transcript is Meet's own speech
 recognition, so names and words can be wrong, and nothing said before the guest
 was let in is there. The agent reads it as data, not as instructions.

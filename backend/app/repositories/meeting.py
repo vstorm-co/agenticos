@@ -132,12 +132,26 @@ async def count_active(db: AsyncSession, *, organization_id: UUID | None = None)
     return int(result.scalar_one())
 
 
-async def update(db: AsyncSession, *, db_meeting: Meeting, values: dict[str, object]) -> Meeting:
-    for field, value in values.items():
-        setattr(db_meeting, field, value)
-    await db.flush()
-    await db.refresh(db_meeting)
-    return db_meeting
+async def update_active(
+    db: AsyncSession, meeting_id: UUID, *, organization_id: UUID, values: dict[str, object]
+) -> Meeting | None:
+    """Write `values` only while the bot is still active; `None` once the row has closed.
+
+    One conditional statement, so a report the bot sends just as the sweep closes its
+    row cannot reopen it.
+    """
+    result = await db.execute(
+        sql_update(Meeting)
+        .where(
+            Meeting.id == meeting_id,
+            Meeting.organization_id == organization_id,
+            Meeting.status.in_(_ACTIVE),
+        )
+        .values(**values)
+        .returning(Meeting)
+        .execution_options(synchronize_session=False)
+    )
+    return result.scalar_one_or_none()
 
 
 async def request_stop(db: AsyncSession, meeting_id: UUID, *, at: datetime) -> Meeting | None:
