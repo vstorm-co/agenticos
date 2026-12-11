@@ -7230,7 +7230,9 @@
           "pause_failed": "Nie udało się wstrzymać",
           "revoke_failed": "Nie udało się unieważnić",
           "muted": "Wybrano: nigdy nie przypominaj",
-          "unmuted": "Przypomnienia włączone ponownie"
+          "unmuted": "Przypomnienia włączone ponownie",
+          "snoozed": "Odłożono na później",
+          "unsnoozed": "Przywrócono teraz"
         },
         "types": {
           "agent": "Agent",

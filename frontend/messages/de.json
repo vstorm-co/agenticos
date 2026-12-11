@@ -11166,7 +11166,9 @@
           "pause_failed": "Pausieren fehlgeschlagen",
           "revoke_failed": "Widerruf fehlgeschlagen",
           "muted": "Nie mehr erinnern gewählt",
-          "unmuted": "Erinnerungen wieder eingeschaltet"
+          "unmuted": "Erinnerungen wieder eingeschaltet",
+          "snoozed": "Auf später verschoben",
+          "unsnoozed": "Jetzt zurückgeholt"
         },
         "types": {
           "agent": "Agent",

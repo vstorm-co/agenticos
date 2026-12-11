@@ -329,7 +329,9 @@ export type HousekeepingHistoryKind =
   | "pause_failed"
   | "revoke_failed"
   | "muted"
-  | "unmuted";
+  | "unmuted"
+  | "snoozed"
+  | "unsnoozed";
 
 /** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
  * environment's automatic promotion. */

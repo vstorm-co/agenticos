@@ -11366,7 +11366,9 @@
           "pause_failed": "Couldn't pause",
           "revoke_failed": "Couldn't revoke",
           "muted": "Chose never to be reminded",
-          "unmuted": "Asked to be reminded again"
+          "unmuted": "Asked to be reminded again",
+          "snoozed": "Put off for later",
+          "unsnoozed": "Brought back now"
         },
         "types": {
           "agent": "Agent",

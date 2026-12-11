@@ -40,8 +40,10 @@ POLICY_PAUSED = "housekeeping.policy_paused"
 KEEP_EXPIRED = "housekeeping.keep_expired"
 MUTED = "housekeeping.muted"
 UNMUTED = "housekeeping.unmuted"
+SNOOZED = "housekeeping.snoozed"
+UNSNOOZED = "housekeeping.unsnoozed"
 
-PERSONAL_ACTIONS = (MUTED, UNMUTED)
+PERSONAL_ACTIONS = (MUTED, UNMUTED, SNOOZED, UNSNOOZED)
 """A person's own choices: listed in their own History, never the organization's."""
 
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
@@ -59,6 +61,8 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     "housekeeping.pause_called_off": "pause_called_off",
     MUTED: "muted",
     UNMUTED: "unmuted",
+    SNOOZED: "snoozed",
+    UNSNOOZED: "unsnoozed",
 }
 
 AUTO_REVOKE = ("policy", "housekeeping.key_auto_revoke_policy")
@@ -511,6 +515,8 @@ async def read_history(
                 else None,
                 until=_moment(details.get("expires_at"))
                 if item.kind in ("kept", "keep_expired")
+                else _moment(details.get("until"))
+                if item.kind == "snoozed"
                 else None,
                 stopped=(
                     _STOPPED.validate_python(details.get("stopped", {}))

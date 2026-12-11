@@ -438,6 +438,8 @@ HousekeepingHistoryKind = Literal[
     "revoke_failed",
     "muted",
     "unmuted",
+    "snoozed",
+    "unsnoozed",
 ]
 
 
@@ -535,7 +537,8 @@ class HousekeepingHistoryItem(BaseModel):
             `pause_planned`, the `due_at` it was planned for.
         fields: For a settings change, which settings changed.
         due_at: For a planned pause or revocation, when it was to happen.
-        until: For a keep, or one that ran out, when it was set to end.
+        until: For a keep, or one that ran out, when it was set to end; for a
+            suggestion put off for later, when it comes back.
         stopped: For an archived agent, how many of each kind the archive switched off with it.
         settings: For a settings change, each value it moved, before and after; empty for
             an entry recorded before values were.

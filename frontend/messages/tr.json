@@ -13679,7 +13679,9 @@
           "pause_failed": "Duraklatılamadı",
           "revoke_failed": "İptal edilemedi",
           "muted": "Bir daha hatırlatılmaması seçildi",
-          "unmuted": "Hatırlatmalar yeniden açıldı"
+          "unmuted": "Hatırlatmalar yeniden açıldı",
+          "snoozed": "Sonraya ertelendi",
+          "unsnoozed": "Şimdi geri getirildi"
         },
         "types": {
           "agent": "Agent",

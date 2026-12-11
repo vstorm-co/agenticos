@@ -11250,7 +11250,9 @@
           "pause_failed": "Pauzeren mislukt",
           "revoke_failed": "Intrekken mislukt",
           "muted": "Gekozen om nooit meer herinnerd te worden",
-          "unmuted": "Herinneringen weer aangezet"
+          "unmuted": "Herinneringen weer aangezet",
+          "snoozed": "Uitgesteld tot later",
+          "unsnoozed": "Nu teruggehaald"
         },
         "types": {
           "agent": "Agent",

@@ -10790,7 +10790,9 @@
           "pause_failed": "Mise en pause impossible",
           "revoke_failed": "Révocation impossible",
           "muted": "Choix de ne plus être rappelé",
-          "unmuted": "Rappels réactivés"
+          "unmuted": "Rappels réactivés",
+          "snoozed": "Reporté à plus tard",
+          "unsnoozed": "Rappelé maintenant"
         },
         "types": {
           "agent": "Agent",

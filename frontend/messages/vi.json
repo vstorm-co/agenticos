@@ -11327,7 +11327,9 @@
           "pause_failed": "Không thể tạm dừng",
           "revoke_failed": "Không thể thu hồi",
           "muted": "Đã chọn không bao giờ nhắc lại",
-          "unmuted": "Đã bật lại lời nhắc"
+          "unmuted": "Đã bật lại lời nhắc",
+          "snoozed": "Đã hoãn đến sau",
+          "unsnoozed": "Đã đưa trở lại ngay"
         },
         "types": {
           "agent": "Agent",

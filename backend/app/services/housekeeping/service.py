@@ -77,7 +77,15 @@ from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.describe import Description, describe
-from app.services.housekeeping.history import KEEP_EXPIRED, MUTED, RESOLVED, UNMUTED, read_history
+from app.services.housekeeping.history import (
+    KEEP_EXPIRED,
+    MUTED,
+    RESOLVED,
+    SNOOZED,
+    UNMUTED,
+    UNSNOOZED,
+    read_history,
+)
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -1092,13 +1100,25 @@ class HousekeepingService:
     ) -> HousekeepingSnooze:
         """Hide one finding from the caller alone, until the period ends."""
         finding = await self._visible_finding(ctx, finding_id)
-        return await housekeeping_repo.set_snooze(
+        snooze = await housekeeping_repo.set_snooze(
             self.db,
             user_id=ctx.subject_id,
             finding_id=finding.id,
             organization_id=ctx.organization_id,
             until=datetime.now(UTC) + SNOOZE_DURATIONS[duration],
         )
+        await self._audit_personal(
+            ctx,
+            SNOOZED,
+            finding.resource_type,
+            finding.resource_id,
+            {
+                "finding_id": str(finding.id),
+                "rule": finding.rule,
+                "until": snooze.until.isoformat(),
+            },
+        )
+        return snooze
 
     async def mute(self, ctx: AuthContext, resource_type: str, resource_id: UUID) -> None:
         """Never remind the caller about a resource again, by any rule; others still see it.
@@ -1115,7 +1135,7 @@ class HousekeepingService:
             resource_type=resource_type,
             resource_id=resource_id,
         ):
-            await self._audit_mute(ctx, MUTED, resource_type, resource_id)
+            await self._audit_personal(ctx, MUTED, resource_type, resource_id)
 
     async def mutes(self, ctx: AuthContext, *, resource_type: str | None) -> HousekeepingMuteList:
         """The resources of one type, or of every type, the caller chose never to be reminded
@@ -1154,10 +1174,15 @@ class HousekeepingService:
         if await housekeeping_repo.delete_mute(
             self.db, user_id=ctx.subject_id, resource_type=resource_type, resource_id=resource_id
         ):
-            await self._audit_mute(ctx, UNMUTED, resource_type, resource_id)
+            await self._audit_personal(ctx, UNMUTED, resource_type, resource_id)
 
-    async def _audit_mute(
-        self, ctx: AuthContext, action: str, resource_type: str, resource_id: UUID
+    async def _audit_personal(
+        self,
+        ctx: AuthContext,
+        action: str,
+        resource_type: str,
+        resource_id: UUID,
+        details: dict[str, JsonValue] | None = None,
     ) -> None:
         """A choice that is the caller's alone: History shows it in their own view only."""
         rows = await housekeeping_repo.resources(
@@ -1173,7 +1198,10 @@ class HousekeepingService:
             action=action,
             target_type=resource_type,
             target_id=str(resource_id),
-            details={"name": housekeeping_repo.resource_name(rows[0]) if rows else None},
+            details={
+                "name": housekeeping_repo.resource_name(rows[0]) if rows else None,
+                **(details or {}),
+            },
         )
 
     async def keeps(self, ctx: AuthContext, *, resource_type: str | None) -> HousekeepingKeepList:
@@ -1255,9 +1283,16 @@ class HousekeepingService:
 
     async def unsnooze(self, ctx: AuthContext, finding_id: UUID) -> None:
         finding = await self._visible_finding(ctx, finding_id)
-        await housekeeping_repo.delete_snooze(
+        if await housekeeping_repo.delete_snooze(
             self.db, user_id=ctx.subject_id, finding_id=finding.id
-        )
+        ):
+            await self._audit_personal(
+                ctx,
+                UNSNOOZED,
+                finding.resource_type,
+                finding.resource_id,
+                {"finding_id": str(finding.id), "rule": finding.rule},
+            )
 
     async def usage(
         self, ctx: AuthContext, resource_type: str, resource_id: UUID
