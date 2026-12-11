@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Workflows can mark a message in the organization's Outlook mailbox. The **Mark a message** step (`outlook.message.mark`) adds categories, optionally marks the message read and optionally moves it to a folder, so people can see and filter which mail a workflow handled. It keeps the categories a message already has, and a retry adds nothing twice. It does not create Outlook's master categories or their colours: create those once in Outlook. A category Outlook does not know shows without a colour.
+
+### Upgrading
+
+- The Outlook connection now also asks for the delegated Microsoft Graph permissions `Mail.ReadWrite` and `Mail.ReadWrite.Shared`. Add both to the Entra app registration behind the `microsoft_oauth_app` secret. An Outlook connection made before this release keeps polling, and its triggers keep working, but **Mark a message** fails with `OUTLOOK_WRITE_NOT_GRANTED` until somebody with `mcp:manage` reconnects the mailbox from the step's panel and accepts the new permission.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

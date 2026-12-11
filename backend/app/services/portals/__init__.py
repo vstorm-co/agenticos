@@ -14,8 +14,10 @@ from app.services.portals.base import (
 )
 from app.services.portals.exceptions import (
     AttachmentTooLarge,
+    MailFolderNotFound,
     PortalError,
     PortalUnreachable,
+    PortalWriteNotGranted,
     WebhookRegistrationForbidden,
     WebhookRegistrationUnavailable,
 )
@@ -26,12 +28,14 @@ from app.services.portals.registry import get_adapter
 __all__ = [
     "NOWHERE",
     "AttachmentTooLarge",
+    "MailFolderNotFound",
     "PolledEvent",
     "PolledEvents",
     "PortalAdapter",
     "PortalError",
     "PortalTarget",
     "PortalUnreachable",
+    "PortalWriteNotGranted",
     "RegisteredWebhook",
     "WebhookRegistrationForbidden",
     "WebhookRegistrationUnavailable",

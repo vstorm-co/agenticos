@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "7e77c8243fa9"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1087,6 +1087,48 @@ Idempotenzschlüssel, daher sendet ein wiederholter Schritt erneut.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Nachricht markieren** gibt einer Nachricht im Outlook-Postfach der Organisation
+einen Status, den man in Outlook sieht und nach dem man filtern kann. Der Schritt fügt
+`categories` hinzu, markiert die Nachricht auf Wunsch als gelesen und verschiebt sie
+auf Wunsch nach `move_to_folder`. Binden Sie `message_id` und `mailbox` an die Ausgabe
+von [trigger.outlook](#trigger-outlook). Der Ordner wird wie der Ordner des Triggers
+geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
+
+Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
+hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
+Hand gesetzt hat, bleibt, und eine Wiederholung fügt nichts doppelt hinzu. Kategorien
+und Lesestatus ändern sich zuerst, das Verschieben kommt zuletzt. Der Schritt gibt die
+ID weiter, die Graph für die verschobene Nachricht zurückgibt, daher binden spätere
+Schritte an die `message_id` dieses Schritts. Das Verschieben in einen Ordner, den ein
+anderer Outlook-Trigger beobachtet, kann diesen Trigger starten, wenn es wenige
+Minuten nach dem Eingang der Nachricht geschieht.
+
+Der Schritt legt keine Hauptkategorien in Outlook an und setzt keine Farben: Dafür wäre
+`MailboxSettings.ReadWrite` nötig, das die Verbindung nicht anfordert. Legen Sie jede
+Kategorie einmal in Outlook mit ihrer Farbe an. Eine Kategorie, die Outlook nicht
+kennt, wird trotzdem hinzugefügt, ohne Farbe.
+
+Mails zu ändern braucht die delegierten Berechtigungen `Mail.ReadWrite` und
+`Mail.ReadWrite.Shared`, die die Outlook-Verbindung neben ihren Leseberechtigungen
+anfordert. Eine Verbindung, die hergestellt wurde, bevor sie angefordert wurden, liest
+weiter, und ihre Trigger arbeiten weiter. Nur dieser Schritt scheitert mit
+`OUTLOOK_WRITE_NOT_GRANTED`, bis jemand mit `mcp:manage` das Postfach im Bereich des
+Schritts neu verbindet und die neue Berechtigung erteilt.
+
+Auch der Principal des Runs
+braucht `mcp:manage`, sonst scheitert der Schritt mit `OUTLOOK_MARK_NOT_ALLOWED`. Eine
+gelöschte oder verschobene Nachricht scheitert mit `OUTLOOK_MESSAGE_NOT_FOUND`, ein
+Ordner, den das Postfach nicht hat, mit `OUTLOOK_FOLDER_NOT_FOUND`. Ist Graph nicht
+erreichbar, drosselt es den Schritt oder antwortet es mit einem 5xx-Status, scheitert
+der Schritt mit `OUTLOOK_UNREACHABLE` und wird wiederholt. Ein Fehler enthält den
+Status und die Fehlercodes von Graph, nie seinen Fehlertext.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

@@ -152,6 +152,7 @@ def load_builtins() -> None:
         loop_yield,
         mcp_call,
         notification_send,
+        outlook_message_mark,
         table_create,
         table_describe,
         table_exists,

@@ -127,6 +127,7 @@ from app.services.mcp_catalog import get_entry
 from app.services.notifications import NotificationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.portals import github_app, github_oauth, google_oauth, microsoft_oauth
+from app.services.portals.exceptions import PortalWriteNotGranted
 from app.services.portals.github_app import GitHubAppPortalAdapter
 from app.services.resource_usage import agents_using_mcp
 from app.services.sharing import SharingService
@@ -1922,7 +1923,7 @@ class McpConnectionService:
         )
         redirect_uri = _oauth_redirect_uri()
         state = secrets.token_urlsafe(32)
-        scopes = list(portal.read_scopes)
+        scopes = [*portal.read_scopes, *portal.write_scopes]
         code_verifier: str | None = None
         if isinstance(creds, MicrosoftOAuthAppSecret):
             pkce = mcp_oauth.new_pkce()
@@ -3888,6 +3889,26 @@ class McpConnectionService:
         )
         if grant is None or not grant.is_enabled:
             return None
+        return await _oauth_access_token(grant)
+
+    async def portal_write_token(self, *, organization_id: UUID, portal_key: str) -> str | None:
+        """A live access token for a step that changes mail the poll reads.
+
+        As `portal_read_token`, and `None` for the same reasons, but the grant must
+        also hold the portal's `write_scopes`. A grant consented before those were
+        asked for keeps polling; only writing waits for the reconnect.
+
+        Raises:
+            PortalWriteNotGranted: The grant does not hold the write scopes.
+        """
+        grant = await mcp_connection_repo.get_portal_grant(
+            self.db, organization_id=organization_id, portal_key=portal_key
+        )
+        if grant is None or not grant.is_enabled:
+            return None
+        portal = portal_catalog.BY_KEY[portal_key]
+        if not portal_catalog.covers_scopes(portal.write_scopes, grant.granted_scopes or ()):
+            raise PortalWriteNotGranted(details={"portal_key": portal_key})
         return await _oauth_access_token(grant)
 
     async def reply_mailbox_token(

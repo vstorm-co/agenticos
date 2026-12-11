@@ -1,5 +1,5 @@
 ---
-source_sha: "6f569f108f8c"
+source_sha: "e6cd62be2135"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -420,8 +420,12 @@ que el montaje vuelve a ser una pantalla de consentimiento.
 1. **Registra una aplicación** en el centro de administración de Microsoft Entra:
    un URI de redirección web `{FRONTEND_URL}/api/me/mcp-connections/oauth/callback`,
    un secreto de cliente y los permisos delegados de Microsoft Graph `Mail.Read`,
-   `Mail.Read.Shared` y `offline_access`. Ninguno necesita el consentimiento de un
-   administrador.
+   `Mail.Read.Shared`, `Mail.ReadWrite`, `Mail.ReadWrite.Shared` y
+   `offline_access`. Ninguno necesita el consentimiento de un administrador. Los
+   dos permisos `ReadWrite` son para el paso de workflow [Marcar un
+   mensaje](reference/workflow-nodes.md#outlook-message-mark). Una conexión hecha
+   antes de que se pidieran sigue leyendo, y se vuelve a conectar para permitir la
+   escritura.
 2. **Guárdala en Vault** como secreto **Microsoft OAuth app**
    (`microsoft_oauth_app`): el id o dominio del inquilino, el client id y el valor
    del secreto. Usa `organizations` como inquilino solo para una aplicación

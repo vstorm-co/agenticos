@@ -36,6 +36,7 @@ function githubPortal(overrides: Partial<PortalCatalogEntry> = {}): PortalCatalo
     connection_id: null,
     connection_state: null,
     connection_covers_webhook_scopes: false,
+    connection_covers_write_scopes: false,
     poll_interval_minutes: null,
     connect_blocked_by: null,
     oauth_app_kind: "github_oauth_app",
@@ -58,6 +59,7 @@ const EMAIL_PORTAL: PortalCatalogEntry = {
   connection_id: null,
   connection_state: null,
   connection_covers_webhook_scopes: false,
+  connection_covers_write_scopes: false,
   poll_interval_minutes: null,
   connect_blocked_by: null,
   oauth_app_kind: null,
@@ -126,6 +128,7 @@ describe("usePortals", () => {
         connection_id: "o1",
         connection_state: "connected",
         connection_covers_webhook_scopes: true,
+        connection_covers_write_scopes: false,
       }),
     );
     const github = result.current.items.find((item) => item.portal.key === "github");
@@ -143,6 +146,7 @@ describe("usePortals", () => {
         connection_id: "o1",
         connection_state: "connected",
         connection_covers_webhook_scopes: true,
+        connection_covers_write_scopes: false,
       }),
       false,
     );
@@ -157,6 +161,7 @@ describe("usePortals", () => {
         connection_id: "o1",
         connection_state: "connected",
         connection_covers_webhook_scopes: false,
+        connection_covers_write_scopes: false,
         connect_blocked_by: null,
       }),
     );
@@ -195,6 +200,7 @@ function gmailPortal(overrides: Partial<PortalCatalogEntry> = {}): PortalCatalog
     connection_id: null,
     connection_state: null,
     connection_covers_webhook_scopes: false,
+    connection_covers_write_scopes: false,
     poll_interval_minutes: null,
     connect_blocked_by: null,
     oauth_app_kind: "google_oauth_app",
@@ -240,6 +246,7 @@ describe("a polled portal needs a connected account", () => {
           connection_id: "c1",
           connection_state: "connected",
           connection_covers_webhook_scopes: false,
+          connection_covers_write_scopes: false,
         }),
       ),
     ).toBe("create");

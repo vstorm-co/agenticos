@@ -16,6 +16,7 @@ import {
   Reply,
   Search,
   Send,
+  Tag,
   WandSparkles,
   Zap,
 } from "lucide-react";
@@ -181,6 +182,11 @@ describe("nodeVisual", () => {
     expect(operationVisual("slack.channels.find", "slack", "colour").icon).toBe(Search);
     expect(operationVisual("slack.something.new", "slack", "colour").icon).toBe(Zap);
     expect(operationVisual("http.download", "http", "colour").icon).toBe(Download);
+  });
+
+  it("draws marking an Outlook message as a tag, after sending in its group", () => {
+    expect(operationVisual("outlook.message.mark", "outlook", "colour").icon).toBe(Tag);
+    expect(operationRank("slack.message.send")).toBeLessThan(operationRank("outlook.message.mark"));
   });
 });
 

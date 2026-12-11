@@ -12960,6 +12960,12 @@
         "connect": "Aucune boîte mail Microsoft 365 n’est encore connectée. La publication en attend une.",
         "reauthorize": "La boîte mail doit être reconnectée avant de pouvoir être lue."
       },
+      "outlookMark": {
+        "ready": "La boîte mail Microsoft 365 de l’organisation est connectée et cette étape peut modifier ses messages.",
+        "readOnly": "La boîte mail Microsoft 365 n’est connectée qu’en lecture. Reconnectez-la et acceptez la permission de modifier les messages ; ses déclencheurs continuent de fonctionner entre-temps.",
+        "connect": "Aucune boîte mail Microsoft 365 n’est encore connectée. Cette étape échoue tant qu’il n’y en a pas.",
+        "reauthorize": "La boîte mail doit être reconnectée avant que cette étape puisse modifier ses messages."
+      },
       "github": {
         "ready": "Connecté avec la permission de gérer les webhooks : la publication enregistre le hook pour vous.",
         "connect": "Aucun compte GitHub n’est connecté. La publication affiche à la place une adresse et un secret à coller.",
@@ -19976,6 +19982,10 @@
         "name": "Notifier les membres",
         "description": "Notifie les membres via les canaux de notification qu’ils ont activés."
       },
+      "outlook_message_mark": {
+        "name": "Marquer un message",
+        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou le déplacer dans un dossier."
+      },
       "slack_channels_find": {
         "name": "Rechercher des canaux",
         "description": "Recherche des canaux Slack par nom."
@@ -22079,6 +22089,29 @@
         "input": {
           "message": {
             "title": "Message"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Message",
+            "description": "Le message_id transmis par le déclencheur Outlook"
+          },
+          "mailbox": {
+            "title": "Boîte partagée",
+            "description": "La boîte où le déclencheur l’a lu, sa sortie mailbox ; vide pour celle du compte connecté"
+          },
+          "categories": {
+            "title": "Catégories à ajouter",
+            "description": "Ajoutées à celles qu’il a déjà. Créez-les d’abord dans Outlook pour leur donner une couleur ; une catégorie inconnue d’Outlook s’affiche sans couleur"
+          },
+          "mark_read": {
+            "title": "Marquer comme lu"
+          },
+          "move_to_folder": {
+            "title": "Déplacer vers le dossier",
+            "description": "Un dossier connu (archive, deleteditems) ou un chemin de noms affichés (Inbox/Done), comme le déclencheur nomme un dossier ; vide le laisse où il est"
           }
         }
       },

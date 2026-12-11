@@ -1009,6 +1009,45 @@ key, so a retried step sends again.
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
 
+## outlook.message.mark { #outlook-message-mark }
+
+**Mark a message** gives a message in the organization's Outlook mailbox a status
+people can see and filter on in Outlook. It adds `categories`, optionally marks the
+message read, and optionally moves it into `move_to_folder`. Bind `message_id` and
+`mailbox` to the output of [trigger.outlook](#trigger-outlook). The folder is written
+as the trigger's folder: a well-known name or a path of display names.
+
+The step reads the message's categories first and adds only the missing ones, case
+ignored. A category that somebody set by hand stays, and a retry adds nothing twice.
+The categories and the read state change first, and the move comes last. The step
+hands on the id that Graph returns for the moved message, so later steps bind to
+this step's `message_id`. A move into a folder that another Outlook trigger watches
+can start that trigger, if the move comes within a few minutes of the message's
+arrival.
+
+The step does not create Outlook's master categories or set their colours: that
+needs `MailboxSettings.ReadWrite`, which the connection does not ask for. Create each
+category once in Outlook, with its colour. A category that Outlook does not know is
+still added, without a colour.
+
+Changing mail needs the delegated `Mail.ReadWrite` and `Mail.ReadWrite.Shared`
+permissions, which the Outlook connection asks for beside its read permissions. A
+connection made before it asked for them keeps polling, and its triggers keep
+working. Only this step fails, with `OUTLOOK_WRITE_NOT_GRANTED`, until somebody with
+`mcp:manage` reconnects the mailbox from the step's panel and accepts the new
+permission.
+
+The run's principal must also hold `mcp:manage`, or the step fails with
+`OUTLOOK_MARK_NOT_ALLOWED`. A deleted or moved message fails with
+`OUTLOOK_MESSAGE_NOT_FOUND`, and a folder the mailbox does not have fails with
+`OUTLOOK_FOLDER_NOT_FOUND`. If Graph cannot be reached, throttles the step or fails
+with a 5xx status, the step fails with `OUTLOOK_UNREACHABLE` and is retried. A
+failure carries Graph's status and error codes, never its error text.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
+
 ## human.approval { #human-approval }
 
 **Ask for approval** stops the run until a person approves or rejects what it is
