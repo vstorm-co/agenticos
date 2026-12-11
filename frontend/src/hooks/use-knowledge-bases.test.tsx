@@ -1084,7 +1084,9 @@ describe("the sync sources feeding a collection", () => {
 
   it("leaves an unread source list unread after an edit", async () => {
     // Nothing cached to replace a row in, and inventing a one-row list would
-    // say the collection has one source.
+    // say the collection has one source. The hook's own read stays unanswered,
+    // so only what the edit writes can fill the cache.
+    vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
     client.removeQueries({ queryKey: qk.kb.syncSources("kb-1") });
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "s-1", name: "Drive v2" });
