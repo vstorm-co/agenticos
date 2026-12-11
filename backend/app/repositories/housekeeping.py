@@ -2409,6 +2409,7 @@ def about(subject: AuditSubject, log: _AuditLog = AppAdminAuditLog) -> ColumnEle
     recorded on it too. A knowledge base's include what was done to its sync sources,
     deleted ones too, which record the base in `details`. A routine moved to another
     agent keeps its earlier entries on the agent it left, which this does not reach.
+    One whose row is gone, and with it its parent, is found on any parent of its type.
     """
     resource_id = str(subject.resource_id)
     own = and_(log.target_type == subject.resource_type, log.target_id == resource_id)
@@ -2418,12 +2419,12 @@ def about(subject: AuditSubject, log: _AuditLog = AppAdminAuditLog) -> ColumnEle
             *(~_keyed(log, key) for parent, key in PARENT_KEYS.values() if parent == "agent"),
         )
     arms = [own]
-    if subject.parent_id is not None and subject.resource_type in PARENT_KEYS:
+    if subject.resource_type in PARENT_KEYS:
         parent_type, key = PARENT_KEYS[subject.resource_type]
         arms.append(
             and_(
                 log.target_type == parent_type,
-                log.target_id == str(subject.parent_id),
+                true() if subject.parent_id is None else log.target_id == str(subject.parent_id),
                 log.details[key].astext == resource_id,
             )
         )

@@ -559,6 +559,34 @@ class TestFilters:
         assert one.total == 2
         assert (agents.items, agents.total) == ([], 0)
 
+    async def test_a_deleted_routine_still_reads_its_entries_on_its_agent(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        routine, sibling = await tenant.routine(agent), await tenant.routine(agent)
+        for trigger, action in (
+            (routine, "agent.trigger_deleted"),
+            (sibling, "agent.trigger_paused"),
+        ):
+            await _suggest(tenant, "routine", trigger.id)
+            await _audit(
+                tenant,
+                action,
+                actor=tenant.owner,
+                target_type="agent",
+                target_id=agent.id,
+                details={"trigger_id": str(trigger.id)},
+            )
+        routine_id = routine.id
+        await db.delete(routine)
+        await db.flush()
+
+        read = await HousekeepingService(db).history(
+            tenant.owner, resource_type="routine", resource_id=routine_id
+        )
+
+        assert [(item.kind, item.resource_id) for item in read.items] == [("deleted", routine_id)]
+
     @pytest.mark.parametrize("resource_type", ["eval_suite", "skill_fork"])
     async def test_a_suite_or_a_fork_reads_only_its_own_entries_on_its_parent(
         self, db: AsyncSession, tenant: Tenant, resource_type: str
