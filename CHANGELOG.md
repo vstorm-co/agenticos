@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Agents see a slow workflow run through instead of giving up on it.**
+  `get_workflow_run` now waits for the run, as `run_workflow` does, and a run still
+  going says how long it has run, so waiting is no longer read as a loop. A run
+  waiting for an approval, an answer or someone's attention is reported at once, so
+  the agent tells the person instead of polling. (#3726)
+
 ## [1.120.0] - 2026-12-10
 
 ### Added
