@@ -96,7 +96,9 @@ export function NewRecordRow({
           }
           if (event.key === "Escape") setText("");
         }}
-        className="h-10 border-0 px-0 shadow-none focus-visible:ring-0"
+        // A line of the table, not a form field: no fill, corners or border of
+        // its own, so it lines up with the rows above; the row's hover is its cue.
+        className="h-10 rounded-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 enabled:hover:bg-transparent dark:bg-transparent"
       />
     </div>
   );
