@@ -353,11 +353,13 @@ snapshot you meant to keep.
 
 ## Your agents in the sidebar { #agents-sidebar }
 
-The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
-A dot on the corner of each face shows the state: green while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, and black while a finished answer is unopened. Nothing turns; a thinking agent's line ends in three moving dots. Folded to its rail, the chat list keeps these faces and their dots above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
+A dot on the corner of each face shows the state: green while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, black while a finished answer is unopened, pale green while it is idle and ready, and a hollow ring, on a greyed face, for a draft you have not published. The section asks again the moment a chat turn starts or ends, so the dot follows your own chats at once.
+
+Nothing turns; a thinking agent's line ends in three moving dots. Folded to its rail, the chat list keeps these faces and their dots above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
 
 | State | The line says |
 |---|---|
@@ -369,7 +371,7 @@ A dot on the corner of each face shows the state: green while the agent thinks o
 
 A run in a project chat names the project. A monitor mark beside the name means a run has its browser or desktop open.
 
-Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or a new chat with an idle agent. Rest the pointer on a row, or press the right arrow key on it, to list each run behind it. From that list you can:
+Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or, for an idle agent, your last chat with it, a new one when you have none, and a draft's builder. The pen beside a published agent always starts a new chat. Rest the pointer on a row, or press the right arrow key on it, to list each run behind it. From that list you can:
 
 - **Approve** or **Reject** the call a run parked, under the same rules as the approval queue. Once its last call is decided, the run continues in its chat.
 - Answer a run's question: pick one of its choices, or type an answer and **Send**. A run that asks several questions, or for several picks, offers **Answer in chat** instead.

@@ -30,6 +30,8 @@ const agent = (state: PresenceState): AgentPresence => ({
   slug: "legal",
   has_avatar: false,
   avatar_color: null,
+  draft: false,
+  last_conversation_id: null,
   pinned: false,
   state,
   runs: [],

@@ -15,8 +15,9 @@ import { useAuthStore } from "@/stores/auth-store";
 
 /** While an agent works: often enough that a finished step reads as finished. */
 export const PRESENCE_BUSY_MS = 5_000;
-/** Nothing in flight: only a routine starting, or a pin from another tab, can change it. */
-export const PRESENCE_IDLE_MS = 30_000;
+/** Nothing in flight here: a routine starting, a chat in another tab or a pin elsewhere
+ * can still change it, and a turn in this tab asks again at once. */
+export const PRESENCE_IDLE_MS = 15_000;
 
 /** How soon to ask again: soon while one of the agents works, later otherwise. */
 export function pollEvery(list: AgentPresenceList | undefined): number {

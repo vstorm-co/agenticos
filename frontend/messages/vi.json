@@ -3122,7 +3122,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Trình duyệt hoặc màn hình đang mở",
       "watchScreen": "Xem màn hình của {name}",
-      "watch": "Xem màn hình"
+      "watch": "Xem màn hình",
+      "draft": "Bản nháp",
+      "ready": "Sẵn sàng"
     },
     "markdown": {
       "drawing": "Đang vẽ…",

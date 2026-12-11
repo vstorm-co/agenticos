@@ -3135,7 +3135,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Sein Browser oder Bildschirm ist offen",
       "watchScreen": "Bildschirm von {name} ansehen",
-      "watch": "Bildschirm ansehen"
+      "watch": "Bildschirm ansehen",
+      "draft": "Entwurf",
+      "ready": "Bereit"
     },
     "moderation": {
       "report": "Melden",

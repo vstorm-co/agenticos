@@ -1,5 +1,5 @@
 ---
-source_sha: "de87c49e5e6b"
+source_sha: "96360f5b2dad"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -364,11 +364,13 @@ migawkę, którą chciałeś zachować.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
 
-Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
-Kropka w rogu twarzy pokazuje stan: zielona, gdy agent myśli lub używa narzędzia, bursztynowa, gdy czeka na twoją akceptację lub odpowiedź, czerwona, gdy się zatrzymał, i czarna, dopóki gotowa odpowiedź jest nieotwarta. Nic się nie obraca; linia myślącego agenta kończy się trzema ruchomymi kropkami. Zwinięta do paska lista czatów zachowuje te twarze z kropkami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
+Kropka w rogu twarzy pokazuje stan: zielona, gdy agent myśli lub używa narzędzia, bursztynowa, gdy czeka na twoją akceptację lub odpowiedź, czerwona, gdy się zatrzymał, czarna, dopóki gotowa odpowiedź jest nieotwarta, bladozielona, gdy agent jest bezczynny i gotowy, oraz pusty pierścień na wyszarzonej twarzy dla nieopublikowanego szkicu. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc kropka od razu nadąża za twoimi czatami.
+
+Nic się nie obraca; linia myślącego agenta kończy się trzema ruchomymi kropkami. Zwinięta do paska lista czatów zachowuje te twarze z kropkami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
 
 | Stan | Linia mówi |
 |---|---|
@@ -380,7 +382,7 @@ Kropka w rogu twarzy pokazuje stan: zielona, gdy agent myśli lub używa narzęd
 
 Run w czacie projektu podaje nazwę projektu. Znak monitora obok nazwy oznacza, że run ma otwartą przeglądarkę lub pulpit.
 
-Kliknięcie wiersza otwiera miejsce pracy: rozmowę najpilniejszego runu, sam run, gdy nie ma rozmowy, albo nowy czat z bezczynnym agentem. Zatrzymaj kursor na wierszu albo naciśnij na nim strzałkę w prawo, aby zobaczyć każdy run. Z tej listy możesz:
+Kliknięcie wiersza otwiera miejsce pracy: rozmowę najpilniejszego runu, sam run, gdy nie ma rozmowy, a dla bezczynnego agenta twój ostatni czat z nim, nowy, gdy żadnego nie ma, albo builder szkicu. Ołówek obok opublikowanego agenta zawsze zaczyna nowy czat. Zatrzymaj kursor na wierszu albo naciśnij na nim strzałkę w prawo, aby zobaczyć każdy run. Z tej listy możesz:
 
 - **Zatwierdź** lub **Odrzuć** wywołanie, na którym run się zatrzymał, na tych samych zasadach co kolejka akceptacji. Po decyzji w sprawie ostatniego wywołania run kontynuuje w swoim czacie.
 - Odpowiedzieć na pytanie runu: wybierz jedną z opcji albo wpisz odpowiedź i **Wyślij**. Run, który zadaje kilka pytań lub prosi o kilka wyborów, proponuje zamiast tego **Odpowiedz w czacie**.

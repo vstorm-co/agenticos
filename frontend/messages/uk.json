@@ -3122,7 +3122,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Браузер або екран відкрито",
       "watchScreen": "Дивитися екран: {name}",
-      "watch": "Дивитися екран"
+      "watch": "Дивитися екран",
+      "draft": "Чернетка",
+      "ready": "Готовий"
     },
     "markdown": {
       "drawing": "Малюємо…",

@@ -1,5 +1,5 @@
 ---
-source_sha: "de87c49e5e6b"
+source_sha: "96360f5b2dad"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -387,11 +387,13 @@ instantánea que querías conservar.
 
 ## Tus agents en la barra lateral { #agents-sidebar }
 
-La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
+La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
 Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
-Un punto en la esquina de cada cara muestra el estado: verde mientras el agent piensa o usa una herramienta, ámbar mientras espera tu aprobación o tu respuesta, rojo cuando se detuvo y negro mientras una respuesta terminada siga sin abrir. Nada gira; la línea de un agent que piensa termina en tres puntos en movimiento. Plegada a su barra, la lista de chats conserva estas caras con sus puntos sobre los chats: al señalar una, aparecen el nombre del agent y lo que hace, y un clic abre lo mismo que su fila. La línea bajo el nombre dice qué te pide la ejecución o qué salió de ella:
+Un punto en la esquina de cada cara muestra el estado: verde mientras el agent piensa o usa una herramienta, ámbar mientras espera tu aprobación o tu respuesta, rojo cuando se detuvo negro mientras una respuesta terminada siga sin abrir, verde pálido mientras está inactivo y listo, y un anillo hueco sobre una cara en gris para un borrador sin publicar. La sección vuelve a preguntar en cuanto un turno del chat empieza o termina, así que el punto sigue tus propios chats al momento.
+
+Nada gira; la línea de un agent que piensa termina en tres puntos en movimiento. Plegada a su barra, la lista de chats conserva estas caras con sus puntos sobre los chats: al señalar una, aparecen el nombre del agent y lo que hace, y un clic abre lo mismo que su fila. La línea bajo el nombre dice qué te pide la ejecución o qué salió de ella:
 
 | Estado | La línea dice |
 |---|---|
@@ -403,7 +405,7 @@ Un punto en la esquina de cada cara muestra el estado: verde mientras el agent p
 
 Una ejecución en un chat de proyecto nombra el proyecto. Una marca de monitor junto al nombre indica que una ejecución tiene abierto su navegador o su escritorio.
 
-Al hacer clic en una fila se abre donde está el trabajo: la conversación de su ejecución más urgente, la propia ejecución si no tiene conversación o un chat nuevo con un agent inactivo. Deja el puntero sobre una fila, o pulsa en ella la tecla de flecha derecha, para ver cada ejecución que hay detrás. Desde esa lista puedes:
+Al hacer clic en una fila se abre donde está el trabajo: la conversación de su ejecución más urgente, la propia ejecución si no tiene conversación o, para un agent inactivo, tu último chat con él, uno nuevo si no tienes ninguno, y el Builder de un borrador. El lápiz junto a un agent publicado siempre empieza un chat nuevo. Deja el puntero sobre una fila, o pulsa en ella la tecla de flecha derecha, para ver cada ejecución que hay detrás. Desde esa lista puedes:
 
 - **Approve** o **Reject** la llamada en la que se detuvo una ejecución, con las mismas reglas que la cola de aprobaciones. Decidida su última llamada, la ejecución continúa en su chat.
 - Responder la pregunta de una ejecución: elige una de sus opciones, o escribe una respuesta y pulsa **Send**. Una ejecución que hace varias preguntas, o pide varias opciones, ofrece en su lugar **Answer in chat**.

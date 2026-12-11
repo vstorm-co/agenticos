@@ -3149,7 +3149,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Browser of scherm staat open",
       "watchScreen": "Scherm van {name} bekijken",
-      "watch": "Scherm bekijken"
+      "watch": "Scherm bekijken",
+      "draft": "Concept",
+      "ready": "Klaar"
     },
     "markdown": {
       "drawing": "Tekenen…",

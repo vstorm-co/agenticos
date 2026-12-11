@@ -12788,7 +12788,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Tarayıcısı veya ekranı açık",
       "watchScreen": "{name} ekranını izle",
-      "watch": "Ekranı izle"
+      "watch": "Ekranı izle",
+      "draft": "Taslak",
+      "ready": "Hazır"
     },
     "moderation": {
       "report": "Bildir",

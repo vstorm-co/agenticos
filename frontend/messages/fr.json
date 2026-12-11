@@ -3083,7 +3083,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Son navigateur ou son écran est ouvert",
       "watchScreen": "Voir l’écran de {name}",
-      "watch": "Voir l’écran"
+      "watch": "Voir l’écran",
+      "draft": "Brouillon",
+      "ready": "Prêt"
     },
     "moderation": {
       "report": "Signaler",

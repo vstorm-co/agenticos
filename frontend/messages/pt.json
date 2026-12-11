@@ -3149,7 +3149,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "O navegador ou o ecrã está aberto",
       "watchScreen": "Ver o ecrã de {name}",
-      "watch": "Ver o ecrã"
+      "watch": "Ver o ecrã",
+      "draft": "Rascunho",
+      "ready": "Pronto"
     },
     "markdown": {
       "drawing": "A desenhar…",

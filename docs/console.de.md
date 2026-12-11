@@ -1,5 +1,5 @@
 ---
-source_sha: "de87c49e5e6b"
+source_sha: "96360f5b2dad"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -376,11 +376,13 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
 
 ## Ihre Agents in der Seitenleiste { #agents-sidebar }
 
-Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
 Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
-Ein Punkt an der Ecke jedes Gesichts zeigt den Zustand: grün, während der Agent denkt oder ein Werkzeug ausführt, bernsteinfarben, während er auf Ihre Freigabe oder Antwort wartet, rot, wenn er angehalten hat, und schwarz, solange eine fertige Antwort ungeöffnet ist. Nichts dreht sich; die Zeile eines denkenden Agenten endet mit drei bewegten Punkten. Zur Leiste eingeklappt, behält die Chatliste diese Gesichter mit ihren Punkten über den Chats: Beim Zeigen nennt ein Gesicht den Agenten und was er tut, und ein Klick öffnet dasselbe wie seine Zeile. Die Zeile unter dem Namen sagt, worum der Run Sie bittet oder was dabei herauskam:
+Ein Punkt an der Ecke jedes Gesichts zeigt den Zustand: grün, während der Agent denkt oder ein Werkzeug ausführt, bernsteinfarben, während er auf Ihre Freigabe oder Antwort wartet, rot, wenn er angehalten hat, schwarz, solange eine fertige Antwort ungeöffnet ist, blassgrün, solange er untätig und bereit ist, und ein leerer Ring auf einem ausgegrauten Gesicht für einen unveröffentlichten Entwurf. Der Bereich fragt neu, sobald ein Chat-Zug beginnt oder endet, sodass der Punkt Ihren eigenen Chats sofort folgt.
+
+Nichts dreht sich; die Zeile eines denkenden Agenten endet mit drei bewegten Punkten. Zur Leiste eingeklappt, behält die Chatliste diese Gesichter mit ihren Punkten über den Chats: Beim Zeigen nennt ein Gesicht den Agenten und was er tut, und ein Klick öffnet dasselbe wie seine Zeile. Die Zeile unter dem Namen sagt, worum der Run Sie bittet oder was dabei herauskam:
 
 | Zustand | Die Zeile sagt |
 |---|---|
@@ -392,7 +394,7 @@ Ein Punkt an der Ecke jedes Gesichts zeigt den Zustand: grün, während der Agen
 
 Ein Run in einem Projekt-Chat nennt das Projekt. Ein Monitorsymbol neben dem Namen bedeutet, dass ein Run seinen Browser oder Desktop offen hat.
 
-Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder einen neuen Chat mit einem untätigen Agent. Lassen Sie den Zeiger auf einer Zeile ruhen oder drücken Sie darauf die Pfeiltaste nach rechts, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
+Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder bei einem untätigen Agent Ihren letzten Chat mit ihm, einen neuen, wenn es keinen gibt, und bei einem Entwurf den Builder. Der Stift neben einem veröffentlichten Agent beginnt immer einen neuen Chat. Lassen Sie den Zeiger auf einer Zeile ruhen oder drücken Sie darauf die Pfeiltaste nach rechts, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
 
 - Den Aufruf, auf dem ein Run wartet, **Freigeben** oder **Ablehnen**, nach denselben Regeln wie in der Freigabe-Warteschlange. Ist sein letzter Aufruf entschieden, setzt der Run in seinem Chat fort.
 - Die Frage eines Runs beantworten: eine der Auswahlen wählen oder eine Antwort eintippen und **Senden**. Ein Run mit mehreren Fragen oder mehreren Auswahlen bietet stattdessen **Im Chat antworten**.

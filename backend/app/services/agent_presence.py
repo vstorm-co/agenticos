@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_presence_repo, agent_repo, conversation_repo
 from app.repositories.agent_presence import PresenceRunRow
@@ -193,7 +193,8 @@ class AgentPresenceService:
         return {agent.id: agent for agent in agents}
 
     async def for_person(self, ctx: AuthContext) -> AgentPresenceList:
-        """The caller's agents: busy or unopened ones first, then pinned, then recent."""
+        """The caller's agents: busy or unopened ones first, then pinned, then recent,
+        then the ones they are building, drafts included."""
         now = datetime.now(UTC)
         rows = await agent_presence_repo.presence_runs(
             self.db,
@@ -230,8 +231,21 @@ class AgentPresenceService:
             since=now - RECENT_WINDOW,
             limit=RECENT_LIMIT,
         )
-        candidates = list(dict.fromkeys([*runs, *pinned, *recent]))
+        own = await agent_presence_repo.own_agent_ids(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            since=now - RECENT_WINDOW,
+            limit=RECENT_LIMIT,
+        )
+        candidates = list(dict.fromkeys([*runs, *pinned, *recent, *own]))
         visible = await self._visible(ctx, candidates)
+        last = await agent_presence_repo.last_conversations(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            agent_ids=list(visible),
+        )
         heads = await agent_presence_repo.answer_heads(
             self.db,
             run_ids=[
@@ -260,6 +274,8 @@ class AgentPresenceService:
                     has_avatar=agent.has_avatar,
                     avatar_color=agent.avatar_color,
                     pinned=agent_id in pinned,
+                    draft=agent.status == AgentStatus.DRAFT.value,
+                    last_conversation_id=last.get(agent_id),
                     state=ordered[0].state if ordered else "idle",
                     runs=ordered,
                 )

@@ -790,6 +790,15 @@ export function ChatContainer({
     if (isProcessing) void refreshConversations();
   }, [isProcessing, refreshConversations]);
 
+  // The sidebar's Agents says the agent is working the moment a turn starts and
+  // free the moment it ends, rather than at the next poll.
+  const turnAtWork = useRef(isProcessing);
+  useEffect(() => {
+    if (turnAtWork.current === isProcessing) return;
+    turnAtWork.current = isProcessing;
+    void queryClient.invalidateQueries({ queryKey: ["agents", "presence"] });
+  }, [isProcessing, queryClient]);
+
   const { commands: slashCommands } = useSlashCommands();
 
   // A message sent while the draft is still saving goes out once it has landed,

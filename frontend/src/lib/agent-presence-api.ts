@@ -55,6 +55,8 @@ const agentPresenceSchema = z.object({
   has_avatar: z.boolean(),
   avatar_color: z.number().int().min(1).max(10).nullable(),
   pinned: z.boolean(),
+  draft: z.boolean().default(false),
+  last_conversation_id: z.string().nullable().default(null),
   state: presenceState,
   runs: z.array(presenceRunSchema),
 });

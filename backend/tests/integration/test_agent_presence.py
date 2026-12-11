@@ -61,8 +61,15 @@ async def _org(db: AsyncSession, owner: User) -> Organization:
 
 
 async def _agent(
-    db: AsyncSession, org: Organization, *, kind: AgentKind = AgentKind.AGENT
+    db: AsyncSession,
+    org: Organization,
+    *,
+    kind: AgentKind = AgentKind.AGENT,
+    maker: User | None = None,
+    status: str = "draft",
+    edited_ago: timedelta = timedelta(0),
 ) -> Agent:
+    at = datetime.now(UTC) - edited_ago
     agent = Agent(
         id=uuid.uuid4(),
         organization_id=org.id,
@@ -70,6 +77,10 @@ async def _agent(
         name="Clerk",
         draft_spec={},
         kind=kind.value,
+        created_by_user_id=None if maker is None else maker.id,
+        status=status,
+        created_at=at,
+        updated_at=at,
     )
     db.add(agent)
     await db.flush()
@@ -299,6 +310,62 @@ async def test_recent_agents_are_the_persons_latest_top_level_runs(db: AsyncSess
     )
 
     assert recent == [newer.id, older.id]
+
+
+async def test_own_agents_are_the_ones_the_person_made_and_edited_lately(
+    db: AsyncSession,
+) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    other = await _person(db)
+    older = await _agent(db, org, maker=person, edited_ago=timedelta(days=3))
+    newer = await _agent(db, org, maker=person, status="published", edited_ago=timedelta(hours=1))
+    await _agent(db, org, maker=person, status="archived")
+    await _agent(db, org, maker=person, edited_ago=timedelta(days=30))
+    await _agent(db, org, maker=person, kind=AgentKind.JUDGE)
+    await _agent(db, org, maker=other)
+
+    own = await agent_presence_repo.own_agent_ids(
+        db,
+        organization_id=org.id,
+        user_id=person.id,
+        since=datetime.now(UTC) - timedelta(days=14),
+        limit=5,
+    )
+
+    assert own == [newer.id, older.id]
+
+
+async def test_the_last_chat_is_the_persons_latest_open_one_with_the_agent(
+    db: AsyncSession,
+) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent, quiet = await _agent(db, org), await _agent(db, org)
+    old_chat, new_chat, archived = (
+        await _chat(db, org, person),
+        await _chat(db, org, person),
+        await _chat(db, org, person),
+    )
+    archived.is_archived = True
+    await _run(
+        db, org, agent, person, status=RunStatus.COMPLETED, chat=old_chat, age=timedelta(days=2)
+    )
+    await _run(
+        db, org, agent, person, status=RunStatus.COMPLETED, chat=new_chat, age=timedelta(hours=2)
+    )
+    await _run(
+        db, org, agent, person, status=RunStatus.COMPLETED, chat=archived, age=timedelta(minutes=1)
+    )
+    # Somebody else's chat with the same agent is not the person's.
+    other = await _person(db)
+    await _run(db, org, agent, other, status=RunStatus.COMPLETED, chat=await _chat(db, org, other))
+
+    last = await agent_presence_repo.last_conversations(
+        db, organization_id=org.id, user_id=person.id, agent_ids=[agent.id, quiet.id]
+    )
+
+    assert last == {agent.id: new_chat.id}
 
 
 async def test_an_explicit_grant_allows_a_pin_without_org_wide_agent_view(db: AsyncSession) -> None:

@@ -46,7 +46,13 @@ function run(overrides: Partial<PresenceRun> = {}): PresenceRun {
   };
 }
 
-function agent(id: string, name: string, runs: PresenceRun[], pinned = false): AgentPresence {
+function agent(
+  id: string,
+  name: string,
+  runs: PresenceRun[],
+  pinned = false,
+  extra: Partial<AgentPresence> = {},
+): AgentPresence {
   return {
     agent_id: id,
     name,
@@ -54,8 +60,11 @@ function agent(id: string, name: string, runs: PresenceRun[], pinned = false): A
     has_avatar: false,
     avatar_color: null,
     pinned,
+    draft: false,
+    last_conversation_id: null,
     state: runs[0]?.state ?? "idle",
     runs,
+    ...extra,
   };
 }
 
@@ -247,6 +256,26 @@ describe("AgentPresenceSection", () => {
     expect(onOpenConversation).toHaveBeenCalledWith("c9");
     expect(push).toHaveBeenCalledWith("/runs?run=r7");
     expect(onStartWith).toHaveBeenCalledWith("a3");
+  });
+
+  it("opens an idle agent's last chat, and a draft in its builder with no chat to start", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([
+      agent("a1", "Legal", [], false, { last_conversation_id: "c4" }),
+      agent("a2", "Scout", [], false, { draft: true }),
+    ]);
+    const { onOpenConversation, onStartWith } = renderSection();
+
+    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-presence="draft"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "New chat with Scout" })).toBeNull();
+    await user.click(row("Legal"));
+    await user.click(row("Scout"));
+
+    expect(onOpenConversation).toHaveBeenCalledWith("c4");
+    expect(push).toHaveBeenCalledWith("/agents/a2");
+    expect(onStartWith).not.toHaveBeenCalled();
   });
 
   it("starts a new chat with a busy agent too, beside its running ones", async () => {

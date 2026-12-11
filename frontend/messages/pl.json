@@ -2075,7 +2075,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Ma otwartą przeglądarkę lub ekran",
       "watchScreen": "Podejrzyj ekran: {name}",
-      "watch": "Podejrzyj ekran"
+      "watch": "Podejrzyj ekran",
+      "draft": "Szkic",
+      "ready": "Gotowy"
     },
     "markdown": {
       "drawing": "Rysuję…",
