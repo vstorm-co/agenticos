@@ -14792,7 +14792,9 @@
         "layerView": "Its calendar",
         "noCalendars": "No calendar views",
         "removeLayer": "Remove"
-      }
+      },
+      "emptyDay": "Nothing on this day.",
+      "addRecord": "Add record"
     },
     "dated": {
       "conflict": "Someone else changed {title} before your move landed.",

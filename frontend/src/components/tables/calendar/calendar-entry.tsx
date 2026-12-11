@@ -30,11 +30,14 @@ export function CalendarEntry({
   untitled,
   onOpen,
   dragProps,
+  roomy = false,
 }: {
   entry: CalendarEntryModel;
   untitled: string;
   onOpen: () => void;
   dragProps?: HTMLAttributes<HTMLDivElement>;
+  /** A day on its own: a full row with the time in a column, not a chip in a cell. */
+  roomy?: boolean;
 }) {
   const tone = entry.source === "record" && entry.color ? OPTION_TONES[entry.color] : "bg-muted/60";
   const button = (
@@ -43,8 +46,17 @@ export function CalendarEntry({
       onClick={entry.popover ? undefined : onOpen}
       className="focus-visible:after:outline-ring min-w-0 flex-1 truncate text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2"
     >
-      {entry.time && <span className="mr-1 tabular-nums opacity-70">{entry.time}</span>}
-      {entry.title || untitled}
+      {roomy ? (
+        <span className="flex items-baseline gap-3">
+          <span className="text-muted-foreground w-12 shrink-0 tabular-nums">{entry.time}</span>
+          <span className="truncate">{entry.title || untitled}</span>
+        </span>
+      ) : (
+        <>
+          {entry.time && <span className="mr-1 tabular-nums opacity-70">{entry.time}</span>}
+          {entry.title || untitled}
+        </>
+      )}
     </button>
   );
   return (
@@ -52,7 +64,8 @@ export function CalendarEntry({
       {...dragProps}
       data-calendar-entry={entry.key}
       className={cn(
-        "relative flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs",
+        "relative flex min-w-0 items-center gap-1.5",
+        roomy ? "rounded-lg px-3 py-2 text-sm" : "rounded-md px-1.5 py-0.5 text-xs",
         tone,
         entry.source !== "record" && "text-muted-foreground border-border border border-dashed",
         entry.continued && "rounded-l-none",

@@ -2136,7 +2136,9 @@
         "layerView": "Takvimi",
         "noCalendars": "Takvim görünümü yok",
         "removeLayer": "Kaldır"
-      }
+      },
+      "emptyDay": "Bu günde bir şey yok.",
+      "addRecord": "Kayıt ekle"
     },
     "dated": {
       "conflict": "Taşımanız ulaşmadan önce başka biri {title} kaydını değiştirdi.",

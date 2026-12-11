@@ -628,6 +628,19 @@ describe("TableCalendarView", () => {
     expect(document.querySelector('[data-calendar-day="2026-12-08"]')).not.toBeNull();
   });
 
+  it("lists a day's entries as rows, says when it is empty and adds a record on it", async () => {
+    mockRead({ records: [entry("a", "2026-12-09")] });
+    const handlers = renderCalendar({ config: { ...CONFIG, mode: "day" } });
+    expect(await screen.findByRole("button", { name: "Record a" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Wednesday/ })).toBeInTheDocument();
+    expect(textsOn("2026-12-09")).toEqual([expect.stringContaining("Record a")]);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole("button", { name: "Add record" }));
+    expect(handlers.onAddRecord).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Nothing on this day.")).toBeInTheDocument();
+  });
+
   it("leaves a refused move that is not a conflict to the toast", async () => {
     mockRead({ records: [entry("a", "2026-12-03")] });
     vi.mocked(apiClient.patch).mockRejectedValueOnce(new ApiError(422, "Not a date"));

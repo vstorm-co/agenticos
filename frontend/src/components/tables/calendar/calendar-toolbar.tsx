@@ -10,13 +10,18 @@ import type { CalendarLayerRead, CalendarMode } from "@/types/tables";
 
 const MODES: CalendarMode[] = ["month", "week", "day"];
 
-/** What the range is called: "December 2026", or its first and last day. */
+/** What the range is called: "December 2026", "Sunday, December 13, 2026", or its first and last day. */
 function rangeLabel(mode: CalendarMode, days: string[], anchor: Date, locale: string): string {
   if (mode === "month")
     return anchor.toLocaleDateString(locale, { month: "long", year: "numeric" });
   const first = fromDayKey(days[0] as string);
   if (mode === "day")
-    return first.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
+    return first.toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
   const last = fromDayKey(days[days.length - 1] as string);
   const format = new Intl.DateTimeFormat(locale, {
     day: "numeric",

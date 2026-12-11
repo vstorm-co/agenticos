@@ -14753,7 +14753,9 @@
         "layerView": "Lịch của bảng",
         "noCalendars": "Không có chế độ xem lịch",
         "removeLayer": "Xóa"
-      }
+      },
+      "emptyDay": "Không có gì trong ngày này.",
+      "addRecord": "Thêm bản ghi"
     },
     "dated": {
       "conflict": "Người khác đã thay đổi {title} trước khi thao tác di chuyển của bạn được ghi.",

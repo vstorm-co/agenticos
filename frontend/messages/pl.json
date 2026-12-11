@@ -15577,7 +15577,9 @@
         "layerView": "Jej kalendarz",
         "noCalendars": "Brak widoków kalendarza",
         "removeLayer": "Usuń"
-      }
+      },
+      "emptyDay": "Nic tego dnia.",
+      "addRecord": "Dodaj rekord"
     },
     "dated": {
       "conflict": "Ktoś inny zmienił {title}, zanim twoje przeniesienie dotarło.",

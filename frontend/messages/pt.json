@@ -14676,7 +14676,9 @@
         "layerView": "O calendário dela",
         "noCalendars": "Nenhuma visualização de calendário",
         "removeLayer": "Remover"
-      }
+      },
+      "emptyDay": "Nada neste dia.",
+      "addRecord": "Adicionar registro"
     },
     "dated": {
       "conflict": "Outra pessoa alterou {title} antes de a sua mudança chegar.",

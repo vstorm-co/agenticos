@@ -3,10 +3,10 @@
 import { useLocale } from "next-intl";
 
 import { dayKey, fromDayKey } from "@/lib/calendar-dates";
-import { cn } from "@/lib/utils";
 import type { CalendarMode } from "@/types/tables";
 
 import { CalendarDay, LANE_PX, type DayActions } from "./calendar-day";
+import { CalendarDayAgenda } from "./calendar-day-agenda";
 import { CalendarEntry, type CalendarEntryModel } from "./calendar-entry";
 
 /** The most bars a month's week stacks before the rest go behind "N more". */
@@ -65,7 +65,7 @@ export function weekBars(
 
 /**
  * The days on screen: a month as six weeks of small days, a week as seven tall
- * columns, a day as one. Days outside the month being read are dimmed.
+ * columns, a day as a list of what is on it. Days outside the month being read are dimmed.
  */
 export function CalendarGrid({
   mode,
@@ -85,19 +85,22 @@ export function CalendarGrid({
   const today = dayKey(new Date());
   const weekday = (day: string, style: "short" | "long") =>
     fromDayKey(day).toLocaleDateString(locale, { weekday: style });
-  const columns = mode === "day" ? "grid-cols-1" : "grid-cols-7";
+  if (mode === "day") {
+    const day = days[0] as string;
+    return (
+      <div data-calendar-grid={mode} className="flex min-h-0 flex-1 flex-col">
+        <CalendarDayAgenda day={day} entries={entriesByDay.get(day) ?? []} actions={actions} />
+      </div>
+    );
+  }
   return (
     <div data-calendar-grid={mode} className="flex min-h-0 flex-1 flex-col overflow-auto">
-      <div className={cn("grid shrink-0 border-b", columns)}>
-        {days.slice(0, mode === "day" ? 1 : 7).map((day) => (
+      <div className="grid shrink-0 grid-cols-7 border-b">
+        {days.slice(0, 7).map((day) => (
           <div key={day} className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
             {mode === "month"
               ? weekday(day, "short")
-              : fromDayKey(day).toLocaleDateString(locale, {
-                  weekday: mode === "day" ? "long" : "short",
-                  day: "numeric",
-                  month: mode === "day" ? "long" : undefined,
-                })}
+              : fromDayKey(day).toLocaleDateString(locale, { weekday: "short", day: "numeric" })}
           </div>
         ))}
       </div>
@@ -164,13 +167,7 @@ export function CalendarGrid({
           })}
         </div>
       ) : (
-        <div
-          className={cn(
-            "grid min-h-0 flex-1 divide-x divide-y border-l-0",
-            columns,
-            "auto-rows-[minmax(24rem,1fr)]",
-          )}
-        >
+        <div className="grid min-h-0 flex-1 auto-rows-[minmax(24rem,1fr)] grid-cols-7 divide-x divide-y border-l-0">
           {days.map((day) => (
             <CalendarDay
               key={day}

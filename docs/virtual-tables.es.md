@@ -1,5 +1,5 @@
 ---
-source_sha: "d93b6f30f8b9"
+source_sha: "232e03c3618a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -778,7 +778,8 @@ opción: un calendario nuevo toma la primera de la tabla, y una opción sin colo
 recibe uno según su lugar en la columna. **Today** y las flechas recorren el
 calendario, y cambiar ahí entre mes, semana y día no guarda nada. En el mes, un
 registro que abarca varios días es una barra a través de ellos, una semana apila tres
-barras y **N more** en un día abre el resto.
+barras y **N more** en un día abre el resto. Un día solo muestra sus registros como filas con su hora
+y avisa cuando no hay nada.
 
 Un valor `date` nombra un día y se muestra en ese día esté donde esté quien mira. Un
 valor `datetime` es un instante y cae en el día propio de quien mira, con su hora. Los

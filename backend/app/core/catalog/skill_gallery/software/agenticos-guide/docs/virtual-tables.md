@@ -740,7 +740,8 @@ first one, and an option with no colour of its own takes one by its place in the
 column. **Today** and the arrows move through the calendar, and switching between
 month, week and day there changes nothing stored. On a month, a record that spans
 several days is one bar across them, three bars stack in a week and **N more** on a
-day opens the rest.
+day opens the rest. A day on its own lists its records as rows, each with its time,
+and says when nothing is on it.
 
 A `date` value names a day and is shown on that day wherever the viewer is. A
 `datetime` value is an instant and lands on the viewer's own day, with its time.

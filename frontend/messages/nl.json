@@ -14676,7 +14676,9 @@
         "layerView": "Haar kalender",
         "noCalendars": "Geen kalenderweergaven",
         "removeLayer": "Verwijderen"
-      }
+      },
+      "emptyDay": "Niets op deze dag.",
+      "addRecord": "Record toevoegen"
     },
     "dated": {
       "conflict": "Iemand anders heeft {title} gewijzigd voordat je verplaatsing aankwam.",

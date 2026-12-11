@@ -14080,7 +14080,9 @@
         "layerView": "Son calendrier",
         "noCalendars": "Aucune vue calendrier",
         "removeLayer": "Retirer"
-      }
+      },
+      "emptyDay": "Rien ce jour-là.",
+      "addRecord": "Ajouter un enregistrement"
     },
     "dated": {
       "conflict": "Quelqu'un d'autre a modifié {title} avant que votre déplacement n'arrive.",

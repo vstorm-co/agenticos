@@ -14398,7 +14398,9 @@
         "layerView": "Ihr Kalender",
         "noCalendars": "Keine Kalenderansichten",
         "removeLayer": "Entfernen"
-      }
+      },
+      "emptyDay": "An diesem Tag ist nichts geplant.",
+      "addRecord": "Datensatz hinzufügen"
     },
     "dated": {
       "conflict": "Jemand anderes hat {title} geändert, bevor deine Verschiebung ankam.",

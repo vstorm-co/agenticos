@@ -1,5 +1,5 @@
 ---
-source_sha: "d93b6f30f8b9"
+source_sha: "232e03c3618a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -828,7 +828,8 @@ Kalender nimmt die erste solche Spalte der Tabelle, und eine Option ohne eigene 
 bekommt eine nach ihrer Stelle in der Spalte. **Today** und die Pfeile bewegen den
 Kalender, und das Umschalten zwischen Monat, Woche und Tag dort speichert nichts. Im
 Monat ist ein Datensatz über mehrere Tage ein Balken über diese Tage, eine Woche
-stapelt drei Balken, und **N more** an einem Tag öffnet den Rest.
+stapelt drei Balken, und **N more** an einem Tag öffnet den Rest. Ein einzelner Tag listet seine Datensätze als Zeilen mit
+Uhrzeit und sagt, wenn nichts ansteht.
 
 Ein `date`-Wert benennt einen Tag und erscheint an diesem Tag, wo auch immer der
 Betrachter ist. Ein `datetime`-Wert ist ein Zeitpunkt und landet mit seiner Uhrzeit

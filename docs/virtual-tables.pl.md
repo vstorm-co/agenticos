@@ -1,5 +1,5 @@
 ---
-source_sha: "d93b6f30f8b9"
+source_sha: "232e03c3618a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -768,7 +768,8 @@ pierwszą taką kolumnę tabeli, a opcja bez własnego koloru dostaje kolor wed�
 miejsca w kolumnie. **Today** i strzałki przesuwają kalendarz, a przełączanie tam
 między miesiącem, tygodniem i dniem niczego nie zapisuje. W widoku miesiąca rekord
 obejmujący kilka dni to jeden pasek przez te dni, w tygodniu mieszczą się trzy paski
-jeden nad drugim, a **N more** przy dniu otwiera resztę.
+jeden nad drugim, a **N more** przy dniu otwiera resztę. Pojedynczy dzień pokazuje rekordy jako wiersze z godziną
+i mówi, gdy nic na niego nie przypada.
 
 Wartość `date` oznacza dzień i jest pokazywana w tym dniu niezależnie od strefy
 oglądającego. Wartość `datetime` jest chwilą i trafia na dzień oglądającego, razem z
