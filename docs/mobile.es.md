@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "a349bc555071"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -157,7 +157,8 @@ un permiso del sistema denegado. No se añade Firebase.
 | Un navegador, o la consola añadida a la pantalla de inicio | Web Push, con la clave propia del despliegue | Ajustes → Notificaciones |
 
 Las notificaciones de cada evento - correo, push - se eligen por evento en Ajustes
-→ Notificaciones. Una notificación abre su página a través del bloqueo de la app.
+→ Notificaciones, donde el encabezado de columna de un canal también lo activa o
+desactiva para todos los eventos a la vez. Una notificación abre su página a través del bloqueo de la app.
 
 El push registrado por un inicio de sesión se detiene cuando la sesión se revoca
 o caduca. Un token vinculado solo recibe mensajes si su sesión pertenece al

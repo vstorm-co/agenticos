@@ -19,6 +19,29 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Turn a notification channel on or off for every event at once.** In
+  **Settings → Notifications**, each channel's column header (In app, Email,
+  Push and the selected chat platform) opens a menu showing how many events have
+  the channel on, with **Turn on for all events** and **Turn off for all events**.
+  The change covers every page in one step, and the toast offers **Undo**, which
+  restores each event's previous choice. Alerts that always arrive, and the
+  budget, approval and usage e-mails in the **Agent activity** card, are left as
+  they are. The API is `PUT /notifications/preferences`, which sets several
+  `(event_type, channel)` pairs in one transaction and refuses the whole request
+  if any pair cannot be switched.
+
+### Fixed
+
+- Seven notifications that already arrive as push (test finished, test questions
+  ready, improvement session finished, suite result re-evaluated, an eval suite
+  failed, a promotion went past its evals, a change went live for your agent) now
+  have a push switch in
+  **Settings → Notifications**, so their push can be turned off.
+- Changing pages in the event preferences no longer scrolls the list out from
+  under the pager, or past the search box and the column headers.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

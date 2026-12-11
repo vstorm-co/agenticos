@@ -148,7 +148,8 @@ permission. No Firebase dependency is added.
 | A browser, or the console added to a home screen | Web Push, with the deployment's own key | Settings → Notifications |
 
 Each event's notifications - email, push - are chosen per event under Settings →
-Notifications. A notification opens its page through the app's lock.
+Notifications, where a channel's column header also turns it on or off for every
+event at once. A notification opens its page through the app's lock.
 
 Push registered by a sign-in stops when that session is revoked or expires. A
 linked token is delivered to only when its session belongs to the same user.

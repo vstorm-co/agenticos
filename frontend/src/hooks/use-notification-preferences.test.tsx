@@ -11,6 +11,7 @@ import { qk } from "@/lib/query-keys";
 vi.mock("@/lib/notification-preferences-api", () => ({
   listNotificationPreferences: vi.fn(),
   updateNotificationPreference: vi.fn(),
+  updateNotificationPreferences: vi.fn(),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -142,4 +143,149 @@ it("retries a failed read and restores the stored notification choices", async (
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.error).toBeNull());
   expect(result.current.isEnabled("run_completed", "in_app")).toBe(false);
+});
+
+describe("whole-channel changes", () => {
+  const list = [
+    preference({ event_type: "run_completed", channel: "email", enabled: true }),
+    preference({ event_type: "run_failed", channel: "email", enabled: false }),
+    preference({ event_type: "mentioned", channel: "email", enabled: true }),
+    preference({ event_type: "run_completed", channel: "push", enabled: true }),
+  ];
+
+  it("counts the server's pairs of one channel", async () => {
+    const result = await hook(list);
+
+    expect(result.current.channelSummary("email")).toEqual({ on: 2, total: 3 });
+    expect(result.current.channelSummary("push")).toEqual({ on: 1, total: 1 });
+    expect(result.current.channelSummary("slack")).toEqual({ on: 0, total: 0 });
+  });
+
+  it("sends one PUT with every pair of the channel that would change and returns their old values", async () => {
+    const result = await hook(list);
+    vi.mocked(api.updateNotificationPreferences).mockImplementation(async (items) => items);
+
+    let previous: NotificationPreference[] = [];
+    await act(async () => {
+      previous = await result.current.setChannel("email", false);
+    });
+
+    expect(api.updateNotificationPreferences).toHaveBeenCalledTimes(1);
+    expect(api.updateNotificationPreferences).toHaveBeenCalledWith([
+      { event_type: "run_completed", channel: "email", enabled: false },
+      { event_type: "mentioned", channel: "email", enabled: false },
+    ]);
+    expect(previous).toEqual([
+      { event_type: "run_completed", channel: "email", enabled: true },
+      { event_type: "mentioned", channel: "email", enabled: true },
+    ]);
+    await waitFor(() =>
+      expect(result.current.channelSummary("email")).toEqual({ on: 0, total: 3 }),
+    );
+  });
+
+  it("keeps every pair it did not send as it was in the cache", async () => {
+    const result = await hook(list);
+    // The server answers with the whole list, one unrelated pair already flipped by another tab.
+    vi.mocked(api.updateNotificationPreferences).mockResolvedValue([
+      { event_type: "run_completed", channel: "email", enabled: false },
+      { event_type: "run_failed", channel: "email", enabled: true },
+      { event_type: "mentioned", channel: "email", enabled: false },
+      { event_type: "run_completed", channel: "push", enabled: false },
+    ]);
+
+    await act(async () => {
+      await result.current.setChannel("email", false);
+    });
+
+    await waitFor(() => expect(result.current.isEnabled("run_completed", "email")).toBe(false));
+    expect(result.current.isEnabled("run_failed", "email")).toBe(false);
+    expect(result.current.isEnabled("run_completed", "push")).toBe(true);
+  });
+
+  it("adds a sent pair the cache did not hold", async () => {
+    const result = await hook([]);
+    vi.mocked(api.updateNotificationPreferences).mockResolvedValue([
+      { event_type: "run_completed", channel: "email", enabled: false },
+    ]);
+
+    await act(async () => {
+      await result.current.restore([
+        { event_type: "run_completed", channel: "email", enabled: false },
+      ]);
+    });
+
+    await waitFor(() =>
+      expect(result.current.preferences).toEqual([
+        { event_type: "run_completed", channel: "email", enabled: false },
+      ]),
+    );
+  });
+
+  it("sends nothing when no pair would change", async () => {
+    const result = await hook(list);
+
+    let previous: NotificationPreference[] = [];
+    await act(async () => {
+      previous = await result.current.setChannel("push", true);
+    });
+
+    expect(previous).toEqual([]);
+    expect(api.updateNotificationPreferences).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing before the list has arrived", async () => {
+    vi.mocked(api.listNotificationPreferences).mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useNotificationPreferences(), { wrapper });
+
+    await act(async () => {
+      expect(await result.current.setChannel("email", false)).toEqual([]);
+    });
+
+    expect(api.updateNotificationPreferences).not.toHaveBeenCalled();
+  });
+
+  it("restores exactly the values it is given", async () => {
+    const result = await hook(list);
+    vi.mocked(api.updateNotificationPreferences).mockImplementation(async (items) => items);
+
+    await act(async () => {
+      await result.current.restore([{ event_type: "run_failed", channel: "email", enabled: true }]);
+    });
+
+    expect(api.updateNotificationPreferences).toHaveBeenCalledWith([
+      { event_type: "run_failed", channel: "email", enabled: true },
+    ]);
+    await waitFor(() => expect(result.current.isEnabled("run_failed", "email")).toBe(true));
+    expect(result.current.isEnabled("run_completed", "email")).toBe(true);
+  });
+
+  it("cancels the list read before merging", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const cancelSpy = vi.spyOn(client, "cancelQueries");
+    function ownWrapper({ children }: { children: ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+    vi.mocked(api.listNotificationPreferences).mockResolvedValue(list);
+    const { result } = renderHook(() => useNotificationPreferences(), { wrapper: ownWrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    vi.mocked(api.updateNotificationPreferences).mockImplementation(async (items) => items);
+
+    await act(async () => {
+      await result.current.setChannel("email", false);
+    });
+
+    expect(cancelSpy).toHaveBeenCalledWith({ queryKey: qk.notifications.preferences() });
+  });
+
+  it("leaves the cache alone when the server refuses", async () => {
+    const result = await hook(list);
+    vi.mocked(api.updateNotificationPreferences).mockRejectedValue(new Error("Refused"));
+
+    await act(async () => {
+      await expect(result.current.setChannel("email", false)).rejects.toThrow("Refused");
+    });
+
+    expect(result.current.preferences).toEqual(list);
+  });
 });

@@ -26,7 +26,8 @@ import { useTranslations } from "next-intl";
  * consults it before sending. The first section's three switches each write
  * one `notify_*` column through PATCH `/users/me`; the second section's
  * switches PATCH `/notifications/preferences`, one `(event_type, channel)`
- * row at a time. Both are wired on both sides
+ * row at a time, and each column's header menu PUTs every row of that channel
+ * at once. Both are wired on both sides
  * (`backend/tests/test_notifications.py`,
  * `backend/tests/integration/test_notification_center.py`). A switch with no
  * sender behind it does not belong here; this page once had four of those,

@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "3601c36bf107"
 ---
 
 # Governance { #governance }
@@ -834,7 +834,8 @@ Wähle unter **Einstellungen → Benachrichtigungen** ausdrücklich einen verkn�
 privaten Chat je Plattform für die aktuelle Organisation. Eine Kontoverknüpfung
 allein aktiviert nichts. Gruppenchats, fremde Konten und Bots anderer Organisationen
 sind ausgeschlossen. E-Mail und Push behalten ihre Einrichtung. Die Chatauswahl
-bei den Ereigniseinstellungen bestimmt, welche Plattform du gerade bearbeitest.
+bei den Ereigniseinstellungen bestimmt, welche Plattform du gerade bearbeitest und welche Plattform seine
+Spaltenüberschrift für alle Ereignisse ein- oder ausschaltet.
 
 Ein Ziel bindet die konkrete Kontoverknüpfung und Bot-Autorisierung. Entknüpfen,
 erneutes Verknüpfen oder ein anderer Bot-Token/Server erfordern eine neue Auswahl.
@@ -2327,7 +2328,12 @@ E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
 
 Beide Kanäle werden unabhängig voneinander geschaltet, je Ereignis, unter
 **Settings → Notifications** - eine Person kann die In-App-Zeile für
-Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt.
+Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt. Die Spaltenüberschrift eines Kanals
+schaltet diesen Kanal für alle Ereignisse auf einmal ein oder aus, mit **Rückgängig**
+in der Meldung danach. Sie überspringt die Warnungen, die immer ankommen
+(Sicherheit, Konfiguration und pausierte Hintergrundaufgaben), und lässt die
+Budget-, Freigabe- und Nutzungs-E-Mails unberührt, die in der Karte
+**Agent-Aktivität** oben geschaltet werden.
 
 Anfragen zum Teilen einer Seite und Besitzerwechsel nennen die Seite und die Person, nie ihre Daten.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "a349bc555071"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -152,7 +152,8 @@ Nie dodano zależności od Firebase.
 | Przeglądarka albo konsola dodana do ekranu głównego | Web Push, z własnym kluczem wdrożenia | Ustawienia → Powiadomienia |
 
 Powiadomienia każdego zdarzenia - e-mail, push - wybiera się osobno w Ustawienia →
-Powiadomienia. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
+Powiadomienia, gdzie nagłówek kolumny kanału włącza lub wyłącza go też dla wszystkich
+zdarzeń naraz. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
 
 Push zarejestrowany przez sesję przestaje być wysyłany po jej odwołaniu lub
 wygaśnięciu. Powiązany token działa tylko wtedy, gdy sesja należy do tego samego

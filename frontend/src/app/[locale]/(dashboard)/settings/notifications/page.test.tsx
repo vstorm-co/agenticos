@@ -31,7 +31,7 @@ vi.mock("@/lib/api-client", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 vi.mock("@/components/settings/notification-routes", () => ({ NotificationRoutes: () => null }));
@@ -57,6 +57,12 @@ vi.mock("@/hooks", () => ({
       return stored?.enabled ?? true;
     },
     setPreference,
+    setChannel: vi.fn(),
+    restore: vi.fn(),
+    channelSummary: (channel: string) => {
+      const pairs = currentPreferences.filter((p) => p.channel === channel);
+      return { on: pairs.filter((p) => p.enabled).length, total: pairs.length };
+    },
     retry: retryPreferences,
   }),
 }));
@@ -133,7 +139,7 @@ describe("the notifications settings page", () => {
       await userEvent.click(next);
     }
 
-    // 90 in-app/email/push pairs and one selected chat channel for each of 34 events.
+    // In-app, push and the selected chat channel for each of 33 events, plus email for all but the four with legacy columns, plus the three agent-activity email switches in the card above.
     expect(available.has("Run completed - In-app")).toBe(true);
     expect(available.has("Run completed - Email")).toBe(true);
     expect(available.has("Per-agent usage report - In-app")).toBe(true);
@@ -163,6 +169,17 @@ describe("the notifications settings page", () => {
       expect(available.has(`${event} - Email`)).toBe(true);
     }
     for (const event of [
+      "Test finished",
+      "Test questions ready",
+      "Improvement session finished",
+      "Suite result re-evaluated",
+      "An eval suite failed",
+      "A promotion went past its evals",
+      "A change went live for your agent",
+    ]) {
+      expect(available.has(`${event} - Push`)).toBe(true);
+    }
+    for (const event of [
       "Workflow notifications",
       "Workflow log alerts",
       "Page ownership changes",
@@ -179,7 +196,7 @@ describe("the notifications settings page", () => {
     for (const channel of ["In-app", "Email", "Push", "Slack"]) {
       expect(available.has(`Workflow approvals and questions - ${channel}`)).toBe(true);
     }
-    expect(available.size).toBe(124);
+    expect(available.size).toBe(131);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {

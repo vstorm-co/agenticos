@@ -136,6 +136,34 @@ async def upsert_channel_preference(
     return (await db.execute(stmt)).scalar_one()
 
 
+async def upsert_channel_preferences(
+    db: AsyncSession, *, user_id: uuid.UUID, pairs: list[tuple[str, str, bool]]
+) -> None:
+    """Upsert many `(event_type, channel, enabled)` pairs in one statement.
+
+    One multi-row `INSERT ... ON CONFLICT DO UPDATE`, so the write is atomic.
+    Postgres refuses such a statement when two rows hit the same key, so the
+    caller guarantees `pairs` are unique. `updated_at` is set explicitly for
+    the same reason as in `upsert_channel_preference`.
+    """
+    rows = [
+        {
+            "id": uuid.uuid4(),
+            "user_id": user_id,
+            "event_type": event_type,
+            "channel": channel,
+            "enabled": enabled,
+        }
+        for event_type, channel, enabled in pairs
+    ]
+    ins = pg_insert(NotificationChannelPreference).values(rows)
+    stmt = ins.on_conflict_do_update(
+        constraint="uq_notification_preferences_user_event_channel",
+        set_={"enabled": ins.excluded.enabled, "updated_at": func.now()},
+    )
+    await db.execute(stmt)
+
+
 async def list_inbox_page(
     db: AsyncSession,
     *,

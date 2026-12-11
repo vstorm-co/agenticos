@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "3601c36bf107"
 ---
 
 # Governance { #governance }
@@ -781,7 +781,8 @@ W **Ustawienia → Powiadomienia** jawnie wybierasz jeden połączony prywatny c
 na platformę w bieżącej organizacji. Samo połączenie konta nie włącza powiadomień.
 Czaty grupowe, cudze konta i boty innych organizacji są wykluczone. E-mail i push
 zachowują obecną konfigurację. Selektor czatu przy preferencjach zdarzeń zmienia
-platformę, której przełączniki edytujesz.
+platformę, której przełączniki edytujesz, oraz platformę, którą jej nagłówek kolumny
+włącza lub wyłącza dla wszystkich zdarzeń.
 
 Miejsce jest związane z konkretnym połączeniem konta i autoryzacją bota.
 Odłączenie, ponowne połączenie, zmiana tokenu/serwera bota lub miejsca wymaga
@@ -2185,7 +2186,11 @@ SMTP — a drugi nigdy się o tym nie dowie.
 
 Oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno, w
 **Settings → Notifications** — dana osoba może zostawić wiersz w aplikacji dla
-zatwierdzeń, a wyłączyć jego e-mail, albo odwrotnie.
+zatwierdzeń, a wyłączyć jego e-mail, albo odwrotnie. Nagłówek kolumny kanału włącza lub wyłącza
+ten kanał dla wszystkich zdarzeń naraz, a komunikat po tej zmianie oferuje
+**Cofnij**. Pomija alerty, które docierają zawsze (bezpieczeństwo, konfiguracja
+i wstrzymane zadania w tle), oraz nie zmienia e-maili o budżecie, zatwierdzeniach
+i zużyciu, które przełącza się w karcie **Aktywność agentów** powyżej.
 
 Prośba o udostępnienie strony i zmiana jej właściciela podają nazwę strony i osoby, nigdy jej dane.
 

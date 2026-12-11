@@ -28,6 +28,7 @@ from app.schemas.notification import (
     FailedDeliveryRead,
     MarkAllReadResult,
     NotificationList,
+    NotificationPreferenceBatchUpdate,
     NotificationPreferenceList,
     NotificationPreferenceRead,
     NotificationPreferenceUpdate,
@@ -95,6 +96,34 @@ async def update_notification_preference(
     )
     return NotificationPreferenceRead(
         event_type=item.event_type.value, channel=item.channel.value, enabled=item.enabled
+    )
+
+
+@router.put("/notifications/preferences", response_model=NotificationPreferenceList)
+async def update_notification_preferences(
+    data: NotificationPreferenceBatchUpdate, service: NotificationCenterSvc, ctx: Auth
+) -> Any:
+    """Replace the given pairs in one transaction - a whole channel at once.
+
+    Refuses the whole request, writing nothing, if any pair cannot be
+    switched (a mandatory event type or one of the four legacy e-mail
+    pairs) or a pair is repeated. Never changes the `notify_*` e-mail
+    settings on the user. Returns every switchable pair, as the `GET` does.
+    """
+    items = await service.update_preferences(
+        ctx,
+        [
+            PreferenceItem(event_type=i.event_type, channel=i.channel, enabled=i.enabled)
+            for i in data.items
+        ],
+    )
+    return NotificationPreferenceList(
+        items=[
+            NotificationPreferenceRead(
+                event_type=item.event_type.value, channel=item.channel.value, enabled=item.enabled
+            )
+            for item in items
+        ]
     )
 
 
