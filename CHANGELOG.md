@@ -19,6 +19,23 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A member deactivated during a run no longer keeps acting through it: exporting a vault key to a coding agent, handing over Codex or ChatGPT plan credentials, a personal coding session's project access, searching project chats, and bringing agents into a chat or passing the turn now all check that the account is still active (#3863, #3866).
+- A run started with an API key no longer acts as a deployment administrator in project tools unless the key has the deployment-admin scope (#3864).
+- A published page's owner who left the organization or was deactivated no longer edits the page, or reads its data, through their runs (#3865).
+- A telephone call loses an administrator's revoked app-admin flag at its next heartbeat, as a call from the console already did (#3867).
+- Removing a member deletes the resources shared with them directly in that organization, so a widget, hosted page or channel binding they published no longer lends that access, and inviting them back restores none of it (#3868).
+- An administrator impersonating a member can no longer make that member leave the organization (#3869).
+- A member who leaves an organization can no longer add to or delete from the personal knowledge base they made in it, and its queued uploads and syncs stop instead of embedding on the organization's key. They can still read it (#3870).
+- A Viewer with an edit grant on a knowledge base can delete it, delete its documents and ingest into it from the `/rag` routes, as the console already allowed (#3871).
+- A routine whose creator can no longer run its agent is disabled with that reason, instead of being blocked at every run as a source problem (#3872).
+- A web chat run whose last pending call was approved or rejected with an API key is ended by the stranded-run sweep, with the chat told, instead of waiting for approval indefinitely (#3941).
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0432_drop_departed_member_grants.py` deletes every grant made directly to a person who is no longer a member of the grant's organization. Removing a member used to leave those grants in place, so a widget, hosted page or channel binding the person had published kept lending the grant's access, and inviting them back restored every old share. Group grants, the grants of deactivated accounts, which keep their membership, and those of anyone removed who has since rejoined are untouched; review the shares of people who rejoined if they should not have kept them. A downgrade does not restore the deleted grants.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

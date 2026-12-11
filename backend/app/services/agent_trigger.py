@@ -3474,6 +3474,19 @@ class AgentTriggerService:
 
         ctx = replace(ctx, routine_source_policy_id=source_policy_id)
         try:
+            agent = await self.agents.get(ctx, trigger.agent_id, perm=Perm.AGENTS_RUN)
+        except NotFoundError, AuthorizationError:
+            # The grants-aware pre-check, mirroring the run path's own
+            # `resolve_access`. A creator who kept a role with `agents:run` but
+            # lost the grant on *this* agent is refused here, before a run is
+            # opened - not inside execute(), where the refusal would raise and
+            # the queue would retry it. Before the source review, which re-reads
+            # the agent as the creator too and would otherwise refuse first,
+            # blocking every cadence and asking the owner to review sources.
+            await self._disable(trigger, reason="creator_cannot_run_agent")
+            return
+
+        try:
             await self.sources.require_current(ctx, trigger, expected_id=source_policy_id)
         except (AuthorizationError, NotFoundError, BadRequestError) as refusal:
             if trigger.local_target is not None:
@@ -3504,17 +3517,6 @@ class AgentTriggerService:
                 observed_at=datetime.now(UTC),
             )
             return
-        try:
-            agent = await self.agents.get(ctx, trigger.agent_id, perm=Perm.AGENTS_RUN)
-        except NotFoundError, AuthorizationError:
-            # The grants-aware pre-check, mirroring the run path's own
-            # `resolve_access`. A creator who kept a role with `agents:run` but
-            # lost the grant on *this* agent is refused here, before a run is
-            # opened - not inside execute(), where the refusal would raise and
-            # the queue would retry it.
-            await self._disable(trigger, reason="creator_cannot_run_agent")
-            return
-
         unconfirmed_local_access = False
         try:
             await follow_signed_in_session(self.db, trigger, ctx)

@@ -286,7 +286,7 @@ class VaultChatGPTCredentials(OpenAIChatGPTCredentialSource):
             or row.authorization_generation != self.generation
             or row.kind != SecretKind.OPENAI_CHATGPT
             or row.owner_user_id is None
-            or await member_repo.get(
+            or await member_repo.get_active(
                 db, organization_id=self.organization_id, user_id=row.owner_user_id
             )
             is None
@@ -315,7 +315,7 @@ class VaultChatGPTCredentials(OpenAIChatGPTCredentialSource):
                 or row.authorization_generation != self.generation
             ):
                 return False
-            member = await member_repo.get(
+            member = await member_repo.get_active(
                 db, organization_id=self.organization_id, user_id=user_id
             )
             if member is None:

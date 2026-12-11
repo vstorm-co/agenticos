@@ -783,12 +783,15 @@ class TestStrandedRuns:
             new=AsyncMock(return_value=[]),
         ) as listed:
             assert await ApprovalService(_db()).end_stranded() == 0
-        channels, web = (call.kwargs for call in listed.await_args_list)
+        channels, web, keyed = (call.kwargs for call in listed.await_args_list)
         assert set(channels["surfaces"]) == {surface.value for surface in CHANNEL_SURFACES}
-        assert web["surfaces"] == [RunSurface.WEB.value]
+        assert web["surfaces"] == keyed["surfaces"] == [RunSurface.WEB.value]
         # Filtered in the query, so parks the sweep leaves cannot fill its page.
         assert web["continued_by"] == "continue-web-chat"
         assert "continued_by" not in channels
+        # A park a key decided last on a run a person started is listed apart (F-981).
+        assert keyed["decided_by_key"] is True and "continued_by" not in keyed
+        assert keyed["decided_before"] == web["decided_before"]
         # A web chat is ended sooner: its continuation is a job, and someone is watching.
         assert web["decided_before"] > channels["decided_before"]
 
@@ -801,7 +804,7 @@ class TestStrandedRuns:
         with (
             patch(
                 "app.services.approvals.agent_run_repo.list_stranded_runs",
-                new=AsyncMock(side_effect=[[], [(run, decided)]]),
+                new=AsyncMock(side_effect=[[], [(run, decided)], []]),
             ),
             patch(
                 "app.services.approvals.agent_run_repo.claim_parked_run",
@@ -871,6 +874,24 @@ class TestStrandedRuns:
         assert ended == 0
         mocks["finish"].assert_not_called()
         mocks["job_active"].assert_not_called()
+
+    @pytest.mark.security
+    async def test_a_web_chat_run_a_key_decided_last_ends_and_tells_the_chat(self):
+        """The key cannot resume a run a person started, and nothing was queued (F-981)."""
+        run = _web_chat_run(continued=False)
+        state = run.paused_state
+        state["key_decided_approval_id"] = next(iter(state["tool_call_ids"]))
+        ended, mocks = await self._end_one(run, decided_ago=timedelta(minutes=20))
+        assert ended == 1
+        assert mocks["record"].call_args.kwargs["answer"] == STRANDED_NOTICE
+        mocks["job_active"].assert_not_called()
+
+    async def test_a_key_decision_on_an_earlier_park_says_nothing_about_this_one(self):
+        run = _web_chat_run(continued=False)
+        run.paused_state["key_decided_approval_id"] = str(uuid.uuid4())
+        ended, mocks = await self._end_one(run, decided_ago=timedelta(minutes=40))
+        assert ended == 0
+        mocks["finish"].assert_not_called()
 
     async def test_a_web_run_no_continuation_was_queued_for_is_left_to_its_caller(self):
         ended, mocks = await self._end_one(

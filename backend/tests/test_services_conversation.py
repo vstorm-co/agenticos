@@ -1075,13 +1075,13 @@ class TestConversationServiceListConversations:
             patch("app.services.conversation.member_repo") as members,
             patch("app.services.conversation.project_repo") as projects,
         ):
-            members.get = AsyncMock()
+            members.get_active = AsyncMock()
             projects.visible_ids = AsyncMock(return_value=[project])
 
             found = await service.visible_project_ids(reader, TEST_ORG_ID, reader=ctx)
 
         assert found == [project]
-        members.get.assert_not_awaited()
+        members.get_active.assert_not_awaited()
         assert projects.visible_ids.call_args.kwargs["see_all"] is True
 
     @pytest.mark.anyio

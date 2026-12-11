@@ -1,5 +1,5 @@
 ---
-source_sha: "ade94bee1a2e"
+source_sha: "77b4a69438fa"
 ---
 
 # Apps { #artifacts }
@@ -362,6 +362,11 @@ Mitgliedschaft. Ein Besitzer, der entfernt und erneut eingeladen wird, fängt vo
 vorn an. Ein Besitzer, der deaktiviert und wieder aktiviert wird, belebt seine
 Einwilligungen neu: Das Reaktivieren ist ein kontoweiter Vorgang, in jeder
 Organisation, zu der das Konto gehört.
+
+Der Besitz einer Seite verleiht nichts mehr, sobald die Mitgliedschaft endet. Ein Run,
+der für einen Besitzer handelt, der gegangen ist oder deaktiviert wurde, listet,
+öffnet und ändert dessen Seiten nicht mehr, und er erhält keine Benachrichtigungen
+der Seite mehr.
 
 #### Erneut veröffentlichen { #republishing }
 

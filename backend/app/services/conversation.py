@@ -1239,8 +1239,13 @@ class ConversationService:
         return await self._may_read_trigger_log(conversation, ctx)
 
     async def _member_ctx(self, organization_id: UUID, user_id: UUID) -> AuthContext | None:
-        """The context a member acts with in an organization; `None` for a non-member."""
-        membership = await member_repo.get(
+        """The context a member acts with in an organization; `None` for a non-member.
+
+        A deactivated account keeps its membership row, so the read checks the account
+        too: a run acting for someone deactivated mid-conversation reads no one else's
+        project chats.
+        """
+        membership = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
         if membership is None:

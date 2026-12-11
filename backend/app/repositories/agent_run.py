@@ -3183,6 +3183,7 @@ async def list_stranded_runs(
     decided_before: datetime,
     surfaces: Collection[str],
     continued_by: str | None = None,
+    decided_by_key: bool = False,
     limit: int = 500,
 ) -> list[tuple[AgentRun, datetime]]:
     """Runs waiting on approval whose every call was decided before `decided_before`.
@@ -3200,6 +3201,10 @@ async def list_stranded_runs(
     job (`paused_state.chat_continuation_approval_id`, one of the park's own
     approvals), and whose every job for that decision has finished. Filtered here
     rather than by the caller, so runs it would skip cannot fill the `limit`.
+
+    With `decided_by_key`, only runs whose current park a key decided last with
+    nothing queued (`paused_state.key_decided_approval_id`, one of the park's own
+    approvals).
     """
     last_decided = func.max(ToolApproval.decided_at)
     query = select(AgentRun, last_decided)
@@ -3214,6 +3219,12 @@ async def list_stranded_runs(
             AgentRun.paused_state["tool_call_ids"].has_key(queued_for),
             jobs.exists(),
             ~jobs.where(BackgroundJob.status.in_(ACTIVE_STATUSES)).exists(),
+        )
+    if decided_by_key:
+        query = query.where(
+            AgentRun.paused_state["tool_call_ids"].has_key(
+                AgentRun.paused_state["key_decided_approval_id"].astext
+            )
         )
     result = await db.execute(
         query.join(ToolApproval, ToolApproval.run_id == AgentRun.id)

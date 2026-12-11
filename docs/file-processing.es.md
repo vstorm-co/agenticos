@@ -1,5 +1,5 @@
 ---
-source_sha: "821a563608ce"
+source_sha: "5d81217e21cd"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1535,7 +1535,7 @@ Tres ámbitos en la fila, y no hay un cuarto:
 
 | Ámbito | Puede leer | Puede escribir |
 |---|---|---|
-| `personal` | su propietario | su propietario |
+| `personal` | su propietario | su propietario, mientras sea miembro de la organización en la que la creó |
 | `org` | `collections:view` que alcance la fila | `collections:edit` que alcance la fila |
 | `app` | cualquiera en el deployment | el superadmin del deployment (`is_app_admin`) |
 
@@ -1746,6 +1746,12 @@ propietario, porque puede leerlas. El selector de colecciones de un agente y el
 de un especialista no las ofrecen. Una que un agente ya tiene sigue marcada y
 señalada para que se pueda quitar. El paso Knowledge search de un workflow lee
 toda base que quien llama puede leer y las sigue ofreciendo todas.
+
+Una base personal conserva la organización en la que se creó y genera sus
+embeddings con la clave de esa organización. Cuando su propietario deja esa
+organización, puede seguir leyéndola, pero no puede subir archivos ni borrarlos,
+y ya no se genera ningún embedding sobre ella: una subida en cola o una
+sincronización hacia ella se detiene sin clave.
 
 **`GET /rag/collections/{name}/filter-values`** responde con los valores de
 `organizational_unit` realmente presentes en la colección, bajo ese mismo ámbito.

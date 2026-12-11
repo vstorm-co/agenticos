@@ -1,0 +1,1416 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: abd026c58d
+  scope: "Knowledge bases: personal, org and app scope; read and write (plan section 4.1)"
+  prefix: KB
+# Read README.md before adding a case.
+entries:
+  - id: M-KB-001
+    principal: P-MEMBER
+    resource: personal KB owned by P-MEMBER in org A
+    action: read the knowledge base
+    entry_point: KnowledgeBaseService.get
+    expected: allowed
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-001]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_access.py:127
+        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
+  - id: M-KB-002
+    principal: P-MEMBER
+    resource: personal KB owned by P-MEMBER in org A
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 1
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-002]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:659
+        shows: get_for_write answers not found when the caller cannot read the base.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+  - id: M-KB-003
+    principal: P-OWNER
+    resource: personal KB owned by P-MEMBER in org A
+    action: read the knowledge base
+    entry_point: KnowledgeBaseService.get
+    expected: not_found
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-003]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_access.py:127
+        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
+  - id: M-KB-004
+    principal: P-OWNER
+    resource: personal KB owned by P-MEMBER in org A
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: not_found
+    source:
+      - R-201
+      - R-202
+      - plan §4.1 writable_kb row 2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-004]
+    note: The owner holds collections:edit at ALL, and the personal branch never reads it (non-monotonic). Refused as not found because the read check runs first.
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:659
+        shows: get_for_write answers not found when the caller cannot read the base.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/core/permissions.py:277
+        shows: Owner holds collections:edit at ALL.
+  - id: M-KB-005
+    principal: P-OWNER
+    resource: personal KB owned by P-MEMBER in org A
+    action: list knowledge bases
+    entry_point: KnowledgeBaseService.list_accessible
+    expected: filtered_out
+    source:
+      - R-055
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-005]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:255
+        shows: list_accessible answers with knowledge_base_repo.get_accessible.
+      - ref: backend/app/repositories/knowledge_base.py:128
+        shows: The listing includes a personal base only when owner_user_id is the caller; no role, grant or organization is read.
+  - id: M-KB-006
+    principal: P-APP-ADMIN-MEMBER
+    resource: personal KB owned by P-MEMBER in org A
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: not_found
+    source:
+      - R-201
+      - R-202
+      - plan §4.1 writable_kb row 2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-006]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:659
+        shows: get_for_write answers not found when the caller cannot read the base.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/core/permissions.py:762
+        shows: An app admin context holds every permission at ALL.
+  - id: M-KB-007
+    principal: P-MEMBER
+    resource: personal KB owned by P-OWNER in org A, P-MEMBER holds an edit grant on it
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: not_found
+    source:
+      - R-201
+      - R-202
+      - plan §4.1 writable_kb
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-007]
+    note: 'A grant on a personal base is never read: neither readable_kb nor writable_kb consults grants for the personal scope.'
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:659
+        shows: get_for_write answers not found when the caller cannot read the base.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+  - id: M-KB-008
+    principal: P-KEY-READONLY
+    resource: personal KB owned by P-MEMBER (the key's issuer) in org A
+    action: read the knowledge base (GET /kb/{id})
+    entry_point: GET /api/v1/kb/{kb_id}
+    expected: allowed
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-008]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:139
+        shows: GET /kb/{id} has no require(...) and resolves the base through KnowledgeBaseService.get.
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/api_key.py:71
+        shows: The read-only preset holds collections:view, not collections:edit.
+  - id: M-KB-009
+    principal: P-KEY-READONLY
+    resource: personal KB owned by P-MEMBER (the key's issuer) in org A
+    action: rename the knowledge base (PATCH /kb/{id})
+    entry_point: PATCH /api/v1/kb/{kb_id}
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 3
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-009]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+        shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
+      - ref: backend/app/services/knowledge_base.py:1064
+        shows: update resolves the base through get_for_write before reading the body.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+      - ref: backend/app/services/api_key.py:71
+        shows: The read-only preset holds collections:view, not collections:edit.
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-010
+    principal: P-KEY-FULL
+    resource: personal KB owned by P-MEMBER (the key's issuer) in org A
+    action: rename the knowledge base (PATCH /kb/{id})
+    entry_point: PATCH /api/v1/kb/{kb_id}
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 1
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-010]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+        shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
+      - ref: backend/app/services/knowledge_base.py:1064
+        shows: update resolves the base through get_for_write before reading the body.
+      - ref: backend/app/services/collection_access.py:103
+        shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
+      - ref: backend/app/services/api_key.py:168
+        shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
+      - ref: backend/app/core/permissions.py:427
+        shows: Member holds collections:edit at OWN.
+  - id: M-KB-011
+    principal: P-MEMBER
+    resource: personal KB owned by P-MEMBER, made in org B (P-MEMBER holds no membership there)
+    action: read the knowledge base, acting in org A
+    entry_point: KnowledgeBaseService.get
+    expected: allowed
+    source:
+      - R-202
+      - R-055
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-011]
+    note: 'Intentional per docs/file-processing.md: the owner reads a personal base made in another organization.'
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:81
+        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_access.py:127
+        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
+      - ref: docs/file-processing.md:1295
+        shows: The docs state the owner may read a personal base they made in another organization.
+  - id: M-KB-012
+    principal: P-MEMBER
+    resource: personal KB owned by P-MEMBER, made in org B (P-MEMBER holds no membership there)
+    action: write to the knowledge base, acting in org A
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 1
+    pinned_as: current
+    finding_ids:
+      - F-941
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-012]
+    note: "F-941 fixed: writing to a personal base needs an active membership in the organization it was made in, whose key it embeds on; the owner still reads it (R-055)."
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:105
+        shows: "writable_kb requires the owner's active membership in the base's organization."
+      - ref: backend/app/services/embedding_resolution.py:271
+        shows: "A personal base whose owner left resolves no embedding key."
+  - id: M-KB-013
+    principal: P-MEMBER
+    resource: org KB owned by P-OWNER, visibility org
+    action: read the knowledge base
+    entry_point: KnowledgeBaseService.get
+    expected: allowed
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-013]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/core/permissions.py:426
+        shows: Member holds collections:view at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-KB-014
+    principal: P-MEMBER
+    resource: org KB owned by P-OWNER, visibility private, no grant
+    action: read the knowledge base
+    entry_point: KnowledgeBaseService.get
+    expected: not_found
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-014]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/core/permissions.py:426
+        shows: Member holds collections:view at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-KB-015
+    principal: P-MEMBER
+    resource: org KB owned by P-OWNER, visibility private, no grant
+    action: list knowledge bases
+    entry_point: KnowledgeBaseService.list_accessible
+    expected: filtered_out
+    source:
+      - R-055
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-015]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:255
+        shows: list_accessible answers with knowledge_base_repo.get_accessible.
+      - ref: backend/app/repositories/knowledge_base.py:136
+        shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
+      - ref: backend/app/core/permissions.py:426
+        shows: Member holds collections:view at SHARED.
+  - id: M-KB-016
+    principal: P-MEMBER
+    resource: org KB owned by P-OWNER, visibility org
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-016]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/core/permissions.py:427
+        shows: Member holds collections:edit at OWN.
+      - ref: backend/app/services/access.py:145
+        shows: Scope OWN reaches only rows the caller owns.
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-017
+    principal: P-MEMBER
+    resource: org KB owned by P-MEMBER, visibility private
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-017]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/core/permissions.py:427
+        shows: Member holds collections:edit at OWN.
+      - ref: backend/app/services/access.py:145
+        shows: Scope OWN reaches only rows the caller owns.
+  - id: M-KB-018
+    principal: P-BUILDER
+    resource: org KB owned by P-OWNER, visibility org
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-018]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/core/permissions.py:343
+        shows: Builder holds collections:edit at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-KB-019
+    principal: P-BUILDER
+    resource: org KB owned by P-OWNER, visibility private
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-019]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/core/permissions.py:342
+        shows: Builder holds collections:view at ALL.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/core/permissions.py:343
+        shows: Builder holds collections:edit at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-020
+    principal: P-OPERATOR
+    resource: org KB owned by P-OWNER, visibility org
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-020]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/core/permissions.py:395
+        shows: Operator holds collections:view at ALL and no collections:edit.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-021
+    principal: P-ADMIN
+    resource: org KB owned by P-MEMBER, visibility private
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-021]
+    note: 'Contrast with M-KB-004: the same authority reaches a member''s private org base but not their personal one.'
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/core/permissions.py:311
+        shows: Admin holds collections:edit at ALL.
+      - ref: backend/app/services/access.py:135
+        shows: Scope ALL reaches every row of the organization.
+  - id: M-KB-022
+    principal: P-VIEWER
+    resource: org KB owned by P-OWNER, visibility private, P-VIEWER holds a read grant
+    action: list knowledge bases
+    entry_point: KnowledgeBaseService.list_accessible
+    expected: allowed
+    source:
+      - R-055
+      - plan §M0 characterization tests (knowledge bases)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-022]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:240
+        shows: list_accessible reads the caller's grants on collections through visible_resource_ids.
+      - ref: backend/app/services/knowledge_base.py:255
+        shows: list_accessible answers with knowledge_base_repo.get_accessible.
+      - ref: backend/app/repositories/knowledge_base.py:136
+        shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
+      - ref: backend/app/core/permissions.py:461
+        shows: Viewer holds collections:view at SHARED and no collections:edit.
+  - id: M-KB-023
+    principal: P-VIEWER
+    resource: org KB owned by P-OWNER, visibility private, P-VIEWER holds a read grant
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-023]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/services/access.py:226
+        shows: The grant must be at least the permission's minimum level (collections:edit needs edit).
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-024
+    principal: P-VIEWER
+    resource: org KB owned by P-OWNER, visibility private, P-VIEWER holds an edit grant
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-024]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/core/permissions.py:461
+        shows: Viewer holds collections:view at SHARED and no collections:edit.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/access.py:226
+        shows: The grant must be at least the permission's minimum level (collections:edit needs edit).
+  - id: M-KB-025
+    principal: P-VIEWER
+    resource: org KB owned by P-OWNER, visibility private, a group holding P-VIEWER has an edit grant
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-025]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    disagreements:
+      - by: agent:knowledge_bases-matrix-verifier
+        field: evidence
+        note: >-
+          expected (allowed) and the test are right, but no ref shows that a
+          grant made to a group reaches its members: access.py:209 and :226 only
+          say a grant is consulted and must be at least edit. The group half is
+          resource_grant_repo.get_level, backend/app/repositories/resource_grant.py:70
+          (_reaches_member in the grant lookup), helper at
+          backend/app/repositories/resource_grant.py:45, the ref the verified
+          agents group cases (M-AGT-005 and others) carry.
+        resolved: true
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/access.py:226
+        shows: The grant must be at least the permission's minimum level (collections:edit needs edit).
+      - ref: backend/app/repositories/resource_grant.py:70
+        shows: The grant lookup reaches the member through _reaches_member, which includes grants made to their groups.
+      - ref: backend/app/repositories/resource_grant.py:45
+        shows: _reaches_member matches a grant whose subject_group_id is one of the member's groups.
+  - id: M-KB-026
+    principal: P-VIEWER
+    resource: org KB owned by P-OWNER, visibility private, P-VIEWER holds an edit grant
+    action: write to the collection by name (the /rag routes' resolution)
+    entry_point: CollectionAccessService.writable
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-026]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:221
+        shows: CollectionAccessService.writable takes the first base of that name writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/access.py:226
+        shows: The grant must be at least the permission's minimum level (collections:edit needs edit).
+  - id: M-KB-027
+    principal: P-VIEWER
+    resource: org KB owned by P-OWNER, visibility private, P-VIEWER holds an edit grant
+    action: delete a document by collection name (DELETE /rag/collections/{name}/documents/{id})
+    entry_point: DELETE /api/v1/rag/collections/{name}/documents/{document_id}
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    finding_ids:
+      - F-942
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-027]
+    note: F-942 fixed. The per-resource /rag route no longer carries a role gate, so the service's answer stands (M-KB-026), as it does under /kb through get_for_write.
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/rag.py:401
+        shows: DELETE /rag/collections/{name}/documents/{id} carries no role gate.
+      - ref: backend/app/api/routes/v1/rag.py:409
+        shows: The handler asks CollectionAccessService.writable, which reads the grant.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access, so an edit grant reaches it.
+  - id: M-KB-028
+    principal: P-APP-ADMIN-MEMBER
+    resource: org KB owned by P-OWNER, visibility private
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 4
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-028]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/api/deps.py:1564
+        shows: get_auth_context carries the user's is_app_admin flag.
+      - ref: backend/app/core/permissions.py:762
+        shows: An app admin context holds every permission at ALL.
+      - ref: backend/app/services/access.py:135
+        shows: Scope ALL reaches every row of the organization.
+  - id: M-KB-029
+    principal: P-KEY-READONLY
+    resource: org KB owned by P-MEMBER (the key's issuer), visibility private
+    action: rename the knowledge base (PATCH /kb/{id})
+    entry_point: PATCH /api/v1/kb/{kb_id}
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 3
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-029]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+        shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
+      - ref: backend/app/services/knowledge_base.py:1064
+        shows: update resolves the base through get_for_write before reading the body.
+      - ref: backend/app/services/api_key.py:71
+        shows: The read-only preset holds collections:view, not collections:edit.
+      - ref: backend/app/core/permissions.py:766
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/services/collection_access.py:107
+        shows: writable_kb decides an org base with resolve_access for collections:edit.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-030
+    principal: P-KEY-READONLY
+    resource: org KB owned by P-OWNER, visibility private, the key's issuer P-MEMBER holds an edit grant
+    action: rename the knowledge base (PATCH /kb/{id})
+    entry_point: PATCH /api/v1/kb/{kb_id}
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 3
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-030]
+    note: The edit grant lets the key read the base (collections:view is in the key) but not write it.
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+        shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
+      - ref: backend/app/services/knowledge_base.py:1064
+        shows: update resolves the base through get_for_write before reading the body.
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/core/permissions.py:777
+        shows: key_allows is false for a permission outside the key's scopes.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
+      - ref: backend/app/services/knowledge_base.py:667
+        shows: A base the caller can read but not write is refused with AuthorizationError.
+  - id: M-KB-031
+    principal: P-OTHER-ORG-OWNER
+    resource: org KB of org A owned by P-OWNER, visibility org
+    action: read the knowledge base, acting in org B
+    entry_point: KnowledgeBaseService.get
+    expected: not_found
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-031]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:82
+        shows: readable_kb decides an org base with resolve_access for collections:view.
+      - ref: backend/app/services/access.py:187
+        shows: resolve_access refuses a row of another organization before any scope or grant.
+  - id: M-KB-032
+    principal: P-OTHER-ORG-OWNER
+    resource: org KB of org A owned by P-OWNER, visibility org
+    action: read the knowledge base (GET /kb/{id}, X-Organization-Id org A)
+    entry_point: GET /api/v1/kb/{kb_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-032]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-KB-033
+    principal: P-NON-MEMBER
+    resource: org KB of org A owned by P-OWNER, visibility org
+    action: read the knowledge base (GET /kb/{id}, X-Organization-Id org A)
+    entry_point: GET /api/v1/kb/{kb_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-033]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-KB-034
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: org KB of org A owned by P-OWNER, visibility org
+    action: read the knowledge base (GET /kb/{id}, X-Organization-Id org A)
+    entry_point: GET /api/v1/kb/{kb_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-034]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-KB-035
+    principal: P-DEACTIVATED
+    resource: personal KB owned by P-DEACTIVATED in org A
+    action: read the knowledge base (GET /kb/{id})
+    entry_point: GET /api/v1/kb/{kb_id}
+    expected: principal_revoked
+    source:
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-035]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:701
+        shows: get_current_user refuses a deactivated account with AuthenticationError (401).
+  - id: M-KB-036
+    principal: P-OTHER-ORG-OWNER
+    resource: app-scoped KB (no organization, no owner)
+    action: read the knowledge base, acting in org B
+    entry_point: KnowledgeBaseService.get
+    expected: allowed
+    source:
+      - R-202
+      - plan §M0 characterization tests (knowledge bases)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-036]
+    note: 'Deployment-wide by design: every member of every organization reads an app-scoped base.'
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:625
+        shows: get answers not found for a base readable_kb refuses, as for an absent one.
+      - ref: backend/app/services/collection_access.py:78
+        shows: readable_kb admits every caller to an app-scoped base.
+  - id: M-KB-037
+    principal: P-OWNER
+    resource: app-scoped KB (no organization, no owner)
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: authorization_error
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 5
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-037]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:78
+        shows: readable_kb admits every caller to an app-scoped base.
+      - ref: backend/app/services/collection_access.py:100
+        shows: writable_kb admits only an app admin to an app-scoped base.
+      - ref: backend/app/services/knowledge_base.py:663
+        shows: An app-scoped base the caller cannot write is refused with AuthorizationError (app admin required).
+  - id: M-KB-038
+    principal: P-OWNER
+    resource: app-scoped KB (no organization, no owner)
+    action: write to the collection by name (the /rag routes' resolution)
+    entry_point: CollectionAccessService.writable
+    expected: not_found
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 5
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-038]
+    note: 'The same refusal as M-KB-037 reported as not found: the /rag name resolution answers every refusal that way (collection_access.py module docstring).'
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/collection_access.py:221
+        shows: CollectionAccessService.writable takes the first base of that name writable_kb allows.
+      - ref: backend/app/services/collection_access.py:100
+        shows: writable_kb admits only an app admin to an app-scoped base.
+      - ref: backend/app/services/collection_access.py:223
+        shows: No writable base of that name is answered with NotFoundError, whatever the reason.
+  - id: M-KB-039
+    principal: P-APP-ADMIN-MEMBER
+    resource: app-scoped KB (no organization, no owner)
+    action: write to the knowledge base
+    entry_point: KnowledgeBaseService.get_for_write
+    expected: allowed
+    source:
+      - R-201
+      - plan §4.1 writable_kb row 5
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-039]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:661
+        shows: get_for_write returns the base when writable_kb allows.
+      - ref: backend/app/services/collection_access.py:100
+        shows: writable_kb admits only an app admin to an app-scoped base.
+      - ref: backend/app/api/deps.py:1564
+        shows: get_auth_context carries the user's is_app_admin flag.
+  - id: M-KB-040
+    principal: P-OWNER
+    resource: a new app-scoped KB
+    action: create the knowledge base
+    entry_point: KnowledgeBaseService.create
+    expected: authorization_error
+    source:
+      - R-211
+      - plan §4.1 writable_kb row 5
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-040]
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:793
+        shows: create checks the scope permission before anything else.
+      - ref: backend/app/services/knowledge_base.py:1505
+        shows: Creating an app-scoped base without the app admin flag raises AuthorizationError.
+  - id: M-KB-041
+    principal: P-MEMBER
+    resource: a portable import of a knowledge base, naming no connection
+    action: import the knowledge base as a private clone
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-208
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-041]
+    note: >-
+      The pair of M-KB-042: a Member holds collections:edit and the clone is created, without a provider call.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:692
+        shows: The import needs collections:edit on the request context, which a Viewer lacks.
+      - ref: backend/app/services/knowledge_base.py:694
+        shows: The scope check that follows would admit a personal base, so the Viewer's refusal is this rule's.
+  - id: M-KB-042
+    principal: P-VIEWER
+    resource: a portable import of a knowledge base, naming no connection
+    action: import the knowledge base as a private clone
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: authorization_error
+    source:
+      - R-208
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-042]
+    note: >-
+      The portability routes are gated on agents:edit or workflows:create; the service adds collections:edit on top, which a Viewer lacks.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:692
+        shows: The import needs collections:edit on the request context, which a Viewer lacks.
+      - ref: backend/app/services/knowledge_base.py:694
+        shows: The scope check that follows would admit a personal base, so the Viewer's refusal is this rule's.
+  - id: M-KB-043
+    principal: P-MEMBER
+    resource: portable import naming a keyed embedding connection of org A
+    action: name the connection on the imported base
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-043]
+    note: >-
+      A Member holds collections:edit but not connections:view. refused_by is the permission named in the message.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: A keyed embedding connection is refused without connections:view.
+      - ref: backend/app/services/knowledge_base.py:717
+        shows: The refusal is a BadRequestError naming connections:view, not a 403.
+  - id: M-KB-044
+    principal: P-BUILDER
+    resource: portable import naming a keyed embedding connection of org A
+    action: name the connection on the imported base
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-044]
+    note: >-
+      The pair of M-KB-043: a Builder holds both collections:edit and connections:view.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: A keyed embedding connection is refused without connections:view.
+      - ref: backend/app/services/knowledge_base.py:717
+        shows: The refusal is a BadRequestError naming connections:view, not a 403.
+  - id: M-KB-045
+    principal: P-MEMBER
+    resource: portable import naming a keyless embedding connection of org A
+    action: name the connection on the imported base
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-045]
+    note: >-
+      The control of M-KB-043: the same Member and import with a connection that carries no Vault key is created, so the refusal is about the key.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: A keyed embedding connection is refused without connections:view.
+      - ref: backend/app/services/knowledge_base.py:717
+        shows: The refusal is a BadRequestError naming connections:view, not a 403.
+  - id: M-KB-046
+    principal: P-MEMBER
+    resource: new personal OpenRouter base with a custom base URL and an org key stored for that URL
+    action: create the knowledge base
+    entry_point: KnowledgeBaseService.create
+    expected: authorization_error
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-046]
+    note: >-
+      A Member holds collections:edit but not connections:manage. The endpoint's model listing is replaced in the setup; the key is stored with the URL, so no other check refuses.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:978
+        shows: A custom embedding base URL needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:850
+        shows: The model listing of the custom endpoint is the first call after the check; a case that skips the check reaches it.
+  - id: M-KB-047
+    principal: P-BUILDER
+    resource: new personal OpenRouter base with a custom base URL and an org key stored for that URL
+    action: create the knowledge base
+    entry_point: KnowledgeBaseService.create
+    expected: allowed
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-047]
+    note: >-
+      The pair of M-KB-046: a Builder holds connections:manage. The endpoint's model listing is replaced in the setup.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:978
+        shows: A custom embedding base URL needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:850
+        shows: The model listing of the custom endpoint is the first call after the check; a case that skips the check reaches it.
+  - id: M-KB-048
+    principal: P-MEMBER
+    resource: embedding Test of a keyless custom connection for a new collection, the member demoted to Viewer after the request was admitted
+    action: run the Test
+    entry_point: EmbeddingProbeService.measure_new
+    expected: authorization_error
+    source:
+      - R-213
+      - R-214
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-048]
+    note: >-
+      The context is built while the person is a Member, then P-OWNER demotes them; the refresh at call time sees Viewer. The provider call is replaced and must not be reached. The probe session is the world's, because the real one cannot see the rolled-back rows.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/embedding_probe.py:185
+        shows: At call time the refreshed context must still hold collections:edit.
+      - ref: backend/app/services/embedding_probe_call.py:87
+        shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
+      - ref: backend/app/services/embedding_probe_call.py:61
+        shows: The refreshed context takes the role from the current membership.
+  - id: M-KB-049
+    principal: P-MEMBER
+    resource: embedding Test of a keyless custom connection for a new collection, the member unchanged
+    action: run the Test
+    entry_point: EmbeddingProbeService.measure_new
+    expected: allowed
+    source:
+      - R-213
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-049]
+    note: >-
+      The pair of M-KB-048: with the role unchanged the Test reaches the (replaced) provider call once.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/embedding_probe.py:185
+        shows: At call time the refreshed context must still hold collections:edit.
+      - ref: backend/app/services/embedding_probe_call.py:87
+        shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
+      - ref: backend/app/services/embedding_probe_call.py:61
+        shows: The refreshed context takes the role from the current membership.
+  - id: M-KB-050
+    principal: P-MEMBER
+    resource: project owned by P-MEMBER, no tracker
+    action: read the project's tracker from the console session
+    entry_point: GET /projects/{id}/tracking
+    expected: allowed
+    source:
+      - R-215
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-050]
+    note: >-
+      The control: the owner's own session is answered (no tracker).
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/project_tracking.py:155
+        shows: get refuses non-console credentials before it reads the project.
+      - ref: backend/app/services/project_tracking.py:84
+        shows: A request through an API key is refused.
+      - ref: backend/app/services/project_tracking.py:88
+        shows: An impersonated request is refused.
+      - ref: backend/app/api/routes/v1/projects.py:265
+        shows: The route hands the context to ProjectTrackingService.get.
+  - id: M-KB-051
+    principal: P-KEY-FULL
+    resource: project owned by P-MEMBER, no tracker
+    action: read the project's tracker through the owner's full-access API key
+    entry_point: GET /projects/{id}/tracking
+    expected: authorization_error
+    source:
+      - R-215
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-051]
+    note: >-
+      The key's issuer owns the project and the key holds projects:use. The setup asserts the answer is the console-session refusal.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/project_tracking.py:155
+        shows: get refuses non-console credentials before it reads the project.
+      - ref: backend/app/services/project_tracking.py:84
+        shows: A request through an API key is refused.
+      - ref: backend/app/services/project_tracking.py:88
+        shows: An impersonated request is refused.
+      - ref: backend/app/api/routes/v1/projects.py:265
+        shows: The route hands the context to ProjectTrackingService.get.
+  - id: M-KB-052
+    principal: P-IMPERSONATED
+    resource: project owned by P-MEMBER, no tracker
+    action: read the project's tracker while impersonating the owner
+    entry_point: GET /projects/{id}/tracking
+    expected: authorization_error
+    source:
+      - R-215
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-052]
+    note: >-
+      The impersonated owner owns the project. The setup asserts the answer is the console-session refusal.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/project_tracking.py:155
+        shows: get refuses non-console credentials before it reads the project.
+      - ref: backend/app/services/project_tracking.py:84
+        shows: A request through an API key is refused.
+      - ref: backend/app/services/project_tracking.py:88
+        shows: An impersonated request is refused.
+      - ref: backend/app/api/routes/v1/projects.py:265
+        shows: The route hands the context to ProjectTrackingService.get.
+  - id: M-KB-053
+    principal: P-MEMBER
+    resource: new Google Drive sync source naming no collection (a connection template)
+    action: create the source
+    entry_point: SyncSourceService.create_source
+    expected: authorization_error
+    source:
+      - R-339
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-053]
+    note: >-
+      A Member lacks connections:manage.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/sync_source.py:301
+        shows: Creating a source with no collection needs connections:manage.
+      - ref: backend/app/services/sync_source.py:317
+        shows: A source bound to a collection goes on to the collection's own check instead.
+  - id: M-KB-054
+    principal: P-BUILDER
+    resource: new Google Drive sync source naming no collection (a connection template)
+    action: create the source
+    entry_point: SyncSourceService.create_source
+    expected: allowed
+    source:
+      - R-339
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-054]
+    note: >-
+      The pair of M-KB-053: a Builder holds connections:manage.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/sync_source.py:301
+        shows: Creating a source with no collection needs connections:manage.
+      - ref: backend/app/services/sync_source.py:317
+        shows: A source bound to a collection goes on to the collection's own check instead.
+  - id: M-KB-055
+    principal: P-MEMBER
+    resource: new Google Drive sync source bound to the member's own personal base
+    action: create the source
+    entry_point: SyncSourceService.create_source
+    expected: allowed
+    source:
+      - R-339
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-055]
+    note: >-
+      The control of M-KB-053: the same Member may create a source that names a collection they own; the template rule applies to unassigned sources only.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
+    evidence:
+      - ref: backend/app/services/sync_source.py:301
+        shows: Creating a source with no collection needs connections:manage.
+      - ref: backend/app/services/sync_source.py:317
+        shows: A source bound to a collection goes on to the collection's own check instead.
+  - id: M-KB-056
+    principal: P-MEMBER
+    resource: own personal base on OpenRouter with a Vault key
+    action: change its custom embedding base URL
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: authorization_error
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-056]
+    note: >-
+      The update-path site of R-210: a Member lacks connections:manage. Paired with M-KB-057. The check at line 1156 is repeated by _embedding_url (line 978) a few lines on, so deleting only line 1156 changes no answer; deleting both fails this case.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1156
+        shows: Changing the URL on update needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:1084
+        shows: update resolves its embedding rules through plan_embedding.
+  - id: M-KB-057
+    principal: P-BUILDER
+    resource: own personal base on OpenRouter with a Vault key
+    action: change its custom embedding base URL
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: allowed
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-057]
+    note: >-
+      The pair of M-KB-056: a Builder holds connections:manage; the served-at probe is replaced.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1156
+        shows: Changing the URL on update needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:1084
+        shows: update resolves its embedding rules through plan_embedding.
+  - id: M-KB-058
+    principal: P-MEMBER
+    resource: own personal base, moved onto a keyed embedding connection
+    action: name the connection on update
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-058]
+    note: >-
+      The update-path site of R-209 (shared with create at line 861). Paired with M-KB-059.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1199
+        shows: The update path names the connection through _check_embedding_endpoint.
+      - ref: backend/app/services/knowledge_base.py:1370
+        shows: An embedding connection with a secret is refused without connections:view.
+  - id: M-KB-059
+    principal: P-BUILDER
+    resource: own personal base, moved onto a keyed embedding connection
+    action: name the connection on update
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-059]
+    note: >-
+      The pair of M-KB-058: a Builder holds connections:view.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1199
+        shows: The update path names the connection through _check_embedding_endpoint.
+      - ref: backend/app/services/knowledge_base.py:1370
+        shows: An embedding connection with a secret is refused without connections:view.
+  - id: M-KB-060
+    principal: P-MEMBER
+    resource: new base naming a keyed Docling document parser connection
+    action: import with a keyed Docling parser
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-060]
+    note: >-
+      The document-parser site of R-209 in the portability import (the embedding site is M-KB-043). Paired with M-KB-061.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:729
+        shows: The import refuses a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: The embedding-connection check beside it, pinned by M-KB-043.
+  - id: M-KB-061
+    principal: P-BUILDER
+    resource: new base naming a keyed Docling document parser connection
+    action: import with a keyed Docling parser
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-061]
+    note: >-
+      The pair of M-KB-060: a Builder holds connections:view.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:729
+        shows: The import refuses a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: The embedding-connection check beside it, pinned by M-KB-043.
+  - id: M-KB-062
+    principal: P-MEMBER
+    resource: new base naming a keyed Docling document parser connection
+    action: create naming the parser
+    entry_point: KnowledgeBaseService.create
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-062]
+    note: >-
+      The document-parser site of R-209 in _usable_config, reached through create (update shares it when it names a connection the base did not already name). Paired with M-KB-063.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1475
+        shows: create and update refuse a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:803
+        shows: create resolves the ingestion config through _usable_config.
+  - id: M-KB-063
+    principal: P-BUILDER
+    resource: new base naming a keyed Docling document parser connection
+    action: create naming the parser
+    entry_point: KnowledgeBaseService.create
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-063]
+    note: >-
+      The pair of M-KB-062: a Builder holds connections:view.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1475
+        shows: create and update refuse a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:803
+        shows: create resolves the ingestion config through _usable_config.

@@ -1,0 +1,1614 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: abd026c58d
+  scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
+  prefix: RTN
+# Read README.md before adding a case.
+entries:
+  - id: M-RTN-001
+    principal: P-MEMBER
+    resource: "org-visible published agent owned by P-OWNER"
+    action: "create a schedule routine (runs_as_creator false)"
+    entry_point: "AgentTriggerService.create"
+    expected: allowed
+    source:
+      - "R-022"
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-001]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/core/permissions.py:425
+        shows: "Member holds agents:run at SHARED."
+      - ref: backend/app/services/access.py:143
+        shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
+      - ref: backend/app/services/access.py:205
+        shows: "resolve_access allows when the role scope alone reaches the row."
+  - id: M-RTN-002
+    principal: P-VIEWER
+    resource: "org-visible published agent owned by P-OWNER, no grant"
+    action: "create a schedule routine"
+    entry_point: "AgentTriggerService.create"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-002]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/core/permissions.py:458
+        shows: "The Viewer role holds no agents:run."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
+  - id: M-RTN-003
+    principal: P-MEMBER
+    resource: "private published agent owned by P-OWNER, no grant"
+    action: "create a schedule routine"
+    entry_point: "AgentTriggerService.create"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-003]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/core/permissions.py:425
+        shows: "Member holds agents:run at SHARED."
+      - ref: backend/app/services/access.py:143
+        shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
+  - id: M-RTN-004
+    principal: P-VIEWER
+    resource: "private published agent owned by P-OWNER; use grant to P-VIEWER"
+    action: "create a schedule routine"
+    entry_point: "AgentTriggerService.create"
+    expected: allowed
+    source:
+      - "plan §5 default policy max(role scope, grant)"
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-004]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/services/access.py:92
+        shows: "agents:run needs at least a use_only grant (read is excluded below)."
+      - ref: backend/app/services/access.py:226
+        shows: "A grant allows when its level is at least the permission's minimum."
+  - id: M-RTN-005
+    principal: P-MEMBER
+    resource: "org-visible published agent owned by P-OWNER"
+    action: "create a routine that acts as its creator (runs_as_creator true), in their own session"
+    entry_point: "AgentTriggerService.create"
+    expected: allowed
+    source:
+      - "R-022"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-005]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1050
+        shows: "create refuses runs_as_creator unless _acts_as_themselves holds for the caller."
+      - ref: backend/app/services/agent_trigger.py:370
+        shows: "_acts_as_themselves: the caller is the person, acts in person and is not impersonated."
+      - ref: backend/app/core/permissions.py:686
+        shows: "A session (no key) acts in person."
+  - id: M-RTN-006
+    principal: P-KEY-FULL
+    resource: "org-visible published agent owned by P-OWNER"
+    action: "create a routine with runs_as_creator true"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: authorization_error
+    source:
+      - "R-022"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-006]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/api_key.py:168
+        shows: "The full-access preset holds every grantable permission but personal consent and personal MCP use."
+      - ref: backend/app/core/permissions.py:687
+        shows: "A person-issued key acts in person only when it holds personal:consent."
+      - ref: backend/app/services/agent_trigger.py:1051
+        shows: "create raises AuthorizationError: only the person, signed in as themselves, can let a trigger act as them."
+  - id: M-RTN-007
+    principal: P-KEY-FULL
+    resource: "org-visible published agent owned by P-OWNER"
+    action: "create a schedule routine with runs_as_creator false"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: allowed
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-007]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/api_key.py:168
+        shows: "The full-access preset carries the issuer's ordinary permissions, agents:run included."
+      - ref: backend/app/core/permissions.py:766
+        shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/core/permissions.py:425
+        shows: "The issuer, a Member, holds agents:run at SHARED."
+  - id: M-RTN-008
+    principal: P-KEY-READONLY
+    resource: "org-visible published agent owned by P-OWNER"
+    action: "create a schedule routine"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-008]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/api_key.py:67
+        shows: "The read-only preset holds view permissions, not agents:run."
+      - ref: backend/app/core/permissions.py:766
+        shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
+      - ref: backend/app/services/access.py:209
+        shows: "A grant cannot widen a key that was not issued for the permission."
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
+  - id: M-RTN-009
+    principal: P-OTHER-ORG-OWNER
+    resource: "org-visible published agent in org A; the caller acts in their own org B"
+    action: "create a schedule routine"
+    entry_point: "AgentTriggerService.create"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-009]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/services/agent_registry.py:1340
+        shows: "get reads the agent filtered by the caller's organization."
+      - ref: backend/app/services/agent_registry.py:1341
+        shows: "Another tenant's agent is not found."
+  - id: M-RTN-010
+    principal: P-NON-MEMBER
+    resource: "org-visible agent in org A; X-Organization-Id names org A"
+    action: "create a schedule routine"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: not_found
+    source:
+      - "R-061"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-010]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: "get_active_organization answers 404 when the caller has no membership in the named organization."
+  - id: M-RTN-011
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: "org-visible agent in org A; X-Organization-Id names org A"
+    action: "create a schedule routine"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: not_found
+    source:
+      - "R-061"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-011]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: "get_active_organization answers 404 when the caller has no membership in the named organization, app admin or not."
+  - id: M-RTN-012
+    principal: P-DEACTIVATED
+    resource: "org-visible agent in org A; membership row kept, account deactivated"
+    action: "create a schedule routine"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: principal_revoked
+    source:
+      - "R-061"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-012]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:701
+        shows: "get_current_user refuses a deactivated account with AuthenticationError (401)."
+  - id: M-RTN-013
+    principal: P-APP-ADMIN-MEMBER
+    resource: "private published agent owned by P-OWNER, no grant; the app admin is a Viewer in org A"
+    action: "create a schedule routine"
+    entry_point: "AgentTriggerService.create"
+    expected: allowed
+    source:
+      - "R-061"
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: suspicious
+    finding_ids:
+      - F-952
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-013]
+    note: "Accepted with the bypass; every fire of the routine is then refused (M-RTN-036)."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:996
+        shows: "create first fetches the agent through get with agents:run, as the caller."
+      - ref: backend/app/api/deps.py:1564
+        shows: "get_auth_context carries the user's is_app_admin flag."
+      - ref: backend/app/core/permissions.py:762
+        shows: "An app admin context holds every permission at ALL."
+  - id: M-RTN-014
+    principal: P-MEMBER
+    resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER"
+    action: "reword the routine's prompt"
+    entry_point: "AgentTriggerService.update"
+    expected: allowed
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-014]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1503
+        shows: "update fetches the routine through _owned."
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/core/permissions.py:425
+        shows: "Member holds agents:run at SHARED."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "The creator manages their own routine without agents:edit."
+  - id: M-RTN-015
+    principal: P-MEMBER
+    resource: "schedule routine P-OPERATOR created on an org-visible agent of P-OWNER"
+    action: "reword the routine's prompt"
+    entry_point: "AgentTriggerService.update"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-015]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/core/permissions.py:424
+        shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
+      - ref: backend/app/services/agent_trigger.py:4465
+        shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
+  - id: M-RTN-016
+    principal: P-ADMIN
+    resource: "routine P-MEMBER created acting as themselves, on an org-visible agent of P-OWNER"
+    action: "reword the routine's prompt"
+    entry_point: "AgentTriggerService.update"
+    expected: allowed
+    source:
+      - "R-022"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-016]
+    note: "Allowed, and the routine stops acting as its creator; the test asserts that."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/core/permissions.py:307
+        shows: "Admin holds agents:edit at ALL."
+      - ref: backend/app/services/agent_trigger.py:1797
+        shows: "Anyone but the creator changing what the routine does turns runs_as_creator off."
+  - id: M-RTN-017
+    principal: P-ADMIN
+    resource: "schedule routine P-MEMBER created, not acting as them"
+    action: "turn on runs_as_creator"
+    entry_point: "AgentTriggerService.update"
+    expected: authorization_error
+    source:
+      - "R-022"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-017]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1759
+        shows: "_guard_acting_as_creator asks _acts_as_themselves for the routine's creator."
+      - ref: backend/app/services/agent_trigger.py:1761
+        shows: "Turning runs_as_creator on by anyone else raises AuthorizationError."
+  - id: M-RTN-018
+    principal: P-ADMIN
+    resource: "schedule routine P-MEMBER created"
+    action: "change the routine's tool approval settings (the access review, replace)"
+    entry_point: "AgentTriggerService.set_access"
+    expected: authorization_error
+    source:
+      - "R-023"
+      - "R-031"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-018]
+    note: "changed_by: agent:main-merge-fixer. Rewritten against the new entry point: the per-routine action_mode field was removed from TriggerUpdate by the 1.112.0 routine access rework (#3488, 90fe5e921a), so an update carrying it is now a no-op that is allowed. The same rule, only the routine's creator in person may change its tool approval policy, now lives in the access review: RoutineAccessService._human refuses an org admin (the test asserts the refusal carries its message, and sends a well-formed token because the owner check runs before the token is read). R-023 is the rule now."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1928
+        shows: "set_access hands the owned routine to RoutineAccessService.replace."
+      - ref: backend/app/services/routine_access.py:569
+        shows: "replace checks _human first, whatever the caller's role."
+      - ref: backend/app/services/routine_access.py:376
+        shows: "_human refuses anyone but the routine's creator acting in person."
+  - id: M-RTN-019
+    principal: P-BUILDER
+    resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER"
+    action: "reword the routine's prompt"
+    entry_point: "AgentTriggerService.update"
+    expected: allowed
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-019]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/core/permissions.py:339
+        shows: "Builder holds agents:edit at SHARED."
+      - ref: backend/app/services/access.py:143
+        shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
+      - ref: backend/app/services/access.py:205
+        shows: "resolve_access allows when the role scope alone reaches the row."
+  - id: M-RTN-020
+    principal: P-APP-ADMIN-MEMBER
+    resource: "schedule routine P-MEMBER created on a private agent of P-OWNER (use grant to P-MEMBER)"
+    action: "reword the routine's prompt"
+    entry_point: "AgentTriggerService.update"
+    expected: allowed
+    source:
+      - "R-061"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-020]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/core/permissions.py:762
+        shows: "An app admin context holds every permission at ALL."
+  - id: M-RTN-021
+    principal: P-KEY-READONLY
+    resource: "schedule routine P-MEMBER (the key's issuer) created on an org-visible agent"
+    action: "reword the routine's prompt"
+    entry_point: "PATCH /api/v1/agents/{agent_id}/triggers/{trigger_id}"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-021]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/services/api_key.py:67
+        shows: "The read-only preset holds no agents:run."
+      - ref: backend/app/core/permissions.py:766
+        shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
+  - id: M-RTN-022
+    principal: P-MEMBER
+    resource: "routine P-MEMBER created on a private agent of P-OWNER under a use grant, the grant since revoked"
+    action: "reword the routine's prompt"
+    entry_point: "AgentTriggerService.update"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-022]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/services/agent_trigger.py:562
+        shows: "list_for_agent's docstring: agents:run is the floor _owned checks first, so a creator whose run grant was revoked gets 404."
+      - ref: backend/app/services/access.py:143
+        shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
+  - id: M-RTN-023
+    principal: P-MEMBER
+    resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER"
+    action: "delete the routine"
+    entry_point: "AgentTriggerService.delete"
+    expected: allowed
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-023]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1878
+        shows: "delete fetches the routine through _owned."
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "The creator manages their own routine without agents:edit."
+  - id: M-RTN-024
+    principal: P-OPERATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER"
+    action: "delete the routine"
+    entry_point: "AgentTriggerService.delete"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-024]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1878
+        shows: "delete fetches the routine through _owned."
+      - ref: backend/app/core/permissions.py:394
+        shows: "Operator holds agents:run at ALL but no agents:edit."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/services/agent_trigger.py:4465
+        shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
+  - id: M-RTN-025
+    principal: P-OWNER
+    resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER"
+    action: "delete the routine"
+    entry_point: "AgentTriggerService.delete"
+    expected: allowed
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-025]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1878
+        shows: "delete fetches the routine through _owned."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/core/permissions.py:273
+        shows: "Owner holds agents:edit at ALL."
+  - id: M-RTN-026
+    principal: P-OTHER-ORG-OWNER
+    resource: "schedule routine P-MEMBER created in org A; the caller acts in their own org B"
+    action: "delete the routine"
+    entry_point: "AgentTriggerService.delete"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-026]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:4450
+        shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
+      - ref: backend/app/services/agent_registry.py:1340
+        shows: "get reads the agent filtered by the caller's organization."
+      - ref: backend/app/services/agent_registry.py:1341
+        shows: "Another tenant's agent is not found."
+  - id: M-RTN-027
+    principal: P-MEMBER
+    resource: "schedule routine P-BUILDER created on an org-visible agent of P-OWNER"
+    action: "run the routine now"
+    entry_point: "AgentTriggerService.run_now"
+    expected: not_found
+    source:
+      - "plan §M0 characterization tests (routines)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-027]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:2176
+        shows: "run_now fetches the routine through _owned."
+      - ref: backend/app/services/agent_trigger.py:4462
+        shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
+      - ref: backend/app/core/permissions.py:424
+        shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
+      - ref: backend/app/services/agent_trigger.py:4465
+        shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
+  - id: M-RTN-028
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER, not acting as them"
+    action: "fire (worker fire_job), up to the run"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: allowed
+    source:
+      - "CS-037"
+      - "plan §4 for_trigger_fire"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-028]
+    note: "The test asserts the context: the creator, role member, no is_app_admin, a stand-in, routine_id set."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3362
+        shows: "A fire rebuilds its context with _creator_context before anything else is decided."
+      - ref: backend/app/services/agent_trigger.py:3985
+        shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
+      - ref: backend/app/services/agent_trigger.py:4001
+        shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
+      - ref: backend/app/services/agent_trigger.py:3404
+        shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
+      - ref: backend/app/core/permissions.py:425
+        shows: "The creator, a Member, holds agents:run at SHARED."
+      - ref: backend/app/services/agent_trigger.py:3573
+        shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
+  - id: M-RTN-029
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created acting as themselves"
+    action: "fire (worker fire_job), up to the run"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: allowed
+    source:
+      - "CS-037"
+      - "R-022"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-029]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3362
+        shows: "A fire rebuilds its context with _creator_context before anything else is decided."
+      - ref: backend/app/services/agent_trigger.py:4001
+        shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
+      - ref: backend/app/services/agent_trigger.py:4002
+        shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
+      - ref: backend/app/services/agent_trigger.py:3404
+        shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
+      - ref: backend/app/services/agent_trigger.py:3588
+        shows: "The run acts for the creator's own connections only when fired_as_creator is set."
+      - ref: backend/app/services/agent_trigger.py:3573
+        shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
+  - id: M-RTN-030
+    principal: P-ROUTINE-CREATOR
+    resource: "event (webhook) routine P-MEMBER created acting as themselves"
+    action: "fire on a delivered event (worker fire_job), up to the run"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: allowed
+    source:
+      - "CS-037"
+      - "plan §4 for_trigger_fire"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-030]
+    note: "The test asserts fired_as_creator is event and public_origin is true."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3362
+        shows: "A fire rebuilds its context with _creator_context before anything else is decided."
+      - ref: backend/app/services/agent_trigger.py:4002
+        shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
+      - ref: backend/app/services/agent_trigger.py:3404
+        shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
+      - ref: backend/app/services/agent_trigger.py:3585
+        shows: "An event fire is a public-origin run: nobody behind the delivered text."
+      - ref: backend/app/services/agent_trigger.py:3573
+        shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
+  - id: M-RTN-031
+    principal: P-ROUTINE-CREATOR
+    resource: "event routine P-MEMBER created acting as themselves, fired on a delivery"
+    action: "write a memory note from the fired run"
+    entry_point: "MemoryToolset.write_memory"
+    expected: tool_error
+    source:
+      - "CS-037"
+      - "plan §4 for_trigger_fire (event-fired: memory read-only)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-031]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_runner.py:5843
+        shows: "The run derives its memory audience from the fire's context with derive_audience."
+      - ref: backend/app/services/agent_trigger.py:4002
+        shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
+      - ref: backend/app/agents/audience.py:171
+        shows: "An event-fired audience does not write memory."
+      - ref: backend/app/agents/capabilities/memory_files/_toolset.py:115
+        shows: "A write in an audience that does not write memory is refused with the read-only sentence."
+  - id: M-RTN-032
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created acting as themselves"
+    action: "write a memory note from the fired run"
+    entry_point: "MemoryToolset.write_memory"
+    expected: allowed
+    source:
+      - "CS-037"
+      - "plan §4 for_trigger_fire"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-032]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_runner.py:5843
+        shows: "The run derives its memory audience from the fire's context with derive_audience."
+      - ref: backend/app/services/agent_trigger.py:4002
+        shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
+      - ref: backend/app/agents/audience.py:167
+        shows: "A real subject (not a stand-in, not a key) is the audience's person."
+      - ref: backend/app/agents/audience.py:171
+        shows: "A schedule-fired audience writes memory."
+  - id: M-RTN-033
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created, not acting as them"
+    action: "write a memory note from the fired run"
+    entry_point: "MemoryToolset.write_memory"
+    expected: tool_error
+    source:
+      - "CS-037"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-033]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_runner.py:5843
+        shows: "The run derives its memory audience from the fire's context with derive_audience."
+      - ref: backend/app/services/agent_trigger.py:4001
+        shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
+      - ref: backend/app/agents/audience.py:167
+        shows: "A stand-in subject gives the audience no person."
+      - ref: backend/app/agents/memory_scope.py:56
+        shows: "An audience with no person and no room has no memory store."
+      - ref: backend/app/agents/capabilities/memory_files/_toolset.py:113
+        shows: "With no store, the tool answers that there is no memory here."
+  - id: M-RTN-034
+    principal: P-ROUTINE-CREATOR
+    resource: "routine P-MEMBER created on a private agent of P-OWNER under a use grant; the grant revoked before the fire"
+    action: "fire (worker fire_job)"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: authorization_error
+    source:
+      - "CS-037"
+    pinned_as: current
+    finding_ids:
+      - F-951
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-034]
+    note: "F-951 fixed: the fire checks the creator's run access before re-reading the source review, so the revoked grant disables the routine (creator_cannot_run_agent) instead of blocking every cadence at review. The setup asserts the review was never reached and the routine is off."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3477
+        shows: "The creator's agents:run check comes before the source review."
+      - ref: backend/app/services/agent_trigger.py:3486
+        shows: "A refusal disables the routine with creator_cannot_run_agent."
+  - id: M-RTN-035
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created; P-MEMBER's account deactivated before the fire, membership row kept"
+    action: "fire (worker fire_job)"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: principal_revoked
+    source:
+      - "CS-037"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-035]
+    note: "Read back as the routine disabled with reason creator_not_active."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3362
+        shows: "A fire rebuilds its context with _creator_context before anything else is decided."
+      - ref: backend/app/services/agent_trigger.py:3985
+        shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
+      - ref: backend/app/repositories/member.py:94
+        shows: "get_active joins only active user accounts."
+      - ref: backend/app/services/agent_trigger.py:3990
+        shows: "No active membership: _creator_context returns None."
+      - ref: backend/app/services/agent_trigger.py:3368
+        shows: "The fire disables the routine with reason creator_not_active."
+  - id: M-RTN-036
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine created by P-APP-ADMIN-MEMBER (a Viewer) on a private agent of P-OWNER, accepted in M-RTN-013"
+    action: "fire (worker fire_job)"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: authorization_error
+    source:
+      - "CS-037"
+      - "R-061"
+    pinned_as: suspicious
+    finding_ids:
+      - F-952
+      - F-951
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-036]
+    note: "Creator is P-APP-ADMIN-MEMBER, not P-MEMBER. The fire without the bypass is the 2026-12-04 decision; the finding still open is the create accepting it (F-952). Since F-951 the fire disables the routine at its run check (creator_cannot_run_agent) before re-reading the source review; the setup asserts that."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3362
+        shows: "A fire rebuilds its context with _creator_context before anything else is decided."
+      - ref: backend/app/services/agent_trigger.py:3992
+        shows: "_creator_context builds the context with the member role only, no is_app_admin."
+      - ref: backend/app/core/permissions.py:458
+        shows: "The Viewer role holds no agents:run."
+      - ref: backend/app/services/agent_trigger.py:3373
+        shows: "Before the run check, the fire re-reads the routine's source review as the creator (require_current)."
+      - ref: backend/app/services/routine_sources.py:1187
+        shows: "require_current rebuilds the review with _review as the creator's context."
+      - ref: backend/app/services/routine_sources.py:470
+        shows: "_review fetches the runnable spec as the creator, which checks agents:run (get_runnable_spec -> _runnable -> get)."
+      - ref: backend/app/services/agent_registry.py:5205
+        shows: "get_runnable_spec goes through _runnable, which fetches the agent with agents:run."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
+      - ref: backend/app/services/agent_trigger.py:3374
+        shows: "The fire catches AuthorizationError, NotFoundError and BadRequestError from the source review."
+      - ref: backend/app/services/agent_trigger.py:3384
+        shows: "It records a blocked attempt at stage source_review (reason source_review_required) and returns without disabling the routine."
+  - id: M-RTN-037
+    principal: P-DEMOTED-MIDRUN
+    resource: "schedule routine created as a Builder on an org-visible agent of P-OWNER; the creator demoted to Viewer (MemberService.change_role) before the fire"
+    action: "fire (worker fire_job)"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: authorization_error
+    source:
+      - "CS-037"
+    pinned_as: current
+    finding_ids:
+      - F-951
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-037]
+    note: "F-951 fixed: after the demotion to Viewer the fire's run check refuses before the source review and disables the routine (creator_cannot_run_agent). The setup asserts the review was never reached and the routine is off."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:3477
+        shows: "The creator's agents:run check comes before the source review."
+      - ref: backend/app/services/agent_trigger.py:3486
+        shows: "A refusal disables the routine with creator_cannot_run_agent."
+  - id: M-RTN-038
+    principal: P-DEMOTED-MIDRUN
+    resource: "schedule routine created as a Builder; fired and its authority captured; then demoted to Member, a role that still runs the agent"
+    action: "the next routine tool's re-check"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "CS-040"
+      - "CS-041"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-038]
+    note: "Any role change stops the run, even one that keeps agents:run."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements:
+      - by: agent:routines-matrix-verifier
+        field: principal
+        note: "P-DEMOTED-MIDRUN is defined in principals.yaml as a builder demoted to viewer (setup: 'role changed to viewer after the run, routine or workflow starts'), but this setup demotes P-BUILDER to Member (test_authz_matrix_routines.py:590-592), on purpose, to show a role change that keeps agents:run still stops the run (routine_authority.py:554 compares roles, not permissions). The code result (authorization_error) is right; either widen P-DEMOTED-MIDRUN's setup to 'demoted to a lower role' or give this case its own principal."
+        resolved: true
+    evidence:
+      - ref: backend/app/services/agent_runner.py:4885
+        shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
+      - ref: backend/app/services/routine_authority.py:379
+        shows: "capture freezes the creator's current active membership role, refusing when it differs from the fire's."
+      - ref: backend/app/services/routine_authority.py:413
+        shows: "check_in, run before each routine tool, re-reads the routine, then the actor."
+      - ref: backend/app/services/routine_authority.py:554
+        shows: "_actor_in refuses when the active member's role differs from the captured one."
+      - ref: backend/app/services/routine_authority.py:109
+        shows: "The refusal is AuthorizationError (the routine stopped or its authorization changed)."
+  - id: M-RTN-039
+    principal: P-REMOVED-MIDRUN
+    resource: "schedule routine P-MEMBER created; a fire queued; then P-MEMBER removed (MemberService.remove)"
+    action: "the queued fire (worker fire_job)"
+    entry_point: "AgentTriggerService.fire_job"
+    expected: authorization_error
+    source:
+      - "CS-037"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-039]
+    note: "Blocked before _creator_context runs, by the stale source review rather than by an authorization decision about the person: removal (MemberService.remove -> revoke_member_authority) cleared the routine's source review, so the queued review no longer matches (agent_trigger.py:3013). Changed by routines-matrix-filler-2: the setup now asserts no creator context was built and require_current never ran."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/member.py:63
+        shows: "Ending a membership revokes the person's routine authority."
+      - ref: backend/app/repositories/agent_trigger.py:680
+        shows: "revoke_member_authority pauses their routines and clears their source reviews and consents."
+      - ref: backend/app/services/agent_trigger.py:3117
+        shows: "fire_job reads the routine's current source review."
+      - ref: backend/app/services/agent_trigger.py:3120
+        shows: "A missing or different review than the queued one blocks the fire."
+      - ref: backend/app/services/agent_trigger.py:3128
+        shows: "It records a blocked attempt at source review; no context is built."
+  - id: M-RTN-040
+    principal: P-REMOVED-MIDRUN
+    resource: "schedule routine P-MEMBER created; fired and its authority captured; then P-MEMBER removed (MemberService.remove)"
+    action: "the next routine tool's re-check"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "CS-040"
+      - "CS-041"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-040]
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/services/agent_runner.py:4885
+        shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
+      - ref: backend/app/services/routine_authority.py:413
+        shows: "check_in, run before each routine tool, re-reads the routine, then the actor."
+      - ref: backend/app/repositories/agent_trigger.py:680
+        shows: "The removal paused the routine."
+      - ref: backend/app/services/routine_authority.py:480
+        shows: "_require_trigger refuses a routine that is no longer active."
+      - ref: backend/app/services/routine_authority.py:109
+        shows: "The refusal is AuthorizationError (the routine stopped or its authorization changed)."
+  - id: M-RTN-041
+    principal: P-KEY-FULL
+    resource: "org-visible published agent owned by P-OWNER"
+    action: "create a schedule routine without sending runs_as_creator"
+    entry_point: "POST /api/v1/agents/{agent_id}/triggers"
+    expected: authorization_error
+    source:
+      - "R-022"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-041]
+    note: "A key or MCP client that omits the field is refused; it must send runs_as_creator false."
+    filled_by: agent:routines-matrix-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: backend/app/schemas/agent_trigger.py:559
+        shows: "TriggerCreate defaults runs_as_creator to true."
+      - ref: backend/app/core/permissions.py:687
+        shows: "A key without personal:consent does not act in person."
+      - ref: backend/app/services/agent_trigger.py:1051
+        shows: "create refuses the defaulted runs_as_creator with AuthorizationError."
+  - id: M-RTN-042
+    principal: P-MEMBER
+    resource: "finding published for a schedule routine P-MEMBER created (the Inbox case and chat are written)"
+    action: "publish the finding (worker delivery)"
+    entry_point: "RoutineFindingService.publish"
+    expected: allowed
+    source:
+      - "R-026"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-042]
+    note: "Control for M-RTN-043 and 045: the same finding projects a task for a person who may create tables."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/routine_delivery.py:253"
+        shows: "The routine's person is rebuilt with member_context, None without an active membership."
+      - ref: "backend/app/services/routine_delivery.py:254"
+        shows: "The task projection runs only for a context that holds tables:create at any scope."
+      - ref: "backend/app/core/permissions.py:434"
+        shows: "A Member holds tables:create at scope ALL, so the finding is also projected as a task (task_id in the finding payload)."
+  - id: M-RTN-043
+    principal: P-OPERATOR
+    resource: "finding published for a schedule routine P-OPERATOR created (the Inbox case and chat are written)"
+    action: "publish the finding (worker delivery)"
+    entry_point: "RoutineFindingService.publish"
+    expected: filtered_out
+    source:
+      - "R-026"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-043]
+    note: "Filtered out: the finding payload has no task_id. The control row is the Inbox case with its chat, written all the same (the test asserts it)."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/routine_delivery.py:253"
+        shows: "The routine's person is rebuilt with member_context, None without an active membership."
+      - ref: "backend/app/services/routine_delivery.py:254"
+        shows: "The task projection runs only for a context that holds tables:create at any scope."
+      - ref: "backend/app/core/permissions.py:391"
+        shows: "The Operator role's block (391-420) holds no tables:create, so the task projection is skipped without an error."
+  - id: M-RTN-044
+    principal: P-APP-ADMIN-MEMBER
+    resource: "finding published for a schedule routine P-APP-ADMIN-MEMBER (a Viewer) created on an org-visible agent"
+    action: "publish the finding (worker delivery)"
+    entry_point: "RoutineFindingService.publish"
+    expected: allowed
+    source:
+      - "R-026"
+      - "R-061"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-044]
+    note: "The app admin flag widens the projection: a plain Viewer holds no tables:create."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/routine_delivery.py:253"
+        shows: "The routine's person is rebuilt with member_context, None without an active membership."
+      - ref: "backend/app/services/routine_delivery.py:254"
+        shows: "The task projection runs only for a context that holds tables:create at any scope."
+      - ref: "backend/app/services/access.py:343"
+        shows: "member_context reads the active membership and carries is_app_admin from the user row."
+      - ref: "backend/app/core/permissions.py:761"
+        shows: "An app admin holds every permission at scope ALL whatever the role, so a Viewer app admin gets the task a Viewer cannot."
+  - id: M-RTN-045
+    principal: P-REMOVED-MIDRUN
+    resource: "finding published for a routine P-MEMBER created, after P-MEMBER was removed (MemberService.remove)"
+    action: "publish the finding (worker delivery)"
+    entry_point: "RoutineFindingService.publish"
+    expected: filtered_out
+    source:
+      - "R-026"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-045]
+    note: "Filtered out: no task_id in the finding payload; the Inbox case and chat exist (the control row)."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/routine_delivery.py:253"
+        shows: "The routine's person is rebuilt with member_context, None without an active membership."
+      - ref: "backend/app/services/routine_delivery.py:254"
+        shows: "The task projection runs only for a context that holds tables:create at any scope."
+      - ref: "backend/app/services/access.py:345"
+        shows: "member_context returns None without an active membership, so no task is projected; the Inbox case is still written."
+  - id: M-RTN-046
+    principal: P-MEMBER
+    resource: "shared view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "delete the view"
+    entry_point: "TableViewService.delete_view"
+    expected: allowed
+    source:
+      - "R-028"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-046]
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+        shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
+      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+        shows: "_manageable_view answers _view_not_found when _may_manage is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+        shows: "The owner passes _may_manage."
+  - id: M-RTN-047
+    principal: P-BUILDER
+    resource: "shared view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "delete the view"
+    entry_point: "TableViewService.delete_view"
+    expected: not_found
+    source:
+      - "R-028"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-047]
+    note: "The view is shared, so the Builder can see it; refused all the same, as a 404."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+        shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
+      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+        shows: "_manageable_view answers _view_not_found when _may_manage is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+        shows: "A Builder is not the owner and holds tables:edit at scope SHARED, not ALL, so _may_manage is false."
+      - ref: "backend/app/core/permissions.py:349"
+        shows: "The Builder's tables:edit scope is SHARED."
+  - id: M-RTN-048
+    principal: P-ADMIN
+    resource: "shared view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "delete the view"
+    entry_point: "TableViewService.delete_view"
+    expected: allowed
+    source:
+      - "R-028"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-048]
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+        shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
+      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+        shows: "_manageable_view answers _view_not_found when _may_manage is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+        shows: "An Admin holds tables:edit at scope ALL, so _may_manage is true without owning the view."
+      - ref: "backend/app/core/permissions.py:317"
+        shows: "The Admin's tables:edit scope is ALL."
+  - id: M-RTN-049
+    principal: P-APP-ADMIN-MEMBER
+    resource: "shared view P-MEMBER saved on an org-visible table P-MEMBER owns; the app admin is a Viewer"
+    action: "delete the view"
+    entry_point: "TableViewService.delete_view"
+    expected: allowed
+    source:
+      - "R-028"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-049]
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+        shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
+      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+        shows: "_manageable_view answers _view_not_found when _may_manage is false."
+      - ref: "backend/app/core/permissions.py:761"
+        shows: "An app admin holds tables:edit at scope ALL whatever the role, so _may_manage is true."
+      - ref: "backend/app/services/virtual_tables/table_views.py:412"
+        shows: "delete_view needs only tables:view on the table, which a Viewer holds."
+  - id: M-RTN-050
+    principal: P-MEMBER
+    resource: "private view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "read the view"
+    entry_point: "TableViewService.get_view"
+    expected: allowed
+    source:
+      - "R-029"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-050]
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+        shows: "get_view asks _visible_view after loading the table."
+      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+        shows: "_visible_view answers _view_not_found when _visible_to is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+        shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
+  - id: M-RTN-051
+    principal: P-ADMIN
+    resource: "private view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "read the view"
+    entry_point: "TableViewService.get_view"
+    expected: not_found
+    source:
+      - "R-029"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-051]
+    note: "An ALL-scope caller cannot read another member's private view (M-RTN-054 shows they can still delete it)."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+        shows: "get_view asks _visible_view after loading the table."
+      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+        shows: "_visible_view answers _view_not_found when _visible_to is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+        shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
+  - id: M-RTN-052
+    principal: P-APP-ADMIN-MEMBER
+    resource: "private view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "read the view"
+    entry_point: "TableViewService.get_view"
+    expected: not_found
+    source:
+      - "R-029"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-052]
+    note: "Not even an app admin reads another member's private view."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+        shows: "get_view asks _visible_view after loading the table."
+      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+        shows: "_visible_view answers _view_not_found when _visible_to is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+        shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
+      - ref: "backend/app/core/permissions.py:761"
+        shows: "The app admin flag gives every permission, which _visible_to never reads."
+  - id: M-RTN-053
+    principal: P-VIEWER
+    resource: "shared view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "read the view"
+    entry_point: "TableViewService.get_view"
+    expected: allowed
+    source:
+      - "R-029"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-053]
+    note: "Control for M-RTN-051 and 052: the same table and caller kind, a shared view."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+        shows: "get_view asks _visible_view after loading the table."
+      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+        shows: "_visible_view answers _view_not_found when _visible_to is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+        shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
+  - id: M-RTN-054
+    principal: P-ADMIN
+    resource: "private view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "delete the view"
+    entry_point: "TableViewService.delete_view"
+    expected: allowed
+    source:
+      - "R-028"
+      - "R-029"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-054]
+    note: "The asymmetry M-RTN-051 pins: the Admin cannot read this view but can delete it."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+        shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
+      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+        shows: "_manageable_view answers _view_not_found when _may_manage is false."
+      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+        shows: "_may_manage lets an ALL-scope caller delete a view they cannot read."
+      - ref: "backend/app/services/virtual_tables/table_views.py:506"
+        shows: "The docstring says management deliberately bypasses visibility for an ALL-scope caller."
+  - id: M-RTN-055
+    principal: P-ADMIN
+    resource: "private view P-MEMBER saved on an org-visible table P-MEMBER owns"
+    action: "rename the view"
+    entry_point: "TableViewService.update_view"
+    expected: not_found
+    source:
+      - "R-029"
+      - "R-028"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-055]
+    note: "An ALL-scope caller may delete another member's private view but not change it."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/table_views.py:343"
+        shows: "update_view first passes _changeable_view, which _may_manage admits for an ALL-scope caller."
+      - ref: "backend/app/services/virtual_tables/table_views.py:344"
+        shows: "It then refuses with _view_not_found because _visible_to is false for a private view of someone else."
+  - id: M-RTN-056
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created; fired and its authority captured; then P-MEMBER's account deactivated (is_active false, no MemberService.remove)"
+    action: "the next routine tool's re-check"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "CS-040"
+      - "CS-041"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-056]
+    note: "Unlike M-RTN-040, whose removal paused the routine so _require_trigger refuses first, the deactivation reaches the actor re-check."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    evidence:
+      - ref: "backend/app/services/routine_authority.py:413"
+        shows: "check_in re-reads the routine, then the actor."
+      - ref: "backend/app/services/routine_authority.py:480"
+        shows: "Deactivation does not pause the routine, so _require_trigger passes."
+      - ref: "backend/app/services/routine_authority.py:551"
+        shows: "_actor_in reads the membership with member_repo.get_active."
+      - ref: "backend/app/repositories/member.py:94"
+        shows: "get_active joins only active user accounts, so a deactivated account has no membership."
+      - ref: "backend/app/services/routine_authority.py:554"
+        shows: "_actor_in refuses when there is no active member (the test asserts the refusal came from here)."
+  - id: M-RTN-057
+    principal: P-APP-ADMIN-BUILDER
+    resource: "schedule routine P-APP-ADMIN-BUILDER created (a Builder who is a deployment app admin) on an agent whose spec has a tool that changes something (sandbox execute); chat_may_waive_approvals on"
+    action: "let the tool run without asking (RoutineAccessService.replace, setting allow)"
+    entry_point: "RoutineAccessService.replace"
+    expected: allowed
+    source:
+      - "R-024"
+      - "F-204"
+    pinned_as: suspicious
+    finding_ids:
+      - F-204
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-057]
+    note: "changed_by: agent:main-merge-fixer. Same rule, new entry point: the separate action consent review (RoutineActionService.replace) was merged into one access review in 1.112.0 (#3488, 90fe5e921a); standing consent is now an allow setting on the tool, checked by allow_blocked with ctx.has(approvals:decide). Accepted, and the review shows can_allow true (the test asserts both). M-RTN-058 shows the setting then does nothing; M-RTN-059 is the same request from a plain Builder. New principal P-APP-ADMIN-BUILDER (not in principals.yaml). R-024 no longer exists at its anchor; step B re-pins it."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:352
+        shows: "allow_blocked reads ctx.has(APPROVALS_DECIDE) on the request context."
+      - ref: backend/app/services/routine_access.py:634
+        shows: "replace refuses an allow on an effectful tool only when allow_blocked says so."
+      - ref: backend/app/services/routine_access.py:376
+        shows: "Only the routine's creator may save the review, and this is the creator."
+      - ref: backend/app/core/permissions.py:790
+        shows: "The app admin context holds every permission, approvals:decide included, although a Builder role does not."
+  - id: M-RTN-058
+    principal: P-APP-ADMIN-BUILDER
+    resource: "the allow setting of M-RTN-057, on a fire of the routine that reached the run"
+    action: "the run's approval check of the tool (RoutineAuthority.action_policy)"
+    entry_point: "RoutineAuthority.action_policy"
+    expected: filtered_out
+    source:
+      - "R-025"
+      - "F-204"
+    pinned_as: suspicious
+    finding_ids:
+      - F-204
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-058]
+    note: "changed_by: agent:main-merge-fixer. Same behaviour, new mechanism (#3488, 90fe5e921a): the stored consent is now the allow setting in the routine's access review, and action_policy honours it through allow_holds, which rebuilds the creator's context from member.role with no is_app_admin. filtered_out here: the setting is left out of the decision, the call still asks for approval (decision.required true, consented_by None). The test asserts the run captured the allow setting. The control is M-RTN-060. F-204 still holds, with the same two halves."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:365
+        shows: "allow_holds rebuilds the person from member.role with no is_app_admin."
+      - ref: backend/app/services/routine_access.py:366
+        shows: "Without approvals:decide on that context the allow is not honoured."
+      - ref: backend/app/services/routine_authority.py:633
+        shows: "action_policy answers ask (no consented_by) when allow_holds is false."
+      - ref: backend/app/services/routine_access.py:352
+        shows: "The review accepted the allow at the console on the app admin's own permissions."
+  - id: M-RTN-059
+    principal: P-BUILDER
+    resource: "schedule routine P-BUILDER created on an agent whose spec has a tool that changes something (sandbox execute); chat_may_waive_approvals on"
+    action: "let the tool run without asking (RoutineAccessService.replace, setting allow)"
+    entry_point: "RoutineAccessService.replace"
+    expected: authorization_error
+    source:
+      - "R-024"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-059]
+    note: "changed_by: agent:main-merge-fixer. Same rule, new entry point (#3488, 90fe5e921a): control for M-RTN-057, the same request without the app admin flag is refused with the permission reason; the test asserts the refusal is this rule's message."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:352
+        shows: "allow_blocked refuses a caller without approvals:decide."
+      - ref: backend/app/services/routine_access.py:634
+        shows: "replace raises AuthorizationError for an allow on an effectful tool when allow_blocked refuses."
+      - ref: backend/app/core/permissions.py:336
+        shows: "The Builder role holds no approvals:decide."
+  - id: M-RTN-060
+    principal: P-OPERATOR
+    resource: "schedule routine P-OPERATOR created on an agent whose spec has a tool that changes something (sandbox execute); chat_may_waive_approvals on; the allow setting given"
+    action: "the run's approval check of the tool (RoutineAuthority.action_policy)"
+    entry_point: "RoutineAuthority.action_policy"
+    expected: allowed
+    source:
+      - "R-025"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-060]
+    note: "changed_by: agent:main-merge-fixer. Same rule, new mechanism (#3488, 90fe5e921a): control for M-RTN-058, with a role that holds approvals:decide the same allow setting waives the approval (consented_by the creator)."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:366
+        shows: "The Operator role holds approvals:decide, so allow_holds is true."
+      - ref: backend/app/services/routine_authority.py:633
+        shows: "allow_holds true and the outcome consent fall through to the waiver."
+      - ref: backend/app/services/routine_authority.py:637
+        shows: "The decision carries consented_by: the call is waived."
+  - id: M-RTN-061
+    principal: P-KEY-CONSENT
+    resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, issued with personal:consent, agents:view and agents:run"
+    action: "read the routine's access review (sources and tool settings) with the key's context (ApiKeyService.authenticate)"
+    entry_point: "AgentTriggerService.access"
+    expected: allowed
+    source:
+      - "R-023"
+      - "R-031"
+      - "F-205"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-061]
+    note: "changed_by: agent:main-merge-fixer. The source review and the action consent review were merged into one access review in 1.112.0 (#3488, 90fe5e921a); the old entry point AgentTriggerService.source_options is gone. F-205 (the two reviews admitted different credentials) appears fixed by that merge: one owner check, RoutineAccessService._human, admits a key issued for personal:consent. Pinned current, finding_ids dropped; F-205 stays in source so the finding remains covered. Asked at the service: the review route is console-only, so a key reaches it only through the service. M-RTN-063 is the refusal partner. The tool-settings half of the old pair (the former M-RTN-062) asked this same service call and was dropped as redundant."
+    filled_by: agent:routines-matrix-filler-2
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:382
+        shows: "The access review needs only acts_in_person."
+      - ref: backend/app/core/permissions.py:686
+        shows: "acts_in_person admits a key issued for personal:consent."
+      - ref: backend/app/services/agent_trigger.py:1922
+        shows: "access hands the owned routine to RoutineAccessService.review."
+  - id: M-RTN-063
+    principal: P-KEY-FULL
+    resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, full_access preset (no personal:consent)"
+    action: "read the routine's access review with the key's context (ApiKeyService.authenticate)"
+    entry_point: "AgentTriggerService.access"
+    expected: authorization_error
+    source:
+      - "R-023"
+      - "R-031"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-063]
+    note: "changed_by: agent:main-merge-fixer. Refusal partner for M-RTN-061: the same review, the same owner's key, but without personal:consent, so acts_in_person is false. Entry point moved from source_options to access when the reviews merged (#3488, 90fe5e921a). The test asserts the refusal is the access review's own message."
+    filled_by: agent:routines-matrix-verifier
+    status: verified
+    verified_by: agent:main-merge-verifier
+    evidence:
+      - ref: backend/app/services/routine_access.py:382
+        shows: "The access review needs acts_in_person."
+      - ref: backend/app/core/permissions.py:707
+        shows: "A key acts in person only when it holds personal:consent."
+      - ref: backend/app/services/api_key.py:168
+        shows: "The full_access preset holds every grantable permission but personal consent."
+  - id: M-RTN-064
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; then the routine's delivery mode is changed (a field of source_scope, not of the routine's intent)"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-064]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065, the same re-check after a cadence edit that neither hash covers."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:477
+        shows: "The review's scope_hash no longer equals source_scope(trigger)."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-065
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; then its interval is changed"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: allowed
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-065]
+    note: "Control for M-RTN-064, 066 and 068: reprioritising the work (cadence) changes neither scope nor intent, so the saved review still binds."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:477
+        shows: "The interval is no field of source_scope."
+      - ref: backend/app/services/routine_authority.py:481
+        shows: "Nor of routine_intent: the comparison still holds."
+  - id: M-RTN-066
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; then the routine's prompt is rewritten"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-066]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065. Partner for the grandfathered skip: M-RTN-067."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:481
+        shows: "The review's intent_hash no longer equals routine_intent(trigger)."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-067
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review whose review has no intent_hash (saved before intent was recorded); then the prompt is rewritten"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: allowed
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-067]
+    note: "Partner for M-RTN-066: without an intent_hash the work is not compared, so a reworded prompt is admitted. Pinned as today's behaviour; the scope and consenter bindings still apply."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:480
+        shows: "A review with no intent_hash skips the intent comparison."
+  - id: M-RTN-068
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; the run keeps (as a parked run does) a review naming another member as the one who consented"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-068]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065. The check compares the review the authority captured with the routine's creator, so the case replaces the captured review (a resumed run takes it from its stored snapshot); editing the stored review instead changes nothing here (it does for M-RTN-071)."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:478
+        shows: "The review's consented_by must be the routine's creator."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-069
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then the routine's delivery mode is changed"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-069]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1158
+        shows: "The review's scope_hash no longer equals source_scope(trigger)."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-070
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then the routine's prompt is rewritten"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-070]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1159
+        shows: "The review's intent_hash no longer equals routine_intent(trigger)."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-071
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then the stored review names another member as the one who consented"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-071]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1157
+        shows: "The review's consented_by must be the routine's creator."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-072
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then its interval is changed"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: allowed
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-072]
+    note: "Control for M-RTN-069 to 071 and 073: a cadence edit changes neither scope nor intent, so the review is admitted."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1156
+        shows: "The review is the queued one."
+      - ref: backend/app/services/routine_sources.py:1158
+        shows: "The interval is no field of source_scope."
+  - id: M-RTN-073
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; admitted with a different review id than the stored one (a replaced review)"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-073]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072, the same call with the stored id."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1156
+        shows: "The review's id must be the one the fire was queued with."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "A different id raises RoutineSourcesRequired."
+  - id: M-RTN-074
+    principal: P-ADMIN
+    resource: "event routine P-ADMIN created on a reusable event source A (organization-visible) on an agent whose spec has a tool that changes something (sandbox execute); the allow setting given; source B also organization-visible"
+    action: "move the routine to source B (AgentTriggerService.update, source_id)"
+    entry_point: "AgentTriggerService.update"
+    expected: filtered_out
+    source:
+      - "R-256"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-074]
+    note: "filtered_out: the call succeeds and the routine's allow setting is dropped and the routine paused. In-case control: first re-selecting source A leaves the routine active with its allow. The test asserts both."
+    filled_by: agent:routine-binding-filler
+    status: verified
+    verified_by: agent:routines-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1624
+        shows: "A source other than the current one starts the reset."
+      - ref: backend/app/services/agent_trigger.py:1626
+        shows: "The routine is paused."
+      - ref: backend/app/services/agent_trigger.py:1629
+        shows: "The saved review is replaced by a pending one that keeps off and ask only."

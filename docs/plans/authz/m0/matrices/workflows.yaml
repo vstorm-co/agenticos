@@ -1,0 +1,1459 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: abd026c58d
+  scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
+  prefix: WF
+# Read README.md before adding a case.
+entries:
+  - id: M-WF-001
+    principal: P-MEMBER
+    resource: org-visible published workflow owned by P-OWNER
+    action: view the workflow
+    entry_point: WorkflowRegistryService.get
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-001]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1095
+        shows: get loads the workflow through _load with workflows:view.
+      - ref: backend/app/core/permissions.py:435
+        shows: Member holds workflows:view at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-WF-002
+    principal: P-MEMBER
+    resource: private published workflow owned by P-OWNER, no grant
+    action: view the workflow
+    entry_point: WorkflowRegistryService.get
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-002]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1095
+        shows: get loads the workflow through _load with workflows:view.
+      - ref: backend/app/core/permissions.py:435
+        shows: Member holds workflows:view at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-003
+    principal: P-VIEWER
+    resource: private published workflow owned by P-OWNER; read grant to P-VIEWER
+    action: view the workflow
+    entry_point: WorkflowRegistryService.get
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-003]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1095
+        shows: get loads the workflow through _load with workflows:view.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/access.py:103
+        shows: workflows:view needs a read grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+  - id: M-WF-004
+    principal: P-MEMBER
+    resource: private workflow owned by P-OWNER, no grant
+    action: list workflows
+    entry_point: WorkflowRegistryService.list
+    expected: filtered_out
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-004]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1059
+        shows: list scopes the listing by visible_resource_ids for workflows:view.
+      - ref: backend/app/repositories/workflow.py:87
+        shows: Without a role reaching every workflow, a row is listed only when owned, org-visible or in the granted ids.
+      - ref: backend/app/core/permissions.py:435
+        shows: Member holds workflows:view at SHARED.
+  - id: M-WF-005
+    principal: P-BUILDER
+    resource: org-visible workflow owned by P-OWNER
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-005]
+    note: A Builder edits any org-visible workflow without a grant, as with agents (M-AGT-012).
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/core/permissions.py:352
+        shows: Builder holds workflows:edit at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-WF-006
+    principal: P-BUILDER
+    resource: private workflow owned by P-OWNER, no grant
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-006]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/core/permissions.py:352
+        shows: Builder holds workflows:edit at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-007
+    principal: P-MEMBER
+    resource: org-visible workflow owned by P-OWNER
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-007]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/core/permissions.py:436
+        shows: Member holds workflows:edit at OWN.
+      - ref: backend/app/services/access.py:145
+        shows: Scope OWN reaches only rows the caller owns.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-008
+    principal: P-MEMBER
+    resource: private workflow owned by P-MEMBER
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-008]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/core/permissions.py:436
+        shows: Member holds workflows:edit at OWN.
+      - ref: backend/app/services/access.py:145
+        shows: Scope OWN reaches only rows the caller owns.
+  - id: M-WF-009
+    principal: P-VIEWER
+    resource: private workflow owned by P-OWNER; edit grant to P-VIEWER
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-009]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/access.py:104
+        shows: workflows:edit needs an edit grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+  - id: M-WF-010
+    principal: P-VIEWER
+    resource: private workflow owned by P-OWNER; use grant to P-VIEWER
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-010]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/access.py:104
+        shows: workflows:edit needs an edit grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-011
+    principal: P-MEMBER
+    resource: private draft workflow (Echo step, no trigger) owned by P-MEMBER
+    action: publish
+    entry_point: WorkflowRegistryService.publish
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-011]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1673
+        shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
+      - ref: backend/app/core/permissions.py:436
+        shows: Member holds workflows:edit at OWN.
+      - ref: backend/app/services/access.py:145
+        shows: Scope OWN reaches only rows the caller owns.
+  - id: M-WF-012
+    principal: P-MEMBER
+    resource: private draft workflow (Echo step, no trigger) owned by P-OWNER; edit grant to P-MEMBER
+    action: publish
+    entry_point: WorkflowRegistryService.publish
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-012]
+    note: 'An edit grant is enough to publish: publish asks workflows:edit only. A draft with an unattended trigger would also need workflows:run (WorkflowTriggerSync), not reached here.'
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1673
+        shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
+      - ref: backend/app/services/access.py:104
+        shows: workflows:edit needs an edit grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+  - id: M-WF-013
+    principal: P-OPERATOR
+    resource: org-visible draft workflow owned by P-OWNER
+    action: publish
+    entry_point: WorkflowRegistryService.publish
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-013]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1673
+        shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
+      - ref: backend/app/core/permissions.py:391
+        shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-014
+    principal: P-MEMBER
+    resource: org-visible published workflow owned by P-OWNER
+    action: start a real run
+    entry_point: WorkflowExecutionService.start
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-014]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/core/permissions.py:438
+        shows: Member holds workflows:run at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-WF-015
+    principal: P-VIEWER
+    resource: org-visible published workflow owned by P-OWNER, no grant
+    action: start a real run
+    entry_point: WorkflowExecutionService.start
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-015]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/workflow_execution/facade.py:1493
+        shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
+  - id: M-WF-016
+    principal: P-VIEWER
+    resource: private published workflow owned by P-OWNER; use grant to P-VIEWER
+    action: start a real run
+    entry_point: WorkflowExecutionService.start
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-016]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/access.py:110
+        shows: workflows:run needs a use grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+  - id: M-WF-017
+    principal: P-VIEWER
+    resource: private published workflow owned by P-OWNER; read grant to P-VIEWER
+    action: start a real run
+    entry_point: WorkflowExecutionService.start
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-017]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/services/access.py:110
+        shows: workflows:run needs a use grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+      - ref: backend/app/services/workflow_execution/facade.py:1493
+        shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
+  - id: M-WF-018
+    principal: P-VIEWER
+    resource: private workflow owned by P-OWNER; use grant to P-VIEWER
+    action: start a test run of the draft
+    entry_point: WorkflowExecutionService.start
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-018]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/services/access.py:110
+        shows: workflows:run needs a use grant.
+      - ref: backend/app/services/workflow_execution/facade.py:386
+        shows: A test-mode start also needs workflows:edit on the workflow.
+      - ref: backend/app/services/access.py:104
+        shows: workflows:edit needs an edit grant.
+      - ref: backend/app/services/workflow_execution/facade.py:389
+        shows: Without workflows:edit a test-mode start raises NotFoundError.
+  - id: M-WF-019
+    principal: P-OPERATOR
+    resource: org-visible workflow owned by P-OWNER
+    action: start a test run of the draft
+    entry_point: WorkflowExecutionService.start
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-019]
+    note: Operator may start real runs of every workflow but no test run of a draft.
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/core/permissions.py:391
+        shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
+      - ref: backend/app/services/workflow_execution/facade.py:386
+        shows: A test-mode start also needs workflows:edit on the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:389
+        shows: Without workflows:edit a test-mode start raises NotFoundError.
+  - id: M-WF-020
+    principal: P-MEMBER
+    resource: private published workflow owned by P-OWNER, no grant
+    action: start a real run
+    entry_point: WorkflowExecutionService.start
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-020]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/core/permissions.py:438
+        shows: Member holds workflows:run at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+      - ref: backend/app/services/workflow_execution/facade.py:1493
+        shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
+  - id: M-WF-021
+    principal: P-MEMBER
+    resource: run started by P-OWNER of an org-visible workflow owned by P-OWNER
+    action: cancel someone else's run
+    entry_point: WorkflowExecutionService.cancel
+    expected: authorization_error
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-021]
+    note: 'Existing test: backend/tests/integration/test_workflow_execution_service.py::TestWhoSeesAndStopsARun::test_a_member_cannot_cancel_a_colleagues_run_they_can_see'
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/core/permissions.py:435
+        shows: Member holds workflows:view at SHARED.
+      - ref: backend/app/services/workflow_execution/facade.py:1522
+        shows: _may_cancel allows anyone who may edit the workflow.
+      - ref: backend/app/core/permissions.py:436
+        shows: Member holds workflows:edit at OWN.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:788
+        shows: cancel refuses with AuthorizationError when _may_cancel is false.
+  - id: M-WF-022
+    principal: P-MEMBER
+    resource: run started by P-MEMBER of an org-visible workflow owned by P-OWNER
+    action: cancel their own run
+    entry_point: WorkflowExecutionService.cancel
+    expected: allowed
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-022]
+    note: 'Existing test: backend/tests/integration/test_workflow_execution_service.py::TestWhoSeesAndStopsARun::test_the_initiator_and_an_editor_may_cancel'
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/core/permissions.py:438
+        shows: Member holds workflows:run at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-WF-023
+    principal: P-BUILDER
+    resource: run started by P-MEMBER of an org-visible workflow owned by P-OWNER
+    action: cancel someone else's run
+    entry_point: WorkflowExecutionService.cancel
+    expected: allowed
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-023]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/services/workflow_execution/facade.py:1522
+        shows: _may_cancel allows anyone who may edit the workflow.
+      - ref: backend/app/core/permissions.py:352
+        shows: Builder holds workflows:edit at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+  - id: M-WF-024
+    principal: P-OPERATOR
+    resource: run started by P-MEMBER of an org-visible workflow owned by P-OWNER
+    action: cancel someone else's run
+    entry_point: WorkflowExecutionService.cancel
+    expected: authorization_error
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-024]
+    note: Operator may see and start runs of every workflow but cannot stop a colleague's; the cancel docstring names starter or editor as the only ones who may.
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/core/permissions.py:391
+        shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
+      - ref: backend/app/services/workflow_execution/facade.py:1522
+        shows: _may_cancel allows anyone who may edit the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:788
+        shows: cancel refuses with AuthorizationError when _may_cancel is false.
+  - id: M-WF-025
+    principal: P-VIEWER
+    resource: run started by P-OWNER of a private workflow owned by P-OWNER; read grant to P-VIEWER
+    action: cancel someone else's run
+    entry_point: WorkflowExecutionService.cancel
+    expected: authorization_error
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-025]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/services/access.py:103
+        shows: workflows:view needs a read grant.
+      - ref: backend/app/services/workflow_execution/facade.py:1522
+        shows: _may_cancel allows anyone who may edit the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:788
+        shows: cancel refuses with AuthorizationError when _may_cancel is false.
+  - id: M-WF-026
+    principal: P-VIEWER
+    resource: run started by P-VIEWER of a private workflow owned by P-OWNER; use grant to P-VIEWER
+    action: cancel their own run
+    entry_point: WorkflowExecutionService.cancel
+    expected: allowed
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-026]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/services/access.py:110
+        shows: workflows:run needs a use grant.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+  - id: M-WF-027
+    principal: P-MEMBER
+    resource: run started by P-OWNER of a private workflow owned by P-OWNER, no grant
+    action: cancel someone else's run
+    entry_point: WorkflowExecutionService.cancel
+    expected: not_found
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-027]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/core/permissions.py:435
+        shows: Member holds workflows:view at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
+      - ref: backend/app/services/workflow_execution/facade.py:787
+        shows: A run whose workflow is out of reach (or a key on a non-public run) raises WorkflowRunNotFoundError (404).
+  - id: M-WF-028
+    principal: P-DEMOTED-MIDRUN
+    resource: two-step run (Echo, Echo) of an org-visible workflow owned by P-OWNER, started as Builder; first step done, then demoted to Viewer by P-OWNER
+    action: dispatch the next step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: principal_revoked
+    source:
+      - CS-051
+      - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-028]
+    note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[role-cannot-run]'
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:710
+        shows: Admission pins the starter as the run's execution principal.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:399
+        shows: _principal_context raises PrincipalRevokedError when the starter's current context may not run the workflow.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1129
+        shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
+  - id: M-WF-029
+    principal: P-REMOVED-MIDRUN
+    resource: two-step run (Echo, Echo) of an org-visible workflow owned by P-OWNER, started as Member; first step done, then removed from the org by P-OWNER
+    action: dispatch the next step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: principal_revoked
+    source:
+      - CS-051
+      - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-029]
+    note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[removed-member]'
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:710
+        shows: Admission pins the starter as the run's execution principal.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:370
+        shows: _principal_context raises PrincipalRevokedError when the starter has no active membership.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1129
+        shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
+  - id: M-WF-030
+    principal: P-DEMOTED-MIDRUN
+    resource: run the caller started as Builder of an org-visible workflow owned by P-OWNER; the caller is now a Viewer
+    action: cancel their own run after the demotion
+    entry_point: WorkflowExecutionService.cancel
+    expected: authorization_error
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-030]
+    note: The starter clause holds only while the starter may still run the workflow, so a demoted starter cannot stop the run they started (the dispatcher refuses its next step anyway, M-WF-028).
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:778
+        shows: cancel first reaches the run's workflow with workflows:view.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
+      - ref: backend/app/services/workflow_execution/facade.py:1522
+        shows: _may_cancel allows anyone who may edit the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:788
+        shows: cancel refuses with AuthorizationError when _may_cancel is false.
+  - id: M-WF-031
+    principal: P-APP-ADMIN-MEMBER
+    resource: private published workflow owned by P-OWNER, no grant; the app admin is a Viewer in org A and started the run
+    action: dispatch the run's first step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: allowed
+    source:
+      - CS-051
+      - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+    pinned_as: suspicious
+    finding_ids:
+      - F-107
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-031]
+    note: The step runs with the starter's is_app_admin; as a Viewer alone the dispatch would be refused (M-WF-028).
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:1564
+        shows: get_auth_context carries the user's is_app_admin flag.
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/services/workflow_execution/facade.py:710
+        shows: Admission pins the starter as the run's execution principal.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:375
+        shows: The step's context carries the starter's is_app_admin.
+      - ref: backend/app/core/permissions.py:762
+        shows: An app admin context holds every permission at ALL.
+  - id: M-WF-032
+    principal: P-APP-ADMIN-MEMBER
+    resource: private workflow owned by P-OWNER, no grant; the app admin is a Viewer in org A
+    action: edit (rename)
+    entry_point: WorkflowRegistryService.update
+    expected: allowed
+    source:
+      - R-061
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-032]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/api/deps.py:1564
+        shows: get_auth_context carries the user's is_app_admin flag.
+      - ref: backend/app/core/permissions.py:762
+        shows: An app admin context holds every permission at ALL.
+  - id: M-WF-033
+    principal: P-OTHER-ORG-OWNER
+    resource: org-visible workflow in org A; the caller acts in their own org B
+    action: view the workflow
+    entry_point: WorkflowRegistryService.get
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-033]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1095
+        shows: get loads the workflow through _load with workflows:view.
+      - ref: backend/app/repositories/workflow.py:24
+        shows: The workflow is read filtered by the caller's organization; another tenant's is not found.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-034
+    principal: P-OTHER-ORG-OWNER
+    resource: run started by P-OWNER of an org-visible workflow in org A; the caller acts in org B
+    action: cancel the run
+    entry_point: WorkflowExecutionService.cancel
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-034]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/repositories/workflow_run.py:188
+        shows: The run is read filtered by the caller's organization.
+      - ref: backend/app/services/workflow_execution/facade.py:787
+        shows: A run whose workflow is out of reach (or a key on a non-public run) raises WorkflowRunNotFoundError (404).
+  - id: M-WF-035
+    principal: P-NON-MEMBER
+    resource: org-visible workflow in org A; X-Organization-Id names org A
+    action: view the workflow
+    entry_point: GET /api/v1/workflows/{workflow_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-035]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-WF-036
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: org-visible workflow in org A; X-Organization-Id names org A
+    action: view the workflow
+    entry_point: GET /api/v1/workflows/{workflow_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-036]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-WF-037
+    principal: P-DEACTIVATED
+    resource: org-visible workflow in org A; membership row kept, account deactivated
+    action: view the workflow
+    entry_point: GET /api/v1/workflows/{workflow_id}
+    expected: principal_revoked
+    source:
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-037]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/api/deps.py:701
+        shows: get_current_user refuses a deactivated account with AuthenticationError (401).
+  - id: M-WF-038
+    principal: P-KEY-FULL
+    resource: private workflow owned by P-MEMBER (the key's issuer)
+    action: edit (rename)
+    entry_point: PATCH /api/v1/workflows/{workflow_id}
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-038]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1110
+        shows: update loads the workflow through _load with workflows:edit.
+      - ref: backend/app/services/api_key.py:168
+        shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
+      - ref: backend/app/core/permissions.py:766
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:436
+        shows: Member holds workflows:edit at OWN.
+      - ref: backend/app/services/access.py:145
+        shows: Scope OWN reaches only rows the caller owns.
+  - id: M-WF-039
+    principal: P-KEY-READONLY
+    resource: private workflow owned by P-MEMBER (the key's issuer)
+    action: view the workflow
+    entry_point: GET /api/v1/workflows/{workflow_id}
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-039]
+    note: The read-only preset carries no workflows:view, so a read-only key cannot read even its issuer's own workflow.
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_registry.py:1095
+        shows: get loads the workflow through _load with workflows:view.
+      - ref: backend/app/services/api_key.py:67
+        shows: The read-only preset holds no workflows permission at all.
+      - ref: backend/app/core/permissions.py:766
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:777
+        shows: key_allows is false for a permission outside the key's scopes, so no grant widens a key.
+      - ref: backend/app/services/workflow_registry.py:1796
+        shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
+  - id: M-WF-040
+    principal: P-KEY-READONLY
+    resource: private published workflow owned by P-MEMBER (the key's issuer)
+    action: start a real run
+    entry_point: POST /api/v1/workflow-runs
+    expected: not_found
+    source:
+      - plan §6 M0 characterization tests (workflows)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-040]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:374
+        shows: start authorizes the workflow with workflows:run through _authorize.
+      - ref: backend/app/services/api_key.py:67
+        shows: The read-only preset holds no workflows permission at all.
+      - ref: backend/app/core/permissions.py:766
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/services/workflow_execution/facade.py:1493
+        shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
+  - id: M-WF-041
+    principal: P-KEY-FULL
+    resource: run P-MEMBER (the key's issuer) started in the console, of their own private workflow
+    action: cancel the run
+    entry_point: POST /api/v1/workflow-runs/{run_id}/cancel
+    expected: not_found
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-041]
+    note: A key reaches only runs admitted through a public door or with a key (public_origin); its issuer's console runs answer 404 even to a full-access key.
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:785
+        shows: cancel treats a key on a run that is not public_origin as not found.
+      - ref: backend/app/services/workflow_execution/facade.py:787
+        shows: A run whose workflow is out of reach (or a key on a non-public run) raises WorkflowRunNotFoundError (404).
+  - id: M-WF-042
+    principal: P-KEY-FULL
+    resource: run the key itself started, of P-MEMBER's own private workflow
+    action: cancel the run
+    entry_point: POST /api/v1/workflow-runs/{run_id}/cancel
+    expected: allowed
+    source:
+      - plan §3.3 workflow-run cancellation, a rule inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-042]
+    filled_by: agent:workflows-matrix-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:699
+        shows: A run admitted with a key is stored public_origin.
+      - ref: backend/app/services/api_key.py:168
+        shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
+      - ref: backend/app/services/workflow_execution/facade.py:1526
+        shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
+      - ref: backend/app/services/workflow_execution/facade.py:1522
+        shows: _may_cancel allows anyone who may edit the workflow.
+      - ref: backend/app/core/permissions.py:436
+        shows: Member holds workflows:edit at OWN.
+  - id: M-WF-043
+    principal: P-MEMBER
+    resource: pending request of a workflow step that names P-MEMBER as the only approver
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: allowed
+    source:
+      - R-244
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-043]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:219
+        shows: "Without approvals:decide only a personal session passes; the Member's own session is one."
+      - ref: backend/app/services/workflow_execution/approvals.py:185
+        shows: "_eligible: a named approver in a personal session may decide."
+  - id: M-WF-044
+    principal: P-MEMBER
+    resource: pending request that names only P-OWNER
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: not_found
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-044]
+    note: "The partner of M-WF-043: the same Member and the same session, a request that names someone else."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:225
+        shows: "A caller without approvals:decide who is not named is told the request does not exist."
+  - id: M-WF-045
+    principal: P-OPERATOR
+    resource: pending request that names only P-OWNER
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-045]
+    note: "approvals:decide is not enough when the request names approvers."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:232
+        shows: "A queue operator who is not a named approver (or in a named group) is refused."
+      - ref: backend/app/services/workflow_execution/approvals.py:185
+        shows: "_eligible: with approvers named, the caller must be among them whatever the role."
+  - id: M-WF-046
+    principal: P-OPERATOR
+    resource: pending request that names nobody
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: allowed
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-046]
+    note: "The partner of M-WF-045."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:185
+        shows: "_eligible: a request naming no approver or group is open to every holder of approvals:decide."
+  - id: M-WF-047
+    principal: P-OPERATOR
+    resource: pending request that names a group P-OPERATOR belongs to
+    action: decide the request
+    entry_point: WorkflowApprovalService.decide
+    expected: allowed
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-047]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:185
+        shows: "_eligible: a member of a named group who holds approvals:decide is an approver."
+  - id: M-WF-048
+    principal: P-MEMBER
+    resource: pending request that names only P-OWNER, next to one that names P-MEMBER
+    action: list the workflow approval queue
+    entry_point: WorkflowApprovalService.queue
+    expected: filtered_out
+    source:
+      - R-244
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-048]
+    note: "The queue shows the request that names P-MEMBER (the control) and leaves out the other."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:158
+        shows: "Without approvals:decide the queue is narrowed to the requests that name the caller."
+      - ref: backend/app/services/workflow_execution/approvals.py:142
+        shows: "The queue is open to a personal session without approvals:decide."
+  - id: M-WF-049
+    principal: P-KEY-CONSENT
+    resource: pending request that names P-MEMBER, the key's issuer
+    action: decide the request, with the context of a key that holds personal:consent
+    entry_point: WorkflowApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-049]
+    note: "The key acts in person (acts_in_person holds), so the api_key_id and key_scopes conditions refuse it; each alone is enough, so deleting either one leaves the case passing (deleting both turns the answer into allowed). The decide gate at approvals.py:216 is not pinned: _eligible refuses the same credential, so deleting the gate alone changes nothing. The routes refuse every key before the service runs (deps.py:664, the approvals routes are neither public nor platform-tools routes), so the context is handed to the service directly. M-WF-051 is the same request in the issuer's own session."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:60
+        shows: "Any API key is refused as a personal session, even one that acts in person through personal:consent."
+      - ref: backend/app/services/workflow_execution/approvals.py:61
+        shows: "A context carrying key scopes is refused as well, which covers a key by itself."
+      - ref: backend/app/services/workflow_execution/approvals.py:220
+        shows: "The decide gate refuses this credential too, but _eligible (line 182) repeats the refusal, so no case pins the gate alone."
+  - id: M-WF-050
+    principal: P-IMPERSONATED
+    resource: pending request that names P-MEMBER, the impersonated person
+    action: decide the request in an impersonation session
+    entry_point: POST /api/v1/workflow-approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-050]
+    note: "An administrator cannot answer for the person they impersonate; M-WF-051 is the same request in P-MEMBER's own session. The decide gate at approvals.py:216 is not pinned: _eligible refuses the same session, so deleting the gate alone changes nothing."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:63
+        shows: "An impersonated session is refused as a personal session."
+      - ref: backend/app/services/workflow_execution/approvals.py:220
+        shows: "The decide gate refuses this credential too, but _eligible (line 182) repeats the refusal, so no case pins the gate alone."
+  - id: M-WF-051
+    principal: P-MEMBER
+    resource: pending request that names P-MEMBER
+    action: decide the request over HTTP in their own session
+    entry_point: POST /api/v1/workflow-approvals/{approval_id}
+    expected: allowed
+    source:
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-051]
+    note: "The allowed partner of M-WF-049 and M-WF-050."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:59
+        shows: "A signed-in session with no key scopes, no source conversation and no impersonation is a personal session."
+  - id: M-WF-052
+    principal: P-MEMBER
+    resource: App task run of an org-visible workflow, executed by P-OWNER, with no project
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: not_found
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-052]
+    note: "The run's workflow is readable to P-MEMBER (M-WF-001): the task rule alone refuses."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:264
+        shows: "With no project only the run's execution principal reads it, once runs:view does not apply."
+      - ref: backend/app/services/workflow_execution/facade.py:1678
+        shows: "A run the task rules refuse answers WorkflowRunNotFoundError."
+  - id: M-WF-053
+    principal: P-MEMBER
+    resource: App task run of an org-visible workflow, executed by P-MEMBER, with no project
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-053]
+    note: "The allowed partner of M-WF-052."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:265
+        shows: "The execution principal reads their own App task run."
+  - id: M-WF-054
+    principal: P-OPERATOR
+    resource: App task run of an org-visible workflow, executed by P-OWNER, with no project
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-054]
+    note: "P-OPERATOR holds runs:view at ALL and Member does not; M-WF-052 is the same run for P-MEMBER."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:262
+        shows: "runs:view reads every App task run."
+  - id: M-WF-055
+    principal: P-MEMBER
+    resource: App task run in a private project owned by P-OWNER, executed by P-OWNER
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: not_found
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-055]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:266
+        shows: "A run with a project is read by whoever can view the project."
+      - ref: backend/app/services/access.py:267
+        shows: "The project view decision refuses P-MEMBER a private project they have no grant on."
+  - id: M-WF-056
+    principal: P-MEMBER
+    resource: App task run in an org-visible project owned by P-OWNER, executed by P-OWNER
+    action: read the run
+    entry_point: WorkflowExecutionService.get
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-056]
+    note: "The allowed partner of M-WF-055."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/access.py:267
+        shows: "The project view decision admits P-MEMBER an org-visible project."
+  - id: M-WF-057
+    principal: P-MEMBER
+    resource: App task run executed by P-OWNER, next to one executed by P-MEMBER
+    action: list workflow runs
+    entry_point: WorkflowExecutionService.list
+    expected: filtered_out
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-057]
+    note: "The listing shows P-MEMBER's own task run (the control) and leaves out the other's."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1228
+        shows: "The listing's reader without runs:view carries only the caller's own user id and visible projects."
+      - ref: backend/app/services/workflow_execution/facade.py:1211
+        shows: "list passes the reader to the repository as a filter."
+  - id: M-WF-058
+    principal: P-OPERATOR
+    resource: App task run executed by P-OWNER, next to one executed by P-OPERATOR
+    action: list workflow runs
+    entry_point: WorkflowExecutionService.list
+    expected: allowed
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-058]
+    note: "The allowed partner of M-WF-057."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1223
+        shows: "A holder of runs:view reads every App task run in the listing."
+  - id: M-WF-059
+    principal: P-MEMBER
+    resource: App task run in a private project owned by P-OWNER, next to one executed by P-MEMBER
+    action: list workflow runs
+    entry_point: WorkflowExecutionService.list
+    expected: filtered_out
+    source:
+      - R-235
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-059]
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1228
+        shows: "The reader names only the projects the caller may view."
+      - ref: backend/app/services/workflow_execution/facade.py:1211
+        shows: "list passes the reader to the repository as a filter."
+  - id: M-WF-060
+    principal: P-KEY-CONSENT
+    resource: the workflow approval queue, with a pending request that names P-MEMBER
+    action: list the queue, with the context of a key that holds personal:consent
+    entry_point: WorkflowApprovalService.queue
+    expected: authorization_error
+    source:
+      - R-244
+      - R-245
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+      - plan §6 M0 characterization tests (workflows)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-060]
+    note: "The listing counterpart of M-WF-049, with the same two overlapping conditions."
+    filled_by: agent:new-rules-filler
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/approvals.py:142
+        shows: "Without approvals:decide the queue is open only to a personal session, and a key never is one."
+      - ref: backend/app/services/workflow_execution/approvals.py:60
+        shows: "Any API key is refused as a personal session."
+  - id: M-WF-061
+    principal: P-MEMBER
+    resource: question waiting on P-MEMBER in a run of a private workflow owned by P-OWNER, next to one on an org-visible workflow
+    action: list waiting workflow questions
+    entry_point: WorkflowExecutionService.list_waiting_questions
+    expected: filtered_out
+    source:
+      - R-354
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-061]
+    note: "The workflow of the run is private and ungranted, so the view and run scopes reach no row of it; the control question on the org-visible workflow is listed. The view check (can_view) and the run join (workflow_run.py:1125) each alone are enough here, so deleting only one leaves the case passing."
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1082
+        shows: "The inbox passes the caller's run scope and the shared ids to the repository filter."
+      - ref: backend/app/repositories/workflow_run.py:1125
+        shows: "Only workflows the caller reaches with workflows:run are joined in."
+  - id: M-WF-062
+    principal: P-KEY-FULL
+    resource: question waiting on P-MEMBER in a run of an org-visible workflow, listed to P-MEMBER's session as the control
+    action: list waiting workflow questions, with the context of a key that holds workflows:view, workflows:run and workflows:edit
+    entry_point: WorkflowExecutionService.list_waiting_questions
+    expected: filtered_out
+    source:
+      - R-353
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-062]
+    note: "Any API key gets an empty inbox, even one that holds the view, run and edit scopes. The key acts in person, so the api_key_id and key_scopes conditions each alone are enough: deleting either one leaves the case passing. The route turns a key away before the service (\"API keys are not accepted on this endpoint\"), so the service rule is reached only by handing it the key context; the same question is listed for the key's person in a session."
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1077
+        shows: "A context with no user, an API key id or key scopes gets an empty list."
+  - id: M-WF-063
+    principal: P-MEMBER
+    resource: question waiting on P-MEMBER in a test-mode run of an org-visible workflow, next to the question of a real run
+    action: list waiting workflow questions
+    entry_point: WorkflowExecutionService.list_waiting_questions
+    expected: filtered_out
+    source:
+      - R-354
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-063]
+    note: "A test run's question needs workflows:edit on the workflow, which P-MEMBER lacks at its scope; the real run's question is listed."
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:pltv-matrix-verifier
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/workflow_run.py:1145
+        shows: "A test-mode run is listed only when the caller can edit the workflow."
+      - ref: backend/app/services/workflow_execution/facade.py:1082
+        shows: "The edit scope is passed to the repository next to view and run."
+  - id: M-WF-064
+    principal: P-KEY-DEPLOYMENT-ADMIN
+    resource: "private published workflow owned by P-OWNER, no grant; the app admin (a Viewer in org A) started the run through an OAuth token whose grant carries deployment:admin, workflows:view and workflows:run"
+    action: dispatch the run's first step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: allowed
+    source:
+      - CS-006
+      - CS-051
+    pinned_as: suspicious
+    finding_ids:
+      - F-108
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-064]
+    note: "The step is rebuilt from the token through context_for_key, which carries is_app_admin as for the live request, so it runs with every permission; a Viewer's own step would be refused (M-WF-028). Pins the deployment:admin branch of _caller, which no other case reaches. The starter's user-row flag (F-107, M-WF-031) is replaced by the key's context here, so this case is the key path only."
+    filled_by: agent:m0-gaps-filler
+    status: verified
+    verified_by: agent:m0-gaps-verifier
+    evidence:
+      - ref: backend/app/services/api_key.py:486
+        shows: "_caller carries is_app_admin when the token's grant holds deployment:admin."
+      - ref: backend/app/services/workflow_execution/facade.py:770
+        shows: "Admission records the key the run was started with."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
+      - ref: backend/app/services/workflow_execution/dispatcher.py:379
+        shows: "A key-started run takes the key's context, rebuilt through context_for_key."
+      - ref: backend/app/services/api_key.py:436
+        shows: "context_for_key goes through _caller; started_earlier only relaxes expiry."
+      - ref: backend/app/core/permissions.py:791
+        shows: "An app admin context holds every permission at ALL."
+  - id: M-WF-065
+    principal: P-DEACTIVATED-MIDRUN
+    resource: two-step run (Echo, Echo) of an org-visible workflow owned by P-OWNER, started as Member; first step done, then the starter's account deactivated (membership row kept)
+    action: dispatch the next step as the starter
+    entry_point: dispatcher.begin_attempt
+    expected: principal_revoked
+    source:
+      - CS-051
+      - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-065]
+    note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[deactivated]. Deactivation keeps the membership row, so this is a different path from M-WF-029, where the row is gone.'
+    filled_by: agent:workflows-deactivated-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:769
+        shows: Admission pins the starter as the run's execution principal.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1117
+        shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:366
+        shows: _principal_context raises PrincipalRevokedError when the starter's account is no longer active.
+      - ref: backend/app/services/workflow_execution/dispatcher.py:368
+        shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:94).
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1129
+        shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).

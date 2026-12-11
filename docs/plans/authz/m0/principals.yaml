@@ -1,0 +1,172 @@
+meta:
+  kind: principals
+  schema_version: 1
+  commit: abd026c58d
+  scope: "One actor used by the matrices; `fixture` is the pytest fixture that creates it"
+# Add a principal here before a case uses it. Keep `fixture: null` until the
+# fixture exists.
+entries:
+  - id: P-OWNER
+    description: "Org owner (Ania in the plan), signed in by browser session"
+    setup: "Active membership, role owner, org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
+  - id: P-ADMIN
+    description: "Org admin, signed in by browser session"
+    setup: "Active membership, role admin, org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
+  - id: P-BUILDER
+    description: "Builder, signed in by browser session"
+    setup: "Active membership, role builder, org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
+  - id: P-OPERATOR
+    description: "Operator, signed in by browser session"
+    setup: "Active membership, role operator, org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
+  - id: P-MEMBER
+    description: "Member (Bartek in the plan), signed in by browser session"
+    setup: "Active membership, role member, org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
+  - id: P-VIEWER
+    description: "Viewer, signed in by browser session"
+    setup: "Active membership, role viewer, org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
+  - id: P-NON-MEMBER
+    description: "A signed-in user with no membership in org A"
+    setup: "User exists; no membership row in org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
+  - id: P-OTHER-ORG-OWNER
+    description: "Owner of a different organization"
+    setup: "Active membership, role owner, org B; the resources under test are in org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context in org B) or World.call (access token, org A in the path, as in M-AGT-029)"
+  - id: P-APP-ADMIN-MEMBER
+    description: "Deployment app admin who is also a member of org A"
+    setup: "users.is_app_admin = true; active membership, role viewer, org A (the role with the least, so the flag's effect shows)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (Viewer with is_app_admin; session context via get_auth_context) or World.user (the bare User row, as in M-AGT-043)"
+  - id: P-APP-ADMIN-NON-MEMBER
+    description: "Deployment app admin with no membership in org A"
+    setup: "users.is_app_admin = true; no membership row in org A"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
+  - id: P-DEACTIVATED
+    description: "A member whose user account is deactivated"
+    setup: "Membership row in org A; users.is_active = false"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
+  - id: P-DEMOTED-MIDRUN
+    description: "A builder who starts long-running work and is then demoted"
+    setup: "Starts as builder; role lowered after the run, routine or workflow starts: to viewer, unless the case's resource names another role (e.g. member, which keeps agents:run)"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a builder in org A, run started via WorkflowExecutionService.start, then authz_world.World.set_role to viewer, through MemberService.change_role by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-BUILDER, then World.set_role before the fire or after RoutineAuthority.capture)"
+  - id: P-REMOVED-MIDRUN
+    description: "A member who starts long-running work and is then removed from the org"
+    setup: "Starts as member; membership removed after the run, routine or workflow starts"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a member in org A, run started via WorkflowExecutionService.start, then authz_world.World.remove, through MemberService.remove by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-MEMBER, then World.remove after the fire is queued or after RoutineAuthority.capture); tests/integration/test_authz_matrix_runs.py _removed_midrun (a fresh org A member removed through World.remove)"
+  - id: P-DEACTIVATED-MIDRUN
+    description: "A member who starts long-running work and whose account is then deactivated; the membership row stays"
+    setup: "Starts as member; account deactivated (users.is_active = false) after the workflow run starts, membership row kept"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a member in org A, run started via WorkflowExecutionService.start, then authz_world.World.deactivate, through UserService.admin_update by P-APP-ADMIN-MEMBER)"
+  - id: P-KEY-FULL
+    description: "P-MEMBER acting through their own API key with every scope their role allows"
+    setup: "API key issued by P-MEMBER with the console's full_access preset: every grantable permission the role holds, except personal:consent and mcp:personal_use"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (key from ApiKeyService.create, full_access preset)"
+  - id: P-KEY-READONLY
+    description: "P-MEMBER acting through their own read-only API key"
+    setup: "API key issued by P-MEMBER, key_scopes limited to view permissions"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (key from ApiKeyService.create, read_only preset)"
+  - id: P-KEY-APP-ADMIN
+    description: "P-APP-ADMIN-MEMBER acting through their own API key"
+    setup: "Key issued by the app admin member (Viewer role) through ApiKeyService.create; not an OAuth grant, so no deployment:admin"
+    fixture: "authz_world.World.setup_ctx (P-APP-ADMIN-MEMBER's session context) + test_authz_matrix_api_keys._issue (ApiKeyService.create), presented over HTTP with authz_world.World.present"
+  - id: P-KEY-NARROW
+    description: "An API key P-ADMIN issues for only the scopes a case names"
+    setup: "Key issued by P-ADMIN (admin role, org A) through ApiKeyService.create with the scopes the case's resource names (for example agents:view, or members:manage only); its context comes from ApiKeyService.authenticate"
+    fixture: "tests/integration/test_authz_matrix_platform.py _narrow_key (ApiKeyService.create over P-ADMIN's session context + ApiKeyService.authenticate); presented over HTTP with authz_world.World.present, or its context handed to the service in the case"
+  - id: P-KEY-OPERATOR-NARROW
+    description: "P-OPERATOR acting through a key narrowed to tables:view and artifacts:view, without workflows:view"
+    setup: "API key issued by P-OPERATOR (tables:view, artifacts:view and workflows:view all at ALL) with scopes [tables:view, artifacts:view] only, so the key reads every table but views no workflow"
+    fixture: "tests/integration/test_authz_matrix_artifacts.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-OPERATOR'), presented through World.present)"
+  - id: P-KEY-INTERNAL
+    description: "The internal key an agent run uses for platform calls on a member's behalf: P-MEMBER unless the case names another seat (P-BUILDER or P-ADMIN in the evals matrix)"
+    setup: "key_internal = true, source_run_id set, issued for P-MEMBER"
+    fixture: "authz_world.World.run_key (ApiKeyService.issue_for_run over P-MEMBER's session context), presented as a Bearer key with authz_world.World.present: tests/integration/test_authz_matrix_api_keys.py, tests/integration/test_authz_matrix_approvals.py"
+  - id: P-IMPERSONATED
+    description: "P-APP-ADMIN-NON-MEMBER impersonating P-MEMBER, unless the case names another target (P-BUILDER or P-ADMIN in the evals and agents matrices)"
+    setup: "Impersonation session; current_impersonator() returns the app admin"
+    fixture: "authz_world.World.impersonate (ImpersonationService.start, admin P-APP-ADMIN-NON-MEMBER, target P-MEMBER) + World.present (the token through the real app with X-Organization-Id org A): tests/integration/test_authz_matrix_impersonation.py _as_impersonated and authz_world.World.impersonated_ctx, test_authz_matrix_api_keys.py and test_authz_matrix_approvals.py"
+  - id: P-IMPERSONATED-APP-ADMIN
+    description: "P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER (the first hop of a nested chain)"
+    setup: "Impersonation session; current_impersonator() returns P-APP-ADMIN-NON-MEMBER; the request's user is P-APP-ADMIN-MEMBER (viewer, is_app_admin)"
+    fixture: "authz_world.World.impersonate(target='P-APP-ADMIN-MEMBER') + World.present (the token through the real app, org A): tests/integration/test_authz_matrix_impersonation.py M-IMP-040"
+  - id: P-APP-ADMIN-BUILDER
+    description: "A Builder in org A who is also a deployment app admin: runs agents, holds no approvals:decide, but the app admin flag gives every permission on a request context"
+    setup: "OrganizationMember role builder plus users.is_app_admin true, a fresh org A account"
+    fixture: "tests/integration/test_authz_matrix_routines.py _app_admin_builder"
+  - id: P-KEY-CONSENT
+    description: "P-MEMBER acting through their own API key issued with personal:consent (plus agents:view, agents:run)"
+    setup: "ApiKeyService.create by P-MEMBER with scopes [personal:consent, agents:view, agents:run]; the context is ApiKeyService.authenticate(...).context"
+    fixture: "tests/integration/test_authz_matrix_routines.py _review_as_key"
+  - id: P-KEY-BUILDER
+    description: "P-BUILDER acting through their own API key, issued without personal:consent"
+    setup: "API key issued by P-BUILDER through ApiKeyService.create with scopes agents:view, agents:configuration and agents:publish; no personal:consent"
+    fixture: "authz_world.World.setup_ctx (P-BUILDER's session context) + ApiKeyService.create in test_authz_matrix_agents.py (M-AGT-050), presented over HTTP with authz_world.World.present"
+  - id: P-CHANNEL-IDENTITY-OWNER
+    description: "A chat-channel account linked to P-OWNER"
+    setup: "channel_identity_id set; linked to P-OWNER (holds approvals:decide)"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets._linked(w, bot, 'P-OWNER') through ChannelLinkService; the press is handled by ChannelPrompts.press"
+  - id: P-KEY-OAUTH-SCOPED
+    description: "P-BUILDER acting through an OAuth access token (MCP surface) whose consented scopes the case narrows"
+    setup: "OAuth client and grant created with oauth_repo.create_client and create_grant, token minted by ApiKeyService.issue_for_grant for P-BUILDER with the scopes the case names; accepted on routes marked ASSISTANT"
+    fixture: "tests/integration/test_authz_matrix_evals.py _timeline: ApiKeyService.issue_for_grant, presented with authz_world.World.present (org=None)"
+  - id: P-ROUTINE-CREATOR
+    description: "A routine or trigger that fires with its creator's authority"
+    setup: "Routine created through AgentTriggerService.create, by P-MEMBER unless the case's resource names another creator (e.g. P-APP-ADMIN-MEMBER); fired_as_creator = schedule or event"
+    fixture: "tests/integration/test_authz_matrix_routines.py _routine (AgentTriggerService.create with the creator's session context) + _fire (AgentTriggerService.fire_job with the queue_fire payload, AgentRunnerService.execute stopped)"
+  - id: P-PUBLISHER
+    description: "A public widget or channel run with its publisher's authority"
+    setup: "Widget or page published through AgentEmbedService.create, by P-BUILDER unless the case's resource names another publisher (e.g. P-APP-ADMIN-MEMBER); anonymous visitor; subject_is_publisher_fallback = true"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets.py _publisher_ctx: publisher_context over the embed's owner_user_id, as EmbedSession._context builds it"
+  - id: P-PUBLISHER-DEPARTED
+    description: "A public widget whose publisher has left the organization"
+    setup: "As P-PUBLISHER, then the publisher's membership is removed"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets.py: as P-PUBLISHER, after authz_world.World.remove of the publisher (MemberService.remove by P-OWNER)"
+  - id: P-CHANNEL-IDENTITY
+    description: "A chat-channel account (Slack, Telegram ...) linked to P-MEMBER"
+    setup: "channel_identity_id set; linked to P-MEMBER"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets.py _linked: ChannelLinkService.request + confirm by P-MEMBER; the context is built by ChannelAgentRouter.answer/answer_default"
+  - id: P-CHANNEL-IDENTITY-APP-ADMIN
+    description: "A chat-channel account linked to P-APP-ADMIN-MEMBER"
+    setup: "channel_identity_id set; linked to P-APP-ADMIN-MEMBER (viewer, is_app_admin)"
+    fixture: "test_authz_matrix_channels_widgets._linked(w, bot, 'P-APP-ADMIN-MEMBER') through ChannelLinkService; the context is built by ChannelAgentRouter"
+  - id: P-CHANNEL-UNLINKED
+    description: "A chat-channel account linked to nobody. In a private chat on a WhatsApp bot that answers strangers (answer_unlinked_direct on, no require_link, mode not jwt_linked) it runs as the agent itself (P-STRANGER-ON-PUBLIC-LINE, access.agent_context); in a room it runs under the binding creator (P-PUBLISHER)"
+    setup: "channel_identity_id set; no linked user"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets.py _unlinked: channel_identity_repo.get_or_create with no user; the context is built by ChannelAgentRouter"
+  - id: P-SYSTEM
+    description: "A system context with no person"
+    setup: "user_id = None, role empty; for jobs, retention, cleanup"
+    fixture: null
+  - id: P-KEY-MEMBER-NARROW
+    description: P-MEMBER acting through a key narrowed to agents:view, holding no Project or App permission
+    setup: API key issued by P-MEMBER through ApiKeyService.create with scopes [agents:view] only
+    fixture: tests/integration/test_authz_matrix_app_tasks.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-MEMBER'), presented with World.present)
+  - id: P-KEY-MEMBER-ARTIFACTS
+    description: P-MEMBER acting through a key narrowed to artifacts:view, which opens an App's page but holds no Project permission
+    setup: API key issued by P-MEMBER through ApiKeyService.create with scopes [artifacts:view] only
+    fixture: tests/integration/test_authz_matrix_app_tasks.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-MEMBER') with Perm.ARTIFACTS_VIEW, presented with World.present)
+  - id: P-AGENT-PRINCIPAL
+    description: "A run that is the agent itself: no member, no role, only the agent's own grants"
+    setup: "Context from access.agent_context: user_id None, role anonymous, principal_agent_id set, subject_is_publisher_fallback true, agent_grants holding use on its own agent plus whatever the case names"
+    fixture: "tests/integration/test_authz_matrix_agents.py _own_agent: access.agent_context over a published agent of P-OWNER's, handed to AgentRegistryService"
+  - id: P-STRANGER-ON-PUBLIC-LINE
+    description: A chat account linked to nobody that writes a private message to a WhatsApp bot that answers strangers (answer_unlinked_direct on, no require_link, mode not jwt_linked); the run is the agent itself
+    setup: 'channel_identity_id set, user_id None; the router''s decision as_agent true; context from access.agent_context: no user, the anonymous role, one use grant on the served agent, subject_is_publisher_fallback true. Spends only under an agent budget or an organization cap'
+    fixture: 'tests/integration/test_authz_matrix_channels_widgets.py _public_line/_public_turn: a WhatsApp bot bound by P-ADMIN, _unlinked identity, ChannelAgentRouter.answer_default with as_agent=True'
+  - id: P-CHANNEL-IDENTITY-DEPARTED
+    description: A chat-channel account linked to P-MEMBER, who has since been removed from the organization
+    setup: channel_identity_id set and user_id still set on the identity row; no active membership
+    fixture: tests/integration/test_authz_matrix_channels_widgets.py _linked(w, bot, 'P-MEMBER') followed by authz_world.World.remove('P-MEMBER')
+  - id: P-KEY-BUILDER-FULL
+    description: "P-BUILDER acting through their own API key issued with the console's full_access preset"
+    setup: "API key issued by P-BUILDER through ApiKeyService.create with the full_access preset scope_catalog offers a Builder"
+    fixture: "tests/integration/test_authz_matrix_evals.py _queued_eval_by_key: ApiKeyService.create, authenticated with authz_world.World.authenticate_key"
+  - id: P-KEY-DEPLOYMENT-ADMIN
+    description: "P-APP-ADMIN-MEMBER acting through an OAuth access token whose grant carries deployment:admin"
+    setup: "OAuth client and grant for P-APP-ADMIN-MEMBER with scopes deployment:admin plus the permissions the case names, token minted by ApiKeyService.issue_for_grant"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _deployment_admin_token, authenticated with authz_world.World.authenticate_key"

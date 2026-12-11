@@ -66,6 +66,7 @@ async def get_active(
     *,
     organization_id: UUID,
     user_id: UUID,
+    for_update: bool = False,
 ) -> OrganizationMember | None:
     """The membership, but only while the account behind it can still sign in.
 
@@ -79,8 +80,11 @@ async def get_active(
     Joined rather than a second read: it is answered on every turn a public surface
     takes, and two round trips for one decision is one of them that can be true
     while the other is stale.
+
+    `for_update` locks the membership row, as :func:`get` does; the user row is
+    only read.
     """
-    result = await db.execute(
+    query = (
         select(OrganizationMember)
         .execution_options(populate_existing=True)
         .join(User, User.id == OrganizationMember.user_id)
@@ -90,6 +94,9 @@ async def get_active(
             User.is_active.is_(True),
         )
     )
+    if for_update:
+        query = query.with_for_update(of=OrganizationMember)
+    result = await db.execute(query)
     return result.scalar_one_or_none()
 
 

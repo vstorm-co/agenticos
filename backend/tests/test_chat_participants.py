@@ -162,7 +162,7 @@ class TestChatParticipantService:
                 AsyncMock(return_value=SimpleNamespace(max_agents_per_chat=limit)),
             ),
             patch(
-                "app.services.chat_participants.member_repo.get",
+                "app.services.chat_participants.member_repo.get_active",
                 AsyncMock(return_value=SimpleNamespace(role="member") if member else None),
             ),
         ]

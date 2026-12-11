@@ -234,7 +234,6 @@ async def create_collection(
     "/collections/{name}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def drop_collection(
     name: str,
@@ -398,7 +397,6 @@ async def list_filter_values(
     "/collections/{name}/documents/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def delete_document(
     name: str,
@@ -423,7 +421,6 @@ async def delete_document(
     "/collections/{name}/ingest",
     response_model=RAGIngestResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def ingest_file(
     name: str,
@@ -530,7 +527,6 @@ async def download_rag_document(
     "/documents/{doc_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def delete_rag_document(
     doc_id: str,

@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "98abcce09187"
 ---
 
 # Governance { #governance }
@@ -1772,7 +1772,10 @@ Pięć właściwości, które warto znać:
   `STRANDED_WEB_AFTER` (15 minut) po ostatniej decyzji, gdy to zadanie już się
   zakończyło i zostawiło go zaparkowanego, zostaje zakończony, a
   rozmowa dostaje jako odpowiedź runu "A decision was recorded, but the run could
-  not continue.". Gdy kontynuowany run się kończy, osoba, która pytała, dostaje
+  not continue.". Run rozpoczęty przez osobę, którego ostatnie wywołanie rozstrzygnął
+  klucz, nie ma zadania ani klucza, który mógłby go wznowić, więc zostaje zakończony
+  tak samo 15 minut po tej decyzji, chyba że osoba wznowi go wcześniej. Gdy
+  kontynuowany run się kończy, osoba, która pytała, dostaje
   powiadomienie w skrzynce i na kanałach włączonych dla ukończonych i nieudanych
   runów, bo karta, w której podjęła decyzję, jest wtedy często zamknięta.
 - **Rozstrzygniętego zatwierdzenia nie da się rozstrzygnąć drugi raz.** Druga

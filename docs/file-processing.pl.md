@@ -1,5 +1,5 @@
 ---
-source_sha: "821a563608ce"
+source_sha: "5d81217e21cd"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1492,7 +1492,7 @@ Trzy zasięgi na wierszu i żadnego czwartego:
 
 | Zasięg | Może czytać | Może pisać |
 |---|---|---|
-| `personal` | jego właściciel | jego właściciel |
+| `personal` | jego właściciel | jego właściciel, dopóki jest członkiem organizacji, w której ją utworzył |
 | `org` | `collections:view` sięgające po ten wiersz | `collections:edit` sięgające po ten wiersz |
 | `app` | ktokolwiek we wdrożeniu | superadmin wdrożenia (`is_app_admin`) |
 
@@ -1698,6 +1698,11 @@ właścicielowi, bo może je czytać. Wybór kolekcji agenta i specjalisty ich n
 oferuje. Taka baza, którą agent już ma, zostaje zaznaczona i oznaczona, żeby dało
 się ją usunąć. Krok Knowledge search w workflow czyta każdą bazę, którą wolno
 czytać wywołującemu, i nadal oferuje je wszystkie.
+
+Baza osobista zachowuje organizację, w której ją utworzono, i embeduje na kluczu
+tej organizacji. Gdy właściciel opuści tę organizację, nadal może ją czytać, ale
+nie może do niej przesyłać plików ani z niej usuwać, a nic już na niej nie
+embeduje: przesłanie w kolejce lub synchronizacja do niej zatrzymuje się bez klucza.
 
 **`GET /rag/collections/{name}/filter-values`** odpowiada wartościami
 `organizational_unit` faktycznie obecnymi w kolekcji, w tym samym zakresie. Istnieje,

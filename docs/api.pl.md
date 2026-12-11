@@ -1,5 +1,5 @@
 ---
-source_sha: "97d581c60c24"
+source_sha: "a86fec574536"
 ---
 
 # API HTTP { #the-http-api }
@@ -369,7 +369,7 @@ ostatniej decyzji, inaczej zostanie zakończony.
 Run zadany na czacie webowym konsoli również kontynuuje serwer, gdy osoba
 rozstrzygnie jego ostatnie oczekujące zatwierdzenie, a jego postęp dociera na czat
 jako bieżąca tura. Gdy decyzja została zapisana, worker kontynuuje wykonanie
-również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji.
+również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji. Decyzja klucza w takim runie również niczego nie kontynuuje; jeśli osoba go nie wznowi, run zostaje zakończony 15 minut po tej decyzji.
 
 Mówi o tym `continues_in_chat`: jest na `ApprovalRead`, na `AgentRunRead` (pojedynczy odczyt)
 i w wyniku wznowienia oraz odpowiedzi. Na `POST /agents/{id}/run` zawsze jest false,
