@@ -1,5 +1,5 @@
 ---
-source_sha: "2a97ce880930"
+source_sha: "06522cf912b7"
 ---
 
 # Governance { #governance }
@@ -3218,9 +3218,11 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   środowisko wypromowało automatycznie, przypisuje się temu, kto ją opublikował,
   „przez automatyczną promocję”; gdy nikt, wpisu nie ma. Wpis podaje, kto i co
   zmienił, z wartością przed i po, jeśli zmiana ją ma, oraz którą podpowiedź
-  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Wstrzymanie lub
-  archiwizacja, które rozwiązały podpowiedź, trafiają na listę raz, jako one
-  same.
+  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Gdy późniejszy
+  nocny przebieg zgłosi tę samą podpowiedź ponownie, bo nowa wartość nadal
+  przekracza próg reguły, wpis dodaje „Zasugerowano ponownie” i dzień.
+  Wstrzymanie lub archiwizacja, które rozwiązały podpowiedź, trafiają na listę
+  raz, jako one same.
 - Przywrócenie lub wznowienie: zarchiwizowany zasób przywrócony, rutyna,
   synchronizacja, zestaw ewaluacji lub bot kanału włączone ponownie. Trafia na
   listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo

@@ -11285,6 +11285,7 @@
         },
         "dueOn": "Previsto para {date}",
         "until": "Até {date}",
+        "suggestedAgain": "Sugerido novamente em {date}",
         "retrying": "Nova tentativa na próxima passagem noturna",
         "pausePlannedFor": "Pausa planeada para {date}",
         "pausedByHousekeeping": "Pausado pela arrumação",

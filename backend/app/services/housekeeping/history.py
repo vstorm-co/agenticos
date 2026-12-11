@@ -183,6 +183,20 @@ def _days(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _suggested_again(
+    findings: list[HousekeepingFinding], rule: str | None, at: datetime
+) -> datetime | None:
+    """When the same rule raised a suggestion on the resource again after that moment."""
+    return min(
+        (
+            finding.first_seen_at
+            for finding in findings
+            if finding.rule == rule and finding.first_seen_at > at
+        ),
+        default=None,
+    )
+
+
 def _suggested_then(
     findings: list[HousekeepingFinding], at: datetime
 ) -> HousekeepingFinding | None:
@@ -580,6 +594,11 @@ async def read_history(
                 change=None if change is None else change.what,
                 before=None if change is None else change.before,
                 after=None if change is None else change.after,
+                suggested_again_at=_suggested_again(
+                    findings.get(key, []), _text(details.get("rule")), row.created_at
+                )
+                if item.kind == "resolved" and key
+                else None,
             )
         )
     return HousekeepingHistoryList(items=items, total=total)

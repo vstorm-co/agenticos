@@ -11201,6 +11201,7 @@
         },
         "dueOn": "Fällig am {date}",
         "until": "Bis {date}",
+        "suggestedAgain": "Erneut vorgeschlagen am {date}",
         "retrying": "Neuer Versuch beim nächsten nächtlichen Durchlauf",
         "pausePlannedFor": "Pause geplant für {date}",
         "pausedByHousekeeping": "Vom Aufräumen pausiert",

@@ -1,5 +1,5 @@
 ---
-source_sha: "2a97ce880930"
+source_sha: "06522cf912b7"
 ---
 
 # Governance { #governance }
@@ -3443,8 +3443,11 @@ verlinkt.
   Hochstufung“, und ohne eine solche Person nicht gelistet. Der Eintrag nennt,
   wer was geändert hat, mit dem Wert davor und danach, wo es einen gibt, und
   welchen Vorschlag die Änderung erledigt hat. Jede schreibt
-  `housekeeping.finding_resolved`. Eine Pause oder ein Archivieren, die einen
-  Vorschlag erledigt haben, erscheinen einmal, als sie selbst.
+  `housekeeping.finding_resolved`. Bringt ein späterer nächtlicher Lauf
+  denselben Vorschlag erneut, weil der neue Wert die Grenze der Regel noch
+  überschreitet, ergänzt der Eintrag „Erneut vorgeschlagen am“ und den Tag. Eine
+  Pause oder ein Archivieren, die einen Vorschlag erledigt haben, erscheinen
+  einmal, als sie selbst.
 - Ein Wiederherstellen oder Fortsetzen: eine archivierte Ressource zurückgeholt,
   eine Routine, eine Synchronisierung, eine Eval-Suite oder ein Kanal-Bot wieder
   eingeschaltet. Es erscheint, wenn ein Eintrag dieser Liste dieselbe Ressource

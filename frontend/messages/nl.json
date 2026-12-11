@@ -11285,6 +11285,7 @@
         },
         "dueOn": "Gepland op {date}",
         "until": "Tot {date}",
+        "suggestedAgain": "Opnieuw voorgesteld op {date}",
         "retrying": "Nieuwe poging bij de volgende nachtelijke ronde",
         "pausePlannedFor": "Pauze gepland op {date}",
         "pausedByHousekeeping": "Gepauzeerd door opruimen",

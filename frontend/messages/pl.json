@@ -7265,6 +7265,7 @@
         },
         "dueOn": "Termin: {date}",
         "until": "Do {date}",
+        "suggestedAgain": "Zasugerowano ponownie {date}",
         "retrying": "Kolejna próba przy następnym nocnym przebiegu",
         "pausePlannedFor": "Wstrzymanie zaplanowane na {date}",
         "pausedByHousekeeping": "Wstrzymane przez porządki",

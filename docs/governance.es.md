@@ -1,5 +1,5 @@
 ---
-source_sha: "2a97ce880930"
+source_sha: "06522cf912b7"
 ---
 
 # Governance { #governance }
@@ -3246,9 +3246,11 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   un entorno promovió automáticamente se atribuye a quien la publicó, «vía
   promoción automática», y no aparece cuando nadie lo hizo. Dice quién hizo el
   cambio y qué cambió, con el valor de antes y el de después cuando lo hay, y
-  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Una
-  pausa o un archivado que resolvió una sugerencia aparece una vez, como sí
-  mismo.
+  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Si
+  una pasada nocturna posterior vuelve a plantear la misma sugerencia, porque el
+  nuevo valor sigue pasando el umbral de la regla, la entrada añade «Suggested
+  again» y el día. Una pausa o un archivado que resolvió una sugerencia aparece
+  una vez, como sí mismo.
 - Una restauración o una reanudación: un recurso archivado que vuelve, o una
   rutina, una sincronización, un conjunto de evaluación o un bot de canal que se
   enciende de nuevo. Aparece cuando una entrada de esta lista sacó antes de uso

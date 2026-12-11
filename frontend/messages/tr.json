@@ -13714,6 +13714,7 @@
         },
         "dueOn": "Tarih: {date}",
         "until": "Bitiş: {date}",
+        "suggestedAgain": "{date} tarihinde yeniden önerildi",
         "retrying": "Bir sonraki gece çalışmasında yeniden denenecek",
         "pausePlannedFor": "Duraklatma {date} için planlandı",
         "pausedByHousekeeping": "Temizlik tarafından duraklatıldı",

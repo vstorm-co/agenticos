@@ -545,6 +545,8 @@ class HousekeepingHistoryItem(BaseModel):
         change: For a change that settled a suggestion, which part changed.
         before: What that part was, where the change has a value.
         after: What it is now.
+        suggested_again_at: For a change that settled a suggestion, when a later pass
+            raised the same suggestion on the resource again, if one has.
     """
 
     id: UUID
@@ -568,6 +570,7 @@ class HousekeepingHistoryItem(BaseModel):
     change: str | None = None
     before: JsonValue = None
     after: JsonValue = None
+    suggested_again_at: datetime | None = None
 
 
 class HousekeepingHistoryList(BaseModel):

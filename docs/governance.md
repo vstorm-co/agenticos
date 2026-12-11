@@ -3043,7 +3043,9 @@ audit entries do, and nothing deletes those yet ([Retention](#retention)).
   automatically is credited to whoever published it, "via automatic promotion",
   and is not listed when nobody did. It names who made the change and what
   changed, from the value before to the value after where there is one, and
-  which suggestion it settled. Each writes `housekeeping.finding_resolved`. A
+  which suggestion it settled. Each writes `housekeeping.finding_resolved`. When
+  a later nightly pass raises the same suggestion again, because the new value
+  is still past the rule's line, the entry adds "Suggested again" and the day. A
   pause or archive that settled one is listed once, as itself.
 - A restore or a resume: an archived resource brought back, a routine, sync, eval
   suite or channel bot switched on again. It is listed when an entry above took
