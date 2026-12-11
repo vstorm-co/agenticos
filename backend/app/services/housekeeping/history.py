@@ -42,6 +42,9 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     "housekeeping.keep_recorded": "kept",
     "housekeeping.keep_revoked": "keep_withdrawn",
     POLICY_PAUSED: "paused_by_policy",
+    "housekeeping.pause_planned": "pause_planned",
+    "housekeeping.key_revocation_planned": "revocation_planned",
+    "housekeeping.key_revocation_withdrawn": "revocation_withdrawn",
     "housekeeping.pause_called_off": "pause_called_off",
 }
 
@@ -180,6 +183,10 @@ def _text(value: object) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def _moment(value: object) -> datetime | None:
+    return datetime.fromisoformat(value) if isinstance(value, str) else None
+
+
 _SETTINGS = TypeAdapter(list[HousekeepingSettingChange])
 _STOPPED = TypeAdapter(dict[str, int])
 
@@ -245,7 +252,9 @@ def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _
         return _Why(
             reason=_text(details.get("reason")), days=_days(params.get("days")), params=params
         )
-    if item.kind in ("kept", "keep_withdrawn", "pause_called_off"):
+    if item.kind in ("pause_planned", "revocation_planned"):
+        return _Why(days=_days(details.get("days", details.get("unused_days"))))
+    if item.kind in ("kept", "keep_withdrawn", "pause_called_off", "revocation_withdrawn"):
         reason = details.get("reason")
         return _Why(reason=reason if isinstance(reason, str) else None)
     if item.kind == "paused_by_policy":
@@ -393,6 +402,9 @@ async def read_history(
                     if item.kind == "settings_updated" and isinstance(fields, list)
                     else []
                 ),
+                due_at=_moment(details.get("due_at"))
+                if item.kind in ("pause_planned", "revocation_planned")
+                else None,
                 stopped=(
                     _STOPPED.validate_python(details.get("stopped", {}))
                     if (item.kind, item.resource_type) == ("archived", "agent")

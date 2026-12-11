@@ -48,6 +48,7 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     actor_name: "Olivia Park",
     via: null,
     system: false,
+    due_at: null,
     resource_type: "agent",
     resource_id: "agent-1",
     resource_name: "Refund desk",
@@ -421,5 +422,36 @@ describe("the housekeeping history", () => {
     expect(within(entry("Client")).getByText("via an AI client")).toBeInTheDocument();
     expect(within(entry("Fired")).getByText("via routine Morning digest")).toBeInTheDocument();
     expect(within(entry("Shell")).getByText("By the system")).toBeInTheDocument();
+  });
+
+  it("dates a planned pause or revocation, and says why one was called off", async () => {
+    answer([
+      item({
+        kind: "pause_planned",
+        resource_name: "Digest",
+        actor_user_id: null,
+        actor_name: null,
+        days: 40,
+        due_at: "2026-12-18T09:00:00Z",
+      }),
+      item({ kind: "revocation_withdrawn", resource_name: "Deploy key", reason: "later" }),
+      item({ kind: "revocation_withdrawn", resource_name: "Odd key", reason: "unknown" }),
+      item({ kind: "pause_called_off", resource_name: "Stale base", reason: "waiting" }),
+    ]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    const planned = (await screen.findByText("Digest")).closest("li") as HTMLElement;
+    expect(within(planned).getByText("Pause planned")).toBeInTheDocument();
+    expect(within(planned).getByText("By housekeeping")).toBeInTheDocument();
+    expect(within(planned).getByText("Due Dec 18, 2026")).toBeInTheDocument();
+    expect(within(planned).getByText(/40/)).toBeInTheDocument();
+    expect(
+      within(entry("Deploy key")).getByText("Its revocation moved more than a week away"),
+    ).toBeInTheDocument();
+    expect(within(entry("Odd key")).getByText("Revocation called off")).toBeInTheDocument();
+    expect(
+      within(entry("Stale base")).getByText("Its suggestion no longer applies"),
+    ).toBeInTheDocument();
   });
 });

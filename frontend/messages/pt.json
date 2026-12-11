@@ -11239,7 +11239,10 @@
           "revoked": "Revogado",
           "changed": "Alterado",
           "restored": "Restaurado",
-          "resumed": "Retomado"
+          "resumed": "Retomado",
+          "pause_planned": "Pausa planejada",
+          "revocation_planned": "Revogação planejada",
+          "revocation_withdrawn": "Revogação cancelada"
         },
         "types": {
           "agent": "Agent",
@@ -11259,8 +11262,18 @@
         "calledOff": {
           "kept": "Foi mantido",
           "paused": "Foi pausado manualmente",
-          "policy_off": "A pausa automática foi desativada"
+          "policy_off": "A pausa automática foi desativada",
+          "used": "Foi usado de novo",
+          "gone": "Foi arquivado ou excluído",
+          "waiting": "A sugestão já não se aplica"
         },
+        "revocationWithdrawn": {
+          "kept": "Foi mantida",
+          "used": "Foi usada de novo",
+          "policy_off": "A revogação automática foi desativada",
+          "later": "A revogação passou para mais de uma semana depois"
+        },
+        "dueOn": "Previsto para {date}",
         "resolvedWhy": "Resolvido: {why}",
         "alsoStopped": "Também parou {list}",
         "switchedOn": "Arrumação ativada",

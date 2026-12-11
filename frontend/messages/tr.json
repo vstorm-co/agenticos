@@ -13666,7 +13666,10 @@
           "revoked": "İptal edildi",
           "changed": "Değiştirildi",
           "restored": "Geri yüklendi",
-          "resumed": "Sürdürüldü"
+          "resumed": "Sürdürüldü",
+          "pause_planned": "Duraklatma planlandı",
+          "revocation_planned": "İptal planlandı",
+          "revocation_withdrawn": "İptalden vazgeçildi"
         },
         "types": {
           "agent": "Agent",
@@ -13686,8 +13689,18 @@
         "calledOff": {
           "kept": "Saklandı",
           "paused": "Elle duraklatıldı",
-          "policy_off": "Otomatik duraklatma kapatıldı"
+          "policy_off": "Otomatik duraklatma kapatıldı",
+          "used": "Yeniden kullanıldı",
+          "gone": "Arşivlendi veya silindi",
+          "waiting": "Önerisi artık geçerli değil"
         },
+        "revocationWithdrawn": {
+          "kept": "Saklandı",
+          "used": "Yeniden kullanıldı",
+          "policy_off": "Otomatik iptal kapatıldı",
+          "later": "İptali bir haftadan daha ileri kaydı"
+        },
+        "dueOn": "Tarih: {date}",
         "resolvedWhy": "Çözüldü: {why}",
         "alsoStopped": "Ayrıca durduruldu: {list}",
         "switchedOn": "Temizlik açıldı",

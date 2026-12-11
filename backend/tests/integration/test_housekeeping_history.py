@@ -237,7 +237,7 @@ class TestWhatCounts:
         await _pass(tenant)
         await _pass(tenant, 7)
 
-        paused, settings = await _history(tenant, tenant.owner)
+        paused, planned, settings = await _history(tenant, tenant.owner)
 
         assert (paused.kind, paused.actor_user_id, paused.resource_id, paused.days) == (
             "paused_by_policy",
@@ -245,6 +245,13 @@ class TestWhatCounts:
             routine.id,
             207,
         )
+        assert (planned.kind, planned.actor_user_id, planned.system, planned.days) == (
+            "pause_planned",
+            None,
+            False,
+            200,
+        )
+        assert planned.due_at is not None
         assert (settings.kind, settings.actor_user_id, settings.fields) == (
             "settings_updated",
             tenant.owner.user_id,

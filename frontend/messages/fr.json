@@ -10779,7 +10779,10 @@
           "revoked": "Révoqué",
           "changed": "Modifié",
           "restored": "Restauré",
-          "resumed": "Repris"
+          "resumed": "Repris",
+          "pause_planned": "Pause planifiée",
+          "revocation_planned": "Révocation planifiée",
+          "revocation_withdrawn": "Révocation annulée"
         },
         "types": {
           "agent": "Agent",
@@ -10799,8 +10802,18 @@
         "calledOff": {
           "kept": "Il a été conservé",
           "paused": "Il a été mis en pause à la main",
-          "policy_off": "La mise en pause automatique a été désactivée"
+          "policy_off": "La mise en pause automatique a été désactivée",
+          "used": "Il a de nouveau été utilisé",
+          "gone": "Il a été archivé ou supprimé",
+          "waiting": "Sa suggestion ne s’applique plus"
         },
+        "revocationWithdrawn": {
+          "kept": "Elle a été conservée",
+          "used": "Elle a de nouveau été utilisée",
+          "policy_off": "La révocation automatique a été désactivée",
+          "later": "Sa révocation a été repoussée de plus d’une semaine"
+        },
+        "dueOn": "Prévu le {date}",
         "resolvedWhy": "Résolu : {why}",
         "alsoStopped": "A aussi arrêté {list}",
         "switchedOn": "Rangement activé",

@@ -1,6 +1,7 @@
 """What History used to miss: deletions, restores, an archive's cascade and the master switch."""
 
 import uuid
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
@@ -20,11 +21,13 @@ from app.schemas.housekeeping import (
 from app.schemas.sync_source import SyncSourceUpdate
 from app.services.agent_registry import AgentRegistryService
 from app.services.channel_bot import ChannelBotService
-from app.services.housekeeping import HousekeepingService
+from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.sync_source import SyncSourceService
 from app.services.watches import WatchService
-from tests.integration.test_housekeeping import Tenant, _days_ago
+from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
+from tests.integration.test_housekeeping_access import _key, _policy
+from tests.integration.test_housekeeping_auto_pause import _pass, _switch, _unread
 from tests.integration.test_housekeeping_channels import _bot
 from tests.integration.test_housekeeping_history import _audit, _suggest
 from tests.integration.test_housekeeping_knowledge import _base, _source
@@ -535,3 +538,59 @@ class TestAPlannedPause:
         await self._paused_by_hand(tenant, routine.id, routine.agent_id)
 
         assert await _history(tenant, tenant.owner) == []
+
+
+class TestWhatWasPlanned:
+    async def test_a_key_s_warning_and_its_withdrawal_are_listed_for_its_owner(
+        self, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=85)
+        policy = ApiKeyRevocationPolicy(tenant.db)
+        await policy.apply(tenant.org.id, now=NOW)
+        key.last_used_at = NOW + timedelta(days=1)
+        await tenant.db.flush()
+
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=2))
+
+        withdrawn, planned = await _history(tenant, member)
+        assert (planned.kind, planned.resource_id, planned.actor_user_id, planned.system) == (
+            "revocation_planned",
+            key.id,
+            None,
+            False,
+        )
+        assert (planned.days, planned.due_at, planned.resource_name) == (
+            85,
+            NOW + timedelta(days=7),
+            key.name,
+        )
+        assert (withdrawn.kind, withdrawn.reason, withdrawn.due_at) == (
+            "revocation_withdrawn",
+            "used",
+            None,
+        )
+        [row] = await _actions(tenant.db, "housekeeping.key_revocation_planned")
+        assert (row.details or {})["warned"] == [str(member.user_id)]
+
+    async def test_the_nightly_pass_records_a_pause_it_calls_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        routine.is_active = False
+        routine.archived_at = NOW
+        await db.flush()
+
+        await _pass(tenant, 1)
+
+        [row] = await _actions(db, "housekeeping.pause_called_off")
+        assert (row.actor_user_id, row.target_id, (row.details or {})["reason"]) == (
+            None,
+            str(routine.id),
+            "gone",
+        )
+        [planned] = await _actions(db, "housekeeping.pause_planned")
+        assert (planned.details or {})["warned"] == [str(routine.created_by_user_id)]

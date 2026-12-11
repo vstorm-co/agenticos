@@ -33,7 +33,8 @@ import { ARCHIVE_STOP_ORDER } from "@/components/agents/archive-impact";
 import { useReasonLabel } from "./finding-badge";
 
 const KEEP_REASONS = ["seasonal", "used_outside_platform", "other"];
-const CALL_OFF_REASONS = ["kept", "paused", "policy_off"];
+const CALL_OFF_REASONS = ["kept", "paused", "policy_off", "used", "gone", "waiting"];
+const WITHDRAWN_REASONS = ["kept", "used", "policy_off", "later"];
 const TYPES: readonly HousekeepingResourceType[] = [
   "agent",
   "workflow",
@@ -169,6 +170,11 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const stopped = useStopped()(item.stopped);
   const type = item.resource_type && t(`types.${item.resource_type}`);
   const via = item.via && t(`via.${item.via.kind}`, { label: item.via.label ?? "none" });
+  const due =
+    item.due_at &&
+    t("dueOn", {
+      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.due_at)),
+    });
   const who =
     item.actor_user_id === null
       ? t(item.system ? "bySystem" : "byPolicy")
@@ -198,6 +204,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
         {via && <span>{via}</span>}
         {change && <span>{change}</span>}
         {stopped && <span>{stopped}</span>}
+        {due && <span>{due}</span>}
         {settings.lines.map((line) => (
           <span key={line}>{line}</span>
         ))}
@@ -303,7 +310,16 @@ function useWhy(): (item: HousekeepingHistoryItem) => string | null {
       return reason && KEEP_REASONS.includes(reason) ? tKeep(`reasons.${reason}`) : null;
     if (kind === "pause_called_off")
       return reason && CALL_OFF_REASONS.includes(reason) ? t(`calledOff.${reason}`) : null;
-    if (kind === "paused_by_policy" || kind === "revoked_by_policy")
+    if (kind === "revocation_withdrawn")
+      return reason && WITHDRAWN_REASONS.includes(reason)
+        ? t(`revocationWithdrawn.${reason}`)
+        : null;
+    if (
+      kind === "paused_by_policy" ||
+      kind === "revoked_by_policy" ||
+      kind === "pause_planned" ||
+      kind === "revocation_planned"
+    )
       return days === null ? null : tReasons("unused", { days });
     if (kind === "settings_updated" || reason === null) return null;
     return reasonLabel({ reason_key: reason, params: item.params });

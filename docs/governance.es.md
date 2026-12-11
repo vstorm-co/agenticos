@@ -1,5 +1,5 @@
 ---
-source_sha: "cd253d900e04"
+source_sha: "79d402c8e106"
 ---
 
 # Governance { #governance }
@@ -3199,8 +3199,13 @@ tarjeta **Historial** que enlaza con ella.
 - Un cambio en la configuración de la limpieza, un conservar y su fin.
 - Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
   que pausó (`housekeeping.policy_paused`) y una clave que revocó.
-- Una pausa que se canceló, y por qué: se conservó, se pausó a mano o se apagó la
-  política. Cada una escribe `housekeeping.pause_called_off`.
+- Una pausa o una revocación que planificó, con el día previsto y a quién se
+  avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+- Una pausa que se canceló, y por qué: se conservó, se pausó a mano, se volvió a
+  usar, se archivó o se borró, ya no se sugiere o se apagó la política. Cada una
+  escribe `housekeeping.pause_called_off`. Un aviso sobre una clave retirado,
+  porque se conservó o se volvió a usar, se apagó la política o la revocación se
+  alejó más de una semana, escribe `housekeeping.key_revocation_withdrawn`.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
   recurso que tenía una sugerencia o una pausa planificada abierta en ese
   momento, con el botón que sea.

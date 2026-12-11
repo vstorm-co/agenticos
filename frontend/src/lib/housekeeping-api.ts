@@ -321,7 +321,10 @@ export type HousekeepingHistoryKind =
   | "revoked"
   | "changed"
   | "restored"
-  | "resumed";
+  | "resumed"
+  | "pause_planned"
+  | "revocation_planned"
+  | "revocation_withdrawn";
 
 /** An API key (its prefix), an in-app assistant, an AI client, or a routine (its name). */
 export interface HousekeepingVia {
@@ -361,6 +364,8 @@ export interface HousekeepingHistoryItem {
   fields: string[];
   /** For an archived agent, how many of each kind the archive switched off with it. */
   stopped: Record<string, number>;
+  /** For a planned pause or revocation, when it was to happen. */
+  due_at: string | null;
   /** For a settings change, each value it moved; empty on an entry from before they were kept. */
   settings: HousekeepingSettingChange[];
   /** For a change that settled a suggestion: which part changed, e.g. `model`. */

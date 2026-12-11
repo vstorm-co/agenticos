@@ -118,6 +118,7 @@ class AutoPause:
         await self._load([(action.resource_type, action.resource_id) for action in actions])
         warned = paused = closed = 0
         planned: set[Key] = set()
+        called_off: dict[str, list[HousekeepingPlannedAction]] = {}
         for action in actions:
             key = (action.resource_type, action.resource_id)
             finding = findings.get(key)
@@ -130,15 +131,13 @@ class AutoPause:
             else:
                 reason = None
             if reason is not None:
-                await housekeeping_repo.update_planned_action(
-                    self.db, action=action, update_data={"closed_at": now, "closed_reason": reason}
-                )
                 if action.done_at is None:
-                    await NotificationService(self.db).housekeeping_pause_settled(
-                        action.id,
-                        organization_id=organization_id,
-                        outcome="called_off",
-                        reason=reason,
+                    called_off.setdefault(reason, []).append(action)
+                else:
+                    await housekeeping_repo.update_planned_action(
+                        self.db,
+                        action=action,
+                        update_data={"closed_at": now, "closed_reason": reason},
                     )
                 closed += 1
                 continue
@@ -146,8 +145,21 @@ class AutoPause:
             if action.done_at is None and finding is not None and now >= action.due_at:
                 await self._pause(action, finding)
                 paused += 1
+        new: list[HousekeepingPlannedAction] = []
         if settings.auto_pause.enabled:
-            warned = await self._warn(findings, planned)
+            new = await self._warn(findings, planned)
+            warned = len(new)
+        for reason, actions_called_off in sorted(called_off.items()):
+            await _call_off(
+                self.db,
+                organization_id,
+                actions_called_off,
+                reason=reason,
+                actor_user_id=None,
+                now=now,
+            )
+        for action in new:
+            await self._audit_planned(action)
         if warned or paused or closed:
             logger.info(
                 "housekeeping_policy_applied",
@@ -267,8 +279,33 @@ class AutoPause:
             },
         )
 
-    async def _warn(self, findings: dict[Key, HousekeepingFinding], planned: set[Key]) -> int:
-        """Plan a pause for each suggestion with none, unless it was resumed lately."""
+    async def _audit_planned(self, action: HousekeepingPlannedAction) -> None:
+        row = self.rows[(action.resource_type, action.resource_id)]
+        warned = _answerable(row)
+        await record_audit(
+            self.db,
+            actor_user_id=None,
+            organization_id=self.organization_id,
+            action="housekeeping.pause_planned",
+            target_type=action.resource_type,
+            target_id=str(action.resource_id),
+            details={
+                "rule": action.rule,
+                "name": row.name,
+                "days": action.params.get("days"),
+                "due_at": action.due_at.isoformat(),
+                "warned": [] if warned is None else [str(warned)],
+            },
+        )
+
+    async def _warn(
+        self, findings: dict[Key, HousekeepingFinding], planned: set[Key]
+    ) -> list[HousekeepingPlannedAction]:
+        """Plan a pause for each suggestion with none, unless it was resumed lately.
+
+        Returns:
+            The pauses planned, for the pass to audit once its row work is done.
+        """
         longest = max(
             _threshold(self.settings, resource_type).days for resource_type in RULE_TYPES.values()
         )
@@ -291,6 +328,7 @@ class AutoPause:
         await self._load([(finding.resource_type, finding.resource_id) for finding in new])
         new = [finding for finding in new if self._organization_owns(finding)]
         notifications = NotificationService(self.db)
+        made: list[HousekeepingPlannedAction] = []
         for finding in new:
             row = self.rows[(finding.resource_type, finding.resource_id)]
             days = finding.params.get("days")
@@ -307,6 +345,7 @@ class AutoPause:
                 warned_at=self.now,
                 due_at=self.now + WARNING_PERIOD,
             )
+            made.append(action)
             if isinstance(row, AgentTrigger):
                 await notifications.housekeeping_pause_planned(
                     organization_id=self.organization_id,
@@ -314,7 +353,7 @@ class AutoPause:
                     resource_kind="routine",
                     resource_id=row.id,
                     resource_name=row.name or await self._agent_name(row.agent_id),
-                    answerable_user_id=row.created_by_user_id,
+                    answerable_user_id=_answerable(row),
                     days=days if isinstance(days, int) else 0,
                     due_at=action.due_at,
                 )
@@ -325,11 +364,11 @@ class AutoPause:
                     resource_kind="knowledge_base",
                     resource_id=row.id,
                     resource_name=row.name,
-                    answerable_user_id=row.owner_user_id,
+                    answerable_user_id=_answerable(row),
                     days=days if isinstance(days, int) else 0,
                     due_at=action.due_at,
                 )
-        return len(new)
+        return made
 
     def _organization_owns(self, finding: HousekeepingFinding) -> bool:
         """Whether the resource is the organization's to pause, not one person's own."""
@@ -341,6 +380,11 @@ class AutoPause:
             self.db, organization_id=self.organization_id, resource_type="agent", ids=[agent_id]
         )
         return next(row.name for row in rows if isinstance(row, Agent))
+
+
+def _answerable(row: Resource) -> UUID | None:
+    """Who is warned of a pause: the routine's creator, or the base's owner."""
+    return row.created_by_user_id if isinstance(row, AgentTrigger) else row.owner_user_id
 
 
 async def _call_off(

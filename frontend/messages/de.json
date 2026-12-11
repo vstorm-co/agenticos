@@ -11155,7 +11155,10 @@
           "revoked": "Widerrufen",
           "changed": "Geändert",
           "restored": "Wiederhergestellt",
-          "resumed": "Fortgesetzt"
+          "resumed": "Fortgesetzt",
+          "pause_planned": "Pause geplant",
+          "revocation_planned": "Widerruf geplant",
+          "revocation_withdrawn": "Widerruf abgesagt"
         },
         "types": {
           "agent": "Agent",
@@ -11175,8 +11178,18 @@
         "calledOff": {
           "kept": "Es wurde behalten",
           "paused": "Es wurde von Hand pausiert",
-          "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
+          "policy_off": "Das automatische Pausieren wurde ausgeschaltet",
+          "used": "Es wurde wieder genutzt",
+          "gone": "Es wurde archiviert oder gelöscht",
+          "waiting": "Sein Vorschlag gilt nicht mehr"
         },
+        "revocationWithdrawn": {
+          "kept": "Er wurde behalten",
+          "used": "Er wurde wieder genutzt",
+          "policy_off": "Der automatische Widerruf wurde ausgeschaltet",
+          "later": "Sein Widerruf rückte mehr als eine Woche weg"
+        },
+        "dueOn": "Fällig am {date}",
         "resolvedWhy": "Erledigt: {why}",
         "alsoStopped": "Außerdem gestoppt: {list}",
         "switchedOn": "Aufräumen eingeschaltet",

@@ -2999,8 +2999,13 @@ it.
 - A change to the housekeeping settings, a keep, and a keep stopped.
 - What the policy did on its own, with nobody named: a routine or base it paused
   (`housekeeping.policy_paused`) and a key it revoked.
-- A pause it called off, and why: kept, paused by hand, or the policy switched
-  off. Each writes `housekeeping.pause_called_off`.
+- A pause or revocation it planned, with the day it is due and who was warned
+  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+- A pause it called off, and why: kept, paused by hand, used again, archived or
+  deleted, no longer suggested, or the policy switched off. Each writes
+  `housekeeping.pause_called_off`. A key's warning withdrawn, because the key
+  was kept or used again, the policy was switched off or the revocation moved
+  more than a week away, writes `housekeeping.key_revocation_withdrawn`.
 - An archive, delete, pause, switch-off, revocation or schedule change made on a
   resource while it had a suggestion or a planned pause open, whichever button
   made it. It shows the

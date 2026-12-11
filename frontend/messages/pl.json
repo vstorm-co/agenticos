@@ -7219,7 +7219,10 @@
           "revoked": "Unieważniono",
           "changed": "Zmieniono",
           "restored": "Przywrócono",
-          "resumed": "Wznowiono"
+          "resumed": "Wznowiono",
+          "pause_planned": "Zaplanowano wstrzymanie",
+          "revocation_planned": "Zaplanowano unieważnienie",
+          "revocation_withdrawn": "Odwołano unieważnienie"
         },
         "types": {
           "agent": "Agent",
@@ -7239,8 +7242,18 @@
         "calledOff": {
           "kept": "Zostało zachowane",
           "paused": "Wstrzymano ręcznie",
-          "policy_off": "Wyłączono automatyczne wstrzymywanie"
+          "policy_off": "Wyłączono automatyczne wstrzymywanie",
+          "used": "Znów było używane",
+          "gone": "Zostało zarchiwizowane lub usunięte",
+          "waiting": "Podpowiedź już nie obowiązuje"
         },
+        "revocationWithdrawn": {
+          "kept": "Został zachowany",
+          "used": "Znów był używany",
+          "policy_off": "Wyłączono automatyczne unieważnianie",
+          "later": "Unieważnienie przesunęło się o ponad tydzień"
+        },
+        "dueOn": "Termin: {date}",
         "resolvedWhy": "Rozwiązano: {why}",
         "alsoStopped": "Zatrzymano też: {list}",
         "switchedOn": "Włączono porządki",

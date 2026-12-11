@@ -1,5 +1,5 @@
 ---
-source_sha: "cd253d900e04"
+source_sha: "79d402c8e106"
 ---
 
 # Governance { #governance }
@@ -3169,8 +3169,14 @@ niej.
 - Zmiana ustawień porządków, zachowanie i zakończenie zachowania.
 - Co polityka zrobiła sama, bez wskazania osoby: wstrzymana rutyna lub baza
   (`housekeeping.policy_paused`) i unieważniony klucz.
-- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie albo wyłączenie
-  polityki. Każde zapisuje `housekeeping.pause_called_off`.
+- Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z
+  tym, kogo ostrzeżono (`housekeeping.pause_planned`,
+  `housekeeping.key_revocation_planned`).
+- Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie, ponowne użycie,
+  archiwizacja lub usunięcie, brak podpowiedzi albo wyłączenie polityki. Każde
+  zapisuje `housekeeping.pause_called_off`. Wycofane ostrzeżenie o kluczu, bo
+  klucz zachowano lub znów go użyto, wyłączono politykę albo unieważnienie
+  przesunęło się o ponad tydzień, zapisuje `housekeeping.key_revocation_withdrawn`.
 - Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
   harmonogramu zasobu, który miał wtedy otwartą podpowiedź lub zaplanowane
   wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi. Archiwizacja agenta mówi też, co

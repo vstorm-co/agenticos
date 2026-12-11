@@ -11316,7 +11316,10 @@
           "revoked": "Đã thu hồi",
           "changed": "Đã thay đổi",
           "restored": "Đã khôi phục",
-          "resumed": "Đã tiếp tục"
+          "resumed": "Đã tiếp tục",
+          "pause_planned": "Đã lên kế hoạch tạm dừng",
+          "revocation_planned": "Đã lên kế hoạch thu hồi",
+          "revocation_withdrawn": "Đã hủy thu hồi"
         },
         "types": {
           "agent": "Agent",
@@ -11336,8 +11339,18 @@
         "calledOff": {
           "kept": "Mục đã được giữ lại",
           "paused": "Mục đã bị tạm dừng thủ công",
-          "policy_off": "Tự động tạm dừng đã bị tắt"
+          "policy_off": "Tự động tạm dừng đã bị tắt",
+          "used": "Mục đã được dùng lại",
+          "gone": "Mục đã được lưu trữ hoặc bị xóa",
+          "waiting": "Gợi ý không còn áp dụng"
         },
+        "revocationWithdrawn": {
+          "kept": "Khóa đã được giữ lại",
+          "used": "Khóa đã được dùng lại",
+          "policy_off": "Tự động thu hồi đã bị tắt",
+          "later": "Việc thu hồi đã lùi xa hơn một tuần"
+        },
+        "dueOn": "Hạn: {date}",
         "resolvedWhy": "Đã giải quyết: {why}",
         "alsoStopped": "Cũng đã dừng {list}",
         "switchedOn": "Đã bật dọn dẹp",

@@ -11355,7 +11355,10 @@
           "revoked": "Revoked",
           "changed": "Changed",
           "restored": "Restored",
-          "resumed": "Resumed"
+          "resumed": "Resumed",
+          "pause_planned": "Pause planned",
+          "revocation_planned": "Revocation planned",
+          "revocation_withdrawn": "Revocation called off"
         },
         "types": {
           "agent": "Agent",
@@ -11375,8 +11378,18 @@
         "calledOff": {
           "kept": "It was kept",
           "paused": "It was paused by hand",
-          "policy_off": "Automatic pausing was switched off"
+          "policy_off": "Automatic pausing was switched off",
+          "used": "It was used again",
+          "gone": "It was archived or deleted",
+          "waiting": "Its suggestion no longer applies"
         },
+        "revocationWithdrawn": {
+          "kept": "It was kept",
+          "used": "It was used again",
+          "policy_off": "Automatic revocation was switched off",
+          "later": "Its revocation moved more than a week away"
+        },
+        "dueOn": "Due {date}",
         "resolvedWhy": "Resolved: {why}",
         "alsoStopped": "Also stopped {list}",
         "switchedOn": "Turned housekeeping on",

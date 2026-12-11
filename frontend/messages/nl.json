@@ -11239,7 +11239,10 @@
           "revoked": "Ingetrokken",
           "changed": "Gewijzigd",
           "restored": "Hersteld",
-          "resumed": "Hervat"
+          "resumed": "Hervat",
+          "pause_planned": "Pauze gepland",
+          "revocation_planned": "Intrekking gepland",
+          "revocation_withdrawn": "Intrekking afgeblazen"
         },
         "types": {
           "agent": "Agent",
@@ -11259,8 +11262,18 @@
         "calledOff": {
           "kept": "Het werd behouden",
           "paused": "Het werd met de hand gepauzeerd",
-          "policy_off": "Automatisch pauzeren werd uitgeschakeld"
+          "policy_off": "Automatisch pauzeren werd uitgeschakeld",
+          "used": "Het werd weer gebruikt",
+          "gone": "Het werd gearchiveerd of verwijderd",
+          "waiting": "De suggestie geldt niet meer"
         },
+        "revocationWithdrawn": {
+          "kept": "Hij werd behouden",
+          "used": "Hij werd weer gebruikt",
+          "policy_off": "Automatisch intrekken werd uitgeschakeld",
+          "later": "De intrekking schoof meer dan een week op"
+        },
+        "dueOn": "Gepland op {date}",
         "resolvedWhy": "Opgelost: {why}",
         "alsoStopped": "Ook gestopt: {list}",
         "switchedOn": "Opruimen ingeschakeld",

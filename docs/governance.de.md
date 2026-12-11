@@ -1,5 +1,5 @@
 ---
-source_sha: "cd253d900e04"
+source_sha: "79d402c8e106"
 ---
 
 # Governance { #governance }
@@ -3389,8 +3389,15 @@ eine Karte **Verlauf**, die dorthin verlinkt.
 - Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
   pausierte Routine oder Datenbank (`housekeeping.policy_paused`) und ein
   widerrufener Schlüssel.
-- Eine abgesagte Pause und warum: behalten, von Hand pausiert oder die Richtlinie
-  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`.
+- Eine geplante Pause oder ein geplanter Widerruf, mit dem fälligen Tag und wer
+  gewarnt wurde (`housekeeping.pause_planned`,
+  `housekeeping.key_revocation_planned`).
+- Eine abgesagte Pause und warum: behalten, von Hand pausiert, wieder genutzt,
+  archiviert oder gelöscht, nicht mehr vorgeschlagen oder die Richtlinie
+  ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`. Eine
+  zurückgenommene Warnung zu einem Schlüssel, weil er behalten oder wieder
+  genutzt wurde, die Richtlinie aus ist oder der Widerruf mehr als eine Woche
+  wegrückte, schreibt `housekeeping.key_revocation_withdrawn`.
 - Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
   Zeitplan an einer Ressource, die da einen offenen Vorschlag oder eine geplante
   Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Das Archivieren

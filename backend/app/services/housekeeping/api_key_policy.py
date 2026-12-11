@@ -5,8 +5,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.db.locks import LockScope, hold_subject
 from app.db.models.api_key import ApiKey
 from app.repositories import api_key_repo, housekeeping_repo, organization_repo, user_repo
@@ -113,6 +115,7 @@ class ApiKeyRevocationPolicy:
         await user_repo.hold_key_share(self.db, sorted({key.user_id for key in listed}))
         notices = NotificationService(self.db)
         due: list[ApiKey] = []
+        trail: list[tuple[str, ApiKey, dict[str, JsonValue]]] = []
         warned = 0
         for listed_key in listed:
             key = await api_key_repo.get_unrevoked_for_update(self.db, listed_key.id)
@@ -130,11 +133,9 @@ class ApiKeyRevocationPolicy:
                 key = await api_key_repo.update(
                     self.db, key=key, update_data={"auto_revoke_warned_at": None}
                 )
-                await notices.api_key_revocation_called_off(
-                    key,
-                    warned_at=warned_at,
-                    reason=_withdrawn(key, warned_at, kept, policy.enabled),
-                )
+                reason = _withdrawn(key, warned_at, kept, policy.enabled)
+                await notices.api_key_revocation_called_off(key, warned_at=warned_at, reason=reason)
+                trail.append(("housekeeping.key_revocation_withdrawn", key, {"reason": reason}))
                 warned_at = None
             if not applies:
                 continue
@@ -143,14 +144,34 @@ class ApiKeyRevocationPolicy:
                     key = await api_key_repo.update(
                         self.db, key=key, update_data={"auto_revoke_warned_at": now}
                     )
+                    revoke_on = max(revoke_at, now + WARNING)
                     await notices.api_key_revocation(
-                        key,
-                        unused_days=(now - unused_since).days,
-                        revoke_on=max(revoke_at, now + WARNING),
+                        key, unused_days=(now - unused_since).days, revoke_on=revoke_on
+                    )
+                    trail.append(
+                        (
+                            "housekeeping.key_revocation_planned",
+                            key,
+                            {
+                                "unused_days": (now - unused_since).days,
+                                "due_at": revoke_on.isoformat(),
+                                "warned": [str(key.user_id)],
+                            },
+                        )
                     )
                     warned += 1
             elif now >= _due(unused_since, warned_at, days=policy.days):
                 due.append(key)
+        for action, key, details in trail:
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action=action,
+                target_type="api_key",
+                target_id=str(key.id),
+                details={"name": key.name, "prefix": key.prefix, **details},
+            )
         revoked = await ApiKeyService(self.db).revoke_unused(due, days=policy.days)
         for key in revoked:
             await notices.api_key_revocation(
