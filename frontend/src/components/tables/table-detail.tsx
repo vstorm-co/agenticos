@@ -314,6 +314,17 @@ export function TableDetail({
       ? (requestedView?.kind ?? (narrowScreen ? "list" : "table"))
       : parseTab(tabParam);
   const activeView = requestedView?.kind === tab ? requestedView : null;
+  // A view's settings as last asked for, until the save that carries them lands:
+  // a second change made meanwhile builds on the first instead of on the view as
+  // the server last sent it, and the saves go one after another.
+  const [savingConfig, setSavingConfig] = useState<{
+    viewId: string;
+    config: TableViewRead["config"];
+  } | null>(null);
+  const savingRef = useRef(savingConfig);
+  const saves = useRef<Promise<void>>(Promise.resolve());
+  const viewConfig =
+    activeView && savingConfig?.viewId === activeView.id ? savingConfig.config : activeView?.config;
   const [sort, setSort] = useState<RecordSort>(activeView?.config.sort ?? DEFAULT_SORT);
   const [filters, setFilters] = useState<RecordFilter[]>(activeView?.config.filters ?? []);
   const [searchDraft, setSearchDraft] = useState(activeView?.config.search ?? "");
@@ -500,7 +511,7 @@ export function TableDetail({
   const dated = liveColumns.filter(
     (column) => column.type === "date" || column.type === "datetime",
   );
-  const calendarConfig = tab === "calendar" ? (activeView?.config.calendar ?? null) : null;
+  const calendarConfig = tab === "calendar" ? (viewConfig?.calendar ?? null) : null;
   const calendarMode =
     (modePick?.viewId === activeView?.id ? modePick?.mode : null) ??
     calendarConfig?.mode ??
@@ -530,7 +541,7 @@ export function TableDetail({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
-  const timelineConfig = tab === "timeline" ? (activeView?.config.timeline ?? null) : null;
+  const timelineConfig = tab === "timeline" ? (viewConfig?.timeline ?? null) : null;
   const timelineScale =
     (scalePick?.viewId === activeView?.id ? scalePick?.scale : null) ??
     timelineConfig?.scale ??
@@ -562,21 +573,37 @@ export function TableDetail({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
-  const saveKanban = (view: TableViewRead, next: KanbanConfig) => {
-    updateView
-      .mutateAsync({ viewId: view.id, data: { config: { ...view.config, kanban: next } } })
-      .catch((error: unknown) => toast.error(getErrorMessage(error, tErrors)));
+  const saveConfig = (
+    view: TableViewRead,
+    change: (config: TableViewRead["config"]) => TableViewRead["config"],
+  ) => {
+    const held = savingRef.current;
+    const mine = {
+      viewId: view.id,
+      config: change(held?.viewId === view.id ? held.config : view.config),
+    };
+    savingRef.current = mine;
+    setSavingConfig(mine);
+    saves.current = saves.current
+      .then(async () => {
+        await updateView.mutateAsync({ viewId: view.id, data: { config: mine.config } });
+      })
+      .catch((error: unknown) => {
+        toast.error(getErrorMessage(error, tErrors));
+      })
+      .finally(() => {
+        // The last change asked for has landed, or failed: the view as read is the truth.
+        if (savingRef.current !== mine) return;
+        savingRef.current = null;
+        setSavingConfig(null);
+      });
   };
-  const saveTimeline = (view: TableViewRead, next: TimelineConfig) => {
-    updateView
-      .mutateAsync({ viewId: view.id, data: { config: { ...view.config, timeline: next } } })
-      .catch((error: unknown) => toast.error(getErrorMessage(error, tErrors)));
-  };
-  const saveCalendar = (view: TableViewRead, next: CalendarConfig) => {
-    updateView
-      .mutateAsync({ viewId: view.id, data: { config: { ...view.config, calendar: next } } })
-      .catch((error: unknown) => toast.error(getErrorMessage(error, tErrors)));
-  };
+  const saveKanban = (view: TableViewRead, next: KanbanConfig) =>
+    saveConfig(view, (config) => ({ ...config, kanban: next }));
+  const saveTimeline = (view: TableViewRead, next: TimelineConfig) =>
+    saveConfig(view, (config) => ({ ...config, timeline: next }));
+  const saveCalendar = (view: TableViewRead, next: CalendarConfig) =>
+    saveConfig(view, (config) => ({ ...config, calendar: next }));
   const isDefaultView = activeView !== null && activeView.id === table.default_view_id;
   const VisibilityIcon = VISIBILITY_ICON[table.visibility];
   const unsaved =
@@ -1026,7 +1053,7 @@ export function TableDetail({
                       <KanbanSettings
                         columns={table.columns}
                         groupColumn={groupColumn}
-                        config={activeView.config.kanban ?? {}}
+                        config={viewConfig?.kanban ?? {}}
                         onChange={(next) => saveKanban(activeView, next)}
                       />
                     )}
@@ -1185,7 +1212,7 @@ export function TableDetail({
                     columns={table.columns}
                     shownColumns={columns}
                     groupByColumnId={groupBy}
-                    kanban={activeView?.config.kanban ?? null}
+                    kanban={viewConfig?.kanban ?? null}
                     viewId={activeView?.id ?? null}
                     baseFilters={applied}
                     search={search}

@@ -96,10 +96,20 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
     document.addEventListener("keydown", cancel);
     return () => document.removeEventListener("keydown", cancel);
   }, [draggingItem, reset]);
-  const hitLane = (event: PointerEvent) =>
-    document
+  // The lane under the pointer, looking through what is drawn over it: a
+  // month calendar's bars sit in an overlay above the days, not inside them,
+  // so the topmost element alone would drop a record released on a bar.
+  const hitLane = (event: PointerEvent) => {
+    const top = document
       .elementFromPoint?.(event.clientX, event.clientY)
-      ?.closest<HTMLElement>("[data-kanban-lane]") ?? null;
+      ?.closest<HTMLElement>("[data-kanban-lane]");
+    if (top) return top;
+    for (const element of document.elementsFromPoint?.(event.clientX, event.clientY) ?? []) {
+      const lane = element.closest<HTMLElement>("[data-kanban-lane]");
+      if (lane) return lane;
+    }
+    return null;
+  };
 
   function cardProps(item: T) {
     return {

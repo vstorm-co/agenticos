@@ -223,6 +223,7 @@ vi.mock("@/components/tables/timeline/timeline-settings", async () => {
     }) => (
       <div data-testid="timeline-settings">
         <button onClick={() => onChange({ ...config, status_field: "c2" })}>status-by-c2</button>
+        <button onClick={() => onChange({ ...config, owner_field: "c3" })}>owner-by-c3</button>
       </div>
     ),
   };
@@ -532,7 +533,8 @@ describe("the table detail page", () => {
 
     expect(await screen.findByRole("heading", { name: "Orders" })).toBeInTheDocument();
     expect(screen.getByText("Customer orders")).toBeInTheDocument();
-    expect(screen.getByText("Team")).toBeInTheDocument();
+    // Who the table is for is marked on its icon, read out by its label.
+    expect(screen.getByLabelText("Team")).toBeInTheDocument();
   });
 
   it("shows the grid view by default, with archived columns filtered out", async () => {
@@ -866,7 +868,9 @@ describe("the table detail page", () => {
       serve();
       renderPage();
 
-      expect(await screen.findByText("1 record")).toBeInTheDocument();
+      // The count rides the view picker, beside the view's name.
+      const picker = await screen.findByRole("combobox", { name: /select a table view/i });
+      await waitFor(() => expect(picker).toHaveTextContent("All records1"));
       const counted = vi
         .mocked(apiClient.post)
         .mock.calls.find(([path]) => path === "/tables/t1/records/count");
@@ -883,7 +887,8 @@ describe("the table detail page", () => {
       );
       renderPage();
 
-      expect(await screen.findByText("100,000+ records")).toBeInTheDocument();
+      const picker = await screen.findByRole("combobox", { name: /select a table view/i });
+      await waitFor(() => expect(picker).toHaveTextContent("100,000+"));
     });
 
     it("loads the next hundred records as the grid nears its end, then stops at the last", async () => {
@@ -2076,7 +2081,7 @@ describe("the table's own controls", () => {
       await arrive();
 
       await user.click(await screen.findByRole("button", { name: "New task" }));
-      expect(screen.getByText("Project tasks")).toBeInTheDocument();
+      expect(screen.getByLabelText("Project tasks")).toBeInTheDocument();
       expect(screen.getByRole("dialog", { name: "New task" })).toBeInTheDocument();
       expect(screen.queryByRole("dialog", { name: "new-record-dialog" })).toBeNull();
       await user.keyboard("{Escape}");
@@ -2680,6 +2685,28 @@ describe("the timeline tab", () => {
     );
     await user.click(screen.getByRole("button", { name: "status-by-c2" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not a single-select"));
+  });
+
+  it("builds a second settings change on the first while that one is still saving", async () => {
+    serve({ tableFixture: dated(), viewsFixture: withTimeline() });
+    arriveAt("view=timeline&viewId=v-tl");
+    let land: (value: unknown) => void = () => {};
+    vi.mocked(apiClient.patch)
+      .mockImplementationOnce(() => new Promise((resolve) => (land = resolve)))
+      .mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("timeline-view");
+    await user.click(screen.getByRole("button", { name: "View settings" }));
+    await user.click(await screen.findByRole("button", { name: "status-by-c2" }));
+    await user.click(screen.getByRole("button", { name: "owner-by-c3" }));
+    // The second waits for the first, then carries both.
+    expect(apiClient.patch).toHaveBeenCalledTimes(1);
+    land({});
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(2));
+    expect(apiClient.patch).toHaveBeenLastCalledWith("/tables/t1/views/v-tl", {
+      config: { ...emptyConfig, timeline: { ...TIMELINE, status_field: "c2", owner_field: "c3" } },
+    });
   });
 
   it("offers no timeline settings to who cannot manage the view", async () => {

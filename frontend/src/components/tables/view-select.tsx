@@ -213,8 +213,8 @@ export function ViewSelect({
               aria-label={t("selectViewFor", { kind })}
             >
               <SelectValue placeholder={t("unsavedView")} />
-              {/* The page header counts the table's records; on the narrowest phone the
-                  view's name needs the room more than this view's count. */}
+              {/* How many records this view shows - the page's only count of them. On
+                  the narrowest phone the view's name needs the room more. */}
               {matching && (
                 <span className="text-muted-foreground shrink-0 text-xs tabular-nums max-[359px]:hidden">
                   {t(matching.capped ? "countCapped" : "count", { count: matching.count })}

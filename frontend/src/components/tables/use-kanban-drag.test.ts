@@ -127,6 +127,40 @@ describe("pointer dragging", () => {
     Reflect.deleteProperty(document, "elementFromPoint");
   });
 
+  it("drops into the lane beneath a bar drawn over it, as a month calendar's are", () => {
+    const onDrop = vi.fn();
+    const { result } = renderHook(() => useKanbanDrag<{ id: string }>(onDrop));
+    const card = document.createElement("div");
+    card.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
+    const day = document.createElement("div");
+    day.dataset.kanbanLane = "2026-12-14";
+    day.dataset.kanbanAccepts = "true";
+    // The bar sits in an overlay beside the days, not inside one.
+    const bar = document.createElement("div");
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => bar });
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [bar, day],
+    });
+    const item = { id: "r1" };
+    const event = (x: number) =>
+      ({
+        button: 0,
+        pointerId: 1,
+        clientX: x,
+        clientY: 10,
+        currentTarget: card,
+        target: card,
+        preventDefault: vi.fn(),
+      }) as unknown as React.PointerEvent<HTMLDivElement>;
+    act(() => result.current.cardProps(item).onPointerDown(event(10)));
+    act(() => result.current.cardProps(item).onPointerMove(event(40)));
+    act(() => result.current.cardProps(item).onPointerUp(event(40)));
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith(item, "2026-12-14");
+    Reflect.deleteProperty(document, "elementFromPoint");
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
   it("cancels a pointer move without writing", () => {
     const onDrop = vi.fn();
     const { result } = renderHook(() => useKanbanDrag(onDrop));

@@ -558,7 +558,14 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         if not isinstance(draft, dict):
             return agent
         spec = dict(draft)
-        spec["budget"] = None if monthly_usd is None else {"monthly_usd": monthly_usd}
+        # Only the monthly cap changes: the rest of the budget, such as the share
+        # of it an unattended hour may spend, stays as the draft had it.
+        kept = spec.get("budget")
+        spec["budget"] = (
+            None
+            if monthly_usd is None
+            else {**(kept if isinstance(kept, dict) else {}), "monthly_usd": monthly_usd}
+        )
         return await call(
             "PUT",
             f"/agents/{agent_id}/draft",

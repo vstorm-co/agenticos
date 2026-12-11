@@ -710,6 +710,25 @@ class TestTheAgentBudget:
             "expected_revision": "r7",
         }
 
+    async def test_a_new_cap_keeps_the_rest_of_the_budget(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        # The hourly share bounds what an unattended hour may spend; changing
+        # the monthly cap must not quietly reset it to the default.
+        api.request.side_effect = [
+            {
+                "draft_spec": {"budget": {"monthly_usd": 100, "hourly_percent": 1}},
+                "draft_revision": "r2",
+            },
+            {"id": str(AGENT)},
+        ]
+
+        await server.call_tool("set_agent_budget", {"agent_id": str(AGENT), "monthly_usd": 200})
+
+        assert api.request.await_args.kwargs["json"]["spec"] == {
+            "budget": {"monthly_usd": 200.0, "hourly_percent": 1}
+        }
+
     async def test_null_takes_the_agent_s_own_cap_away(
         self, server: FastMCP, api: MagicMock
     ) -> None:
