@@ -34,9 +34,10 @@ from typing import TYPE_CHECKING
 from PIL import Image
 
 from app.services.rag import _figures
-from app.services.rag._figures import Box
+from app.services.rag._geometry import Box, box_area, grown, inside, union_box
 from app.services.rag._liteparse_pictures import block_items, item_lines
 from app.services.rag._picture_regions import MIN_DPI, PRINT_TOLERANCE
+from app.services.rag._text_layer import PAGE_WORK
 from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
 if TYPE_CHECKING:
@@ -79,31 +80,16 @@ def _block_box(block: LayoutBlock | LayoutCell) -> Box | None:
     return None if b is None else (b.x, b.y, b.x + b.width, b.y + b.height)
 
 
-def _area(box: Box) -> float:
-    return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
+_RULE = 1.0
+"""Points of ruling a cell's box may reach past the shading drawn inside it.
+
+LiteParse measures a ruled cell over its ruling, and a shaded cell's fill sits inside
+that ruling: within the width of a rule, which counts as at least a point wide.
+"""
 
 
 def _overlap(a: Box, b: Box) -> tuple[float, float]:
     return min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
-
-
-def _union(boxes: Sequence[Box]) -> Box:
-    return (
-        min(b[0] for b in boxes),
-        min(b[1] for b in boxes),
-        max(b[2] for b in boxes),
-        max(b[3] for b in boxes),
-    )
-
-
-def _inside(inner: Box, outer: Box) -> bool:
-    t = PRINT_TOLERANCE
-    return (
-        inner[0] >= outer[0] - t
-        and inner[1] >= outer[1] - t
-        and inner[2] <= outer[2] + t
-        and inner[3] <= outer[3] + t
-    )
 
 
 def _covered(
@@ -123,13 +109,18 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
     the axes, so a shape is box-like when it has no curve and is either one segment
     thin (no thicker than two strokes) or a rectangle whose four edges are such
     segments: a diagonal, a diamond or an arrowhead has no segment along its edges.
+
+    A curved shape is box-like when it is a rounded rectangle, as a web page draws a
+    code chip or a callout: its four edges are straight segments that stop short of
+    each corner by the corner's radius, less than half its shorter side (as
+    PyMuPDF's `_corner_arc`). A circle's or a pill's sides have no straight part.
     """
     colour = (shape.fill_color or "").lower()
     if not shape.stroke and (not shape.fill or colour == _NO_INK or colour.startswith("00")):
         return None
     x, y, w, h = shape.bbox
     box = (x, y, x + w, y + h)
-    grown = (box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1)
+    reach = grown(box, 1)
     width = (
         max(
             (
@@ -137,14 +128,15 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
                 for line in graphics.lines
                 if line.stroke
                 and line.stroke_color == shape.stroke_color
-                and _inside(
+                and inside(
                     (
                         min(line.x1, line.x2),
                         min(line.y1, line.y2),
                         max(line.x1, line.x2),
                         max(line.y1, line.y2),
                     ),
-                    grown,
+                    reach,
+                    PRINT_TOLERANCE,
                 )
             ),
             default=0.0,
@@ -154,28 +146,34 @@ def _path(shape: VectorShape, graphics: VectorGraphics) -> _figures.Path | None:
     )
     stroke = max(width, 1.0)
     t = stroke + PRINT_TOLERANCE
-    boxlike = False
-    if not shape.has_curve:
-        if min(w, h) <= 2 * stroke + PRINT_TOLERANCE:
-            boxlike = True
-        else:
-            flat = [
-                ((ln.y1 + ln.y2) / 2, min(ln.x1, ln.x2), max(ln.x1, ln.x2))
-                for ln in graphics.lines
-                if abs(ln.y1 - ln.y2) <= PRINT_TOLERANCE
-            ]
-            upright = [
-                ((ln.x1 + ln.x2) / 2, min(ln.y1, ln.y2), max(ln.y1, ln.y2))
-                for ln in graphics.lines
-                if abs(ln.x1 - ln.x2) <= PRINT_TOLERANCE
-            ]
-            # A segment's geometry lies up to one stroke inside the ink box.
-            boxlike = all(
-                _covered(edge, box[0] + t, box[2] - t, flat, t) for edge in (box[1], box[3])
-            ) and all(
-                _covered(edge, box[1] + t, box[3] - t, upright, t) for edge in (box[0], box[2])
-            )
+    if shape.has_curve:
+        corner = min(w, h) / 2 - t
+        boxlike = corner > 0 and _edged(box, graphics, corner, t)
+    else:
+        boxlike = min(w, h) <= 2 * stroke + PRINT_TOLERANCE or _edged(box, graphics, t, t)
     return _figures.Path(box, width, boxlike)
+
+
+def _edged(box: Box, graphics: VectorGraphics, inset: float, t: float) -> bool:
+    """Whether each edge of `box` is a straight segment from `inset` of one end to the other.
+
+    A segment's geometry lies up to one stroke (`t`) inside the ink box.
+    """
+    flat = [
+        ((ln.y1 + ln.y2) / 2, min(ln.x1, ln.x2), max(ln.x1, ln.x2))
+        for ln in graphics.lines
+        if abs(ln.y1 - ln.y2) <= PRINT_TOLERANCE
+    ]
+    upright = [
+        ((ln.x1 + ln.x2) / 2, min(ln.y1, ln.y2), max(ln.y1, ln.y2))
+        for ln in graphics.lines
+        if abs(ln.x1 - ln.x2) <= PRINT_TOLERANCE
+    ]
+    return all(
+        _covered(edge, box[0] + inset, box[2] - inset, flat, t) for edge in (box[1], box[3])
+    ) and all(
+        _covered(edge, box[1] + inset, box[3] - inset, upright, t) for edge in (box[0], box[2])
+    )
 
 
 def _picture_zoom(image: ExtractedImage) -> float:
@@ -191,7 +189,7 @@ def _picture_zoom(image: ExtractedImage) -> float:
 def _under_body_text(box: Box, lines: Sequence[_figures.Line], body: float | None) -> bool:
     """Whether a line of body text (of height `body`) lies inside `box`: the page is printed over it."""
     return body is not None and any(
-        round(line.size) == body and _inside(line.box, box) for line in lines
+        round(line.size) == body and inside(line.box, box, PRINT_TOLERANCE) for line in lines
     )
 
 
@@ -205,9 +203,12 @@ def _table(
     and the shading around the cells, which are the table's own.
 
     None for a block with neither, and for a page layout LiteParse read as a grid:
-    one whose cell holds a shape that holds a line of text without being the cell
-    (the boxes of a flowchart), which no table cell does, or whose rows no drawn
-    edge separates across their text (the two lines of an org chart's box). A
+    one whose cell holds a shape that holds a line of text without being the cell or
+    its shading (the boxes of a flowchart), which no table cell does, or whose rows no drawn
+    edge separates across their text (the two lines of an org chart's box). The
+    rows are compared column by column, and a column whose cell in one of the two
+    rows holds no text is skipped: that is a cell merged across them, its text in
+    the other row. A
     borderless table draws nothing the rule could take for a figure, so leaving
     it out changes nothing.
     """
@@ -217,33 +218,41 @@ def _table(
         for cell in row
         if (box := _block_box(cell)) is not None
     )
-    text = _union(cells) if cells else _block_box(block)
+    text = union_box(cells) if cells else _block_box(block)
     if text is None:
         return None
     for path in paths:
         b = path.box
         if any(
-            _inside(b, cell) and not _inside(cell, b) and any(_inside(ln.box, b) for ln in lines)
+            inside(b, cell, PRINT_TOLERANCE)
+            and not inside(cell, grown(b, _RULE), PRINT_TOLERANCE)
+            and any(inside(ln.box, b, PRINT_TOLERANCE) for ln in lines)
             for cell in cells
         ):
             return None
     rows = [
-        [b for cell in row if (b := _block_box(cell)) is not None]
+        [(b, bool(cell.text.strip())) for cell in row if (b := _block_box(cell)) is not None]
         for row in ([block.header] if block.header else []) + (block.rows or [])
     ]
     rows = [row for row in rows if row]
     edges = _horizontal_edges(paths)
     for upper, lower in pairwise(rows):
-        a, b = max(c[3] for c in upper), min(c[1] for c in lower)
-        held = [
-            ln.box
-            for ln in lines
-            if any(_inside(_middle(ln.box), cell) for cell in (*upper, *lower))
-        ]
-        span = _union(held or [*upper, *lower])
-        if not _ruled(edges, min(a, b), max(a, b), span[0], span[2]):
-            return None
-    return _figures.Table(_union([text, *_figures.touching(paths, [text])]), cells)
+        a, b = max(c[3] for c, _ in upper), min(c[1] for c, _ in lower)
+        for cell, written in lower:
+            above = [c for c, full in upper if full and min(c[2], cell[2]) > max(c[0], cell[0])]
+            if not written or not above:
+                # One row of a merged cell: its text sits in the other.
+                continue
+            pair = [*above, cell]
+            held = [
+                ln.box
+                for ln in lines
+                if any(inside(_middle(ln.box), c, PRINT_TOLERANCE) for c in pair)
+            ]
+            span = union_box(held or pair)
+            if not _ruled(edges, min(a, b), max(a, b), span[0], span[2]):
+                return None
+    return _figures.Table(union_box([text, *_figures.touching(paths, [text])]), cells)
 
 
 def _horizontal_edges(paths: Sequence[_figures.Path]) -> list[tuple[float, float, float]]:
@@ -303,8 +312,10 @@ def _text_blocks(page: ParsedPage) -> dict[int, int]:
                     i
                     for i, item in enumerate(page.text_items)
                     if box is not None
-                    and _inside(
-                        _middle((item.x, item.y, item.x + item.width, item.y + item.height)), box
+                    and inside(
+                        _middle((item.x, item.y, item.x + item.width, item.y + item.height)),
+                        box,
+                        PRINT_TOLERANCE,
                     )
                 ]
                 found.update(dict.fromkeys(held, number))
@@ -373,9 +384,15 @@ def page_regions(
     pictures stay pictures of their own. A figure in no group is a region when its
     render is at least `min_area_percent` and at most `max_area_percent` of the page,
     so its labels never leave with a picture the processor would drop.
+
+    Each shape is held against every line of the page to read its stroke and edges,
+    so a page whose shapes and lines would cost more than `PAGE_WORK` comparisons -
+    a file of thousands of each - has no regions: its pictures stay pictures.
     """
     graphics = page.vector_graphics
     if graphics is None or not _upright(page):
+        return []
+    if len(graphics.shapes) * len(graphics.lines) > PAGE_WORK:
         return []
     page_box = (0.0, 0.0, page.width, page.height)
     paths = [p for shape in graphics.shapes if (p := _path(shape, graphics)) is not None]
@@ -429,11 +446,13 @@ def page_regions(
     joined: set[int] = set()
     for members, overlapping in groups.values():
         held = [boxes[i] for i in members]
-        union = _union(
+        union = union_box(
             [*held, *(figures[k].render for k in overlapping), *_figures.touching(paths, held)]
         )
         if _under_body_text(union, prose, body) or not (
-            page_area * min_area_percent / 100 <= _area(union) <= page_area * max_area_percent / 100
+            page_area * min_area_percent / 100
+            <= box_area(union)
+            <= page_area * max_area_percent / 100
         ):
             continue
         joined.update(overlapping)
@@ -448,7 +467,7 @@ def page_regions(
     for k, figure in enumerate(figures):
         if k not in joined and (
             page_area * min_area_percent / 100
-            <= _area(figure.render)
+            <= box_area(figure.render)
             <= page_area * max_area_percent / 100
         ):
             regions.append(
@@ -572,7 +591,7 @@ def markdown_with_regions(
         for k, block in enumerate(blocks)
         if block.kind == "rule"
         and (b := _block_box(block)) is not None
-        and any(_inside(b, box) for box, _ in placed)
+        and any(inside(b, box, PRINT_TOLERANCE) for box, _ in placed)
     }
     before: dict[int, list[tuple[Box, str]]] = {}
     for box, token in placed:

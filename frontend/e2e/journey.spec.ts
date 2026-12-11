@@ -500,9 +500,14 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   const projectQuestion = `Project question ${stamp}`;
   await composer.fill(projectQuestion);
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByRole("main").getByText(answerToken, { exact: true })).toBeVisible();
+  // In the transcript, not `main`: the conversation list beside it previews the
+  // earlier chat's answer, which is the same token. The reload waits for the new
+  // conversation's address, or it would open an empty draft.
+  const transcript = page.locator("[data-chat-scroller]");
+  await expect(transcript.getByText(answerToken, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/[?&]id=/);
   await page.reload();
-  await expect(page.getByRole("main").getByText(answerToken, { exact: true })).toBeVisible();
+  await expect(transcript.getByText(answerToken, { exact: true })).toBeVisible();
   await page.goto(`/projects/${projectId}?tab=chats`);
   await nowMatching(
     page.request,

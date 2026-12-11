@@ -125,6 +125,7 @@ def _engine(markdown: str, images: list[Any], *, text: str = "body") -> SimpleNa
         annotations=None,
         page_label=None,
         vector_graphics=None,
+        structure_tree=None,
     )
     return SimpleNamespace(parse=lambda _path: SimpleNamespace(pages=[page], images=images))
 
@@ -143,7 +144,7 @@ def _image(image_id: str, *, duplicate_of: str | None = None, page: int = 1) -> 
 async def _parse_with(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: SimpleNamespace, *, pictures: bool
 ) -> DocumentPage:
-    monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr: engine)
+    monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr, turned=(): engine)
     path = tmp_path / "a.pdf"
     path.write_bytes(b"%PDF")
     document = await _parser("markdown", pictures=pictures).parse(path)
@@ -357,6 +358,8 @@ def _text_page(text: str, items: list[str], blocks: list[Any] | None) -> SimpleN
         blocks=blocks,
         page_label=None,
         vector_graphics=None,
+        structure_tree=None,
+        annotations=None,
     )
 
 
@@ -446,6 +449,8 @@ async def test_a_table_block_takes_the_items_inside_its_box() -> None:
         page_label=None,
         text_items=items,
         blocks=[table, _block("figure", [], block_id="p1_1"), _block("paragraph", [2])],
+        structure_tree=None,
+        annotations=None,
     )
 
     assert text_with_tokens(page, [_image("p1_1")], {"p1_1": "<T>"}) == "head\ncell\n\n<T>\n\ntail"

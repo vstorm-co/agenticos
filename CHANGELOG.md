@@ -19,6 +19,78 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- PyMuPDF and LiteParse read headings from a tagged PDF's structure tree, as Word, LibreOffice and Chrome export one: a line the tree names `H1` to `H6` is a heading at that level, and in LiteParse the tree's headings replace the ones it judges by font size. A PDF whose tree names no heading keeps the outline (PyMuPDF) or LiteParse's own headings.
+- Text printed in red or orange reads as a warning, `**⚠ Contains peanuts**`, and a highlighter's colour filled behind a line reads as `==highlighted==`, in both parsers' Markdown output. Blue headings and shaded boxes are left alone.
+- PyMuPDF nests list items by their indent and reads Word's Courier `o` and its Wingdings and Symbol bullets as bullets.
+- PyMuPDF reads a list whose bullets the page draws, as Chrome prints discs, circles and squares, and one whose bullet shares the item's line, and writes numbered items as an ordered list (`1.`, `1)`), nested under their parent's text. Chrome's lists came out as plain paragraphs, and every numbered item as `1\.`.
+- A picture's description carries the link drawn over it, as `<image_description link="…">`, and a tagged PDF's alternative text for the picture goes to the describing model as a hint. A description is kept for the picture and that text together, so the same picture under other alternative text is described again.
+- A Word document's hyperlinks to web addresses are kept as Markdown links.
+- A parsing benchmark in `evals/parsing/`: 126 made-up PDFs, from prose and tables to scans, broken files and hostile drawings, read by PyMuPDF and LiteParse with and without OCR and scored on their words, order, headings, lists and tables, without a model. `make eval-parsing` writes the report; the `parsing-eval` CI job fails a change on a crash or a score below `baseline.json`. See the parsing benchmark page.
+
+### Changed
+
+- LiteParse is updated from 2.21.5 to 2.23.3. On the parsing benchmark it reads a page mixing Chinese, Japanese, Arabic and Hebrew better (content F1 0.93 to 0.97) and regresses nowhere. OCR still runs on the bundled Tesseract or an OCR server: LiteParse's own OCRia-nano models are not downloaded or used.
+- A new knowledge base starts with **Describe images** and **Read scanned pages (OCR)** on, so a diagram's labels and a scan's words reach the index without anyone looking for the switches. The model that reads them is not chosen for you: Create waits, with the reason under the picker, until one is chosen or both are turned off. A base created through the API without an ingestion configuration still reads neither.
+- The built-in image description prompt asks for everything a picture shows, small details included: all its text word for word, every value of a chart or table with its label and unit, how a diagram's parts connect, and what a photo shows, most important first. It replaces a prompt that asked the model to be concise, and a knowledge base still holding that prompt word for word gets the new one; a prompt somebody wrote stays.
+- A picture's description reaches the index up to the knowledge base's chunk size (2,500 characters by default) instead of being cut at 1,500, so the details at the end of a long description stay searchable. The built-in prompt asks the model to keep within 4,000 characters, which is what the preview shows.
+- The assistant's bubble is a small card: its name and × on top, the whole sentence across its width rather than clipped to a line between the buttons, and **Not now** beside its action underneath.
+- Search moved from the Knowledge page into each knowledge base, as a **Search** tab beside Documents: it searches that base the way an agent bound to it would, and a result opens its document. The Knowledge page keeps its bases and Integrations; an old `/rag?tab=search` link opens the bases.
+- A knowledge base's document list is numbered in pages of 20, with the same pager as the console's other server-paged lists, in place of Load more. The table's card counts the whole collection, and a deletion that empties the last page steps back to the one before.
+- Opening a knowledge base document from its list opens the window files are added through, for that one file: the original beside the chunks its index holds, with a JSON view of the records and its state in the header. A stored file can still be parsed and indexed there; parsed text imported without its file keeps a text-only view.
+- The conversation list in Chats starts open instead of folded to its rail; folding it is still remembered for each account.
+- One rule decides which link addresses reach indexed text (`http`, `https`, `mailto`, at most 2048 characters), and every Markdown page is held to it before chunking, including Docling's, LlamaParse's and an uploaded `.md` file's: a link to any other address keeps its label.
+
+### Fixed
+
+- LiteParse finds the punctuation after a linked word in one pass: a word ending in tens of thousands of closing parentheses was recounted once for each and held an ingest worker for seconds.
+- PyMuPDF stops leaving out fills painted over a same-coloured fill once that has taken a million comparisons on a page, and keeps the rest as drawn: a page of thousands of disjoint fills in one colour held an ingest worker for seconds before its tables were looked for.
+- An escaped link opener in an uploaded document - `\[label](page.html)` or `\![chart](chart.png)` - is kept as literal text instead of losing its address as if it were an unsafe link.
+- A table written inside a fenced code block in a page LiteParse read keeps every column; it is an example, not a table to tidy.
+- PyMuPDF bounds the work of holding a page's highlighter-coloured fills against its tables, and of holding its tables against the lines that may leave them: a page of thousands of each held an ingest worker for seconds. Past the bound a page has no highlights, and its tables are not checked for leaving lines.
+- The knowledge base walkthrough has a stop for the Search tab.
+- A link in a heading PyMuPDF takes from a tagged PDF's structure tree keeps its address, instead of the heading being written as plain words.
+- LiteParse stops gathering a tagged page's heading words past the page's million-item bound and keeps the headings LiteParse wrote: thousands of headings naming one long marked run held an ingest worker for seconds.
+- A link address longer than 2,048 characters is refused before it is read: a Word document whose thousands of hyperlinks share one oversized target held an ingest worker for seconds while the same target was scanned for each.
+- PyMuPDF stops matching a page's pictures to its tagged figures at the page's million-comparison bound: a file of a thousand pictures under tens of thousands of figure tags held an ingest worker for seconds, and past the bound its pictures are described without alt text.
+- LiteParse's table tidying joins two columns only when one is a header over nothing and the other values under no header. It joined any two columns no row filled both of, so a sparse table's blank-headed credit column moved under Debit.
+- A tagged PDF's heading read by LiteParse goes to the line LiteParse wrote as a heading when an earlier paragraph repeats its words, instead of to that paragraph. LiteParse's figure alternative text is cut to 500 characters where it is read, as PyMuPDF's is.
+- PyMuPDF stops matching box-like paths to the text lines around them at the page's million-comparison bound, and skips paths too tall to sit behind a line: a page of thousands of tall boxes over thousands of lines held an ingest worker for seconds.
+- A knowledge base document's preview shows a picture whose description tag carries a link, instead of the tag as text.
+- Clicking Next and then Previous in a knowledge base's documents before the first page loads ends on the page clicked last.
+- A knowledge base's Sync tab scrolls inside its card, so a long list of sources or an open run log is no longer cut off at the bottom.
+- LiteParse no longer marks words as highlighted, or as a warning, under a fill or in a colour whose alpha is zero: a fully transparent yellow box over a line painted nothing, yet its words were indexed between `==`.
+- A tagged PDF's alternative text is cut to its 500 characters where it is read, once. A figure's `/Alt` of megabytes was hashed whole into the cache key of every picture it applied to, holding an ingest worker for seconds per picture.
+- A picture's tag carries its link only when the link is at most 300 characters. The tag is embedded whole, and a longer address took a chunk past what the chunk bound allowed for, which a model with a small input limit refused.
+- LiteParse's search for drawn figures stops at a page's million-comparison bound: a PDF of thousands of curved shapes and lines no longer holds an ingest worker for minutes after the parse.
+- A knowledge base document opened by somebody who may only read the base, or from a chat citation, offers no Parse or Index the API would refuse.
+- Deleting a knowledge base document after opening one no longer reports a failure for a deletion that succeeded, and a page of the documents list emptied from another session moves to the last page that still has documents.
+- A knowledge base's documents scroll inside their card, as Activity's and the user list's do: the tabs above and the pager below stay in view, instead of the whole page scrolling away from them.
+- Matching a PDF page's pictures to the links drawn over them stops at the page's million-comparison bound, as its text marks already did: a file of a thousand pictures under two hundred thousand links no longer holds an ingest worker for minutes.
+- LiteParse's borderless tables lose the empty columns it guessed and get a header it set apart from its values back over them, so a members column no longer reads as a header over nothing beside a column of unnamed numbers. The parsing benchmark now scores each table cell in its column, an empty one holding its place.
+- LiteParse gives a tagged PDF's figure alt text to pictures only when they stand in one column or one row. Pictures in a grid got it in row order, though the tree may list them column by column, so two of them could be described with each other's hint.
+- PyMuPDF keeps a drawn figure's labels with it when the PDF groups several in one text block, such as a schematic's `RS` beside `0.1 V`, and places the figure where it sits on the page even when the file draws it after the text below it. A row of a title block stays text.
+- A table cell's line breaks, which the parsers write as `<br>`, show as line breaks in the parse preview, chat and wherever else the console renders Markdown, instead of as the tag itself. Any other HTML still shows as text.
+- PyMuPDF no longer cuts text out of a table or a callout box that a web page draws with rounded corners. Chrome draws such a frame as a filled ring and each corner in several curves, so the box was read as a drawing and the text inside it was dropped as its labels.
+- LiteParse keeps a table whose cells are shaded, or merged across rows, as a table. Chrome prints both, and such a table was described as a picture, its text gone from the index.
+- PyMuPDF refuses a file that is not a PDF it can read (empty, damaged, an HTML page or a picture saved as `.pdf`) or one locked by a password with a message naming the file. An HTML page saved as `.pdf` used to crash ingestion with a bare `AssertionError`, and the library's messages named the file by its path on the worker.
+- PyMuPDF reads text drawn twice over itself once. Tools that fake bold or a shadow that way had every word indexed twice.
+- PyMuPDF spends at most a million comparisons per page matching headings, links, notes, bullets and highlights to its lines, and LiteParse as many matching a page's words to its links and highlights. A PDF with thousands of tagged headings or links on one page took minutes to parse; past the bound those marks are not matched and the lines read as plain text.
+- PyMuPDF reads a page in reading order when its file draws it otherwise: bottom line first, or each word as an object of its own in the order a design tool placed them. Such a page came out with its lines reversed or one word per paragraph in random order.
+- PyMuPDF drops zero-width spaces, word joiners, byte order marks and soft hyphens inside words, joins a word hyphenated at a line's end (U+2010 or a soft hyphen), reads a heading set in spaced-out letters as words, and joins a word around a space that does not move the pen, as PyMuPDF's own HTML writer draws a zero-width space. Each used to split the word in the index, so a search for it missed.
+- LiteParse reads a page turned by its `/Rotate` as it is shown. It read the page as stored, its lines reversed (half a turn) or its words in columns (a quarter).
+- LiteParse no longer writes `<u>` around text over a table cell's border or a ruling under a line.
+- LiteParse's OCR reads the Tesseract language packs the image installs. It used to ignore them and download `tessdata_best` from GitHub on first use, so a deployment without internet access failed to OCR every scan, and one with access fetched a model other than the one installed.
+- A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0432_image_prompt_exhaustive.py` replaces
+  the old built-in image description prompt with the new one in every knowledge base
+  that still holds the old text word for word. Other prompts, and the configuration
+  each document was read with, are unchanged.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

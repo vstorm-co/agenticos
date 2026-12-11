@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
+import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog, readWithoutModel } from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
@@ -43,6 +43,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),
@@ -141,7 +142,8 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await expectFileActionFits(more);
   await preview.click();
   await expect(page.getByRole("dialog")).toContainText(policy);
-  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const downloadPath = `**/api/kb/${kbId}/documents/*/download`;
   await page.route(downloadPath, (route) =>
     route.fulfill({ status: 403, json: { detail: "Controlled download refusal" } }),
@@ -160,11 +162,9 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   const downloadedPath = await downloaded.path();
   expect(downloadedPath).not.toBeNull();
   expect(await readFile(downloadedPath!, "utf8")).toBe(policy);
-  await page.goto("/rag?tab=search");
+  await page.goto(`/rag/${kbId}?tab=search`);
   const query = page.getByRole("textbox", { name: "Search query", exact: true });
   await query.fill(policy);
-  await page.getByRole("combobox", { name: "Search scope" }).click();
-  await page.getByRole("option", { name, exact: true }).click();
   await page.route("**/api/rag/search", (route) =>
     route.fulfill({ status: 409, json: { detail: "Search temporarily refused" } }),
   );

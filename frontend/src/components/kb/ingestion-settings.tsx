@@ -978,6 +978,9 @@ export function ModelReadingSettings({
             onChange={(next) => setImage("model_profile_id", next)}
             disabled={disabled}
           />
+          {value.image_description.model_profile_id === null && (
+            <p className="text-muted-foreground text-xs">{t("chooseReadingModel")}</p>
+          )}
           <MoreOptions label={t("modelSettings")} open={refused ? true : undefined}>
             <div className="space-y-6">
               <OptionalSetting

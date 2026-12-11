@@ -1157,9 +1157,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   );
   const setGrouped = useChatListPreferencesStore((state) => state.setGrouped);
   const reader = userId ?? "";
-  const isCollapsed = !useChatListPreferencesStore(
-    (state) => state.expandedByUser[reader] ?? false,
-  );
+  const isCollapsed = !useChatListPreferencesStore((state) => state.expandedByUser[reader] ?? true);
   const setExpanded = useChatListPreferencesStore((state) => state.setExpanded);
   const [searchOpen, setSearchOpen] = useState(false);
   const mobileSearch = useRef<HTMLButtonElement>(null);

@@ -599,6 +599,16 @@ anything, and the preview shows each file beside what it became, chunk by
 numbered chunk. **Index** sends the batch on; closing the preview keeps the
 files stored, to index later from the document list.
 
+Opening a document from the list opens the same window for that one file, so a
+file reads the same way before it is indexed and after: an indexed document shows
+the chunks its index holds beside the original, with **JSON** for the records
+themselves, and a stored one can still be parsed and indexed there. Parsed text
+imported without its file shows only the text and its records.
+
+A knowledge base's **Search** tab asks it a question the way an agent bound to it
+searches: the ten closest chunks, each with its file, page and score, and the
+query's words marked. Choosing a result's file opens that document.
+
 A PDF's original is shown as its pages, drawn by the API, rather than in the
 browser's PDF viewer, so the two sides scroll together: scrolling either one
 brings the same place of the same page into view on the other. Each picture the
@@ -641,8 +651,8 @@ so the chunks an index stores can be cut in other places.
 `.txt` and `.md` are read by the built-in text reader whatever the collection's
 parser is. Every other format goes to the collection's parser, and the set
 follows it. A `.docx` goes to the parser when it reads Word, and to the built-in
-Word reader otherwise, which keeps headings and tables (as markdown tables) in
-document order:
+Word reader otherwise, which keeps headings, tables (as markdown tables) and
+hyperlinks to web addresses (as markdown links) in document order:
 
 | Parser | Also reads | Needs |
 |--------|-----------|-------|
@@ -713,23 +723,43 @@ On each page, running lines are taken from the edge inward and the first line th
 is the page's own stops it, so a section line repeated under a heading that changes
 per page stays. The first page a running line is on keeps it, so a name that only a
 running header carries stays in the document once; a line that is nothing but the
-page number goes from every page. A rotated page is left as it is. A LiteParse line
-is taken out only where it matches the start or end of its page word for word;
-otherwise it stays.
+page number goes from every page.
+
+PyMuPDF leaves a rotated page as it is; LiteParse reads it as shown, and the rule
+applies. A LiteParse line is taken out only where it matches the start or end of its
+page word for word; otherwise it stays.
 
 #### What PyMuPDF reads from a page's text { #what-pymupdf-reads-from-a-pages-text }
 
 PyMuPDF writes the structure a PDF declares about its text, never structure
 guessed from how the text looks:
 
-- **Headings** (`markdown` only) come from the PDF's outline, its bookmarks. An
-  outline entry becomes a `#` heading at its outline level on the line it points
-  at, when that line holds the entry's title. A PDF without an outline gets no
-  headings; font sizes are not used to guess them.
+- **Headings** (`markdown` only) come from what the PDF says about itself. A
+  tagged PDF, as Word, LibreOffice and Chrome export, names its headings in its
+  structure tree (`H1` to `H6`), and those lines become headings at their level.
+  A PDF whose tree names no heading uses its outline, its bookmarks: an entry
+  becomes a `#` heading at its outline level on the line it points at, when that
+  line holds the entry's title. A PDF with neither gets no headings; font sizes
+  are not used to guess them.
 - **Emphasis** (`markdown` only): bold and italic text is written `**bold**` and
   `*italic*`, and text under a highlight annotation `==highlighted==`.
-- **Lists**: a line that starts with a bullet glyph is a list item, `- ` in
-  `markdown` and `• ` in `text`. Lists are not nested.
+- **Colour** (`markdown` only): text printed in a strong red or orange is a
+  warning, `**⚠ Contains peanuts**`. Blue, grey and pale text is not, so Word's
+  blue headings stay as they are. A light, clearly coloured rectangle filled
+  behind a line, as Pages and a web page's `<mark>` draw a highlight, is
+  `==highlighted==`; a shaded paragraph or code block is taller than a line and is
+  not, and a table's shaded cells are left to the table.
+- **Lists**: a line that starts with a bullet glyph, or with a small disc, circle or
+  square drawn just before it as Chrome prints a list, is a list item, `- ` in
+  `markdown` and `• ` in `text`. That includes Word's second-level Courier `o` and
+  the Wingdings and Symbol bullets it uses below that, whether the bullet is set
+  apart from the item's text or in the same line. Lines numbered `1.` or `1)` are an
+  ordered list when the page numbers a line one before or after in the same column;
+  one line that merely starts with a number stays text. An item whose bullet or
+  number is further right than the item above is nested under it, indented by the
+  width of its parent's marker; a line of other text between two lists starts the
+  levels again. Drawn bullets are read where the page's drawings are, in `markdown`
+  output or with pictures on.
 - **Footnotes**: a footnote whose reference links to it moves right after the
   paragraph that cites it, as `[^1]` and `[^1]: note` in `markdown` and `[1]` in
   `text`. Word exports carry no such links, so their notes stay where they are.
@@ -739,20 +769,44 @@ guessed from how the text looks:
 - **Ligatures** read as their letters: `ﬂoor` is `floor` and `Konﬁguration` is
   `Konfiguration`, so a search for the word finds them. `ß`, umlauts and `œ` are
   letters, not ligatures, and stay.
+- **Text drawn twice** over itself, as some tools fake bold or a shadow, is read
+  once. The same words elsewhere on the page stay.
+- **Invisible characters**: zero-width spaces, word joiners, byte order marks and
+  soft hyphens inside a word are dropped, so the word is found as it is typed.
+  Zero-width joiners and non-joiners stay, because Persian and emoji are spelled
+  with them. A space that does not move the pen, as a PDF writer may draw a
+  zero-width space, joins the word too.
+- **Hyphenation**: a word a typesetter broke at a line's end with a hyphen
+  (U+2010, as Chrome and Word print it) or a soft hyphen is one word again when
+  the next line starts in lower case. A plain `-` there is often part of the word
+  (`self-service`) and stays.
+- **Letter spacing**: a heading set in spaced-out capitals, `Q U A R T E R L Y`,
+  reads `QUARTERLY`. Four or more single letters in a row, no more than 0.6 em
+  apart, count; a wider gap among them parts two words.
+- **Drawing order**: a page whose file draws it in another order than it reads,
+  bottom line first or each word on its own, is read top to bottom. Words on one
+  baseline that continue each other become one line, and lines and blocks that run
+  upward in a column are put top first. A page drawn in reading order but for one
+  block keeps its order, and columns keep theirs.
 - **Web links** (`markdown` only) are written `[label](url)` on the characters
   whose centre lies in the link's area, and a link wrapped over two lines is one
-  link. Only `http`, `https` and `mailto` addresses are written; any other link
-  keeps its text. A link inside a table or a heading keeps its text only.
-  `text` output keeps the words without the address.
+  link. Only addresses the [link rule](#links-in-indexed-text) allows are
+  written; any other link keeps its text. A link inside a table or a heading keeps
+  its text only. `text` output keeps the words without the address.
+- **A bound on matching**: matching the marks above (headings, links, notes,
+  bullets, highlights) to a page's lines costs about their product, so a page
+  spends at most a million comparisons on it. A kind of mark that would take the
+  page past that, such as thousands of tagged headings on one page, is not matched
+  there, and its lines read as plain text.
 
 ### LiteParse options
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. `text` keeps the spatial grid. |
+| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. A borderless table's column of nothing goes, and a header LiteParse set in a column apart from its values joins them again; only a header over nothing beside values under no header is joined, so a sparse table's debit and credit columns stay two. `text` keeps the spatial grid. |
 | `liteparse_remove_headers_footers` | `true` | Drops running headers and footers by the same rule. LiteParse's own removal is never used: it also drops body lines near the top of a page. `false` keeps every line. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
-| `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
+| `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. The packs are read where `TESSDATA_PREFIX` points, else from apt's or Homebrew's folder; LiteParse never downloads one, so OCR works without internet access. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |
 | `max_pages` | `1000` | The setting that bounds the cost of one document; `parse_timeout_seconds` only bounds the wait. |
 
@@ -764,8 +818,38 @@ centre lies in the link's area.
 
 A paragraph is changed only where its words match its text exactly, so one that
 cannot be matched keeps its text without links. A full stop or comma after a link
-stays outside it, as GitHub ends an autolink. Only `http`, `https` and `mailto`
-addresses are written. Links in tables are not written.
+stays outside it, as GitHub ends an autolink. Only addresses the
+[link rule](#links-in-indexed-text) allows are written. Links in tables are not
+written. A page whose words and links (or highlights) would take more than a
+million comparisons to match gets neither, and the search for paragraphs to mark
+stops after 20 million characters, so a crafted page cannot hold a parse up.
+
+Warnings and highlights follow PyMuPDF's rule, from what LiteParse records about
+the page: a line it read in red or orange is `**⚠ …**`, and words on a
+highlighter's fill are `==…==`. LiteParse gives a line the colour of its first
+character, so a coloured sentence inside a black line is not marked.
+
+A page turned by its `/Rotate`, a quarter or a half, is read as it is shown;
+LiteParse alone reads it as stored, its lines reversed or its words in columns.
+LiteParse writes text over a ruling, such as a table cell's border, as `<u>`; no
+underline is written, as PyMuPDF writes none.
+
+In a tagged PDF, the structure tree's headings replace the ones LiteParse judges
+by size and weight: a line the tree names as a heading gets the tree's level, and
+a heading line the tree does not name becomes a paragraph. A PDF whose tree names
+no heading keeps LiteParse's headings.
+
+Known limits of LiteParse that the [PDF corpus](testing.md#the-pdf-corpus) records,
+each from the engine's own output: text set in a Symbol font (µ, α, Ω, °) stays as
+private-use codes; two tables side by side are read as one; a borderless table's
+last column can move below the text after it; a second-level list item is written
+inline after its parent; a page that is only a picture yields no picture with OCR
+off, so a scan read that way is refused; and a Chrome export can get stray
+`<sup>` tags around words.
+
+The [parsing benchmark](parsing-eval.md) records more: a born-digital page with an
+invisible OCR copy of its text over it is read twice, and two columns that a table
+interrupts are read across the table out of order.
 
 ### Docling options
 
@@ -883,6 +967,42 @@ it. **Test** calls `/health` and reports the version it names.
 | `max_pages` | `1000` | Sent as `options.max_pages`; pages past it are dropped. |
 | `parse_timeout_seconds` | `600` | How long the platform waits for the answer. |
 
+### Parse cost { #parse-cost }
+
+What a parse costs the worker, measured on two PDFs of this site printed by Chrome:
+the capability reference (112 pages of text, tables and code) and the screens page
+(80 pages, 122 screenshots, 44 MB). Each number is the median of three parses, each
+in a fresh process, on an AMD Ryzen 5 5600G under WSL with PyMuPDF 1.28.2 and
+LiteParse 2.21.5, OCR off. With description on, the describer answered at once, so
+the time is the parser's own; each picture's model call comes on top of it.
+
+| Document | Parser | Description | Time a page | Peak memory | Pictures |
+|----------|--------|-------------|-------------|-------------|----------|
+| Text, 112 pages | PyMuPDF | off | 75 ms | 275 MB | - |
+| Text, 112 pages | PyMuPDF | on | 80 ms | 280 MB | 7 |
+| Text, 112 pages | LiteParse | off | 15 ms | 320 MB | - |
+| Text, 112 pages | LiteParse | on | 25 ms | 350 MB | 11 |
+| Screenshots, 80 pages | PyMuPDF | off | 7.5 ms | 335 MB | - |
+| Screenshots, 80 pages | PyMuPDF | on | 290 ms | 860 MB | 122 |
+| Screenshots, 80 pages | LiteParse | off | 3 ms | 325 MB | - |
+| Screenshots, 80 pages | LiteParse | on | 45 ms | 385 MB | 122 |
+
+Peak memory includes the about 210 MB a worker process holds before it opens the
+file.
+
+Against the release before tables, headers and figures were read (1.118.1),
+PyMuPDF's text pages cost 57 ms instead of 75, and its screenshots with description
+on 165 ms a page and 680 MB instead of 290 ms and 860 MB: it now draws what lies over
+each picture and renders pictures that overlap as one. That sends 122 pictures to
+the model instead of 202, and a model call takes far longer than the render it
+replaces. With description off the picture work is skipped, and LiteParse reads the
+page's colours, shapes and structure tree for about 40 MB more.
+
+The measurement found two costs, both fixed before release: reading a tagged PDF's
+figures copied every picture (12 s for the 80 screenshots, now 0.2 s), and code
+chips on a web page were described as pictures (163 calls to the model for the
+capability reference with LiteParse, now 11).
+
 ### Chunking configuration
 
 Per collection, alongside the parser:
@@ -926,6 +1046,16 @@ Before any strategy reads a page, control characters are removed from it: a
 carriage return becomes a line feed, and NUL, vertical tab and the rest of Unicode
 category `Cc` except tab and newline are dropped. No-break spaces, private-use
 characters and indentation stay. `markdown` keeps every line exactly as written.
+
+#### Links in indexed text
+
+One rule decides which link addresses reach a document's indexed text: `http`,
+`https` and `mailto`, at most 2048 characters. The PyMuPDF and LiteParse link
+layers, a picture's link and a Word document's hyperlinks are written through it,
+and every markdown page, whether Docling, LlamaParse or an uploaded `.md` wrote
+it, is held to it before chunking: a link or picture reference to any other
+address (`javascript:`, `data:`, `file:`, a path relative to a document nobody
+has) keeps its label alone. Code spans and code blocks are left as written.
 
 #### By document structure
 
@@ -2229,6 +2359,13 @@ section is not folded away with the other parsing details, because every picture
 it reads is a model call billed to the model's key; the prompt, temperature,
 reasoning and minimum picture size wait under its **Model settings**.
 
+A new knowledge base starts with **Describe images** and **Read scanned pages
+(OCR)** on, because a base without them leaves a diagram's labels and a scan's
+words out of the index. No model is chosen for it: no profile states that it
+reads pictures, so Create waits, saying so under the picker, until one is chosen
+or both switches are turned off. A knowledge base created through the API
+without an ingestion configuration reads neither.
+
 The picker is the one the agent builder uses, so a provider, a model and its key
 can be defined without leaving the dialog — a deployment with no model profiles
 yet is not a dead end. What it does not offer is deleting a profile: that
@@ -2252,17 +2389,29 @@ Identical picture bytes are described once per document.
 
 PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
 diagram or a flow chart, as a picture. A line of text inside the figure that is
-alone in its shape, such as a box's name, goes with the figure and leaves the text;
-a paragraph inside it, and text just around it, is drawn with the figure and stays
-text.
+alone in its shape, such as a box's name, goes with the figure and leaves the text,
+as do labels set side by side on one row and a label the PDF groups with them just
+beside the drawing, such as a voltage named past its arrow.
+
+A paragraph inside it, a
+row of cells its lines divide, such as a title block's, and text just around it are
+drawn with the figure and stay text.
 
 A table PyMuPDF finds there is taken for the figure's lines only when curved or
 slanted lines cross its cells, as a wiring diagram's terminals do; a table with a
 tick or a rounded border stays a table. A table's own ruling and a frame around a
 picture are not figures, and neither is a frame around a section of text, also one
 split into rows the way a word processor exports a bordered box: its heading and
-paragraphs stay text. Parts of one drawing whose areas overlap are one figure,
-rendered once. A rotated page is not searched for drawn figures.
+paragraphs stay text. A table LiteParse reads stays a table when its cells are
+shaded or merged across rows.
+
+Parts of one drawing whose areas overlap are one figure,
+rendered once. A rotated page is not searched for drawn figures, and neither is a
+page whose shapes and lines would take more than a million comparisons to read.
+
+A shape drawn behind words of running text, as a web page draws a code chip or a
+highlight with square or rounded corners, is the text's background and not a
+figure.
 
 #### What PyMuPDF describes for a picture
 
@@ -2307,14 +2456,15 @@ description is dropped.
 
 The tag is one line: the model's answer is collapsed, `&`, `<` and `>` are
 escaped, invisible format characters are dropped, and it is cut with `…` after
-1,500 characters, or after the chunk size when chunks are smaller. A picture drawn twice is described in both places for one model
+the collection's chunk size, so a chunk holds its text and up to as much again of
+description. The preview shows up to 4,000 characters of it. A picture drawn twice is described in both places for one model
 call. A chunk's `image_count` is the number of descriptions in that chunk.
 Documents indexed before this change keep their `[Image: …]` lines until they are
 indexed again.
 
 | Parser | How the place is found |
 |--------|------------------------|
-| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
+| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers and text drawn on the picture aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
 | LiteParse, `markdown` | From LiteParse's picture references (`![](img_p1_1.png)`). A reference inside a paragraph, a table row or a code block puts the description after that block. No reference reaches a chunk, with description on or off. |
 | LiteParse, `text` | From LiteParse's figure blocks mapped onto the lines it wrote. On a page with several columns the description goes after the column band, and a page that cannot be mapped gets its descriptions at the end. |
 | Docling | From the pictures that come inline with Docling's result. |
@@ -2333,6 +2483,26 @@ transfers and holds more: about 90 MB for a 40-page document with 30 pictures. T
 worker refuses a result larger than `DOCLING_MAX_RESULT_MB` (default 256) and
 names the setting; see [Configuration](configuration.md).
 
+A picture can carry two things its document says about it. A **link** drawn over
+it, at least half of the link's area on the picture, as a web page links a
+thumbnail to its full-size file, is written on the tag as `link="https://…"` by the
+[link rule](#links-in-indexed-text), when it is at most 300 characters: the tag is
+embedded whole, so a longer one is left out. A page whose pictures and links would take
+more than a million comparisons to match gives no picture a link.
+
+A tagged PDF's **alternative text** for a figure (`/Alt`, at most 500 characters)
+is sent to the model with the picture as the author's description, which may be
+wrong; the model's answer is still the description. PyMuPDF matches the alt text
+to the picture by place, LiteParse by order when a page has as many tagged figures
+as pictures and they stand in one column or one row; pictures side by side in
+several rows get none, as the tree's order could match them either way.
+
+A PyMuPDF page whose pictures and tagged figures would take more than a million comparisons
+to match gives no picture its alt text.
+
+A description is kept for the picture and its alt text together, so
+the same picture under other alt text is described again.
+
 #### When a picture cannot be described
 
 | What went wrong | What happens |
@@ -2350,6 +2520,13 @@ retry clears it. A picture a parser names but could not extract counts as not
 described.
 
 #### Minimum and maximum picture size
+
+`image_description.prompt` is what the model is asked about each picture. The
+built-in prompt asks for everything the picture shows, small details included: its
+kind, all its text word for word, every value of a chart or table with its label
+and unit, how a diagram's parts connect, and what a photo shows. It asks for the
+most important first, in plain sentences, within 4,000 characters, because the
+description is indexed as one line cut at the chunk size.
 
 `image_description.min_image_area_percent` (default `0.5`, from `0` to `100`) skips
 pictures drawn smaller than that share of their page before they are described:

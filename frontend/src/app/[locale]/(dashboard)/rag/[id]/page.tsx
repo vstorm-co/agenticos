@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, SearchX } from "lucide-react";
+import { RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
@@ -28,7 +28,8 @@ import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
-import { FileViewer } from "@/components/kb/file-viewer";
+import { KBDocumentViewer } from "@/components/kb/document-viewer";
+import { KBSearchTab } from "@/components/rag/search-tab";
 import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
 import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
@@ -46,12 +47,12 @@ interface KBDetailPageProps {
 }
 
 /** Which section of a knowledge base is on screen. `?tab=` from the start (#939). */
-type KBTab = "documents" | "sync" | "gaps";
+type KBTab = "documents" | "search" | "sync" | "gaps";
 
 /** `gaps` only for a caller who may see it: a link naming it otherwise opens the documents. */
 function parseTab(value: string | null, maySeeGaps: boolean): KBTab {
   if (value === "gaps") return maySeeGaps ? value : "documents";
-  return value === "sync" ? value : "documents";
+  return value === "sync" || value === "search" ? value : "documents";
 }
 
 export default function KBDetailPage({ params }: KBDetailPageProps) {
@@ -91,13 +92,14 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     sectionFailures,
     isLoading,
     loadFailed,
-    isLoadingMoreDocs,
     isUploading,
     uploadProgress,
     error,
     refresh,
     refreshIngestion,
-    loadMoreDocuments,
+    documentsPage,
+    documentsPageSize,
+    goToDocumentsPage,
     updateKnowledgeBase,
     uploadDocument,
     deleteDocument,
@@ -343,6 +345,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
           </TabsTrigger>
+          <TabsTrigger value="search" data-tour="kb-tab-search">
+            <Search className="size-4 shrink-0" aria-hidden />
+            {t("search")}
+          </TabsTrigger>
           <TabsTrigger value="sync" data-tour="kb-tab-sync">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
             {t("syncSources")}
@@ -360,16 +366,20 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             kbId={id}
             documents={documents}
             documentsTotal={documentsTotal}
-            hasMoreDocuments={hasMoreDocuments}
+            page={documentsPage}
+            pageSize={documentsPageSize}
             isLoading={isLoading}
-            isLoadingMoreDocs={isLoadingMoreDocs}
             mayEdit={mayEdit}
-            onLoadMore={() => loadMoreDocuments()}
+            onPage={(page) => void goToDocumentsPage(page)}
             onPreview={setViewerDoc}
             onRemove={setRemovingDocument}
             onRetry={(doc) => retryDocument(doc.id, uploadOverride)}
             onChooseFiles={() => fileInputRef.current?.click()}
           />
+        </TabsContent>
+
+        <TabsContent value="search" className="flex min-h-0 flex-1 flex-col">
+          <KBSearchTab kbId={kb.id} collectionName={kb.collection_name} />
         </TabsContent>
 
         <TabsContent value="sync" className="flex min-h-0 flex-1 flex-col">
@@ -488,12 +498,21 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       )}
 
-      <FileViewer
-        kbId={id}
-        doc={viewerDoc}
-        open={viewerDoc !== null}
-        onClose={() => setViewerDoc(null)}
-      />
+      {viewerDoc !== null && (
+        <KBDocumentViewer
+          kbId={kb.id}
+          kbName={kb.name}
+          doc={viewerDoc}
+          onClose={() => setViewerDoc(null)}
+          mayEdit={mayEdit}
+          onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
+          onIndexed={() => {
+            setViewerDoc(null);
+            void refresh();
+            void refreshIngestion();
+          }}
+        />
+      )}
 
       {editOpen && <EditKBDialog kb={kb} onOpenChange={setEditOpen} onSave={updateKnowledgeBase} />}
 

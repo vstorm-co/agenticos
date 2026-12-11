@@ -1,5 +1,12 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowListed, nowMatching, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  confirmItIsYou,
+  nowListed,
+  nowMatching,
+  submitDialog,
+  readWithoutModel,
+} from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -135,6 +142,7 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),
@@ -169,11 +177,9 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await expect(page.getByRole("row").filter({ hasText: "refund-policy.txt" })).toContainText(
     "Done",
   );
-  await page.goto("/rag?tab=search");
+  await page.goto(`/rag/${kbId}?tab=search`);
   const query = page.getByRole("textbox", { name: "Search query", exact: true });
   await query.fill(policy);
-  await page.getByRole("combobox", { name: "Search scope" }).click();
-  await page.getByRole("option", { name, exact: true }).click();
   await page.route("**/api/rag/search", (route) =>
     route.fulfill({ status: 409, json: { detail: "Search temporarily refused" } }),
   );

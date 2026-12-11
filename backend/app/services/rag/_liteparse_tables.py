@@ -1,13 +1,19 @@
-"""Line breaks in the table cells of a page LiteParse wrote as markdown.
+"""Line breaks and columns in the tables of a page LiteParse wrote as markdown.
 
 LiteParse joins the lines of a table cell with spaces, so a cell that holds a
 four-line SQL statement or a wrapped address reads as one run of words. Its layout
 blocks say where each cell sits and its text items where each line sits, so the
 lines of a cell are the items whose centre lies in the cell's box. The cell is
 rewritten with `<br>` between them only when those lines hold exactly the cell's
-text: a line break is the only thing this module ever changes.
+text (`markdown_with_cell_breaks`).
+
+A borderless table's columns are guessed from where its words sit, and a header
+set further right than its values splits one column in two: the header in one,
+the values in the next, and a column of nothing between others.
+`markdown_with_tidy_columns` joins those back.
 """
 
+import re
 from collections.abc import Sequence
 from itertools import accumulate
 from typing import TYPE_CHECKING
@@ -16,6 +22,7 @@ if TYPE_CHECKING:
     from liteparse.types import LayoutCell, ParsedPage, TextItem
 
 _BREAK = "<br>"
+_SEPARATOR = re.compile(r"^\|(?:\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?\s*$")
 
 
 def markdown_with_cell_breaks(markdown: str, page: ParsedPage) -> str:
@@ -129,3 +136,86 @@ def _broken(text: str, lengths: list[int]) -> str:
         seen += not char.isspace()
         i += 1
     return "".join(out)
+
+
+def markdown_with_tidy_columns(markdown: str) -> str:
+    """`markdown` with each table's empty columns dropped and split columns joined.
+
+    A column empty in every row, the header's included, goes. Two neighbouring
+    columns are one column the layout split, and are joined, when one holds a
+    header over nothing and the other values under no header: LiteParse set the
+    header apart from its values. Any other pair stays apart, even when no row fills
+    both - a sparse table's debit and credit columns are two columns. A table whose
+    rows differ in length is left as written, and so is a table written inside a
+    fenced code block: it is an example, not a table.
+    """
+    lines = markdown.split("\n")
+    out: list[str] = []
+    fenced = False
+    i = 0
+    while i < len(lines):
+        if lines[i].lstrip().startswith("```"):
+            fenced = not fenced
+        if fenced:
+            out.append(lines[i])
+            i += 1
+        elif lines[i].startswith("|") and i + 1 < len(lines) and _SEPARATOR.match(lines[i + 1]):
+            end = i + 2
+            while end < len(lines) and lines[end].startswith("|"):
+                end += 1
+            out.extend(_tidy(lines[i:end]))
+            i = end
+        else:
+            out.append(lines[i])
+            i += 1
+    return "\n".join(out)
+
+
+def _tidy(table: list[str]) -> list[str]:
+    """One table's lines, header and separator first, with its columns tidied."""
+    rows = [_cells(line) for line in [table[0], *table[2:]]]
+    width = len(rows[0])
+    if any(len(row) != width for row in rows):
+        return table
+    columns = [[row[c] for row in rows] for c in range(width) if any(row[c] for row in rows)]
+    c = 0
+    while c + 1 < len(columns):
+        left, right = columns[c], columns[c + 1]
+        if not (_header_only(left) and not right[0]) and not (_header_only(right) and not left[0]):
+            c += 1
+        else:
+            columns[c] = [a or b for a, b in zip(left, right, strict=True)]
+            del columns[c + 1]
+    if len(columns) == width or not columns:
+        return table
+    tidied = [[column[r] for column in columns] for r in range(len(rows))]
+    header, *body = (_line(row) for row in tidied)
+    return [header, "|" + "---|" * len(columns), *body]
+
+
+def _header_only(column: Sequence[str]) -> bool:
+    """Whether a column is a header with nothing under it."""
+    return bool(column[0]) and not any(column[1:])
+
+
+def _cells(line: str) -> list[str]:
+    """A row's cells as written, stripped, an escaped pipe kept inside its cell."""
+    cells: list[str] = []
+    cell: list[str] = []
+    chars = iter(line.strip().removeprefix("|"))
+    for char in chars:
+        if char == "\\":
+            cell.append(char + next(chars, ""))
+        elif char == "|":
+            cells.append("".join(cell).strip())
+            cell = []
+        else:
+            cell.append(char)
+    if "".join(cell).strip():
+        cells.append("".join(cell).strip())
+    return cells
+
+
+def _line(cells: Sequence[str]) -> str:
+    """Cells already escaped, written as a row."""
+    return "| " + " | ".join(cells) + " |"

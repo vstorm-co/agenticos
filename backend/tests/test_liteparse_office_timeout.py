@@ -193,7 +193,7 @@ async def test_the_ocr_preflight_runs_off_the_event_loop(
         def parse(self, _path: str) -> SimpleNamespace:
             return SimpleNamespace(pages=[])
 
-    monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr: Probe())
+    monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr, turned=(): Probe())
     pdf = tmp_path / "manual.pdf"
     pdf.write_bytes(b"%PDF-1.4 minimal")
 

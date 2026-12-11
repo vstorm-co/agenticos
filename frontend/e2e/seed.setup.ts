@@ -51,6 +51,7 @@ import {
   rowsAt,
   signInAs,
   submitDialog,
+  readWithoutModel,
 } from "./helpers";
 
 /**
@@ -231,6 +232,7 @@ setup("a knowledge base exists", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill(SEEDED_KB_NAME);
   await chooseEmbeddingKey(page, dialog, SEEDED_EMBEDDING_KEY_LABEL);
+  await readWithoutModel(dialog);
   // The one site of this shape that has never flaked — because `getByText` does
   // not consult the accessibility tree, so an open dialog does not hide the row
   // from it. The refusal it cannot report is the same one, so it goes through

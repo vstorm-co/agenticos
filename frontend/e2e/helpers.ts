@@ -625,6 +625,20 @@ export async function chooseLlamaParseKey(
   await expect(key).toHaveText(new RegExp(name));
 }
 
+/**
+ * Turn off what a new knowledge base starts with on - pictures described and
+ * scans read by a model - for a spec that has no image model to choose. Create
+ * waits for one while either is on.
+ */
+export async function readWithoutModel(dialog: Locator): Promise<void> {
+  const describe = dialog.getByRole("switch", { name: "Describe images", exact: true });
+  await describe.click();
+  await expect(describe).not.toBeChecked();
+  const scans = dialog.getByRole("switch", { name: "Read scanned pages (OCR)", exact: true });
+  await scans.click();
+  await expect(scans).not.toBeChecked();
+}
+
 export async function chooseEmbeddingKey(page: Page, dialog: Locator, name: string): Promise<void> {
   // The section is open in the dialog: the model and the key are decided at
   // creation, so nothing has to be unfolded to reach them.
