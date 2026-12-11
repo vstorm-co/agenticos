@@ -308,6 +308,28 @@ describe("TableTimelineView", () => {
     );
   });
 
+  it("moves on from a move still being written rather than from the bar drawn", async () => {
+    mockRead({ items: [item("a", { start: "2026-12-07", end: "2026-12-09" })] });
+    let answer = (_written: unknown) => {};
+    vi.mocked(apiClient.patch)
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValue(record("a", {}, {}, 3));
+    renderTimeline({ config: { ...CONFIG, scale: "month" } });
+    await screen.findByRole("button", { name: /Item a,/ });
+
+    // Codex on #3959: Right then Left before the first write settles ends where it began.
+    fireEvent.keyDown(bar("a"), { key: "ArrowRight" });
+    fireEvent.keyDown(bar("a"), { key: "ArrowLeft" });
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+    answer(record("a", {}, {}, 2));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith("/tables/t1/records/a", {
+        expected_revision: 2,
+        values: { start: "2026-12-07", end: "2026-12-09" },
+      }),
+    );
+  });
+
   it("moves a focused bar by the scale's unit with the arrow keys, its end with Shift", async () => {
     mockRead({
       items: [

@@ -33,7 +33,7 @@ def _covers(step: PlanStep) -> bool:
         step.tool is not None
         and step.arguments is not None
         and step.tool in ALWAYS_ASKS | DEFAULT_APPROVAL_FREE
-        and plan_may_cover(step.tool)
+        and plan_may_cover(step.tool, step.arguments)
     )
 
 

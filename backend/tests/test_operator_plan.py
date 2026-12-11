@@ -68,6 +68,24 @@ def test_a_plan_stands_in_only_for_writes_that_can_be_undone(tool: str, covered:
     assert read_plan(_plan(_step(tool, {"x": 1}))).steps[0].covered is covered
 
 
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("arguments", "covered"),
+    [
+        ({"routine_id": "r1", "prompt": "Shorter"}, True),
+        ({"routine_id": "r1", "clear_budget": False, "monthly_budget_usd": None}, True),
+        ({"routine_id": "r1", "clear_budget": True}, False),
+        ({"routine_id": "r1", "monthly_budget_usd": "50"}, False),
+    ],
+)
+def test_a_step_changing_a_routine_s_budget_asks_again(
+    arguments: dict[str, object], covered: bool
+) -> None:
+    """Codex on #3959: a routine's cap changes at once, and spend is never a plan's."""
+    assert plan_may_cover("update_routine", arguments) is covered
+    assert read_plan(_plan(_step("update_routine", arguments))).steps[0].covered is covered
+
+
 def test_a_step_without_exact_arguments_or_a_known_write_asks_again() -> None:
     plan = read_plan(
         _plan(

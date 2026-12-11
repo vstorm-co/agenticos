@@ -35,7 +35,8 @@ export function useDatedWrite<T extends DatedRecord>(tableId: string) {
   const tErrors = useTranslations("errors");
   const [conflict, setConflict] = useState<DatedConflict<T> | null>(null);
   const { commit, fetchRecord } = useRecordMutation(tableId);
-  const write = (record: T, values: Record<string, CellValue>) => {
+  // Settles once the write and the refetch it caused have, refused or not.
+  const write = (record: T, values: Record<string, CellValue>): Promise<void> =>
     commit(record, values).then(
       () => setConflict((current) => (current?.record.id === record.id ? null : current)),
       async (error: unknown) => {
@@ -52,7 +53,6 @@ export function useDatedWrite<T extends DatedRecord>(tableId: string) {
         );
       },
     );
-  };
   return { conflict, write, dismiss: () => setConflict(null), fetchRecord };
 }
 

@@ -246,10 +246,12 @@ def drop_first(fill: TableColumnFill) -> None:
 
 
 def queue(fill: TableColumnFill, record_ids: Sequence[UUID], *, runner: Runner, cap: int) -> int:
-    """Add the records not yet queued, up to `cap` queued in all; how many were added.
+    """Add the records not yet queued, up to `cap` cells over the fill's life; how many.
 
-    A record already queued keeps its place and is now asked as `runner`: the latest
-    write or start that wanted it decides whose access answers it.
+    The cap counts every cell the fill took on, settled ones too, so records written
+    while it runs cannot keep replenishing it (Codex on #3959). A record already
+    queued keeps its place and is now asked as `runner`: the latest write or start
+    that wanted it decides whose access answers it.
     """
     entry = {
         "user": str(runner.user_id),
@@ -258,9 +260,7 @@ def queue(fill: TableColumnFill, record_ids: Sequence[UUID], *, runner: Runner, 
     wanted = {str(item) for item in record_ids}
     queued = [{**cell, **entry} if cell["record"] in wanted else cell for cell in fill.pending]
     known = {cell["record"] for cell in queued}
-    added = [str(item) for item in record_ids if str(item) not in known][
-        : max(cap - len(queued), 0)
-    ]
+    added = [str(item) for item in record_ids if str(item) not in known][: max(cap - fill.total, 0)]
     fill.pending = [*queued, *({"record": record, **entry} for record in added)]
     fill.total += len(added)
     return len(added)

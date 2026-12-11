@@ -154,8 +154,9 @@ def _kind(column: ColumnDef) -> str:
 
 
 def _read_values(record: RecordRead, reads: Sequence[ColumnDef]) -> dict[str, JsonValue]:
-    """The read columns' values as a read-through record shows them, by column id."""
-    return {str(read.id): record.values.get(str(read.id)) for read in reads}
+    """The read columns as the prompt shows them, by column id: a link by its records'
+    names, a lookup or rollup by what it took from them (Codex on #3959)."""
+    return {str(read.id): property_line(read, record) for read in reads}
 
 
 def fill_prompt(
@@ -559,8 +560,10 @@ class _Cell:
     inputs: dict[str, JsonValue]
     """The cells the prompt was built from, by column id, as they were when it was asked."""
     linked: dict[str, JsonValue] | None = None
-    """The read columns' values as the prompt showed them, when one is worked out from
-    linked records, whose change leaves this record's own cells as they were."""
+    """The read columns as the prompt showed them, when one is worked out from linked
+    records, whose change leaves this record's own cells as they were."""
+    reads: tuple[ColumnDef, ...] = ()
+    """The columns the prompt shows, to show them again when the answer is settled."""
 
 
 @dataclass(frozen=True)
@@ -639,6 +642,7 @@ class ColumnFiller(RecordOperations):
             # own cell would compare equal however its inputs changed.
             inputs={str(read): record.values.get(str(read)) for read in reached.columns},
             linked=_read_values(shown, reads) if reached.linked else None,
+            reads=tuple(reads),
         )
 
     async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
@@ -737,7 +741,7 @@ class ColumnFiller(RecordOperations):
             return "inputs_changed"
         if cell.linked is not None and table is not None:
             now = await self._read_through(cell.ctx, table, RecordRead.model_validate(record))
-            if any(now.values.get(read) != value for read, value in cell.linked.items()):
+            if _read_values(now, cell.reads) != cell.linked:
                 return "inputs_changed"
         note: str | None = answered.failure
         value: Scalar = None

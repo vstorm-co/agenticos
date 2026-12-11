@@ -91,6 +91,11 @@ export function TableTimelineView({
   const { dayWidth, unit } = TIMELINE_SCALES[config.scale];
   const timeline = useTableTimeline(tableId, viewId, window, working);
   const { conflict, write, dismiss, fetchRecord } = useDatedWrite<Moved>(tableId);
+  // Dates written but not yet read back, by record: a second arrow press before the
+  // first write settles moves on from them, not from the record still drawn.
+  const unsettled = useRef(
+    new Map<string, { values: Record<string, CellValue>; writes: number }>(),
+  );
   const startColumn = columns.find((column) => column.id === config.start_field);
   const endName = columns.find((column) => column.id === config.end_field)?.label ?? "";
   const statusColumn = columns.find((column) => column.id === config.status_field);
@@ -151,8 +156,10 @@ export function TableTimelineView({
     );
   const edit = (placed: Placed, change: BarEdit, days: number) => {
     const record = placed.item.record;
-    const start = record.values[config.start_field];
-    const end = record.values[config.end_field] as string;
+    const sent = unsettled.current.get(record.id);
+    const current = { ...record.values, ...sent?.values };
+    const start = current[config.start_field];
+    const end = current[config.end_field] as string;
     const nextStart =
       change !== "end" && typeof start === "string" ? shiftCell(start, days, kind) : start;
     const nextEnd = change !== "start" ? shiftCell(end, days, kind) : end;
@@ -162,7 +169,18 @@ export function TableTimelineView({
     const values: Record<string, CellValue> = {};
     if (nextStart !== start) values[config.start_field] = nextStart as string;
     if (nextEnd !== end) values[config.end_field] = nextEnd;
-    write({ id: record.id, revision: record.revision, title: placed.item.title, record }, values);
+    unsettled.current.set(record.id, {
+      values: { ...sent?.values, ...values },
+      writes: (sent?.writes ?? 0) + 1,
+    });
+    void write(
+      { id: record.id, revision: record.revision, title: placed.item.title, record },
+      values,
+    ).then(() => {
+      const left = unsettled.current.get(record.id);
+      if (left && left.writes > 1) left.writes -= 1;
+      else unsettled.current.delete(record.id);
+    });
   };
   const label = (item: TimelineItem) => {
     const start = item.record.values[config.start_field];

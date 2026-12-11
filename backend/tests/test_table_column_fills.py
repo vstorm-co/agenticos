@@ -456,6 +456,17 @@ def test_queueing_a_record_again_asks_it_as_whoever_wanted_it_last():
     assert module.fill_repo.queue(fill, [uuid.uuid4()], runner=Runner(USER), cap=3) == 0
 
 
+def test_a_settled_cell_still_counts_against_the_fill_s_cap():
+    """Codex on #3959: records written while a fill runs cannot keep replenishing it."""
+    left = uuid.uuid4()
+    # Three settled already and one queued: a cap of five leaves room for one more.
+    fill = _fill(pending=_queued(left), total=4)
+
+    added = module.fill_repo.queue(fill, [uuid.uuid4(), uuid.uuid4()], runner=Runner(USER), cap=5)
+
+    assert added == 1 and fill.total == 5 and len(fill.pending) == 2
+
+
 async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise(monkeypatch):
     stale = _fill(agent_id=uuid.uuid4(), pending=[])
     fresh = _fill(pending=_queued(uuid.uuid4()), total=1)
@@ -724,13 +735,16 @@ async def test_a_lookup_read_keeps_the_value_it_showed_for_the_answer_to_be_chec
     )
     fill = _fill(pending=_queued(record.id))
     filler = _filler(monkeypatch, fill, columns=columns, record=record)
-    shown = SimpleNamespace(**{**vars(record), "values": {str(link): ["c-1"], str(rate): [100]}})
+    shown = SimpleNamespace(
+        **{**vars(record), "values": {str(link): ["c-1"], str(rate): [100]}, "links": {}}
+    )
     monkeypatch.setattr(filler, "_read_through", AsyncMock(return_value=shown))
 
     cell = await filler.next_cell(PAYLOAD)
 
     assert isinstance(cell, module._Cell)
-    assert cell.linked == {str(rate): [100]}
+    assert cell.linked == {str(rate): "Rate: 100"}
+    assert [read.id for read in cell.reads] == [rate]
 
 
 @pytest.mark.parametrize(
@@ -957,9 +971,36 @@ async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkey
     assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
 
 
-@pytest.mark.parametrize(("now", "asked_again"), [([120], True), ([100], False)])
+_RATE = ColumnDef(
+    id=uuid.uuid4(),
+    label="Rate",
+    type="lookup",
+    link_column_id=uuid.uuid4(),
+    target_column_id=COMPANY,
+)
+_CUSTOMER = ColumnDef(id=uuid.uuid4(), label="Customer", type="link", link_table_id=uuid.uuid4())
+
+
+def _shown(values=None, links=None) -> SimpleNamespace:
+    return SimpleNamespace(values=values or {}, links=links or {})
+
+
+@pytest.mark.parametrize(
+    ("read", "before", "now", "asked_again"),
+    [
+        (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [120]}), True),
+        (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [100]}), False),
+        # Codex on #3959: a linked record renamed keeps the link's own ids.
+        (
+            _CUSTOMER,
+            _shown(links={str(_CUSTOMER.id): [SimpleNamespace(label="Acme")]}),
+            _shown(links={str(_CUSTOMER.id): [SimpleNamespace(label="Acme Ltd")]}),
+            True,
+        ),
+    ],
+)
 async def test_a_value_read_from_a_linked_record_that_changed_meanwhile_asks_again(
-    monkeypatch, now, asked_again
+    monkeypatch, read, before, now, asked_again
 ):
     """Codex on #3959: a lookup's linked rate changing leaves the record's own cells equal."""
     record = _record({str(COMPANY): "Company A"})
@@ -967,17 +1008,13 @@ async def test_a_value_read_from_a_linked_record_that_changed_meanwhile_asks_aga
     filler = _filler(monkeypatch, fill, record=record)
     update = AsyncMock()
     monkeypatch.setattr(filler, "update_record_cells", update)
-    rate = str(uuid.uuid4())
     # The stub record is no full row; what matters is what the read-through shows now.
     monkeypatch.setattr(module, "RecordRead", SimpleNamespace(model_validate=lambda row: row))
-    monkeypatch.setattr(
-        filler,
-        "_read_through",
-        AsyncMock(return_value=SimpleNamespace(values={rate: now})),
-    )
+    monkeypatch.setattr(filler, "_read_through", AsyncMock(return_value=now))
     filler.db.begin_nested = MagicMock(return_value=_nested())
+    linked = module._read_values(before, [read])
 
-    await filler.settle(_cell(fill, record.id, linked={rate: [100]}), _answered(12))
+    await filler.settle(_cell(fill, record.id, linked=linked, reads=(read,)), _answered(12))
 
     if asked_again:
         update.assert_not_awaited()

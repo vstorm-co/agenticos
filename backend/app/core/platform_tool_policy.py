@@ -4,6 +4,8 @@ These are tool identities, not remote annotations or permissions. Every operatio
 still checks the caller's live authorization before changing a resource.
 """
 
+from collections.abc import Mapping
+
 UNGATED: frozenset[str] = frozenset(
     {
         "set_my_language",
@@ -262,12 +264,25 @@ PLAN_ASKS_AGAIN: frozenset[str] = frozenset(
 """Writes one approved plan never covers: authority, exposure, credentials and spend."""
 
 
-def plan_may_cover(name: str) -> bool:
+_PLAN_SPEND_ARGUMENTS: dict[str, frozenset[str]] = {
+    "update_routine": frozenset({"monthly_budget_usd", "clear_budget"}),
+}
+"""Arguments that change a live budget at once, by the tool taking them: a step
+passing one asks again, as spend is never a plan's to approve (Codex on #3959)."""
+
+
+def plan_may_cover(name: str, arguments: Mapping[str, object] | None = None) -> bool:
     """Whether a person's approval of a plan may stand in for their click on this tool (#3904).
 
     A plan approval covers a listed platform write called with exactly the
     arguments the plan showed. What cannot be undone - a delete, discard, end,
-    publish or removal - and what changes who holds authority or what is exposed
-    asks again, and the plan card says so before the person approves it.
+    publish or removal - what changes who holds authority or what is exposed,
+    and a step that changes a live budget ask again, and the plan card says so
+    before the person approves it.
     """
-    return name not in PLAN_ASKS_AGAIN and not name.startswith(_PLAN_ASKS_AGAIN_PREFIXES)
+    if name in PLAN_ASKS_AGAIN or name.startswith(_PLAN_ASKS_AGAIN_PREFIXES):
+        return False
+    given = arguments or {}
+    return not any(
+        given.get(key) not in (None, False) for key in _PLAN_SPEND_ARGUMENTS.get(name, ())
+    )
