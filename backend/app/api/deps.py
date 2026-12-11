@@ -1830,6 +1830,24 @@ async def limit_workflow_run(ctx: Auth) -> None:
     _refuse_if_over(decision, "Too many workflow runs in the last minute. Wait and try again.")
 
 
+async def limit_connection_test(ctx: Auth) -> None:
+    """Refuse a member testing service connections faster than the ML services allow.
+
+    A Test calls an address the tester chose, from the API process, and waits on
+    it; the cap on what it reads bounds one, this bounds how many.
+
+    Usage::
+
+        @router.post("/test", dependencies=[Depends(limit_connection_test)])
+    """
+    decision = await rate_limit.consume(
+        surface="connection_test",
+        caller=_limit_caller(ctx),
+        limit=rate_limit.ml_limit(),
+    )
+    _refuse_if_over(decision, "Too many connection tests in the last minute. Wait and try again.")
+
+
 async def limit_ml_call(ctx: Auth) -> None:
     """Refuse a caller asking the ML services for more than their share.
 

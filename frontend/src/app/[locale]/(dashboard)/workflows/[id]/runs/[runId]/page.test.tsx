@@ -39,6 +39,8 @@ const state = vi.hoisted(() => ({
   legacyCause: null as Pick<WorkflowRunRead, "id" | "workflow_id"> | null,
   readCause: vi.fn(),
   resolve: vi.fn(),
+  standIn: null as string | null,
+  origins: new Map<string, { runId: string; durationMs: number | null }>(),
 }));
 
 vi.mock("next/navigation", async (original) => ({
@@ -60,6 +62,7 @@ vi.mock("@/hooks", async (original) => ({
   useWorkflow: () => ({ workflow: { id: "w1", name: "Flow", can_edit: state.canEdit } }),
   useNodeCatalog: () => ({ nodes: state.catalog, isLoading: false }),
   usePermissions: () => ({ can: () => state.can }),
+  useReusedOrigins: () => state.origins,
   useCausingRun: (runId: string | null) => {
     state.readCause(runId);
     return { causing: runId === null ? null : state.legacyCause, refused: false };
@@ -98,6 +101,7 @@ vi.mock("@/hooks", async (original) => ({
           output: null,
           last_attempt_status: null,
           late_output: null,
+          stand_in: state.standIn,
           started_at: null,
           ended_at: state.stepEndedAt,
         }) as WorkflowNodeRunRead,
@@ -148,6 +152,8 @@ afterEach(() => {
   state.legacyCause = null;
   state.readCause.mockReset();
   state.resolve.mockReset();
+  state.standIn = null;
+  state.origins = new Map();
 });
 
 const params = Promise.resolve({ id: "w1", runId: RUN_ID });
@@ -229,6 +235,52 @@ describe("a run's page", () => {
       "href",
       `/workflows/w1/logs?run=${RUN_ID}`,
     );
+  });
+
+  it("labels a reused step Reused, never Running, and counts it in the summary", async () => {
+    state.runSource = { retry_of_run_id: "original" };
+    state.standIn = "reused";
+    state.status = "succeeded";
+    state.origins = new Map([["a", { runId: "original", durationMs: 4200 }]]);
+    await renderPage();
+    expect(screen.getByText("Reused")).toBeInTheDocument();
+    expect(screen.queryByText("Running")).toBeNull();
+    expect(screen.getByText("1 step reused")).toBeInTheDocument();
+    expect(screen.getByText("4.2 s")).toBeInTheDocument();
+    // The retry's own reference, and the one under the reused step.
+    expect(screen.getByText("Reused from")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Run original" })).toHaveLength(2);
+  });
+
+  it("shows no duration for a reused step whose original run cannot be read", async () => {
+    state.runSource = { retry_of_run_id: "original" };
+    state.standIn = "reused";
+    state.stepEndedAt = "2026-12-10T10:00:05Z";
+    await renderPage();
+    expect(screen.getByText("Reused")).toBeInTheDocument();
+    expect(screen.queryByText("Reused from")).toBeNull();
+    expect(screen.queryByText("1 step reused")).toBeInTheDocument();
+  });
+
+  it("labels a pinned step Pinned and does not count it as reused", async () => {
+    state.standIn = "pinned";
+    await renderPage();
+    expect(screen.getByText("Pinned")).toBeInTheDocument();
+    expect(screen.queryByText(/reused/)).toBeNull();
+  });
+
+  it("focuses the first step that really ran on a retry, and none on another run", async () => {
+    const focusNode = vi.fn();
+    useWorkflowEditorStore.setState({ focusNode });
+    state.runSource = { retry_of_run_id: "original" };
+    state.standIn = null;
+    await renderPage();
+    expect(focusNode).toHaveBeenCalledWith("a");
+    focusNode.mockClear();
+    state.runSource = {};
+    state.standIn = null;
+    await renderPage();
+    expect(focusNode).not.toHaveBeenCalled();
   });
 
   it("keeps a run it watched moving once it has ended", async () => {

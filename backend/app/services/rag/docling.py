@@ -26,12 +26,19 @@ import anyio
 import httpx
 
 from app.core.config import settings
-from app.core.exceptions import ExternalServiceError
 from app.services.rag._liteparse_pictures import place_refs
 from app.services.rag._pictures import picture_token
 from app.services.rag.config import DOCLING_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser, has_indexable_text
 from app.services.rag.models import Document, DocumentImage, DocumentPage
+from app.services.rag.parser_errors import (
+    ANSWER_MAX_BYTES,
+    BoundedAnswer,
+    ParserRefused,
+    ParserUnavailable,
+    bounded_request,
+    probe_get,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,14 +78,14 @@ _CATEGORY = re.compile(r"[a-z_]{1,32}")
 _PROVIDER = {"provider": "docling"}
 
 
-class DoclingRefused(ExternalServiceError):
+class DoclingRefused(ParserRefused):
     """Docling's definitive answer: this document will not parse. The queue does not retry."""
 
     message = "Docling refused the document"
     code = "DOCLING_REFUSED"
 
 
-class DoclingUnavailable(ExternalServiceError):
+class DoclingUnavailable(ParserUnavailable):
     """Docling did not answer well: the queue retries and the next attempt resumes."""
 
     message = "Docling is unavailable"
@@ -102,7 +109,7 @@ class DoclingTarget:
 class DoclingProbe:
     """What a Test learned: whether the address is a Docling Serve that accepts the key."""
 
-    outcome: Literal["ok", "key_refused", "key_required", "unreachable", "not_docling"]
+    outcome: Literal["ok", "key_refused", "key_required", "unreachable", "wrong_server"]
     version: str | None
 
 
@@ -121,40 +128,39 @@ async def probe(target: DoclingTarget, *, client: httpx.AsyncClient | None = Non
 
 async def _probe(target: DoclingTarget, client: httpx.AsyncClient) -> DoclingProbe:
     try:
-        response = await client.get(f"{target.base_url}/version", timeout=PROBE_TIMEOUT_SECONDS)
-    except httpx.HTTPError:
+        answer = await probe_get(
+            client, f"{target.base_url}/version", headers={}, timeout=PROBE_TIMEOUT_SECONDS
+        )
+    except httpx.HTTPError, TimeoutError:
         return DoclingProbe("unreachable", None)
-    if response.status_code != 200:
+    if answer.status != 200:
         return DoclingProbe("unreachable", None)
-    named = _version_of(response)
+    named = _version_of(answer.json())
     if named is None:
-        return DoclingProbe("not_docling", None)
+        return DoclingProbe("wrong_server", None)
     # Shown to the operator, so only a plain version string is passed on: the
     # server is untrusted and a body of its choosing must not be echoed.
     version = named if _SAFE_VERSION.fullmatch(named) else None
 
     headers = {API_KEY_HEADER: target.api_key} if target.api_key else {}
     try:
-        poll = await client.get(
+        poll = await probe_get(
+            client,
             f"{target.base_url}/v1/status/poll/{uuid4()}",
             headers=headers,
             timeout=PROBE_TIMEOUT_SECONDS,
         )
-    except httpx.HTTPError:
+    except httpx.HTTPError, TimeoutError:
         return DoclingProbe("unreachable", version)
-    if poll.status_code == 404:
+    if poll.status == 404:
         return DoclingProbe("ok", version)
-    if poll.status_code == 401:
+    if poll.status == 401:
         return DoclingProbe("key_refused" if target.api_key else "key_required", version)
     return DoclingProbe("unreachable", version)
 
 
-def _version_of(response: httpx.Response) -> str | None:
+def _version_of(body: object | None) -> str | None:
     """The `docling-serve` version a `/version` body names, or None if it names none."""
-    try:
-        body = response.json()
-    except ValueError:
-        return None
     if not isinstance(body, dict):
         return None
     version = body.get("docling-serve")
@@ -243,24 +249,32 @@ async def _send(
     timeout: float,
     files: dict[str, tuple[str, bytes, str]] | None = None,
     data: dict[str, list[str]] | None = None,
-) -> httpx.Response:
+) -> BoundedAnswer:
     """One call, with transport failures and shared statuses turned into our errors.
 
-    A 404 and a 422 are handed back: only the caller knows what they mean.
+    A 404 and a 422 are handed back: only the caller knows what they mean. The answer
+    is read whole within `timeout` and at most `ANSWER_MAX_BYTES` of it (Codex on #3991);
+    the result, which can be large, has `_read_result`.
     """
     try:
-        response = await client.request(
+        answer = await bounded_request(
+            client,
             method,
             f"{target.base_url}{path}",
             headers=_headers(target),
+            max_bytes=ANSWER_MAX_BYTES,
             timeout=timeout,
             files=files,
             data=data,
         )
+    except TimeoutError:
+        raise _unavailable("timeout", "Docling did not answer in time.") from None
     except httpx.HTTPError as exc:
         raise _unavailable(type(exc).__name__.lower(), "Docling could not be reached.") from None
-    _check_status(response.status_code, target)
-    return response
+    _check_status(answer.status, target)
+    if answer.body is None:
+        raise _unavailable("too_large", "Docling's answer was too large to read.")
+    return answer
 
 
 def _check_status(status: int, target: DoclingTarget) -> None:
@@ -275,11 +289,8 @@ def _check_status(status: int, target: DoclingTarget) -> None:
         raise _refused("client_error", f"Docling refused the request (HTTP {status}).", status)
 
 
-def _json(response: httpx.Response) -> dict[str, object]:
-    try:
-        body = response.json()
-    except ValueError:
-        body = None
+def _json(answer: BoundedAnswer) -> dict[str, object]:
+    body = answer.json()
     if not isinstance(body, dict):
         raise _unavailable("bad_body", "Docling answered with something unreadable.")
     return body
@@ -302,11 +313,11 @@ async def submit(
         files={"files": (filepath.name, filepath.read_bytes(), mime)},
         data=form,
     )
-    if response.status_code == 404:
+    if response.status == 404:
         raise _refused(
             "no_endpoint", "Docling has no conversion endpoint at this connection's address.", 404
         )
-    if response.status_code == 422:
+    if response.status == 422:
         raise _refused("bad_option", f"Docling refused the option {_option_named(response)}.", 422)
     task_id = _json(response).get("task_id")
     if not isinstance(task_id, str) or not task_id:
@@ -314,12 +325,13 @@ async def submit(
     return task_id
 
 
-def _option_named(response: httpx.Response) -> str:
+def _option_named(answer: BoundedAnswer) -> str:
     """The field a 422 complains about; only its name, never the server's words."""
-    try:
-        loc = response.json()["detail"][0]["loc"][-1]
-    except ValueError, KeyError, IndexError, TypeError:
-        return "it was sent"
+    body = answer.json()
+    detail = body.get("detail") if isinstance(body, dict) else None
+    first = detail[0] if isinstance(detail, list) and detail else None
+    where = first.get("loc") if isinstance(first, dict) else None
+    loc = where[-1] if isinstance(where, list) and where else None
     return loc if isinstance(loc, str) and re.fullmatch(r"[a-z_]{1,40}", loc) else "it was sent"
 
 
@@ -354,7 +366,7 @@ async def wait_until_done(
             f"/v1/status/poll/{task_id}?wait={POLL_WAIT_SECONDS}",
             timeout=POLL_TIMEOUT_SECONDS,
         )
-        if response.status_code == 404:
+        if response.status == 404:
             raise DoclingTaskGone
         state = _json(response).get("task_status")
         if state == "success":

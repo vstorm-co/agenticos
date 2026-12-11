@@ -212,7 +212,7 @@ class PublishedArtifactResult(BaseModel):
     )
     actions: list[ActionDisclosure] | Literal["kept"] = Field(
         default_factory=list,
-        description="The workflows the page may start, or `kept` when carried unchanged",
+        description="The workflows and agents the page may start, or `kept` when carried unchanged",
     )
     consent: Literal["not_needed", "pending", "consented", "declined", "withdrawn"] = Field(
         default="not_needed",
@@ -306,6 +306,7 @@ def build_artifacts_toolset(
     *,
     table_grants: Mapping[UUID, frozenset[str]],
     workflow_ids: frozenset[UUID] = frozenset(),
+    agent_ids: frozenset[UUID] = frozenset(),
     screenshot: bool = True,
 ) -> FunctionToolset[AgentDeps]:
     """The artifact tools, `publish_artifact` reading from the run's workspace when it has one.
@@ -424,12 +425,16 @@ def build_artifacts_toolset(
                 digits and `_`; a field may be named as its column is labelled (`Status`,
                 `Created At`). Omit to keep the page's current bindings - the usual case
                 when changing a page's look. `{}` removes them.
-            actions: Workflows a member may start from the page, at most 5, as
-                `[{"workflow": id or exact name, "label": "Approve"}]`. Only workflows
-                from `list_workflows` (bound to this agent) that start from a Manual or
-                API trigger, and that the person you act for may run. The member confirms
-                every run. Omit to keep the current ones; `[]` removes them. Needs a
-                person behind the run.
+            actions: Workflows or agents a member may start from the page, at most 5,
+                as `[{"workflow": id or exact name, "label": "Approve"}]` or
+                `[{"agent": id or exact name, "label": "Review"}]`. A workflow must be one
+                from `list_workflows` (bound to this agent) that starts from a Manual or
+                API trigger; an agent must be one of your subagents. Either must be one
+                the person you act for may run. An agent action takes the person's
+                `prompt` and the App task's `files`, runs in one conversation per task,
+                and may ask the person questions on the page. The member confirms every
+                run. Omit to keep the current ones; `[]` removes them. Needs a person
+                behind the run.
 
         Returns:
             A JSON reference to the published page - its `url`, the `version` number,
@@ -445,8 +450,8 @@ def build_artifacts_toolset(
             the person this run is for until they share it. `consent` says whether the
             page's owner has agreed to share this version's data: `pending` means
             everyone else still sees what `audience` says until the owner confirms it in
-            the console - tell the person so. `actions` lists each declared workflow by its
-            name and label, or `kept`.
+            the console - tell the person so. `actions` lists each declared workflow or
+            agent by its name and label, or `kept`.
         """
         # Function-local: `app.services.artifact` imports virtual tables, which reach this
         # package through the factory (an import cycle).
@@ -556,6 +561,7 @@ def build_artifacts_toolset(
                 table_grants=table_grants,
                 actions=actions,
                 workflow_ids=workflow_ids,
+                agent_ids=agent_ids,
             )
         except AuthorizationError as refused:
             # A refusal, so returned rather than steered: the name is somebody

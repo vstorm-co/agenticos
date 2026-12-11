@@ -1,5 +1,5 @@
 ---
-source_sha: "059827947853"
+source_sha: "088ab6bb2f6c"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1165,6 +1165,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Vercel | oauth | `https://mcp.vercel.com/` |
 | Netlify | oauth | `https://mcp.netlify.com/mcp` |
 | Railway | token | `https://mcp.railway.app/mcp` |
+| Floo | token | `https://api.getfloo.com/mcp` |
 | Replit | oauth | `https://mcp.replit.com/server/mcp` |
 | Hugging Face | token | `https://huggingface.co/mcp` |
 | Buildkite | oauth | `https://mcp.buildkite.com/mcp` |

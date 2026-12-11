@@ -51,6 +51,19 @@ describe("resolveAction", () => {
     expect(resolveAction([a, twin, b], "mail it")).toBeNull();
   });
 
+  it("matches an agent by its id before any label", () => {
+    const agent: ArtifactActionView = {
+      kind: "agent",
+      workflow_id: null,
+      agent_id: "55555555-eeee",
+      name: "Reviewer",
+      label: "55555555-EEEE",
+      fields: [],
+    };
+    expect(resolveAction([a, agent], "55555555-eeee")).toBe(agent);
+    expect(resolveAction([a, agent], "reviewer")).toBe(agent);
+  });
+
   it("matches nothing it was not given", () => {
     expect(resolveAction([a], "Delete")).toBeNull();
     expect(resolveAction([], "Send report")).toBeNull();
@@ -191,6 +204,8 @@ describe("what is posted to the page", () => {
       files: [],
       delivering: false,
       delivery_error: null,
+      questions: [],
+      results: [],
     });
     expect(progress("n1", "r1", startedRun("pending"))).toMatchObject({
       status: "pending",
@@ -273,7 +288,68 @@ describe("file fields", () => {
   });
 });
 
+describe("an agent's run (#3898)", () => {
+  it("tells the page its questions' wording and the names of the files it presented", () => {
+    const run = {
+      ...startedRun("awaiting_answer"),
+      questions: [
+        {
+          tool_call_id: "c1",
+          questions: [
+            {
+              question: "Which quarter?",
+              header: "Quarter",
+              options: [{ label: "Q1", description: "Jan-Mar" }, { label: "Q2" }],
+              multi_select: true,
+              allow_custom: false,
+            },
+            { question: "Anything else?", allow_custom: true },
+          ],
+        },
+      ],
+      results: [
+        {
+          origin: { kind: "project" as const, project_id: "p1" },
+          path: "out/summary.pdf",
+          name: "summary.pdf",
+          size: 12,
+        },
+        {
+          origin: { kind: "agent" as const, workspace_id: "w1" },
+          path: "a.csv",
+          name: "a.csv",
+          size: null,
+        },
+      ],
+    };
+    const posted = progress("n1", "r1", run);
+    expect(posted.questions).toEqual([
+      {
+        question: "Which quarter?",
+        header: "Quarter",
+        options: [
+          { label: "Q1", description: "Jan-Mar" },
+          { label: "Q2", description: null },
+        ],
+        multi_select: true,
+      },
+      { question: "Anything else?", header: null, options: [], multi_select: false },
+    ]);
+    // Where a file is kept never reaches the page: an index and its name.
+    expect(posted.results).toEqual([
+      { id: "0", name: "summary.pdf", size: 12 },
+      { id: "1", name: "a.csv", size: 0 },
+    ]);
+  });
+});
+
 describe("consolePath", () => {
+  it("opens an agent's run in its conversation, and nowhere else", () => {
+    expect(consolePath("/chat?id=c-1")).toBe("/chat?id=c-1");
+    expect(consolePath("/chat?id=c1&next=https://evil")).toBeNull();
+    expect(consolePath("/chat")).toBeNull();
+  });
+
   it("accepts only a path to a run in this console", () => {
     expect(consolePath("/workflows/w-1/runs/r_2?org=o-1")).toBe("/workflows/w-1/runs/r_2?org=o-1");
     expect(consolePath("/workflows/w1/runs/r1")).toBe("/workflows/w1/runs/r1");

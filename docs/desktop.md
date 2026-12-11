@@ -36,30 +36,30 @@ Returning from System Settings refreshes readiness even when the webview stays v
 
 Local ACP tasks stop after 16,384 inbound events or 8 MiB of cumulative serialized updates, including session replay. The error is explicit and the adapter is closed.
 
-A committed publisher certificate pin requires the matching signing material: a missing MACOS_SELF_SIGNED_P12 stops the release. Ad-hoc release signing is available only with an unpinned distribution.
+A committed publisher certificate pin requires the matching signing material: with Developer ID signing on, a missing Apple credential stops the release, and in the self-signed fallback a missing MACOS_SELF_SIGNED_P12 does. Ad-hoc release signing is available only with an unpinned distribution.
 
 ## Installing the app
 
 Download the package for your computer from the [GitHub release](https://github.com/vstorm-co/agenticos/releases/latest). You do not need Rust or development tools to install a release.
 
 - **macOS:** choose Apple silicon or Intel, open the `.dmg`, then drag AgenticOS to **Applications** along the arrow. Launch it from Applications and eject the disk image.
-- **macOS without the warning:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` downloads the release, checks its SHA-256 against the one published with it, copies the app to Applications and clears the download flag from that one app. `brew install --cask vstorm-co/agenticos/agenticos` does the same through [the project's tap](https://github.com/vstorm-co/homebrew-agenticos). Releases are not notarized by Apple, so a `.dmg` downloaded in a browser still asks for **Open Anyway**. Once the project pins the certificate its releases are signed with (`scripts/macos_signing_identity.txt`), the script also refuses an app signed by any other.
+- **macOS from the command line:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` downloads the release, checks its SHA-256 against the one published with it, copies the app to Applications and clears the download flag from that one app. `brew install --cask vstorm-co/agenticos/agenticos` does the same through [the project's tap](https://github.com/vstorm-co/homebrew-agenticos). The script also refuses an app not signed by the certificate the project pins in `scripts/macos_signing_identity.txt`.
 - **Windows:** open the `setup.exe` installer. It follows your system language and installs for your user without requiring administrator rights. Open AgenticOS from the Start menu. An `.msi` package is also available for managed deployments.
 - **Linux:** open the `.deb` or `.rpm` package in your distribution's software installer. For a portable installation, mark the `.AppImage` executable in its file properties and open it.
 
 The first launch guides you through connecting to a server or creating a local instance. Docker is needed only for a local instance; the wizard detects it and offers a download when missing. Installation does not grant screen or microphone access.
 
-[Why macOS shows this warning](howto/macos-warning.md).
+[If macOS still shows a warning](howto/macos-warning.md).
 
 ### Desktop widgets on macOS
 
 On macOS 14 or later, launch the installed app once, then right-click the desktop, choose **Edit Widgets** and search for **AgenticOS**. The small widget opens Quick Ask; the medium widget also opens Chat, Inbox and Activity. Widgets follow the system appearance and contain shortcuts only, with no account data. A widget click never starts recording or a call.
 
-Release CI builds native packages for Mac (Apple silicon and Intel), Windows and Linux. macOS packages use the configured stable self-signed certificate, with ad-hoc signing only for an unpinned distribution. These builds are not notarized by Apple. After copying the app to Applications, try opening it once. If macOS blocks it because the developer cannot be verified, choose **System Settings → Privacy & Security → Open Anyway** and confirm. Managed computers may prohibit this exception. See [Apple’s instructions](https://support.apple.com/en-us/102445). Updater downloads still require a valid signature from the release updater key.
+Release CI builds native packages for Mac (Apple silicon and Intel), Windows and Linux. macOS packages are signed with the Developer ID Application certificate of VSTORM SP Z O O and notarized by Apple, so a DMG downloaded in a browser opens without the **Apple could not verify** dialog. Updater downloads still require a valid signature from the release updater key.
 
 After an ad-hoc update, macOS may request microphone, Screen Recording, Accessibility or Keychain access again. If device pairing is lost, reconnect the device. Updater signatures verify the package but do not provide a stable Apple signing identity.
 
-When the release workflow has a stable self-signed certificate (`scripts/create_macos_signing_cert.sh` makes one), macOS keeps the Screen Recording and Microphone grants across updates, because they are bound to the signing identity. Create it once and never replace it: a new certificate asks every user again. Self-signing does not remove the Gatekeeper warning; only Developer ID signing and notarization do.
+macOS keeps the Screen Recording and Microphone grants across updates because they are bound to the signing identity. The first update from a self-signed release (1.117.0 and earlier) to a notarized one changes that identity, so macOS asks for these permissions once more. Later updates keep them.
 
 ## Native Arch Linux package
 
@@ -689,19 +689,33 @@ Signed Android releases require the repository variable
 configuration below. To upload only iOS, run **App release** manually for a published
 stable tag with `ios_only` enabled. Regular CI builds run regardless of either flag.
 
+With `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, the release also sends the iOS
+build to App Store review. The `app-store` job waits for Apple to process the build,
+creates the App Store version or reuses the one still being prepared, attaches the
+build, writes the release notes in every listing language and submits it. An approved
+version goes live without a further click.
+
+Only a release that changed `mobile/` or
+`desktop/core/` since the version on the App Store is submitted. While a version is in
+review, or after a rejection, a release stays in TestFlight. To submit anyway, for
+example after answering App Review, run **App release** manually with `app_store`
+enabled; `whats_new` replaces the default notes, "Bug fixes and improvements." The
+App Store Connect key needs the App Manager or Admin role.
+
 Configure the `apps-release` GitHub environment before running a release:
 
-- Stable macOS signing: secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` and variable `MACOS_SELF_SIGNED_IDENTITY`. Publish its public fingerprint in `scripts/macos_signing_identity.txt`.
+- Self-signed macOS fallback: secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` and variable `MACOS_SELF_SIGNED_IDENTITY`, used only while Developer ID signing is off.
 - Homebrew: secret `HOMEBREW_TAP_DEPLOY_KEY`, a write deploy key restricted to the tap repository. `HOMEBREW_TAP_TOKEN` remains an alternative. Temporary key files are removed on success and failure.
 - Variable `AGENTICOS_UPDATER_PUBLIC_KEY`; secrets `TAURI_SIGNING_PRIVATE_KEY`
   and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (one persistent updater key pair).
-- Optional macOS Developer ID signing: set the repository variable
-  `AGENTICOS_MACOS_SIGNING_ENABLED=true` and configure `APPLE_CERTIFICATE`
+- macOS Developer ID signing: the repository variable
+  `AGENTICOS_MACOS_SIGNING_ENABLED=true` and the `apps-release` secrets `APPLE_CERTIFICATE`
   (base64 P12), `APPLE_CERTIFICATE_PASSWORD`,
   `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific),
-  and `APPLE_TEAM_ID` for Developer ID signing and notarization. When enabled,
+  and `APPLE_TEAM_ID` sign and notarize the Mac packages. The certificate's SHA-1
+  fingerprint is pinned in `scripts/macos_signing_identity.txt`. When enabled,
   missing credentials stop the build; there is no fallback to ad-hoc signing.
-  With the flag unset or false, macOS uses the configured stable self-signed certificate, or ad-hoc signing when none is configured. Neither is notarized; Apple credentials are ignored in that mode.
+  With the flag unset or false, macOS uses the stable self-signed certificate above, or ad-hoc signing when none is configured. Neither is notarized, and the pin must then name the self-signed certificate.
 - Optional Windows Authenticode: `WINDOWS_CERTIFICATE_BASE64` (PFX) and
   `WINDOWS_CERTIFICATE_PASSWORD`. Without them the installer is unsigned.
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,

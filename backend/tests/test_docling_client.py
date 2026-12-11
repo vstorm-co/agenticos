@@ -10,6 +10,7 @@ import dataclasses
 import json
 import re
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -138,20 +139,20 @@ async def test_probe_unreachable_when_the_poll_cannot_connect() -> None:
 @pytest.mark.parametrize(
     "body", [{"version": "1"}, ["docling-serve"], {"docling-serve": 3}], ids=str
 )
-async def test_probe_not_docling_without_version_field(body: object) -> None:
+async def test_probe_wrong_server_without_version_field(body: object) -> None:
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
     async with _client(transport) as client:
         result = await docling.probe(_target(), client=client)
 
-    assert (result.outcome, result.version) == ("not_docling", None)
+    assert (result.outcome, result.version) == ("wrong_server", None)
 
 
-async def test_probe_not_docling_on_a_body_that_is_not_json() -> None:
+async def test_probe_wrong_server_on_a_body_that_is_not_json() -> None:
     transport = httpx.MockTransport(lambda request: httpx.Response(200, text="<html>"))
     async with _client(transport) as client:
         result = await docling.probe(_target(), client=client)
 
-    assert result.outcome == "not_docling"
+    assert result.outcome == "wrong_server"
 
 
 async def test_probe_builds_its_own_client_when_none_is_given(
@@ -1106,3 +1107,32 @@ async def test_page_sizes_ignore_what_is_not_a_size() -> None:
     (page,) = await _embedded_pages(body)
 
     assert page.page_size is None
+
+
+class _Trickle(httpx.AsyncByteStream):
+    """An answer that never ends, a byte at a time: each wait is short."""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        while True:
+            await anyio.sleep(0.01)
+            yield b" "
+
+
+async def test_a_control_answer_is_bounded_in_size_and_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Codex on #3991: a server that keeps sending must not fill a worker or hold it."""
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(b"%PDF")
+    monkeypatch.setattr(docling, "ANSWER_MAX_BYTES", 8)
+    async with _client(_once(200, {"task_id": "a-long-task-id"})) as client:
+        with pytest.raises(DoclingUnavailable, match="too large"):
+            await submit(client, _target(), pdf, _options())
+
+    # Only time stops a trickle: the size bound would race it.
+    monkeypatch.setattr(docling, "ANSWER_MAX_BYTES", 1 << 20)
+    monkeypatch.setattr(docling, "TRANSFER_TIMEOUT_SECONDS", 0.1)
+    trickle = httpx.MockTransport(lambda request: httpx.Response(200, stream=_Trickle()))
+    async with _client(trickle) as client:
+        with pytest.raises(DoclingUnavailable, match="did not answer in time"):
+            await submit(client, _target(), pdf, _options())

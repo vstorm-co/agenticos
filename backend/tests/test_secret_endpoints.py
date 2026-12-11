@@ -828,7 +828,7 @@ class TestServiceConnectionsAtRunTime:
         )
         unseal.assert_not_called()
 
-    async def test_a_docling_parse_sends_no_key_to_an_unstored_address(self) -> None:
+    async def test_a_parser_sends_no_key_to_an_unstored_address(self) -> None:
         from app.services.ingestion_config import IngestionConfigService
 
         ctx = _ctx()
@@ -848,6 +848,6 @@ class TestServiceConnectionsAtRunTime:
             patch("app.services.ingestion_config.unseal_secret") as unseal,
             pytest.raises(BadRequestError, match="not stored for"),
         ):
-            await IngestionConfigService(_db())._docling_key(connection)
+            await IngestionConfigService(_db())._connection_key(connection)
 
         unseal.assert_not_called()

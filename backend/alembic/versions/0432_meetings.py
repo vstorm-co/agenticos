@@ -13,8 +13,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0429_meetings"
-down_revision: str | None = "0428_workflow_input_notices"
+revision: str = "0432_meetings"
+down_revision: str | None = "0431_node_attempt_stand_in"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

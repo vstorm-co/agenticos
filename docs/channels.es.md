@@ -1,5 +1,5 @@
 ---
-source_sha: "e5d9efddd8d8"
+source_sha: "05752e158371"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2706,12 +2706,13 @@ para mostrar diferencias entre la consola y Mattermost.
 responde en el idioma en que se le pregunta. Lo que el bot añade alrededor de esa
 respuesta - la tarjeta de valoración y su formulario de comentario, `/help` y los
 demás comandos, la invitación a vincular la cuenta, el mensaje ante una respuesta
-vacía - sigue el idioma que el miembro vinculado eligió para la consola. El
-francés está traducido; una frase aún sin traducir queda en inglés. Quien no
-tiene la cuenta vinculada recibe inglés, salvo en Discord, donde el formulario de
-valoración sigue el idioma de su cliente de Discord. El menú de comandos de
-Telegram y el paquete de la app de Teams se fijan una vez por bot y quedan en
-inglés.
+vacía y lo que dice el mensaje mientras el agente trabaja ("Searching the web…",
+"Preparing the answer…", el "is thinking…" de Slack, el "On it." de Discord) -
+sigue el idioma que el miembro vinculado eligió para la consola. El francés está
+traducido; una frase aún sin traducir queda en inglés. Quien no tiene la cuenta
+vinculada recibe inglés, salvo en Discord, donde el formulario de valoración
+sigue el idioma de su cliente de Discord. El menú de comandos de Telegram y el
+paquete de la app de Teams se fijan una vez por bot y quedan en inglés.
 
 ## Qué comparte cada canal { #what-every-channel-shares }
 
