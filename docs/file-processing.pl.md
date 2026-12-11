@@ -1,5 +1,5 @@
 ---
-source_sha: "430f2a69c6e6"
+source_sha: "0d74c9253c81"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2543,7 +2543,8 @@ tabelą, także gdy jej komórki są cieniowane lub scalone w pionie.
 
 Części jednego rysunku, których obszary na
 siebie nachodzą, są jednym rysunkiem, renderowanym raz. Obrócona strona nie jest
-przeszukiwana pod kątem rysunków.
+przeszukiwana pod kątem rysunków, podobnie jak strona, której kształty i linie
+wymagałyby ponad miliona porównań.
 
 Kształt narysowany pod słowami biegnącego tekstu, jak strona internetowa rysuje chip
 z kodem albo zakreślenie o prostych lub zaokrąglonych rogach, jest tłem tekstu, a

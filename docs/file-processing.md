@@ -2399,7 +2399,8 @@ paragraphs stay text. A table LiteParse reads stays a table when its cells are
 shaded or merged across rows.
 
 Parts of one drawing whose areas overlap are one figure,
-rendered once. A rotated page is not searched for drawn figures.
+rendered once. A rotated page is not searched for drawn figures, and neither is a
+page whose shapes and lines would take more than a million comparisons to read.
 
 A shape drawn behind words of running text, as a web page draws a code chip or a
 highlight with square or rounded corners, is the text's background and not a

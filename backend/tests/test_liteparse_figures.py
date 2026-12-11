@@ -606,6 +606,22 @@ def test_a_page_with_text_past_its_frame_or_mostly_sideways_has_no_regions() -> 
         assert page_regions(page, [], min_area_percent=0, max_area_percent=100) == []
 
 
+def test_a_page_past_the_work_bound_has_no_drawn_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Each shape is held against every line: a file of thousands of each would
+    # make the page's work their product, so past the bound it finds no figure.
+    from app.services.rag import _liteparse_figures
+
+    page = labelled()
+    graphics = page.vector_graphics
+    assert graphics is not None
+    assert len(page_regions(page, [], min_area_percent=0, max_area_percent=100)) == 1
+    monkeypatch.setattr(
+        _liteparse_figures, "PAGE_WORK", len(graphics.shapes) * len(graphics.lines) - 1
+    )
+
+    assert page_regions(page, [], min_area_percent=0, max_area_percent=100) == []
+
+
 def test_pictures_apart_or_placed_twice_at_one_box_are_not_a_group() -> None:
     page = labelled()
     apart = [picture("a", (60, 500, 160, 560)), picture("b", (300, 500, 400, 560))]

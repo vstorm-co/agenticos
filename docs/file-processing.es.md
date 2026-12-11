@@ -1,5 +1,5 @@
 ---
-source_sha: "430f2a69c6e6"
+source_sha: "0d74c9253c81"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2611,7 +2611,8 @@ texto. Una tabla que lee LiteParse sigue siendo una tabla aunque sus celdas est�
 sombreadas o combinadas entre filas.
 
 Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
-representan una vez. En una página girada no se buscan figuras dibujadas.
+representan una vez. En una página girada no se buscan figuras dibujadas, ni en una
+página cuyas formas y líneas necesitarían más de un millón de comparaciones.
 
 Una forma dibujada detrás de palabras de un texto corrido, como dibuja una página web
 un fragmento de código o un resaltado con esquinas rectas o redondeadas, es el fondo

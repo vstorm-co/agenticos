@@ -1,5 +1,5 @@
 ---
-source_sha: "430f2a69c6e6"
+source_sha: "0d74c9253c81"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2717,7 +2717,9 @@ Zellen.
 
 Teile einer Zeichnung,
 deren Flächen sich überschneiden, sind eine Abbildung und werden einmal gerendert.
-Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht.
+Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht, ebenso
+wenig auf einer Seite, deren Formen und Linien mehr als eine Million Vergleiche
+brauchten.
 
 Eine Form hinter Wörtern eines fortlaufenden Texts, wie eine Webseite einen
 Code-Chip oder eine Markierung mit eckigen oder abgerundeten Ecken zeichnet, ist der

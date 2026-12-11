@@ -41,6 +41,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- LiteParse's search for drawn figures stops at a page's million-comparison bound: a PDF of thousands of curved shapes and lines no longer holds an ingest worker for minutes after the parse.
 - A knowledge base document opened by somebody who may only read the base, or from a chat citation, offers no Parse or Index the API would refuse.
 - Deleting a knowledge base document after opening one no longer reports a failure for a deletion that succeeded, and a page of the documents list emptied from another session moves to the last page that still has documents.
 - A knowledge base's documents scroll inside their card, as Activity's and the user list's do: the tabs above and the pager below stay in view, instead of the whole page scrolling away from them.

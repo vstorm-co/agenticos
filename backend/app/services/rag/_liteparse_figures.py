@@ -37,6 +37,7 @@ from app.services.rag import _figures
 from app.services.rag._figures import Box
 from app.services.rag._liteparse_pictures import block_items, item_lines
 from app.services.rag._picture_regions import MIN_DPI, PRINT_TOLERANCE
+from app.services.rag._text_layer import PAGE_WORK
 from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
 if TYPE_CHECKING:
@@ -403,9 +404,15 @@ def page_regions(
     pictures stay pictures of their own. A figure in no group is a region when its
     render is at least `min_area_percent` and at most `max_area_percent` of the page,
     so its labels never leave with a picture the processor would drop.
+
+    Each shape is held against every line of the page to read its stroke and edges,
+    so a page whose shapes and lines would cost more than `PAGE_WORK` comparisons -
+    a file of thousands of each - has no regions: its pictures stay pictures.
     """
     graphics = page.vector_graphics
     if graphics is None or not _upright(page):
+        return []
+    if len(graphics.shapes) * len(graphics.lines) > PAGE_WORK:
         return []
     page_box = (0.0, 0.0, page.width, page.height)
     paths = [p for shape in graphics.shapes if (p := _path(shape, graphics)) is not None]
