@@ -124,6 +124,7 @@ from app.agents.audience import (
     acting_for_no_person,
     acting_impersonated,
     derive_audience,
+    quoting,
     run_person_for,
 )
 from app.agents.cache_watch import tally
@@ -5547,16 +5548,19 @@ class AgentRunnerService:
         # Read now: the run's own audience learns its readers only after the
         # toolsets, and a shared chat must neither waive a confirmation nor be
         # handed the person's own day.
-        toolset_audience = replace(
-            restored_audience
-            or derive_audience(
-                user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
-                subject_is_publisher_fallback=subject_is_publisher_fallback,
-                fired_as_creator=ctx.fired_as_creator,
-                room_key=memory_room_key,
-                via_api_key=ctx.api_key_id is not None,
+        toolset_audience = quoting(
+            replace(
+                restored_audience
+                or derive_audience(
+                    user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                    subject_is_publisher_fallback=subject_is_publisher_fallback,
+                    fired_as_creator=ctx.fired_as_creator,
+                    room_key=memory_room_key,
+                    via_api_key=ctx.api_key_id is not None,
+                ),
+                shared_transcript=await self._read_by_others(ctx, conversation_id),
             ),
-            shared_transcript=await self._read_by_others(ctx, conversation_id),
+            quotes_others=quotes_others,
         )
         with_the_person = _with_the_person(
             ctx, toolset_audience, surface=surface, routine=routine is not None
@@ -6399,10 +6403,13 @@ class AgentRunnerService:
             room_key=memory_room_key,
             via_api_key=ctx.api_key_id is not None,
         )
-        audience = replace(
-            audience,
-            shared_transcript=project is not None
-            or await self._shared_for_editing(ctx, conversation_id),
+        audience = quoting(
+            replace(
+                audience,
+                shared_transcript=project is not None
+                or await self._shared_for_editing(ctx, conversation_id),
+            ),
+            quotes_others=quotes_others,
         )
         # Whether an administrator started this run as its person: stated by a
         # resume from the stored terms, otherwise read from the request that is

@@ -8903,11 +8903,15 @@ class TestThePersonBehindTheRun:
             "build_toolsets_for_agent",
             new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
         ) as toolsets:
-            prepared, _built_with = await self._prepare(
+            prepared, built_with = await self._prepare(
                 _ctx(), surface=RunSurface.API, quotes_others=True
             )
 
         assert toolsets.await_args.kwargs["quotes_others"] is True
+        assert toolsets.await_args.kwargs["read_alone"] is False
+        # Codex Security on #3959: nothing personal in a run answering where others read.
+        assert built_with["audience"].shared_transcript is True
+        assert built_with["audience"].browses_signed_in is False
         assert prepared.admitted_as.quotes_others is True
         assert "quotes_others" not in AdmittedAs().model_dump(mode="json")
 

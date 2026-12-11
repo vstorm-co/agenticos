@@ -1,5 +1,5 @@
 ---
-source_sha: "20e153fd4dba"
+source_sha: "3eb665eb35d0"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -71,7 +71,7 @@ Produkty Microsoft: Outlook mail, Calendar, pliki OneDrive/SharePoint, Excel, do
 
 Czytniki Drive, SharePoint i Slack pobierają token uprawnionego konta przed każdym żądaniem do dostawcy. Długi sync może dzięki temu odnowić OAuth bez przechowywania sekretów odświeżania w konfiguracji konektora. Cofnięcie grantu do konta wejściowego zatrzymuje też polling natywnych triggerów przed otwarciem tokenu. Triggery plików Microsoft rozpoznają własne edycje konta aplikacyjnego po skonfigurowanym użytkowniku i identyfikatorze aplikacji; domyślny filtr je pomija.
 
-Wybierz **personal**, aby używać kont osoby rozmawiającej z agentem. Capability nie pyta autora o nazwy kont użytkowników. Istniejące filtry nazw w zapisanych specyfikacjach pozostają widoczne i można je jawnie usunąć. Narzędzia osobiste wymagają prywatnej rozmowy i aktualnego członkostwa w organizacji; agent nie korzysta z kont innych osób ani wydawcy.
+Wybierz **personal**, aby używać kont osoby rozmawiającej z agentem. Capability nie pyta autora o nazwy kont użytkowników. Istniejące filtry nazw w zapisanych specyfikacjach pozostają widoczne i można je jawnie usunąć. Narzędzia osobiste wymagają prywatnej rozmowy, której nikt inny nie czyta, i aktualnego członkostwa w organizacji: pokój, czat projektu, czat udostępniony do edycji, odpowiedź na komentarz rekordu i agent wypełniający kolumnę tabeli nigdy po nie nie sięgają; agent nie korzysta z kont innych osób ani wydawcy.
 
 Wybierz **organization** i zaznacz konta dostępne dla agenta. Dotychczasowe specy z jednym `connection_id` pozostają poprawne; `connection_ids` dopuszcza kilka kont. Publikacja sprawdza każde konto i włączone operacje. Każda operacja ponownie sprawdza bieżący dostęp autora konfiguracji.
 
