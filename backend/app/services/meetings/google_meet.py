@@ -319,15 +319,10 @@ class GoogleMeetBot(MeetingBot):
         guest*; the bot continues as a guest. `Switch here` is never pressed: it
         moves the call away from another session of the same account.
         """
-        named = False
         while True:
             await self._deny_devices_dialog()
-            if not named:
-                await self._press(_CONTINUE_AS_GUEST)
-                field_at = await self._find(_NAME_FIELD, scroll=True)
-                if field_at is not None:
-                    await self.page.replace_text(*field_at, self.settings.guest_name)
-                    named = self._named = True
+            if not await self._give_name(_NAME_FIELD) and await self._press(_CONTINUE_AS_GUEST):
+                await self._give_name(_NAME_FIELD)
             for target, waits in ((_JOIN_NOW, False), (_ASK_TO_JOIN, True)):
                 if await self._shown(target):
                     await self._mute()

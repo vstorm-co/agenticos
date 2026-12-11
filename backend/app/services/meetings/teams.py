@@ -292,12 +292,7 @@ class TeamsBot(MeetingBot):
         while True:
             await self._press(_IN_BROWSER)
             await self._press(_NO_DEVICES)
-            if not self._named:
-                field_at = await self._find(_NAME_FIELD, scroll=True)
-                if field_at is not None:
-                    await self.page.replace_text(*field_at, self.settings.guest_name)
-                    self._named = True
-            if self._named and await self._pressed(_JOIN):
+            if await self._give_name(_NAME_FIELD) and await self._pressed(_JOIN):
                 return False
             if self.clock() >= deadline:
                 return False

@@ -124,7 +124,7 @@ _FIND_JS = r"""
   } else {
     for (const el of document.querySelectorAll(spec.css)) {
       const name = (el.getAttribute('aria-label') || el.innerText || el.textContent || '').trim();
-      if (shown(el) && re.test(name)) {
+      if (shown(el) && re.test(name) && (!spec.filled || (el.value || '').trim() !== '')) {
         found = found || el;
         count += 1;
         if (!spec.count) break;
@@ -154,7 +154,8 @@ class Target:
     text: bool = False
     exclude: str = ""
 
-    def script(self, *, scroll: bool = False, count: bool = False) -> str:
+    def script(self, *, scroll: bool = False, count: bool = False, filled: bool = False) -> str:
+        """The finder for this target; with `filled`, only a field that holds some text."""
         spec = {
             "css": self.css,
             "pattern": self.pattern,
@@ -162,6 +163,7 @@ class Target:
             "exclude": self.exclude,
             "scroll": scroll,
             "count": count,
+            "filled": filled,
         }
         return _FIND_JS % json.dumps(spec)
 
@@ -408,6 +410,8 @@ class MeetingBot:
     _unsent: list[CaptionLine] = field(default_factory=list)
     _named: bool = False
     """The call asked for a guest name, so the bot is a guest even with a sign-in."""
+    _asked: bool = False
+    """A join button took a press: the bot asked to join, so a wait after it is the host's."""
     _language_applied: bool = False
 
     platform_name: ClassVar[str]
@@ -529,8 +533,10 @@ class MeetingBot:
         await self.sink.beat(self._take_unsent())
         return outcome
 
-    async def _find(self, target: Target, *, scroll: bool = False) -> tuple[float, float] | None:
-        found = await self.page.evaluate(target.script(scroll=scroll))
+    async def _find(
+        self, target: Target, *, scroll: bool = False, filled: bool = False
+    ) -> tuple[float, float] | None:
+        found = await self.page.evaluate(target.script(scroll=scroll, filled=filled))
         if not isinstance(found, dict):
             return None
         x, y = found.get("x"), found.get("y")
@@ -562,7 +568,25 @@ class MeetingBot:
         if not await self._press(target):
             return False
         await self.sleep(PRESSED_SECONDS)
-        return not await self._shown(target)
+        if await self._shown(target):
+            return False
+        self._asked = True
+        return True
+
+    async def _give_name(self, name_field: Target) -> bool:
+        """Type the guest name into `name_field`; true once the field holds a name.
+
+        A pre-join page can draw its field before the field takes typing, as Meet
+        does, so the bot reads what the field holds instead of trusting that it typed.
+        """
+        if await self._find(name_field, filled=True) is not None:
+            return True
+        field_at = await self._find(name_field, scroll=True)
+        if field_at is None:
+            return False
+        self._named = True
+        await self.page.replace_text(*field_at, self.settings.guest_name)
+        return await self._find(name_field, filled=True) is not None
 
     async def _attend(self, started: float, *, waiting: bool) -> BotOutcome:
         """Wait for admission, keep captions on, read them, and decide when to leave."""
@@ -607,7 +631,10 @@ class MeetingBot:
                 elif now >= lobby_deadline:
                     return BotOutcome(
                         MeetingLeaveReason.LOBBY_TIMEOUT,
-                        f"Nobody let the bot in within {settings.lobby_timeout_seconds} seconds.",
+                        f"Nobody let the bot in within {settings.lobby_timeout_seconds} seconds."
+                        if self._asked
+                        else f"The bot found no join button it could press within {settings.lobby_timeout_seconds}"
+                        f" seconds, so it never asked to join.",
                     )
                 elif await self.page.evaluate(self.denied_js) is True:
                     return BotOutcome(MeetingLeaveReason.DENIED, self._refused())

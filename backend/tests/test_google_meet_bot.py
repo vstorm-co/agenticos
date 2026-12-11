@@ -525,7 +525,9 @@ class TestJoining:
         outcome = await bot(page, sink, clock, lobby=40).run()
 
         assert outcome.reason is MeetingLeaveReason.LOBBY_TIMEOUT
-        assert outcome.error == "Nobody let the bot in within 40 seconds."
+        assert outcome.error == (
+            "The bot found no join button it could press within 40 seconds, so it never asked to join."
+        )
         assert page.clicks == []
         assert page.typed == []
 
@@ -567,6 +569,42 @@ class TestJoining:
         await bot(page, FakeSink(), clock, max_seconds=5).run()
 
         assert page.clicks[:2] == [p(gm._CONTINUE_AS_GUEST), p(gm._ASK_TO_JOIN)]
+        assert page.typed == ["Notes"]
+
+    async def test_a_name_the_field_did_not_keep_is_typed_again_before_asking_to_join(self):
+        """Meet draws its name field before it takes typing, and Ask to join stays off while it is empty."""
+        clock = Clock()
+        page = FakePage(
+            shown={p(gm._NAME_FIELD), p(gm._ASK_TO_JOIN)}, dropped={p(gm._NAME_FIELD): 1}
+        )
+        page.joins.discard(p(gm._ASK_TO_JOIN))
+
+        def ask() -> None:
+            if p(gm._NAME_FIELD) in page.filled:
+                page.shown.discard(p(gm._ASK_TO_JOIN))
+                page.admitted = True
+
+        page.on_click[p(gm._ASK_TO_JOIN)] = ask
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, clock, max_seconds=5, signed_in=True).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert page.typed == ["Notes", "Notes"]
+        assert sink.as_account == [False]
+
+    async def test_a_name_the_field_keeps_is_not_typed_again(self):
+        clock = Clock()
+        page = FakePage(
+            shown={p(gm._NAME_FIELD), p(gm._ASK_TO_JOIN)}, missed={p(gm._ASK_TO_JOIN): 2}
+        )
+        page.on_click[p(gm._ASK_TO_JOIN)] = lambda: setattr(
+            page, "admitted", not page.missed[p(gm._ASK_TO_JOIN)]
+        )
+
+        await bot(page, FakeSink(), clock, max_seconds=5).run()
+
+        assert page.clicks.count(p(gm._ASK_TO_JOIN)) == 3
         assert page.typed == ["Notes"]
 
     async def test_the_no_devices_dialog_is_declined(self):

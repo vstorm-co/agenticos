@@ -62,6 +62,10 @@ class FakePage:
     navigated: list[str] = field(default_factory=list)
     clicks: list[str] = field(default_factory=list)
     typed: list[str] = field(default_factory=list)
+    filled: set[str] = field(default_factory=set)
+    """Fields holding text, once typed into."""
+    dropped: dict[str, int] = field(default_factory=dict)
+    """A field whose next this-many typings it does not keep, as a page still drawing it."""
     hovers: int = 0
     ran: list[str] = field(default_factory=list)
     _aimed: str = ""
@@ -93,6 +97,8 @@ class FakePage:
         pattern = key(spec["css"], spec["pattern"])
         if spec["count"]:
             return self.counts.get(pattern, int(pattern in self.shown))
+        if spec["filled"]:
+            return {"x": 10, "y": 20} if pattern in self.shown and pattern in self.filled else None
         if pattern in self.bad_point:
             return {"x": "left", "y": 1}
         if pattern not in self.shown:
@@ -121,6 +127,10 @@ class FakePage:
 
     async def replace_text(self, x: float, y: float, text: str) -> None:
         self.typed.append(text)
+        if self.dropped.get(self._aimed, 0) > 0:
+            self.dropped[self._aimed] -= 1
+        else:
+            self.filled.add(self._aimed)
 
 
 @dataclass

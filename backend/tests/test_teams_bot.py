@@ -152,6 +152,19 @@ class TestJoin:
         assert page.typed[0] == "Notes"
         assert page.clicks[0] == p(teams._JOIN)
 
+    async def test_join_now_waits_until_the_name_field_keeps_the_name(self):
+        clock = Clock()
+        page = FakePage(
+            shown={p(teams._NAME_FIELD), p(teams._JOIN), p(CAPTIONING)},
+            dropped={p(teams._NAME_FIELD): 1},
+            admitted=True,
+        )
+
+        await bot(page, FakeSink(), clock, max_seconds=10).run()
+
+        assert page.typed[:2] == ["Notes", "Notes"]
+        assert page.clicks.count(p(teams._JOIN)) == 1
+
     async def test_a_join_button_that_never_enables_is_given_up_at_the_deadline(self):
         clock = Clock()
         page = FakePage(shown={p(teams._NAME_FIELD)})
