@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import {
@@ -65,10 +65,13 @@ it("saves a reviewed shadow rule and resumes the existing backfill", async () =>
   const user = userEvent.setup();
   mount();
 
-  await user.selectOptions(await screen.findByRole("combobox", { name: "modeLabel" }), "shadow");
+  // Off hides what the rule reads and who it tells.
+  await screen.findByRole("radio", { name: "shadow" });
+  expect(screen.queryByRole("checkbox", { name: "gmail" })).toBeNull();
+  await user.click(screen.getByRole("radio", { name: "shadow" }));
   expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Select reviewer" }));
-  await user.click(screen.getByRole("checkbox", { name: "includeReview" }));
+  await user.click(screen.getByRole("switch", { name: "includeReview" }));
   await user.click(screen.getByRole("button", { name: "save" }));
   expect(setMemoryInboxRule).toHaveBeenCalledWith(
     {
@@ -102,8 +105,7 @@ it("refreshes a stale rule and reads outcomes from a chosen version", async () =
   vi.mocked(setMemoryInboxRule).mockRejectedValueOnce(new Error("stale version"));
   mount();
   const user = userEvent.setup();
-  const version = await screen.findByRole("spinbutton", { name: "version" });
-  fireEvent.change(version, { target: { value: "5" } });
+  await user.selectOptions(await screen.findByRole("combobox", { name: "version" }), "5");
   expect(await screen.findByText("outcome")).toBeVisible();
   expect(getMemoryInboxDecisions).toHaveBeenCalledWith(5);
 
@@ -141,12 +143,12 @@ it("enables model comparison only in shadow and renders recommendation counts", 
   }));
   const user = userEvent.setup();
   mount();
-  await user.click(await screen.findByRole("checkbox", { name: "shadowModel" }));
+  await user.click(await screen.findByRole("switch", { name: "shadowModel" }));
   await user.click(screen.getByRole("button", { name: "save" }));
   expect(await screen.findByText("modelComparison")).toBeVisible();
   expect(getMemoryInboxModelDecisions).toHaveBeenCalledWith(7);
-  await user.selectOptions(screen.getByRole("combobox", { name: "modeLabel" }), "live");
-  expect(screen.queryByRole("checkbox", { name: "shadowModel" })).toBeNull();
+  await user.click(screen.getByRole("radio", { name: "live" }));
+  expect(screen.queryByRole("switch", { name: "shadowModel" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "save" }));
   expect(setMemoryInboxRule).toHaveBeenLastCalledWith(
     expect.objectContaining({ mode: "live", shadow_model: false }),
