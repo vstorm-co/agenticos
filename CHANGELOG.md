@@ -63,6 +63,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Model pickers save a choice by themselves: in the Builder, knowledge bases, onboarding, memory maintenance, the other settings that pick a model, and the chat, picking a model, key, API or region saves it at once, with no **Add model** to press after. An endpoint or a name of the model's own still waits for the button.
 - The chat sidebar's **Agents** also lists the agents you made and edited in the last two weeks, drafts included, and gives every agent a dot: pale green when it is ready, a hollow ring on a greyed face for a draft. Clicking an idle agent opens your last chat with it (a draft opens its builder), and the section updates the moment a chat turn starts or ends. `GET /agents/presence` returns `draft` and `last_conversation_id` for each agent.
 - The Tables list reads like the other lists such as **Activity**: filters and the count in one strip, rows edge to edge under a pinned header, what a table belongs to as an icon and a name, and its size aligned right.
 - A record's comment box is at the top of its thread, newest thread first, and typing `@` names a member or an agent from the chat's own menu; the **Mention** button is gone. **Activity** shows a select's values in their options' colours, and people and agents as their badges.

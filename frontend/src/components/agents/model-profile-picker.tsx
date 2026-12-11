@@ -362,6 +362,7 @@ export function ModelProfilePicker({
           list took - green on a warm laptop and red in CI. */}
       <AddModel
         key={`${selected?.id ?? "none"}:${selectionVersion}`}
+        autoSave
         selected={selected}
         collapseConnection
         framed={false}

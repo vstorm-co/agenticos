@@ -290,15 +290,16 @@ describe("OrgProactivity", () => {
     state.held = [Perm.budgetsManage, Perm.connectionsManage];
     render(<OrgProactivity org={org(ON)} />);
     expect(screen.getByRole("combobox", { name: "Provider" })).toHaveTextContent("Anthropic");
-    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
-    await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
-    await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
     await userEvent.click(
       screen.getByRole("button", { name: "Connection settings · Anthropic · Default API" }),
     );
     await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
     await userEvent.click(screen.getByRole("option", { name: /Anthropic backup/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+    // Picking the model is the choice: it saves without an "Add model" to press.
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
+    await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
+    expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
     await waitFor(() =>
       expect(state.createModel).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -328,7 +329,6 @@ describe("OrgProactivity", () => {
       await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
       await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
       await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Add model" }));
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
       expect(state.setProactivity).not.toHaveBeenCalled();
       await act(async () => {
@@ -358,7 +358,6 @@ describe("OrgProactivity", () => {
       await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
       await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
       await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Add model" }));
       expect(state.createModel).toHaveBeenCalled();
 
       state.profiles = [{ ...first, id: "mp-2", label: "Second organization model" }];
@@ -395,7 +394,6 @@ describe("OrgProactivity", () => {
       await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
       await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
       await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Add model" }));
       await userEvent.click(screen.getByText(/^Use a saved model/));
       for (const choice of choices)
         await userEvent.click(screen.getByRole("radio", { name: choice }));
@@ -419,12 +417,11 @@ describe("OrgProactivity", () => {
     const creation = Promise.withResolvers<ModelProfile>();
     state.createModel.mockReturnValueOnce(creation.promise);
     const { rerender } = render(<OrgProactivity org={org(ON)} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
+    await userEvent.click(screen.getByRole("option", { name: /1234/ }));
     await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
     await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
     await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
-    await userEvent.click(screen.getByRole("option", { name: /1234/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
     state.profiles = [first];
     rerender(<OrgProactivity org={org(ON)} />);
     await act(async () => {

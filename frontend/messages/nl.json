@@ -1256,7 +1256,8 @@
     "tablesGrantsDetail": "Vink een tabel aan en kies wat de agent daarin mag doen. Lezen is altijd toegestaan. De agent kan alleen aangevinkte tabellen gebruiken. Elke aanroep wordt getoetst aan de rechten van het lid namens wie de agent handelt.",
     "tablesGrantsLabel": "Tabellen die deze agent mag gebruiken",
     "tablesOperationsLabel": "Wat de agent mag doen in {name}",
-    "waitingForAdministrator": "Wacht op een beheerder: {bot}"
+    "waitingForAdministrator": "Wacht op een beheerder: {bot}",
+    "savingModel": "Opslaan…"
   },
   "auth": {
     "mfa": {

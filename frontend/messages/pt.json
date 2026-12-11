@@ -1256,7 +1256,8 @@
     "tablesGrantsDetail": "Marque uma tabela e escolha o que o agente pode fazer nela. A leitura sempre é permitida. O agente só acessa as tabelas marcadas, e cada chamada é verificada com as permissões do membro em nome de quem ele atua.",
     "tablesGrantsLabel": "Tabelas que este agente pode usar",
     "tablesOperationsLabel": "O que o agente pode fazer em {name}",
-    "waitingForAdministrator": "Aguardando um administrador: {bot}"
+    "waitingForAdministrator": "Aguardando um administrador: {bot}",
+    "savingModel": "A guardar…"
   },
   "auth": {
     "mfa": {

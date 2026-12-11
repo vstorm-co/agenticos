@@ -1,5 +1,5 @@
 ---
-source_sha: "59f31cc713d1"
+source_sha: "1aa9789bc306"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -183,11 +183,14 @@ endpoint u otra API de OpenAI, edita el perfil en su sitio:
 `params` o `label` y conserva el id. Cada agent sobre el perfil usa el cambio
 desde su siguiente run. Nadie tiene que volver a publicar nada.
 
-En el panel de modelo del Builder, cambia la clave, el endpoint o la API del
-modelo en uso. El botón pasa a decir **Update model**, y el panel indica que cada
-agent sobre este modelo cambia con él. **Add model** sigue siendo el botón para
-otro provider u otro modelo, y para un modelo al que das un nombre propio. Usa
-**Name it something else** para dar solo a este agent un modelo aparte.
+En el panel de modelo del Builder y en cualquier otro selector de modelo (bases
+de conocimiento, onboarding, mantenimiento de la memoria, el chat), una elección
+de una lista se guarda sola: otro modelo queda elegido al momento, y otra clave,
+API o región del modelo en uso lo cambia en su sitio, y cada agent sobre este
+modelo lo sigue. Lo que escribes espera a un botón: un endpoint muestra **Update
+model** en el modelo en uso y **Add model** en uno nuevo, igual que un modelo al
+que das un nombre propio. Usa **Name it something else** para dar solo a este
+agent un modelo aparte.
 
 Una edición sigue las mismas reglas que la creación y necesita el mismo permiso
 `connections:manage`. Una clave nueva debe estar en el vault de esta

@@ -12173,7 +12173,8 @@
     "waitingForAdministrator": "Czeka na administratora: {bot}",
     "noteForAdministrator": "Uwaga dla administratora",
     "noteForAdministratorPlaceholder": "Dlaczego {bot} ma odpowiadać klientom tym agentem",
-    "sendRequest": "Wyślij prośbę"
+    "sendRequest": "Wyślij prośbę",
+    "savingModel": "Zapisywanie…"
   },
   "steps": {
     "skills-gallery": {

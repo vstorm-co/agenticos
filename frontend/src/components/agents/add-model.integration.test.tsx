@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -500,6 +500,31 @@ describe("the add-model form", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Add model" }));
 
+    expect(onCreated).toHaveBeenCalledWith({ id: "p-1" });
+  });
+
+  it("saves a picked model by itself in a picker, with no Add model to press", async () => {
+    state.secrets = [secret()];
+    const { onCreated } = mount({ autoSave: true });
+    await pickProvider("OpenAI");
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /gpt-5/i }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ id: "p-1" }));
+    expect(state.createProfile.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
+  });
+
+  it("waits for the button when the picked model is to be named first", async () => {
+    state.secrets = [secret()];
+    const { onCreated } = mount({ autoSave: true });
+    await pickProvider("OpenAI");
+    await userEvent.click(screen.getByRole("button", { name: /name it something else/i }));
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /gpt-5/i }));
+
+    expect(onCreated).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
     expect(onCreated).toHaveBeenCalledWith({ id: "p-1" });
   });
 

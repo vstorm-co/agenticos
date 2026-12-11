@@ -1229,7 +1229,8 @@
     "bindingRequested": "Yêu cầu được gửi - một quản trị viên phải chấp nhận nó",
     "askAnAdministrator": "Hỏi nhà quản trị",
     "noteForAdministrator": "Ghi chú nhà quản trị",
-    "sendRequest": "Yêu cầu gửi"
+    "sendRequest": "Yêu cầu gửi",
+    "savingModel": "Đang lưu…"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",

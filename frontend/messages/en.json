@@ -1256,7 +1256,8 @@
     "waitingForAdministrator": "Waiting for an administrator: {bot}",
     "noteForAdministrator": "Note for the administrator",
     "noteForAdministratorPlaceholder": "Why {bot} should answer customers with this agent",
-    "sendRequest": "Send request"
+    "sendRequest": "Send request",
+    "savingModel": "Saving…"
   },
   "auth": {
     "mfa": {

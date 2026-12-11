@@ -9083,7 +9083,8 @@
     "keyNotStoredForEndpoint": "Bu anahtar bu uç nokta için kaydedilmedi, bu yüzden buraya hiç gönderilmez. Anahtarı vault'ta açıp bu adresi ekleyin ya da bu adres için kaydedilmiş bir anahtar seçin.",
     "endpointBeforeKey": "Önce uç noktayı girin: anahtar o adres için kaydedilir ve başka hiçbir yere gönderilmez.",
     "onePerLine": "Satır başına bir tane",
-    "enableIntegrationTool": "{tool} etkinleştir"
+    "enableIntegrationTool": "{tool} etkinleştir",
+    "savingModel": "Kaydediliyor…"
   },
   "dashboard": {
     "edit": {

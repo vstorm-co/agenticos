@@ -1,5 +1,5 @@
 ---
-source_sha: "59f31cc713d1"
+source_sha: "1aa9789bc306"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -176,10 +176,12 @@ endpoint albo drugie API OpenAI, edytuj profil w miejscu:
 `params` lub `label` i zachowuje id. Każdy agent na tym profilu używa zmiany od
 następnego runu. Nikt nie musi niczego ponownie publikować.
 
-W panelu modelu w Builderze zmień klucz, endpoint lub API używanego modelu.
-Przycisk zmienia się wtedy na **Zaktualizuj model**, a panel mówi, że każdy agent
-na tym modelu przełączy się razem z nim. **Dodaj model** pozostaje przyciskiem dla
-innego providera lub modelu oraz dla modelu, któremu nadajesz własną nazwę. Użyj
+W panelu modelu w Builderze i w każdym innym wyborze modelu (bazy wiedzy,
+onboarding, utrzymanie pamięci, czat) wybór z listy zapisuje się sam: inny model
+jest wybrany od razu, a inny klucz, API lub region używanego modelu zmienia go w
+miejscu, za czym idzie każdy agent na tym modelu. To, co wpisujesz, czeka na
+przycisk: endpoint pokazuje **Zaktualizuj model** przy używanym modelu i **Dodaj
+model** przy nowym, tak samo model, któremu nadajesz własną nazwę. Użyj
 **Nazwij to inaczej**, aby dać tylko temu agentowi osobny model.
 
 Edycja podlega tym samym regułom co tworzenie i wymaga tego samego uprawnienia

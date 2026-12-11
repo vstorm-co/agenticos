@@ -1255,7 +1255,8 @@
     "waitingForAdministrator": "Wartet auf einen Administrator: {bot}",
     "noteForAdministrator": "Hinweis für den Administrator",
     "noteForAdministratorPlaceholder": "Warum {bot} Kunden mit diesem Agent antworten soll",
-    "sendRequest": "Anfrage senden"
+    "sendRequest": "Anfrage senden",
+    "savingModel": "Wird gespeichert…"
   },
   "auth": {
     "mfa": {
