@@ -1,61 +1,39 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { LoadingForm } from "@/components/states/loading-form";
-import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { ErrorState } from "@/components/states";
-import {
-  ListCardEmpty,
-  Pager,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-  useListControls,
-} from "@/components/ui";
+import { ListCardEmpty, Pager, Switch, useListControls } from "@/components/ui";
 import { useNotificationPreferences } from "@/hooks";
 import { glideOrJump } from "@/lib/motion";
 import { getErrorMessage } from "@/lib/api-error";
+import { scrollWithin } from "@/lib/scroll-within";
 import { cn } from "@/lib/utils";
 import {
-  CHAT_NOTIFICATION_CHANNELS,
   type ChatNotificationChannel,
   type NotificationChannel,
 } from "@/lib/notification-preferences-api";
-import { CHANNEL_LABEL, PREFERENCE_EVENTS } from "./notification-event-catalog";
+import { FIXED_CHANNELS, MATRIX, NotificationChannelHeader } from "./notification-channel-header";
+import { CHANNEL_LABEL, PREFERENCE_EVENTS, offersChannel } from "./notification-event-catalog";
 import { SectionCard } from "./settings-section";
+import { useChannelSwitch } from "./use-channel-switch";
 
 const events = [...PREFERENCE_EVENTS];
-/** The channels every event offers a column for; the fourth is the chat platform picked in its header. */
-const FIXED_CHANNELS = [
-  "in_app",
-  "email",
-  "push",
-] as const satisfies readonly NotificationChannel[];
-/**
- * One column per channel, shared by the header and every row so the switches line up under it.
- * Capped at the row's width: at 320px the card is narrower than the 18.5rem, and the columns
- * give way rather than pushing the last switches past the card's edge.
- */
-const MATRIX =
-  "grid w-[18.5rem] max-w-full shrink-0 grid-cols-[repeat(3,minmax(0,3.5rem))_minmax(0,8rem)] gap-0";
 
 export function NotificationEventPreferences() {
   const t = useTranslations("pages.settings");
   const tc = useTranslations("common");
   const errors = useTranslations("errors");
   const rows = useRef<HTMLUListElement>(null);
-  const channelId = useId();
   const [chatChannel, setChatChannel] = useState<ChatNotificationChannel>("slack");
   const [pending, setPending] = useState<Set<string>>(new Set());
-  const { isEnabled, setPreference, isLoading, error, retry } = useNotificationPreferences();
+  const { isEnabled, setPreference, setChannel, restore, channelSummary, isLoading, error, retry } =
+    useNotificationPreferences();
+  const { busy, locked, apply } = useChannelSwitch(pending, { setChannel, restore });
   const list = useListControls({
     items: events,
     pageSize: 6,
@@ -88,49 +66,17 @@ export function NotificationEventPreferences() {
         <ErrorState description={error} cta={{ label: tc("retry"), onClick: retry }} />
       ) : (
         <div className="flex flex-col gap-3">
-          {/* Pinned on a phone: the column names are only in this row, and a
-              screen below it was a wall of unlabelled switches. Lifted by the
-              page inset, which a sticky row otherwise leaves open above it. */}
-          <div className="max-sm:bg-card flex flex-col gap-3 max-sm:sticky max-sm:-top-(--page-inset-top) max-sm:z-10 max-sm:py-2 sm:flex-row sm:items-center sm:gap-4">
-            <SearchInput
-              value={list.query}
-              onChange={list.setQuery}
-              placeholder={t("notificationSearch")}
-              className="w-full min-w-0 sm:flex-1"
-            />
-            <div className={cn(MATRIX, "items-center self-end text-center text-xs sm:self-auto")}>
-              {FIXED_CHANNELS.map((channel) => (
-                <span key={channel} className="text-muted-foreground">
-                  {t(CHANNEL_LABEL[channel])}
-                </span>
-              ))}
-              <Select
-                value={chatChannel}
-                onValueChange={(value) => {
-                  const channel = CHAT_NOTIFICATION_CHANNELS.find((item) => item === value);
-                  if (channel) setChatChannel(channel);
-                }}
-              >
-                <SelectTrigger
-                  id={channelId}
-                  aria-label={t("chatChannelPreferences")}
-                  className="h-8 min-w-0 px-2 text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CHAT_NOTIFICATION_CHANNELS.map((channel) => (
-                    <SelectItem key={channel} value={channel}>
-                      <span className="flex items-center gap-2">
-                        <ChannelPlatformIcon platform={channel} className="size-5 bg-transparent" />
-                        {t(CHANNEL_LABEL[channel])}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <NotificationChannelHeader
+            query={list.query}
+            onQuery={list.setQuery}
+            chatChannel={chatChannel}
+            onChatChannel={setChatChannel}
+            loading={isLoading}
+            summary={channelSummary}
+            locked={locked}
+            onApply={(channel, enabled) => void apply(channel, enabled)}
+          />
+          <p className="text-muted-foreground text-[13px] leading-5">{t("channelAlwaysNote")}</p>
           <LoadingForm loading={isLoading}>
             {list.visible.length === 0 ? (
               <ListCardEmpty
@@ -141,10 +87,7 @@ export function NotificationEventPreferences() {
                 cta={{ label: t("notificationClearSearch"), onClick: () => list.setQuery("") }}
               />
             ) : (
-              <ul
-                ref={rows}
-                className="divide-border border-border scroll-mt-32 divide-y border-y lg:scroll-mt-6"
-              >
+              <ul ref={rows} className="divide-border border-border divide-y border-y">
                 {list.visible.map((event) => (
                   <li
                     key={event.eventType}
@@ -161,12 +104,16 @@ export function NotificationEventPreferences() {
                     </div>
                     <div className={cn(MATRIX, "self-end sm:self-auto")}>
                       {[...FIXED_CHANNELS, chatChannel].map((channel) =>
-                        channel === chatChannel || event.channels.includes(channel) ? (
+                        offersChannel(event.eventType, channel) ? (
                           <span key={channel} className="flex justify-center">
                             <Switch
                               aria-label={`${t(event.words)} - ${t(CHANNEL_LABEL[channel])}`}
                               checked={isEnabled(event.eventType, channel)}
-                              disabled={isLoading || pending.has(`${event.eventType}:${channel}`)}
+                              disabled={
+                                isLoading ||
+                                busy.has(channel) ||
+                                pending.has(`${event.eventType}:${channel}`)
+                              }
                               onCheckedChange={(enabled) =>
                                 void toggle(event.eventType, channel, enabled)
                               }
@@ -189,7 +136,16 @@ export function NotificationEventPreferences() {
             total={list.total}
             onPage={(page) => {
               list.setPage(page);
-              rows.current?.scrollIntoView({ block: "start", behavior: glideOrJump() });
+              // Only when the card's top has scrolled out of sight: the page's own scroller
+              // moves, never an ancestor, and a card already in view stays put.
+              const card = rows.current?.closest<HTMLElement>('[data-slot="settings-card"]');
+              const main = card?.closest("main");
+              if (
+                card &&
+                main &&
+                card.getBoundingClientRect().top < main.getBoundingClientRect().top
+              )
+                scrollWithin(card, "start", glideOrJump());
             }}
             counted={t("notificationEventCount", { count: list.total })}
           />
