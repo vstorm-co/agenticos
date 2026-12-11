@@ -30603,7 +30603,10 @@
         "countAndSaving": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {amount}/Monat",
         "openList": "{list} öffnen",
         "showMore": "{count, plural, one {# weiteren anzeigen} other {# weitere anzeigen}}",
-        "organization": "Die Organisation"
+        "organization": "Die Organisation",
+        "aMonth": "pro Monat",
+        "noSaving": "keine Ersparnis",
+        "moreReasons": "{count, plural, other {+# weitere}}"
       },
       "comingUp": {
         "loadFailed": "Was Aufräumen plant, konnte nicht geladen werden.",

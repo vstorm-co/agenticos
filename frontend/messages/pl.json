@@ -30984,7 +30984,10 @@
         "countAndSaving": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}} · {amount}/mies.",
         "openList": "Otwórz: {list}",
         "showMore": "{count, plural, one {Pokaż jeszcze #} few {Pokaż jeszcze #} many {Pokaż jeszcze #} other {Pokaż jeszcze #}}",
-        "organization": "Organizacja"
+        "organization": "Organizacja",
+        "aMonth": "miesięcznie",
+        "noSaving": "bez oszczędności",
+        "moreReasons": "{count, plural, one {+# więcej} few {+# więcej} many {+# więcej} other {+# więcej}}"
       },
       "comingUp": {
         "loadFailed": "Nie udało się wczytać planów porządków.",

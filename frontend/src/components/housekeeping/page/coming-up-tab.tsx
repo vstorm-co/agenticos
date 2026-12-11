@@ -11,7 +11,7 @@ import { ROUTES } from "@/lib/constants";
 import type { PlannedPause } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
 import { PlannedActionMenu } from "../planned-pause";
-import { OwnerAvatar } from "./finding-row";
+import { OwnerAvatar } from "./marks";
 import { useResourceIdentity } from "./resource-identity";
 
 /**

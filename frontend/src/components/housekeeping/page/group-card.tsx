@@ -12,7 +12,8 @@ import { Card } from "@/components/ui/card";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { useTenantId } from "@/hooks/use-organizations";
 import { cn } from "@/lib/utils";
-import { FindingRow, RuleIcon } from "./finding-row";
+import { FindingRow } from "./finding-row";
+import { RuleIcon } from "./marks";
 import type { Group } from "./sections";
 
 /** How many suggestions a card lists before Show more. */

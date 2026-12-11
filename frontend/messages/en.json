@@ -31217,7 +31217,10 @@
         "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mo",
         "openList": "Open {list}",
         "showMore": "{count, plural, other {Show # more}}",
-        "organization": "The organization"
+        "organization": "The organization",
+        "aMonth": "a month",
+        "noSaving": "no saving",
+        "moreReasons": "{count, plural, other {+# more}}"
       },
       "comingUp": {
         "loadFailed": "What housekeeping plans could not be loaded.",

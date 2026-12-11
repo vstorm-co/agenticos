@@ -1,66 +1,21 @@
 "use client";
 
-import { createElement } from "react";
 import Link from "next/link";
-import {
-  Archive,
-  Broom,
-  CircleDashed,
-  Coins,
-  Equal,
-  MailX,
-  Pause,
-  Repeat,
-  Timer,
-  type LucideIcon,
-} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { resourceHref } from "@/components/dashboard/widgets/housekeeping-links";
 import { HousekeepingRowActions } from "@/components/dashboard/widgets/housekeeping-row-actions";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Badge } from "@/components/ui/badge";
-import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { useTenantId } from "@/hooks/use-organizations";
-import type { HousekeepingFinding, HousekeepingOwner } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { formatDate } from "@/lib/utils";
 import { useReasonLabel } from "../finding-badge";
+import { OwnerAvatar, RuleIcon } from "./marks";
 import { useResourceIdentity } from "./resource-identity";
 
 // i18n-exempt: the mark for a suggestion with no saving, not copy
 const NO_SAVING = "—";
-
-/** What kind of finding a rule raises, drawn on its reason chip. */
-const RULE_ICONS: Record<string, LucideIcon> = {
-  archived_long: Archive,
-  agent_archived_bindings: Archive,
-  no_history: CircleDashed,
-  workflow_no_history: CircleDashed,
-  model_profile_no_history: CircleDashed,
-  agent_expensive_model: Coins,
-  routine_unread: MailX,
-  routine_paused: Pause,
-  routine_cadence: Repeat,
-  kb_sync_cadence: Repeat,
-  routine_unchanged: Equal,
-  kb_noop_sync: Equal,
-  eval_schedule_unchanged: Equal,
-  agent_unused: Timer,
-  workflow_unused: Timer,
-  knowledge_unsearched: Timer,
-  skill_unused: Timer,
-  fork_unused: Timer,
-  mcp_unused: Timer,
-  mcp_personal_unused: Timer,
-  bot_unused: Timer,
-  api_key_unused: Timer,
-  secret_unreferenced: Timer,
-};
-
-/** A rule's icon, and housekeeping's own for a rule this console does not know yet. */
-export function RuleIcon({ rule, className }: { rule: string; className?: string }) {
-  return createElement(RULE_ICONS[rule] ?? Broom, { "aria-hidden": true, className });
-}
 
 /**
  * One suggestion on the Housekeeping page: the resource as it looks where it lives,
@@ -120,18 +75,5 @@ function ReasonChip({ finding }: { finding: HousekeepingFinding }) {
       <RuleIcon rule={finding.rule} className="h-3 w-3 shrink-0" />
       <span className="truncate">{label}</span>
     </Badge>
-  );
-}
-
-/** Whose the resource is; nothing for what the organization owns. */
-export function OwnerAvatar({ owner }: { owner: HousekeepingOwner | null }) {
-  const t = useTranslations("housekeeping.page.row");
-  if (owner === null) return <span aria-hidden className="w-7" />;
-  const name = owner.name ?? t("member");
-  return (
-    <span title={t("owner", { name })} className="inline-flex">
-      <EntityAvatar seed={owner.user_id} name={name} size="sm" ariaHidden />
-      <span className="sr-only">{t("owner", { name })}</span>
-    </span>
   );
 }

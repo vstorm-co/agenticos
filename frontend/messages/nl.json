@@ -31101,7 +31101,10 @@
         "countAndSaving": "{count, plural, one {# suggestie} other {# suggesties}} · {amount}/mnd",
         "openList": "{list} openen",
         "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
-        "organization": "De organisatie"
+        "organization": "De organisatie",
+        "aMonth": "per maand",
+        "noSaving": "geen besparing",
+        "moreReasons": "{count, plural, other {+# meer}}"
       },
       "comingUp": {
         "loadFailed": "Wat Opruimen plant, kon niet worden geladen.",

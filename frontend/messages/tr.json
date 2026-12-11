@@ -28056,7 +28056,10 @@
         "countAndSaving": "{count, plural, one {# öneri} other {# öneri}} · {amount}/ay",
         "openList": "{list} aç",
         "showMore": "{count, plural, one {# tane daha göster} other {# tane daha göster}}",
-        "organization": "Organizasyon"
+        "organization": "Organizasyon",
+        "aMonth": "aylık",
+        "noSaving": "tasarruf yok",
+        "moreReasons": "{count, plural, other {+# daha}}"
       },
       "comingUp": {
         "loadFailed": "Temizliğin planları yüklenemedi.",

@@ -18,6 +18,7 @@ import {
 import type {
   HousekeepingFinding,
   HousekeepingOwner,
+  HousekeepingPlanned,
   HousekeepingResourceType,
 } from "@/lib/housekeeping-api";
 
@@ -53,6 +54,18 @@ const SECTION_OF = Object.fromEntries(
 export const TYPE_ICONS = Object.fromEntries(
   SECTIONS.flatMap((section) => section.types.map((type) => [type, section.icon])),
 ) as Record<HousekeepingResourceType, LucideIcon>;
+
+/** One card of the To review tab: a resource, and every open suggestion about it. */
+export interface ResourceRow {
+  /** The suggestion the card leads with: the largest saving, then the oldest. */
+  primary: HousekeepingFinding;
+  /** Its other suggestions, named under the lead one's reason. */
+  others: HousekeepingFinding[];
+  /** What acting on all of them would save a month, in USD; null when none is priced. */
+  saving: string | null;
+  /** The soonest pause or revocation housekeeping has planned on it. */
+  planned: HousekeepingPlanned | null;
+}
 
 /** The colours a type's tile is tinted with, from the series a type keeps across the console. */
 export type TypeTone = "teal" | "indigo" | "violet" | "amber" | "rose";

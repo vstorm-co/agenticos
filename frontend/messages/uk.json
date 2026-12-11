@@ -30986,7 +30986,10 @@
         "countAndSaving": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}} · {amount}/міс.",
         "openList": "Відкрити: {list}",
         "showMore": "{count, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}",
-        "organization": "Організація"
+        "organization": "Організація",
+        "aMonth": "на місяць",
+        "noSaving": "без економії",
+        "moreReasons": "{count, plural, one {+ще #} few {+ще #} many {+ще #} other {+ще #}}"
       },
       "comingUp": {
         "loadFailed": "Не вдалося завантажити заплановане.",

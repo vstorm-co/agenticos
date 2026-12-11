@@ -31101,7 +31101,10 @@
         "countAndSaving": "{count, plural, one {# sugestão} other {# sugestões}} · {amount}/mês",
         "openList": "Abrir {list}",
         "showMore": "{count, plural, one {Mostrar mais #} other {Mostrar mais #}}",
-        "organization": "A organização"
+        "organization": "A organização",
+        "aMonth": "por mês",
+        "noSaving": "sem economia",
+        "moreReasons": "{count, plural, one {+# outra} other {+# outras}}"
       },
       "comingUp": {
         "loadFailed": "Não foi possível carregar o que a arrumação planeja.",

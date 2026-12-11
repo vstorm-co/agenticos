@@ -31217,7 +31217,10 @@
         "countAndSaving": "{count, plural, other {# đề xuất}} · {amount}/tháng",
         "openList": "Mở {list}",
         "showMore": "{count, plural, other {Hiện thêm #}}",
-        "organization": "Tổ chức"
+        "organization": "Tổ chức",
+        "aMonth": "mỗi tháng",
+        "noSaving": "không tiết kiệm",
+        "moreReasons": "{count, plural, other {+# nữa}}"
       },
       "comingUp": {
         "loadFailed": "Không thể tải những gì Dọn dẹp dự định làm.",

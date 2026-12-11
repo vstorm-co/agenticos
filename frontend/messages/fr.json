@@ -29326,7 +29326,10 @@
         "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mois",
         "openList": "Ouvrir {list}",
         "showMore": "{count, plural, one {Afficher # de plus} other {Afficher # de plus}}",
-        "organization": "L'organisation"
+        "organization": "L'organisation",
+        "aMonth": "par mois",
+        "noSaving": "aucune économie",
+        "moreReasons": "{count, plural, one {+# autre} other {+# autres}}"
       },
       "comingUp": {
         "loadFailed": "Impossible de charger ce que le rangement prévoit.",

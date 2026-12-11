@@ -23,7 +23,7 @@ import type {
 import { formatDate } from "@/lib/utils";
 import { FindingBadge } from "../finding-badge";
 import { KeptBadge } from "../kept-badge";
-import { OwnerAvatar } from "./finding-row";
+import { OwnerAvatar } from "./marks";
 import { type IdentifiedResource, useResourceIdentity } from "./resource-identity";
 
 /**
