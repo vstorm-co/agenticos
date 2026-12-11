@@ -8,8 +8,5 @@ export function parsePageTab(value: string | null): PageTab {
   return PAGE_TABS.find((tab) => tab === value) ?? "review";
 }
 
-/**
- * The `?tab=` value of the Coming up tab the page used to have, which links still
- * carry: it now means To review filtered to what falls due this week.
- */
+/** A `?tab=` value older links carry, meaning To review filtered to what falls due this week. */
 export const COMING_UP_TAB = "coming-up";
