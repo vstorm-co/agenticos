@@ -13791,7 +13791,7 @@
       }
     },
     "advancedTitle": "Szczegóły interfejsu",
-    "advancedHint": "Efekt podczas dyktowania i wygląd kroków workflow."
+    "advancedHint": "Ruch, efekt podczas dyktowania i wygląd kroków workflow."
   },
   "agentTemplates": {
     "browse": "Szablony agentów",
@@ -30745,8 +30745,6 @@
     "organizationHint": "Ustawienia początkowe dla członków tego obszaru. Każda osoba może je zmienić w swoim profilu; dostępność określona dla instalacji nadal obowiązuje.",
     "deploymentHint": "Wybierz elementy ekranu nowego czatu dostępne w całej instalacji. Zmienia to wygląd, a nie dostęp do zasobów ani zachowanie agentów.",
     "unavailable": "Niedostępne w tej instalacji.",
-    "inheritShown": "Dziedzicz (widoczne)",
-    "inheritHidden": "Dziedzicz (ukryte)",
     "show": "Pokaż",
     "hide": "Ukryj",
     "reset": "Użyj ustawień obszaru",
@@ -30899,7 +30897,10 @@
       "shown": "Widoczne",
       "hidden": "Ukryte",
       "unavailable": "Niedostępne przy tych uprawnieniach"
-    }
+    },
+    "followingDefault": "Domyślnie",
+    "useDefault": "Przywróć domyślne",
+    "useDefaultFor": "Przywróć domyślne dla: {setting}"
   },
   "modelSources": {
     "subscriptions": "Twoje subskrypcje",

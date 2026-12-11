@@ -17779,7 +17779,7 @@
       }
     },
     "advancedTitle": "Detalhes da interface",
-    "advancedHint": "Brilho de voz e a aparência das etapas do workflow."
+    "advancedHint": "Movimento, brilho de voz e a aparência das etapas do workflow."
   },
   "answerFormat": {
     "title": "Formato da resposta",
@@ -30724,8 +30724,6 @@
     "organizationHint": "Padrões iniciais para os membros deste workspace. As pessoas podem substituí-los no perfil; a disponibilidade da implantação sempre se aplica.",
     "deploymentHint": "Escolha quais elementos do início do chat estão disponíveis nesta instalação. Isso altera apenas a apresentação, nunca o acesso a recursos ou o comportamento dos agentes.",
     "unavailable": "Indisponível para esta implantação.",
-    "inheritShown": "Herdar (exibido)",
-    "inheritHidden": "Herdar (oculto)",
     "show": "Exibir",
     "hide": "Ocultar",
     "reset": "Usar padrões do workspace",
@@ -30878,7 +30876,10 @@
       "shown": "Visível",
       "hidden": "Oculto",
       "unavailable": "Indisponível com estas permissões"
-    }
+    },
+    "followingDefault": "Predefinido",
+    "useDefault": "Usar predefinição",
+    "useDefaultFor": "Usar a predefinição para {setting}"
   },
   "modelSources": {
     "subscriptions": "Suas assinaturas",

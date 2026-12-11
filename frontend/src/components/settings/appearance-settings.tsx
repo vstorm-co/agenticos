@@ -92,14 +92,6 @@ export function AppearanceSettings() {
               onChange={setLook}
             />
           </Setting>
-          <Setting id="appearance-motion" label={t("motion")} hint={t("motionHint")}>
-            <ChoiceGroup
-              labelledBy="appearance-motion"
-              value={mounted ? motion : undefined}
-              options={MOTIONS.map((value) => ({ value, label: t(value) }))}
-              onChange={setMotion}
-            />
-          </Setting>
           <NativeDisclosure className="border-border group/advanced border-t pt-3">
             <summary className="focus-visible:outline-ring flex cursor-pointer list-none items-center gap-3 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 flex-1">
@@ -110,6 +102,14 @@ export function AppearanceSettings() {
               </span>
             </summary>
             <div className="space-y-5 pt-4">
+              <Setting id="appearance-motion" label={t("motion")} hint={t("motionHint")}>
+                <ChoiceGroup
+                  labelledBy="appearance-motion"
+                  value={mounted ? motion : undefined}
+                  options={MOTIONS.map((value) => ({ value, label: t(value) }))}
+                  onChange={setMotion}
+                />
+              </Setting>
               <Setting id="appearance-voice-glow" label={tGlow("title")} hint={t("voiceGlowHint")}>
                 <ChoiceGroup
                   labelledBy="appearance-voice-glow"

@@ -17895,7 +17895,7 @@
       }
     },
     "advancedTitle": "Interface details",
-    "advancedHint": "Voice glow and the appearance of workflow steps."
+    "advancedHint": "Motion, voice glow and the appearance of workflow steps."
   },
   "answerFormat": {
     "title": "Answer format",
@@ -30978,8 +30978,6 @@
     "organizationHint": "Starting defaults for members of this workspace. People can override them in their profile; deployment availability always applies.",
     "deploymentHint": "Choose which chat-home elements are available across this installation. This changes presentation, never access to resources or agent behavior.",
     "unavailable": "Unavailable for this deployment.",
-    "inheritShown": "Inherit (shown)",
-    "inheritHidden": "Inherit (hidden)",
     "show": "Show",
     "hide": "Hide",
     "reset": "Use workspace defaults",
@@ -31132,7 +31130,10 @@
       "shown": "Shown",
       "hidden": "Hidden",
       "unavailable": "Unavailable for these permissions"
-    }
+    },
+    "followingDefault": "Default",
+    "useDefault": "Use default",
+    "useDefaultFor": "Use the default for {setting}"
   },
   "modelSources": {
     "subscriptions": "Your subscriptions",

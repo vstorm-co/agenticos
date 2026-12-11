@@ -16441,7 +16441,7 @@
       }
     },
     "advancedTitle": "Détails de l’interface",
-    "advancedHint": "Halo vocal et apparence des étapes de workflow."
+    "advancedHint": "Animations, halo vocal et apparence des étapes de workflow."
   },
   "answerFormat": {
     "title": "Format de réponse",
@@ -28924,8 +28924,6 @@
     "organizationHint": "Valeurs de départ pour les membres de ce workspace. Chacun peut les remplacer dans son profil ; la disponibilité du déploiement s’applique toujours.",
     "deploymentHint": "Choisissez quels éléments de l’accueil du chat sont disponibles sur cette installation. Cela change la présentation, jamais l’accès aux ressources ni le comportement des agents.",
     "unavailable": "Indisponible pour ce déploiement.",
-    "inheritShown": "Hériter (affiché)",
-    "inheritHidden": "Hériter (masqué)",
     "show": "Afficher",
     "hide": "Masquer",
     "reset": "Utiliser les valeurs du workspace",
@@ -29074,7 +29072,10 @@
       "shown": "Visible",
       "hidden": "Masqué",
       "unavailable": "Indisponible avec ces permissions"
-    }
+    },
+    "followingDefault": "Par défaut",
+    "useDefault": "Rétablir le défaut",
+    "useDefaultFor": "Rétablir le défaut pour {setting}"
   },
   "portability": {
     "exportTitle": "Exporter l’agent",

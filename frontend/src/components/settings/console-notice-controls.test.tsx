@@ -22,9 +22,8 @@ it("keeps personal choices beneath the organization ceiling", async () => {
       onChange={change}
     />,
   );
-  expect(screen.getByRole("combobox", { name: "Desktop app invitation" })).toBeDisabled();
-  await userEvent.click(screen.getByRole("combobox", { name: "Product announcements" }));
-  await userEvent.click(screen.getByRole("option", { name: "Hide" }));
+  expect(screen.getByRole("switch", { name: "Desktop app invitation" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("switch", { name: "Product announcements" }));
   expect(change).toHaveBeenCalledWith({ product_notices: false });
 });
 
@@ -38,8 +37,7 @@ it("allows a personal choice to return to inheritance", async () => {
       onChange={change}
     />,
   );
-  await userEvent.click(screen.getByRole("combobox", { name: "Product announcements" }));
-  await userEvent.click(screen.getByRole("option", { name: "Show" }));
+  await userEvent.click(screen.getByRole("switch", { name: "Product announcements" }));
   expect(change).toHaveBeenLastCalledWith({ product_notices: true });
   view.rerender(
     <ConsoleNoticeControls
@@ -49,7 +47,8 @@ it("allows a personal choice to return to inheritance", async () => {
       onChange={change}
     />,
   );
-  await userEvent.click(screen.getByRole("combobox", { name: "Product announcements" }));
-  await userEvent.click(screen.getByRole("option", { name: "Inherit (shown)" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Use the default for Product announcements" }),
+  );
   expect(change).toHaveBeenLastCalledWith({ product_notices: null });
 });

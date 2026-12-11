@@ -15837,7 +15837,7 @@
       }
     },
     "advancedTitle": "Arayüz ayrıntıları",
-    "advancedHint": "Ses parıltısı ve iş akışı adımlarının görünümü."
+    "advancedHint": "Hareket, ses parıltısı ve iş akışı adımlarının görünümü."
   },
   "voiceGlow": {
     "title": "Ses parıltısı",
@@ -26773,8 +26773,6 @@
     "organizationHint": "Bu çalışma alanının üyeleri için başlangıç varsayılanları. Her kullanıcı profilinden değiştirebilir; kurulumun kullanılabilirlik sınırları geçerlidir.",
     "deploymentHint": "Bu kurulumda kullanılabilen sohbet başlangıcı öğelerini seçin. Yalnızca görünümü değiştirir; kaynak erişimini veya ajan davranışını değiştirmez.",
     "unavailable": "Bu kurulumda kullanılamıyor.",
-    "inheritShown": "Devral (gösterilir)",
-    "inheritHidden": "Devral (gizlenir)",
     "show": "Göster",
     "hide": "Gizle",
     "reset": "Çalışma alanı varsayılanlarını kullan",
@@ -26923,7 +26921,10 @@
       "shown": "Gösterilir",
       "hidden": "Gizli",
       "unavailable": "Bu izinlerle kullanılamaz"
-    }
+    },
+    "followingDefault": "Varsayılan",
+    "useDefault": "Varsayılanı kullan",
+    "useDefaultFor": "{setting} için varsayılanı kullan"
   },
   "onboardingStatus": {
     "header": "Başlangıç kurulumu",

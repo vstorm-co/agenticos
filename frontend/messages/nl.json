@@ -17779,7 +17779,7 @@
       }
     },
     "advancedTitle": "Interfacedetails",
-    "advancedHint": "Spraakgloed en het uiterlijk van workflowstappen."
+    "advancedHint": "Beweging, spraakgloed en het uiterlijk van workflowstappen."
   },
   "answerFormat": {
     "title": "Antwoordformaat",
@@ -30724,8 +30724,6 @@
     "organizationHint": "Startstandaarden voor leden van deze workspace. Mensen kunnen ze in hun profiel overschrijven; de beschikbaarheid op de installatie geldt altijd.",
     "deploymentHint": "Kies welke elementen van de chatstartpagina op deze hele installatie beschikbaar zijn. Dit verandert de weergave, nooit de toegang tot bronnen of het gedrag van agents.",
     "unavailable": "Niet beschikbaar op deze installatie.",
-    "inheritShown": "Overnemen (getoond)",
-    "inheritHidden": "Overnemen (verborgen)",
     "show": "Tonen",
     "hide": "Verbergen",
     "reset": "Standaarden van de workspace gebruiken",
@@ -30878,7 +30876,10 @@
       "shown": "Zichtbaar",
       "hidden": "Verborgen",
       "unavailable": "Niet beschikbaar met deze rechten"
-    }
+    },
+    "followingDefault": "Standaard",
+    "useDefault": "Standaard gebruiken",
+    "useDefaultFor": "Standaard gebruiken voor {setting}"
   },
   "modelSources": {
     "subscriptions": "Je abonnementen",

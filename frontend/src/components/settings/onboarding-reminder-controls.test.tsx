@@ -17,8 +17,7 @@ it("offers only inherited or approved frequencies and allows turning reminders o
   expect(screen.getAllByRole("option")).toHaveLength(4);
   await userEvent.click(screen.getByRole("option", { name: "7 days" }));
   expect(change).toHaveBeenLastCalledWith({ snooze_days: 7 });
-  await userEvent.click(screen.getByRole("combobox", { name: "Setup reminders" }));
-  await userEvent.click(screen.getByRole("option", { name: "Hide" }));
+  await userEvent.click(screen.getByRole("switch", { name: "Setup reminders" }));
   expect(change).toHaveBeenLastCalledWith({ enabled: false });
 });
 it("keeps a deployment-disabled reminder policy visible but unchangeable", () => {
@@ -26,5 +25,6 @@ it("keeps a deployment-disabled reminder policy visible but unchangeable", () =>
     <OnboardingReminderControls value={{ enabled: true }} available={false} onChange={vi.fn()} />,
   );
   expect(screen.getByText("Unavailable for this deployment.")).toBeVisible();
-  for (const control of screen.getAllByRole("combobox")) expect(control).toBeDisabled();
+  expect(screen.getByRole("combobox")).toBeDisabled();
+  expect(screen.getByRole("switch")).toBeDisabled();
 });

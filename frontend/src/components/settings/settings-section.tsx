@@ -125,6 +125,14 @@ export function SectionCard({
  * field (`FormField`) or a block of its own; rows next to each other are parted
  * by a hairline.
  */
+/**
+ * Rows of short switches side by side once the page's container is wide enough
+ * (`@container` on the page), parted by space rather than hairlines, so a list of
+ * six on-off choices takes three lines instead of six.
+ */
+export const SETTINGS_ROW_GRID =
+  "grid gap-x-10 gap-y-5 @3xl:grid-cols-2 [&>[data-slot=settings-row]]:border-0! [&>[data-slot=settings-row]]:p-0!";
+
 export function SettingsRow({
   label,
   description,

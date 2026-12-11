@@ -15,7 +15,6 @@ import { useSaveAgentContext, type AgentContext } from "@/hooks/use-account-prof
 import { getErrorMessage } from "@/lib/api-error";
 import type { User } from "@/types";
 import type { WorkingHours } from "@/types/auth";
-import { cn } from "@/lib/utils";
 
 /**
  * What every agent is told about the person, written once (#2301): their role,
@@ -150,10 +149,7 @@ export function AgentContextSettings({
             void submit();
           }}
         >
-          <fieldset
-            disabled={saving || disabled}
-            className={cn("grid min-w-0 gap-5 sm:grid-cols-2", formId !== undefined && "max-w-2xl")}
-          >
+          <fieldset disabled={saving || disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
             <legend className="sr-only">{t("title")}</legend>
             <FormField label={t("role")} htmlFor="agent-context-role">
               <Input

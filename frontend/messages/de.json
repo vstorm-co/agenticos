@@ -17489,7 +17489,7 @@
       }
     },
     "advancedTitle": "Oberflächendetails",
-    "advancedHint": "Sprachleuchten und die Darstellung von Workflow-Schritten."
+    "advancedHint": "Bewegung, Sprachleuchten und die Darstellung von Workflow-Schritten."
   },
   "answerFormat": {
     "title": "Antwortformat",
@@ -30296,8 +30296,6 @@
     "organizationHint": "Anfangsvorgaben für Mitglieder dieses Arbeitsbereichs. Jede Person kann sie im Profil ändern; die Verfügbarkeit der Installation gilt weiterhin.",
     "deploymentHint": "Wähle die in dieser Installation verfügbaren Elemente der Chat-Startseite. Dies ändert die Darstellung, niemals Ressourcenzugriff oder Agentenverhalten.",
     "unavailable": "In dieser Installation nicht verfügbar.",
-    "inheritShown": "Übernehmen (sichtbar)",
-    "inheritHidden": "Übernehmen (ausgeblendet)",
     "show": "Anzeigen",
     "hide": "Ausblenden",
     "reset": "Arbeitsbereichsvorgaben verwenden",
@@ -30446,7 +30444,10 @@
       "shown": "Sichtbar",
       "hidden": "Ausgeblendet",
       "unavailable": "Mit diesen Berechtigungen nicht verfügbar"
-    }
+    },
+    "followingDefault": "Standard",
+    "useDefault": "Standard verwenden",
+    "useDefaultFor": "Standard für {setting} verwenden"
   },
   "modelSources": {
     "subscriptions": "Deine Abonnements",

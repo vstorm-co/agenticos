@@ -27,7 +27,8 @@ export default function ProfileSettingsPage() {
   if (!user) return null;
   const changes = experience.data ? countPersonalChanges(experience.data) : null;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
+    // A container, so the cards lay out by the width the page has, not the window's.
+    <div className="@container flex min-w-0 flex-1 flex-col gap-4">
       <SettingsDrafts>
         <ProfileIdentitySettings unifiedSave />
         <AppearanceSettings />
@@ -44,8 +45,10 @@ export default function ProfileSettingsPage() {
         >
           <ChatHomePreferences />
         </SettingsFold>
-        <ChatAccounts />
-        <CodingAccounts />
+        <div className="grid min-w-0 gap-4 @4xl:grid-cols-2">
+          <ChatAccounts />
+          <CodingAccounts />
+        </div>
         <PersonalModelKeys />
       </SettingsDrafts>
     </div>

@@ -17856,7 +17856,7 @@
       }
     },
     "advancedTitle": "Chi tiết giao diện",
-    "advancedHint": "Hiệu ứng sáng giọng nói và diện mạo của các bước quy trình."
+    "advancedHint": "Chuyển động, hiệu ứng sáng giọng nói và diện mạo của các bước quy trình."
   },
   "answerFormat": {
     "title": "Định dạng câu trả lời",
@@ -30760,8 +30760,6 @@
     "organizationHint": "Mặc định khởi đầu cho các thành viên của workspace này. Mọi người có thể ghi đè trong hồ sơ của họ; tình trạng khả dụng của bản triển khai luôn được áp dụng.",
     "deploymentHint": "Chọn các thành phần của trang chủ hội thoại khả dụng trên toàn bản cài đặt này. Việc này thay đổi cách trình bày, không bao giờ thay đổi quyền truy cập tài nguyên hay hành vi của agent.",
     "unavailable": "Không khả dụng cho bản triển khai này.",
-    "inheritShown": "Kế thừa (hiện)",
-    "inheritHidden": "Kế thừa (ẩn)",
     "show": "Hiện",
     "hide": "Ẩn",
     "reset": "Dùng mặc định của workspace",
@@ -30914,7 +30912,10 @@
       "shown": "Hiển thị",
       "hidden": "Ẩn",
       "unavailable": "Không khả dụng với các quyền này"
-    }
+    },
+    "followingDefault": "Mặc định",
+    "useDefault": "Dùng mặc định",
+    "useDefaultFor": "Dùng mặc định cho {setting}"
   },
   "agentDelegation": {
     "coding_agent": {
