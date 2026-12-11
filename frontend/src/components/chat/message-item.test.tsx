@@ -20,7 +20,11 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // a session - the fetch would need one, and a query client to run it in.
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
+vi.mock("@/components/artifacts/artifact-frame", () => ({
+  ArtifactFrame: ({ title }: { title: string }) => <span>page of {title}</span>,
+}));
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
+  useSeen: () => true,
   ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
 }));
 vi.mock("@/hooks/use-knowledge-bases", () => ({ useKnowledgeBaseFor: () => () => undefined }));
@@ -704,14 +708,18 @@ describe("an app the turn published", () => {
   it("is a card under the answer, opening the version this turn wrote", () => {
     item(publishing);
 
-    const card = screen.getByRole("link", { name: /Revenue dashboard/ });
-    expect(card).toHaveAttribute("href", "/apps/app-1?version=v-2");
+    const card = screen.getByRole("region", { name: "Revenue dashboard" });
+    expect(card).toHaveTextContent("page of Revenue dashboard");
+    expect(within(card).getByRole("link", { name: "Open in a new tab" })).toHaveAttribute(
+      "href",
+      "/apps/app-1?version=v-2",
+    );
   });
 
   it("shows an already published app while the parent continues", () => {
     item({ ...publishing, isStreaming: true });
 
-    expect(screen.getByRole("link", { name: /Revenue dashboard/ })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Revenue dashboard" })).toBeVisible();
   });
 });
 

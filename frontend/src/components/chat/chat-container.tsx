@@ -50,7 +50,13 @@ import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
 import { contextWindowDenominator } from "./context-window";
-import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
+import {
+  UsageMeter,
+  UsageReadings,
+  UsageRing,
+  UsageSummary,
+  useUsageReadings,
+} from "./usage-meter";
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot } from "./phone-chat-bar";
@@ -1572,6 +1578,7 @@ function ChatUIContent({
       agentModel={agentModel}
       attention={usageReadings.level !== "calm"}
       usageSlot={usageReadings.empty ? undefined : <UsageReadings readings={usageReadings} />}
+      usageSummary={<UsageSummary readings={usageReadings} />}
       conversation={
         conversationActions
           ? {

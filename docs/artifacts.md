@@ -1064,7 +1064,7 @@ with the same proportions. The PNG is prepared in your browser and is also avail
 from the side panel. During preparation, downloading is disabled. If export fails,
 a message explains that you can try again.
 
-**Open side panel** keeps a visual beside the conversation and composer on wide screens. Drag its boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
+**Open side panel** keeps a visual beside the conversation and composer on wide screens. The answer keeps one line in its place, naming the visual, with **Show here** to bring it back. Drag the panel's boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
 
 The **Visuals**, **Browser** and **Files** tabs share this workspace. Switching tabs keeps the selected visual and file mounted, including their controls and scroll position. The browser session also remains selected; its live feed pauses while its tab is hidden. Automatic browsing does not replace a tab you selected. Opening an attachment selects Files, where **Back to all files** returns to the listing. Closing the workspace preserves its selection until you switch conversations.
 
@@ -1543,7 +1543,9 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Preview loading and sharing { #preview-loading-and-sharing }
 
-Chat previews reserve their space while the visual renderer or App thumbnail loads. They fade in only when rendering or image decoding finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
+An App a chat run published appears under the answer as the live page of the version that run wrote, in the same sandboxed frame as the App viewer, with its title, its version and a button that opens it in a new tab. The page loads only once its card comes near the screen, so a long conversation does not run every App it made.
+
+Visual previews reserve their space while the renderer loads and fade in only when rendering finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
 
 Temporary renderer failures and timeouts receive at most two automatic retries with increasing delays. An unconfigured renderer and refused access are not retried. Returning to a card or changing its visibility does not restart an exhausted retry budget. Successful images remain cached for their authorized version.
 

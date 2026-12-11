@@ -75,7 +75,27 @@ export function VisualWorkspace({
     : undefined;
   return (
     <PortalContainerContext.Provider value={workspace.open ? (portal ?? undefined) : undefined}>
-      <div style={workspace.open ? { height: inlineHeight } : undefined}>
+      {/* Full screen covers the transcript, so the drawing's height is kept under
+          it and the scroll position survives coming back. Docked beside the chat,
+          that height was an empty hole in the answer; a line says where it went. */}
+      <div style={workspace.open && !docked ? { height: inlineHeight } : undefined}>
+        {docked && (
+          <div
+            data-visual-elsewhere
+            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-[13px]"
+          >
+            <Shapes className="size-4 shrink-0" aria-hidden />
+            <span className="text-foreground min-w-0 truncate font-medium">{title}</span>
+            <span className="shrink-0 text-xs">{t("shownBeside")}</span>
+            <button
+              type="button"
+              onClick={dismiss}
+              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+            >
+              {t("showHere")}
+            </button>
+          </div>
+        )}
         <div
           ref={ref}
           id={id}

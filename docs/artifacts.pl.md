@@ -1,5 +1,5 @@
 ---
-source_sha: "ade94bee1a2e"
+source_sha: "2596b04b07a9"
 ---
 
 # Aplikacje { #artifacts }
@@ -1094,7 +1094,7 @@ Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerok
 także w panelu bocznym. Podczas przygotowania pobieranie jest zablokowane. Jeśli
 eksport się nie powiedzie, komunikat informuje o możliwości ponownej próby.
 
-**Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
+**Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. W odpowiedzi zostaje w jej miejscu jedna linia z nazwą wizualizacji i przyciskiem **Pokaż tutaj**, który ją przywraca. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
 
 Karty **Wizualizacje**, **Przeglądarka** i **Pliki** współdzielą ten obszar roboczy. Zmiana karty pozostawia wybraną wizualizację i plik zamontowane, wraz ze stanem kontrolek i pozycją przewijania. Sesja przeglądarki także pozostaje wybrana; podgląd na żywo wstrzymuje się, gdy jej karta jest ukryta. Automatyczne przeglądanie nie zastępuje wybranej karty. Otwarcie załącznika wybiera Pliki, gdzie **Wróć do wszystkich plików** przywraca listę. Zamknięcie obszaru zachowuje wybór do zmiany rozmowy.
 
@@ -1585,7 +1585,9 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Ładowanie podglądów i udostępnianie { #preview-loading-and-sharing }
 
-Podglądy w chacie rezerwują miejsce podczas ładowania renderera wizualizacji lub miniatury Apps. Pojawiają się płynnie po zakończeniu renderowania lub dekodowania obrazu; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
+Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jako żywa strona wersji zapisanej przez ten run, w tej samej izolowanej ramce co podgląd Apps, z tytułem, wersją i przyciskiem otwierającym ją w nowej karcie. Strona ładuje się dopiero, gdy jej karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
+
+Podglądy wizualizacji rezerwują miejsce podczas ładowania renderera i pojawiają się płynnie po zakończeniu renderowania; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
 
 Przejściowe błędy renderera i przekroczenia czasu otrzymują najwyżej dwie automatyczne próby ponowienia z rosnącym opóźnieniem. Brak konfiguracji renderera i odmowa dostępu nie uruchamiają ponowień. Powrót do karty ani zmiana jej widoczności nie odnawiają wyczerpanego limitu prób. Gotowe obrazy pozostają w buforze dla wersji, do której czytelnik ma dostęp.
 

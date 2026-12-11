@@ -63,6 +63,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The chat menu (⋯) folds what a conversation has used into one closed **Usage** row, like the rows above it, showing the context share and the cost; opening it shows every reading.
 - Model pickers save a choice by themselves: in the Builder, knowledge bases, onboarding, memory maintenance, the other settings that pick a model, and the chat, picking a model, key, API or region saves it at once, with no **Add model** to press after. An endpoint or a name of the model's own still waits for the button.
 - The chat sidebar's **Agents** also lists the agents you made and edited in the last two weeks, drafts included, and gives every agent a dot: pale green when it is ready, a hollow ring on a greyed face for a draft. Clicking an idle agent opens your last chat with it (a draft opens its builder), and the section updates the moment a chat turn starts or ends. `GET /agents/presence` returns `draft` and `last_conversation_id` for each agent.
 - The Tables list reads like the other lists such as **Activity**: filters and the count in one strip, rows edge to edge under a pinned header, what a table belongs to as an icon and a name, and its size aligned right.
@@ -96,6 +97,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- An App an agent publishes in a chat shows the page itself under the answer, live and usable, with its version and a button to open it in a new tab. It showed a grey sketch on a deployment with no page renderer, which is most of them.
+- A visual moved to the side panel leaves one line in the answer, with **Show here**, instead of an empty space as tall as the drawing.
 - A new chat appears in the chat list with its agent's face: it is listed once its first run is stored, instead of showing the AgenticOS mark for a moment.
 - Settings › Memory scrolls once: the list scrolls inside its card, and the page no longer gains a second, empty scroll as long as every memory.
 - An approval's Details shows a command or script as a code block with its lines kept, instead of wrapping it in a narrow value column.

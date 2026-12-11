@@ -1,5 +1,5 @@
 ---
-source_sha: "ade94bee1a2e"
+source_sha: "2596b04b07a9"
 ---
 
 # Aplicaciones { #artifacts }
@@ -1107,7 +1107,7 @@ Para un SVG terminado, **Descargar** ofrece el archivo vectorial o un PNG de
 y también se puede descargar desde el panel lateral. Durante la preparación,
 la descarga queda desactivada. Si la exportación falla, un mensaje indica que puedes intentarlo de nuevo.
 
-**Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
+**Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. En la respuesta queda una línea en su lugar con su nombre y **Mostrar aquí**, que la devuelve. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
 
 Las pestañas **Visualizaciones**, **Navegador** y **Archivos** comparten este espacio de trabajo. Al cambiar de pestaña, la visualización y el archivo seleccionados siguen montados, incluidos sus controles y posición de desplazamiento. La sesión del navegador sigue seleccionada; su vista en directo se pausa mientras su pestaña está oculta. La navegación automática no reemplaza una pestaña que hayas elegido. Abrir un adjunto selecciona Archivos; **Volver a todos los archivos** muestra la lista. Cerrar el espacio conserva la selección hasta cambiar de conversación.
 
@@ -1605,7 +1605,9 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 
 ## Carga de vistas previas y uso compartido { #preview-loading-and-sharing }
 
-Las vistas previas del chat reservan espacio mientras carga el renderizador visual o la miniatura de Apps. Aparecen gradualmente cuando termina el renderizado o la decodificación; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
+Una App que publicó una ejecución en el chat aparece bajo la respuesta como la página en vivo de la versión que escribió esa ejecución, en el mismo marco aislado que el visor de Apps, con su título, su versión y un botón que la abre en una pestaña nueva. La página solo se carga cuando su tarjeta se acerca a la pantalla, así que una conversación larga no ejecuta todas las Apps que creó.
+
+Las vistas previas de visuales reservan espacio mientras carga el renderizador y aparecen gradualmente al terminar el renderizado; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
 
 Los fallos temporales del renderizador y los tiempos de espera agotados reciben como máximo dos reintentos automáticos con retrasos crecientes. No se reintenta si falta la configuración del renderizador o se deniega el acceso. Volver a una tarjeta o cambiar su visibilidad no reinicia el límite agotado. Las imágenes correctas permanecen en caché para su versión autorizada.
 

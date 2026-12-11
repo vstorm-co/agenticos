@@ -459,7 +459,7 @@ export const MessageItem = memo(function MessageItem({
           // What the turn made, under what it said: the app is the answer to
           // "build me a dashboard", and it used to be one line inside the folded
           // work above the reply.
-          <div className="mt-1 max-w-xl space-y-2">
+          <div className="mt-1 w-full space-y-2">
             {apps.map((app) => (
               <PublishedArtifactResult
                 key={app.artifactId}
