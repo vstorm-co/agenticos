@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **An agent on OpenRouter no longer fails a retry because Anthropic itself refused
+  the reasoning sent back to it.** When a run sent the model back, Azure and
+  Anthropic refused a reasoning block whose signature they could not verify with
+  different wording. Only Azure's was recognised, so the same agent got its second
+  answer or failed with `ModelRequestRejectedError` depending on where OpenRouter
+  routed it. Both are now resent once without that reasoning, as Azure's already
+  was (#3563).
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

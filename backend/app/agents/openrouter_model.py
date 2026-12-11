@@ -4,8 +4,9 @@ A run that sends the model back - an output validator, a structured answer that
 breaks its schema, a tool's `ModelRetry` - echoes the previous response, its
 reasoning blocks included. Anthropic, behind OpenRouter, has refused such an echo
 as changed ("`thinking` or `redacted_thinking` blocks in the latest assistant
-message cannot be modified", or Azure's "The block is bound to a different
-conversation"), and every upstream OpenRouter tried refused it alike, so the run
+message cannot be modified", or "Invalid `signature` in `thinking` block", to
+which Azure adds "The block is bound to a different conversation"), and every
+upstream OpenRouter tried refused it alike, so the run
 failed instead of getting its second answer. What changed the blocks is not
 known: the echo Pydantic AI builds keeps their order, text and signature, and
 the same providers accept it.
@@ -13,6 +14,22 @@ the same providers accept it.
 Such a request is sent once more with the latest response's reasoning left out,
 which the providers accept. Only that one request: the run's history, and what
 the recording model writes down, keep the response as it arrived.
+
+Rechecked on Pydantic AI 2.77 against `anthropic/claude-opus-5.5` served by
+Anthropic (#3563, `tests/fixtures/openrouter_reasoning_resend_2_77.json`). Its
+reasoning round trip is unchanged since 2.68, when this model was added. The
+provider accepted an unchanged echo of one and of two signed answers, and
+accepted changed reasoning text under a valid signature. It refused a changed
+signature with 400 "messages.1.content.0: Invalid `signature` in `thinking`
+block", a whole JSON answer before any stream event, and with no usage, and
+accepted the request resent without that reasoning. Only Azure's wording of
+that refusal used to be resent; both are now. The "cannot be modified" refusal
+did not recur.
+
+Retire this model when a fresh recording on the Pydantic AI then pinned shows
+unchanged echoes accepted, as `tests/test_openrouter_reasoning_recording.py`
+replays them, and production logs have not carried this model's resend warning
+for 30 days of OpenRouter traffic with reasoning.
 """
 
 import logging
@@ -29,7 +46,10 @@ from pydantic_ai.tools import RunContext
 
 logger = logging.getLogger(__name__)
 
-_REFUSALS = ("cannot be modified", "bound to a different conversation")
+# Azure words a bad signature "Invalid `signature` in `thinking` block. The block
+# is bound to a different conversation."; Anthropic says only the first sentence.
+# Both are matched, so the same agent does not fail or resend by where OpenRouter routed it.
+_REFUSALS = ("cannot be modified", "bound to a different conversation", "Invalid `signature`")
 
 
 def refused_reasoning(error: ModelHTTPError) -> bool:
