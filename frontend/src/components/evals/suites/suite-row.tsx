@@ -164,6 +164,7 @@ export function SuiteRow({
         open={viewing}
         onOpenChange={setViewing}
         showUsage={canManage}
+        review={reviewing && { finding: reviewing, actions: reviewActions(reviewing) }}
       />
     </div>
   );

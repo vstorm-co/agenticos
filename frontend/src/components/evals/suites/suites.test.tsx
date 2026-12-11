@@ -85,7 +85,18 @@ vi.mock("@/hooks/use-housekeeping-findings", () => ({
   useHousekeepingDecisions: () => ({ keep: {}, revoke: {}, snooze: {} }),
 }));
 vi.mock("@/components/housekeeping/usage-card", () => ({
-  UsageCard: ({ resourceId }: { resourceId: string }) => <p>Usage of {resourceId}</p>,
+  UsageCard: ({
+    resourceId,
+    review,
+  }: {
+    resourceId: string;
+    review?: { finding: { reason_key: string }; actions: { label: string }[] };
+  }) => (
+    <p>
+      Usage of {resourceId}
+      {review && ` reviewing ${review.finding.reason_key}: ${review.actions.map((a) => a.label)}`}
+    </p>
+  ),
 }));
 vi.mock("@/hooks/use-eval-runs", () => ({
   useEveryDataset: () => ({
@@ -343,6 +354,15 @@ describe("a suite housekeeping suggests running on change only", () => {
     card([evalSuite()]);
     await userEvent.click(screen.getByRole("button", { name: "Results of Nightly" }));
     expect(screen.getByText("Usage of suite-1")).toBeInTheDocument();
+  });
+
+  it("carries the suite's suggestion and Review menu into its results", async () => {
+    hooks.findings = [suggestion];
+    card([evalSuite({ schedule: scheduled })]);
+    await userEvent.click(screen.getByRole("button", { name: "Results of Nightly" }));
+    expect(
+      screen.getByText("Usage of suite-1 reviewing schedule_unchanged: Run on change only,Pause"),
+    ).toBeInTheDocument();
   });
 
   it("shows no usage in its results to whoever may not change it", async () => {
