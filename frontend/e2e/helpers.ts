@@ -531,6 +531,12 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
     .getByRole("navigation", { name: "Organizations", exact: true })
     .getByRole("link", { name: "Roles", exact: true })
     .click();
+  await openPermissionMatrix(page);
+}
+
+/** The roles page leads with what each role means; the matrix is folded under it. */
+export async function openPermissionMatrix(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Show permissions/ }).click();
   await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 

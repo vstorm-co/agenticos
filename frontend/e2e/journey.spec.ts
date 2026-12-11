@@ -7,6 +7,7 @@ import {
   nowListed,
   nowMatching,
   pageHeading,
+  pageStatus,
   submitDialog,
 } from "./helpers";
 
@@ -241,7 +242,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // spec the Builder wrote is one the API accepts. The state is the ring round
   // the avatar beside the page title - green, and the word for a screen reader -
   // and it is the only thing that unlocks the chat action below.
-  const state = page.locator("[data-status-ring]:has(+ h1)");
+  const state = pageStatus(page);
   await expect(state).toHaveAttribute("data-status-ring", "live", { timeout: 30_000 });
   await expect(state).toContainText("published");
   await expect(page.getByText("This agent cannot be published yet")).toHaveCount(0);

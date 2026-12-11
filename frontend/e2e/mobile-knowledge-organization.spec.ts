@@ -260,8 +260,9 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await sections.getByRole("link", { name: "Budget and approvals", exact: true }).click();
   await expect(budget).toHaveValue("75.5");
   await page.goto(`/orgs/${org.id}/retention`);
-  const runs = page.getByRole("spinbutton", { name: "Runs and their manifests", exact: true });
-  await runs.fill("30");
+  // A period is picked from a list; 30 days is one of its presets.
+  const runs = page.getByRole("combobox", { name: "Runs and their manifests", exact: true });
+  await runs.selectOption("30");
   const back = () => sections.getByRole("link", { name: "Members", exact: true }).click();
   await back();
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
@@ -317,25 +318,32 @@ test("phone member actions stay in view and removal waits for confirmation", asy
   await expect(row).toBeVisible();
   const details = row.getByRole("button", { name: "Details for Colleague", exact: true });
   await details.click();
-  const member = page.getByRole("dialog", { name: "Colleague", exact: true });
+  // The sheet is titled with the name over the email.
+  const member = page.getByRole("dialog", { name: /^Colleague\b/ });
   await expect(member).toContainText("colleague@example.com");
-  const remove = member.getByRole("button", { name: "Remove Colleague", exact: true });
-  const forget = member.getByRole("button", {
-    name: "Forget what agents know about Colleague",
-    exact: true,
-  });
   const role = member.getByRole("combobox", {
     name: "Role for colleague@example.com",
     exact: true,
   });
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 740 });
-    for (const control of [remove, forget, role]) {
-      const bounds = await control.boundingBox();
-      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-      await expectTouchTarget(control);
+  const fits = async (controls: Locator[]) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 740 });
+      for (const control of controls) {
+        const bounds = await control.boundingBox();
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+        await expectTouchTarget(control);
+      }
     }
-  }
+  };
+  await fits([role]);
+  // Removing and forgetting are on the sheet's own tab, each beside what it does.
+  await member.getByRole("tab", { name: "Account actions", exact: true }).click();
+  const remove = member.getByRole("button", { name: "Remove from organization", exact: true });
+  const forget = member.getByRole("button", {
+    name: "Forget what agents know about Colleague",
+    exact: true,
+  });
+  await fits([remove, forget]);
   await forget.click();
   const forgetDialog = page.getByRole("dialog", {
     name: "Forget what agents know about Colleague",

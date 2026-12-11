@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading } from "./helpers";
+import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading, pageStatus } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -383,7 +383,7 @@ async function publish(page: Page): Promise<void> {
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   // Published shows as the ring round the avatar beside the title: green, with
   // the word for a screen reader.
-  const state = page.locator("[data-status-ring]:has(+ h1)");
+  const state = pageStatus(page);
   await expect(state).toHaveAttribute("data-status-ring", "live", { timeout: 30_000 });
   await expect(state).toContainText("published");
 }

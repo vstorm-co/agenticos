@@ -103,7 +103,8 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const view = page.getByRole("combobox", { name: "Select a table view", exact: true });
-    const create = page.getByRole("button", { name: "Save as a new view", exact: true });
+    // Saving a new view is one of the views menu's items, behind this button.
+    const create = page.getByRole("button", { name: "Views", exact: true });
     const bounds = await Promise.all([format, view, create].map((item) => item.boundingBox()));
     for (const control of [format, view, create]) await expectTouchTarget(control);
     for (const box of bounds) {
