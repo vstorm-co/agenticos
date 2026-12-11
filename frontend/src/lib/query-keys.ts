@@ -858,6 +858,9 @@ export const qk = {
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
+    // One numbered page of the documents list, beside the per-document keys
+    // under the same prefix; `isDocumentsPage` tells the two apart.
+    documentsPage: (id: string, page: number) => ["kb", id, "documents", page] as const,
     probeEstimate: (id: string) => ["kb", id, "embedding-probe-estimate"] as const,
     // The three sources feeding a collection, each its own key so a failure in
     // one is that section's rather than the page's. They sit behind

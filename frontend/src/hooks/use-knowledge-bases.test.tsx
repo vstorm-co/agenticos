@@ -539,6 +539,51 @@ describe("one collection's page", () => {
     await waitFor(() => expect(result.current.documentsPage).toBe(0));
   });
 
+  it("goes back to the last page with documents when another session emptied this one", async () => {
+    let total = 21;
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path.includes("skip=0")) return { items: [document("d-0")], total };
+      if (path.includes("skip=20")) return { items: total > 20 ? [document("d-20")] : [], total };
+      if (path.endsWith("/sync-sources")) return { items: [], total: 0 };
+      return { id: "kb-1", name: "Handbook", ingestion_config: DEFAULT_INGESTION_CONFIG };
+    });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.documents).toHaveLength(1));
+    await act(async () => {
+      await result.current.goToDocumentsPage(1);
+    });
+    await waitFor(() => expect(result.current.documents.map((doc) => doc.id)).toEqual(["d-20"]));
+
+    total = 20;
+    await act(async () => {
+      await result.current.refresh();
+    });
+
+    await waitFor(() => expect(result.current.documentsPage).toBe(0));
+    await waitFor(() => expect(result.current.documents.map((doc) => doc.id)).toEqual(["d-0"]));
+  });
+
+  it("deletes past a document's cached file and parse, which share the list's prefix", async () => {
+    serveDetail({ documents: [document("d-1"), document("d-2")], documentsTotal: 2 });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.documents).toHaveLength(2));
+    // What an opened and closed viewer leaves behind: no `items` to filter.
+    client.setQueryData(qk.kb.documentText("kb-1", "d-1"), "the original");
+    client.setQueryData(qk.kb.documentParsed("kb-1", "d-1"), { pages: [] });
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    vi.mocked(apiClient.get).mockClear();
+
+    await act(async () => {
+      await result.current.deleteDocument("d-1");
+    });
+
+    expect(toast.success).toHaveBeenCalledWith("Document removed");
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(client.getQueryData(qk.kb.documentText("kb-1", "d-1"))).toBe("the original");
+    // The re-reads after the removal ran: the counts are not left stale.
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-1/ingestion"));
+  });
+
   it("reports a refused page and keeps the one on screen", async () => {
     serveDetail({ documents: [document("d-1")], documentsTotal: 30 });
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });

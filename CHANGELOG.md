@@ -41,6 +41,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A knowledge base document opened by somebody who may only read the base, or from a chat citation, offers no Parse or Index the API would refuse.
+- Deleting a knowledge base document after opening one no longer reports a failure for a deletion that succeeded, and a page of the documents list emptied from another session moves to the last page that still has documents.
 - A knowledge base's documents scroll inside their card, as Activity's and the user list's do: the tabs above and the pager below stay in view, instead of the whole page scrolling away from them.
 - Matching a PDF page's pictures to the links drawn over them stops at the page's million-comparison bound, as its text marks already did: a file of a thousand pictures under two hundred thousand links no longer holds an ingest worker for minutes.
 - LiteParse's borderless tables lose the empty columns it guessed and get a header it set apart from its values back over them, so a members column no longer reads as a header over nothing beside a column of unnamed numbers. The parsing benchmark now scores each table cell in its column, an empty one holding its place.

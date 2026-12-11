@@ -140,6 +140,11 @@ interface ParsePreviewDialogProps {
   onIndexed: (indexed: StagedFile[]) => void;
   /** Open the knowledge base's settings; absent for somebody who may not edit them. */
   onOpenSettings?: () => void;
+  /**
+   * Shown to somebody who may read the knowledge base but not edit it: the parse
+   * and index actions are left out, as the API would refuse both.
+   */
+  readOnly?: boolean;
 }
 
 /**
@@ -160,6 +165,7 @@ export function ParsePreviewDialog({
   onIndexed,
   onOpenSettings,
   document,
+  readOnly = false,
 }: ParsePreviewDialogProps) {
   const t = useTranslations("kb");
   const tErrors = useTranslations("errors");
@@ -320,9 +326,13 @@ export function ParsePreviewDialog({
               row={rowOf(selected)}
               state={fileState(selected, rowOf(selected))}
               busy={busy}
-              onParse={() => {
-                if (isStored(selected)) void parse([selected]);
-              }}
+              onParse={
+                readOnly
+                  ? undefined
+                  : () => {
+                      if (isStored(selected)) void parse([selected]);
+                    }
+              }
               onOpenSettings={onOpenSettings}
             />
           )}
@@ -330,7 +340,7 @@ export function ParsePreviewDialog({
 
         <DialogFooter className="shrink-0 items-center gap-2 sm:justify-between">
           <p className="text-muted-foreground text-xs">
-            {!document || indexable.length > 0 ? t("previewCloseHint") : null}
+            {!document || (!readOnly && indexable.length > 0) ? t("previewCloseHint") : null}
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>
@@ -346,7 +356,7 @@ export function ParsePreviewDialog({
                 {t("previewParseAll")}
               </Button>
             )}
-            {(!document || indexable.length > 0) && (
+            {(!document || (!readOnly && indexable.length > 0)) && (
               <Button
                 disabled={busy || settling || indexable.length === 0}
                 onClick={() => void index()}
@@ -410,7 +420,8 @@ function SelectedFile({
   row: KBDocument | undefined;
   state: FileState;
   busy: boolean;
-  onParse: () => void;
+  /** Absent for somebody who may not parse the document. */
+  onParse?: () => void;
   onOpenSettings?: () => void;
 }) {
   const t = useTranslations("kb");
@@ -466,7 +477,7 @@ function SelectedFile({
               {t("json")}
             </Button>
           )}
-          {(state === "stored" || state === "parsed" || state === "parseFailed") && (
+          {onParse && (state === "stored" || state === "parsed" || state === "parseFailed") && (
             <Button
               size="sm"
               variant={state === "stored" ? "default" : "outline"}
@@ -566,6 +577,7 @@ export function DocumentPreviewDialog({
   onClose,
   onIndexed,
   onOpenSettings,
+  mayEdit,
 }: {
   kbId: string;
   kbName?: string;
@@ -573,6 +585,8 @@ export function DocumentPreviewDialog({
   onClose: () => void;
   onIndexed: () => void;
   onOpenSettings?: () => void;
+  /** Whether the reader may edit the knowledge base: parse and index need it. */
+  mayEdit: boolean;
 }) {
   const items: StagedFile[] = [
     { key: document.id, filename: document.filename, upload: "stored", documentId: document.id },
@@ -587,6 +601,7 @@ export function DocumentPreviewDialog({
       onClose={onClose}
       onIndexed={onIndexed}
       onOpenSettings={onOpenSettings}
+      readOnly={!mayEdit}
     />
   );
 }

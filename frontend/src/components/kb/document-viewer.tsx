@@ -18,6 +18,7 @@ export function KBDocumentViewer({
   onClose,
   onIndexed = onClose,
   onOpenSettings,
+  mayEdit,
 }: {
   kbId: string;
   /** The knowledge base's name, where the caller has it. */
@@ -27,6 +28,8 @@ export function KBDocumentViewer({
   /** Indexing was queued from the window; by default it just closes. */
   onIndexed?: () => void;
   onOpenSettings?: () => void;
+  /** Whether the reader may edit the knowledge base: parse and index need it. */
+  mayEdit: boolean;
 }) {
   if (doc.has_file === false) return <SnapshotViewer kbId={kbId} doc={doc} onClose={onClose} />;
   return (
@@ -38,6 +41,7 @@ export function KBDocumentViewer({
       onClose={onClose}
       onIndexed={onIndexed}
       onOpenSettings={onOpenSettings}
+      mayEdit={mayEdit}
     />
   );
 }

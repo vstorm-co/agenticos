@@ -354,11 +354,18 @@ describe("what a model read", () => {
 });
 
 describe("a document of the list, opened", () => {
-  function open(doc: KBDocument, kbName?: string) {
+  function open(doc: KBDocument, kbName?: string, mayEdit = true) {
     const handlers = { onClose: vi.fn(), onIndexed: vi.fn(), onOpenSettings: vi.fn() };
-    render(<DocumentPreviewDialog kbId="kb-1" kbName={kbName} document={doc} {...handlers} />, {
-      wrapper,
-    });
+    render(
+      <DocumentPreviewDialog
+        kbId="kb-1"
+        kbName={kbName}
+        document={doc}
+        mayEdit={mayEdit}
+        {...handlers}
+      />,
+      { wrapper },
+    );
     return handlers;
   }
 
@@ -397,6 +404,16 @@ describe("a document of the list, opened", () => {
 
     expect(apiClient.post).toHaveBeenCalledWith("/rag/documents/doc-1/retry");
     await waitFor(() => expect(handlers.onIndexed).toHaveBeenCalled());
+  });
+
+  it("offers a reader who may not edit the base neither parse nor index", async () => {
+    current = row("parsed");
+    open(current, "Manuals", false);
+    await screen.findByRole("listitem", { name: "Chunk 1" });
+
+    expect(screen.queryByRole("button", { name: "Parse again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Index/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "JSON" })).toBeVisible();
   });
 
   it("waits for indexing to finish before showing the chunks", async () => {

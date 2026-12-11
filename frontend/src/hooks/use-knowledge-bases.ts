@@ -134,6 +134,15 @@ export function useKnowledgeBases() {
 /** Documents fetched per page. Backend `/kb/{id}/documents` caps `limit` at 100. */
 const DOCS_PAGE_SIZE = 20;
 
+/** Whether a cached query is one of knowledge base `id`'s numbered documents pages. */
+function isDocumentsPage(id: string): (query: { queryKey: readonly unknown[] }) => boolean {
+  const prefix = qk.kb.documents(id);
+  return ({ queryKey }) =>
+    queryKey.length === prefix.length + 1 &&
+    prefix.every((part, index) => queryKey[index] === part) &&
+    typeof queryKey[prefix.length] === "number";
+}
+
 /** The tracked document an upload answered with (`RAGIngestResponse.id`), if it said. */
 function uploadedDocumentId(body: string): string | undefined {
   try {
@@ -226,7 +235,7 @@ export function useKBDetail(id: string | null) {
   const [documentsPage, setDocumentsPage] = useState(0);
   const documentsPageQuery = useCallback(
     (page: number) => ({
-      queryKey: [...qk.kb.documents(id ?? "none"), page] as const,
+      queryKey: qk.kb.documentsPage(id ?? "none", page),
       queryFn: () =>
         apiClient.get<KBDocumentList>(
           `/kb/${id}/documents?skip=${page * DOCS_PAGE_SIZE}&limit=${DOCS_PAGE_SIZE}`,
@@ -303,6 +312,17 @@ export function useKBDetail(id: string | null) {
   // stop scheduling - it keys the next poll on a change in the list.
   const documents = useMemo(() => documentsQuery.data?.items ?? [], [documentsQuery.data]);
   const documentsTotal = documentsQuery.data?.total ?? 0;
+  // A page emptied from elsewhere - another session deleted its documents - would
+  // show "No documents yet" with no pager to leave it by: the reader goes to the
+  // last page that still has some. Adjusted during render, from the page's own
+  // answer rather than a placeholder carried over from the page before.
+  const emptiedPage =
+    documentsPage > 0 &&
+    documentsQuery.data !== undefined &&
+    !documentsQuery.isPlaceholderData &&
+    documentsQuery.data.items.length === 0 &&
+    documentsQuery.data.total > 0;
+  if (emptiedPage) setDocumentsPage(Math.ceil(documentsTotal / DOCS_PAGE_SIZE) - 1);
 
   const syncSources = sourcesQuery.data?.items ?? [];
   // When the last run under way ends, the documents it brought in are read: the
@@ -580,17 +600,17 @@ export function useKBDetail(id: string | null) {
         await apiClient.delete(`/kb/${id}/documents/${docId}`);
         if (!stillSameTenant(startedIn)) return;
         // A deletion that empties a later page leaves its reader on the one before.
-        const onScreen = queryClient.getQueryData<KBDocumentList>([
-          ...qk.kb.documents(id),
-          documentsPage,
-        ]);
+        const onScreen = queryClient.getQueryData<KBDocumentList>(
+          qk.kb.documentsPage(id, documentsPage),
+        );
         if (documentsPage > 0 && onScreen?.items.every((d) => d.id === docId))
           setDocumentsPage(documentsPage - 1);
         // Drop the row from every cached page, and the count with it, before the
         // re-read: an optimistic removal is what keeps the table from flashing
         // the document back for a beat. The indexing state is re-read too, since
         // a settled page has no poll to correct its counts.
-        queryClient.setQueriesData<KBDocumentList>({ queryKey: qk.kb.documents(id) }, (prev) =>
+        // Pages only: a document's file, parse and pictures share the prefix.
+        queryClient.setQueriesData<KBDocumentList>({ predicate: isDocumentsPage(id) }, (prev) =>
           prev
             ? {
                 items: prev.items.filter((d) => d.id !== docId),

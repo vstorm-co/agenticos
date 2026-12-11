@@ -504,6 +504,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           kbName={kb.name}
           doc={viewerDoc}
           onClose={() => setViewerDoc(null)}
+          mayEdit={mayEdit}
           onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
           onIndexed={() => {
             setViewerDoc(null);

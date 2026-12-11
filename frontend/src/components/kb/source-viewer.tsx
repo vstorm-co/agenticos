@@ -43,7 +43,11 @@ export function SourceViewer({ cited, onClose }: { cited: CitedFile; onClose: ()
   });
 
   if (found.isPending) return null;
-  if (found.data) return <KBDocumentViewer kbId={cited.kbId} doc={found.data} onClose={onClose} />;
+  // A citation is read, not worked on: parsing and indexing belong to the base's page.
+  if (found.data)
+    return (
+      <KBDocumentViewer kbId={cited.kbId} doc={found.data} mayEdit={false} onClose={onClose} />
+    );
 
   return (
     <Dialog open onOpenChange={onClose}>
