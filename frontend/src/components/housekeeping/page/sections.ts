@@ -95,7 +95,7 @@ export interface ResourceRow {
   primary: HousekeepingFinding;
   /** Its other suggestions, named under the lead one's reason. */
   others: HousekeepingFinding[];
-  /** What acting on all of them would save a month, in USD; null when none is priced. */
+  /** The largest saving among them a month, in USD, as the summary counts it; null when none is priced. */
   saving: string | null;
   /** The soonest pause or revocation housekeeping has planned on it. */
   planned: HousekeepingPlanned | null;
@@ -126,8 +126,8 @@ function savingOf(finding: HousekeepingFinding): number {
 
 /**
  * One row per resource: its suggestions with the largest saving first, then the
- * oldest, the lead one first; what all of them would save; and the soonest planned
- * action on it.
+ * oldest, the lead one first; the largest of their savings, since they are
+ * alternatives and their savings do not add up; and the soonest planned action on it.
  */
 export function resourceRows(findings: readonly HousekeepingFinding[]): ResourceRow[] {
   const byResource = new Map<string, HousekeepingFinding[]>();
@@ -140,16 +140,17 @@ export function resourceRows(findings: readonly HousekeepingFinding[]): Resource
       (a, b) => savingOf(b) - savingOf(a) || a.first_seen_at.localeCompare(b.first_seen_at),
     ) as [HousekeepingFinding, ...HousekeepingFinding[]];
     const priced = all.filter((finding) => finding.estimated_monthly_usd !== null);
+    const largest = priced.reduce<HousekeepingFinding | null>(
+      (best, finding) => (best === null || savingOf(finding) > savingOf(best) ? finding : best),
+      null,
+    );
     const planned = all
       .flatMap((finding) => (finding.planned_action ? [finding.planned_action] : []))
       .sort((a, b) => a.due_at.localeCompare(b.due_at));
     return {
       primary,
       others,
-      saving:
-        priced.length === 0
-          ? null
-          : String(priced.reduce((total, finding) => total + savingOf(finding), 0)),
+      saving: largest?.estimated_monthly_usd ?? null,
       planned: planned[0] ?? null,
     };
   });

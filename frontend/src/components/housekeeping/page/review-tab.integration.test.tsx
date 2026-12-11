@@ -185,16 +185,16 @@ afterEach(() => {
 });
 
 describe("the To review tab", () => {
-  it("draws one card per resource, the largest saving first, its other suggestions as more", async () => {
+  it("draws one card per resource with its largest saving, its other suggestions as more", async () => {
     show();
     await screen.findByText("Ticket triage");
     expect(cards()).toEqual(["Ticket triage", "Quarterly writer", "KPI pull", "OLD_TOKEN"]);
     const writer = screen.getAllByTestId("housekeeping-card")[1]!;
-    expect(within(writer).getByText("$3.50")).toBeVisible();
+    expect(within(writer).getByText("$3.00")).toBeVisible();
     expect(within(writer).getByText("+1 more")).toBeVisible();
     expect(within(writer).getByRole("link", { name: "review writer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
-      "All suggestions4 · $9.29 a month",
+      "All suggestions4 · $8.79 a month",
     );
     expect(screen.queryByText("Snoozed one")).not.toBeInTheDocument();
   });

@@ -67,7 +67,7 @@ describe("the summary by section", () => {
 });
 
 describe("one row per resource", () => {
-  it("leads with the largest saving, adds the savings, and keeps the soonest planned action", () => {
+  it("leads with the largest saving, counts only it, and keeps the soonest planned action", () => {
     const plan = (due_at: string) => ({ kind: "pause" as const, warned_at: due_at, due_at });
     const [row] = resourceRows([
       finding({
@@ -85,7 +85,7 @@ describe("one row per resource", () => {
     ]);
     expect(row!.primary.id).toBe("b");
     expect(row!.others.map((other) => other.id)).toEqual(["a", "c", "d"]);
-    expect(row!.saving).toBe("3");
+    expect(row!.saving).toBe("2");
     expect(row!.planned?.due_at).toBe("2026-12-14T00:00:00Z");
   });
 
