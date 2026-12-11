@@ -2922,7 +2922,10 @@
         "noteRevisionLabel": "Przed {origin} · {when}",
         "noteRestoreVersion": "Przywróć tę wersję",
         "noteNewerVersions": "Nowsze wersje",
-        "noteOlderVersions": "Starsze wersje"
+        "noteOlderVersions": "Starsze wersje",
+        "rememberWhat": "Co mają zapamiętać Twoi agenci?",
+        "rememberExample": "Na przykład: woli spotkania po 10:00.",
+        "moreDetails": "Właściwość, wartość i data początku"
       },
       "operations": {
         "title": "Inbox i backfill",

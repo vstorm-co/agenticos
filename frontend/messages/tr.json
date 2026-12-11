@@ -3108,7 +3108,10 @@
         "noteRevisionLabel": "{origin} öncesi · {when}",
         "noteRestoreVersion": "Bu sürümü geri yükle",
         "noteNewerVersions": "Daha yeni sürümler",
-        "noteOlderVersions": "Daha eski sürümler"
+        "noteOlderVersions": "Daha eski sürümler",
+        "rememberWhat": "Ajanlarınız neyi hatırlamalı?",
+        "rememberExample": "Örneğin: toplantıları 10:00'dan sonra tercih eder.",
+        "moreDetails": "Özellik, değer ve başlangıç tarihi"
       },
       "claims": {
         "typedValue": "Kaydedilen değer"

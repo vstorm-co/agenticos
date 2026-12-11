@@ -3,8 +3,10 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { ChevronRight } from "lucide-react";
 import {
   Button,
+  ChoiceGroup,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -13,6 +15,8 @@ import {
   DialogTrigger,
   FormField,
   Input,
+  NativeDisclosure,
+  NativeSelect,
   Textarea,
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
@@ -29,7 +33,7 @@ import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import type { AgentUsage } from "@/types/agents";
 
-const SELECT_CLASS = "border-input bg-background h-9 w-full rounded-md border px-3 text-sm";
+const KINDS = ["fact", "preference", "decision"] as const;
 
 function MemoryEditorDialog({
   title,
@@ -131,13 +135,13 @@ function ManualNoteForm({
       <fieldset disabled={save.isPending} className="space-y-4">
         {library === "personal" && (
           <FormField label={labels("agent")} htmlFor={`${id}-agent`}>
-            <select id={`${id}-agent`} name="agent" className={SELECT_CLASS} required>
+            <NativeSelect id={`${id}-agent`} name="agent" required>
               {agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
                   {agent.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </FormField>
         )}
         {note ? (
@@ -209,6 +213,7 @@ function ManualClaimForm({
   const errors = useTranslations("errors");
   const types = useTranslations("tables.schema.types");
   const cells = useTranslations("tables.cells");
+  const [kind, setKind] = useState<ManualMemoryClaim["kind"]>("fact");
   const [valueType, setValueType] = useState("");
   const [valueInput, setValueInput] = useState("");
   const numeric = Number(valueInput);
@@ -221,7 +226,6 @@ function ManualClaimForm({
     const data = new FormData(event.currentTarget);
     const statement = String(data.get("statement") ?? "").trim();
     if (!statement || invalidNumber) return;
-    const kind = data.get("kind");
     const day = String(data.get("date") ?? "");
     const value =
       valueType === "number"
@@ -233,7 +237,7 @@ function ManualClaimForm({
             : undefined;
     save.mutate({
       statement,
-      kind: kind === "preference" || kind === "decision" ? kind : "fact",
+      kind,
       subject: String(data.get("subject") ?? "").trim() || undefined,
       object_id: objectId,
       value,
@@ -244,64 +248,84 @@ function ManualClaimForm({
   return (
     <form className="space-y-4" onSubmit={submit}>
       <fieldset disabled={save.isPending} className="space-y-4">
-        <FormField label={t("statement")} htmlFor={`${id}-statement`}>
-          <Textarea id={`${id}-statement`} name="statement" maxLength={600} required />
+        <FormField label={browser("rememberWhat")} htmlFor={`${id}-statement`}>
+          <Textarea
+            id={`${id}-statement`}
+            name="statement"
+            maxLength={600}
+            rows={3}
+            placeholder={browser("rememberExample")}
+            required
+          />
         </FormField>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label={browser("typeLabel")} htmlFor={`${id}-kind`}>
-            <select id={`${id}-kind`} name="kind" className={SELECT_CLASS}>
-              <option value="fact">{browser("type.fact")}</option>
-              <option value="preference">{browser("type.preference")}</option>
-              <option value="decision">{browser("type.decision")}</option>
-            </select>
-          </FormField>
-          <FormField label={browser("memorySubject")} htmlFor={`${id}-subject`}>
-            <Input id={`${id}-subject`} name="subject" maxLength={60} />
-          </FormField>
-          <FormField label={browser("valueType")} htmlFor={`${id}-value-type`}>
-            <select
-              id={`${id}-value-type`}
-              className={SELECT_CLASS}
-              value={valueType}
-              onChange={(event) => {
-                setValueType(event.target.value);
-                setValueInput(event.target.value === "boolean" ? "true" : "");
-              }}
-            >
-              <option value="">{cells("noneSelected")}</option>
-              <option value="text">{types("text")}</option>
-              <option value="number">{types("number")}</option>
-              <option value="boolean">{types("boolean")}</option>
-            </select>
-          </FormField>
-          {valueType && (
-            <FormField label={t("typedValue")} htmlFor={`${id}-value`}>
-              {valueType === "boolean" ? (
-                <select
-                  id={`${id}-value`}
-                  className={SELECT_CLASS}
-                  value={valueInput}
-                  onChange={(event) => setValueInput(event.target.value)}
-                >
-                  <option value="true">{cells("true")}</option>
-                  <option value="false">{cells("false")}</option>
-                </select>
-              ) : (
-                <Input
-                  id={`${id}-value`}
-                  type={valueType}
-                  value={valueInput}
-                  onChange={(event) => setValueInput(event.target.value)}
-                  aria-invalid={invalidNumber}
-                  required
-                />
-              )}
-            </FormField>
-          )}
-          <FormField label={t("effectiveFrom")} htmlFor={`${id}-date`}>
-            <Input id={`${id}-date`} type="date" name="date" />
-          </FormField>
+        <div className="space-y-2">
+          <p id={`${id}-kind`} className="text-sm font-medium">
+            {browser("typeLabel")}
+          </p>
+          <ChoiceGroup
+            labelledBy={`${id}-kind`}
+            value={kind}
+            onChange={setKind}
+            options={KINDS.map((value) => ({ value, label: browser(`type.${value}`) }))}
+          />
         </div>
+        {/* What a person adding one memory by hand rarely needs: a property to
+            group it by, a typed value for workflows, the day it starts to hold. */}
+        <NativeDisclosure className="group/details border-border border-t pt-3">
+          <summary className="focus-visible:outline-ring text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-md py-1 text-sm [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              className="size-4 transition-transform group-open/details:rotate-90"
+              aria-hidden
+            />
+            {browser("moreDetails")}
+          </summary>
+          <div className="grid gap-3 pt-3 sm:grid-cols-2">
+            <FormField label={browser("memorySubject")} htmlFor={`${id}-subject`}>
+              <Input id={`${id}-subject`} name="subject" maxLength={60} />
+            </FormField>
+            <FormField label={t("effectiveFrom")} htmlFor={`${id}-date`}>
+              <Input id={`${id}-date`} type="date" name="date" />
+            </FormField>
+            <FormField label={browser("valueType")} htmlFor={`${id}-value-type`}>
+              <NativeSelect
+                id={`${id}-value-type`}
+                value={valueType}
+                onChange={(event) => {
+                  setValueType(event.target.value);
+                  setValueInput(event.target.value === "boolean" ? "true" : "");
+                }}
+              >
+                <option value="">{cells("noneSelected")}</option>
+                <option value="text">{types("text")}</option>
+                <option value="number">{types("number")}</option>
+                <option value="boolean">{types("boolean")}</option>
+              </NativeSelect>
+            </FormField>
+            {valueType && (
+              <FormField label={t("typedValue")} htmlFor={`${id}-value`}>
+                {valueType === "boolean" ? (
+                  <NativeSelect
+                    id={`${id}-value`}
+                    value={valueInput}
+                    onChange={(event) => setValueInput(event.target.value)}
+                  >
+                    <option value="true">{cells("true")}</option>
+                    <option value="false">{cells("false")}</option>
+                  </NativeSelect>
+                ) : (
+                  <Input
+                    id={`${id}-value`}
+                    type={valueType}
+                    value={valueInput}
+                    onChange={(event) => setValueInput(event.target.value)}
+                    aria-invalid={invalidNumber}
+                    required
+                  />
+                )}
+              </FormField>
+            )}
+          </div>
+        </NativeDisclosure>
       </fieldset>
       {save.error && (
         <p role="alert" className="text-destructive text-sm">

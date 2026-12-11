@@ -7902,7 +7902,10 @@
         "noteRevisionLabel": "Antes de {origin} · {when}",
         "noteRestoreVersion": "Restaurar esta versão",
         "noteNewerVersions": "Versões mais recentes",
-        "noteOlderVersions": "Versões mais antigas"
+        "noteOlderVersions": "Versões mais antigas",
+        "rememberWhat": "O que os seus agentes devem lembrar?",
+        "rememberExample": "Por exemplo: prefere reuniões depois das 10:00.",
+        "moreDetails": "Propriedade, valor e data de início"
       },
       "operations": {
         "title": "Caixa de entrada e preenchimento",

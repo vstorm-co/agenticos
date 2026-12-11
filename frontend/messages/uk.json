@@ -7760,7 +7760,10 @@
         "noteRevisionPerson": "ваша правка",
         "noteRevisionRestore": "відновлення",
         "noteRevisionSource": "Відкрити розмову-джерело",
-        "noteRevisionTooLong": "Ця версія задовга для порівняння рядок за рядком."
+        "noteRevisionTooLong": "Ця версія задовга для порівняння рядок за рядком.",
+        "rememberWhat": "Що мають запам'ятати ваші агенти?",
+        "rememberExample": "Наприклад: віддає перевагу зустрічам після 10:00.",
+        "moreDetails": "Властивість, значення та дата початку"
       },
       "library": {
         "audience": "Кому надається доступ",

@@ -7902,7 +7902,10 @@
         "noteRevisionLabel": "Vóór {origin} · {when}",
         "noteRestoreVersion": "Deze versie herstellen",
         "noteNewerVersions": "Nieuwere versies",
-        "noteOlderVersions": "Oudere versies"
+        "noteOlderVersions": "Oudere versies",
+        "rememberWhat": "Wat moeten je agents onthouden?",
+        "rememberExample": "Bijvoorbeeld: heeft liever vergaderingen na 10:00.",
+        "moreDetails": "Eigenschap, waarde en begindatum"
       },
       "operations": {
         "title": "Inbox en aanvulling",

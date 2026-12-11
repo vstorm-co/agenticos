@@ -7207,7 +7207,10 @@
         "noteRevisionLabel": "Vor {origin} · {when}",
         "noteRestoreVersion": "Diese Version wiederherstellen",
         "noteNewerVersions": "Neuere Versionen",
-        "noteOlderVersions": "Ältere Versionen"
+        "noteOlderVersions": "Ältere Versionen",
+        "rememberWhat": "Was sollen sich deine Agenten merken?",
+        "rememberExample": "Zum Beispiel: bevorzugt Meetings nach 10:00.",
+        "moreDetails": "Eigenschaft, Wert und Startdatum"
       },
       "operations": {
         "title": "Posteingang und Nachpflege",

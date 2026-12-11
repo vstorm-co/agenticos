@@ -7674,7 +7674,10 @@
         "noteRevisionLabel": "Avant {origin} · {when}",
         "noteRestoreVersion": "Restaurer cette version",
         "noteNewerVersions": "Versions plus récentes",
-        "noteOlderVersions": "Versions plus anciennes"
+        "noteOlderVersions": "Versions plus anciennes",
+        "rememberWhat": "Que doivent retenir vos agents ?",
+        "rememberExample": "Par exemple : préfère les réunions après 10 h.",
+        "moreDetails": "Propriété, valeur et date de début"
       },
       "operations": {
         "title": "Boîte de réception et reprise",

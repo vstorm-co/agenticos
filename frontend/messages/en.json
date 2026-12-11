@@ -8018,7 +8018,10 @@
         "noteRevisionLabel": "Before {origin} · {when}",
         "noteRestoreVersion": "Restore this version",
         "noteNewerVersions": "Newer versions",
-        "noteOlderVersions": "Older versions"
+        "noteOlderVersions": "Older versions",
+        "rememberWhat": "What should your agents remember?",
+        "rememberExample": "For example: prefers meetings after 10:00.",
+        "moreDetails": "Property, value and start date"
       },
       "operations": {
         "title": "Inbox & backfill",

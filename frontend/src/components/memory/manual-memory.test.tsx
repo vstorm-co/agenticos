@@ -89,8 +89,9 @@ it.each([
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "addMemory" }));
-    await user.type(screen.getByLabelText("statement"), "A reviewed entry");
-    await user.selectOptions(screen.getByLabelText("typeLabel"), kind);
+    await user.type(screen.getByLabelText("rememberWhat"), "A reviewed entry");
+    await user.click(screen.getByRole("radio", { name: `type.${kind}` }));
+    await user.click(screen.getByText("moreDetails"));
     await user.type(screen.getByLabelText("memorySubject"), "Delivery");
     await user.selectOptions(screen.getByLabelText("valueType"), type);
     if (type === "boolean") {
@@ -123,11 +124,12 @@ it("keeps a claim open on a rejected save and sends the chosen effective date", 
     show(<ManualClaimButton library="personal" />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "addMemory" }));
-    await user.type(screen.getByLabelText("statement"), " ");
+    await user.type(screen.getByLabelText("rememberWhat"), " ");
     await user.click(screen.getByRole("button", { name: "save" }));
     expect(post).not.toHaveBeenCalled();
-    await user.clear(screen.getByLabelText("statement"));
-    await user.type(screen.getByLabelText("statement"), "Owner changed");
+    await user.clear(screen.getByLabelText("rememberWhat"));
+    await user.type(screen.getByLabelText("rememberWhat"), "Owner changed");
+    await user.click(screen.getByText("moreDetails"));
     fireEvent.change(screen.getByLabelText("effectiveFrom"), { target: { value: "2026-12-10" } });
     await user.click(screen.getByRole("button", { name: "save" }));
     expect(await screen.findByRole("alert")).toBeVisible();

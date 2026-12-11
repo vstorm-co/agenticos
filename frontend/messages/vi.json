@@ -7979,7 +7979,10 @@
         "noteRevisionPerson": "bạn chỉnh sửa",
         "noteRevisionRestore": "khôi phục",
         "noteRevisionSource": "Mở cuộc trò chuyện nguồn",
-        "noteRevisionTooLong": "Phiên bản này quá dài để so sánh từng dòng."
+        "noteRevisionTooLong": "Phiên bản này quá dài để so sánh từng dòng.",
+        "rememberWhat": "Các agent của bạn nên ghi nhớ điều gì?",
+        "rememberExample": "Ví dụ: thích họp sau 10:00.",
+        "moreDetails": "Thuộc tính, giá trị và ngày bắt đầu"
       },
       "library": {
         "audience": "Đối tượng được cấp quyền",
