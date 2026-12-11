@@ -4113,6 +4113,8 @@
         "noAmount": "geen bedrag",
         "byType": "Per type",
         "otherTypes": "{count, plural, one {# ander type} other {# andere types}}",
+        "otherBar": "Overig",
+        "typeWithCount": "{type} · {count}",
         "trend": "Laatste 8 weken",
         "trendCaption": "Open suggesties aan het einde van elke week",
         "trendCaptionAmount": "Mogelijke maandelijkse besparing aan het einde van elke week",
@@ -6962,11 +6964,11 @@
       },
       "housekeeping-summary": {
         "title": "Wat Opruimen heeft gevonden",
-        "body": "Wat op jouw beoordeling wacht, wat het zou besparen, wat Opruimen deze week pauzeert of intrekt, en wat je hebt uitgesteld. Elk cijfer opent zijn tabblad."
+        "body": "Mogelijke besparing telt de suggesties op, en de balk van elk type filtert de lijst. Deze week toont wat Opruimen wanneer pauzeert of intrekt, en Opzijgezet telt wat je hebt uitgesteld, gedempt of behouden."
       },
       "housekeeping-tabs": {
-        "title": "Beoordelen, plannen en terugkijken",
-        "body": "Te beoordelen groepeert de suggesties per type. Binnenkort toont wat Opruimen wanneer doet, Verborgen en behouden wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wat er is gedaan."
+        "title": "Beoordelen, opzijzetten en terugkijken",
+        "body": "Te beoordelen toont één kaart per resource, de grootste winst eerst. Verborgen en behouden toont wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wie wat besliste en wat Opruimen deed."
       },
       "skills-import": {
         "title": "Pakket importeren",
@@ -11201,10 +11203,6 @@
         "none": "Er is nog niets gebeurd.",
         "loadFailed": "De geschiedenis kon niet worden geladen.",
         "count": "{count, plural, one {# item} other {# items}}",
-        "by": "Door {name}",
-        "byYou": "Door jou",
-        "byPolicy": "Door opruimen",
-        "bySystem": "Door het systeem",
         "via": {
           "api_key": "{label, select, none {via een API-sleutel} other {via API-sleutel {label}…}}",
           "assistant": "{label, select, none {via een assistent} other {via {label}}}",
@@ -11214,39 +11212,11 @@
           "member_removed": "door de houder uit de organisatie te verwijderen",
           "member_left": "door de organisatie te verlaten"
         },
-        "byFormer": "Door een voormalig lid",
         "open": "Geschiedenis openen",
         "filterType": "Type",
         "anyType": "Elk type",
         "filterPerson": "Persoon",
         "anyone": "Iedereen",
-        "kinds": {
-          "resolved": "Opgelost door een wijziging",
-          "settings_updated": "Instellingen gewijzigd",
-          "kept": "Behouden",
-          "keep_withdrawn": "Niet meer behouden",
-          "keep_expired": "Behouden verlopen",
-          "paused_by_policy": "Gepauzeerd door opruimen",
-          "revoked_by_policy": "Ingetrokken door opruimen",
-          "pause_called_off": "Pauze afgeblazen",
-          "archived": "Gearchiveerd",
-          "deleted": "Verwijderd",
-          "paused": "Gepauzeerd",
-          "deactivated": "Uitgeschakeld",
-          "revoked": "Ingetrokken",
-          "changed": "Gewijzigd",
-          "restored": "Hersteld",
-          "resumed": "Hervat",
-          "pause_planned": "Pauze gepland",
-          "revocation_planned": "Intrekking gepland",
-          "revocation_withdrawn": "Intrekking afgeblazen",
-          "pause_failed": "Pauzeren mislukt",
-          "revoke_failed": "Intrekken mislukt",
-          "muted": "Gekozen om nooit meer herinnerd te worden",
-          "unmuted": "Herinneringen weer aangezet",
-          "snoozed": "Uitgesteld tot later",
-          "unsnoozed": "Nu teruggehaald"
-        },
         "types": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -11284,8 +11254,6 @@
         "pausedByHousekeeping": "Gepauzeerd door opruimen",
         "resolvedWhy": "Opgelost: {why}",
         "alsoStopped": "Ook gestopt: {list}",
-        "switchedOn": "Opruimen ingeschakeld",
-        "switchedOff": "Opruimen uitgeschakeld",
         "setting": {
           "days": "{rule}: {before} → {after, plural, one {# dag} other {# dagen}}",
           "switch": "{rule}: {before, select, true {aan} other {uit}} → {after, select, true {aan} other {uit}}"
@@ -31068,15 +31036,8 @@
       "loadFailed": "Opruimen kon niet worden geladen.",
       "off": "Opruimen staat uit, dus er wordt niets voorgesteld of gepland.",
       "switchOn": "Inschakelen",
-      "summary": {
-        "toReview": "Te beoordelen",
-        "couldSave": "Mogelijke besparing / maand",
-        "comingUp": "Deze week gepland",
-        "hiddenAndKept": "Verborgen en behouden"
-      },
       "tabs": {
         "review": "Te beoordelen",
-        "comingUp": "Binnenkort",
         "hidden": "Verborgen en behouden",
         "history": "Geschiedenis"
       },
@@ -31084,41 +31045,58 @@
         "loadFailed": "De suggesties konden niet worden geladen.",
         "empty": "Niets te beoordelen",
         "emptyHint": "Opruimen heeft geen suggestie waar jij iets mee kunt. Wat je hebt uitgesteld, vind je onder Verborgen en behouden.",
-        "groupBy": "Groeperen op",
-        "group": {
-          "type": "Type",
-          "owner": "Eigenaar",
-          "rule": "Regel"
-        },
-        "comingUp": "{count, plural, one {Deze week gebeurt # ding} other {Deze week gebeuren # dingen}}",
-        "seeComingUp": "Bekijk binnenkort",
-        "pauses": "{name} wordt gepauzeerd op {date}",
-        "revokes": "{name} wordt ingetrokken op {date}",
         "unnamed": "Naamloze resource",
-        "count": "{count, plural, one {# suggestie} other {# suggesties}}",
-        "countAndSaving": "{count, plural, one {# suggestie} other {# suggesties}} · {amount}/mnd",
         "openList": "{list} openen",
-        "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
-        "organization": "De organisatie"
-      },
-      "comingUp": {
-        "loadFailed": "Wat Opruimen plant, kon niet worden geladen.",
-        "empty": "Niets gepland",
-        "emptyHint": "Opruimen heeft geen pauze of intrekking aangekondigd voor iets waar jij iets mee kunt.",
-        "thisWeek": "Deze week",
-        "later": "Later"
+        "organization": "De organisatie",
+        "aMonth": "per maand",
+        "noSaving": "geen besparing",
+        "moreReasons": "{count, plural, other {+# meer}}",
+        "biggestWins": "Grootste winst eerst",
+        "biggestWinsCount": "{shown} van {total} · besparen geld of vervallen",
+        "all": "Alle suggesties",
+        "otherTypes": "Overig",
+        "countSaving": "{count} · {amount} per maand",
+        "dueThisWeek": "Vervalt deze week",
+        "removeFilter": "Filter {filter} verwijderen",
+        "noMatch": "Geen suggestie past bij deze filters",
+        "clearFilters": "Filters wissen",
+        "showOthers": "{count, plural, other {Toon de andere #}}",
+        "yours": "Jij",
+        "filters": {
+          "type": "Type",
+          "anyType": "Elk type",
+          "owner": "Eigenaar",
+          "anyOwner": "Elke eigenaar",
+          "reason": "Reden",
+          "anyReason": "Elke reden",
+          "otherReason": "Andere reden"
+        },
+        "sort": {
+          "label": "Sorteren",
+          "saving": "Besparing",
+          "waiting": "Langst wachtend",
+          "due": "Vervaldatum"
+        },
+        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}"
       },
       "hidden": {
         "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
         "empty": "Niets verborgen of behouden",
         "emptyHint": "Hier staan uitgestelde suggesties, resources waarover je nooit herinnerd wilt worden en behouden items waar jij iets mee kunt.",
-        "snoozed": "Uitgesteld",
-        "muted": "Nooit herinneren",
-        "kept": "Behouden"
+        "filter": {
+          "snoozed": "Uitgesteld",
+          "muted": "Nooit herinneren",
+          "kept": "Behouden",
+          "all": "Alle",
+          "label": "Tonen"
+        },
+        "comesBack": "Komt terug op {date}",
+        "since": "Sinds {date}",
+        "until": "{until, select, never {Tot iemand het stopt} other {Tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
+        "note": "‘{note}’",
+        "noMatch": "Niets opzijgezets komt overeen"
       },
       "row": {
-        "perMonth": "{amount}/mnd",
-        "firstSeen": "{reason}, voor het eerst gezien op {date}",
         "member": "Lid",
         "owner": "Eigendom van {name}"
       },
@@ -31159,6 +31137,62 @@
         "secret_unreferenced": "Vault-sleutel waar niets naar verwijst",
         "eval_schedule_unchanged": "Geplande eval herhaald zonder wijziging",
         "model_profile_no_history": "Model dat door niets wordt gebruikt"
+      },
+      "rail": {
+        "couldSave": "Mogelijke besparing",
+        "toReview": "Te beoordelen",
+        "aMonth": "per maand",
+        "suggestionsPriced": "{count, plural, one {# suggestie} other {# suggesties}} · {priced, plural, =0 {geen met een prijs} one {# daarvan met een prijs} other {# daarvan met een prijs}}",
+        "thisWeek": "Deze week",
+        "plannedCount": "Deze week · {count} gepland",
+        "showInList": "Toon in lijst",
+        "weekFailed": "Het plan voor deze week kon niet worden geladen.",
+        "nothingPlanned": "Opruimen plant niets voor wat van jou is.",
+        "firstDue": "Eerst: {name} wordt op {date} {kind, select, revoke {ingetrokken} other {gepauzeerd}}",
+        "pauses": "Pauzeert",
+        "revokes": "Intrekking",
+        "keepToCallOff": "Behoud een resource om de actie af te blazen.",
+        "setAside": "Opzijgezet",
+        "open": "Openen",
+        "nothingSetAside": "Je hebt niets uitgesteld, gedempt of behouden."
+      },
+      "header": {
+        "rules": "Regels en schakelaars"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Opgelost door een wijziging <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Instellingen gewijzigd",
+          "kept": "<actor>{actor}</actor> · Behouden <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Niet meer behouden <resource></resource>",
+          "keep_expired": "Behouden verlopen <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Gepauzeerd <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Ingetrokken <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Pauze afgeblazen <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Gearchiveerd <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Verwijderd <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Gepauzeerd <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Uitgeschakeld <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Ingetrokken <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Gewijzigd <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Hersteld <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Hervat <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Pauze gepland <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Intrekking gepland <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Intrekking afgeblazen <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Pauzeren mislukt <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Intrekken mislukt <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Gekozen om nooit meer herinnerd te worden <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Herinneringen weer aangezet <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Uitgesteld tot later <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Nu teruggehaald <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Opruimen ingeschakeld",
+          "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld"
+        },
+        "actor": "{who, select, you {Jij} policy {Opruimen} system {Het systeem} former {Een voormalig lid} other {{name}}}",
+        "caption": "wie wat besliste en wat opruimen deed",
+        "today": "Vandaag",
+        "yesterday": "Gisteren"
       }
     }
   },

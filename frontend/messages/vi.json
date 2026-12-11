@@ -4074,6 +4074,8 @@
         "noAmount": "không có số tiền",
         "byType": "Theo loại",
         "otherTypes": "{count, plural, other {# loại khác}}",
+        "otherBar": "Khác",
+        "typeWithCount": "{type} · {count}",
         "trend": "8 tuần qua",
         "trendCaption": "Đề xuất còn mở vào cuối mỗi tuần",
         "trendCaptionAmount": "Mức tiết kiệm hằng tháng có thể đạt được vào cuối mỗi tuần",
@@ -6955,11 +6957,11 @@
       },
       "housekeeping-summary": {
         "title": "Những gì Dọn dẹp tìm thấy",
-        "body": "Những gì chờ bạn xem lại, khoản có thể tiết kiệm, những gì Dọn dẹp sẽ tạm dừng hoặc thu hồi trong tuần này và những gì bạn đã gác lại. Mỗi con số mở tab của nó."
+        "body": "Có thể tiết kiệm cộng tổng các đề xuất, và thanh của mỗi loại sẽ lọc danh sách. Tuần này cho biết Dọn dẹp sẽ tạm dừng hoặc thu hồi gì và khi nào, còn Đã để sang bên đếm những gì bạn đã hoãn, tắt nhắc hoặc giữ lại."
       },
       "housekeeping-tabs": {
-        "title": "Xem lại, lên kế hoạch và xem lịch sử",
-        "body": "Cần xem lại nhóm các đề xuất theo loại. Sắp diễn ra cho biết Dọn dẹp sẽ làm gì và khi nào, Đã ẩn và giữ lại là những gì bạn đã hoãn, tắt thông báo hoặc giữ lại, còn Lịch sử là những gì đã được làm."
+        "title": "Xem lại, để sang bên và xem lịch sử",
+        "body": "Cần xem lại hiển thị một thẻ cho mỗi tài nguyên, lợi ích lớn nhất trước. Đã ẩn và giữ lại liệt kê những gì bạn đã hoãn, tắt nhắc hoặc giữ lại, còn Lịch sử cho biết ai đã quyết định gì và Dọn dẹp đã làm gì."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",
@@ -11278,10 +11280,6 @@
         "none": "Chưa có gì xảy ra.",
         "loadFailed": "Không tải được lịch sử.",
         "count": "{count, plural, other {# mục}}",
-        "by": "Bởi {name}",
-        "byYou": "Bởi bạn",
-        "byPolicy": "Bởi dọn dẹp",
-        "bySystem": "Bởi hệ thống",
         "via": {
           "api_key": "{label, select, none {qua một khóa API} other {qua khóa API {label}…}}",
           "assistant": "{label, select, none {qua một trợ lý} other {qua {label}}}",
@@ -11291,39 +11289,11 @@
           "member_removed": "khi xóa người giữ khỏi tổ chức",
           "member_left": "khi rời khỏi tổ chức"
         },
-        "byFormer": "Bởi một cựu thành viên",
         "open": "Mở lịch sử",
         "filterType": "Loại",
         "anyType": "Mọi loại",
         "filterPerson": "Người",
         "anyone": "Bất kỳ ai",
-        "kinds": {
-          "resolved": "Đã giải quyết bằng một thay đổi",
-          "settings_updated": "Đã đổi cài đặt",
-          "kept": "Đã giữ lại",
-          "keep_withdrawn": "Thôi giữ lại",
-          "keep_expired": "Đã hết hạn giữ lại",
-          "paused_by_policy": "Dọn dẹp đã tạm dừng",
-          "revoked_by_policy": "Dọn dẹp đã thu hồi",
-          "pause_called_off": "Đã hủy tạm dừng",
-          "archived": "Đã lưu trữ",
-          "deleted": "Đã xóa",
-          "paused": "Đã tạm dừng",
-          "deactivated": "Đã tắt",
-          "revoked": "Đã thu hồi",
-          "changed": "Đã thay đổi",
-          "restored": "Đã khôi phục",
-          "resumed": "Đã tiếp tục",
-          "pause_planned": "Đã lên kế hoạch tạm dừng",
-          "revocation_planned": "Đã lên kế hoạch thu hồi",
-          "revocation_withdrawn": "Đã hủy thu hồi",
-          "pause_failed": "Không thể tạm dừng",
-          "revoke_failed": "Không thể thu hồi",
-          "muted": "Đã chọn không bao giờ nhắc lại",
-          "unmuted": "Đã bật lại lời nhắc",
-          "snoozed": "Đã hoãn đến sau",
-          "unsnoozed": "Đã đưa trở lại ngay"
-        },
         "types": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -11361,8 +11331,6 @@
         "pausedByHousekeeping": "Đã tạm dừng bởi dọn dẹp",
         "resolvedWhy": "Đã giải quyết: {why}",
         "alsoStopped": "Cũng đã dừng {list}",
-        "switchedOn": "Đã bật dọn dẹp",
-        "switchedOff": "Đã tắt dọn dẹp",
         "setting": {
           "days": "{rule}: {before} → {after, plural, other {# ngày}}",
           "switch": "{rule}: {before, select, true {bật} other {tắt}} → {after, select, true {bật} other {tắt}}"
@@ -31184,15 +31152,8 @@
       "loadFailed": "Không thể tải Dọn dẹp.",
       "off": "Dọn dẹp đang tắt nên không có đề xuất hay kế hoạch nào.",
       "switchOn": "Bật lên",
-      "summary": {
-        "toReview": "Cần xem lại",
-        "couldSave": "Có thể tiết kiệm / tháng",
-        "comingUp": "Sắp diễn ra tuần này",
-        "hiddenAndKept": "Đã ẩn và giữ lại"
-      },
       "tabs": {
         "review": "Cần xem lại",
-        "comingUp": "Sắp diễn ra",
         "hidden": "Đã ẩn và giữ lại",
         "history": "Lịch sử"
       },
@@ -31200,41 +31161,58 @@
         "loadFailed": "Không thể tải các đề xuất.",
         "empty": "Không có gì cần xem lại",
         "emptyHint": "Dọn dẹp không có đề xuất nào bạn có thể xử lý. Những gì bạn đã gác lại nằm trong Đã ẩn và giữ lại.",
-        "groupBy": "Nhóm theo",
-        "group": {
-          "type": "Loại",
-          "owner": "Chủ sở hữu",
-          "rule": "Quy tắc"
-        },
-        "comingUp": "{count, plural, other {# việc diễn ra trong tuần này}}",
-        "seeComingUp": "Xem mục sắp diễn ra",
-        "pauses": "{name} sẽ tạm dừng vào {date}",
-        "revokes": "{name} sẽ bị thu hồi vào {date}",
         "unnamed": "Tài nguyên chưa đặt tên",
-        "count": "{count, plural, other {# đề xuất}}",
-        "countAndSaving": "{count, plural, other {# đề xuất}} · {amount}/tháng",
         "openList": "Mở {list}",
-        "showMore": "{count, plural, other {Hiện thêm #}}",
-        "organization": "Tổ chức"
-      },
-      "comingUp": {
-        "loadFailed": "Không thể tải những gì Dọn dẹp dự định làm.",
-        "empty": "Không có gì được lên kế hoạch",
-        "emptyHint": "Dọn dẹp chưa thông báo tạm dừng hay thu hồi nào với những gì bạn có thể xử lý.",
-        "thisWeek": "Tuần này",
-        "later": "Sau đó"
+        "organization": "Tổ chức",
+        "aMonth": "mỗi tháng",
+        "noSaving": "không tiết kiệm",
+        "moreReasons": "{count, plural, other {+# nữa}}",
+        "biggestWins": "Lợi ích lớn nhất trước",
+        "biggestWinsCount": "{shown}/{total} · tiết kiệm tiền hoặc sắp đến hạn",
+        "all": "Tất cả đề xuất",
+        "otherTypes": "Khác",
+        "countSaving": "{count} · {amount} mỗi tháng",
+        "dueThisWeek": "Đến hạn tuần này",
+        "removeFilter": "Bỏ bộ lọc {filter}",
+        "noMatch": "Không có đề xuất nào khớp bộ lọc này",
+        "clearFilters": "Xóa bộ lọc",
+        "showOthers": "{count, plural, other {Hiện # mục còn lại}}",
+        "yours": "Bạn",
+        "filters": {
+          "type": "Loại",
+          "anyType": "Mọi loại",
+          "owner": "Chủ sở hữu",
+          "anyOwner": "Mọi chủ sở hữu",
+          "reason": "Lý do",
+          "anyReason": "Mọi lý do",
+          "otherReason": "Lý do khác"
+        },
+        "sort": {
+          "label": "Sắp xếp",
+          "saving": "Tiết kiệm",
+          "waiting": "Chờ lâu nhất",
+          "due": "Ngày đến hạn"
+        },
+        "moreReasonsNamed": "{count, plural, other {Thêm # đề xuất: {list}}}"
       },
       "hidden": {
         "loadFailed": "Không thể tải những gì bạn đã gác lại.",
         "empty": "Không có gì bị ẩn hay giữ lại",
         "emptyHint": "Các đề xuất bạn đã hoãn, tài nguyên bạn chọn không bao giờ được nhắc lại và các mục được giữ lại trong phạm vi bạn có thể xử lý sẽ hiện ở đây.",
-        "snoozed": "Đã hoãn",
-        "muted": "Không bao giờ nhắc lại",
-        "kept": "Đã giữ lại"
+        "filter": {
+          "snoozed": "Đã hoãn",
+          "muted": "Không bao giờ nhắc lại",
+          "kept": "Đã giữ lại",
+          "all": "Tất cả",
+          "label": "Hiển thị"
+        },
+        "comesBack": "Quay lại vào {date}",
+        "since": "Từ {date}",
+        "until": "{until, select, never {Cho đến khi có người dừng} other {Đến {until}}}{who, select, you { · bởi bạn} nobody {} other { · bởi {name}}}",
+        "note": "“{note}”",
+        "noMatch": "Không có mục đã để sang bên nào khớp"
       },
       "row": {
-        "perMonth": "{amount}/tháng",
-        "firstSeen": "{reason}, phát hiện lần đầu {date}",
         "member": "Thành viên",
         "owner": "Thuộc về {name}"
       },
@@ -31275,6 +31253,62 @@
         "secret_unreferenced": "Khóa trong vault không được tham chiếu",
         "eval_schedule_unchanged": "Kiểm thử định kỳ chạy lại mà không có thay đổi",
         "model_profile_no_history": "Mô hình không được dùng"
+      },
+      "rail": {
+        "couldSave": "Có thể tiết kiệm",
+        "toReview": "Cần xem lại",
+        "aMonth": "mỗi tháng",
+        "suggestionsPriced": "{count, plural, other {# đề xuất}} · {priced, plural, =0 {không đề xuất nào có giá} other {# đề xuất có giá}}",
+        "thisWeek": "Tuần này",
+        "plannedCount": "Tuần này · {count} đã lên lịch",
+        "showInList": "Hiện trong danh sách",
+        "weekFailed": "Không tải được kế hoạch tuần này.",
+        "nothingPlanned": "Dọn dẹp không lên lịch gì với những gì của bạn.",
+        "firstDue": "Đầu tiên: {name} {kind, select, revoke {bị thu hồi} other {tạm dừng}} vào {date}",
+        "pauses": "Tạm dừng",
+        "revokes": "Thu hồi",
+        "keepToCallOff": "Giữ lại một tài nguyên để hủy hành động của nó.",
+        "setAside": "Đã để sang bên",
+        "open": "Mở",
+        "nothingSetAside": "Bạn chưa tạm ẩn, tắt nhắc hay giữ lại gì."
+      },
+      "header": {
+        "rules": "Quy tắc và công tắc"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Đã giải quyết bằng một thay đổi <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Đã đổi cài đặt",
+          "kept": "<actor>{actor}</actor> · Đã giữ lại <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Thôi giữ lại <resource></resource>",
+          "keep_expired": "Đã hết hạn giữ lại <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Đã tạm dừng <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Đã thu hồi <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Đã hủy tạm dừng <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Đã lưu trữ <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Đã xóa <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Đã tạm dừng <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Đã tắt <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Đã thu hồi <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Đã thay đổi <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Đã khôi phục <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Đã tiếp tục <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Đã lên kế hoạch tạm dừng <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Đã lên kế hoạch thu hồi <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Đã hủy thu hồi <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Không thể tạm dừng <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Không thể thu hồi <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Đã chọn không bao giờ nhắc lại <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Đã bật lại lời nhắc <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Đã hoãn đến sau <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Đã đưa trở lại ngay <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Đã bật dọn dẹp",
+          "switchedOff": "<actor>{actor}</actor> · Đã tắt dọn dẹp"
+        },
+        "actor": "{who, select, you {Bạn} policy {Dọn dẹp} system {Hệ thống} former {Một cựu thành viên} other {{name}}}",
+        "caption": "ai đã quyết định gì và dọn dẹp đã làm gì",
+        "today": "Hôm nay",
+        "yesterday": "Hôm qua"
       }
     }
   },

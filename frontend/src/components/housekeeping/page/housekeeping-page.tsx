@@ -1,30 +1,41 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Broom, CalendarClock, EyeOff, History, ListChecks } from "lucide-react";
+import { Broom, EyeOff, History, ListChecks, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { foldTypes, type Measure } from "@/components/dashboard/widgets/housekeeping-charts";
 import { HousekeepingHistoryList } from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
+import { TabCount } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOrganizations, usePermissions } from "@/hooks";
-import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
+import {
+  useAllFindings,
+  useHiddenAndKept,
+  useHousekeepingSummary,
+} from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ROUTES } from "@/lib/constants";
+import type { HousekeepingSummary } from "@/lib/housekeeping-api";
 import { formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { HousekeepingNotice } from "../housekeeping-notice";
-import { ComingUpTab } from "./coming-up-tab";
 import { HiddenTab } from "./hidden-tab";
-import { ReviewTab } from "./review-tab";
-import { SummaryCards } from "./summary-cards";
-import { parsePageTab, type PageTab } from "./tabs";
+import { HousekeepingRail } from "./housekeeping-rail";
+import { ReviewTab, useReviewFilters, type ReviewFilters } from "./review-tab";
+import { RAIL_TYPES, SECTION_OF, resourceRows, sectionItems } from "./sections";
+import { COMING_UP_TAB, parsePageTab, type PageTab } from "./tabs";
 
 /**
  * Monitoring → Housekeeping: everything unused across the organization that the
- * caller may act on, what housekeeping will do next, what they set aside and what
- * was done. The tab is kept in `?tab=`, To review leaving it out.
+ * caller may act on, what they set aside and what was done, beside a rail with what
+ * it would save, what housekeeping does this week and what is set aside. The tab is
+ * kept in `?tab=`, To review leaving it out; To review's filters are in the URL too,
+ * so the rail's bars and its Show in list drive the list.
  */
 export function HousekeepingPage() {
   const t = useTranslations("housekeeping.page");
@@ -33,16 +44,18 @@ export function HousekeepingPage() {
   const { activeOrg } = useOrganizations();
   const { can } = usePermissions();
   const summary = useHousekeepingSummary();
+  const filters = useReviewFilters();
   const [tabParam, changeTab] = useUrlState("tab");
+  const [measure, setMeasure] = useState<Measure>("amount");
   const tab = parsePageTab(tabParam);
   const select = (next: PageTab) => changeTab(next === "review" ? null : next);
+  const { setDue } = filters;
+  useEffect(() => {
+    if (tabParam !== COMING_UP_TAB) return;
+    changeTab(null);
+    setDue("week");
+  }, [tabParam, changeTab, setDue]);
   const asOf = summary.data?.as_of ?? null;
-  const tabs = [
-    { value: "review", icon: ListChecks, label: t("tabs.review") },
-    { value: "coming-up", icon: CalendarClock, label: t("tabs.comingUp") },
-    { value: "hidden", icon: EyeOff, label: t("tabs.hidden") },
-    { value: "history", icon: History, label: t("tabs.history") },
-  ] as const;
 
   return (
     <div className="flex w-full flex-1 flex-col gap-6">
@@ -55,6 +68,17 @@ export function HousekeepingPage() {
             {asOf !== null && <> · {t("asOf", { date: formatDateTime(asOf, locale) })}</>}
           </>
         }
+        actions={
+          can(Perm.orgSettings) &&
+          activeOrg && (
+            <Button variant="outline" asChild>
+              <Link href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=governance`}>
+                <SlidersHorizontal aria-hidden className="size-4" />
+                {t("header.rules")}
+              </Link>
+            </Button>
+          )
+        }
       />
       {summary.error ? (
         <ErrorState
@@ -64,38 +88,112 @@ export function HousekeepingPage() {
       ) : summary.data === undefined ? (
         <LoadingState variant="pending" />
       ) : (
-        <>
-          {!summary.data.enabled && <SwitchedOff />}
-          <SummaryCards summary={summary.data} active={tab} onSelect={select} />
-          <Tabs value={tab} onValueChange={(next) => select(parsePageTab(next))}>
-            <TabsList data-tour="housekeeping-tabs">
-              {tabs.map(({ value, icon: Icon, label }) => (
-                <TabsTrigger key={value} value={value}>
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <TabsContent value="review" className="mt-4">
-              <ReviewTab
-                moneyVisible={summary.data.money_visible}
-                onSeeComingUp={() => select("coming-up")}
-              />
-            </TabsContent>
-            <TabsContent value="coming-up" className="mt-4">
-              <ComingUpTab />
-            </TabsContent>
-            <TabsContent value="hidden" className="mt-4">
-              <HiddenTab />
-            </TabsContent>
-            <TabsContent value="history" className="mt-4">
-              <HousekeepingHistoryList own={!can(Perm.orgSettings)} />
-            </TabsContent>
-          </Tabs>
-        </>
+        <Body
+          summary={summary.data}
+          tab={tab}
+          onTab={select}
+          filters={filters}
+          measure={summary.data.money_visible ? measure : "count"}
+          onMeasure={setMeasure}
+          own={!can(Perm.orgSettings)}
+        />
       )}
     </div>
   );
+}
+
+/** The tabs, with what each holds, beside the rail that stays the same on every tab. */
+function Body({
+  summary,
+  tab,
+  onTab,
+  filters,
+  measure,
+  onMeasure,
+  own,
+}: {
+  summary: HousekeepingSummary;
+  tab: PageTab;
+  onTab: (tab: PageTab) => void;
+  filters: ReviewFilters;
+  measure: Measure;
+  onMeasure: (measure: Measure) => void;
+  own: boolean;
+}) {
+  const t = useTranslations("housekeeping.page");
+  const counts = useTabCounts();
+  const otherTypes = foldTypes(sectionItems(summary.items), measure, RAIL_TYPES).rest.flatMap(
+    (item) => SECTION_OF[item.resource_type].types,
+  );
+  const tabs = [
+    { value: "review", icon: ListChecks, label: t("tabs.review"), count: counts.review },
+    { value: "hidden", icon: EyeOff, label: t("tabs.hidden"), count: counts.hidden },
+    { value: "history", icon: History, label: t("tabs.history"), count: null },
+  ] as const;
+  return (
+    <>
+      {!summary.enabled && <SwitchedOff />}
+      <Tabs value={tab} onValueChange={(next) => onTab(parsePageTab(next))}>
+        <TabsList data-tour="housekeeping-tabs">
+          {tabs.map(({ value, icon: Icon, label, count }) => (
+            <TabsTrigger key={value} value={value}>
+              <Icon className="size-4 shrink-0" aria-hidden />
+              {label}
+              {count !== null && <TabCount>{count}</TabCount>}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <div className="@container/hk mt-4">
+          <div className="grid items-start gap-6 @[62rem]/hk:grid-cols-[minmax(0,1fr)_19.5rem]">
+            <div className="min-w-0">
+              <TabsContent value="review">
+                <ReviewTab
+                  filters={filters}
+                  moneyVisible={summary.money_visible}
+                  otherTypes={otherTypes}
+                />
+              </TabsContent>
+              <TabsContent value="hidden">
+                <HiddenTab />
+              </TabsContent>
+              <TabsContent value="history">
+                <HousekeepingHistoryList own={own} />
+              </TabsContent>
+            </div>
+            <HousekeepingRail
+              summary={summary}
+              measure={measure}
+              onMeasure={onMeasure}
+              type={filters.type}
+              onType={(type) => {
+                filters.setType(type);
+                onTab("review");
+              }}
+              onShowDue={() => {
+                filters.setDue("week");
+                onTab("review");
+              }}
+              onOpenHidden={() => onTab("hidden")}
+            />
+          </div>
+        </div>
+      </Tabs>
+    </>
+  );
+}
+
+/**
+ * The tabs' pills: To review's cards, one per resource, and everything set aside;
+ * none while a read is pending or failed.
+ */
+function useTabCounts(): { review: number | null; hidden: number | null } {
+  const findings = useAllFindings();
+  const { snoozed, muted, kept, isLoading, error } = useHiddenAndKept();
+  const open = findings.data?.filter((finding) => finding.snoozed_until === null);
+  return {
+    review: open === undefined ? null : resourceRows(open).length,
+    hidden: isLoading || error !== null ? null : snoozed.length + muted.length + kept.length,
+  };
 }
 
 /** Housekeeping is off: nothing is suggested or planned, and who may switch it on is shown where. */

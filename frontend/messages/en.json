@@ -4113,6 +4113,8 @@
         "noAmount": "no amount",
         "byType": "By type",
         "otherTypes": "{count, plural, one {# other type} other {# other types}}",
+        "otherBar": "Other",
+        "typeWithCount": "{type} · {count}",
         "trend": "Last 8 weeks",
         "trendCaption": "Open suggestions at the end of each week",
         "trendCaptionAmount": "Possible monthly saving at the end of each week",
@@ -6854,11 +6856,11 @@
       },
       "housekeeping-summary": {
         "title": "What housekeeping found",
-        "body": "What waits for your review, what it would save, what housekeeping will pause or revoke this week, and what you set aside. Each figure opens its tab."
+        "body": "Could save totals the suggestions, and each type's bar filters the list. This week lists what housekeeping will pause or revoke and when, and Set aside counts what you snoozed, muted or kept."
       },
       "housekeeping-tabs": {
-        "title": "Review, plan and look back",
-        "body": "To review groups the suggestions by type. Coming up lists what housekeeping will do and when, Hidden and kept what you snoozed, muted or kept, and History what was done."
+        "title": "Review, set aside and look back",
+        "body": "To review shows one card per resource, the biggest wins first. Hidden and kept lists what you snoozed, muted or kept, and History who decided what and what housekeeping did."
       },
       "org-system-agents": {
         "title": "Background services",
@@ -11317,10 +11319,6 @@
         "none": "Nothing has happened yet.",
         "loadFailed": "The history could not be loaded.",
         "count": "{count, plural, one {# entry} other {# entries}}",
-        "by": "By {name}",
-        "byYou": "By you",
-        "byPolicy": "By housekeeping",
-        "bySystem": "By the system",
         "via": {
           "api_key": "{label, select, none {via an API key} other {via API key {label}…}}",
           "assistant": "{label, select, none {via an assistant} other {via {label}}}",
@@ -11330,39 +11328,11 @@
           "member_removed": "by removing its holder from the organization",
           "member_left": "by leaving the organization"
         },
-        "byFormer": "By a former member",
         "open": "Open history",
         "filterType": "Type",
         "anyType": "Any type",
         "filterPerson": "Person",
         "anyone": "Anyone",
-        "kinds": {
-          "resolved": "Resolved by a change",
-          "settings_updated": "Settings changed",
-          "kept": "Kept",
-          "keep_withdrawn": "Keep stopped",
-          "keep_expired": "Keep ran out",
-          "paused_by_policy": "Paused by housekeeping",
-          "revoked_by_policy": "Revoked by housekeeping",
-          "pause_called_off": "Pause called off",
-          "archived": "Archived",
-          "deleted": "Deleted",
-          "paused": "Paused",
-          "deactivated": "Switched off",
-          "revoked": "Revoked",
-          "changed": "Changed",
-          "restored": "Restored",
-          "resumed": "Resumed",
-          "pause_planned": "Pause planned",
-          "revocation_planned": "Revocation planned",
-          "revocation_withdrawn": "Revocation called off",
-          "pause_failed": "Couldn't pause",
-          "revoke_failed": "Couldn't revoke",
-          "muted": "Chose never to be reminded",
-          "unmuted": "Asked to be reminded again",
-          "snoozed": "Put off for later",
-          "unsnoozed": "Brought back now"
-        },
         "types": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -11400,8 +11370,6 @@
         "pausedByHousekeeping": "Paused by housekeeping",
         "resolvedWhy": "Resolved: {why}",
         "alsoStopped": "Also stopped {list}",
-        "switchedOn": "Turned housekeeping on",
-        "switchedOff": "Turned housekeeping off",
         "setting": {
           "days": "{rule}: {before} → {after, plural, one {# day} other {# days}}",
           "switch": "{rule}: {before, select, true {on} other {off}} → {after, select, true {on} other {off}}"
@@ -31184,15 +31152,8 @@
       "loadFailed": "Housekeeping could not be loaded.",
       "off": "Housekeeping is off, so nothing is suggested or planned.",
       "switchOn": "Switch it on",
-      "summary": {
-        "toReview": "To review",
-        "couldSave": "Could save / month",
-        "comingUp": "Coming up this week",
-        "hiddenAndKept": "Hidden and kept"
-      },
       "tabs": {
         "review": "To review",
-        "comingUp": "Coming up",
         "hidden": "Hidden and kept",
         "history": "History"
       },
@@ -31200,41 +31161,58 @@
         "loadFailed": "The suggestions could not be loaded.",
         "empty": "Nothing to review",
         "emptyHint": "Housekeeping has no suggestion you may act on. Look under Hidden and kept for what you set aside.",
-        "groupBy": "Group by",
-        "group": {
-          "type": "Type",
-          "owner": "Owner",
-          "rule": "Rule"
-        },
-        "comingUp": "{count, plural, one {# thing happens this week} other {# things happen this week}}",
-        "seeComingUp": "See coming up",
-        "pauses": "{name} pauses on {date}",
-        "revokes": "{name} is revoked on {date}",
         "unnamed": "Unnamed resource",
-        "count": "{count, plural, one {# suggestion} other {# suggestions}}",
-        "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mo",
         "openList": "Open {list}",
-        "showMore": "{count, plural, other {Show # more}}",
-        "organization": "The organization"
-      },
-      "comingUp": {
-        "loadFailed": "What housekeeping plans could not be loaded.",
-        "empty": "Nothing planned",
-        "emptyHint": "Housekeeping has announced no pause or revocation on anything you may act on.",
-        "thisWeek": "This week",
-        "later": "Later"
+        "organization": "The organization",
+        "aMonth": "a month",
+        "noSaving": "no saving",
+        "moreReasons": "{count, plural, other {+# more}}",
+        "biggestWins": "Biggest wins first",
+        "biggestWinsCount": "{shown} of {total} · save money or fall due",
+        "all": "All suggestions",
+        "otherTypes": "Other",
+        "countSaving": "{count} · {amount} a month",
+        "dueThisWeek": "Falls due this week",
+        "removeFilter": "Remove the {filter} filter",
+        "noMatch": "No suggestion matches these filters",
+        "clearFilters": "Clear filters",
+        "showOthers": "{count, plural, other {Show the other #}}",
+        "yours": "You",
+        "filters": {
+          "type": "Type",
+          "anyType": "Any type",
+          "owner": "Owner",
+          "anyOwner": "Any owner",
+          "reason": "Reason",
+          "anyReason": "Any reason",
+          "otherReason": "Another reason"
+        },
+        "sort": {
+          "label": "Sort",
+          "saving": "Saving",
+          "waiting": "Waiting longest",
+          "due": "Due date"
+        },
+        "moreReasonsNamed": "{count, plural, one {# more suggestion: {list}} other {# more suggestions: {list}}}"
       },
       "hidden": {
         "loadFailed": "What you set aside could not be loaded.",
         "empty": "Nothing hidden or kept",
         "emptyHint": "Suggestions you snooze, resources you choose never to be reminded about and keeps on what you may act on show here.",
-        "snoozed": "Snoozed",
-        "muted": "Never remind me",
-        "kept": "Kept"
+        "filter": {
+          "snoozed": "Snoozed",
+          "muted": "Never remind me",
+          "kept": "Kept",
+          "all": "All",
+          "label": "Show"
+        },
+        "comesBack": "Comes back on {date}",
+        "since": "Since {date}",
+        "until": "{until, select, never {Until somebody stops it} other {Until {until}}}{who, select, you { · by you} nobody {} other { · by {name}}}",
+        "note": "“{note}”",
+        "noMatch": "Nothing set aside matches"
       },
       "row": {
-        "perMonth": "{amount}/mo",
-        "firstSeen": "{reason}, first seen {date}",
         "member": "Member",
         "owner": "Owned by {name}"
       },
@@ -31275,6 +31253,62 @@
         "secret_unreferenced": "Vault key nothing references",
         "eval_schedule_unchanged": "Scheduled eval rerun with nothing changed",
         "model_profile_no_history": "Model nothing uses"
+      },
+      "rail": {
+        "couldSave": "Could save",
+        "toReview": "To review",
+        "aMonth": "a month",
+        "suggestionsPriced": "{count, plural, one {# suggestion} other {# suggestions}} · {priced, plural, =0 {none has a price} one {# of them has a price} other {# of them have a price}}",
+        "thisWeek": "This week",
+        "plannedCount": "This week · {count} planned",
+        "showInList": "Show in list",
+        "weekFailed": "This week's plan could not be loaded.",
+        "nothingPlanned": "Housekeeping plans nothing on what is yours.",
+        "firstDue": "First: {name} {kind, select, revoke {is revoked} other {pauses}} on {date}",
+        "pauses": "Pauses",
+        "revokes": "Revokes",
+        "keepToCallOff": "Keep a resource to call its action off.",
+        "setAside": "Set aside",
+        "open": "Open",
+        "nothingSetAside": "You have snoozed, muted or kept nothing."
+      },
+      "header": {
+        "rules": "Rules and switches"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> resolved <resource></resource> with a change",
+          "settings_updated": "<actor>{actor}</actor> changed the housekeeping settings",
+          "kept": "<actor>{actor}</actor> kept <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> stopped keeping <resource></resource>",
+          "keep_expired": "The keep on <resource></resource> ran out",
+          "paused_by_policy": "<actor>{actor}</actor> paused <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> revoked <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> called off the pause of <resource></resource>",
+          "archived": "<actor>{actor}</actor> archived <resource></resource>",
+          "deleted": "<actor>{actor}</actor> deleted <resource></resource>",
+          "paused": "<actor>{actor}</actor> paused <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> switched off <resource></resource>",
+          "revoked": "<actor>{actor}</actor> revoked <resource></resource>",
+          "changed": "<actor>{actor}</actor> changed <resource></resource>",
+          "restored": "<actor>{actor}</actor> restored <resource></resource>",
+          "resumed": "<actor>{actor}</actor> resumed <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> planned to pause <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> planned to revoke <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> called off the revocation of <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> couldn't pause <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> couldn't revoke <resource></resource>",
+          "muted": "<actor>{actor}</actor> chose never to be reminded about <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> asked to be reminded again about <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> put off <resource></resource> for later",
+          "unsnoozed": "<actor>{actor}</actor> brought back <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> turned housekeeping on",
+          "switchedOff": "<actor>{actor}</actor> turned housekeeping off"
+        },
+        "actor": "{who, select, you {You} policy {Housekeeping} system {The system} former {A former member} other {{name}}}",
+        "caption": "who decided what, and what housekeeping did",
+        "today": "Today",
+        "yesterday": "Yesterday"
       }
     }
   },

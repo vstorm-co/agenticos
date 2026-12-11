@@ -117,6 +117,53 @@ export function FindingSlot({ finding }: { finding: HousekeepingFinding }) {
   );
 }
 
+/**
+ * The evidence behind a suggestion, in one sentence from its own figures: "Ran 120
+ * times in 30 days; its results are read about every 10 days." Nothing for a reason
+ * this console does not know yet.
+ */
+export function FindingEvidence({
+  finding,
+  className,
+}: {
+  finding: Pick<HousekeepingFinding, "reason_key" | "params">;
+  className?: string;
+}) {
+  const t = useTranslations("housekeeping.details");
+  const money = useMoney();
+  const locale = useLocale();
+  const reason = knownReason(finding);
+  if (reason === null) return null;
+  const { params } = finding;
+  // "none" selects the copy without an amount, for a reader who may not see spending.
+  const amount = (value: unknown) =>
+    typeof value === "string" ? money.format(value, locale) : "none";
+  return (
+    <span className={className}>
+      {t(reason, {
+        days: count(params.days),
+        runs: count(params.runs),
+        fires: count(params.fires),
+        readEvery: count(params.read_every_days),
+        syncs: count(params.syncs),
+        searchDays: count(params.search_days),
+        unchanged: count(params.unchanged),
+        avoided: count(params.syncs_avoided),
+        proposed: scheduleName(params.proposed_schedule_minutes),
+        checks: count(params.checks_per_day),
+        alerts: count(params.outage_alerts),
+        changed: count(params.changed),
+        count: count(params.count),
+        profile: text(params.profile),
+        cheaper: text(params.cheaper_profile),
+        source: modelSource(params),
+        perRun: amount(params.per_run_usd),
+        cheaperPerRun: amount(params.cheaper_per_run_usd),
+      })}
+    </span>
+  );
+}
+
 /** The evidence behind a suggestion and what acting on it would save, for the review menu. */
 export function FindingDetail({
   finding,
@@ -126,43 +173,15 @@ export function FindingDetail({
   /** Fill the container, for a notice with room, rather than the review menu's narrow column. */
   wide?: boolean;
 }) {
-  const t = useTranslations("housekeeping.details");
   const tHousekeeping = useTranslations("housekeeping");
   const money = useMoney();
   const locale = useLocale();
   const reason = knownReason(finding);
-  const { params } = finding;
-  // "none" selects the copy without an amount, for a reader who may not see spending.
-  const amount = (value: unknown) =>
-    typeof value === "string" ? money.format(value, locale) : "none";
   return (
     <span
       className={cn("flex flex-col gap-0.5 font-normal", wide ? "text-sm" : "max-w-72 text-xs")}
     >
-      {reason !== null && (
-        <span>
-          {t(reason, {
-            days: count(params.days),
-            runs: count(params.runs),
-            fires: count(params.fires),
-            readEvery: count(params.read_every_days),
-            syncs: count(params.syncs),
-            searchDays: count(params.search_days),
-            unchanged: count(params.unchanged),
-            avoided: count(params.syncs_avoided),
-            proposed: scheduleName(params.proposed_schedule_minutes),
-            checks: count(params.checks_per_day),
-            alerts: count(params.outage_alerts),
-            changed: count(params.changed),
-            count: count(params.count),
-            profile: text(params.profile),
-            cheaper: text(params.cheaper_profile),
-            source: modelSource(params),
-            perRun: amount(params.per_run_usd),
-            cheaperPerRun: amount(params.cheaper_per_run_usd),
-          })}
-        </span>
-      )}
+      <FindingEvidence finding={finding} />
       {finding.estimated_monthly_usd !== null && (
         <span className="text-muted-foreground">
           {tHousekeeping(

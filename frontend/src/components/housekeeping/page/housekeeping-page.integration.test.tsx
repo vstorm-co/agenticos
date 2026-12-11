@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type {
   HousekeepingFinding,
@@ -59,7 +60,14 @@ function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFind
 
 const FINDINGS = [
   finding(),
-  finding({ id: "f2", resource_type: "agent", resource_id: "a1", estimated_monthly_usd: "3" }),
+  finding({ id: "f1b", rule: "routine_cadence", reason_key: "fires_more_than_read" }),
+  finding({
+    id: "f2",
+    resource_type: "agent",
+    resource_id: "a1",
+    resource_name: "Quarterly writer",
+    estimated_monthly_usd: "3",
+  }),
   finding({
     id: "f3",
     resource_type: "agent",
@@ -155,15 +163,23 @@ function serve() {
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
 }
 
 function show() {
   return render(<HousekeepingPage />, { wrapper });
 }
 
-function figure(label: string) {
-  return screen.getByRole("button", { name: new RegExp(label) });
+function tab(name: string) {
+  return screen.getByRole("tab", { name: new RegExp(`^${name}`) });
+}
+
+function cards() {
+  return screen.queryAllByTestId("housekeeping-card");
 }
 
 beforeEach(() => {
@@ -188,84 +204,113 @@ describe("the Housekeeping page", () => {
   });
 
   it.each([
-    ["an admin", [Perm.orgSettings]],
-    ["a member", []],
-  ])(
-    "counts for %s every planned action due this week that the planned read lists",
-    async (_who, permissions) => {
-      caller.permissions = new Set(permissions);
-      const planned = (id: string, days: number, done = false): PlannedPause => ({
-        id,
-        kind: "revoke",
-        resource_type: "api_key",
-        resource_id: id,
-        resource_name: `Key ${id}`,
-        warned_at: new Date().toISOString(),
-        due_at: new Date(Date.now() + days * DAY).toISOString(),
-        done_at: done ? new Date().toISOString() : null,
-        source_ids: [],
-      });
-      reads.planned = [
-        planned("soon", 2),
-        planned("later", 20),
-        planned("week", 6),
-        planned("done", 1, true),
-      ];
-      show();
-
-      await waitFor(() =>
-        expect(within(figure("Coming up this week")).getByText("2")).toBeVisible(),
-      );
-      expect(await screen.findByText("2 things happen this week")).toBeVisible();
-
-      await userEvent.click(figure("Coming up this week"));
-      const week = await screen.findByRole("region", { name: "This week" });
-      expect(within(week).getAllByRole("listitem")).toHaveLength(2);
-      expect(
-        within(screen.getByRole("region", { name: "Later" })).getAllByRole("listitem"),
-      ).toHaveLength(1);
-    },
-  );
-
-  it("counts what waits, what it saves, what falls due this week and what was set aside", async () => {
+    ["links whoever may change them to the rules", [Perm.orgSettings], true],
+    ["shows nobody else the rules", [] as string[], false],
+  ])("%s", async (_case, permissions, shown) => {
+    caller.permissions = new Set(permissions);
     show();
-    await waitFor(() => expect(within(figure("Coming up this week")).getByText("1")).toBeVisible());
-    expect(within(figure("To review")).getByText("2")).toBeVisible();
-    expect(within(figure("Could save / month")).getByText(/15\.50/)).toBeVisible();
-    await waitFor(() => expect(within(figure("Hidden and kept")).getByText("3")).toBeVisible());
+    await screen.findByRole("tab", { name: /^To review/ });
+    const rules = screen.queryByRole("link", { name: "Rules and switches" });
+    if (shown) expect(rules).toHaveAttribute("href", "/orgs/org-1/members?tab=governance");
+    else expect(rules).not.toBeInTheDocument();
   });
 
-  it("leaves the saving out for a reader who may not see spending", async () => {
-    reads.summary = summary({ money_visible: false });
+  it("counts on To review's tab the cards it draws, one per resource", async () => {
     show();
-    await screen.findByRole("button", { name: /To review/ });
-    expect(screen.queryByRole("button", { name: /Could save/ })).not.toBeInTheDocument();
+    await screen.findByText("Daily digest");
+    await waitFor(() => expect(within(tab("To review")).getByText("2")).toBeVisible());
+    expect(cards()).toHaveLength(2);
+    await waitFor(() => expect(within(tab("Hidden and kept")).getByText("3")).toBeVisible());
+    expect(tab("History").textContent).toBe("History");
   });
 
-  it("opens a card's own tab", async () => {
+  it("draws no count on a tab whose read failed", async () => {
+    reads.failing = ["/housekeeping/findings", "/housekeeping/mutes"];
     show();
-    await userEvent.click(await screen.findByRole("button", { name: /Hidden and kept/ }));
-    expect(screen.getByRole("tab", { name: "Hidden and kept" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(await screen.findByText("The suggestions could not be loaded.")).toBeVisible();
+    expect(tab("To review").textContent).toBe("To review");
+    await waitFor(() =>
+      expect(screen.getByText("What you set aside could not be loaded.")).toBeVisible(),
     );
-    expect(figure("Hidden and kept")).toHaveAttribute("aria-pressed", "true");
-    expect(figure("To review")).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(figure("To review"));
-    expect(screen.getByRole("tab", { name: "To review" })).toHaveAttribute("aria-selected", "true");
+    expect(tab("Hidden and kept").textContent).toBe("Hidden and kept");
+  });
+
+  it("filters To review from the rail's bars, from any tab, and keeps the grid", async () => {
+    url.params = new URLSearchParams("tab=history");
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: /^Agents · 1/ }));
+    expect(tab("To review")).toHaveAttribute("aria-selected", "true");
+    expect(window.location.search).toContain("type=agent");
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Remove the Agents filter" })).toBeVisible();
+  });
+
+  it("names Other by the rail's own fold, for the measure it shows", async () => {
+    const item = (resource_type: HousekeepingSummary["items"][number]["resource_type"]) => ({
+      resource_type,
+      count: 1,
+      oldest_since: "2026-11-12T00:00:00Z",
+      newest_since: "2026-11-12T00:00:00Z",
+      estimated_monthly_usd: null,
+    });
+    reads.summary = summary({
+      items: [
+        ...summary().items,
+        ...(
+          ["workflow", "knowledge_base", "skill", "channel_bot", "eval_suite", "api_key"] as const
+        ).map(item),
+        item("secret"),
+      ],
+    });
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Count" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Other/ }));
+    expect(await screen.findByText("No suggestion matches these filters")).toBeVisible();
+    expect(screen.getByRole("heading", { name: /^Other/ })).toBeVisible();
+  });
+
+  it("shows in the list what falls due this week", async () => {
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Show in list" }));
+    expect(
+      await screen.findByRole("button", { name: "Remove the Falls due this week filter" }),
+    ).toBeVisible();
+  });
+
+  it("lands a Coming up link on To review, filtered to what falls due this week", async () => {
+    url.params = new URLSearchParams("tab=coming-up");
+    show();
+    expect(
+      await screen.findByRole("button", { name: "Remove the Falls due this week filter" }),
+    ).toBeVisible();
+    expect(tab("To review")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("opens an older grouped link as the plain card list", async () => {
+    url.params = new URLSearchParams("group=owner");
+    show();
+    expect(await screen.findAllByTestId("housekeeping-card")).not.toHaveLength(0);
+    expect(tab("To review")).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("button", { name: /^Remove the / })).not.toBeInTheDocument();
+  });
+
+  it("opens Hidden and kept from the rail", async () => {
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Open" }));
+    expect(tab("Hidden and kept")).toHaveAttribute("aria-selected", "true");
   });
 
   it("opens the tab its link names, and To review for anything else", async () => {
-    url.params = new URLSearchParams("tab=coming-up");
+    url.params = new URLSearchParams("tab=hidden");
     show();
-    expect(await screen.findByRole("tab", { name: "Coming up" })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: /^Hidden and kept/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     cleanup();
     url.params = new URLSearchParams("tab=nonsense");
     show();
-    expect(await screen.findByRole("tab", { name: "To review" })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: /^To review/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -298,39 +343,20 @@ describe("the Housekeeping page", () => {
     else expect(link).not.toBeInTheDocument();
   });
 
-  it("opens Coming up from the strip naming this week's pauses", async () => {
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "See coming up" }));
-    expect(screen.getByRole("tab", { name: "Coming up" })).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("switches tab from the tab strip", async () => {
+  it("switches tab from the tab strip, and keeps the rail", async () => {
     show();
     await userEvent.click(await screen.findByRole("tab", { name: "History" }));
-    expect(screen.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
+    expect(tab("History")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Could save")).toBeVisible();
   });
 
-  it("shows a dash for a figure whose read failed, and counts what has no saving as none", async () => {
-    reads.failing = ["/housekeeping/planned-actions", "/housekeeping/mutes"];
-    reads.summary = summary({
-      as_of: null,
-      items: [
-        {
-          resource_type: "skill",
-          count: 4,
-          oldest_since: "2026-11-12T00:00:00Z",
-          newest_since: "2026-11-12T00:00:00Z",
-          estimated_monthly_usd: null,
-        },
-      ],
-    });
+  it("leaves the saving out for a reader who may not see spending", async () => {
+    reads.summary = summary({ money_visible: false });
     org.active = null;
     show();
-    await waitFor(() => expect(within(figure("Coming up this week")).getByText("—")).toBeVisible());
-    await waitFor(() => expect(within(figure("Hidden and kept")).getByText("—")).toBeVisible());
-    expect(within(figure("To review")).getByText("4")).toBeVisible();
-    expect(within(figure("Could save / month")).getByText(/0\.00/)).toBeVisible();
-    expect(screen.queryByText(/as of/)).not.toBeInTheDocument();
+    await screen.findByText("Daily digest");
+    expect(screen.queryByText("Could save")).not.toBeInTheDocument();
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
 
   it("says when the summary could not be read, and reads it again on Retry", async () => {
@@ -339,6 +365,6 @@ describe("the Housekeeping page", () => {
     expect(await screen.findByText("Housekeeping could not be loaded.")).toBeVisible();
     reads.summary = summary();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("tab", { name: "To review" })).toBeVisible();
+    expect(await screen.findByRole("tab", { name: /^To review/ })).toBeVisible();
   });
 });

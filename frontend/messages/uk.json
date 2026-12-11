@@ -4086,6 +4086,8 @@
         "noAmount": "без суми",
         "byType": "За типом",
         "otherTypes": "{count, plural, one {# інший тип} few {# інші типи} many {# інших типів} other {# іншого типу}}",
+        "otherBar": "Інше",
+        "typeWithCount": "{type} · {count}",
         "trend": "Останні 8 тижнів",
         "trendCaption": "Відкриті пропозиції наприкінці кожного тижня",
         "trendCaptionAmount": "Можлива щомісячна економія наприкінці кожного тижня",
@@ -6828,11 +6830,11 @@
       },
       "housekeeping-summary": {
         "title": "Що знайшло наведення порядку",
-        "body": "Що чекає на ваш перегляд, скільки це заощадило б, що буде призупинено або відкликано цього тижня і що ви відклали. Кожне число відкриває свою вкладку."
+        "body": "Можлива економія підсумовує пропозиції, а смуга кожного типу фільтрує список. Цього тижня показує, що й коли наведення порядку призупинить або відкличе, а Відкладені рахує те, що ви відклали, вимкнули чи зберегли."
       },
       "housekeeping-tabs": {
-        "title": "Переглядайте, плануйте й дивіться історію",
-        "body": "«На перегляд» групує пропозиції за типом. «Незабаром» показує, що й коли буде зроблено, «Приховані й збережені» — що ви відклали, вимкнули чи зберегли, а «Історія» — що вже зроблено."
+        "title": "Переглядайте, відкладайте й дивіться історію",
+        "body": "На перегляд показує одну картку на ресурс, спершу найбільші вигоди. Приховані й збережені — те, що ви відклали, вимкнули чи зберегли, а Історія — хто що вирішив і що зробило наведення порядку."
       },
       "skill-improvement-mode": {
         "title": "Крок за кроком або пошук",
@@ -11059,10 +11061,6 @@
         "none": "Поки що нічого не сталося.",
         "loadFailed": "Не вдалося завантажити історію.",
         "count": "{count, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
-        "by": "Хто: {name}",
-        "byYou": "Хто: ви",
-        "byPolicy": "Хто: прибирання",
-        "bySystem": "Хто: система",
         "via": {
           "api_key": "{label, select, none {через ключ API} other {через ключ API {label}…}}",
           "assistant": "{label, select, none {через асистента} other {через {label}}}",
@@ -11072,39 +11070,11 @@
           "member_removed": "видаливши власника з організації",
           "member_left": "вийшовши з організації"
         },
-        "byFormer": "Хто: колишній учасник",
         "open": "Відкрити історію",
         "filterType": "Тип",
         "anyType": "Будь-який тип",
         "filterPerson": "Особа",
         "anyone": "Будь-хто",
-        "kinds": {
-          "resolved": "Розв'язано зміною",
-          "settings_updated": "Налаштування змінено",
-          "kept": "Залишено",
-          "keep_withdrawn": "Більше не залишено",
-          "keep_expired": "Термін залишення минув",
-          "paused_by_policy": "Призупинено прибиранням",
-          "revoked_by_policy": "Відкликано прибиранням",
-          "pause_called_off": "Призупинення скасовано",
-          "archived": "Заархівовано",
-          "deleted": "Видалено",
-          "paused": "Призупинено",
-          "deactivated": "Вимкнено",
-          "revoked": "Відкликано",
-          "changed": "Змінено",
-          "restored": "Відновлено",
-          "resumed": "Поновлено",
-          "pause_planned": "Призупинення заплановано",
-          "revocation_planned": "Відкликання заплановано",
-          "revocation_withdrawn": "Відкликання скасовано",
-          "pause_failed": "Не вдалося призупинити",
-          "revoke_failed": "Не вдалося відкликати",
-          "muted": "Обрано більше не нагадувати",
-          "unmuted": "Нагадування знову ввімкнено",
-          "snoozed": "Відкладено на потім",
-          "unsnoozed": "Повернуто зараз"
-        },
         "types": {
           "agent": "Агент",
           "workflow": "Робочий процес",
@@ -11142,8 +11112,6 @@
         "pausedByHousekeeping": "Призупинено прибиранням",
         "resolvedWhy": "Розв'язано: {why}",
         "alsoStopped": "Також зупинено: {list}",
-        "switchedOn": "Прибирання ввімкнено",
-        "switchedOff": "Прибирання вимкнено",
         "setting": {
           "days": "{rule}: {before} → {after, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
           "switch": "{rule}: {before, select, true {увімк.} other {вимк.}} → {after, select, true {увімк.} other {вимк.}}"
@@ -30953,15 +30921,8 @@
       "loadFailed": "Не вдалося завантажити наведення порядку.",
       "off": "Наведення порядку вимкнено, тому нічого не пропонується і не планується.",
       "switchOn": "Увімкнути",
-      "summary": {
-        "toReview": "На перегляд",
-        "couldSave": "Можлива економія / міс.",
-        "comingUp": "Заплановано на цей тиждень",
-        "hiddenAndKept": "Приховані й збережені"
-      },
       "tabs": {
         "review": "На перегляд",
-        "comingUp": "Незабаром",
         "hidden": "Приховані й збережені",
         "history": "Історія"
       },
@@ -30969,41 +30930,58 @@
         "loadFailed": "Не вдалося завантажити пропозиції.",
         "empty": "Нічого переглядати",
         "emptyHint": "Немає пропозицій, з якими ви можете щось зробити. Те, що ви відклали, є в розділі «Приховані й збережені».",
-        "groupBy": "Групувати за",
-        "group": {
-          "type": "Тип",
-          "owner": "Власник",
-          "rule": "Правило"
-        },
-        "comingUp": "{count, plural, one {Цього тижня станеться # подія} few {Цього тижня стануться # події} many {Цього тижня станеться # подій} other {Цього тижня станеться # події}}",
-        "seeComingUp": "Переглянути, що незабаром",
-        "pauses": "{name}: призупинення {date}",
-        "revokes": "{name}: відкликання {date}",
         "unnamed": "Ресурс без назви",
-        "count": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}}",
-        "countAndSaving": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}} · {amount}/міс.",
         "openList": "Відкрити: {list}",
-        "showMore": "{count, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}",
-        "organization": "Організація"
-      },
-      "comingUp": {
-        "loadFailed": "Не вдалося завантажити заплановане.",
-        "empty": "Нічого не заплановано",
-        "emptyHint": "Не оголошено жодного призупинення чи відкликання для того, з чим ви можете щось зробити.",
-        "thisWeek": "Цього тижня",
-        "later": "Пізніше"
+        "organization": "Організація",
+        "aMonth": "на місяць",
+        "noSaving": "без економії",
+        "moreReasons": "{count, plural, one {+ще #} few {+ще #} many {+ще #} other {+ще #}}",
+        "biggestWins": "Спершу найбільші вигоди",
+        "biggestWinsCount": "{shown} з {total} · заощаджують або мають термін",
+        "all": "Усі пропозиції",
+        "otherTypes": "Інше",
+        "countSaving": "{count} · {amount} на місяць",
+        "dueThisWeek": "Термін цього тижня",
+        "removeFilter": "Прибрати фільтр: {filter}",
+        "noMatch": "Жодна пропозиція не відповідає цим фільтрам",
+        "clearFilters": "Очистити фільтри",
+        "showOthers": "{count, plural, one {Показати ще #} few {Показати решту #} many {Показати решту #} other {Показати решту #}}",
+        "yours": "Ви",
+        "filters": {
+          "type": "Тип",
+          "anyType": "Будь-який тип",
+          "owner": "Власник",
+          "anyOwner": "Будь-який власник",
+          "reason": "Причина",
+          "anyReason": "Будь-яка причина",
+          "otherReason": "Інша причина"
+        },
+        "sort": {
+          "label": "Сортувати",
+          "saving": "Економія",
+          "waiting": "Найдовше чекають",
+          "due": "Термін"
+        },
+        "moreReasonsNamed": "{count, plural, one {Ще # пропозиція: {list}} few {Ще # пропозиції: {list}} many {Ще # пропозицій: {list}} other {Ще # пропозиції: {list}}}"
       },
       "hidden": {
         "loadFailed": "Не вдалося завантажити те, що ви відклали.",
         "empty": "Нічого не приховано й не збережено",
         "emptyHint": "Тут з’являються відкладені пропозиції, ресурси, про які ви не хочете нагадувань, і збереження того, з чим ви можете щось зробити.",
-        "snoozed": "Відкладені",
-        "muted": "Не нагадувати",
-        "kept": "Збережені"
+        "filter": {
+          "snoozed": "Відкладені",
+          "muted": "Не нагадувати",
+          "kept": "Збережені",
+          "all": "Усі",
+          "label": "Показати"
+        },
+        "comesBack": "Повернеться {date}",
+        "since": "З {date}",
+        "until": "{until, select, never {Доки хтось не скасує} other {До {until}}}{who, select, you { · вами} nobody {} other { · {name}}}",
+        "note": "«{note}»",
+        "noMatch": "Нічого з відкладеного не підходить"
       },
       "row": {
-        "perMonth": "{amount}/міс.",
-        "firstSeen": "{reason}, уперше виявлено {date}",
         "member": "Учасник",
         "owner": "Власник: {name}"
       },
@@ -31044,6 +31022,62 @@
         "secret_unreferenced": "Ключ у сховищі секретів, на який ніщо не посилається",
         "eval_schedule_unchanged": "Запланована перевірка повторюється без змін",
         "model_profile_no_history": "Модель, яку ніщо не використовує"
+      },
+      "rail": {
+        "couldSave": "Можлива економія",
+        "toReview": "На перегляд",
+        "aMonth": "на місяць",
+        "suggestionsPriced": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}} · {priced, plural, =0 {жодна не має ціни} one {# з ціною} few {# з ціною} many {# з ціною} other {# з ціною}}",
+        "thisWeek": "Цього тижня",
+        "plannedCount": "Цього тижня · заплановано: {count}",
+        "showInList": "Показати у списку",
+        "weekFailed": "Не вдалося завантажити план на цей тиждень.",
+        "nothingPlanned": "Нічого не заплановано для того, що належить вам.",
+        "firstDue": "Спершу: {name} — {kind, select, revoke {відкликання} other {призупинення}} {date}",
+        "pauses": "Призупинення",
+        "revokes": "Відкликання",
+        "keepToCallOff": "Збережіть ресурс, щоб скасувати дію.",
+        "setAside": "Відкладені",
+        "open": "Відкрити",
+        "nothingSetAside": "Ви нічого не відклали, не вимкнули й не зберегли."
+      },
+      "header": {
+        "rules": "Правила й перемикачі"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Розв'язано зміною <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Налаштування змінено",
+          "kept": "<actor>{actor}</actor> · Залишено <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Більше не залишено <resource></resource>",
+          "keep_expired": "Термін залишення минув <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Призупинено <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Відкликано <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Призупинення скасовано <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Заархівовано <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Видалено <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Призупинено <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Вимкнено <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Відкликано <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Змінено <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Відновлено <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Поновлено <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Призупинення заплановано <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Відкликання заплановано <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Відкликання скасовано <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Не вдалося призупинити <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Не вдалося відкликати <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Обрано більше не нагадувати <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Нагадування знову ввімкнено <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Відкладено на потім <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Повернуто зараз <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Прибирання ввімкнено",
+          "switchedOff": "<actor>{actor}</actor> · Прибирання вимкнено"
+        },
+        "actor": "{who, select, you {Ви} policy {Прибирання} system {Система} former {Колишній учасник} other {{name}}}",
+        "caption": "хто що вирішив і що зробило прибирання",
+        "today": "Сьогодні",
+        "yesterday": "Учора"
       }
     }
   },

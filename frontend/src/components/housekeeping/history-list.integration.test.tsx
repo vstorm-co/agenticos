@@ -75,6 +75,11 @@ function entry(text: string): HTMLElement {
   return screen.getByText(text).closest("li") as HTMLElement;
 }
 
+/** The sentence an entry leads with: who did what to which resource. */
+function said(row: HTMLElement): string | null {
+  return row.querySelector("p")!.textContent;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   state.settings = true;
@@ -130,27 +135,25 @@ describe("the housekeeping history", () => {
     render(<HousekeepingHistoryList />, { wrapper });
 
     const archived = (await screen.findByText("Refund desk")).closest("li") as HTMLElement;
-    expect(within(archived).getByText("Archived")).toBeInTheDocument();
-    expect(within(archived).getByText("Agent")).toBeInTheDocument();
-    expect(within(archived).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(said(archived)).toBe("Olivia Park archived Refund desk");
     expect(within(archived).getByText("No real run in 61 days")).toBeInTheDocument();
     expect(within(archived).getByText("2h ago")).toBeInTheDocument();
 
     const paused = entry("Daily digest");
-    expect(within(paused).getByText("Paused by housekeeping")).toBeInTheDocument();
-    expect(within(paused).getByText("By housekeeping")).toBeInTheDocument();
+    expect(said(paused)).toBe("Housekeeping paused Daily digest");
     expect(within(paused).getByText("Unused for 45 days")).toBeInTheDocument();
 
     const calledOff = entry("Handbook");
-    expect(within(calledOff).getByText("By you")).toBeInTheDocument();
+    expect(said(calledOff)).toBe("You called off the pause of Handbook");
     expect(within(calledOff).getByText("It was kept")).toBeInTheDocument();
 
-    const kept = entry("Kept");
-    expect(within(kept).getByText("API key")).toBeInTheDocument();
-    expect(within(kept).getByText("By a former member")).toBeInTheDocument();
+    const kept = entry("API key");
+    expect(said(kept)).toBe("A former member kept API key");
     expect(within(kept).getByText("It is needed at certain times")).toBeInTheDocument();
 
-    expect(within(entry("Settings changed")).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(
+      screen.getByText("changed the housekeeping settings", { exact: false }),
+    ).toHaveTextContent("Olivia Park changed the housekeeping settings");
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/history", { params: PLAIN });
   });
 
@@ -234,7 +237,7 @@ describe("the housekeeping history", () => {
 
     for (const name of ["Old key", "Old base", "CI key", "Gone agent"]) {
       const row = (await screen.findByText(name)).closest("li") as HTMLElement;
-      expect(row.querySelectorAll("div:last-child > span")).toHaveLength(1);
+      expect(row.querySelectorAll("p")).toHaveLength(1);
     }
   });
 
@@ -323,8 +326,7 @@ describe("the housekeeping history", () => {
     render(<HousekeepingHistoryList />, { wrapper });
 
     const model = (await screen.findByText("Contract reviewer")).closest("li") as HTMLElement;
-    expect(within(model).getByText("Resolved by a change")).toBeInTheDocument();
-    expect(within(model).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(said(model)).toBe("Olivia Park resolved Contract reviewer with a change");
     expect(within(model).getByText("Model: Opus → Sonnet")).toBeInTheDocument();
     expect(
       within(model).getByText("Resolved: Costly model, 12 runs in 30 days"),
@@ -340,7 +342,7 @@ describe("the housekeeping history", () => {
     ).toBeInTheDocument();
     expect(within(sync).queryByText(/Suggested again/)).not.toBeInTheDocument();
     const promoted = entry("Promoted");
-    expect(within(promoted).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(said(promoted)).toMatch(/^Olivia Park resolved Promoted with a change/);
     expect(within(promoted).getByText("via automatic promotion")).toBeInTheDocument();
     expect(
       within(entry("Leaver's key")).getByText("by removing its holder from the organization"),
@@ -359,7 +361,7 @@ describe("the housekeeping history", () => {
     expect(within(entry("Old model")).getByText("Model: Unknown → Unknown")).toBeInTheDocument();
     expect(within(entry("Inbox")).getByText("Paused it")).toBeInTheDocument();
     expect(within(entry("Tweaked")).getByText("Changed its settings")).toBeInTheDocument();
-    expect(entry("Unsaid").querySelectorAll("div:last-child > span")).toHaveLength(1);
+    expect(entry("Unsaid").querySelectorAll("p")).toHaveLength(1);
   });
 
   it("says until when a keep was set and when one ran out, with its reason", async () => {
@@ -383,8 +385,7 @@ describe("the housekeeping history", () => {
 
     await screen.findByText("Seasonal agent");
     const ended = entry("Seasonal agent");
-    expect(within(ended).getByText("Keep ran out")).toBeInTheDocument();
-    expect(within(ended).getByText("By housekeeping")).toBeInTheDocument();
+    expect(said(ended)).toBe("The keep on Seasonal agent ran out");
     expect(within(ended).getByText("Until Dec 1, 2026")).toBeInTheDocument();
     expect(within(entry("Forever agent")).queryByText(/^Until /)).not.toBeInTheDocument();
   });
@@ -448,19 +449,19 @@ describe("the housekeeping history", () => {
 
     render(<HousekeepingHistoryList />, { wrapper });
 
-    const off = (await screen.findByText("By Maya Chen")).closest("li") as HTMLElement;
-    expect(within(off).getByText("Turned housekeeping off")).toBeInTheDocument();
+    const off = (await screen.findByText("Maya Chen")).closest("li") as HTMLElement;
+    expect(said(off)).toBe("Maya Chen turned housekeeping off");
     expect(
       within(off).getByText("Routine whose results nobody reads: 30 → 14 days"),
     ).toBeInTheDocument();
     expect(
       within(off).getByText("Pause unread routines and unsearched syncs automatically: off → on"),
     ).toBeInTheDocument();
-    const on = entry("By Adam Nowak");
-    expect(within(on).getByText("Turned housekeeping on")).toBeInTheDocument();
+    const on = entry("Adam Nowak");
+    expect(said(on)).toBe("Adam Nowak turned housekeeping on");
     expect(within(on).queryAllByText(/→/)).toHaveLength(0);
-    const tweak = entry("By Olivia Park");
-    expect(within(tweak).getByText("Settings changed")).toBeInTheDocument();
+    const tweak = entry("Olivia Park");
+    expect(said(tweak)).toBe("Olivia Park changed the housekeeping settings");
     expect(within(tweak).getByText("Skill no agent loads: 2 → 1 day")).toBeInTheDocument();
   });
 
@@ -489,12 +490,10 @@ describe("the housekeeping history", () => {
 
     render(<HousekeepingHistoryList />, { wrapper });
 
-    expect(
-      within((await screen.findByText("Refund desk")).closest("li") as HTMLElement).getByText(
-        "Restored",
-      ),
-    ).toBeInTheDocument();
-    expect(within(entry("Daily digest")).getByText("Resumed")).toBeInTheDocument();
+    expect(said((await screen.findByText("Refund desk")).closest("li") as HTMLElement)).toBe(
+      "Olivia Park restored Refund desk",
+    );
+    expect(said(entry("Daily digest"))).toBe("Olivia Park resumed Daily digest");
   });
 
   it("says what a person acted through, and who acted when nobody did", async () => {
@@ -510,13 +509,13 @@ describe("the housekeeping history", () => {
     render(<HousekeepingHistoryList />, { wrapper });
 
     const keyed = (await screen.findByText("Keyed")).closest("li") as HTMLElement;
-    expect(within(keyed).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(said(keyed)).toMatch(/^Olivia Park archived Keyed/);
     expect(within(keyed).getByText("via API key ak_12ab…")).toBeInTheDocument();
     expect(within(entry("Unlabelled key")).getByText("via an API key")).toBeInTheDocument();
     expect(within(entry("Architect")).getByText("via AI Architect")).toBeInTheDocument();
     expect(within(entry("Client")).getByText("via an AI client")).toBeInTheDocument();
     expect(within(entry("Fired")).getByText("via routine Morning digest")).toBeInTheDocument();
-    expect(within(entry("Shell")).getByText("By the system")).toBeInTheDocument();
+    expect(said(entry("Shell"))).toBe("The system archived Shell");
   });
 
   it("dates a planned pause or revocation, and says why one was called off", async () => {
@@ -539,22 +538,21 @@ describe("the housekeeping history", () => {
     render(<HousekeepingHistoryList />, { wrapper });
 
     const planned = (await screen.findByText("Digest")).closest("li") as HTMLElement;
-    expect(within(planned).getByText("Pause planned")).toBeInTheDocument();
-    expect(within(planned).getByText("By housekeeping")).toBeInTheDocument();
+    expect(said(planned)).toBe("Housekeeping planned to pause Digest");
     expect(within(planned).getByText("Due Dec 18, 2026")).toBeInTheDocument();
     expect(within(planned).getByText(/40/)).toBeInTheDocument();
     expect(
       within(entry("Deploy key")).getByText("Its revocation moved more than a week away"),
     ).toBeInTheDocument();
-    expect(within(entry("Odd key")).getByText("Revocation called off")).toBeInTheDocument();
+    expect(said(entry("Odd key"))).toMatch(/called off the revocation of Odd key$/);
     expect(
       within(entry("Stale base")).getByText("Its suggestion no longer applies"),
     ).toBeInTheDocument();
     for (const [name, title] of [
-      ["Broken digest", "Couldn't pause"],
-      ["Stuck key", "Couldn't revoke"],
+      ["Broken digest", "couldn't pause"],
+      ["Stuck key", "couldn't revoke"],
     ] as const) {
-      expect(within(entry(name)).getByText(title)).toBeInTheDocument();
+      expect(said(entry(name))).toContain(`${title} ${name}`);
       expect(
         within(entry(name)).getByText("It will try again on the next nightly pass"),
       ).toBeInTheDocument();
@@ -572,10 +570,64 @@ describe("the housekeeping history", () => {
     render(<HousekeepingHistoryList own />, { wrapper });
 
     const muted = (await screen.findByText("Old digest")).closest("li") as HTMLElement;
-    expect(within(muted).getByText("Chose never to be reminded")).toBeInTheDocument();
-    expect(within(entry("Old base")).getByText("Asked to be reminded again")).toBeInTheDocument();
-    expect(within(entry("Later key")).getByText("Put off for later")).toBeInTheDocument();
+    expect(said(muted)).toMatch(/chose never to be reminded about Old digest$/);
+    expect(said(entry("Old base"))).toMatch(/asked to be reminded again about Old base$/);
+    expect(said(entry("Later key"))).toMatch(/put off Later key for later$/);
     expect(within(entry("Later key")).getByText("Until Jan 8, 2027")).toBeInTheDocument();
-    expect(within(entry("Back key")).getByText("Brought back now")).toBeInTheDocument();
+    expect(said(entry("Back key"))).toMatch(/brought back Back key$/);
+  });
+
+  it("breaks the feed by day, Today and Yesterday by name", async () => {
+    const DAY = 24 * 3600 * 1000;
+    const midday = new Date();
+    midday.setHours(12, 0, 0, 0);
+    const at = (days: number) => new Date(midday.getTime() - days * DAY).toISOString();
+    answer([
+      item({ resource_name: "Today's", at: at(0) }),
+      item({ resource_name: "Yesterday's", at: at(1) }),
+      item({ resource_name: "Older", at: "2026-11-02T12:00:00Z" }),
+      item({ resource_name: "Same day", at: "2026-11-02T13:00:00Z" }),
+    ]);
+    render(<HousekeepingHistoryList />, { wrapper });
+    await screen.findByText("Older");
+    const days = screen.getAllByRole("region");
+    expect(days.map((day) => day.getAttribute("aria-label"))).toEqual([
+      "Today",
+      "Yesterday",
+      "Nov 2, 2026",
+    ]);
+    expect(within(days[2]!).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("names yesterday the day after the clocks change", async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "Europe/Warsaw";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 26, 9, 0));
+    try {
+      answer([item({ resource_name: "Before", at: new Date(2026, 9, 25, 12, 0).toISOString() })]);
+      render(<HousekeepingHistoryList />, { wrapper });
+      await screen.findByText("Before");
+      expect(screen.getByRole("region")).toHaveAttribute("aria-label", "Yesterday");
+    } finally {
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
+  it("draws the actor's avatar, housekeeping's mark, and each resource as a chip", async () => {
+    answer([
+      item(),
+      item({ resource_name: "By policy", actor_user_id: null, actor_name: null }),
+      item({ resource_type: "routine", resource_id: null, resource_name: null }),
+      item({ actor_name: "Nameless", resource_type: null, resource_name: null }),
+    ]);
+    render(<HousekeepingHistoryList />, { wrapper });
+    const archived = (await screen.findByText("Refund desk")).closest("li") as HTMLElement;
+    expect(within(archived).getByText("OP")).toBeInTheDocument();
+    expect(entry("By policy").querySelector("svg")).not.toBeNull();
+    expect(said(entry("Routine"))).toBe("Olivia Park archived Routine");
+    expect(said(entry("Nameless"))?.trim()).toBe("Nameless archived");
   });
 });

@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Broom } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
+import { FILTER_CONTROL } from "@/components/ui/control-styles";
+import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
+  Badge,
   Pager,
   Select,
   SelectContent,
@@ -25,12 +29,13 @@ import {
   type HousekeepingSettingChange,
 } from "@/lib/housekeeping-api";
 import { type ScheduleCadence, scheduleText } from "@/lib/trigger-format";
-import { timeAgo } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import { cadenceLabel } from "@/lib/watch-cadence";
 import { useAuthStore } from "@/stores/auth-store";
 import { Perm } from "@/types/permissions";
 import { ARCHIVE_STOP_ORDER } from "@/components/agents/archive-impact";
 import { useReasonLabel } from "./finding-badge";
+import { type IdentifiedResource, useResourceIdentity } from "./page/resource-identity";
 
 const KEEP_REASONS = ["seasonal", "used_outside_platform", "other"];
 const CALL_OFF_REASONS = ["kept", "paused", "policy_off", "used", "gone", "waiting"];
@@ -61,6 +66,7 @@ const ANY = "any";
  */
 export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
   const t = useTranslations("teams.housekeeping.history");
+  const tPage = useTranslations("housekeeping.page.history");
   const tc = useTranslations("common");
   const { can } = usePermissions();
   const [page, setPage] = useState(0);
@@ -86,11 +92,7 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
   else
     body = (
       <>
-        <ul className="divide-border divide-y rounded-lg border text-sm">
-          {history.data.items.map((item) => (
-            <HistoryRow key={item.id} item={item} />
-          ))}
-        </ul>
+        <Feed items={history.data.items} />
         <Pager
           page={page}
           pageCount={Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE))}
@@ -104,14 +106,24 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
     );
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="flex min-w-0 items-baseline gap-2">
+          <span className="text-base font-semibold">{t("title")}</span>
+          <span className="text-muted-foreground truncate text-sm font-normal">
+            {tPage("caption")}
+          </span>
+        </h2>
+        <span className="flex-1" />
         <Select
           value={filters.type ?? ANY}
           onValueChange={(value) =>
             narrow({ type: value === ANY ? null : (value as HousekeepingResourceType) })
           }
         >
-          <SelectTrigger className="w-48 max-w-full" aria-label={t("filterType")}>
+          <SelectTrigger
+            className={cn(FILTER_CONTROL, "w-auto max-w-full")}
+            aria-label={t("filterType")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -144,7 +156,10 @@ function PersonFilter({
   const { members } = useMembers(useTenantId() ?? "");
   return (
     <Select value={actor ?? ANY} onValueChange={(value) => onChange(value === ANY ? null : value)}>
-      <SelectTrigger className="w-56 max-w-full" aria-label={t("filterPerson")}>
+      <SelectTrigger
+        className={cn(FILTER_CONTROL, "w-auto max-w-full")}
+        aria-label={t("filterPerson")}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -159,8 +174,87 @@ function PersonFilter({
   );
 }
 
+/** When a day began in the reader's own time zone, for the feed's day breaks. */
+function dayOf(iso: string): number {
+  const at = new Date(iso);
+  return new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+}
+
+/** The entries under a header row for each day: Today, Yesterday, then the date. */
+function Feed({ items }: { items: readonly HousekeepingHistoryItem[] }) {
+  const t = useTranslations("housekeeping.page.history");
+  const locale = useLocale();
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
+  const days = new Map<number, HousekeepingHistoryItem[]>();
+  for (const item of items) {
+    const day = dayOf(item.at);
+    days.set(day, [...(days.get(day) ?? []), item]);
+  }
+  const label = (day: number) =>
+    day === today
+      ? t("today")
+      : day === yesterday
+        ? t("yesterday")
+        : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(day));
+  return (
+    <div className="overflow-hidden rounded-xl border text-sm">
+      {[...days].map(([day, entries]) => (
+        <section key={day} aria-label={label(day)}>
+          <h3 className="bg-muted/50 text-muted-foreground border-b px-4 py-2 text-xs font-medium">
+            {label(day)}
+          </h3>
+          <ul className="divide-border divide-y border-b last:border-b-0">
+            {entries.map((item) => (
+              <HistoryRow key={item.id} item={item} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Who an entry names as having done it: the reader, a member, or housekeeping itself. */
+function Actor({ item }: { item: HousekeepingHistoryItem }) {
+  if (item.actor_user_id === null)
+    return (
+      <span
+        aria-hidden
+        className="bg-muted text-muted-foreground grid size-6 shrink-0 place-items-center rounded-full"
+      >
+        <Broom className="size-3.5" />
+      </span>
+    );
+  return (
+    <EntityAvatar
+      seed={item.actor_user_id}
+      name={item.actor_name ?? ""}
+      size="sm"
+      ariaHidden
+      className="shrink-0"
+    />
+  );
+}
+
+/** The resource an entry is about, as a chip with its mark, or its type where unnamed. */
+function ResourceChip({ resource }: { resource: IdentifiedResource }) {
+  const t = useTranslations("teams.housekeeping.history");
+  const { mark } = useResourceIdentity(resource, { size: "sm" });
+  return (
+    <span className="bg-muted/70 mx-0.5 inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 align-middle font-medium">
+      {mark}
+      <span className="min-w-0 wrap-anywhere">
+        {resource.resource_name || t(`types.${resource.resource_type}`)}
+      </span>
+    </span>
+  );
+}
+
 function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const t = useTranslations("teams.housekeeping.history");
+  const tPage = useTranslations("housekeeping.page.history");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const me = useAuthStore((state) => state.user?.id);
@@ -168,62 +262,72 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const change = useChange()(item);
   const settings = useSettings()(item.settings);
   const stopped = useStopped()(item.stopped);
-  const type = item.resource_type && t(`types.${item.resource_type}`);
   const via = item.via && t(`via.${item.via.kind}`, { label: item.via.label ?? "none" });
-  const due =
-    item.due_at &&
-    t("dueOn", {
-      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.due_at)),
-    });
-  const until =
-    item.until &&
-    t("until", {
-      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.until)),
-    });
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
+  const due = item.due_at && t("dueOn", { date: date(item.due_at) });
+  const until = item.until && t("until", { date: date(item.until) });
   const again =
-    item.suggested_again_at &&
-    t("suggestedAgain", {
-      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-        new Date(item.suggested_again_at),
-      ),
-    });
-  const who =
-    item.actor_user_id === null
-      ? t(item.system ? "bySystem" : "byPolicy")
-      : item.actor_user_id === me
-        ? t("byYou")
-        : item.actor_name
-          ? t("by", { name: item.actor_name })
-          : t("byFormer");
+    item.suggested_again_at && t("suggestedAgain", { date: date(item.suggested_again_at) });
+  const actor = tPage("actor", {
+    who:
+      item.actor_user_id === null
+        ? item.system
+          ? "system"
+          : "policy"
+        : item.actor_user_id === me
+          ? "you"
+          : item.actor_name
+            ? "named"
+            : "former",
+    name: item.actor_name ?? "",
+  });
+  const sentence = settings.master === null ? item.kind : settings.master;
+  const details = [
+    change,
+    due,
+    until,
+    again,
+    ...settings.lines,
+    why && (item.kind === "resolved" ? t("resolvedWhy", { why }) : why),
+  ].filter((part): part is string => Boolean(part));
   return (
-    <li className="flex flex-col gap-0.5 px-3 py-2">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-medium">{settings.title ?? t(`kinds.${item.kind}`)}</span>
-        {item.resource_name ? (
-          <>
-            <span className="min-w-0 wrap-anywhere">{item.resource_name}</span>
-            <span className="text-muted-foreground text-xs">{type}</span>
-          </>
-        ) : (
-          type && <span>{type}</span>
+    <li className="flex items-start gap-3 px-4 py-3">
+      <Actor item={item} />
+      <div className="min-w-0 flex-1">
+        <p className="leading-6">
+          {tPage.rich(`sentence.${sentence}`, {
+            actor: () => <span className="font-semibold">{actor}</span>,
+            resource: () =>
+              item.resource_type !== null && (
+                <ResourceChip
+                  resource={{
+                    resource_type: item.resource_type,
+                    resource_id: item.resource_id ?? "",
+                    resource_name: item.resource_name ?? "",
+                  }}
+                />
+              ),
+          })}
+          {[via, stopped]
+            .filter((tag): tag is string => Boolean(tag))
+            .map((tag) => (
+              <Badge key={tag} variant="outline" className="ml-1.5 align-middle font-normal">
+                {tag}
+              </Badge>
+            ))}
+        </p>
+        {details.length > 0 && (
+          <p className="text-muted-foreground flex flex-wrap gap-x-1.5 text-xs [&>span+span]:before:mr-1.5 [&>span+span]:before:content-['·']">
+            {details.map((detail) => (
+              <span key={detail}>{detail}</span>
+            ))}
+          </p>
         )}
-        <span className="text-muted-foreground ml-auto text-xs">
-          {timeAgo(item.at, tTime, locale)}
-        </span>
       </div>
-      <div className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
-        <span>{who}</span>
-        {via && <span>{via}</span>}
-        {change && <span>{change}</span>}
-        {stopped && <span>{stopped}</span>}
-        {due && <span>{due}</span>}
-        {until && <span>{until}</span>}
-        {again && <span>{again}</span>}
-        {settings.lines.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
-        {why && <span>{item.kind === "resolved" ? t("resolvedWhy", { why }) : why}</span>}
-      </div>
+      <span className="text-muted-foreground shrink-0 pt-0.5 text-xs">
+        {timeAgo(item.at, tTime, locale)}
+      </span>
     </li>
   );
 }
@@ -244,9 +348,9 @@ function useStopped(): (stopped: Record<string, number>) => string | null {
   };
 }
 
-/** A settings change in words: the master switch as its title, every other value moved. */
+/** A settings change in words: the master switch as its sentence, every other value moved. */
 function useSettings(): (changes: HousekeepingSettingChange[]) => {
-  title: string | null;
+  master: "switchedOn" | "switchedOff" | null;
   lines: string[];
 } {
   const t = useTranslations("teams.housekeeping.history");
@@ -254,7 +358,7 @@ function useSettings(): (changes: HousekeepingSettingChange[]) => {
   return (changes) => {
     const master = changes.find(({ setting }) => setting === "enabled");
     return {
-      title: master ? t(master.after ? "switchedOn" : "switchedOff") : null,
+      master: master ? (master.after ? "switchedOn" : "switchedOff") : null,
       lines: changes
         .filter((change) => change !== master)
         .map(({ setting, value, before, after }) =>

@@ -9543,6 +9543,8 @@
         "noAmount": "tutar yok",
         "byType": "Türe göre",
         "otherTypes": "{count, plural, other {# diğer tür}}",
+        "otherBar": "Diğer",
+        "typeWithCount": "{type} · {count}",
         "trend": "Son 8 hafta",
         "trendCaption": "Her haftanın sonunda açık öneriler",
         "trendCaptionAmount": "Her haftanın sonunda olası aylık tasarruf",
@@ -10724,11 +10726,11 @@
       },
       "housekeeping-summary": {
         "title": "Temizliğin buldukları",
-        "body": "İncelemenizi bekleyenler, ne kadar tasarruf sağlayacakları, temizliğin bu hafta neyi duraklatacağı veya iptal edeceği ve kenara koyduklarınız. Her sayı kendi sekmesini açar."
+        "body": "Olası tasarruf önerileri toplar ve her türün çubuğu listeyi süzer. Bu hafta, temizliğin neyi ne zaman duraklatacağını veya iptal edeceğini gösterir; Kenara ayrılan ise ertelediklerinizi, susturduklarınızı ve tuttuklarınızı sayar."
       },
       "housekeeping-tabs": {
-        "title": "İncele, planla, geçmişe bak",
-        "body": "İncelenecek, önerileri türe göre gruplar. Yakında, temizliğin neyi ne zaman yapacağını; Gizlenen ve tutulan, ertelediklerinizi, sessize aldıklarınızı veya tuttuklarınızı; Geçmiş ise yapılanları gösterir."
+        "title": "İncele, kenara ayır, geçmişe bak",
+        "body": "İncelenecek, her kaynak için bir kart gösterir; en büyük kazançlar önce gelir. Gizlenen ve tutulan, ertelediklerinizi, susturduklarınızı ve tuttuklarınızı; Geçmiş ise kimin neye karar verdiğini ve temizliğin ne yaptığını listeler."
       },
       "workflows-review-banner": {
         "title": "Göz atmaya değer",
@@ -13630,10 +13632,6 @@
         "none": "Henüz bir şey olmadı.",
         "loadFailed": "Geçmiş yüklenemedi.",
         "count": "{count, plural, one {# kayıt} other {# kayıt}}",
-        "by": "Yapan: {name}",
-        "byYou": "Yapan: siz",
-        "byPolicy": "Yapan: temizlik",
-        "bySystem": "Yapan: sistem",
         "via": {
           "api_key": "{label, select, none {bir API anahtarıyla} other {{label}… API anahtarıyla}}",
           "assistant": "{label, select, none {bir asistanla} other {{label} ile}}",
@@ -13643,39 +13641,11 @@
           "member_removed": "sahibini organizasyondan çıkararak",
           "member_left": "organizasyondan ayrılarak"
         },
-        "byFormer": "Yapan: eski bir üye",
         "open": "Geçmişi aç",
         "filterType": "Tür",
         "anyType": "Her tür",
         "filterPerson": "Kişi",
         "anyone": "Herkes",
-        "kinds": {
-          "resolved": "Bir değişiklikle çözüldü",
-          "settings_updated": "Ayarlar değiştirildi",
-          "kept": "Saklandı",
-          "keep_withdrawn": "Saklama bırakıldı",
-          "keep_expired": "Saklama süresi doldu",
-          "paused_by_policy": "Temizlik tarafından duraklatıldı",
-          "revoked_by_policy": "Temizlik tarafından iptal edildi",
-          "pause_called_off": "Duraklatmadan vazgeçildi",
-          "archived": "Arşivlendi",
-          "deleted": "Silindi",
-          "paused": "Duraklatıldı",
-          "deactivated": "Kapatıldı",
-          "revoked": "İptal edildi",
-          "changed": "Değiştirildi",
-          "restored": "Geri yüklendi",
-          "resumed": "Sürdürüldü",
-          "pause_planned": "Duraklatma planlandı",
-          "revocation_planned": "İptal planlandı",
-          "revocation_withdrawn": "İptalden vazgeçildi",
-          "pause_failed": "Duraklatılamadı",
-          "revoke_failed": "İptal edilemedi",
-          "muted": "Bir daha hatırlatılmaması seçildi",
-          "unmuted": "Hatırlatmalar yeniden açıldı",
-          "snoozed": "Sonraya ertelendi",
-          "unsnoozed": "Şimdi geri getirildi"
-        },
         "types": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -13713,8 +13683,6 @@
         "pausedByHousekeeping": "Temizlik tarafından duraklatıldı",
         "resolvedWhy": "Çözüldü: {why}",
         "alsoStopped": "Ayrıca durduruldu: {list}",
-        "switchedOn": "Temizlik açıldı",
-        "switchedOff": "Temizlik kapatıldı",
         "setting": {
           "days": "{rule}: {before} → {after, plural, one {# gün} other {# gün}}",
           "switch": "{rule}: {before, select, true {açık} other {kapalı}} → {after, select, true {açık} other {kapalı}}"
@@ -28023,15 +27991,8 @@
       "loadFailed": "Temizlik yüklenemedi.",
       "off": "Temizlik kapalı, bu yüzden hiçbir şey önerilmiyor veya planlanmıyor.",
       "switchOn": "Aç",
-      "summary": {
-        "toReview": "İncelenecek",
-        "couldSave": "Olası tasarruf / ay",
-        "comingUp": "Bu hafta planlanan",
-        "hiddenAndKept": "Gizlenen ve tutulan"
-      },
       "tabs": {
         "review": "İncelenecek",
-        "comingUp": "Yakında",
         "hidden": "Gizlenen ve tutulan",
         "history": "Geçmiş"
       },
@@ -28039,41 +28000,58 @@
         "loadFailed": "Öneriler yüklenemedi.",
         "empty": "İncelenecek bir şey yok",
         "emptyHint": "Temizliğin üzerinde işlem yapabileceğiniz bir önerisi yok. Kenara koyduklarınız Gizlenen ve tutulan sekmesinde.",
-        "groupBy": "Gruplandır",
-        "group": {
-          "type": "Tür",
-          "owner": "Sahip",
-          "rule": "Kural"
-        },
-        "comingUp": "{count, plural, one {Bu hafta # şey olacak} other {Bu hafta # şey olacak}}",
-        "seeComingUp": "Yakında olanları gör",
-        "pauses": "{name}: {date} tarihinde duraklatılacak",
-        "revokes": "{name}: {date} tarihinde iptal edilecek",
         "unnamed": "Adsız kaynak",
-        "count": "{count, plural, one {# öneri} other {# öneri}}",
-        "countAndSaving": "{count, plural, one {# öneri} other {# öneri}} · {amount}/ay",
         "openList": "{list} aç",
-        "showMore": "{count, plural, one {# tane daha göster} other {# tane daha göster}}",
-        "organization": "Organizasyon"
-      },
-      "comingUp": {
-        "loadFailed": "Temizliğin planları yüklenemedi.",
-        "empty": "Planlanan bir şey yok",
-        "emptyHint": "Temizlik, üzerinde işlem yapabileceğiniz hiçbir şey için duraklatma veya iptal duyurmadı.",
-        "thisWeek": "Bu hafta",
-        "later": "Daha sonra"
+        "organization": "Organizasyon",
+        "aMonth": "aylık",
+        "noSaving": "tasarruf yok",
+        "moreReasons": "{count, plural, other {+# daha}}",
+        "biggestWins": "Önce en büyük kazançlar",
+        "biggestWinsCount": "{total} içinden {shown} · tasarruf sağlar veya vadesi gelir",
+        "all": "Tüm öneriler",
+        "otherTypes": "Diğer",
+        "countSaving": "{count} · aylık {amount}",
+        "dueThisWeek": "Bu hafta vadesi gelen",
+        "removeFilter": "{filter} filtresini kaldır",
+        "noMatch": "Bu filtrelerle eşleşen öneri yok",
+        "clearFilters": "Filtreleri temizle",
+        "showOthers": "{count, plural, other {Diğer #'i göster}}",
+        "yours": "Siz",
+        "filters": {
+          "type": "Tür",
+          "anyType": "Her tür",
+          "owner": "Sahip",
+          "anyOwner": "Her sahip",
+          "reason": "Neden",
+          "anyReason": "Her neden",
+          "otherReason": "Başka bir neden"
+        },
+        "sort": {
+          "label": "Sırala",
+          "saving": "Tasarruf",
+          "waiting": "En uzun bekleyen",
+          "due": "Vade tarihi"
+        },
+        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}"
       },
       "hidden": {
         "loadFailed": "Kenara koyduklarınız yüklenemedi.",
         "empty": "Gizlenen veya tutulan bir şey yok",
         "emptyHint": "Ertelediğiniz öneriler, hatırlatılmak istemediğiniz kaynaklar ve üzerinde işlem yapabildiklerinizdeki tutmalar burada görünür.",
-        "snoozed": "Ertelenenler",
-        "muted": "Asla hatırlatma",
-        "kept": "Tutulanlar"
+        "filter": {
+          "snoozed": "Ertelenenler",
+          "muted": "Asla hatırlatma",
+          "kept": "Tutulanlar",
+          "all": "Tümü",
+          "label": "Göster"
+        },
+        "comesBack": "{date} tarihinde geri gelir",
+        "since": "{date} tarihinden beri",
+        "until": "{until, select, never {Biri durdurana kadar} other {{until} tarihine kadar}}{who, select, you { · sizin tarafınızdan} nobody {} other { · {name} tarafından}}",
+        "note": "“{note}”",
+        "noMatch": "Kenara ayrılanlardan eşleşen yok"
       },
       "row": {
-        "perMonth": "{amount}/ay",
-        "firstSeen": "{reason}, ilk görülme {date}",
         "member": "Üye",
         "owner": "Sahibi: {name}"
       },
@@ -28114,6 +28092,62 @@
         "secret_unreferenced": "Hiçbir şeyin başvurmadığı vault anahtarı",
         "eval_schedule_unchanged": "Değişiklik olmadan yinelenen zamanlanmış test",
         "model_profile_no_history": "Hiçbir şeyin kullanmadığı model"
+      },
+      "rail": {
+        "couldSave": "Olası tasarruf",
+        "toReview": "İncelenecek",
+        "aMonth": "aylık",
+        "suggestionsPriced": "{count, plural, one {# öneri} other {# öneri}} · {priced, plural, =0 {hiçbirinin fiyatı yok} one {# tanesinin fiyatı var} other {# tanesinin fiyatı var}}",
+        "thisWeek": "Bu hafta",
+        "plannedCount": "Bu hafta · {count} planlı",
+        "showInList": "Listede göster",
+        "weekFailed": "Bu haftanın planı yüklenemedi.",
+        "nothingPlanned": "Temizlik, sizin olan hiçbir şey için bir şey planlamıyor.",
+        "firstDue": "İlk: {name}, {date} tarihinde {kind, select, revoke {iptal ediliyor} other {duraklatılıyor}}",
+        "pauses": "Duraklatılır",
+        "revokes": "İptal edilir",
+        "keepToCallOff": "Eylemini iptal etmek için kaynağı tutun.",
+        "setAside": "Kenara ayrılan",
+        "open": "Aç",
+        "nothingSetAside": "Hiçbir şeyi ertelemediniz, susturmadınız veya tutmadınız."
+      },
+      "header": {
+        "rules": "Kurallar ve anahtarlar"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Bir değişiklikle çözüldü <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Ayarlar değiştirildi",
+          "kept": "<actor>{actor}</actor> · Saklandı <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Saklama bırakıldı <resource></resource>",
+          "keep_expired": "Saklama süresi doldu <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Duraklatıldı <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · İptal edildi <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Duraklatmadan vazgeçildi <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Arşivlendi <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Silindi <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Duraklatıldı <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Kapatıldı <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · İptal edildi <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Değiştirildi <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Geri yüklendi <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Sürdürüldü <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Duraklatma planlandı <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · İptal planlandı <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · İptalden vazgeçildi <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Duraklatılamadı <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · İptal edilemedi <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Bir daha hatırlatılmaması seçildi <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Hatırlatmalar yeniden açıldı <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Sonraya ertelendi <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Şimdi geri getirildi <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Temizlik açıldı",
+          "switchedOff": "<actor>{actor}</actor> · Temizlik kapatıldı"
+        },
+        "actor": "{who, select, you {Siz} policy {Temizlik} system {Sistem} former {Eski bir üye} other {{name}}}",
+        "caption": "kim neye karar verdi ve temizlik ne yaptı",
+        "today": "Bugün",
+        "yesterday": "Dün"
       }
     }
   },

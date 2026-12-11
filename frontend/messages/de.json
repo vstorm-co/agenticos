@@ -4099,6 +4099,8 @@
         "noAmount": "kein Betrag",
         "byType": "Nach Typ",
         "otherTypes": "{count, plural, one {# weiterer Typ} other {# weitere Typen}}",
+        "otherBar": "Sonstige",
+        "typeWithCount": "{type} · {count}",
         "trend": "Letzte 8 Wochen",
         "trendCaption": "Offene Vorschläge am Ende jeder Woche",
         "trendCaptionAmount": "Mögliche monatliche Ersparnis am Ende jeder Woche",
@@ -6668,11 +6670,11 @@
       },
       "housekeeping-summary": {
         "title": "Was Aufräumen gefunden hat",
-        "body": "Was auf deine Prüfung wartet, was es sparen würde, was Aufräumen diese Woche pausiert oder widerruft und was du zurückgestellt hast. Jede Zahl öffnet ihren Tab."
+        "body": "Mögliche Ersparnis summiert die Vorschläge, und der Balken jedes Typs filtert die Liste. Diese Woche zeigt, was Aufräumen wann pausiert oder widerruft, und Zurückgestellt zählt, was du verschoben, stummgeschaltet oder behalten hast."
       },
       "housekeeping-tabs": {
-        "title": "Prüfen, planen, zurückblicken",
-        "body": "Zu prüfen gruppiert die Vorschläge nach Typ. Demnächst zeigt, was Aufräumen wann tut, Ausgeblendet und behalten, was du zurückgestellt, stummgeschaltet oder behalten hast, und Verlauf, was erledigt wurde."
+        "title": "Prüfen, zurückstellen, zurückblicken",
+        "body": "Zu prüfen zeigt eine Karte pro Ressource, die größten Gewinne zuerst. Ausgeblendet und behalten listet, was du verschoben, stummgeschaltet oder behalten hast, und Verlauf, wer was entschieden und was Aufräumen getan hat."
       },
       "org-system-agents": {
         "title": "Hintergrunddienste",
@@ -11117,10 +11119,6 @@
         "none": "Bisher ist nichts passiert.",
         "loadFailed": "Der Verlauf konnte nicht geladen werden.",
         "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
-        "by": "Von {name}",
-        "byYou": "Von dir",
-        "byPolicy": "Vom Aufräumen",
-        "bySystem": "Vom System",
         "via": {
           "api_key": "{label, select, none {über einen API-Schlüssel} other {über API-Schlüssel {label}…}}",
           "assistant": "{label, select, none {über einen Assistenten} other {über {label}}}",
@@ -11130,39 +11128,11 @@
           "member_removed": "durch Entfernen der Person aus der Organisation",
           "member_left": "durch Verlassen der Organisation"
         },
-        "byFormer": "Von einem ehemaligen Mitglied",
         "open": "Verlauf öffnen",
         "filterType": "Typ",
         "anyType": "Jeder Typ",
         "filterPerson": "Person",
         "anyone": "Alle",
-        "kinds": {
-          "resolved": "Durch eine Änderung erledigt",
-          "settings_updated": "Einstellungen geändert",
-          "kept": "Behalten",
-          "keep_withdrawn": "Nicht mehr behalten",
-          "keep_expired": "Behalten abgelaufen",
-          "paused_by_policy": "Vom Aufräumen pausiert",
-          "revoked_by_policy": "Vom Aufräumen widerrufen",
-          "pause_called_off": "Pause abgesagt",
-          "archived": "Archiviert",
-          "deleted": "Gelöscht",
-          "paused": "Pausiert",
-          "deactivated": "Ausgeschaltet",
-          "revoked": "Widerrufen",
-          "changed": "Geändert",
-          "restored": "Wiederhergestellt",
-          "resumed": "Fortgesetzt",
-          "pause_planned": "Pause geplant",
-          "revocation_planned": "Widerruf geplant",
-          "revocation_withdrawn": "Widerruf abgesagt",
-          "pause_failed": "Pausieren fehlgeschlagen",
-          "revoke_failed": "Widerruf fehlgeschlagen",
-          "muted": "Nie mehr erinnern gewählt",
-          "unmuted": "Erinnerungen wieder eingeschaltet",
-          "snoozed": "Auf später verschoben",
-          "unsnoozed": "Jetzt zurückgeholt"
-        },
         "types": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -11200,8 +11170,6 @@
         "pausedByHousekeeping": "Vom Aufräumen pausiert",
         "resolvedWhy": "Erledigt: {why}",
         "alsoStopped": "Außerdem gestoppt: {list}",
-        "switchedOn": "Aufräumen eingeschaltet",
-        "switchedOff": "Aufräumen ausgeschaltet",
         "setting": {
           "days": "{rule}: {before} → {after, plural, one {# Tag} other {# Tage}}",
           "switch": "{rule}: {before, select, true {an} other {aus}} → {after, select, true {an} other {aus}}"
@@ -30570,15 +30538,8 @@
       "loadFailed": "Aufräumen konnte nicht geladen werden.",
       "off": "Aufräumen ist ausgeschaltet, daher wird nichts vorgeschlagen oder geplant.",
       "switchOn": "Einschalten",
-      "summary": {
-        "toReview": "Zu prüfen",
-        "couldSave": "Mögliche Ersparnis / Monat",
-        "comingUp": "Diese Woche geplant",
-        "hiddenAndKept": "Ausgeblendet und behalten"
-      },
       "tabs": {
         "review": "Zu prüfen",
-        "comingUp": "Demnächst",
         "hidden": "Ausgeblendet und behalten",
         "history": "Verlauf"
       },
@@ -30586,41 +30547,58 @@
         "loadFailed": "Die Vorschläge konnten nicht geladen werden.",
         "empty": "Nichts zu prüfen",
         "emptyHint": "Aufräumen hat keinen Vorschlag, um den du dich kümmern kannst. Was du zurückgestellt hast, findest du unter Ausgeblendet und behalten.",
-        "groupBy": "Gruppieren nach",
-        "group": {
-          "type": "Typ",
-          "owner": "Eigentümer",
-          "rule": "Regel"
-        },
-        "comingUp": "{count, plural, one {Diese Woche passiert # Sache} other {Diese Woche passieren # Dinge}}",
-        "seeComingUp": "Demnächst ansehen",
-        "pauses": "{name} wird am {date} pausiert",
-        "revokes": "{name} wird am {date} widerrufen",
         "unnamed": "Unbenannte Ressource",
-        "count": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
-        "countAndSaving": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {amount}/Monat",
         "openList": "{list} öffnen",
-        "showMore": "{count, plural, one {# weiteren anzeigen} other {# weitere anzeigen}}",
-        "organization": "Die Organisation"
-      },
-      "comingUp": {
-        "loadFailed": "Was Aufräumen plant, konnte nicht geladen werden.",
-        "empty": "Nichts geplant",
-        "emptyHint": "Aufräumen hat für nichts, um das du dich kümmern kannst, eine Pause oder einen Widerruf angekündigt.",
-        "thisWeek": "Diese Woche",
-        "later": "Später"
+        "organization": "Die Organisation",
+        "aMonth": "pro Monat",
+        "noSaving": "keine Ersparnis",
+        "moreReasons": "{count, plural, other {+# weitere}}",
+        "biggestWins": "Größte Gewinne zuerst",
+        "biggestWinsCount": "{shown} von {total} · sparen Geld oder werden fällig",
+        "all": "Alle Vorschläge",
+        "otherTypes": "Sonstige",
+        "countSaving": "{count} · {amount} pro Monat",
+        "dueThisWeek": "Diese Woche fällig",
+        "removeFilter": "Filter {filter} entfernen",
+        "noMatch": "Kein Vorschlag passt zu diesen Filtern",
+        "clearFilters": "Filter zurücksetzen",
+        "showOthers": "{count, plural, other {Die anderen # zeigen}}",
+        "yours": "Du",
+        "filters": {
+          "type": "Typ",
+          "anyType": "Jeder Typ",
+          "owner": "Eigentümer",
+          "anyOwner": "Jeder Eigentümer",
+          "reason": "Grund",
+          "anyReason": "Jeder Grund",
+          "otherReason": "Anderer Grund"
+        },
+        "sort": {
+          "label": "Sortieren",
+          "saving": "Ersparnis",
+          "waiting": "Am längsten wartend",
+          "due": "Fälligkeit"
+        },
+        "moreReasonsNamed": "{count, plural, one {# weiterer Vorschlag: {list}} other {# weitere Vorschläge: {list}}}"
       },
       "hidden": {
         "loadFailed": "Was du zurückgestellt hast, konnte nicht geladen werden.",
         "empty": "Nichts ausgeblendet oder behalten",
         "emptyHint": "Hier erscheinen zurückgestellte Vorschläge, Ressourcen, an die du nie erinnert werden willst, und das Behalten von allem, um das du dich kümmern kannst.",
-        "snoozed": "Zurückgestellt",
-        "muted": "Nie erinnern",
-        "kept": "Behalten"
+        "filter": {
+          "snoozed": "Zurückgestellt",
+          "muted": "Nie erinnern",
+          "kept": "Behalten",
+          "all": "Alle",
+          "label": "Anzeigen"
+        },
+        "comesBack": "Kommt am {date} zurück",
+        "since": "Seit {date}",
+        "until": "{until, select, never {Bis jemand es beendet} other {Bis {until}}}{who, select, you { · von dir} nobody {} other { · von {name}}}",
+        "note": "„{note}“",
+        "noMatch": "Nichts Zurückgestelltes passt"
       },
       "row": {
-        "perMonth": "{amount}/Monat",
-        "firstSeen": "{reason}, zuerst gesehen am {date}",
         "member": "Mitglied",
         "owner": "Gehört {name}"
       },
@@ -30661,6 +30639,62 @@
         "secret_unreferenced": "Vault-Schlüssel, auf den nichts verweist",
         "eval_schedule_unchanged": "Geplante Evaluation ohne Änderung wiederholt",
         "model_profile_no_history": "Modell, das nichts nutzt"
+      },
+      "rail": {
+        "couldSave": "Mögliche Ersparnis",
+        "toReview": "Zu prüfen",
+        "aMonth": "pro Monat",
+        "suggestionsPriced": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {priced, plural, =0 {keiner mit Preis} one {# davon mit Preis} other {# davon mit Preis}}",
+        "thisWeek": "Diese Woche",
+        "plannedCount": "Diese Woche · {count} geplant",
+        "showInList": "In der Liste zeigen",
+        "weekFailed": "Der Plan für diese Woche konnte nicht geladen werden.",
+        "nothingPlanned": "Aufräumen plant nichts für das, was dir gehört.",
+        "firstDue": "Zuerst: {name} wird am {date} {kind, select, revoke {widerrufen} other {pausiert}}",
+        "pauses": "Pausiert",
+        "revokes": "Widerruf",
+        "keepToCallOff": "Behalte eine Ressource, um ihre Aktion abzusagen.",
+        "setAside": "Zurückgestellt",
+        "open": "Öffnen",
+        "nothingSetAside": "Du hast nichts zurückgestellt, stummgeschaltet oder behalten."
+      },
+      "header": {
+        "rules": "Regeln und Schalter"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Durch eine Änderung erledigt <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Einstellungen geändert",
+          "kept": "<actor>{actor}</actor> · Behalten <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Nicht mehr behalten <resource></resource>",
+          "keep_expired": "Behalten abgelaufen <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Pausiert <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Widerrufen <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Pause abgesagt <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Archiviert <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Gelöscht <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Pausiert <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Ausgeschaltet <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Widerrufen <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Geändert <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Wiederhergestellt <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Fortgesetzt <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Pause geplant <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Widerruf geplant <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Widerruf abgesagt <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Pausieren fehlgeschlagen <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Widerruf fehlgeschlagen <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Nie mehr erinnern gewählt <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Erinnerungen wieder eingeschaltet <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Auf später verschoben <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Jetzt zurückgeholt <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Aufräumen eingeschaltet",
+          "switchedOff": "<actor>{actor}</actor> · Aufräumen ausgeschaltet"
+        },
+        "actor": "{who, select, you {Du} policy {Aufräumen} system {Das System} former {Ein ehemaliges Mitglied} other {{name}}}",
+        "caption": "wer was entschieden hat und was Aufräumen getan hat",
+        "today": "Heute",
+        "yesterday": "Gestern"
       }
     }
   },

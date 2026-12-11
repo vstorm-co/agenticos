@@ -4012,6 +4012,8 @@
         "noAmount": "aucun montant",
         "byType": "Par type",
         "otherTypes": "{count, plural, one {# autre type} other {# autres types}}",
+        "otherBar": "Autres",
+        "typeWithCount": "{type} · {count}",
         "trend": "8 dernières semaines",
         "trendCaption": "Suggestions ouvertes à la fin de chaque semaine",
         "trendCaptionAmount": "Économie mensuelle possible à la fin de chaque semaine",
@@ -6762,11 +6764,11 @@
       },
       "housekeeping-summary": {
         "title": "Ce que le rangement a trouvé",
-        "body": "Ce qui attend votre examen, ce que cela économiserait, ce que le rangement mettra en pause ou révoquera cette semaine, et ce que vous avez mis de côté. Chaque chiffre ouvre son onglet."
+        "body": "Économie possible totalise les suggestions, et la barre de chaque type filtre la liste. Cette semaine indique ce que le rangement mettra en pause ou révoquera, et quand, et Mis de côté compte ce que vous avez reporté, mis en sourdine ou conservé."
       },
       "housekeeping-tabs": {
-        "title": "Examiner, planifier et consulter l'historique",
-        "body": "À examiner regroupe les suggestions par type. À venir indique ce que le rangement fera et quand, Masqués et conservés ce que vous avez reporté, masqué ou conservé, et Historique ce qui a été fait."
+        "title": "Examiner, mettre de côté et consulter l'historique",
+        "body": "À examiner affiche une carte par ressource, les plus gros gains d'abord. Masqués et conservés liste ce que vous avez reporté, mis en sourdine ou conservé, et Historique qui a décidé quoi et ce qu'a fait le rangement."
       },
       "skills-import": {
         "title": "Importer un paquet",
@@ -10741,10 +10743,6 @@
         "none": "Rien ne s'est encore passé.",
         "loadFailed": "Impossible de charger l'historique.",
         "count": "{count, plural, one {# entrée} other {# entrées}}",
-        "by": "Par {name}",
-        "byYou": "Par vous",
-        "byPolicy": "Par le rangement",
-        "bySystem": "Par le système",
         "via": {
           "api_key": "{label, select, none {via une clé API} other {via la clé API {label}…}}",
           "assistant": "{label, select, none {via un assistant} other {via {label}}}",
@@ -10754,39 +10752,11 @@
           "member_removed": "en retirant son titulaire de l’organisation",
           "member_left": "en quittant l’organisation"
         },
-        "byFormer": "Par un ancien membre",
         "open": "Ouvrir l’historique",
         "filterType": "Type",
         "anyType": "Tous les types",
         "filterPerson": "Personne",
         "anyone": "Tout le monde",
-        "kinds": {
-          "resolved": "Résolu par une modification",
-          "settings_updated": "Réglages modifiés",
-          "kept": "Conservé",
-          "keep_withdrawn": "Plus conservé",
-          "keep_expired": "Conservation expirée",
-          "paused_by_policy": "Mis en pause par le rangement",
-          "revoked_by_policy": "Révoqué par le rangement",
-          "pause_called_off": "Pause annulée",
-          "archived": "Archivé",
-          "deleted": "Supprimé",
-          "paused": "Mis en pause",
-          "deactivated": "Désactivé",
-          "revoked": "Révoqué",
-          "changed": "Modifié",
-          "restored": "Restauré",
-          "resumed": "Repris",
-          "pause_planned": "Pause planifiée",
-          "revocation_planned": "Révocation planifiée",
-          "revocation_withdrawn": "Révocation annulée",
-          "pause_failed": "Mise en pause impossible",
-          "revoke_failed": "Révocation impossible",
-          "muted": "Choix de ne plus être rappelé",
-          "unmuted": "Rappels réactivés",
-          "snoozed": "Reporté à plus tard",
-          "unsnoozed": "Rappelé maintenant"
-        },
         "types": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -10824,8 +10794,6 @@
         "pausedByHousekeeping": "Mis en pause par le rangement",
         "resolvedWhy": "Résolu : {why}",
         "alsoStopped": "A aussi arrêté {list}",
-        "switchedOn": "Rangement activé",
-        "switchedOff": "Rangement désactivé",
         "setting": {
           "days": "{rule} : {before} → {after, plural, one {# jour} other {# jours}}",
           "switch": "{rule} : {before, select, true {activé} other {désactivé}} → {after, select, true {activé} other {désactivé}}"
@@ -29293,15 +29261,8 @@
       "loadFailed": "Impossible de charger le rangement.",
       "off": "Le rangement est désactivé : rien n'est suggéré ni planifié.",
       "switchOn": "L'activer",
-      "summary": {
-        "toReview": "À examiner",
-        "couldSave": "Économie possible / mois",
-        "comingUp": "Prévu cette semaine",
-        "hiddenAndKept": "Masqués et conservés"
-      },
       "tabs": {
         "review": "À examiner",
-        "comingUp": "À venir",
         "hidden": "Masqués et conservés",
         "history": "Historique"
       },
@@ -29309,41 +29270,58 @@
         "loadFailed": "Impossible de charger les suggestions.",
         "empty": "Rien à examiner",
         "emptyHint": "Le rangement n'a aucune suggestion sur laquelle vous pouvez agir. Ce que vous avez mis de côté se trouve dans Masqués et conservés.",
-        "groupBy": "Regrouper par",
-        "group": {
-          "type": "Type",
-          "owner": "Propriétaire",
-          "rule": "Règle"
-        },
-        "comingUp": "{count, plural, one {# action prévue cette semaine} other {# actions prévues cette semaine}}",
-        "seeComingUp": "Voir à venir",
-        "pauses": "{name} : pause le {date}",
-        "revokes": "{name} : révocation le {date}",
         "unnamed": "Ressource sans nom",
-        "count": "{count, plural, one {# suggestion} other {# suggestions}}",
-        "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mois",
         "openList": "Ouvrir {list}",
-        "showMore": "{count, plural, one {Afficher # de plus} other {Afficher # de plus}}",
-        "organization": "L'organisation"
-      },
-      "comingUp": {
-        "loadFailed": "Impossible de charger ce que le rangement prévoit.",
-        "empty": "Rien de prévu",
-        "emptyHint": "Le rangement n'a annoncé aucune pause ni révocation sur ce que vous pouvez gérer.",
-        "thisWeek": "Cette semaine",
-        "later": "Plus tard"
+        "organization": "L'organisation",
+        "aMonth": "par mois",
+        "noSaving": "aucune économie",
+        "moreReasons": "{count, plural, one {+# autre} other {+# autres}}",
+        "biggestWins": "Les plus gros gains d'abord",
+        "biggestWinsCount": "{shown} sur {total} · économisent ou arrivent à échéance",
+        "all": "Toutes les suggestions",
+        "otherTypes": "Autres",
+        "countSaving": "{count} · {amount} par mois",
+        "dueThisWeek": "Échéance cette semaine",
+        "removeFilter": "Retirer le filtre {filter}",
+        "noMatch": "Aucune suggestion ne correspond à ces filtres",
+        "clearFilters": "Effacer les filtres",
+        "showOthers": "{count, plural, one {Afficher l'autre} other {Afficher les # autres}}",
+        "yours": "Vous",
+        "filters": {
+          "type": "Type",
+          "anyType": "Tous les types",
+          "owner": "Propriétaire",
+          "anyOwner": "Tous les propriétaires",
+          "reason": "Raison",
+          "anyReason": "Toutes les raisons",
+          "otherReason": "Autre raison"
+        },
+        "sort": {
+          "label": "Trier",
+          "saving": "Économie",
+          "waiting": "En attente depuis le plus longtemps",
+          "due": "Échéance"
+        },
+        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}"
       },
       "hidden": {
         "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
         "empty": "Rien de masqué ni de conservé",
         "emptyHint": "Les suggestions reportées, les ressources dont vous ne voulez plus de rappel et les conservations de ce que vous pouvez gérer apparaissent ici.",
-        "snoozed": "Reportés",
-        "muted": "Ne plus me le rappeler",
-        "kept": "Conservés"
+        "filter": {
+          "snoozed": "Reportés",
+          "muted": "Ne plus me le rappeler",
+          "kept": "Conservés",
+          "all": "Tous",
+          "label": "Afficher"
+        },
+        "comesBack": "Revient le {date}",
+        "since": "Depuis le {date}",
+        "until": "{until, select, never {Jusqu'à ce que quelqu'un l'arrête} other {Jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
+        "note": "« {note} »",
+        "noMatch": "Rien de mis de côté ne correspond"
       },
       "row": {
-        "perMonth": "{amount}/mois",
-        "firstSeen": "{reason}, repéré pour la première fois le {date}",
         "member": "Membre",
         "owner": "Propriétaire : {name}"
       },
@@ -29384,6 +29362,62 @@
         "secret_unreferenced": "Clé du vault que rien ne référence",
         "eval_schedule_unchanged": "Évaluation planifiée relancée sans changement",
         "model_profile_no_history": "Modèle que rien n'utilise"
+      },
+      "rail": {
+        "couldSave": "Économie possible",
+        "toReview": "À examiner",
+        "aMonth": "par mois",
+        "suggestionsPriced": "{count, plural, one {# suggestion} other {# suggestions}} · {priced, plural, =0 {aucune n'a de prix} one {# a un prix} other {# ont un prix}}",
+        "thisWeek": "Cette semaine",
+        "plannedCount": "Cette semaine · prévu : {count}",
+        "showInList": "Afficher dans la liste",
+        "weekFailed": "Le plan de cette semaine n'a pas pu être chargé.",
+        "nothingPlanned": "Le rangement ne prévoit rien sur ce qui vous concerne.",
+        "firstDue": "D'abord : {name} est {kind, select, revoke {révoqué} other {mis en pause}} le {date}",
+        "pauses": "Pause",
+        "revokes": "Révocation",
+        "keepToCallOff": "Conservez une ressource pour annuler son action.",
+        "setAside": "Mis de côté",
+        "open": "Ouvrir",
+        "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé."
+      },
+      "header": {
+        "rules": "Règles et réglages"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> · Résolu par une modification <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> · Réglages modifiés",
+          "kept": "<actor>{actor}</actor> · Conservé <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> · Plus conservé <resource></resource>",
+          "keep_expired": "Conservation expirée <resource></resource>",
+          "paused_by_policy": "<actor>{actor}</actor> · Mis en pause <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> · Révoqué <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> · Pause annulée <resource></resource>",
+          "archived": "<actor>{actor}</actor> · Archivé <resource></resource>",
+          "deleted": "<actor>{actor}</actor> · Supprimé <resource></resource>",
+          "paused": "<actor>{actor}</actor> · Mis en pause <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> · Désactivé <resource></resource>",
+          "revoked": "<actor>{actor}</actor> · Révoqué <resource></resource>",
+          "changed": "<actor>{actor}</actor> · Modifié <resource></resource>",
+          "restored": "<actor>{actor}</actor> · Restauré <resource></resource>",
+          "resumed": "<actor>{actor}</actor> · Repris <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> · Pause planifiée <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> · Révocation planifiée <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> · Révocation annulée <resource></resource>",
+          "pause_failed": "<actor>{actor}</actor> · Mise en pause impossible <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> · Révocation impossible <resource></resource>",
+          "muted": "<actor>{actor}</actor> · Choix de ne plus être rappelé <resource></resource>",
+          "unmuted": "<actor>{actor}</actor> · Rappels réactivés <resource></resource>",
+          "snoozed": "<actor>{actor}</actor> · Reporté à plus tard <resource></resource>",
+          "unsnoozed": "<actor>{actor}</actor> · Rappelé maintenant <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> · Rangement activé",
+          "switchedOff": "<actor>{actor}</actor> · Rangement désactivé"
+        },
+        "actor": "{who, select, you {Vous} policy {Le rangement} system {Le système} former {Un ancien membre} other {{name}}}",
+        "caption": "qui a décidé quoi, et ce qu'a fait le rangement",
+        "today": "Aujourd'hui",
+        "yesterday": "Hier"
       }
     }
   },

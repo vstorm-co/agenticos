@@ -1,5 +1,5 @@
 ---
-source_sha: "fb196aee0889"
+source_sha: "8d8e427cc4be"
 ---
 
 # Governance { #governance }
@@ -3183,35 +3183,49 @@ tylko ich właściciel.
 
 **Porządki**, w sekcji **Monitorowanie** paska bocznego, zbierają na jednej
 stronie to, co porządki podpowiadają i planują w całej organizacji. Może ją
-otworzyć każdy członek, a pokazuje mu tylko to, z czym może coś zrobić. Na górze
-są cztery liczby, każda otwiera swoją zakładkę: ile podpowiedzi czeka na
-przegląd, ile miesięcznie zaoszczędziłoby zajęcie się nimi, gdy kwoty są dla
-Ciebie widoczne, co porządki zrobią w tym tygodniu oraz co jest ukryte albo
-zachowane. Gdy porządki są wyłączone, strona o tym mówi, z linkiem do ich
-włączenia dla tego, kto zarządza ustawieniami organizacji.
+otworzyć każdy członek, a pokazuje mu tylko to, z czym może coś zrobić. Gdy
+porządki są wyłączone, strona o tym mówi, z linkiem do ich włączenia dla tego,
+kto zarządza ustawieniami organizacji; dla niego nagłówek linkuje też do
+**Reguł i przełączników**.
 
-- **Do przejrzenia** pokazuje każdą otwartą podpowiedź, pogrupowaną według typu,
-  właściciela albo reguły; grupa z największą oszczędnością jest pierwsza. Każdy
-  wiersz pokazuje zasób tak jak jego własna lista, z powodem, oszczędnością,
-  właścicielem i menu **Przejrzyj**. Grupa pokazuje trzy wiersze, dopóki nie
-  poprosisz o więcej; przy grupowaniu według typu linkuje też do swojej listy. Nad grupami jeden wiersz mówi,
-  co stanie się w tym tygodniu.
-- **Wkrótce** pokazuje każde wstrzymanie i unieważnienie klucza zaplanowane przez
-  porządki, najpierw w tym tygodniu, potem później, każde z dniem i **Zachowaj**.
-  Liczy to samo co liczba na górze: wszystko, czym zarządzasz, łącznie z kluczami
-  członków dla tego, kto nimi zarządza.
-- **Ukryte i zachowane** pokazuje to, co odłożyłeś, z dniem powrotu i
-  **Przypomnij teraz**; to, dla czego wybrałeś **Nigdy**, z **Cofnij**; oraz
-  zachowania tego, z czym możesz coś zrobić, z powodem, notatką, terminem, osobą,
-  która zachowała, i **Przestań zachowywać**. Każda nazwa otwiera stronę zasobu,
-  a gdy jej nie ma, całą jego listę.
+Trzy zakładki stoją obok kolumny z trzema kartami, która w wąskim oknie staje
+się paskiem nad zakładkami:
+
+- **Możliwa oszczędność** sumuje, ile miesięcznie zaoszczędziłoby zajęcie się
+  podpowiedziami, gdy kwoty są dla Ciebie widoczne, a gdy nie, liczy je, z
+  paskiem dla każdego typu: siedmiu największych, potem **Inne**. Pasek filtruje
+  **Do przejrzenia** do swojego typu.
+- **W tym tygodniu** pokazuje, dzień po dniu, wstrzymania i unieważnienia kluczy
+  zaplanowane przez porządki na wszystkim, czym zarządzasz, łącznie z kluczami
+  członków dla tego, kto nimi zarządza, każde z menu do zachowania zasobu.
+  **Pokaż na liście** filtruje do nich Do przejrzenia.
+- **Odłożone** liczy to, co odroczone, wyciszone i zachowane, i otwiera tę
+  zakładkę.
+
+Zakładki:
+
+- **Do przejrzenia** pokazuje jedną kartę na zasób, z powodem i jego dowodem,
+  miesięczną oszczędnością, **+1 więcej**, gdy zasób ma kilka podpowiedzi, dniem
+  zaplanowanego wstrzymania albo unieważnienia, właścicielem, gdy lista obejmuje
+  więcej niż jednego, i menu **Przejrzyj**. Przy ponad 15 zasobach i bez filtra
+  pokazuje najpierw największe zyski, czyli to, co coś oszczędza albo przypada
+  na ten tydzień, a **Pokaż pozostałe N** wyświetla resztę. Filtry zawężają ją
+  według typu, właściciela i powodu, wyszukiwarka według nazwy, a sortuje się
+  według oszczędności, czasu oczekiwania albo terminu działania.
+- **Ukryte i zachowane** pokazuje kartę dla każdej rzeczy, którą odłożyłeś, z
+  dniem powrotu i **Przypomnij teraz**; dla każdej, dla której wybrałeś
+  **Nigdy**, z **Cofnij**; i dla każdego zachowania tego, z czym możesz coś
+  zrobić, z powodem albo notatką, terminem, osobą, która zachowała, i
+  **Przestań zachowywać**. Filtr z licznikami wybiera jedną z trzech, a
+  wyszukiwarka zawęża według nazwy. Każda nazwa otwiera stronę zasobu, a gdy jej
+  nie ma, całą jego listę.
 - **Historia** jest opisana niżej.
 
 ### Historia { #housekeeping-history }
 
 Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i
-zrobiono w porządkach, od najnowszych: kto, co, z jakim zasobem, kiedy i
-dlaczego. Nic nie jest dla niej zapisywane osobno; czyta dziennik audytu, więc
+zrobiono w porządkach, od najnowszych i pod nagłówkiem dla każdego dnia, w
+formie zdań: kto co zrobił z jakim zasobem, a obok kiedy i dlaczego. Nic nie jest dla niej zapisywane osobno; czyta dziennik audytu, więc
 trwa tak długo jak wpisy audytu, a tych nic jeszcze nie usuwa
 ([Retencja](#retention)). **Ustawienia organizacji → Budżet i zgody → Porządki**
 zawierają już tylko kartę **Historia** z odnośnikiem do niej.

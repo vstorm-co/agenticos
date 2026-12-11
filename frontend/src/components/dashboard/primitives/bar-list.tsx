@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 
@@ -27,6 +27,12 @@ export interface BarListItem {
    * filters in the URL. Absent on a row with nothing to point at.
    */
   href?: string;
+  /** Makes the row a toggle button instead of a link: a filter the row switches on and off. */
+  onSelect?: () => void;
+  /** Whether that filter is on. */
+  pressed?: boolean;
+  /** More than the label says, for the hover: what a folded row holds. */
+  detail?: string;
 }
 
 /**
@@ -47,7 +53,16 @@ export interface BarListItem {
  * name outruns the label column on the narrowest card this list appears in, and
  * a native `title` is not reachable from a keyboard.
  */
-export function BarList({ items, className }: { items: BarListItem[]; className?: string }) {
+export function BarList({
+  items,
+  className,
+  markClassName = MARK_CLASS,
+}: {
+  items: BarListItem[];
+  className?: string;
+  /** The filled part's colour, for a list whose bars carry a fixed meaning. */
+  markClassName?: string;
+}) {
   const locale = useLocale();
   const max = Math.max(...items.map((item) => item.value), 1);
   return (
@@ -63,7 +78,12 @@ export function BarList({ items, className }: { items: BarListItem[]; className?
                 keep. Nothing is gated behind the hover: the truncation is CSS,
                 so the full label is in the DOM and a screen reader reads it
                 whole. */}
-            <Row href={item.href} label={item.label}>
+            <Row
+              href={item.href}
+              label={item.label}
+              onSelect={item.onSelect}
+              pressed={item.pressed}
+            >
               <span className="text-foreground flex min-w-0 items-center gap-2 font-medium">
                 {/* 20px, the size the run table draws an agent at. A mark here
                     is sometimes a glyph and sometimes initials, and initials
@@ -81,7 +101,7 @@ export function BarList({ items, className }: { items: BarListItem[]; className?
                 className={cn("order-3 col-span-2 h-1.5 overflow-hidden rounded-full", TRACK_CLASS)}
               >
                 <span
-                  className={cn("block h-full rounded-full", MARK_CLASS)}
+                  className={cn("block h-full rounded-full", markClassName)}
                   style={{ width: `${(item.value / max) * 100}%` }}
                 />
               </span>
@@ -93,6 +113,7 @@ export function BarList({ items, className }: { items: BarListItem[]; className?
           <TooltipContent side="top" className="flex items-center gap-2">
             <span>{item.label}</span>
             <span className="font-medium">{item.display ?? item.value.toLocaleString(locale)}</span>
+            {item.detail && <span className="text-muted-foreground">{item.detail}</span>}
           </TooltipContent>
         </Tooltip>
       ))}
@@ -101,35 +122,71 @@ export function BarList({ items, className }: { items: BarListItem[]; className?
 }
 
 /**
- * The row itself: a link when it has somewhere to go, a plain box otherwise.
+ * The row itself: a toggle when it filters, a link when it has somewhere to go, a
+ * plain box otherwise. What the tooltip trigger hands it - its pointer and focus
+ * handlers, its state - goes onto that element, or the hover never opens.
  *
  * `forwardRef` because Radix's `asChild` hands the tooltip trigger's ref to
  * whatever this returns, and a function component that swallows it leaves the
  * tooltip anchored to nothing.
  */
-const Row = forwardRef<HTMLElement, { href?: string; label: string; children: ReactNode }>(
-  function Row({ href, label, children }, ref) {
-    const className =
-      "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg px-1 py-2 text-xs transition-colors" +
-      (href
-        ? " hover:bg-muted/60 focus-visible:ring-ring focus-visible:ring-2 outline-none"
-        : " cursor-default");
-    if (!href) {
-      return (
-        <div ref={ref as React.Ref<HTMLDivElement>} className={className}>
-          {children}
-        </div>
-      );
-    }
+const Row = forwardRef<
+  HTMLElement,
+  Omit<HTMLAttributes<HTMLElement>, "onSelect"> & {
+    href?: string;
+    label: string;
+    onSelect?: () => void;
+    pressed?: boolean;
+    children: ReactNode;
+  }
+>(function Row({ href, label, onSelect, pressed, children, onClick, ...trigger }, ref) {
+  const className = cn(
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg px-1 py-2 text-xs transition-colors",
+    href || onSelect
+      ? "hover:bg-muted/60 focus-visible:ring-ring outline-none focus-visible:ring-2"
+      : "cursor-default",
+    onSelect && "w-full border border-transparent text-left",
+    pressed && "border-[var(--series-1)]/40 bg-[var(--series-1)]/10 hover:bg-[var(--series-1)]/15",
+  );
+  if (onSelect) {
     return (
-      <Link
-        ref={ref as React.Ref<HTMLAnchorElement>}
-        href={href}
-        aria-label={label}
+      <button
+        {...trigger}
+        ref={ref as React.Ref<HTMLButtonElement>}
+        type="button"
+        aria-pressed={pressed === true}
+        className={className}
+        onClick={(event) => {
+          onClick?.(event);
+          onSelect();
+        }}
+      >
+        {children}
+      </button>
+    );
+  }
+  if (!href) {
+    return (
+      <div
+        {...trigger}
+        onClick={onClick}
+        ref={ref as React.Ref<HTMLDivElement>}
         className={className}
       >
         {children}
-      </Link>
+      </div>
     );
-  },
-);
+  }
+  return (
+    <Link
+      {...trigger}
+      onClick={onClick}
+      ref={ref as React.Ref<HTMLAnchorElement>}
+      href={href}
+      aria-label={label}
+      className={className}
+    >
+      {children}
+    </Link>
+  );
+});

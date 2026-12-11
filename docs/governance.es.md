@@ -1,5 +1,5 @@
 ---
-source_sha: "fb196aee0889"
+source_sha: "8d8e427cc4be"
 ---
 
 # Governance { #governance }
@@ -3210,35 +3210,49 @@ personales nunca se pausan: solo quien las posee puede cambiarlas.
 
 **Housekeeping**, bajo **Monitoring** en la barra lateral, reúne en una página
 lo que la limpieza sugiere y planifica en toda la organización. Cualquier
-miembro puede abrirla, y solo muestra aquello sobre lo que puede actuar. La
-encabezan cuatro cifras, y cada una abre su pestaña: cuántas sugerencias esperan
-revisión, cuánto ahorraría al mes ocuparse de ellas cuando se te muestran
-importes, qué hace la limpieza esta semana y qué está oculto o conservado.
+miembro puede abrirla, y solo muestra aquello sobre lo que puede actuar.
 Mientras la limpieza está apagada, la página lo dice, con un enlace para
-activarla para quien gestiona la configuración de la organización.
+activarla para quien gestiona la configuración de la organización; para esa
+persona, la cabecera también enlaza con **Rules and switches**.
 
-- **To review** muestra cada sugerencia abierta, agrupada por tipo, por
-  propietario o por regla; primero va el grupo con mayor ahorro. Cada fila
-  muestra el recurso como lo hace su propia lista, con el motivo, el ahorro, su
-  propietario y el menú **Review**. Un grupo muestra tres filas hasta que pides
-  más; agrupado por tipo, también enlaza con su lista. Sobre los grupos, una línea dice qué ocurre esta
-  semana.
-- **Coming up** muestra cada pausa y revocación de clave que la limpieza ha
-  planificado, primero esta semana y luego más adelante, cada una con el día y
-  **Keep it**. Cuenta lo que cuenta la cifra: todo lo que gestionas, incluidas
-  las claves de un miembro para quien las gestiona.
-- **Hidden and kept** muestra lo que pospusiste, con el día en que vuelve y
-  **Remind me now**; aquello para lo que elegiste **Never**, con **Undo**; y las
-  conservaciones de aquello sobre lo que puedes actuar, con el motivo, la nota,
-  hasta cuándo, quién lo conservó y **Dejar de conservar**. Cada nombre abre la
-  página del recurso, o su lista completa donde no la tiene.
+Tres pestañas están junto a una columna de tres tarjetas, que en una ventana
+estrecha se convierte en una franja sobre las pestañas:
+
+- **Could save** suma cuánto ahorraría al mes ocuparse de las sugerencias
+  cuando se te muestran importes, o las cuenta si no, con una barra por tipo:
+  los siete mayores y luego **Other**. Una barra filtra **To review** por su
+  tipo.
+- **This week** muestra, por día, las pausas y revocaciones de clave que la
+  limpieza ha planificado sobre todo lo que gestionas, incluidas las claves de
+  un miembro para quien las gestiona, cada una con su menú para conservar el
+  recurso. **Show in list** filtra To review por ellas.
+- **Set aside** cuenta lo pospuesto, silenciado y conservado, y abre esa
+  pestaña.
+
+Las pestañas:
+
+- **To review** muestra una tarjeta por recurso, con el motivo y su evidencia,
+  el ahorro al mes, **+1 more** cuando tiene varias sugerencias, el día de una
+  pausa o revocación planificada, el propietario cuando la lista abarca más de
+  uno, y el menú **Review**. Con más de 15 recursos y sin filtro, muestra
+  primero las mayores ganancias, lo que ahorra algo o vence esta semana, y
+  **Show the other N** muestra el resto. Los filtros la acotan por tipo,
+  propietario y motivo, una búsqueda por nombre, y se ordena por ahorro, por
+  cuánto lleva esperando o por cuándo vence su acción.
+- **Hidden and kept** muestra una tarjeta por cada cosa que pospusiste, con el
+  día en que vuelve y **Remind me now**; por cada una para la que elegiste
+  **Never**, con **Undo**; y por cada conservación de aquello sobre lo que
+  puedes actuar, con el motivo o la nota, hasta cuándo, quién lo conservó y
+  **Dejar de conservar**. Un filtro con recuentos elige una de las tres, y una
+  búsqueda acota por nombre. Cada nombre abre la página del recurso, o su lista
+  completa donde no la tiene.
 - **History** se describe más abajo.
 
 ### Historial { #housekeeping-history }
 
 La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
-e hizo en la limpieza, lo más reciente primero: quién, qué, sobre qué recurso,
-cuándo y por qué. No se guarda nada aparte para él; lee el registro de
+e hizo en la limpieza, lo más reciente primero y bajo un encabezado por día,
+como frases: quién hizo qué sobre qué recurso, y al lado cuándo y por qué. No se guarda nada aparte para él; lee el registro de
 auditoría, así que dura lo que duren sus entradas, y nada las borra todavía
 ([Retención](#retention)). **Organization settings → Budget and approvals →
 Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
