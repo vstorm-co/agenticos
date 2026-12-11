@@ -11346,7 +11346,9 @@
           "paused": "Paused",
           "deactivated": "Switched off",
           "revoked": "Revoked",
-          "changed": "Changed"
+          "changed": "Changed",
+          "restored": "Restored",
+          "resumed": "Resumed"
         },
         "types": {
           "agent": "Agent",

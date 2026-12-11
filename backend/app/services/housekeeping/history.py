@@ -8,6 +8,7 @@ suggestion only when the resource had one open at that moment, whichever button
 was used.
 """
 
+import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -32,13 +33,14 @@ from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
 
 RESOLVED = "housekeeping.finding_resolved"
+POLICY_PAUSED = "housekeeping.policy_paused"
 
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     RESOLVED: "resolved",
     "housekeeping.settings_updated": "settings_updated",
     "housekeeping.keep_recorded": "kept",
     "housekeeping.keep_revoked": "keep_withdrawn",
-    "housekeeping.policy_paused": "paused_by_policy",
+    POLICY_PAUSED: "paused_by_policy",
     "housekeeping.pause_called_off": "pause_called_off",
 }
 
@@ -86,6 +88,27 @@ RESOURCE_ACTIONS: dict[str, ResourceAction] = {
     "model_profile.deleted": ResourceAction(AuditTarget("model_profile"), "deleted"),
 }
 
+RESTORE_ACTIONS: dict[str, ResourceAction] = {
+    "agent.unarchived": ResourceAction(AuditTarget("agent"), "restored"),
+    "workflow.unarchived": ResourceAction(AuditTarget("workflow"), "restored"),
+    "agent.trigger_unarchived": ResourceAction(AuditTarget("routine", "trigger_id"), "restored"),
+    "agent.trigger_resumed": ResourceAction(AuditTarget("routine", "trigger_id"), "resumed"),
+    "watch.unarchived": ResourceAction(AuditTarget("watch"), "restored"),
+    "knowledge_base.unarchived": ResourceAction(AuditTarget("knowledge_base"), "restored"),
+    "sync_source.updated": ResourceAction(
+        AuditTarget("knowledge_base", "knowledge_base_id", only_if=("is_active", "true")),
+        "resumed",
+    ),
+    "skill.unarchived": ResourceAction(AuditTarget("skill"), "restored"),
+    "skill.fork_restored": ResourceAction(AuditTarget("skill_fork", "fork_id"), "restored"),
+    "mcp_connection.unarchived": ResourceAction(AuditTarget("mcp_connection"), "restored"),
+    "channel.bot.activated": ResourceAction(AuditTarget("channel_bot"), "resumed"),
+    "eval_suite.resumed": ResourceAction(AuditTarget("eval_suite", "suite_id"), "resumed"),
+}
+"""Bringing a resource back: listed when a counted entry took it out of use before."""
+
+TAKEN_OUT_OF_USE = ("archived", "paused", "deactivated")
+
 
 @dataclass(frozen=True)
 class _Entry:
@@ -108,6 +131,17 @@ def _details(row: AppAdminAuditLog) -> dict[str, object]:
     return dict(row.details or {})
 
 
+def _resource_action(action: str, details: dict[str, object]) -> ResourceAction:
+    """The action an entry records; `sync_source.updated` is a pause or a resume by its value."""
+    restore = RESTORE_ACTIONS.get(action)
+    only_if = None if restore is None else restore.target.only_if
+    if restore is not None and (
+        only_if is None or json.dumps(details.get(only_if[0])) == only_if[1]
+    ):
+        return restore
+    return RESOURCE_ACTIONS[action]
+
+
 def entry(row: AppAdminAuditLog) -> _Entry:
     """What one counted audit entry says happened, and to which resource."""
     details = _details(row)
@@ -116,7 +150,7 @@ def entry(row: AppAdminAuditLog) -> _Entry:
         if kind == "settings_updated":
             return _Entry(row, kind, None, None)
         return _Entry(row, kind, row.target_type, _uuid(row.target_id))
-    action = RESOURCE_ACTIONS[row.action]
+    action = _resource_action(row.action, details)
     target = action.target
     resource_id = _uuid(row.target_id if target.id_key is None else details.get(target.id_key))
     automatic = row.actor_user_id is None and details.get(AUTO_REVOKE[0]) == AUTO_REVOKE[1]
@@ -241,6 +275,17 @@ async def read_history(
             for action, spec in RESOURCE_ACTIONS.items()
             if resource_type in (None, spec.target.resource_type)
         },
+        restore_actions={
+            action: spec.target
+            for action, spec in RESTORE_ACTIONS.items()
+            if resource_type in (None, spec.target.resource_type)
+        },
+        taken_actions={
+            action: spec.target
+            for action, spec in RESOURCE_ACTIONS.items()
+            if spec.kind in TAKEN_OUT_OF_USE
+        },
+        policy_actions=[POLICY_PAUSED],
         skip=skip,
         limit=limit,
     )

@@ -188,7 +188,7 @@ class TestWhatCounts:
             "Daily digest",
         )
 
-    async def test_a_base_counts_as_paused_when_a_sync_was_switched_off_not_on(
+    async def test_a_sync_switched_off_pauses_its_base_and_switched_on_resumes_it(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         base = await _base(tenant)
@@ -207,9 +207,9 @@ class TestWhatCounts:
                 },
             )
 
-        [item] = await _history(tenant, tenant.owner)
+        kinds = [(item.kind, item.resource_id) for item in await _history(tenant, tenant.owner)]
 
-        assert (item.kind, item.resource_id) == ("paused", base.id)
+        assert kinds == [("paused", base.id), ("resumed", base.id)]
 
     async def test_a_deleted_resource_keeps_the_name_its_entry_recorded(
         self, db: AsyncSession, tenant: Tenant

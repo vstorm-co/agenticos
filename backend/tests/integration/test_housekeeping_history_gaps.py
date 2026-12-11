@@ -1,5 +1,7 @@
 """What History used to miss: deletions, restores, an archive's cascade and the master switch."""
 
+import uuid
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,11 +13,14 @@ from app.schemas.housekeeping import (
     HousekeepingSettingChange,
     HousekeepingSettingsUpdate,
 )
+from app.schemas.sync_source import SyncSourceUpdate
+from app.services.channel_bot import ChannelBotService
 from app.services.housekeeping import HousekeepingService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.sync_source import SyncSourceService
 from app.services.watches import WatchService
 from tests.integration.test_housekeeping import Tenant, _days_ago
+from tests.integration.test_housekeeping_channels import _bot
 from tests.integration.test_housekeeping_history import _audit, _suggest
 from tests.integration.test_housekeeping_knowledge import _base, _source
 from tests.integration.test_housekeeping_personal_mcp import _own, _tracking
@@ -193,3 +198,149 @@ class TestAnArchivesCascade:
 
         [item] = await _history(tenant, tenant.owner)
         assert (item.kind, item.stopped) == ("archived", {})
+
+
+async def _archived_then_restored(tenant: Tenant, agent_id: uuid.UUID) -> None:
+    for action in ("agent.archived", "agent.unarchived"):
+        await _audit(tenant, action, actor=tenant.owner, target_type="agent", target_id=agent_id)
+
+
+class TestRestores:
+    async def test_restoring_what_a_counted_archive_took_is_listed_after_it(
+        self, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        await _suggest(tenant, "agent", agent.id)
+        await _archived_then_restored(tenant, agent.id)
+
+        kinds = [(item.kind, item.resource_id) for item in await _history(tenant, tenant.owner)]
+        assert kinds == [("restored", agent.id), ("archived", agent.id)]
+
+    async def test_a_restore_with_nothing_counted_before_it_is_not_listed(
+        self, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        await _archived_then_restored(tenant, agent.id)
+
+        assert await _history(tenant, tenant.owner) == []
+
+    async def test_another_resource_s_archive_does_not_count_a_restore(
+        self, tenant: Tenant
+    ) -> None:
+        archived, restored = await tenant.agent(), await tenant.agent()
+        await _suggest(tenant, "agent", archived.id)
+        await _audit(
+            tenant, "agent.archived", actor=tenant.owner, target_type="agent", target_id=archived.id
+        )
+        await _audit(
+            tenant,
+            "agent.unarchived",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=restored.id,
+        )
+
+        assert [item.kind for item in await _history(tenant, tenant.owner)] == ["archived"]
+
+    async def test_another_organization_s_archive_does_not_count_a_restore(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        other = await Tenant(db).setup()
+        await _suggest(other, "agent", agent.id)
+        await _audit(
+            other, "agent.archived", actor=other.owner, target_type="agent", target_id=agent.id
+        )
+        await _audit(
+            tenant, "agent.unarchived", actor=tenant.owner, target_type="agent", target_id=agent.id
+        )
+
+        assert await _history(tenant, tenant.owner) == []
+
+    async def test_resuming_a_routine_housekeeping_paused_is_listed(self, tenant: Tenant) -> None:
+        routine = await tenant.routine(await tenant.agent())
+        await _audit(
+            tenant,
+            "housekeeping.policy_paused",
+            actor=None,
+            target_type="routine",
+            target_id=routine.id,
+        )
+        await _audit(
+            tenant,
+            "agent.trigger_resumed",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=routine.agent_id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        kinds = [(item.kind, item.resource_id) for item in await _history(tenant, tenant.owner)]
+        assert kinds == [("resumed", routine.id), ("paused_by_policy", routine.id)]
+
+    async def test_a_resume_that_settles_an_open_suggestion_counts_by_itself(
+        self, tenant: Tenant
+    ) -> None:
+        routine = await tenant.routine(await tenant.agent())
+        await _suggest(tenant, "routine", routine.id, rule="routine_paused", params={"days": 45})
+        await _audit(
+            tenant,
+            "agent.trigger_resumed",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=routine.agent_id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_id, item.reason) == (
+            "resumed",
+            routine.id,
+            "routine_paused",
+        )
+
+    async def test_a_source_switched_back_on_resumes_its_base_and_off_still_pauses_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        source = await _source(tenant, base)
+        await _suggest(tenant, "knowledge_base", base.id, rule="knowledge_unsearched")
+        service = SyncSourceService(db)
+
+        await service.update_source(
+            str(source.id), SyncSourceUpdate(is_active=False), ctx=tenant.owner
+        )
+        await service.update_source(
+            str(source.id), SyncSourceUpdate(is_active=True), ctx=tenant.owner
+        )
+
+        kinds = [(item.kind, item.resource_id) for item in await _history(tenant, tenant.owner)]
+        assert kinds == [("resumed", base.id), ("paused", base.id)]
+        assert await _actions(db, "housekeeping.finding_resolved") == []
+
+    async def test_switching_a_bot_back_on_is_audited_and_listed_after_its_switch_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        bot = await _bot(db, tenant)
+        await _suggest(tenant, "channel_bot", bot.id, rule="no_message")
+        bots = ChannelBotService(db, tenant.org.id)
+
+        await bots.deactivate(bot.id, tenant.owner)
+        await bots.activate(bot.id, tenant.owner)
+
+        [row] = await _actions(db, "channel.bot.activated")
+        assert (row.actor_user_id, row.details) == (tenant.owner.user_id, {"name": bot.name})
+        kinds = [item.kind for item in await _history(tenant, tenant.owner)]
+        assert kinds == ["resumed", "deactivated"]
+
+    async def test_a_type_filter_keeps_that_type_s_restores(self, tenant: Tenant) -> None:
+        agent = await tenant.agent()
+        await _suggest(tenant, "agent", agent.id)
+        await _archived_then_restored(tenant, agent.id)
+        service = HousekeepingService(tenant.db)
+
+        agents = await service.history(tenant.owner, resource_type="agent")
+        routines = await service.history(tenant.owner, resource_type="routine")
+
+        assert [item.kind for item in agents.items] == ["restored", "archived"]
+        assert routines.items == []

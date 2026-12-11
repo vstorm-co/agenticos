@@ -241,7 +241,7 @@ class TestDeactivatedLong:
 
         bots = ChannelBotService(db, tenant.org.id)
         await bots.deactivate(idle.id, tenant.owner)
-        await bots.activate(off.id)
+        await bots.activate(off.id, tenant.owner)
 
         listed = {f.resource_id for f in (await service.findings(tenant.owner)).items}
         assert not {idle.id, off.id} & listed
@@ -261,7 +261,7 @@ class TestDeactivatedAt:
         again = await bots.deactivate(bot.id, tenant.owner)
         assert again.deactivated_at == stamped
 
-        on = await bots.activate(bot.id)
+        on = await bots.activate(bot.id, tenant.owner)
         assert on.deactivated_at is None
 
     async def test_an_update_switching_the_bot_records_and_clears_it_too(

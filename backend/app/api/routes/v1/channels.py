@@ -282,9 +282,10 @@ async def delete_bot(
 async def activate_bot(
     bot_id: UUID,
     service: OrgChannelBotSvc,
+    ctx: Auth,
 ) -> Any:
     """Activate a channel bot."""
-    return await service.activate(bot_id)
+    return await service.activate(bot_id, ctx)
 
 
 @router.post(

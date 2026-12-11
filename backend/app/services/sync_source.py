@@ -1060,8 +1060,8 @@ class SyncSourceService:
 def _housekeeping_change(
     updates: dict[str, object], *, previous_schedule: int | None
 ) -> HousekeepingChange | None:
-    """What a source edit changed, for a suggestion it settles; none for a switch-off,
-    which History already counts as the base's pause."""
+    """What a source edit changed, for a suggestion it settles; none for a switch-off or
+    a switch back on alone, which History already counts as the base's pause or resume."""
     if updates.get("is_active") is False:
         return None
     schedule = updates.get("schedule_minutes", previous_schedule)
@@ -1072,5 +1072,5 @@ def _housekeeping_change(
             after=schedule if isinstance(schedule, int) else None,
         )
     if updates.get("is_active") is True:
-        return HousekeepingChange(what="resumed")
+        return None
     return HousekeepingChange(what="sync_source")

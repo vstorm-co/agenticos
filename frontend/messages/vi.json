@@ -11307,7 +11307,9 @@
           "paused": "Đã tạm dừng",
           "deactivated": "Đã tắt",
           "revoked": "Đã thu hồi",
-          "changed": "Đã thay đổi"
+          "changed": "Đã thay đổi",
+          "restored": "Đã khôi phục",
+          "resumed": "Đã tiếp tục"
         },
         "types": {
           "agent": "Agent",

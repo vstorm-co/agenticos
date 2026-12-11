@@ -382,4 +382,20 @@ describe("the housekeeping history", () => {
     ).toBeInTheDocument();
     expect(within(entry("Quiet agent")).queryByText(/Also stopped/)).toBeNull();
   });
+
+  it("names bringing a resource back", async () => {
+    answer([
+      item({ kind: "restored", resource_name: "Refund desk" }),
+      item({ kind: "resumed", resource_type: "routine", resource_name: "Daily digest" }),
+    ]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    expect(
+      within((await screen.findByText("Refund desk")).closest("li") as HTMLElement).getByText(
+        "Restored",
+      ),
+    ).toBeInTheDocument();
+    expect(within(entry("Daily digest")).getByText("Resumed")).toBeInTheDocument();
+  });
 });

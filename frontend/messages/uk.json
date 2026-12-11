@@ -11088,7 +11088,9 @@
           "paused": "Призупинено",
           "deactivated": "Вимкнено",
           "revoked": "Відкликано",
-          "changed": "Змінено"
+          "changed": "Змінено",
+          "restored": "Відновлено",
+          "resumed": "Поновлено"
         },
         "types": {
           "agent": "Агент",

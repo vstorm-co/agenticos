@@ -11230,7 +11230,9 @@
           "paused": "Gepauzeerd",
           "deactivated": "Uitgeschakeld",
           "revoked": "Ingetrokken",
-          "changed": "Gewijzigd"
+          "changed": "Gewijzigd",
+          "restored": "Hersteld",
+          "resumed": "Hervat"
         },
         "types": {
           "agent": "Agent",

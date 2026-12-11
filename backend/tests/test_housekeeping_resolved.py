@@ -41,7 +41,7 @@ async def test_a_change_that_moves_no_served_version_says_only_what_was_done() -
             HousekeepingChange(what="sync_schedule", before=60, after=1440),
         ),
         ({"schedule_minutes": None}, HousekeepingChange(what="sync_schedule", before=60)),
-        ({"schedule_minutes": 60, "is_active": True}, HousekeepingChange(what="resumed")),
+        ({"schedule_minutes": 60, "is_active": True}, None),
         ({"name": "Docs"}, HousekeepingChange(what="sync_source")),
     ],
 )
@@ -60,7 +60,7 @@ def test_a_source_edit_names_what_it_changed(
             WEEKLY,
             HousekeepingChange(what="schedule", before=DAILY, after=WEEKLY),
         ),
-        ({"is_active": True}, DAILY, HousekeepingChange(what="resumed")),
+        ({"is_active": True}, DAILY, None),
         ({"prompt": "Summarise"}, DAILY, HousekeepingChange(what="routine")),
     ],
 )

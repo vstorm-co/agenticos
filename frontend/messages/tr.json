@@ -13657,7 +13657,9 @@
           "paused": "Duraklatıldı",
           "deactivated": "Kapatıldı",
           "revoked": "İptal edildi",
-          "changed": "Değiştirildi"
+          "changed": "Değiştirildi",
+          "restored": "Geri yüklendi",
+          "resumed": "Sürdürüldü"
         },
         "types": {
           "agent": "Agent",

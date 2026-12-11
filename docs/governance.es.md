@@ -1,5 +1,5 @@
 ---
-source_sha: "5a52d325f6ec"
+source_sha: "01a91f66171b"
 ---
 
 # Governance { #governance }
@@ -3212,6 +3212,12 @@ tarjeta **Historial** que enlaza con ella.
   el de después cuando lo hay, y qué sugerencia resolvió. Cada uno escribe
   `housekeeping.finding_resolved`. Una pausa o un archivado que resolvió una
   sugerencia aparece una vez, como sí mismo.
+- Una restauración o una reanudación: un recurso archivado que vuelve, o una
+  rutina, una sincronización, un conjunto de evaluación o un bot de canal que se
+  enciende de nuevo. Aparece cuando una entrada de esta lista sacó antes de uso
+  el mismo recurso, o cuando resolvió ella misma una sugerencia. Deshacer en
+  **Review** aparece igual. Volver a encender un bot de canal anota
+  `channel.bot.activated`.
 
 Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
 pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias

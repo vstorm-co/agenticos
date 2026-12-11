@@ -1,5 +1,5 @@
 ---
-source_sha: "5a52d325f6ec"
+source_sha: "01a91f66171b"
 ---
 
 # Governance { #governance }
@@ -3182,6 +3182,11 @@ niej.
   zmiana ją ma, oraz którą podpowiedź rozwiązał. Każda zapisuje
   `housekeeping.finding_resolved`. Wstrzymanie lub archiwizacja, które rozwiązały
   podpowiedź, trafiają na listę raz, jako one same.
+- Przywrócenie lub wznowienie: zarchiwizowany zasób przywrócony, rutyna,
+  synchronizacja, zestaw ewaluacji lub bot kanału włączone ponownie. Trafia na
+  listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo
+  gdy samo rozwiązało podpowiedź. Cofnij w **Przejrzyj** trafia na listę tak samo.
+  Ponowne włączenie bota kanału zapisuje `channel.bot.activated`.
 
 Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
 swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i

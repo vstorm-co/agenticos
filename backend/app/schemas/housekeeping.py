@@ -428,6 +428,8 @@ HousekeepingHistoryKind = Literal[
     "deactivated",
     "revoked",
     "changed",
+    "restored",
+    "resumed",
 ]
 
 

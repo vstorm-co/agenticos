@@ -36,7 +36,6 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.schemas.agent_trigger import TriggerAttemptRead, TriggerCreate, TriggerRead, TriggerUpdate
-from app.schemas.housekeeping import HousekeepingChange
 from app.services.agent_trigger import (
     AgentTriggerService,
     EventFireDecision,
@@ -845,13 +844,12 @@ class TestChangingASchedule:
         # Resuming a schedule advances its next fire from now; pausing leaves it.
         assert ("next_fire_at" in changes) is is_active
         assert audit.call_args.kwargs["action"] == action
-        # A pause is listed in History as itself; a resume as what settled a suggestion.
         _no_housekeeping.assert_awaited_once_with(
             _ctx().organization_id,
             resource_type="routine",
             resource_id=trigger.id,
             actor_user_id=_ctx().subject_id,
-            change=HousekeepingChange(what="resumed") if is_active else None,
+            change=None,
         )
 
     @pytest.mark.security

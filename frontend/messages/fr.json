@@ -10770,7 +10770,9 @@
           "paused": "Mis en pause",
           "deactivated": "Désactivé",
           "revoked": "Révoqué",
-          "changed": "Modifié"
+          "changed": "Modifié",
+          "restored": "Restauré",
+          "resumed": "Repris"
         },
         "types": {
           "agent": "Agent",

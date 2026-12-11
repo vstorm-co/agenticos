@@ -2158,26 +2158,72 @@ class AuditTarget:
 CLOSED_WITH_THE_ACTION = timedelta(minutes=1)
 
 
-def _audit_resource_id(target: AuditTarget) -> ColumnElement[str | None]:
+_AuditLog = type[AppAdminAuditLog]
+
+
+def _audit_resource_id(
+    target: AuditTarget, log: _AuditLog = AppAdminAuditLog
+) -> ColumnElement[str | None]:
     if target.id_key is None:
-        return AppAdminAuditLog.__table__.c.target_id
-    return AppAdminAuditLog.details[target.id_key].astext
+        return log.target_id.expression
+    return log.details[target.id_key].astext
 
 
-def _acted_on_a_suggestion(action: str, target: AuditTarget) -> ColumnElement[bool]:
+def _acted_on_a_suggestion(
+    action: str, target: AuditTarget, log: _AuditLog = AppAdminAuditLog
+) -> ColumnElement[bool]:
     """An entry of this action on a resource with a suggestion open when it was written."""
+    clauses: list[ColumnElement[bool]] = [
+        log.action == action,
+        exists().where(
+            HousekeepingFinding.organization_id == log.organization_id,
+            HousekeepingFinding.resource_type == target.resource_type,
+            cast(HousekeepingFinding.resource_id, String) == _audit_resource_id(target, log),
+            HousekeepingFinding.first_seen_at <= log.created_at,
+            or_(
+                HousekeepingFinding.closed_at.is_(None),
+                HousekeepingFinding.closed_at >= log.created_at - CLOSED_WITH_THE_ACTION,
+            ),
+        ),
+    ]
+    if target.only_if is not None:
+        key, value = target.only_if
+        clauses.append(log.details[key].astext == value)
+    return and_(*clauses)
+
+
+def _restored_after_a_counted_entry(
+    action: str,
+    target: AuditTarget,
+    *,
+    taken_actions: Mapping[str, AuditTarget],
+    policy_actions: Sequence[str],
+) -> ColumnElement[bool]:
+    """A restore of a resource an earlier counted entry archived, paused or switched off.
+
+    The archive or pause closed the suggestion long before the restore, so the restore
+    counts by what came before it rather than by a suggestion open at the moment.
+    """
+    earlier = aliased(AppAdminAuditLog)
+    taken = [
+        and_(
+            _acted_on_a_suggestion(taken_action, taken_target, earlier),
+            _audit_resource_id(taken_target, earlier) == _audit_resource_id(target),
+        )
+        for taken_action, taken_target in taken_actions.items()
+        if taken_target.resource_type == target.resource_type
+    ]
+    by_policy = and_(
+        earlier.action.in_(policy_actions),
+        earlier.target_type == target.resource_type,
+        earlier.target_id == _audit_resource_id(target),
+    )
     clauses: list[ColumnElement[bool]] = [
         AppAdminAuditLog.action == action,
         exists().where(
-            HousekeepingFinding.organization_id == AppAdminAuditLog.organization_id,
-            HousekeepingFinding.resource_type == target.resource_type,
-            cast(HousekeepingFinding.resource_id, String) == _audit_resource_id(target),
-            HousekeepingFinding.first_seen_at <= AppAdminAuditLog.created_at,
-            or_(
-                HousekeepingFinding.closed_at.is_(None),
-                HousekeepingFinding.closed_at
-                >= AppAdminAuditLog.created_at - CLOSED_WITH_THE_ACTION,
-            ),
+            earlier.organization_id == AppAdminAuditLog.organization_id,
+            earlier.created_at < AppAdminAuditLog.created_at,
+            or_(by_policy, *taken),
         ),
     ]
     if target.only_if is not None:
@@ -2228,6 +2274,9 @@ async def history(
     housekeeping_actions: Sequence[str],
     automatic: Mapping[str, tuple[str, str]],
     resource_actions: Mapping[str, AuditTarget],
+    restore_actions: Mapping[str, AuditTarget],
+    taken_actions: Mapping[str, AuditTarget],
+    policy_actions: Sequence[str],
     skip: int,
     limit: int,
 ) -> tuple[list[AppAdminAuditLog], int]:
@@ -2235,7 +2284,10 @@ async def history(
 
     An entry counts when housekeeping wrote it, when it is one of `automatic` (an
     action written by nobody, with a `details` key holding the given text), or when
-    it is one of `resource_actions` on a resource that had an open suggestion then.
+    it is one of `resource_actions` on a resource that had an open suggestion then. One
+    of `restore_actions` counts like a resource action, and also when an earlier entry
+    took the same resource out of use: one of `taken_actions` that counted, or one of
+    `policy_actions`.
     With `own_user_id`, only the entries that person wrote, and the ones written by
     nobody about a key, routine or base they own. `actor_user_id` keeps the entries one
     person wrote, and `resource_type` those about one type; the caller passes only the
@@ -2255,11 +2307,18 @@ async def history(
             for action, (key, value) in automatic.items()
         ),
         *(_acted_on_a_suggestion(action, target) for action, target in resource_actions.items()),
+        *(_acted_on_a_suggestion(action, target) for action, target in restore_actions.items()),
+        *(
+            _restored_after_a_counted_entry(
+                action, target, taken_actions=taken_actions, policy_actions=policy_actions
+            )
+            for action, target in restore_actions.items()
+        ),
     )
     where: list[ColumnElement[bool]] = [
         AppAdminAuditLog.organization_id == organization_id,
         AppAdminAuditLog.action.in_(
-            [*housekeeping_actions, *automatic, *resource_actions],
+            [*housekeeping_actions, *automatic, *resource_actions, *restore_actions],
         ),
         counted,
     ]

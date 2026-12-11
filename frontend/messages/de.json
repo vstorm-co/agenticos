@@ -11146,7 +11146,9 @@
           "paused": "Pausiert",
           "deactivated": "Ausgeschaltet",
           "revoked": "Widerrufen",
-          "changed": "Geändert"
+          "changed": "Geändert",
+          "restored": "Wiederhergestellt",
+          "resumed": "Fortgesetzt"
         },
         "types": {
           "agent": "Agent",

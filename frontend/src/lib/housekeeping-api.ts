@@ -319,7 +319,9 @@ export type HousekeepingHistoryKind =
   | "paused"
   | "deactivated"
   | "revoked"
-  | "changed";
+  | "changed"
+  | "restored"
+  | "resumed";
 
 /** One setting a settings change moved: `enabled` is housekeeping as a whole. */
 export interface HousekeepingSettingChange {

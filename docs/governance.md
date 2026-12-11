@@ -3012,6 +3012,11 @@ it.
   the value after where there is one, and which suggestion it settled. Each writes
   `housekeeping.finding_resolved`. A pause or archive that settled one is listed
   once, as itself.
+- A restore or a resume: an archived resource brought back, a routine, sync, eval
+  suite or channel bot switched on again. It is listed when an entry above took
+  the same resource out of use, or when it settled a suggestion itself. Undo in
+  **Review** is listed the same way. Switching a channel bot back on writes
+  `channel.bot.activated`.
 
 Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
 what they did, and what the policy did on its own to their own keys, routines and

@@ -11230,7 +11230,9 @@
           "paused": "Pausado",
           "deactivated": "Desativado",
           "revoked": "Revogado",
-          "changed": "Alterado"
+          "changed": "Alterado",
+          "restored": "Restaurado",
+          "resumed": "Retomado"
         },
         "types": {
           "agent": "Agent",

@@ -1,5 +1,5 @@
 ---
-source_sha: "5a52d325f6ec"
+source_sha: "01a91f66171b"
 ---
 
 # Governance { #governance }
@@ -3404,6 +3404,12 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   Vorschlag die Änderung erledigt hat. Jede schreibt
   `housekeeping.finding_resolved`. Eine Pause oder ein Archivieren, die einen
   Vorschlag erledigt haben, erscheinen einmal, als sie selbst.
+- Ein Wiederherstellen oder Fortsetzen: eine archivierte Ressource zurückgeholt,
+  eine Routine, eine Synchronisierung, eine Eval-Suite oder ein Kanal-Bot wieder
+  eingeschaltet. Es erscheint, wenn ein Eintrag dieser Liste dieselbe Ressource
+  vorher aus dem Betrieb genommen hat oder wenn es selbst einen Vorschlag erledigt
+  hat. Rückgängig in **Prüfen** erscheint genauso. Einen Kanal-Bot wieder
+  einzuschalten schreibt `channel.bot.activated`.
 
 Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
 sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen

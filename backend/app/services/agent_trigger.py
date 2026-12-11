@@ -356,14 +356,14 @@ def _cadence(trigger: AgentTrigger) -> dict[str, JsonValue]:
 def _housekeeping_change(
     changes: dict[str, Any], *, before: dict[str, JsonValue], after: dict[str, JsonValue]
 ) -> HousekeepingChange | None:
-    """What an edit changed, for a suggestion it settles; none for a pause, which
-    History already counts as the routine's own entry."""
+    """What an edit changed, for a suggestion it settles; none for a pause or a resume
+    alone, which History already counts as the routine's own entry."""
     if changes.get("is_active") is False:
         return None
     if before != after:
         return HousekeepingChange(what="schedule", before=before, after=after)
     if changes.get("is_active") is True:
-        return HousekeepingChange(what="resumed")
+        return None
     return HousekeepingChange(what="routine")
 
 
