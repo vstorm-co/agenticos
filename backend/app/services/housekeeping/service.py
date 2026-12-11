@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 from itertools import pairwise
+from typing import get_args
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -20,6 +21,7 @@ from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
+from app.db.models.credential import ModelProfile
 from app.db.models.eval_suite import EvalSuite
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
@@ -39,9 +41,10 @@ from app.repositories import (
     secret_references_repo,
     user_repo,
 )
+from app.repositories import housekeeping_activity as activity_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.repositories.housekeeping import McpHolders
+from app.repositories.housekeeping import HousekeepingResource, McpHolders
 from app.schemas.housekeeping import (
     AUTO_REVOKE_KEY,
     EvalSuiteUsage,
@@ -50,6 +53,7 @@ from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingFindingRead,
     HousekeepingHistoryList,
+    HousekeepingItemRead,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
@@ -62,12 +66,15 @@ from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
     HousekeepingSummary,
     HousekeepingSummaryItem,
+    HousekeepingTimelineEvent,
     HousekeepingWeek,
     HousekeepingWeeklySeries,
     KeepDuration,
     McpServerUsage,
+    PlannedActionResourceType,
     ResourceUsageRead,
     SnoozeDuration,
+    UsageResourceType,
     WorkflowUsage,
     resolve_settings,
     setting_changes,
@@ -75,6 +82,12 @@ from app.schemas.housekeeping import (
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
+from app.services.housekeeping.activity import (
+    ACTIVITY_WEEKS,
+    MONTH_RETENTION,
+    ActivityReader,
+)
+from app.services.housekeeping.activity import Subject as ActivitySubject
 from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.history import (
@@ -84,9 +97,11 @@ from app.services.housekeeping.history import (
     SNOOZED,
     UNMUTED,
     UNSNOOZED,
+    audit_subject,
     read_history,
 )
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
+from app.services.housekeeping.model_rules import AgentExpensiveModel
 from app.services.housekeeping.policy import (
     RULE_TYPES,
     AutoPause,
@@ -122,6 +137,11 @@ SNOOZE_DURATIONS: dict[SnoozeDuration, timedelta] = {
 }
 COST_WINDOW = timedelta(days=30)
 READ_WINDOW = timedelta(days=60)
+ITEM_HISTORY = 5
+"""How many of a resource's history entries its panel shows before linking to the History tab."""
+USAGE_TYPES = frozenset(get_args(UsageResourceType))
+PLANNED_TYPES = frozenset(get_args(PlannedActionResourceType))
+EXPENSIVE_MODEL = AgentExpensiveModel.key
 AGENT_DEPENDANT_KINDS = frozenset({"watch", "eval_suite", "exposure", "embed"})
 """What an agent's archive stops besides its routines, which are listed whatever their state."""
 
@@ -1302,7 +1322,12 @@ class HousekeepingService:
             )
 
     async def usage(
-        self, ctx: AuthContext, resource_type: str, resource_id: UUID
+        self,
+        ctx: AuthContext,
+        resource_type: str,
+        resource_id: UUID,
+        *,
+        now: datetime | None = None,
     ) -> ResourceUsageRead:
         """What the Usage card of one resource shows: last use, keep, cost and dependants.
 
@@ -1311,7 +1336,7 @@ class HousekeepingService:
         """
         if resource_id not in await actionable_ids(self.db, ctx, resource_type, [resource_id]):
             raise _not_found(resource_type, resource_id)
-        now = datetime.now(UTC)
+        now = now or datetime.now(UTC)
         usage = UsageService(self.db)
         last_used_at: datetime | None = None
         last_used_by: UUID | None = None
@@ -1336,19 +1361,7 @@ class HousekeepingService:
             last_used_by = last_use.last_used_by_user_id
             unused_since = last_use.unused_since
             never_used = last_use.never_used
-        keep = next(
-            (
-                keep
-                for keep in await housekeeping_repo.active_keeps(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    now=now,
-                    resource_type=resource_type,
-                )
-                if keep.resource_id == resource_id
-            ),
-            None,
-        )
+        keep_read = await self._keep_of(ctx, resource_type, resource_id, now=now)
         cost: Decimal | None = None
         if may_see_money(ctx) and resource_type == "knowledge_base":
             spend = await housekeeping_repo.sync_spend_since(
@@ -1451,7 +1464,6 @@ class HousekeepingService:
                 runs_30d=activity.runs, last_trigger=activity.last_trigger
             )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
-        keep_read = None if keep is None else (await self._keep_reads(ctx, [keep]))[0]
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -1477,6 +1489,232 @@ class HousekeepingService:
             dependants=dependants,
             hidden_dependants=hidden,
         )
+
+    async def item(
+        self,
+        ctx: AuthContext,
+        resource_type: str,
+        resource_id: UUID,
+        *,
+        now: datetime | None = None,
+    ) -> HousekeepingItemRead:
+        """Everything the detail panel shows about one resource the caller may act on.
+
+        Its suggestions are the ones the caller would see on the page, also while they
+        chose Never for it, so the panel opens from the Hidden tab too; none while
+        housekeeping is switched off. Amounts follow `may_see_money`, and the history
+        is the History tab's, newest first.
+
+        Raises:
+            NotFoundError: The caller may not act on the resource, or it does not exist.
+        """
+        if resource_id not in await actionable_ids(self.db, ctx, resource_type, [resource_id]):
+            raise _not_found(resource_type, resource_id)
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+            ids=[resource_id],
+        )
+        row, key = rows[0], (resource_type, resource_id)
+        now = now or datetime.now(UTC)
+        money = may_see_money(ctx)
+        about = (await describe(self.db, organization_id=ctx.organization_id, resources=[key])).get(
+            key, Description()
+        )
+        findings: list[HousekeepingFinding] = []
+        if await self.enabled(ctx.organization_id):
+            findings = await self._still_applying(
+                ctx.organization_id,
+                await self._visible(
+                    ctx,
+                    await housekeeping_repo.open_findings(
+                        self.db,
+                        organization_id=ctx.organization_id,
+                        resource_type=resource_type,
+                        resource_id=resource_id,
+                    ),
+                    include_muted=True,
+                ),
+            )
+        usage = (
+            await self.usage(ctx, resource_type, resource_id, now=now)
+            if resource_type in USAGE_TYPES
+            else None
+        )
+        keep = (
+            usage.keep if usage else await self._keep_of(ctx, resource_type, resource_id, now=now)
+        )
+        planned = (
+            next(
+                (
+                    action
+                    for action in (
+                        await self.planned_actions(ctx, resource_type=resource_type)
+                    ).items
+                    if action.resource_id == resource_id
+                ),
+                None,
+            )
+            if resource_type in PLANNED_TYPES
+            else None
+        )
+        last_used_at, last_used_by = (
+            (usage.last_used_at, usage.last_used_by_user_id)
+            if usage
+            else (row.last_used_at if isinstance(row, ApiKey) else None, None)
+        )
+        user = None if ctx.user_id is None else await user_repo.get_by_id(self.db, ctx.user_id)
+        zone = zone_of(user.time_zone if user else None)
+        reader = ActivityReader(
+            self.db,
+            subject=ActivitySubject(
+                organization_id=ctx.organization_id,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                created_at=row.created_at,
+                label=row.label if isinstance(row, ModelProfile) else None,
+                flagged_label=next(
+                    (
+                        str(finding.params["profile"])
+                        for finding in findings
+                        if finding.rule == EXPENSIVE_MODEL and "profile" in finding.params
+                    ),
+                    None,
+                ),
+            ),
+            zone=zone,
+            now=now,
+        )
+        started = (
+            await housekeeping_repo.read_days_started(self.db)
+            if resource_type in READ_DAY_TYPES
+            else None
+        )
+        activity = await reader.activity(
+            starts=week_starts(now, zone, weeks=ACTIVITY_WEEKS),
+            money=money,
+            last_used_at=last_used_at,
+            read_floor=None
+            if resource_type not in READ_DAY_TYPES
+            else max(started or now, now - timedelta(days=READ_DAYS_KEPT)),
+        )
+        monthly_cost: Decimal | None = None
+        if money and resource_type in MONTH_RETENTION:
+            monthly_cost = (
+                await reader.spent_since(now - COST_WINDOW)
+                if usage is None
+                else usage.cost_30d_usd or Decimal(0)
+            )
+        history = await read_history(
+            self.db,
+            ctx,
+            skip=0,
+            limit=ITEM_HISTORY,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+        return HousekeepingItemRead(
+            resource_type=resource_type,
+            resource_id=resource_id,
+            name=about.name,
+            identity=about.identity,
+            owner=about.owner,
+            parent_id=about.parent_id,
+            created_at=row.created_at,
+            muted=key in await self._mutes(ctx),
+            suggestions=await self._reads(
+                ctx, findings, snoozed=await self._snoozes(ctx, findings)
+            ),
+            planned_action=planned,
+            keep=keep,
+            activity=activity,
+            monthly_cost_usd=monthly_cost,
+            monthly_costs=None if monthly_cost is None else await reader.monthly_costs(),
+            timeline=await self._timeline(
+                ctx,
+                row,
+                resource_type=resource_type,
+                findings=findings,
+                planned=planned,
+                keep=keep,
+                last_used=(last_used_at, last_used_by),
+            ),
+            history=history.items,
+            history_total=history.total,
+            usage=usage,
+        )
+
+    async def _timeline(
+        self,
+        ctx: AuthContext,
+        row: HousekeepingResource,
+        *,
+        resource_type: str,
+        findings: list[HousekeepingFinding],
+        planned: HousekeepingPlannedActionRead | None,
+        keep: HousekeepingKeepRead | None,
+        last_used: tuple[datetime | None, UUID | None],
+    ) -> list[HousekeepingTimelineEvent]:
+        """The dated facts about one resource, oldest first."""
+        events = [HousekeepingTimelineEvent(kind="created", at=row.created_at)]
+        if resource_type in ("agent", "workflow"):
+            published = await activity_repo.first_published(
+                self.db,
+                resource_type="agent" if resource_type == "agent" else "workflow",
+                resource_id=row.id,
+            )
+            if published is not None:
+                events.append(HousekeepingTimelineEvent(kind="first_published", at=published))
+        used_at, used_by = last_used
+        if used_at is not None:
+            events.append(
+                HousekeepingTimelineEvent(kind="last_used", at=used_at, actor_user_id=used_by)
+            )
+        changed = await housekeeping_repo.last_change(
+            self.db,
+            organization_id=ctx.organization_id,
+            subject=await audit_subject(
+                self.db,
+                organization_id=ctx.organization_id,
+                resource_type=resource_type,
+                resource_id=row.id,
+            ),
+        )
+        if changed is not None:
+            events.append(
+                HousekeepingTimelineEvent(
+                    kind="last_changed", at=changed.created_at, actor_user_id=changed.actor_user_id
+                )
+            )
+        if findings:
+            raised = min(finding.first_seen_at for finding in findings)
+            events.append(HousekeepingTimelineEvent(kind="suggestion_raised", at=raised))
+        if planned is not None and planned.done_at is None:
+            events.append(HousekeepingTimelineEvent(kind="action_planned", at=planned.due_at))
+        if keep is not None and keep.expires_at is not None:
+            events.append(HousekeepingTimelineEvent(kind="kept_until", at=keep.expires_at))
+        if isinstance(row, ApiKey) and row.expires_at is not None:
+            events.append(HousekeepingTimelineEvent(kind="expires", at=row.expires_at))
+        return sorted(events, key=lambda event: event.at)
+
+    async def _keep_of(
+        self, ctx: AuthContext, resource_type: str, resource_id: UUID, *, now: datetime
+    ) -> HousekeepingKeepRead | None:
+        keep = next(
+            (
+                keep
+                for keep in await housekeeping_repo.active_keeps(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    now=now,
+                    resource_type=resource_type,
+                )
+                if keep.resource_id == resource_id
+            ),
+            None,
+        )
+        return None if keep is None else (await self._keep_reads(ctx, [keep]))[0]
 
     async def _mcp_usage(self, ctx: AuthContext, connection_id: UUID) -> McpServerUsage | None:
         """What archiving an organization's server stops; None for a person's own connection,
@@ -1665,14 +1903,19 @@ class HousekeepingService:
         ], impact.others_watches + impact.hidden_delegators + len(calling) - len(workflows)
 
     async def _visible(
-        self, ctx: AuthContext, findings: list[HousekeepingFinding]
+        self,
+        ctx: AuthContext,
+        findings: list[HousekeepingFinding],
+        *,
+        include_muted: bool = False,
     ) -> list[HousekeepingFinding]:
         """The findings shown to the caller, in their original order.
 
         A finding goes to whoever may act on the resource. A personal one goes
         only to its owner as well, whatever anyone else's role, and the owner
         still passes the resource's own rule, so a key or an impersonated
-        session that rule refuses does not see it.
+        session that rule refuses does not see it. One on a resource the caller
+        chose Never for is left out unless `include_muted` asks for it.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
@@ -1681,7 +1924,7 @@ class HousekeepingService:
             resource_type: await actionable_ids(self.db, ctx, resource_type, ids)
             for resource_type, ids in by_type.items()
         }
-        muted = await self._mutes(ctx)
+        muted = set() if include_muted else await self._mutes(ctx)
         return [
             finding
             for finding in findings

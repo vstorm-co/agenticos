@@ -17,6 +17,7 @@ from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingHistoryList,
+    HousekeepingItemRead,
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
@@ -228,3 +229,20 @@ async def get_resource_usage(
 ) -> Any:
     """Last use, keep, cost over 30 days and dependants of one resource."""
     return await service.usage(ctx, resource_type, resource_id)
+
+
+@router.get("/items/{resource_type}/{resource_id}", response_model=HousekeepingItemRead)
+async def get_housekeeping_item(
+    resource_type: HousekeepingResourceType,
+    resource_id: UUID,
+    service: HousekeepingSvc,
+    ctx: Auth,
+) -> Any:
+    """Everything the detail panel shows about one resource: its open suggestions, a planned
+    action or keep, thirteen weeks of activity, its monthly spend, a timeline and the
+    newest history entries.
+
+    Answers 404 for a resource the caller may not act on, as for one that does not exist.
+    Amounts are null for a caller who may not see spending.
+    """
+    return await service.item(ctx, resource_type, resource_id)

@@ -44,6 +44,7 @@ from app.db.models.housekeeping import HousekeepingReadDay
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.skill_usage import RunSkillUse
 from app.db.models.sync_log import SyncLog
+from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_run import (
     WorkflowRetainedSpend,
     WorkflowRun,
@@ -537,3 +538,18 @@ async def served_models(db: AsyncSession, *, agent_id: UUID) -> list[tuple[datet
         .order_by(AgentVersion.created_at, AgentVersion.id)
     )
     return [(at, profile) for at, profile in rows.all()]
+
+
+async def first_published(
+    db: AsyncSession, *, resource_type: Literal["agent", "workflow"], resource_id: UUID
+) -> datetime | None:
+    """When an agent's or a workflow's first version was published; None if never."""
+    if resource_type == "agent":
+        statement = select(func.min(AgentVersion.created_at)).where(
+            AgentVersion.agent_id == resource_id
+        )
+    else:
+        statement = select(func.min(WorkflowVersion.created_at)).where(
+            WorkflowVersion.workflow_id == resource_id
+        )
+    return await db.scalar(statement)

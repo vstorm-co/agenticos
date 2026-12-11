@@ -23,6 +23,8 @@ from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingHistoryItem,
     HousekeepingHistoryList,
+    HousekeepingIdentity,
+    HousekeepingItemRead,
     HousekeepingKeepList,
     HousekeepingKeepRead,
     HousekeepingMuteList,
@@ -420,3 +422,48 @@ async def test_usage_is_returned_for_a_resource_the_caller_reaches() -> None:
 
     assert response.status_code == 200
     assert UUID(response.json()["resource_id"]) == resource_id
+
+
+async def test_one_item_is_read_for_any_type_a_finding_can_be_about() -> None:
+    resource_id = uuid4()
+    item = HousekeepingItemRead(
+        resource_type="api_key",
+        resource_id=resource_id,
+        name="ci",
+        identity=HousekeepingIdentity(),
+        owner=None,
+        parent_id=None,
+        created_at=NOW,
+        muted=False,
+        suggestions=[],
+        planned_action=None,
+        keep=None,
+        activity=None,
+        monthly_cost_usd=None,
+        monthly_costs=None,
+        timeline=[],
+        history=[],
+        history_total=0,
+        usage=None,
+    )
+    read = AsyncMock(return_value=item)
+    with patch(f"{SERVICE}.item", new=read):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/items/api_key/{resource_id}")
+            unknown = await client.get(f"{BASE}/items/user/{resource_id}")
+
+    assert response.status_code == 200
+    assert UUID(response.json()["resource_id"]) == resource_id
+    assert read.await_args is not None and read.await_args.args[1:] == ("api_key", resource_id)
+    assert unknown.status_code == 422
+
+
+async def test_an_item_the_caller_cannot_reach_is_a_404() -> None:
+    missing = AsyncMock(
+        side_effect=NotFoundError(message="Resource not found", details={"resource_id": "x"})
+    )
+    with patch(f"{SERVICE}.item", new=missing):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/items/agent/{uuid4()}")
+
+    assert response.status_code == 404
