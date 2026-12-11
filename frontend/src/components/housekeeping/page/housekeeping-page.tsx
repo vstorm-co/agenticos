@@ -5,8 +5,8 @@ import { Broom, CalendarClock, EyeOff, History, ListChecks } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { HousekeepingHistoryList } from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
-import { HousekeepingHistoryList } from "@/components/teams/housekeeping-history";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOrganizations, usePermissions } from "@/hooks";
 import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";

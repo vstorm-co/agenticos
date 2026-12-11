@@ -6994,7 +6994,7 @@
       },
       "org-housekeeping-history": {
         "title": "Histórico da arrumação",
-        "body": "Quem alterou as configurações, manteve algo ou o arquivou, excluiu ou pausou enquanto a arrumação sugeria, e o que a arrumação fez por conta própria. Sem as configurações da organização, você vê a sua parte."
+        "body": "Quem alterou as configurações, manteve algo ou o arquivou, excluiu ou pausou enquanto a arrumação sugeria, e o que a arrumação fez por conta própria. Sem as configurações da organização, você vê a sua parte. Abrir histórico mostra-o na página Arrumação."
       },
       "org-key-auto-revoke": {
         "title": "Chaves de API não usadas",
@@ -8191,8 +8191,7 @@
       "filterToReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A arrumação não sugere arquivar nem excluir nenhum agente agora.",
-      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro.",
-      "unusedModels": "Modelos que nada usa"
+      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro."
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -11206,6 +11205,11 @@
         "byYou": "Por você",
         "byPolicy": "Pela arrumação",
         "byFormer": "Por um ex-membro",
+        "open": "Abrir histórico",
+        "filterType": "Tipo",
+        "anyType": "Qualquer tipo",
+        "filterPerson": "Pessoa",
+        "anyone": "Qualquer pessoa",
         "kinds": {
           "settings_updated": "Configurações alteradas",
           "kept": "Mantido",

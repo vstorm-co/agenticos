@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -10,7 +10,6 @@ import {
   FindingBadge,
   HiddenByYou,
   HousekeepingBanner,
-  HousekeepingNotice,
   HousekeepingNoticeRow,
 } from "@/components/housekeeping";
 import { EmptyState } from "@/components/states";
@@ -74,54 +73,35 @@ export function ModelFindingActions({ finding }: { finding: HousekeepingFinding 
   );
 }
 
-/** A row per model nothing used: only the suggested ones, since the console has no list of every model. */
-export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[] }) {
-  const t = useTranslations("pages.agents");
-  if (findings.length === 0) return null;
-  return (
-    <HousekeepingNotice
-      role="region"
-      aria-labelledby="unused-models-title"
-      titleAs="h2"
-      title={<span id="unused-models-title">{t("unusedModels")}</span>}
-    >
-      <ul className="space-y-1">
-        {findings.map((finding) => (
-          <li key={finding.id}>
-            <HousekeepingNoticeRow actions={<ModelFindingActions finding={finding} />}>
-              <span className="min-w-0 truncate">{finding.resource_name}</span>
-              <FindingBadge finding={finding} />
-            </HousekeepingNoticeRow>
-          </li>
-        ))}
-      </ul>
-    </HousekeepingNotice>
-  );
-}
-
 /**
- * The models nothing uses, on AI & services: how many wait since when, then a row per model,
- * then the ones the caller hid, once they have hidden any. `alone` where nothing else is on
+ * The models nothing uses, on AI & services: one banner saying how many wait since when, with
+ * a row per model inside it, since the console has no list of every model to send the review
+ * to; then the ones the caller hid, once they have hidden any. `alone` where nothing else is on
  * the tab, so an empty review says so rather than leaving the tab blank.
  */
 export function ModelsToReview({ alone = false }: { alone?: boolean }) {
   const t = useTranslations("pages.agents");
   const { findings, isLoading, error } = useUnusedModels(true);
   const hidden = useHiddenByYou(MODEL_TYPES);
-  const rows = useRef<HTMLDivElement>(null);
   const hiding = hidden.snoozed.length > 0 || hidden.muted.length > 0;
   if (alone && !isLoading && error === null && findings.length === 0 && !hiding)
     return <EmptyState icon={Broom} title={t("nothingToReview")} />;
   return (
     <>
-      <HousekeepingBanner
-        list="models"
-        resourceTypes={MODEL_TYPES}
-        onReview={() => rows.current?.scrollIntoView?.({ block: "start", behavior: "smooth" })}
-      />
-      <div ref={rows}>
-        <UnusedModelsCard findings={findings} />
-      </div>
+      {findings.length > 0 && (
+        <HousekeepingBanner list="models" resourceTypes={MODEL_TYPES}>
+          <ul className="space-y-1 pt-1">
+            {findings.map((finding) => (
+              <li key={finding.id}>
+                <HousekeepingNoticeRow actions={<ModelFindingActions finding={finding} />}>
+                  <span className="min-w-0 truncate">{finding.resource_name}</span>
+                  <FindingBadge finding={finding} />
+                </HousekeepingNoticeRow>
+              </li>
+            ))}
+          </ul>
+        </HousekeepingBanner>
+      )}
       {hiding && <HiddenByYou resourceTypes={MODEL_TYPES} />}
     </>
   );

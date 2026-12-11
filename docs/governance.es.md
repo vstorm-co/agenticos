@@ -1,5 +1,5 @@
 ---
-source_sha: "0a9e31cf53a1"
+source_sha: "159b38dc61f8"
 ---
 
 # Governance { #governance }
@@ -2980,8 +2980,11 @@ tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
 mensaje y en cuántos chats en 30 días.
 
 Los modelos que nada ha usado aparecen en la pestaña **AI & services** de la
-organización, bajo un banner que los cuenta, con **Delete** tras escribir el
-nombre del modelo. Un miembro que gestiona modelos con `connections:manage` pero
+organización, dentro del banner que los cuenta, con **Delete** tras escribir el
+nombre del modelo. Ese banner no tiene **Review** ni botón para cerrarlo, porque
+las filas son la revisión.
+
+Un miembro que gestiona modelos con `connections:manage` pero
 ningún ajuste de la organización, como un Builder, ve esa pestaña solo con los
 modelos. El banner y **To review** de la página **Agents** cuentan
 solo agents. La misma sugerencia marca el modelo en el panel Model de un agent. Un
@@ -3184,10 +3187,11 @@ personales nunca se pausan: solo quien las posee puede cambiarlas.
 
 ### Historial { #housekeeping-history }
 
-**Organization settings → Budget and approvals → Housekeeping**, en
-**Historial**, muestra lo que se decidió e hizo en la limpieza, lo
-más reciente primero: quién, qué, sobre qué recurso, cuándo y por qué. No se
-guarda nada aparte para él; lee el registro de auditoría.
+La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
+e hizo en la limpieza, lo más reciente primero: quién, qué, sobre qué recurso,
+cuándo y por qué. No se guarda nada aparte para él; lee el registro de auditoría.
+**Organization settings → Budget and approvals → Housekeeping** solo conserva una
+tarjeta **Historial** que enlaza con ella.
 
 - Un cambio en la configuración de la limpieza, un conservar y su fin.
 - Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
@@ -3202,6 +3206,10 @@ Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
 pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias
 claves, rutinas y bases de conocimiento. La misma lista es
 `GET /api/v1/housekeeping/history`.
+
+La pestaña reduce la lista a un tipo de recurso y, para quien lee todo, a una
+persona: `resource_type` y `actor_user_id` en la API. Ninguno amplía lo que lee
+un miembro.
 
 Cada persona encuentra además su parte en el widget Housekeeping. Mientras algo
 espera revisión, está en **History**, dentro del diálogo **Review all** de la
@@ -3299,9 +3307,8 @@ con **Never** queda fuera.
 
 Sus cifras son la tarjeta **Housekeeping** del propio miembro en el panel en el
 momento del envío, y dice el día en que se contó: la tarjeta ya muestra lo que
-se ha conservado, pospuesto o limpiado desde entonces. Su enlace abre la pestaña
-**Organization** del panel, donde está la tarjeta, si el miembro puede leer
-runs; cualquier otro llega a la lista con la sugerencia que conviene atender
+se ha conservado, pospuesto o limpiado desde entonces. Su enlace abre la página
+**Housekeeping** si el miembro puede leer runs; cualquier otro llega a la lista con la sugerencia que conviene atender
 primero. Un miembro sin la pestaña Organization encuentra la tarjeta en su
 pestaña **Me** mientras algo espera su revisión o su historial tiene una entrada
 de los últimos siete días. Con housekeeping desactivado, esa tarjeta no ocupa

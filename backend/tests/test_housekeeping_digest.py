@@ -42,6 +42,15 @@ def test_models_link_the_organizations_ai_and_services_tab() -> None:
     assert type_path("model_profile", None) == "/orgs"
 
 
+def test_whoever_may_read_runs_opens_the_housekeeping_page_and_anyone_else_their_list() -> None:
+    org = uuid4()
+    top = [_finding("archived_long", {"days": 200})]
+
+    assert landing("admin", top, org) == "/housekeeping"
+    assert landing("member", top, org) == TYPE_PATHS["agent"]
+    assert landing("member", [], org) == "/housekeeping"
+
+
 @pytest.mark.parametrize(
     ("reason_key", "params", "text"),
     [

@@ -254,6 +254,42 @@ class HousekeepingPlanned(BaseModel):
     due_at: datetime
 
 
+class HousekeepingOwner(BaseModel):
+    """Who a resource belongs to. `name` is their full name, none when they never gave one;
+    never an email."""
+
+    user_id: UUID
+    name: str | None
+
+
+class HousekeepingIdentity(BaseModel):
+    """What the console draws a resource with; only the fields of its own type are set.
+
+    An agent's avatar, a routine's or watch's schedule, a bot's platform, a model's
+    provider, an MCP server's address and its catalog entry's mark and category, a
+    knowledge base's source
+    (`upload` when it has no sync source) and an API key's prefix.
+    """
+
+    agent_slug: str | None = None
+    has_avatar: bool | None = None
+    color_slot: int | None = None
+    schedule_kind: str | None = None
+    interval_seconds: int | None = None
+    cron_expression: str | None = None
+    time_zone: str | None = None
+    paused: bool | None = None
+    cadence_minutes: int | None = None
+    platform: str | None = None
+    provider: str | None = None
+    mcp_url: str | None = None
+    mcp_catalog_key: str | None = None
+    mcp_icon: str | None = None
+    mcp_category: str | None = None
+    source_type: str | None = None
+    key_prefix: str | None = None
+
+
 class HousekeepingFindingRead(BaseModel):
     """One suggestion as the caller may see it.
 
@@ -281,6 +317,9 @@ class HousekeepingFindingRead(BaseModel):
     snoozed_until: datetime | None = None
     planned_action: HousekeepingPlanned | None = None
     """What housekeeping will do to the resource by itself, and when, unless somebody acts."""
+    owner: HousekeepingOwner | None = None
+    """Who the resource belongs to; none for one the organization holds, like a bot."""
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
 class HousekeepingFindingList(BaseModel):
@@ -349,6 +388,8 @@ class HousekeepingKeepRead(BaseModel):
     decided_by_user_id: UUID | None
     # Filled only where a keep is read back on a resource or a list; never an email.
     decided_by_name: str | None = None
+    resource_name: str = ""
+    parent_id: UUID | None = None
 
 
 class HousekeepingKeepList(BaseModel):
@@ -362,6 +403,7 @@ class HousekeepingMuteRead(BaseModel):
     resource_id: UUID
     resource_name: str
     muted_at: datetime
+    parent_id: UUID | None = None
 
 
 class HousekeepingMuteList(BaseModel):
@@ -448,6 +490,10 @@ class HousekeepingPlannedActionRead(BaseModel):
     due_at: datetime
     done_at: datetime | None
     source_ids: list[UUID]
+    resource_name: str = ""
+    parent_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
 class HousekeepingPlannedActionList(BaseModel):

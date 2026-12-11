@@ -6924,7 +6924,7 @@
       },
       "org-housekeeping-history": {
         "title": "Verlauf des Aufräumens",
-        "body": "Wer die Einstellungen geändert, etwas behalten oder archiviert, gelöscht oder pausiert hat, während das Aufräumen es vorschlug, und was das Aufräumen selbst getan hat. Ohne die Einstellungen der Organisation siehst du deinen Teil."
+        "body": "Wer die Einstellungen geändert, etwas behalten oder archiviert, gelöscht oder pausiert hat, während das Aufräumen es vorschlug, und was das Aufräumen selbst getan hat. Ohne die Einstellungen der Organisation siehst du deinen Teil. Verlauf öffnen zeigt ihn auf der Seite Aufräumen."
       },
       "org-key-auto-revoke": {
         "title": "Ungenutzte API-Schlüssel",
@@ -7504,8 +7504,7 @@
       "filterToReview": "Zu prüfen",
       "nothingToReview": "Nichts zu prüfen",
       "nothingToReviewDescription": "Aufräumen schlägt gerade keinen Agent zum Archivieren oder Löschen vor.",
-      "deleteDraftDescription": "Das entfernt den nie veröffentlichten Entwurf und jede Freigabe, die auf ihn zeigt. Seine Test-Runs bleiben fürs Protokoll erhalten.",
-      "unusedModels": "Modelle, die nichts nutzt"
+      "deleteDraftDescription": "Das entfernt den nie veröffentlichten Entwurf und jede Freigabe, die auf ihn zeigt. Seine Test-Runs bleiben fürs Protokoll erhalten."
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",
@@ -11122,6 +11121,11 @@
         "byYou": "Von dir",
         "byPolicy": "Vom Aufräumen",
         "byFormer": "Von einem ehemaligen Mitglied",
+        "open": "Verlauf öffnen",
+        "filterType": "Typ",
+        "anyType": "Jeder Typ",
+        "filterPerson": "Person",
+        "anyone": "Alle",
         "kinds": {
           "settings_updated": "Einstellungen geändert",
           "kept": "Behalten",

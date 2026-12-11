@@ -24,6 +24,7 @@ from app.schemas.housekeeping import (
     HousekeepingDigestOrganization,
     HousekeepingDigestType,
 )
+from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
 from app.services.housekeeping.service import HousekeepingService, zone_of
 from app.services.housekeeping.visibility import may_see_money
@@ -68,15 +69,15 @@ def type_path(resource_type: str, organization_id: UUID | None) -> str:
     return TYPE_PATHS.get(resource_type, "/dashboard")
 
 
-OVERVIEW_PATH = "/dashboard?view=org"
-"""The dashboard tab holding the Housekeeping card, for whoever may open it."""
+OVERVIEW_PATH = "/housekeeping"
+"""The Housekeeping page, listing every type's suggestions at once."""
 
 
 def landing(role: str, top: list[HousekeepingFinding], organization_id: UUID) -> str:
-    """Where the digest leads its reader: the card its counts come from, or their first list.
+    """Where the digest leads its reader: the Housekeeping page, or their first list.
 
-    The Organization tab is open to those who may read runs; anyone else lands on
-    the list holding the suggestion worth looking at first.
+    The page leads those who may read runs; anyone else lands on the list holding
+    the suggestion worth looking at first.
     """
     if role_has(role, Perm.RUNS_VIEW) or not top:
         return OVERVIEW_PATH
@@ -251,7 +252,11 @@ class Digest:
             resources,
             key=lambda finding: (-(_saving(finding) if money else 0), finding.first_seen_at),
         )[:TOP]
-        names = await self._service.names(ctx, top)
+        described = await describe(
+            self._service.db,
+            organization_id=ctx.organization_id,
+            resources=[(finding.resource_type, finding.resource_id) for finding in top],
+        )
         return HousekeepingDigest(
             locale=locale,
             organization_name=member.organization_name,
@@ -263,7 +268,9 @@ class Digest:
                 HousekeepingDigestItem(
                     resource_type=finding.resource_type,
                     resource_id=finding.resource_id,
-                    name=names.get((finding.resource_type, finding.resource_id), ("", None))[0]
+                    name=described.get(
+                        (finding.resource_type, finding.resource_id), Description()
+                    ).name
                     or phrase(locale, "unnamed"),
                     reason=reason(locale, finding.reason_key, finding.params),
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)

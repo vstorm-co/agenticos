@@ -7110,7 +7110,7 @@
       },
       "org-housekeeping-history": {
         "title": "Housekeeping history",
-        "body": "Who changed the settings, kept something, or archived, deleted or paused it while housekeeping suggested it, and what housekeeping did on its own. Without the organization's settings you see your own part."
+        "body": "Who changed the settings, kept something, or archived, deleted or paused it while housekeeping suggested it, and what housekeeping did on its own. Without the organization's settings you see your own part. Open history reads it on the Housekeeping page."
       },
       "org-key-auto-revoke": {
         "title": "Unused API keys",
@@ -8307,8 +8307,7 @@
       "filterToReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests no agent to archive or delete right now.",
-      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record.",
-      "unusedModels": "Models nothing uses"
+      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record."
     },
     "auth": {
       "backSign": "Back to sign in",
@@ -11322,6 +11321,11 @@
         "byYou": "By you",
         "byPolicy": "By housekeeping",
         "byFormer": "By a former member",
+        "open": "Open history",
+        "filterType": "Type",
+        "anyType": "Any type",
+        "filterPerson": "Person",
+        "anyone": "Anyone",
         "kinds": {
           "settings_updated": "Settings changed",
           "kept": "Kept",

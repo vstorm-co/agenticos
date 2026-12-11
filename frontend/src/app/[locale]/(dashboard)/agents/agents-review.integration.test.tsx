@@ -451,24 +451,48 @@ describe("housekeeping on the agents gallery", () => {
       expect(screen.queryByText(/model/)).toBeNull();
     });
 
-    it("lists the models nothing uses on AI & services, under a banner counting them", async () => {
+    it("lists the models nothing uses on AI & services inside the one banner counting them", async () => {
       answer({ model_profile: [unusedModel] }, true);
       render(<ModelsToReview />, { wrapper });
 
-      const models = await screen.findByRole("region", { name: "Models nothing uses" });
-      expect(
-        within(models).getByRole("heading", { level: 2, name: "Models nothing uses" }),
-      ).toBeVisible();
-      expect(within(models).getByText("Old GPT")).toBeVisible();
-      expect(within(models).getByText("Never used")).toBeVisible();
-      expect(within(models).getByRole("button", { name: "Review" })).toBeVisible();
-      expect(await screen.findByText(/^1 model to review since Nov 1, 2026/)).toBeVisible();
+      const block = await screen.findByRole("region", {
+        name: /^1 model to review since Nov 1, 2026/,
+      });
+      expect(within(block).getByText("Old GPT")).toBeVisible();
+      expect(within(block).getByText("Never used")).toBeVisible();
+      expect(screen.queryByRole("heading", { name: "Models nothing uses" })).toBeNull();
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(within(block).queryByRole("button", { name: "Dismiss" })).toBeNull();
+      const [review] = within(block).getAllByRole("button", { name: "Review" });
 
-      const scrolled = vi.fn();
-      models.parentElement!.scrollIntoView = scrolled;
-      const banner = screen.getByRole("status");
-      await userEvent.click(within(banner).getByRole("button", { name: "Review" }));
-      expect(scrolled).toHaveBeenCalled();
+      await userEvent.tab();
+      expect(review).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeVisible();
+    });
+
+    it("keeps the model rows, without a count, when the summary cannot be read", async () => {
+      answer({ model_profile: [unusedModel] });
+      const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((path, options) =>
+        path === "/housekeeping/summary"
+          ? Promise.reject(new Error("down"))
+          : listed(path, options),
+      );
+      render(<ModelsToReview alone />, { wrapper });
+
+      expect(await screen.findByText("Old GPT")).toBeVisible();
+      expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(1);
+      expect(screen.queryByText(/model to review since/)).toBeNull();
+      expect(screen.queryByText("Nothing to review")).toBeNull();
+    });
+
+    it("keeps the model rows when the banner was dismissed on another visit", async () => {
+      window.localStorage.setItem("housekeeping.banner.org-1.models", "2026-12-01T00:00:00Z");
+      answer({ model_profile: [unusedModel] }, true);
+      render(<ModelsToReview />, { wrapper });
+
+      expect(await screen.findByText("Old GPT")).toBeVisible();
     });
 
     it("shows a model the caller hid instead of saying nothing is left to review", async () => {

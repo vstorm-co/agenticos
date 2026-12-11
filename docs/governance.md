@@ -2795,8 +2795,10 @@ with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
 
 The models nothing has used are listed on the organization's **AI & services**
-tab, under a banner counting them, with **Delete** behind the model's name. A
-member who manages models with `connections:manage` but none of the
+tab, inside the banner counting them, with **Delete** behind the model's name.
+That banner has no **Review** or dismiss button, since the rows are the review.
+
+A member who manages models with `connections:manage` but none of the
 organization's settings, such as a Builder, sees that tab with the models
 alone. The
 **Agents** page's banner and **To review** count agents alone. The same
@@ -2985,10 +2987,11 @@ are never paused: only their owner may change them.
 
 ### History { #housekeeping-history }
 
-**Organization settings → Budget and approvals → Housekeeping**, under
-**History**, lists what was decided and done about housekeeping, newest
-first: who did it, what, to which resource, when and why. Nothing is stored for
-it; it reads the audit log.
+The **History** tab of the **Housekeeping** page lists what was decided and done
+about housekeeping, newest first: who did it, what, to which resource, when and
+why. Nothing is stored for it; it reads the audit log. **Organization settings →
+Budget and approvals → Housekeeping** keeps only a **History** card linking to
+it.
 
 - A change to the housekeeping settings, a keep, and a keep stopped.
 - What the policy did on its own, with nobody named: a routine or base it paused
@@ -3002,6 +3005,10 @@ it; it reads the audit log.
 Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
 what they did, and what the policy did on its own to their own keys, routines and
 knowledge bases. The same list is `GET /api/v1/housekeeping/history`.
+
+The tab narrows the list to one type of resource and, for whoever reads all of
+it, to one person: `resource_type` and `actor_user_id` in the API. Neither
+widens what a member reads.
 
 Everyone also finds their own part in the Housekeeping widget. While something
 waits for review, it is under **History** in the card's **Review all** dialog.
@@ -3094,9 +3101,9 @@ type. Each type links to its tab's **To review** filter. What they chose **Remin
 
 Its numbers are the member's own **Housekeeping** card on the dashboard at the
 moment it was sent, and it says the day it counted on: the card already shows
-what was kept, snoozed or cleaned up since. Its link opens the dashboard's
-**Organization** tab, where the card is, for a member who may read runs;
-anyone else lands on the list holding the suggestion worth acting on first.
+what was kept, snoozed or cleaned up since. Its link opens the
+**Housekeeping** page for a member who may read runs; anyone else lands on the
+list holding the suggestion worth acting on first.
 A member with no Organization tab finds the card on their **Me** tab instead,
 while something is theirs to review or their history has an entry from the last
 seven days. While housekeeping is off, that card takes no space.

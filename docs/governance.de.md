@@ -1,5 +1,5 @@
 ---
-source_sha: "0a9e31cf53a1"
+source_sha: "159b38dc61f8"
 ---
 
 # Governance { #governance }
@@ -3152,8 +3152,11 @@ Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
 
 Die Modelle, die nichts genutzt hat, stehen im Reiter **KI und Dienste** der
-Organisation, unter einem Banner, der sie zählt, mit **Löschen…** hinter dem
-Namen des Modells. Ein Mitglied, das Modelle mit `connections:manage` verwaltet,
+Organisation, im Banner, der sie zählt, mit **Löschen…** hinter dem
+Namen des Modells. Dieser Banner hat weder **Prüfen** noch Schließen, denn die
+Zeilen sind die Prüfung.
+
+Ein Mitglied, das Modelle mit `connections:manage` verwaltet,
 aber keine Einstellungen der Organisation, etwa ein Builder, sieht in diesem
 Reiter nur die Modelle. Banner und **Zu prüfen** der Seite **Agents** zählen nur
 Agents. Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
@@ -3373,10 +3376,11 @@ sie gehören, darf sie ändern.
 
 ### Verlauf { #housekeeping-history }
 
-**Organisationseinstellungen → Budget und Freigaben → Aufräumen**, unter
-**Verlauf**, listet, was beim Aufräumen entschieden und getan wurde, das Neueste
-zuerst: wer, was, an welcher Ressource, wann und warum. Dafür wird nichts eigens
-gespeichert; der Verlauf liest das Audit-Log.
+Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen entschieden
+und getan wurde, das Neueste zuerst: wer, was, an welcher Ressource, wann und
+warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das Audit-Log.
+**Organisationseinstellungen → Budget und Freigaben → Aufräumen** enthält nur noch
+eine Karte **Verlauf**, die dorthin verlinkt.
 
 - Eine Änderung der Einstellungen, ein Behalten und dessen Ende.
 - Was die Richtlinie selbst getan hat, ohne dass jemand genannt wird: eine
@@ -3393,6 +3397,10 @@ Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, w
 sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen
 Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
 `GET /api/v1/housekeeping/history`.
+
+Der Tab grenzt die Liste auf einen Ressourcentyp ein und, für wen alles liest, auf
+eine Person: `resource_type` und `actor_user_id` in der API. Keiner der Filter
+erweitert, was ein Mitglied liest.
 
 Jede Person findet ihren eigenen Teil auch im Aufräumen-Widget. Solange etwas
 auf Prüfung wartet, steht er unter **Verlauf** im Dialog **Alle prüfen** der
@@ -3493,8 +3501,7 @@ fehlt.
 Ihre Zahlen sind die eigene Karte **Aufräumen** des Mitglieds im Dashboard zum
 Zeitpunkt des Versands, und sie nennt den Tag, an dem gezählt wurde: Die Karte
 zeigt schon, was seitdem behalten, zurückgestellt oder aufgeräumt wurde. Ihr
-Link öffnet den Tab **Organisation** des Dashboards, auf dem die Karte liegt,
-wenn das Mitglied Runs lesen darf; alle anderen landen auf der Liste mit dem
+Link öffnet die Seite **Aufräumen**, wenn das Mitglied Runs lesen darf; alle anderen landen auf der Liste mit dem
 Vorschlag, der sich zuerst lohnt. Ein Mitglied ohne den Tab Organisation findet
 die Karte auf seinem Tab **Ich**, solange etwas auf seine Prüfung wartet oder
 seine Historie einen Eintrag aus den letzten sieben Tagen hat. Solange das

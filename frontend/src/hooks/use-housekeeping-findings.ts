@@ -8,7 +8,9 @@ import {
   getHousekeepingSummary,
   getHousekeepingWeekly,
   getResourceUsage,
+  ANY_HISTORY,
   listHousekeepingHistory,
+  type HousekeepingHistoryFilters,
   keepResource,
   listHousekeepingFindings,
   listKeeps,
@@ -328,8 +330,8 @@ const RECENT_HISTORY_MS = 7 * 24 * 60 * 60 * 1000;
 export function useRecentOwnHistory(enabled: boolean) {
   const orgId = useTenantId();
   const query = useQuery({
-    queryKey: qk.housekeeping.history(orgId, 0, true),
-    queryFn: () => listHousekeepingHistory(0, HISTORY_PAGE_SIZE, true),
+    queryKey: qk.housekeeping.history(orgId, 0, true, null, null),
+    queryFn: () => listHousekeepingHistory(0, HISTORY_PAGE_SIZE, true, ANY_HISTORY),
     enabled: enabled && orgId !== null,
     select: (page) => {
       const since = Date.now() - RECENT_HISTORY_MS;
@@ -343,11 +345,16 @@ export function useRecentOwnHistory(enabled: boolean) {
  * One page of the organization's housekeeping history, as far as the caller may read it,
  * or only their own part of it with `own`.
  */
-export function useHousekeepingHistory(page: number, pageSize: number, own: boolean) {
+export function useHousekeepingHistory(
+  page: number,
+  pageSize: number,
+  own: boolean,
+  filters: HousekeepingHistoryFilters,
+) {
   const orgId = useTenantId();
   return useQuery({
-    queryKey: qk.housekeeping.history(orgId, page, own),
-    queryFn: () => listHousekeepingHistory(page * pageSize, pageSize, own),
+    queryKey: qk.housekeeping.history(orgId, page, own, filters.actor, filters.type),
+    queryFn: () => listHousekeepingHistory(page * pageSize, pageSize, own, filters),
     enabled: orgId !== null,
     placeholderData: (previous) => previous,
   });

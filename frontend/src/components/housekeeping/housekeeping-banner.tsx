@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -104,15 +104,34 @@ function splitValues(
   return { shape, [first]: firstCount, [second]: secondCount };
 }
 
-interface HousekeepingBannerProps {
+type HousekeepingBannerProps = {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
   list: keyof typeof SUMMARY;
   resourceTypes: readonly HousekeepingResourceType[];
-  onReview: () => void;
-}
+} & (
+  | { onReview: () => void; children?: undefined }
+  | {
+      onReview?: undefined;
+      /**
+       * The resources themselves, each with its own review actions, for a list the page
+       * has nowhere else to show: the banner holds them and offers no Review or dismiss,
+       * which would only hide what the rows are there to settle. They stay without the
+       * count while the summary is missing.
+       */
+      children: ReactNode;
+    }
+);
 
-/** How many of the list's resources wait for review, since when, and what they cost. */
-export function HousekeepingBanner({ list, resourceTypes, onReview }: HousekeepingBannerProps) {
+/**
+ * How many of the list's resources wait for review, since when, and what they cost; with
+ * `children`, those resources follow inside the same block.
+ */
+export function HousekeepingBanner({
+  list,
+  resourceTypes,
+  onReview,
+  children,
+}: HousekeepingBannerProps) {
   const t = useTranslations("housekeeping.banner");
   const locale = useLocale();
   const money = useMoney();
@@ -122,16 +141,19 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
   const dismissed = useStored(dismissKey);
   const hint = useHousekeepingHint();
   const [closed, setClosed] = useState<string | null>(null);
+  const summaryId = useId();
 
   const items = (summary?.items ?? []).filter((item) => resourceTypes.includes(item.resource_type));
   const count = items.reduce((total, item) => total + item.count, 0);
   if (!summary || count === 0 || summary.as_of === null) {
-    return null;
+    return children === undefined ? null : (
+      <HousekeepingNotice data-tour={`${list}-review-banner`}>{children}</HousekeepingNotice>
+    );
   }
   const newest = items
     .map((item) => item.newest_since)
     .reduce((latest, value) => (value > latest ? value : latest));
-  if (heldBack(dismissed, newest) || heldBack(closed, newest)) {
+  if (onReview !== undefined && (heldBack(dismissed, newest) || heldBack(closed, newest))) {
     return null;
   }
   const since = items
@@ -147,28 +169,32 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
 
   return (
     <HousekeepingNotice
-      role="status"
+      {...(onReview === undefined
+        ? { role: "region", "aria-labelledby": summaryId }
+        : { role: "status" })}
       data-tour={`${list}-review-banner`}
       actions={
-        <>
-          <ReviewButton onClick={onReview}>{t("review")}</ReviewButton>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label={t("dismiss")}
-            onClick={() => {
-              setClosed(newest);
-              write(dismissKey, newest);
-              if (hint.visible) hint.dismiss();
-            }}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </>
+        onReview === undefined ? undefined : (
+          <>
+            <ReviewButton onClick={onReview}>{t("review")}</ReviewButton>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={t("dismiss")}
+              onClick={() => {
+                setClosed(newest);
+                write(dismissKey, newest);
+                if (hint.visible) hint.dismiss();
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </>
+        )
       }
     >
-      <p>
+      <p id={summaryId}>
         {t(SUMMARY[list], {
           count,
           ...splitValues(list, (type) =>
@@ -181,6 +207,7 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
         {amount !== null && <> · {t("amount", { amount })}</>}
       </p>
       <HousekeepingHint />
+      {children}
     </HousekeepingNotice>
   );
 }

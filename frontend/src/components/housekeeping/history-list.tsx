@@ -1,0 +1,212 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import { ErrorState, LoadingState } from "@/components/states";
+import {
+  Pager,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
+import { usePermissions } from "@/hooks";
+import { HISTORY_PAGE_SIZE, useHousekeepingHistory } from "@/hooks/use-housekeeping-findings";
+import { useMembers } from "@/hooks/use-members";
+import { useTenantId } from "@/hooks/use-organizations";
+import {
+  ANY_HISTORY,
+  type HousekeepingHistoryFilters,
+  type HousekeepingHistoryItem,
+  type HousekeepingResourceType,
+} from "@/lib/housekeeping-api";
+import { timeAgo } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
+import { Perm } from "@/types/permissions";
+import { useReasonLabel } from "./finding-badge";
+
+const KEEP_REASONS = ["seasonal", "used_outside_platform", "other"];
+const CALL_OFF_REASONS = ["kept", "paused", "policy_off"];
+const TYPES: readonly HousekeepingResourceType[] = [
+  "agent",
+  "workflow",
+  "routine",
+  "watch",
+  "knowledge_base",
+  "skill",
+  "skill_fork",
+  "mcp_connection",
+  "channel_bot",
+  "api_key",
+  "secret",
+  "eval_suite",
+  "model_profile",
+];
+const ANY = "any";
+
+/**
+ * What was decided and done about housekeeping, newest first, a page at a time, narrowed
+ * to one type of resource and, for whoever reads all of it, to one person. Whoever manages
+ * the organization's settings reads all of it unless `own` asks for their part; anyone
+ * else reads what they did, and what the policy did on its own to their keys, routines
+ * and knowledge bases.
+ */
+export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
+  const t = useTranslations("teams.housekeeping.history");
+  const tc = useTranslations("common");
+  const { can } = usePermissions();
+  const [page, setPage] = useState(0);
+  const [filters, setFilters] = useState<HousekeepingHistoryFilters>(ANY_HISTORY);
+  const history = useHousekeepingHistory(page, HISTORY_PAGE_SIZE, own, filters);
+  const total = history.data?.total ?? 0;
+  const narrow = (next: Partial<HousekeepingHistoryFilters>) => {
+    setFilters({ ...filters, ...next });
+    setPage(0);
+  };
+
+  let body;
+  if (history.isLoading) body = <LoadingState variant="pending" />;
+  else if (history.error || !history.data)
+    body = (
+      <ErrorState
+        description={t("loadFailed")}
+        cta={{ label: tc("retry"), onClick: () => void history.refetch() }}
+      />
+    );
+  else if (history.data.items.length === 0)
+    body = <p className="text-muted-foreground text-sm">{t("none")}</p>;
+  else
+    body = (
+      <>
+        <ul className="divide-border divide-y rounded-lg border text-sm">
+          {history.data.items.map((item) => (
+            <HistoryRow key={item.id} item={item} />
+          ))}
+        </ul>
+        <Pager
+          page={page}
+          pageCount={Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE))}
+          matched={total}
+          total={total}
+          onPage={setPage}
+          counted={t("count", { count: total })}
+          isLoading={history.isFetching}
+        />
+      </>
+    );
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <Select
+          value={filters.type ?? ANY}
+          onValueChange={(value) =>
+            narrow({ type: value === ANY ? null : (value as HousekeepingResourceType) })
+          }
+        >
+          <SelectTrigger className="w-48 max-w-full" aria-label={t("filterType")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ANY}>{t("anyType")}</SelectItem>
+            {TYPES.map((type) => (
+              <SelectItem key={type} value={type}>
+                {t(`types.${type}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {can(Perm.orgSettings) && !own && (
+          <PersonFilter actor={filters.actor} onChange={(actor) => narrow({ actor })} />
+        )}
+      </div>
+      {body}
+    </div>
+  );
+}
+
+/** Who did it, among the organization's members, for whoever reads everyone's history. */
+function PersonFilter({
+  actor,
+  onChange,
+}: {
+  actor: string | null;
+  onChange: (actor: string | null) => void;
+}) {
+  const t = useTranslations("teams.housekeeping.history");
+  const { members } = useMembers(useTenantId() ?? "");
+  return (
+    <Select value={actor ?? ANY} onValueChange={(value) => onChange(value === ANY ? null : value)}>
+      <SelectTrigger className="w-56 max-w-full" aria-label={t("filterPerson")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ANY}>{t("anyone")}</SelectItem>
+        {members.map((member) => (
+          <SelectItem key={member.user_id} value={member.user_id}>
+            {member.full_name ?? member.email}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
+  const t = useTranslations("teams.housekeeping.history");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  const me = useAuthStore((state) => state.user?.id);
+  const why = useWhy()(item);
+  const type = item.resource_type && t(`types.${item.resource_type}`);
+  const who =
+    item.actor_user_id === null
+      ? t("byPolicy")
+      : item.actor_user_id === me
+        ? t("byYou")
+        : item.actor_name
+          ? t("by", { name: item.actor_name })
+          : t("byFormer");
+  return (
+    <li className="flex flex-col gap-0.5 px-3 py-2">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-medium">{t(`kinds.${item.kind}`)}</span>
+        {item.resource_name ? (
+          <>
+            <span className="min-w-0 wrap-anywhere">{item.resource_name}</span>
+            <span className="text-muted-foreground text-xs">{type}</span>
+          </>
+        ) : (
+          type && <span>{type}</span>
+        )}
+        <span className="text-muted-foreground ml-auto text-xs">
+          {timeAgo(item.at, tTime, locale)}
+        </span>
+      </div>
+      <div className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
+        <span>{who}</span>
+        {why && <span>{why}</span>}
+      </div>
+    </li>
+  );
+}
+
+/** Why it happened, in the words the rest of housekeeping uses for it; null when unsaid. */
+function useWhy(): (item: HousekeepingHistoryItem) => string | null {
+  const t = useTranslations("teams.housekeeping.history");
+  const tKeep = useTranslations("housekeeping.keep");
+  const tReasons = useTranslations("housekeeping.reasons");
+  const reasonLabel = useReasonLabel();
+  return (item) => {
+    const { kind, reason, days } = item;
+    if (kind === "kept" || kind === "keep_withdrawn")
+      return reason && KEEP_REASONS.includes(reason) ? tKeep(`reasons.${reason}`) : null;
+    if (kind === "pause_called_off")
+      return reason && CALL_OFF_REASONS.includes(reason) ? t(`calledOff.${reason}`) : null;
+    if (kind === "paused_by_policy" || kind === "revoked_by_policy")
+      return days === null ? null : tReasons("unused", { days });
+    if (kind === "settings_updated" || reason === null) return null;
+    return reasonLabel({ reason_key: reason, params: item.params });
+  };
+}

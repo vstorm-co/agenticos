@@ -6794,7 +6794,7 @@
       },
       "org-housekeeping-history": {
         "title": "Historique du rangement",
-        "body": "Qui a modifié les réglages, conservé quelque chose, ou l'a archivé, supprimé ou mis en pause pendant que le rangement le suggérait, et ce que le rangement a fait de lui-même. Sans les réglages de l'organisation, vous voyez votre part."
+        "body": "Qui a modifié les réglages, conservé quelque chose, ou l'a archivé, supprimé ou mis en pause pendant que le rangement le suggérait, et ce que le rangement a fait de lui-même. Sans les réglages de l'organisation, vous voyez votre part. Ouvrir l’historique l’affiche sur la page Rangement."
       },
       "org-key-auto-revoke": {
         "title": "Clés API inutilisées",
@@ -7973,8 +7973,7 @@
       "filterToReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le rangement ne suggère pour l’instant d’archiver ou de supprimer aucun agent.",
-      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire.",
-      "unusedModels": "Modèles que rien n'utilise"
+      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire."
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -10746,6 +10745,11 @@
         "byYou": "Par vous",
         "byPolicy": "Par le rangement",
         "byFormer": "Par un ancien membre",
+        "open": "Ouvrir l’historique",
+        "filterType": "Type",
+        "anyType": "Tous les types",
+        "filterPerson": "Personne",
+        "anyone": "Tout le monde",
         "kinds": {
           "settings_updated": "Réglages modifiés",
           "kept": "Conservé",

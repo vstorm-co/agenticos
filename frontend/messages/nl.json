@@ -6994,7 +6994,7 @@
       },
       "org-housekeeping-history": {
         "title": "Geschiedenis van opruimen",
-        "body": "Wie de instellingen wijzigde, iets behield of het archiveerde, verwijderde of pauzeerde terwijl Opruimen het voorstelde, en wat Opruimen zelf deed. Zonder de instellingen van de organisatie zie je jouw deel."
+        "body": "Wie de instellingen wijzigde, iets behield of het archiveerde, verwijderde of pauzeerde terwijl Opruimen het voorstelde, en wat Opruimen zelf deed. Zonder de instellingen van de organisatie zie je jouw deel. Geschiedenis openen toont die op de pagina Opruimen."
       },
       "org-key-auto-revoke": {
         "title": "Ongebruikte API-sleutels",
@@ -8191,8 +8191,7 @@
       "filterToReview": "Te bekijken",
       "nothingToReview": "Niets te bekijken",
       "nothingToReviewDescription": "Opruimen stelt nu geen agent voor om te archiveren of te verwijderen.",
-      "deleteDraftDescription": "Dit verwijdert het concept, dat nooit is gepubliceerd, en elke deling die ernaar verwijst. De testruns blijven bewaard voor het verslag.",
-      "unusedModels": "Modellen die niets gebruikt"
+      "deleteDraftDescription": "Dit verwijdert het concept, dat nooit is gepubliceerd, en elke deling die ernaar verwijst. De testruns blijven bewaard voor het verslag."
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -11206,6 +11205,11 @@
         "byYou": "Door jou",
         "byPolicy": "Door opruimen",
         "byFormer": "Door een voormalig lid",
+        "open": "Geschiedenis openen",
+        "filterType": "Type",
+        "anyType": "Elk type",
+        "filterPerson": "Persoon",
+        "anyone": "Iedereen",
         "kinds": {
           "settings_updated": "Instellingen gewijzigd",
           "kept": "Behouden",

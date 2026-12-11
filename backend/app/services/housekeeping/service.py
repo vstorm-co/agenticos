@@ -2,7 +2,7 @@
 
 import logging
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from decimal import Decimal
@@ -73,6 +73,7 @@ from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
+from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.history import read_history
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
@@ -537,20 +538,27 @@ class HousekeepingService:
             ),
         )
         page = visible[skip : skip + limit]
-        snoozed = await self._snoozes(ctx, page)
-        names = await self.names(ctx, page)
-        planned = await self._planned(
-            ctx.organization_id, [(finding.resource_type, finding.resource_id) for finding in page]
-        )
-        money = may_see_money(ctx)
         return HousekeepingFindingList(
-            items=[
-                self._read(finding, money=money, snoozed=snoozed, names=names, planned=planned)
-                for finding in page
-            ],
+            items=await self._reads(ctx, page, snoozed=await self._snoozes(ctx, page)),
             total=len(visible),
             as_of=await UsageService(self.db).as_of(),
         )
+
+    async def _reads(
+        self,
+        ctx: AuthContext,
+        findings: list[HousekeepingFinding],
+        *,
+        snoozed: dict[UUID, datetime],
+    ) -> list[HousekeepingFindingRead]:
+        keys = [(finding.resource_type, finding.resource_id) for finding in findings]
+        described = await describe(self.db, organization_id=ctx.organization_id, resources=keys)
+        planned = await self._planned(ctx.organization_id, keys)
+        money = may_see_money(ctx)
+        return [
+            self._read(finding, money=money, snoozed=snoozed, described=described, planned=planned)
+            for finding in findings
+        ]
 
     async def planned_actions(
         self, ctx: AuthContext, *, resource_type: str | None = None
@@ -577,22 +585,31 @@ class HousekeepingService:
             allowed |= {
                 (kind, resource_id) for resource_id in await actionable_ids(self.db, ctx, kind, ids)
             }
+        pauses = [
+            HousekeepingPlannedActionRead(
+                id=action.id,
+                resource_type=action.resource_type,
+                resource_id=action.resource_id,
+                warned_at=action.warned_at,
+                due_at=action.due_at,
+                done_at=action.done_at,
+                source_ids=[UUID(str(source_id)) for source_id in source_ids(action)],
+            )
+            for action in actions
+            if (action.resource_type, action.resource_id) in allowed
+            and (action.resource_type, action.resource_id) not in stopped
+        ]
+        items = pauses + revocations
+        described = await describe(
+            self.db,
+            organization_id=ctx.organization_id,
+            resources=[(item.resource_type, item.resource_id) for item in items],
+        )
         return HousekeepingPlannedActionList(
             items=[
-                HousekeepingPlannedActionRead(
-                    id=action.id,
-                    resource_type=action.resource_type,
-                    resource_id=action.resource_id,
-                    warned_at=action.warned_at,
-                    due_at=action.due_at,
-                    done_at=action.done_at,
-                    source_ids=[UUID(str(source_id)) for source_id in source_ids(action)],
-                )
-                for action in actions
-                if (action.resource_type, action.resource_id) in allowed
-                and (action.resource_type, action.resource_id) not in stopped
+                _described(item, described.get((item.resource_type, item.resource_id)))
+                for item in items
             ]
-            + revocations
         )
 
     async def _revocations(self, ctx: AuthContext) -> list[HousekeepingPlannedActionRead]:
@@ -939,9 +956,9 @@ class HousekeepingService:
             resource_id=resource_id,
         )
 
-    async def mutes(self, ctx: AuthContext, *, resource_type: str) -> HousekeepingMuteList:
-        """The resources of one type the caller chose never to be reminded about, that still
-        exist and that they may still act on, the latest first."""
+    async def mutes(self, ctx: AuthContext, *, resource_type: str | None) -> HousekeepingMuteList:
+        """The resources of one type, or of every type, the caller chose never to be reminded
+        about, that still exist and that they may still act on, the latest first."""
         if ctx.user_id is None:
             return HousekeepingMuteList(items=[])
         mutes = await housekeeping_repo.mutes_of_type(
@@ -950,24 +967,22 @@ class HousekeepingService:
             organization_id=ctx.organization_id,
             resource_type=resource_type,
         )
-        ids = [mute.resource_id for mute in mutes]
-        allowed = await actionable_ids(self.db, ctx, resource_type, ids)
-        names = {
-            row.id: housekeeping_repo.resource_name(row)
-            for row in await housekeeping_repo.resources(
-                self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
-            )
-        }
+        allowed = await self._per_type(
+            ctx, [(mute.resource_type, mute.resource_id) for mute in mutes], actionable_ids
+        )
+        mutes = [mute for mute in mutes if (mute.resource_type, mute.resource_id) in allowed]
+        described = await describe(self.db, organization_id=ctx.organization_id, resources=allowed)
         return HousekeepingMuteList(
             items=[
                 HousekeepingMuteRead(
                     resource_type=mute.resource_type,
                     resource_id=mute.resource_id,
-                    resource_name=names[mute.resource_id],
+                    resource_name=about.name,
+                    parent_id=about.parent_id,
                     muted_at=mute.created_at,
                 )
                 for mute in mutes
-                if mute.resource_id in allowed
+                if (about := described.get((mute.resource_type, mute.resource_id))) is not None
             ]
         )
 
@@ -977,9 +992,9 @@ class HousekeepingService:
             self.db, user_id=ctx.subject_id, resource_type=resource_type, resource_id=resource_id
         )
 
-    async def keeps(self, ctx: AuthContext, *, resource_type: str) -> HousekeepingKeepList:
-        """The keeps in effect on resources of one type that the caller may act on, each
-        with who decided it; none while housekeeping is switched off."""
+    async def keeps(self, ctx: AuthContext, *, resource_type: str | None) -> HousekeepingKeepList:
+        """The keeps in effect on resources of one type, or of every type, that the caller
+        may act on, each with who decided it; none while housekeeping is switched off."""
         if not await self.enabled(ctx.organization_id):
             return HousekeepingKeepList(items=[])
         keeps = await housekeeping_repo.active_keeps(
@@ -988,29 +1003,68 @@ class HousekeepingService:
             now=datetime.now(UTC),
             resource_type=resource_type,
         )
-        allowed = await keepable_ids(
-            self.db, ctx, resource_type, [keep.resource_id for keep in keeps]
+        allowed = await self._per_type(
+            ctx, [(keep.resource_type, keep.resource_id) for keep in keeps], keepable_ids
         )
-        keeps = [keep for keep in keeps if keep.resource_id in allowed]
-        return HousekeepingKeepList(items=await self._keep_reads(keeps))
+        keeps = [keep for keep in keeps if (keep.resource_type, keep.resource_id) in allowed]
+        return HousekeepingKeepList(items=await self._keep_reads(ctx, keeps))
+
+    async def _per_type(
+        self,
+        ctx: AuthContext,
+        resources: list[tuple[str, UUID]],
+        allowed: Callable[[AsyncSession, AuthContext, str, list[UUID]], Awaitable[set[UUID]]],
+    ) -> list[tuple[str, UUID]]:
+        """The resources `allowed` admits for the caller, each type asked on its own."""
+        admitted: set[tuple[str, UUID]] = set()
+        for kind in sorted({resource_type for resource_type, _ in resources}):
+            ids = [resource_id for resource_type, resource_id in resources if resource_type == kind]
+            admitted |= {
+                (kind, resource_id) for resource_id in await allowed(self.db, ctx, kind, ids)
+            }
+        return [resource for resource in resources if resource in admitted]
 
     async def history(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50, own: bool = False
+        self,
+        ctx: AuthContext,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        own: bool = False,
+        actor_user_id: UUID | None = None,
+        resource_type: str | None = None,
     ) -> HousekeepingHistoryList:
         """What was decided and done about housekeeping, newest first, as far as the caller
         may read it: all of it for whoever manages the organization's settings, unless
-        `own` asks for their part alone."""
-        return await read_history(self.db, ctx, skip=skip, limit=limit, own=own)
+        `own` asks for their part alone; `actor_user_id` and `resource_type` narrow it."""
+        return await read_history(
+            self.db,
+            ctx,
+            skip=skip,
+            limit=limit,
+            own=own,
+            actor_user_id=actor_user_id,
+            resource_type=resource_type,
+        )
 
-    async def _keep_reads(self, keeps: list[HousekeepingKeep]) -> list[HousekeepingKeepRead]:
+    async def _keep_reads(
+        self, ctx: AuthContext, keeps: list[HousekeepingKeep]
+    ) -> list[HousekeepingKeepRead]:
         authors = await user_repo.get_many(
             self.db, [keep.decided_by_user_id for keep in keeps if keep.decided_by_user_id]
+        )
+        described = await describe(
+            self.db,
+            organization_id=ctx.organization_id,
+            resources=[(keep.resource_type, keep.resource_id) for keep in keeps],
         )
         reads = []
         for keep in keeps:
             read = HousekeepingKeepRead.model_validate(keep)
             author = authors.get(keep.decided_by_user_id) if keep.decided_by_user_id else None
             read.decided_by_name = None if author is None else author.full_name
+            about = described.get((keep.resource_type, keep.resource_id), Description())
+            read.resource_name, read.parent_id = about.name, about.parent_id
             reads.append(read)
         return reads
 
@@ -1170,7 +1224,7 @@ class HousekeepingService:
                 runs_30d=activity.runs, last_trigger=activity.last_trigger
             )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
-        keep_read = None if keep is None else (await self._keep_reads([keep]))[0]
+        keep_read = None if keep is None else (await self._keep_reads(ctx, [keep]))[0]
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -1533,42 +1587,26 @@ class HousekeepingService:
             now=now or datetime.now(UTC),
         )
 
-    async def names(
-        self, ctx: AuthContext, findings: list[HousekeepingFinding]
-    ) -> dict[tuple[str, UUID], tuple[str, UUID | None]]:
-        """The name and parent of each resource behind findings `_visible` already admitted."""
-        by_type: dict[str, list[UUID]] = defaultdict(list)
-        for finding in findings:
-            by_type[finding.resource_type].append(finding.resource_id)
-        names: dict[tuple[str, UUID], tuple[str, UUID | None]] = {}
-        for resource_type, ids in by_type.items():
-            for row in await housekeeping_repo.resources(
-                self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
-            ):
-                names[resource_type, row.id] = (
-                    housekeeping_repo.resource_name(row),
-                    housekeeping_repo.resource_parent(row),
-                )
-        return names
-
     @staticmethod
     def _read(
         finding: HousekeepingFinding,
         *,
         money: bool,
         snoozed: dict[UUID, datetime],
-        names: dict[tuple[str, UUID], tuple[str, UUID | None]],
+        described: dict[tuple[str, UUID], Description],
         planned: dict[tuple[str, UUID], HousekeepingPlanned] | None = None,
     ) -> HousekeepingFindingRead:
         rule = RULES_BY_KEY.get(finding.rule)
         hidden = () if money or rule is None else rule.money_params
-        name, parent_id = names.get((finding.resource_type, finding.resource_id), ("", None))
+        about = described.get((finding.resource_type, finding.resource_id), Description())
         return HousekeepingFindingRead(
             id=finding.id,
             resource_type=finding.resource_type,
             resource_id=finding.resource_id,
-            resource_name=name,
-            parent_id=parent_id,
+            resource_name=about.name,
+            parent_id=about.parent_id,
+            owner=about.owner,
+            identity=about.identity,
             rule=finding.rule,
             reason_key=finding.reason_key,
             params={key: value for key, value in finding.params.items() if key not in hidden},
@@ -1579,6 +1617,21 @@ class HousekeepingService:
             snoozed_until=snoozed.get(finding.id),
             planned_action=(planned or {}).get((finding.resource_type, finding.resource_id)),
         )
+
+
+def _described(
+    item: HousekeepingPlannedActionRead, about: Description | None
+) -> HousekeepingPlannedActionRead:
+    if about is None:
+        return item
+    return item.model_copy(
+        update={
+            "resource_name": about.name,
+            "parent_id": about.parent_id,
+            "owner": about.owner,
+            "identity": about.identity,
+        }
+    )
 
 
 def _graph_uses(graph: dict[str, object] | None) -> tuple[list[UUID], list[UUID]]:

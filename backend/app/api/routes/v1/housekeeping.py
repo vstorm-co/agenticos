@@ -113,10 +113,12 @@ async def record_housekeeping_keep(
 
 @router.get("/keeps", response_model=HousekeepingKeepList)
 async def list_housekeeping_keeps(
-    service: HousekeepingSvc, ctx: Auth, resource_type: HousekeepingResourceType = Query(...)
+    service: HousekeepingSvc,
+    ctx: Auth,
+    resource_type: HousekeepingResourceType | None = Query(None),
 ) -> Any:
-    """The keeps in effect on one type's resources that the caller may act on, and who decided
-    each, so a list can say which rows are kept and until when."""
+    """The keeps in effect on the resources the caller may act on, of one type or of every type,
+    each named and with who decided it, so a list can say which rows are kept and until when."""
     return await service.keeps(ctx, resource_type=resource_type)
 
 
@@ -127,6 +129,8 @@ async def list_housekeeping_history(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     own: bool = Query(False),
+    actor_user_id: UUID | None = Query(None),
+    resource_type: HousekeepingResourceType | None = Query(None),
 ) -> Any:
     """What was decided and done about housekeeping, newest first: settings changed, keeps
     and their withdrawal, what the policy paused, revoked or called off, and every archive,
@@ -134,9 +138,17 @@ async def list_housekeeping_history(
 
     Whoever holds `org:settings` reads all of it; anyone else reads what they did, and
     what the policy did on its own to a key, routine or knowledge base of theirs. `own`
-    asks for that part alone, whoever the caller is.
+    asks for that part alone, whoever the caller is. `actor_user_id` keeps what one person
+    did, and `resource_type` what concerned one type; neither widens what the caller reads.
     """
-    return await service.history(ctx, skip=skip, limit=limit, own=own)
+    return await service.history(
+        ctx,
+        skip=skip,
+        limit=limit,
+        own=own,
+        actor_user_id=actor_user_id,
+        resource_type=resource_type,
+    )
 
 
 @router.delete("/keeps/{keep_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
@@ -180,10 +192,12 @@ async def mute_housekeeping_resource(
 
 @router.get("/mutes", response_model=HousekeepingMuteList)
 async def list_housekeeping_mutes(
-    service: HousekeepingSvc, ctx: Auth, resource_type: HousekeepingResourceType = Query(...)
+    service: HousekeepingSvc,
+    ctx: Auth,
+    resource_type: HousekeepingResourceType | None = Query(None),
 ) -> Any:
-    """The caller's own Never choices on one type's resources, so a list can show what they
-    hid and undo it."""
+    """The caller's own Never choices on one type's resources or on every type, each named, so
+    a list can show what they hid and undo it."""
     return await service.mutes(ctx, resource_type=resource_type)
 
 

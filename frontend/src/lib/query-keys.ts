@@ -195,8 +195,13 @@ export const qk = {
       ["housekeeping", orgId, "findings", resourceType] as const,
     summary: (orgId: string | null) => ["housekeeping", orgId, "summary"] as const,
     weekly: (orgId: string | null) => ["housekeeping", orgId, "weekly"] as const,
-    history: (orgId: string | null, page: number, own: boolean) =>
-      ["housekeeping", orgId, "history", own, page] as const,
+    history: (
+      orgId: string | null,
+      page: number,
+      own: boolean,
+      actor: string | null,
+      type: string | null,
+    ) => ["housekeeping", orgId, "history", own, actor, type, page] as const,
     keeps: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "keeps", resourceType] as const,
     mutes: (orgId: string | null, resourceType: string) =>

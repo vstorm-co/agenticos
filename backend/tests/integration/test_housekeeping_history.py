@@ -438,6 +438,79 @@ class TestWhoReads:
         assert (await HousekeepingService(db).history(caller)).total == 0
 
 
+class TestFilters:
+    async def _decisions(self, tenant: Tenant) -> tuple[AuthContext, ApiKey, uuid.UUID]:
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member)
+        routine = await tenant.routine(await tenant.agent())
+        await _revoked_by_policy(tenant, key)
+        await _audit(
+            tenant,
+            "housekeeping.keep_recorded",
+            actor=member,
+            target_type="api_key",
+            target_id=key.id,
+            details={"reason": "seasonal", "expires_at": None},
+        )
+        await _audit(
+            tenant,
+            "housekeeping.keep_recorded",
+            actor=tenant.owner,
+            target_type="routine",
+            target_id=routine.id,
+            details={"reason": "seasonal", "expires_at": None},
+        )
+        await _switch(tenant)
+        return member, key, routine.id
+
+    async def test_an_admin_narrows_it_to_one_person_or_one_type(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member, key, routine_id = await self._decisions(tenant)
+        service = HousekeepingService(db)
+
+        by_member = await service.history(tenant.owner, actor_user_id=member.user_id)
+        keys = await service.history(tenant.owner, resource_type="api_key")
+        routines = await service.history(tenant.owner, resource_type="routine")
+        both = await service.history(
+            tenant.owner, actor_user_id=tenant.owner.user_id, resource_type="api_key"
+        )
+
+        assert [(item.kind, item.resource_id) for item in by_member.items] == [("kept", key.id)]
+        assert [item.kind for item in keys.items] == ["kept", "revoked_by_policy"]
+        assert keys.total == 2
+        assert [(item.kind, item.resource_id) for item in routines.items] == [("kept", routine_id)]
+        assert (both.items, both.total) == ([], 0)
+
+    async def test_a_member_naming_someone_else_reads_nothing_of_theirs(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member, key, _ = await self._decisions(tenant)
+        service = HousekeepingService(db)
+
+        others = await service.history(member, actor_user_id=tenant.owner.user_id)
+        routines = await service.history(member, resource_type="routine")
+        keys = await service.history(member, resource_type="api_key")
+
+        assert (others.items, routines.items) == ([], [])
+        assert [(item.kind, item.resource_id) for item in keys.items] == [
+            ("kept", key.id),
+            ("revoked_by_policy", key.id),
+        ]
+
+    async def test_a_filter_never_reaches_another_organization(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        other = await Tenant(db).setup()
+        await self._decisions(other)
+
+        filtered = await HousekeepingService(db).history(
+            tenant.owner, actor_user_id=other.owner.user_id, resource_type="routine"
+        )
+
+        assert (filtered.items, filtered.total) == ([], 0)
+
+
 class TestChannelBots:
     async def test_switching_a_bot_off_or_deleting_it_is_recorded_by_whom(
         self, db: AsyncSession, tenant: Tenant
