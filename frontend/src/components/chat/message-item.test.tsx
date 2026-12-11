@@ -1106,6 +1106,17 @@ describe("what can be done with a message", () => {
     expect(screen.getByText(/\d{1,2}:\d{2}/)).toBeInTheDocument();
   });
 
+  it("keeps the row reachable by Tab while no pointer rests on the message", async () => {
+    item({ conversationId: "c-1" });
+
+    const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
+    // `display: none` would take its buttons out of the tab order; it is only unseen.
+    expect(row).not.toHaveClass("hidden");
+    expect(row).toHaveClass("opacity-0", "focus-within:opacity-100");
+    await userEvent.tab();
+    expect(row).toContainElement(document.activeElement as HTMLElement);
+  });
+
   it("asks whether the latest answer helped until it is rated, and no other", () => {
     const { unmount } = item({}, { latest: true });
     expect(screen.getByText("Was this helpful?")).toBeInTheDocument();

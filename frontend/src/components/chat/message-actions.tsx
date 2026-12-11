@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
@@ -274,8 +275,11 @@ export function MessageToolbar({ actions, reply, react, mine, meta }: MessageToo
     <div
       data-message-toolbar
       className={cn(
-        "bg-popover absolute -top-3.5 right-0 z-20 items-center gap-0.5 rounded-full border p-0.5 shadow-md",
-        menuOpen ? "flex" : "hidden group-hover:flex focus-within:flex",
+        "bg-popover absolute -top-3.5 right-0 z-20 flex items-center gap-0.5 rounded-full border p-0.5 shadow-md",
+        // Unseen rather than `hidden` until the pointer rests on the message, so Tab
+        // still reaches its buttons and focusing one shows the row.
+        !menuOpen &&
+          "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
         "touch:hidden",
       )}
     >
@@ -375,7 +379,9 @@ export function MessageSheet({
             if (event.target === event.currentTarget) onOpenChange(false);
           }}
           className={cn(
-            "fixed inset-0 z-50 flex flex-col justify-end gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+            "fixed inset-0 z-50 flex flex-col justify-end gap-3 overflow-y-auto",
+            // Clear of the status bar, a side notch and the home indicator.
+            FULLSCREEN_SAFE_PADDED,
             end ? "items-end" : "items-start",
           )}
         >

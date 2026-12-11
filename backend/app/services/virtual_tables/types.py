@@ -362,6 +362,10 @@ SEARCHED_TYPES: frozenset[ColumnTypeName] = frozenset(
 
 def validate_cell(column: ColumnDef, value: object) -> CellValue:
     """The value as it will be stored, or :class:`CellProblem`. `None` clears the cell."""
+    if column.type in READ_ONLY_TYPES:
+        # Before the empty fast path: a `null` would otherwise drop a record's
+        # number, or a worked-out cell, that no later write gives back.
+        return COLUMN_TYPES[column.type].validate(value, column, True)
     if value is None:
         if not column.nullable:
             raise CellProblem("This column cannot be empty")

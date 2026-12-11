@@ -257,6 +257,18 @@ it("locks a column while one of its switches is saving, and only that column", a
   await waitFor(() => expect(screen.getByRole("button", { name: /^Email:/ })).toBeEnabled());
 });
 
+it("offers no preset while a switch is still saving, so the switch cannot land after it", async () => {
+  const held = Promise.withResolvers<void>();
+  state.setPreference.mockReturnValueOnce(held.promise);
+  renderCustom();
+
+  await userEvent.click(screen.getByRole("switch", { name: "Run completed - Email" }));
+
+  expect(screen.getByRole("radio", { name: "What needs me" })).toBeDisabled();
+  held.resolve();
+  await waitFor(() => expect(screen.getByRole("radio", { name: "What needs me" })).toBeEnabled());
+});
+
 it("locks the column's menu and switches while its change is on the way", async () => {
   const held = Promise.withResolvers<NotificationPreference[]>();
   state.setChannel.mockReturnValueOnce(held.promise);

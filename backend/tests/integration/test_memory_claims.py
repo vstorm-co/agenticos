@@ -93,6 +93,31 @@ async def test_a_correction_keeps_what_it_corrects_and_closes_it(db: AsyncSessio
     assert new.effective_from == monday
 
 
+async def test_a_correction_lapses_when_the_claim_it_corrects_would_have(
+    db: AsyncSession,
+) -> None:
+    org, user, finance, _ = await _tenant(db)
+    scope = ClaimScope(person_owner_key(user.id), finance.id)
+    next_week = datetime.now(UTC) + timedelta(days=7)
+    old = (
+        await claims.remember(
+            db,
+            organization_id=org.id,
+            scope=scope,
+            statement="Ana covers the desk",
+            subject="desk_cover",
+            effective_from=datetime.now(UTC) - timedelta(days=1),
+            effective_to=next_week,
+        )
+    ).claim
+
+    new = await claims.correct(
+        db, claim=old, statement="Anna covers the desk", author_user_id=user.id
+    )
+
+    assert new.effective_to == next_week
+
+
 async def test_an_inference_that_contradicts_a_person_is_kept_aside(db: AsyncSession) -> None:
     org, user, finance, _ = await _tenant(db)
     scope = ClaimScope(person_owner_key(user.id), finance.id)

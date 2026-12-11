@@ -83,7 +83,7 @@ export function NotificationEventPreferences() {
   });
   const toggle = async (eventType: string, channel: NotificationChannel, enabled: boolean) => {
     const key = `${eventType}:${channel}`;
-    if (isLoading || pending.has(key)) return;
+    if (isLoading || applying || pending.has(key)) return;
     setPending((current) => new Set(current).add(key));
     try {
       await setPreference(eventType, channel, enabled);
@@ -114,7 +114,8 @@ export function NotificationEventPreferences() {
               <ChoiceGroup
                 labelledBy={presetId}
                 value={choice}
-                disabled={applying || isLoading}
+                // A switch still saving could land after the preset and undo it.
+                disabled={applying || isLoading || pending.size > 0 || busy.size > 0}
                 onChange={(value) => void pick(value)}
                 options={[
                   { value: "all", label: tp("all") },

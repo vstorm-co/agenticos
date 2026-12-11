@@ -378,10 +378,14 @@ async def correct(
 
     The corrected claim keeps its text, source and validity; it is closed at the
     correction's effective date so "Anna handled invoices until Monday" stays true
-    of the past. A claim with no subject gets one derived from its own id, so the
-    correction has something to supersede.
+    of the past. The correction ends when the claim would have: fixing the wording
+    of a fact that lapses next week must not make it true for good. A claim with no
+    subject gets one derived from its own id, so the correction has something to
+    supersede.
     """
     claim = await _live_for_mutation(db, claim)
+    starts = effective_from or datetime.now(UTC)
+    ends = claim.effective_to if claim.effective_to and claim.effective_to > starts else None
     subject = claim.subject or f"claim_{claim.id.hex[:12]}"
     if claim.subject is None:
         claim.subject = subject
@@ -403,7 +407,9 @@ async def correct(
         author_user_id=author_user_id,
         conversation_id=conversation_id,
         run_id=run_id,
-        effective_from=effective_from,
+        # A bounded claim needs its start written down too.
+        effective_from=starts if ends is not None else effective_from,
+        effective_to=ends,
         episode=episode
         or (
             DecisionEpisode.model_validate(claim.episode).model_copy(

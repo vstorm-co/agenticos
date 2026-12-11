@@ -1839,7 +1839,7 @@ def _with_the_person(
     Where a waivable platform tool's `never` stands: the person wrote the message,
     reads the answer alone and can undo what was done. Not a routine, a trigger or
     a workflow step, where nobody is watching; not a room, a project chat, a chat
-    shared to edit or a visitor; not an API key, which is a script holding their
+    shared with anybody, even to view or by public link, or a visitor; not an API key, which is a script holding their
     credential.
     """
     return (
@@ -7871,7 +7871,8 @@ class AgentRunnerService:
 
     async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether people besides the person read the conversation: a chat in a
-        project, or one shared with somebody to edit."""
+        project, or one shared at all - a public link or a view share shows the
+        next turns as surely as an edit share does."""
         if conversation_id is None:
             return False
         conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
@@ -7880,7 +7881,9 @@ class AgentRunnerService:
             and conversation.organization_id == ctx.organization_id
             and conversation.project_id is not None
         )
-        return in_project or await self._shared_for_editing(ctx, conversation_id)
+        return in_project or await conversation_share_repo.has_reader_share(
+            self.db, conversation_id, organization_id=ctx.organization_id
+        )
 
     async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""

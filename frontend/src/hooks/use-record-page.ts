@@ -132,7 +132,7 @@ export function useRecordCommentAnswers(tableId: string, recordId: string) {
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const key = qk.tables.commentAnswers(tableId, recordId);
-  const { data } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: key,
     queryFn: () => listRecordCommentAnswers(tableId, recordId),
     refetchInterval: (query) =>
@@ -158,7 +158,8 @@ export function useRecordCommentAnswers(tableId: string, recordId: string) {
     onSuccess: settled,
     onError,
   });
-  return { answers: data?.items ?? [], post, dismiss };
+  // The error stays apart from the answers: a failed read is not "nobody answered".
+  return { answers: data?.items ?? [], error, refetch, post, dismiss };
 }
 
 /** What links to a record, as far as the reader may see. */

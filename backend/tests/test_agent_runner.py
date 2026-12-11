@@ -14216,7 +14216,8 @@ class TestAConversationWithThePerson:
                 False,
                 False,
             ),
-            ("a chat shared to edit", {"project_id": None}, True, True),
+            # Any share counts: a public link or a view share shows the next turns too.
+            ("a chat shared at all", {"project_id": None}, True, True),
         ],
     )
     async def test_who_else_reads_the_conversation(
@@ -14241,13 +14242,45 @@ class TestAConversationWithThePerson:
                 "app.services.agent_runner.conversation_repo.get_conversation_by_id",
                 new=AsyncMock(return_value=row),
             ),
-            patch.object(service, "_shared_for_editing", new=AsyncMock(return_value=shared)),
+            patch(
+                "app.services.agent_runner.conversation_share_repo.has_reader_share",
+                new=AsyncMock(return_value=shared),
+            ),
         ):
             read = await service._read_by_others(
                 ctx, None if conversation is None else uuid.uuid4()
             )
 
         assert read is expected, case
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("shared_with", "permission"),
+        [(None, "view"), (uuid.uuid4(), "view"), (uuid.uuid4(), "edit")],
+        ids=["a public link", "a member to view", "a member to edit"],
+    )
+    async def test_any_share_is_somebody_else_reading(
+        self, shared_with: uuid.UUID | None, permission: str
+    ) -> None:
+        """A public link or a view share shows the owner's next turns to others, so
+        the person's own day and a waived confirmation stay out of them too."""
+        ctx = self._ctx()
+        service = AgentRunnerService(_db())
+        own_chat = SimpleNamespace(project_id=None, organization_id=ctx.organization_id)
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=own_chat),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_share_repo.get_shares_for_conversation",
+                new=AsyncMock(
+                    return_value=[SimpleNamespace(shared_with=shared_with, permission=permission)]
+                ),
+            ),
+        ):
+            assert await service._read_by_others(ctx, uuid.uuid4()) is True
 
     @staticmethod
     def _ctx(**fields: object) -> AuthContext:

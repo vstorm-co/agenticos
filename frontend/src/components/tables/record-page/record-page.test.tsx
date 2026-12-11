@@ -420,6 +420,27 @@ describe("RecordComments", () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 
+  it("says the answers could not be read, rather than that there are none, and retries", async () => {
+    comments = [comment()];
+    let fail = true;
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === "/tables/t1/records/r1/comments/answers" && fail
+        ? Promise.reject(new Error("Answers are down"))
+        : serve(url)) as never);
+    answers = [
+      answer({
+        status: "completed",
+        result: { run_id: "run1", output: "Call Acme.", status: "completed" },
+      }),
+    ];
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByText("Answers are down")).toBeTruthy();
+
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Call Acme.")).toBeTruthy();
+  });
+
   it("discards an answer without posting it", async () => {
     answers = [
       answer(

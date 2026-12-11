@@ -379,7 +379,13 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordComment | null>(null);
-  const { answers, post, dismiss } = useRecordCommentAnswers(tableId, recordId);
+  const {
+    answers,
+    error: answersError,
+    refetch: refetchAnswers,
+    post,
+    dismiss,
+  } = useRecordCommentAnswers(tableId, recordId);
   const deciding = post.isPending || dismiss.isPending;
   const send = (comment: RecordCommentCreate, agent?: CommentMention) =>
     create.mutateAsync(agent ? { ...comment, ask_agent_id: agent.id } : comment);
@@ -479,6 +485,9 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
           </ol>
         )}
         {answers.filter((answer) => !roots.has(answer.thread_id)).map(answerItem)}
+        {answersError && !error && (
+          <ListCardEmpty error={answersError} onRetry={() => void refetchAnswers()} />
+        )}
       </div>
       <ConfirmDialog
         open={deleting !== null}
