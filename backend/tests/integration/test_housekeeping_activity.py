@@ -367,12 +367,12 @@ class TestSkillUses:
             grain="week",
             zone="UTC",
         )
-        top = await activity.skill_top_agents(
+        agents = await activity.skill_agents(
             db, organization_id=tenant.org.id, skill_id=skill.id, since=SINCE
         )
 
         assert buckets == {MONDAY.date(): activity.Bucket(count=3)}
-        assert top == [(busy.id, 2), (quiet.id, 1)]
+        assert agents == 2
 
 
 class TestBots:

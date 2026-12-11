@@ -458,7 +458,7 @@ async def _resource(db: AsyncSession, tenant: Tenant, resource_type: str) -> uui
         ("watch", ("fires", "read_days"), {}, True),
         ("workflow", ("runs", None), {"failed": 0}, True),
         ("knowledge_base", ("syncs", "search_days"), {}, True),
-        ("skill", ("uses", None), {}, False),
+        ("skill", ("uses", None), {"agents": 0}, False),
         ("channel_bot", ("messages", None), {"people": 0}, True),
         ("mcp_connection", ("calls", None), {"callers": 0}, False),
         ("eval_suite", ("eval_runs", None), {}, True),
@@ -479,7 +479,6 @@ async def test_each_type_draws_its_own_measures_and_figures(
     assert item.activity is not None
     assert (item.activity.primary, item.activity.secondary) == measures
     assert item.activity.figures.model_dump(exclude_none=True) == figures
-    assert (item.activity.top_agents == []) == (resource_type == "skill")
     assert (item.monthly_cost_usd == Decimal(0)) == priced
     assert (item.monthly_costs is not None) == priced
 

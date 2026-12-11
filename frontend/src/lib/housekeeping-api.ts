@@ -528,10 +528,14 @@ export interface HousekeepingActivity {
   /** The first week whose data is complete. */
   series_start: string;
   gap_reason: ActivityGap | null;
-  /** For a skill, the agents that used it most. */
-  top_agents: { agent_id: string; uses: number }[] | null;
   markers: ActivityMarker[];
-  figures: { failed: number | null; callers: number | null; people: number | null };
+  figures: {
+    failed: number | null;
+    callers: number | null;
+    people: number | null;
+    /** For a skill, how many agents used it, those the reader may not see among them. */
+    agents: number | null;
+  };
 }
 
 /** What a resource spent in one calendar month; null where retention cut into it. */

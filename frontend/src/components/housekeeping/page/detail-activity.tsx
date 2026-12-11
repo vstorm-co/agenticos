@@ -264,7 +264,7 @@ function Figures({
 }) {
   const t = useTranslations("housekeeping.detail.activity");
   const day = useShortDate();
-  const extra = (["failed", "callers", "people"] as const).flatMap((key) =>
+  const extra = (["failed", "callers", "people", "agents"] as const).flatMap((key) =>
     activity.figures[key] === null ? [] : [{ key, value: activity.figures[key] }],
   );
   return (
@@ -279,9 +279,6 @@ function Figures({
           {value}
         </Figure>
       ))}
-      {activity.top_agents !== null && (
-        <Figure label={t("figures.agents")}>{activity.top_agents.length}</Figure>
-      )}
       {item.usage !== null && (
         <Figure label={t("figures.lastUsed")}>
           <span className="text-[var(--series-3)]">

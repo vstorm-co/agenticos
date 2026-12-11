@@ -26,7 +26,6 @@ from app.schemas.housekeeping import (
     ActivityMarker,
     ActivityMeasure,
     ActivityWeek,
-    AgentUses,
     HousekeepingActivity,
     MonthCost,
 )
@@ -188,7 +187,6 @@ class ActivityReader:
             weeks=weeks,
             series_start=series_start,
             gap_reason=gap,
-            top_agents=await self._top_agents(kept_since),
             markers=await self._markers(since=since, last_used_at=last_used_at),
             figures=await self._figures(kept_since, failed=kept_failures),
         )
@@ -348,19 +346,6 @@ class ActivityReader:
                 spent = await self._primary(since=since, grain=grain)
         return {day: bucket.cost for day, bucket in spent.items()}
 
-    async def _top_agents(self, since: datetime) -> list[AgentUses] | None:
-        if self.subject.resource_type != "skill":
-            return None
-        return [
-            AgentUses(agent_id=agent_id, uses=uses)
-            for agent_id, uses in await activity_repo.skill_top_agents(
-                self.db,
-                organization_id=self.subject.organization_id,
-                skill_id=self.subject.resource_id,
-                since=since,
-            )
-        ]
-
     async def _figures(self, since: datetime, *, failed: int) -> ActivityFigures:
         org, rid = self.subject.organization_id, self.subject.resource_id
         match self.subject.resource_type:
@@ -376,6 +361,12 @@ class ActivityReader:
                 return ActivityFigures(
                     people=await activity_repo.bot_people(
                         self.db, organization_id=org, bot_id=rid, since=since
+                    )
+                )
+            case "skill":
+                return ActivityFigures(
+                    agents=await activity_repo.skill_agents(
+                        self.db, organization_id=org, skill_id=rid, since=since
                     )
                 )
             case _:

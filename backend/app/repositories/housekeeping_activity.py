@@ -55,9 +55,6 @@ from app.repositories.resource_last_use import COUNTED_RUN
 
 type Grain = Literal["week", "month"]
 
-TOP_AGENTS = 5
-"""How many of the agents loading a skill its panel names."""
-
 
 @dataclass(frozen=True)
 class Bucket:
@@ -362,20 +359,17 @@ async def skill_uses(
     )
 
 
-async def skill_top_agents(
+async def skill_agents(
     db: AsyncSession, *, organization_id: UUID, skill_id: UUID, since: datetime
-) -> list[tuple[UUID, int]]:
-    """The agents that used a skill most since `since`, with how many runs, most first."""
+) -> int:
+    """How many agents used a skill since `since`."""
     r = _runs()
-    rows = await db.execute(
-        select(RunSkillUse.agent_id, func.count())
+    count = await db.scalar(
+        select(func.count(func.distinct(RunSkillUse.agent_id)))
         .join(r, r.c.id == RunSkillUse.run_id)
         .where(_skill_uses(organization_id, skill_id, since))
-        .group_by(RunSkillUse.agent_id)
-        .order_by(func.count().desc(), RunSkillUse.agent_id)
-        .limit(TOP_AGENTS)
     )
-    return [(agent_id, count) for agent_id, count in rows.all()]
+    return count or 0
 
 
 def _bot_messages(organization_id: UUID, bot_id: UUID, since: datetime) -> ColumnElement[bool]:

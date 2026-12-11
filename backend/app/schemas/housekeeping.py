@@ -802,13 +802,8 @@ class ActivityFigures(BaseModel):
     """The agents that called an MCP connection here."""
     people: int | None = None
     """The people who wrote to a channel bot."""
-
-
-class AgentUses(BaseModel):
-    """An agent and how many of its runs used a skill over the window."""
-
-    agent_id: UUID
-    uses: int
+    agents: int | None = None
+    """The agents that used a skill, those the reader may not see among them."""
 
 
 class HousekeepingActivity(BaseModel):
@@ -821,7 +816,6 @@ class HousekeepingActivity(BaseModel):
     """The first week whose data is complete."""
     gap_reason: ActivityGap | None
     """Why `series_start` is later than the window's first week; null when it is not."""
-    top_agents: list[AgentUses] | None = None
     markers: list[ActivityMarker]
     figures: ActivityFigures
 

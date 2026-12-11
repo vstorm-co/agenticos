@@ -136,9 +136,8 @@ function item(
       weeks: weeks(13),
       series_start: "2026-09-14",
       gap_reason: null,
-      top_agents: null,
       markers: [],
-      figures: { failed: 2, callers: null, people: null },
+      figures: { failed: 2, callers: null, people: null, agents: null },
     },
     monthly_cost_usd: "6",
     monthly_costs: [
@@ -675,16 +674,15 @@ describe("the Housekeeping detail panel", () => {
         weeks: weeks(13, () => ({ primary: 0, secondary: 0, cost_usd: null })),
         series_start: "2026-09-14",
         gap_reason: "created",
-        top_agents: [{ agent_id: A1, uses: 0 }],
         markers: [{ kind: "last_used", at: "2026-01-01T10:00:00Z", model_label: null }],
-        figures: { failed: null, callers: 3, people: null },
+        figures: { failed: null, callers: 3, people: null, agents: 4 },
       },
     });
     show(`item=knowledge_base:${B1}`);
     expect(await heading("Unnamed resource")).toBeVisible();
     expect(panel().getByText("It wasn't synced or searched in these 90 days")).toBeVisible();
     expect(panel().getByText("Agents calling")).toBeVisible();
-    expect(panel().getByText("Agents using it")).toBeVisible();
+    expect(panel().getByText("Agents using it").nextElementSibling).toHaveTextContent("4");
     expect(panel().getByText("Not on record")).toBeVisible();
     expect(panel().getByText("incomplete")).toBeVisible();
     expect(panel().getByText("no saving")).toBeVisible();
