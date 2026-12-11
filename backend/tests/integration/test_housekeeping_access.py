@@ -33,7 +33,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.oauth import OAuthClient, OAuthGrant
 from app.db.models.organization_secret import OrganizationSecret
-from app.repositories import agent_run_repo, secret_references_repo
+from app.repositories import agent_run_repo, member_repo, secret_references_repo
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingKeepCreate,
@@ -42,6 +42,7 @@ from app.schemas.housekeeping import (
 from app.schemas.local_target import LocalTarget, NativeConversationTarget
 from app.services.api_key import ApiKeyService
 from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
+from app.services.member import end_membership
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago, _open
 
 pytestmark = pytest.mark.anyio
@@ -567,6 +568,46 @@ class TestRevocationPolicy:
 
         assert locked == key.id
         assert revoked.revoked_at is not None
+
+    async def test_removing_a_member_during_a_pass_leaves_their_key_rows_free_until_it_ends(
+        self, engine: AsyncEngine, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """Ending a membership revokes the member's keys, so it waits for the lock a
+        pass holds before it locks key rows, as revoking one by hand does."""
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=120)
+        membership = await member_repo.get(
+            db, organization_id=tenant.org.id, user_id=member.user_id
+        )
+        assert membership is not None
+        await db.commit()
+        sessions = async_sessionmaker(engine)
+        async with sessions() as running_pass, sessions() as probe:
+            await hold_subject(running_pass, LockScope.HOUSEKEEPING_PER_ORGANIZATION, tenant.org.id)
+            ending = asyncio.create_task(
+                end_membership(db, membership, actor_user_id=tenant.owner.user_id)
+            )
+            for _ in range(500):
+                if await probe.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+                    )
+                ):
+                    break
+                await asyncio.sleep(0.02)
+            else:
+                pytest.fail("Ending the membership never waited for the housekeeping lock")
+
+            locked = await probe.scalar(
+                select(ApiKey.id).where(ApiKey.id == key.id).with_for_update(nowait=True)
+            )
+            await probe.rollback()
+            await running_pass.rollback()
+            await asyncio.wait_for(ending, 10)
+
+        assert locked == key.id
+        await db.refresh(key)
+        assert key.revoked_at is not None
 
     async def test_a_use_after_the_warning_starts_the_clock_again(
         self, db: AsyncSession, tenant: Tenant

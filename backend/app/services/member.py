@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import Perm, assignable_roles, role_has
+from app.db.locks import LockScope, hold_subject
 from app.db.models.organization import MembershipSource, OrganizationMember, OrgRole
 from app.repositories import (
     agent_trigger_repo,
@@ -39,6 +40,8 @@ async def end_membership(
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
+    # The unused-key policy takes this lock before it locks the member's key rows.
+    await hold_subject(db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
     await group_repo.delete_memberships_in_org(db, organization_id=organization_id, user_id=user_id)
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
