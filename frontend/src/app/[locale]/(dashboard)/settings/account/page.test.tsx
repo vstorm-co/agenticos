@@ -24,6 +24,9 @@ vi.mock("@/components/settings/pre-confirmation-review", () => ({
 vi.mock("@/components/settings/blocked-members", () => ({
   BlockedMembersSection: () => <div>Blocked members</div>,
 }));
+vi.mock("@/components/memory/forget-me", () => ({
+  ForgetMyself: () => <section>forget-what-agents-remember</section>,
+}));
 vi.mock("@/components/settings/acting-credentials", () => ({
   ActingCredentialsSection: () => <div>What acts as you</div>,
 }));
@@ -57,6 +60,13 @@ describe("account security form", () => {
     expect(screen.getByText("Session list")).toBeVisible();
     expect(screen.getByText("Authenticator settings")).toBeVisible();
     expect(screen.queryByLabelText("Current password")).toBeNull();
+    // Forgetting what agents noted sits unfolded, right after deleting the account.
+    const forget = screen.getByText("forget-what-agents-remember");
+    expect(forget).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Delete my account" }).compareDocumentPosition(forget) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // Folded but mounted: what acts as you is one click away, not gone.
     expect(screen.getByText("What acts as you")).not.toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /More account settings/ }));

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
+import { ForgetMyself } from "@/components/memory/forget-me";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { BlockedMembersSection } from "@/components/settings/blocked-members";
 import { SecurityActivitySection } from "@/components/settings/account-activity";
@@ -256,6 +257,9 @@ export default function AccountSettingsPage() {
           </AlertDialog>
         }
       />
+      {/* Erasing what agents noted about you, beside erasing the account itself:
+          both are "remove me" decisions, and the memory list has no room for it. */}
+      <ForgetMyself />
     </div>
   );
 }
