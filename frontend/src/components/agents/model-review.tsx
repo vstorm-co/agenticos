@@ -89,18 +89,20 @@ export function ModelsToReview({ alone = false }: { alone?: boolean }) {
     return <EmptyState icon={Broom} title={t("nothingToReview")} />;
   return (
     <>
-      <HousekeepingBanner list="models" resourceTypes={MODEL_TYPES}>
-        <ul className="space-y-1 pt-1">
-          {findings.map((finding) => (
-            <li key={finding.id}>
-              <HousekeepingNoticeRow actions={<ModelFindingActions finding={finding} />}>
-                <span className="min-w-0 truncate">{finding.resource_name}</span>
-                <FindingBadge finding={finding} />
-              </HousekeepingNoticeRow>
-            </li>
-          ))}
-        </ul>
-      </HousekeepingBanner>
+      {findings.length > 0 && (
+        <HousekeepingBanner list="models" resourceTypes={MODEL_TYPES}>
+          <ul className="space-y-1 pt-1">
+            {findings.map((finding) => (
+              <li key={finding.id}>
+                <HousekeepingNoticeRow actions={<ModelFindingActions finding={finding} />}>
+                  <span className="min-w-0 truncate">{finding.resource_name}</span>
+                  <FindingBadge finding={finding} />
+                </HousekeepingNoticeRow>
+              </li>
+            ))}
+          </ul>
+        </HousekeepingBanner>
+      )}
       {hiding && <HiddenByYou resourceTypes={MODEL_TYPES} />}
     </>
   );

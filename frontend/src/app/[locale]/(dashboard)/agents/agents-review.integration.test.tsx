@@ -471,6 +471,22 @@ describe("housekeeping on the agents gallery", () => {
       expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeVisible();
     });
 
+    it("keeps the model rows, without a count, when the summary cannot be read", async () => {
+      answer({ model_profile: [unusedModel] });
+      const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((path, options) =>
+        path === "/housekeeping/summary"
+          ? Promise.reject(new Error("down"))
+          : listed(path, options),
+      );
+      render(<ModelsToReview alone />, { wrapper });
+
+      expect(await screen.findByText("Old GPT")).toBeVisible();
+      expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(1);
+      expect(screen.queryByText(/model to review since/)).toBeNull();
+      expect(screen.queryByText("Nothing to review")).toBeNull();
+    });
+
     it("keeps the model rows when the banner was dismissed on another visit", async () => {
       window.localStorage.setItem("housekeeping.banner.org-1.models", "2026-12-01T00:00:00Z");
       answer({ model_profile: [unusedModel] }, true);

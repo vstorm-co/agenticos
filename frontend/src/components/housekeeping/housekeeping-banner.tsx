@@ -115,7 +115,8 @@ type HousekeepingBannerProps = {
       /**
        * The resources themselves, each with its own review actions, for a list the page
        * has nowhere else to show: the banner holds them and offers no Review or dismiss,
-       * which would only hide what the rows are there to settle.
+       * which would only hide what the rows are there to settle. They stay without the
+       * count while the summary is missing.
        */
       children: ReactNode;
     }
@@ -145,7 +146,9 @@ export function HousekeepingBanner({
   const items = (summary?.items ?? []).filter((item) => resourceTypes.includes(item.resource_type));
   const count = items.reduce((total, item) => total + item.count, 0);
   if (!summary || count === 0 || summary.as_of === null) {
-    return null;
+    return children === undefined ? null : (
+      <HousekeepingNotice data-tour={`${list}-review-banner`}>{children}</HousekeepingNotice>
+    );
   }
   const newest = items
     .map((item) => item.newest_since)
