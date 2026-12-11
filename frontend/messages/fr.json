@@ -2002,7 +2002,7 @@
       "failedAfter": "Échec après {duration}{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "failedWork": "Échec{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "outcomeIn": "{outcome} en {duration}",
-      "outcomeAndMore": "{first} et {count} de plus",
+      "outcomeAndMore": "{first} et {count, plural, =1 {1 autre} other {# autres}}",
       "outcomeSteps": "· {count, plural, =1 {1 étape} other {# étapes}}",
       "publishedApp": "{title} publié",
       "madeImage": "Image créée",

@@ -187,7 +187,8 @@ describe("deployment settings loading", () => {
       expect.any(Object),
     );
     await userEvent.click(screen.getByRole("tab", { name: /^Updates & diagnostics$/ }));
-    expect(screen.getByText(/^Installed:/)).toBeVisible();
+    // The updates card lays its facts out as labelled rows.
+    expect(screen.getByText("Installed version")).toBeVisible();
   });
 
   it("reports a failed read instead of offering a default-valued form", () => {

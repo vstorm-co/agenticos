@@ -2050,7 +2050,7 @@
       "failedAfter": "Falhou após {duration}{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
       "failedWork": "Falhou{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
       "outcomeIn": "{outcome} em {duration}",
-      "outcomeAndMore": "{first} e mais {count}",
+      "outcomeAndMore": "{first} e {count, plural, =1 {mais 1} other {mais #}}",
       "outcomeSteps": "· {count, plural, =1 {1 etapa} other {# etapas}}",
       "publishedApp": "{title} publicado",
       "madeImage": "Imagem criada",

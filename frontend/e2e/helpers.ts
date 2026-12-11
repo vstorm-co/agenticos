@@ -288,7 +288,9 @@ export function pageHeading(page: Page, name?: string | RegExp): Locator {
  * agent v1"), never the agent's own state.
  */
 export function pageStatus(page: Page): Locator {
-  return page.getByRole("main").locator("div:has(> h1) > [data-status-ring]");
+  // Inside the title row, not its child: an icon with an audience mark is
+  // wrapped so the mark can sit on its corner.
+  return page.getByRole("main").locator("div:has(> h1) [data-status-ring]");
 }
 
 /**

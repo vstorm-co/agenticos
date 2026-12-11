@@ -2050,7 +2050,7 @@
       "failedAfter": "Mislukt na {duration}{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
       "failedWork": "Mislukt{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
       "outcomeIn": "{outcome} in {duration}",
-      "outcomeAndMore": "{first} en nog {count}",
+      "outcomeAndMore": "{first} en {count, plural, =1 {nog 1} other {nog #}}",
       "outcomeSteps": "· {count, plural, =1 {1 stap} other {# stappen}}",
       "publishedApp": "{title} gepubliceerd",
       "madeImage": "Afbeelding gemaakt",

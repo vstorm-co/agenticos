@@ -710,6 +710,7 @@ class TestTheAgentBudget:
             "expected_revision": "r7",
         }
 
+    @pytest.mark.security
     async def test_a_new_cap_keeps_the_rest_of_the_budget(
         self, server: FastMCP, api: MagicMock
     ) -> None:

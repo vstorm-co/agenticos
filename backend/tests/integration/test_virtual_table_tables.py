@@ -453,7 +453,7 @@ async def test_a_type_change_records_each_rewritten_cell_and_leaves_the_rest_alo
         await db.scalars(
             select(VirtualTableRecordHistory).where(
                 VirtualTableRecordHistory.table_id == table.id,
-                VirtualTableRecordHistory.operation == "update",
+                VirtualTableRecordHistory.operation == "retype",
             )
         )
     )
@@ -486,7 +486,7 @@ async def test_a_value_a_type_change_empties_is_recorded_as_cleared(db):
     row = await db.scalar(
         select(VirtualTableRecordHistory).where(
             VirtualTableRecordHistory.record_id == blank.id,
-            VirtualTableRecordHistory.operation == "update",
+            VirtualTableRecordHistory.operation == "retype",
         )
     )
     assert row is not None

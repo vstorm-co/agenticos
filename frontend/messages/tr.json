@@ -11805,7 +11805,7 @@
       "failedWork": "Başarısız{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "failedAfter": "{duration} sonra başarısız{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "outcomeIn": "{outcome}, {duration}",
-      "outcomeAndMore": "{first} ve {count} tane daha",
+      "outcomeAndMore": "{first} ve {count, plural, =1 {1 tane daha} other {# tane daha}}",
       "outcomeSteps": "· {count, plural, =1 {1 adım} other {# adım}}",
       "publishedApp": "{title} yayımlandı",
       "madeImage": "Görsel oluşturuldu",
