@@ -291,25 +291,31 @@ def _without_optional(found: list[str], expected: list[str], optional: list[str]
 
 
 def _structure(truth: Truth, markdown: str) -> dict[str, float]:
+    """Headings, lists and tables against the truth's, each scored even when it has none.
+
+    An empty set is an expectation too: prose turned into list items, or a bold
+    line into a heading, scores an F1 of 0 against nothing. Levels, depths and
+    rows are scored only where there is something to compare them with.
+    """
     metrics: dict[str, float] = {}
-    if truth.headings:
-        expected = [(level, key(text)) for level, text in truth.headings]
-        found = headings_in(markdown)
-        metrics["heading_f1"] = overlap([t for _, t in expected], [t for _, t in found]).f1
+    expected = [(level, key(text)) for level, text in truth.headings]
+    found = headings_in(markdown)
+    metrics["heading_f1"] = overlap([t for _, t in expected], [t for _, t in found]).f1
+    if expected:
         level = levels(expected, found)
         metrics["heading_level"] = 0.0 if level is None else level
-    if truth.lists:
-        expected = [(depth, key(text)) for items in truth.lists for depth, text in items]
-        found = [item for run in lists_in(markdown) for item in run]
-        metrics["list_f1"] = overlap([t for _, t in expected], [t for _, t in found]).f1
+    expected = [(depth, key(text)) for items in truth.lists for depth, text in items]
+    found = [item for run in lists_in(markdown) for item in run]
+    metrics["list_f1"] = overlap([t for _, t in expected], [t for _, t in found]).f1
+    if expected:
         depth = levels(expected, found)
         metrics["list_depth"] = 0.0 if depth is None else depth
+    found_tables = tables_in(markdown)
+    cells = [key(c) for t in truth.tables for row in t.rows for c in row if c]
+    metrics["table_cell_f1"] = overlap(
+        cells, [c for t in found_tables for row in t for c in row if c]
+    ).f1
     if truth.tables:
-        found_tables = tables_in(markdown)
-        cells = [key(c) for t in truth.tables for row in t.rows for c in row if c]
-        metrics["table_cell_f1"] = overlap(
-            cells, [c for t in found_tables for row in t for c in row if c]
-        ).f1
         metrics["table_rows"] = table_rows(truth.tables, found_tables)
     return metrics
 

@@ -61,6 +61,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.5657,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -76,6 +77,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -128,8 +130,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -141,8 +145,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -154,8 +160,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -167,8 +175,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -180,8 +190,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9863,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -204,8 +216,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -217,8 +231,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -230,8 +246,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -243,6 +261,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -258,6 +277,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9706,
    "picture_error": 0.0,
    "table_cell_f1": 0.7857,
@@ -273,6 +293,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -288,6 +309,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -303,6 +325,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -318,6 +341,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -333,8 +357,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -346,8 +372,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -362,7 +390,8 @@
    "list_depth": 1.0,
    "list_f1": 0.5,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -377,7 +406,8 @@
    "list_depth": 1.0,
    "list_f1": 0.8182,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -392,7 +422,8 @@
    "list_depth": 1.0,
    "list_f1": 0.8182,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -404,8 +435,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9991,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -417,8 +450,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9991,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -441,8 +476,10 @@
    "content_recall": 0.9271,
    "heading_f1": 0.01,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9271,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -465,8 +502,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -478,8 +517,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0
   },
   "outcome": "ok",
   "passed": true
@@ -491,8 +532,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0
   },
   "outcome": "ok",
   "passed": true
@@ -515,8 +558,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -528,8 +573,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -541,8 +588,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -614,8 +663,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -627,8 +678,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -640,8 +693,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -653,8 +708,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -666,8 +723,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -679,8 +738,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -692,8 +753,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -705,8 +768,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -791,8 +856,10 @@
    "content_recall": 0.9275,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9275,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -804,8 +871,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -817,8 +886,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -830,8 +901,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -846,7 +919,8 @@
    "list_depth": 0.0,
    "list_f1": 0.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -858,8 +932,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -871,8 +947,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -884,8 +962,10 @@
    "content_recall": 0.963,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.963,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -908,6 +988,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -923,6 +1004,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.8667,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -938,6 +1020,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -953,6 +1036,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -968,6 +1052,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -983,6 +1068,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -998,6 +1084,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1013,6 +1100,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1028,6 +1116,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1043,6 +1132,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1058,6 +1148,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9929,
@@ -1073,6 +1164,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1088,6 +1180,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9268,
@@ -1103,6 +1196,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9294,
    "picture_error": 0.0,
    "table_cell_f1": 0.5946,
@@ -1118,6 +1212,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9294,
    "picture_error": 0.0,
    "table_cell_f1": 0.6667,
@@ -1133,6 +1228,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1148,6 +1244,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1163,6 +1260,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1178,6 +1276,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1193,6 +1292,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1208,6 +1308,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9524,
@@ -1223,6 +1324,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1238,6 +1340,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1253,6 +1356,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9524,
@@ -1268,6 +1372,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1283,6 +1388,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1298,6 +1404,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1313,6 +1420,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1328,6 +1436,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1343,6 +1452,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1368,8 +1478,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1381,8 +1493,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1399,8 +1513,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1412,8 +1528,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1425,8 +1543,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1438,8 +1558,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1451,8 +1573,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1464,8 +1588,10 @@
    "content_recall": 0.9913,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9913,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1542,8 +1668,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1555,8 +1683,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1639,6 +1769,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.5657,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1654,6 +1785,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1706,8 +1838,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1719,8 +1853,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1732,8 +1868,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1745,8 +1883,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1758,8 +1898,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9863,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1782,8 +1924,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1795,8 +1939,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1808,8 +1954,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1821,6 +1969,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1836,6 +1985,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9706,
    "picture_error": 0.0,
    "table_cell_f1": 0.7857,
@@ -1851,6 +2001,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1866,6 +2017,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1881,6 +2033,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1896,6 +2049,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -1911,8 +2065,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1924,8 +2080,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1940,7 +2098,8 @@
    "list_depth": 1.0,
    "list_f1": 0.5,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1955,7 +2114,8 @@
    "list_depth": 1.0,
    "list_f1": 0.8182,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1970,7 +2130,8 @@
    "list_depth": 1.0,
    "list_f1": 0.8182,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1982,8 +2143,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9991,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -1995,8 +2158,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9991,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2019,8 +2184,10 @@
    "content_recall": 0.9271,
    "heading_f1": 0.01,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9271,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2043,8 +2210,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2056,8 +2225,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0
   },
   "outcome": "ok",
   "passed": true
@@ -2069,8 +2240,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0
   },
   "outcome": "ok",
   "passed": true
@@ -2093,8 +2266,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2106,8 +2281,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2119,8 +2296,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2192,8 +2371,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2205,8 +2386,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2218,8 +2401,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9941,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2231,8 +2416,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9941,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2244,8 +2431,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9941,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2257,8 +2446,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2270,8 +2461,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2283,8 +2476,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2389,8 +2584,10 @@
    "content_recall": 0.9275,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9275,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2402,8 +2599,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2415,8 +2614,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2428,8 +2629,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2444,7 +2647,8 @@
    "list_depth": 0.0,
    "list_f1": 0.0,
    "order": 0.9737,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2456,8 +2660,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2469,8 +2675,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2482,8 +2690,10 @@
    "content_recall": 0.963,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.963,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2506,6 +2716,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2521,6 +2732,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.8667,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2536,6 +2748,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2551,6 +2764,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2566,6 +2780,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2581,6 +2796,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2596,6 +2812,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2611,6 +2828,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2626,6 +2844,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2641,6 +2860,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2656,6 +2876,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9929,
@@ -2671,6 +2892,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2686,6 +2908,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9268,
@@ -2701,6 +2924,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9294,
    "picture_error": 0.0,
    "table_cell_f1": 0.5946,
@@ -2716,6 +2940,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9294,
    "picture_error": 0.0,
    "table_cell_f1": 0.6667,
@@ -2731,6 +2956,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2746,6 +2972,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2761,6 +2988,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2776,6 +3004,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2791,6 +3020,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2806,6 +3036,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9524,
@@ -2821,6 +3052,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2836,6 +3068,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2851,6 +3084,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9524,
@@ -2866,6 +3100,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2881,6 +3116,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2896,6 +3132,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2911,6 +3148,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2926,6 +3164,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2941,6 +3180,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -2966,8 +3206,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2979,8 +3221,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -2997,8 +3241,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3010,8 +3256,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3023,8 +3271,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3036,8 +3286,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3049,8 +3301,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3062,8 +3316,10 @@
    "content_recall": 0.9913,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9913,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3140,8 +3396,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3153,8 +3411,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3237,6 +3497,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -3252,6 +3513,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -3304,8 +3566,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3317,8 +3581,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3330,8 +3596,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3343,8 +3611,10 @@
    "content_recall": 0.9932,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9932,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3356,8 +3626,10 @@
    "content_recall": 0.9932,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9932,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3380,8 +3652,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3393,8 +3667,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3406,8 +3682,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3419,6 +3697,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -3434,6 +3713,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -3449,6 +3729,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -3464,6 +3745,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -3479,6 +3761,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -3494,6 +3777,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -3509,8 +3793,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3522,8 +3808,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3538,7 +3826,8 @@
    "list_depth": 1.0,
    "list_f1": 0.9091,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3553,7 +3842,8 @@
    "list_depth": 1.0,
    "list_f1": 0.9091,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3568,7 +3858,8 @@
    "list_depth": 1.0,
    "list_f1": 0.9091,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3580,8 +3871,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9991,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3593,8 +3886,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9991,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3617,8 +3912,10 @@
    "content_recall": 0.9271,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9271,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3641,8 +3938,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3654,8 +3953,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.9038,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0
   },
   "outcome": "ok",
   "passed": true
@@ -3667,8 +3968,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.9423,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 0.0
   },
   "outcome": "ok",
   "passed": true
@@ -3691,8 +3994,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3704,8 +4009,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3717,8 +4024,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3790,8 +4099,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3803,8 +4114,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3816,8 +4129,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3829,8 +4144,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3842,8 +4159,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3855,8 +4174,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3868,8 +4189,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3881,8 +4204,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3967,8 +4292,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 0.7971,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3980,8 +4307,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -3993,8 +4322,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4006,8 +4337,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4022,7 +4355,8 @@
    "list_depth": 1.0,
    "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4034,8 +4368,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4047,8 +4383,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4060,8 +4398,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4084,6 +4424,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4099,6 +4440,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 0.8667,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4114,6 +4456,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4129,6 +4472,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4144,6 +4488,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4159,6 +4504,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4174,6 +4520,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4189,6 +4536,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4204,6 +4552,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4219,6 +4568,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4234,6 +4584,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.9857,
@@ -4249,6 +4600,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4264,6 +4616,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4279,6 +4632,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4294,6 +4648,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4309,6 +4664,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4324,6 +4680,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4339,6 +4696,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4354,6 +4712,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -4369,6 +4728,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -4384,6 +4744,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -4399,6 +4760,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -4414,6 +4776,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -4429,6 +4792,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 0.0,
@@ -4444,6 +4808,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4459,6 +4824,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4474,6 +4840,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4489,6 +4856,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4504,6 +4872,7 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4519,6 +4888,7 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
    "picture_error": 0.0,
    "table_cell_f1": 1.0,
@@ -4544,8 +4914,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4557,8 +4929,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4575,8 +4949,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4588,8 +4964,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4601,8 +4979,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4614,8 +4994,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4627,8 +5009,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4640,8 +5024,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4718,8 +5104,10 @@
    "content_recall": 1.0,
    "heading_f1": 1.0,
    "heading_level": 1.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true
@@ -4731,8 +5119,10 @@
    "content_recall": 1.0,
    "heading_f1": 0.0,
    "heading_level": 0.0,
+   "list_f1": 1.0,
    "order": 1.0,
-   "picture_error": 0.0
+   "picture_error": 0.0,
+   "table_cell_f1": 1.0
   },
   "outcome": "ok",
   "passed": true

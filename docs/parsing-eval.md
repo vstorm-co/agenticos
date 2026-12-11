@@ -96,6 +96,11 @@ parser.
 | `table_cell_f1`, `table_rows` | The cells' words, and the share of rows read as one row with the right cells in their columns, an empty cell holding its place |
 | `picture_error` | How many more or fewer pictures were sent to the describer |
 
+The three F1s are scored on every case that scores structure, including one with
+no headings, lists or tables: there the expected set is empty, so prose read as
+list items or a framed code block read as a table scores 0. The level, depth and
+row measures need something to compare with and are left out.
+
 ## Running it
 
 ```bash

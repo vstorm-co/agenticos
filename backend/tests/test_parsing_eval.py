@@ -185,6 +185,31 @@ class TestScore:
         assert result.metrics["list_f1"] == result.metrics["list_depth"] == 1.0
         assert result.metrics["picture_error"] == 0.0
 
+    def test_structure_the_truth_has_none_of_is_scored_as_absent(self) -> None:
+        # Prose turned into list items, a heading or a table used to move no measure.
+        truth = _truth(text=["The tide turns at noon."])
+        plain = scoring.score(
+            truth, "pymupdf", scoring.Parse("ok", "The tide turns at noon."), ocr=False
+        )
+        listed = scoring.score(
+            truth, "pymupdf", scoring.Parse("ok", "- The tide turns at noon."), ocr=False
+        )
+        headed = scoring.score(
+            truth, "pymupdf", scoring.Parse("ok", "# The tide turns at noon."), ocr=False
+        )
+        tabled = scoring.score(
+            truth, "pymupdf", scoring.Parse("ok", "| The tide turns at noon. |\n|---|"), ocr=False
+        )
+
+        assert {k: plain.metrics[k] for k in ("heading_f1", "list_f1", "table_cell_f1")} == {
+            "heading_f1": 1.0,
+            "list_f1": 1.0,
+            "table_cell_f1": 1.0,
+        }
+        assert (listed.metrics["list_f1"], headed.metrics["heading_f1"]) == (0.0, 0.0)
+        assert tabled.metrics["table_cell_f1"] == 0.0
+        assert not {"heading_level", "list_depth", "table_rows"} & plain.metrics.keys()
+
     def test_optional_words_are_neither_needed_nor_counted_against(self) -> None:
         truth = _truth(optional=["Buoy 7"])
         with_labels = scoring.Parse("ok", "The tide turns at noon. Buoy 7")
