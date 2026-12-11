@@ -5,7 +5,7 @@ import { BookOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import type { FindingAction } from "@/components/housekeeping";
+import { UsageCard, type FindingAction } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 import { ConfirmDialog, ListCardEmpty } from "@/components/ui";
@@ -106,6 +106,45 @@ export function useSkillFindingActions(): {
     </>
   );
   return { actionsFor, dialogs };
+}
+
+/**
+ * The skill's Usage card, with its own suggestion or, failing that, one about a fork
+ * of it, and the Review menu: archive or delete the skill through the page's own
+ * dialogs, or archive the fork. For a reader who may edit the skill.
+ */
+export function SkillReview({
+  skillId,
+  onArchive,
+  onDelete,
+}: {
+  skillId: string;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const t = useTranslations("housekeeping.actions");
+  const { findings } = useHousekeepingFindings(SKILL_TYPES);
+  const archiveFork = useSkillForkArchive();
+  const finding =
+    findings.find((each) => each.resource_type === "skill" && each.resource_id === skillId) ??
+    findings.find((each) => each.resource_type === "skill_fork" && skillOf(each) === skillId);
+  let actions: FindingAction[] = [];
+  if (finding?.resource_type === "skill_fork") {
+    actions = [
+      {
+        key: "archive",
+        label: t("archiveFork"),
+        onSelect: () => archiveFork.mutate({ skillId, forkId: finding.resource_id }),
+      },
+    ];
+  } else if (finding?.reason_key === "archived_long") {
+    actions = [{ key: "delete", label: t("delete"), destructive: true, onSelect: onDelete }];
+  } else if (finding) {
+    actions = [{ key: "archive", label: t("archive"), onSelect: onArchive }];
+  }
+  return (
+    <UsageCard resourceType="skill" resourceId={skillId} review={finding && { finding, actions }} />
+  );
 }
 
 /**

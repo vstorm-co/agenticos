@@ -26,7 +26,7 @@ import { SkillChecks } from "@/components/skills/skill-checks";
 import { SkillPageHeader, type Merges } from "@/components/skills/skill-page-header";
 import { SkillTestQuestions } from "@/components/skills/skill-test-questions";
 import { SkillUsageCard } from "@/components/skills/skill-usage";
-import { UsageCard } from "@/components/housekeeping";
+import { SkillReview } from "@/components/skills/skills-review";
 import { ErrorState, LoadingState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import {
@@ -159,6 +159,13 @@ export function SkillDetails({ id }: { id: string }) {
         onRestore={skill.can_edit && archived ? () => restore.mutate(skill.id) : null}
       />
       {decides && <CheckRunning skillId={id} forkId={fork?.id ?? null} onEdit={editChecked} />}
+      {skill.can_edit === true && (
+        <SkillReview
+          skillId={id}
+          onArchive={() => setArchiving(true)}
+          onDelete={() => setDeleting(true)}
+        />
+      )}
       <Tabs
         value={tab}
         onValueChange={(next) => setTabParam(next === "agents" ? null : next)}
@@ -192,7 +199,6 @@ export function SkillDetails({ id }: { id: string }) {
           />
           <ArchivedForks skillId={id} canRestore={editable} />
           <SkillTestQuestions skillId={id} canCreate={editable && can(Perm.datasetsEdit)} />
-          {skill.can_edit === true && <UsageCard resourceType="skill" resourceId={id} />}
           {can(Perm.runsView) && <SkillUsageCard skillId={id} />}
         </TabsContent>
         <TabsContent value="content">

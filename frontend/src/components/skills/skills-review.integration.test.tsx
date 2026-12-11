@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { SkillSummary } from "@/types/providers";
-import { SkillsReview, useSkillsReview, skillOf } from "./skills-review";
+import { SkillReview, SkillsReview, useSkillsReview, skillOf } from "./skills-review";
 
 function Review({ search, onOpen }: { search: string; onOpen: (id: string) => void }) {
   return <SkillsReview review={useSkillsReview(search, true)} search={search} onOpen={onOpen} />;
@@ -251,5 +251,58 @@ describe("the skills to review", () => {
     expect(screen.getByRole("dialog", { name: "Delete legacy?" })).toBeVisible();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the skill page's Usage card", () => {
+  function page(skillId: string) {
+    const onArchive = vi.fn();
+    const onDelete = vi.fn();
+    render(<SkillReview skillId={skillId} onArchive={onArchive} onDelete={onDelete} />, {
+      wrapper,
+    });
+    return { onArchive, onDelete };
+  }
+
+  async function choose(item: RegExp) {
+    const card = await screen.findByRole("region", { name: "Usage" });
+    await userEvent.click(within(card).getByRole("button", { name: "Review" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+  }
+
+  it("archives the skill through the page's own dialog", async () => {
+    const { onArchive, onDelete } = page("s1");
+    await choose(/^Archive$/);
+    expect(onArchive).toHaveBeenCalledOnce();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it("deletes a skill archived long ago through the page's own dialog", async () => {
+    const { onDelete } = page("s3");
+    await choose(/^Delete/);
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("reviews a fork nobody reads on its skill's page, and archives the fork", async () => {
+    page("s2");
+    expect(await screen.findByText(/Fork unused for 30 days/)).toBeVisible();
+    await choose(/^Archive fork$/);
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining("k1"));
+  });
+
+  it("prefers the skill's own suggestion to a fork's", async () => {
+    suggestions = [FORK, finding({ resource_id: "s2", resource_name: "tone" })];
+    const { onArchive } = page("s2");
+    await choose(/^Archive$/);
+    expect(onArchive).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/Fork unused/)).toBeNull();
+  });
+
+  it("offers no Review menu for a skill with nothing suggested", async () => {
+    page("s9");
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/findings", expect.anything()),
+    );
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
   });
 });
