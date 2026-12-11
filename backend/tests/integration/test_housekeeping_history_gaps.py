@@ -20,6 +20,7 @@ from app.db.models.housekeeping import (
     HousekeepingPlannedAction,
 )
 from app.db.models.notification import Notification
+from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.repositories import api_key as api_key_repo
 from app.repositories import housekeeping_repo, member_repo
@@ -782,6 +783,39 @@ class TestAFailure:
         assert [(i.resource_id, i.resource_name) for i in failed] == [(broken.id, broken.name)]
         [note] = await _told(db, "api_key_revoke_failed")
         assert note.render_context == {"wording": "api_key_revoke_failed", "key_name": broken.name}
+
+    async def test_a_failure_in_an_organization_without_an_owner_or_admin_tells_no_one(
+        self, db: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        member = await tenant.person("member")
+        await _policy(tenant, days=90)
+        broken = await _key(tenant, owner=member, used_days=85)
+        policy = ApiKeyRevocationPolicy(db)
+        await policy.apply(tenant.org.id, now=NOW)
+        await db.execute(
+            delete(OrganizationMember).where(
+                OrganizationMember.organization_id == tenant.org.id,
+                OrganizationMember.user_id != member.user_id,
+            )
+        )
+
+        update = api_key_repo.update
+
+        async def refuse_revoking(
+            db: AsyncSession, *, key: ApiKey, update_data: dict[str, object]
+        ) -> ApiKey:
+            if "revoked_at" in update_data:
+                raise RuntimeError("secret detail")
+            return await update(db, key=key, update_data=update_data)
+
+        monkeypatch.setattr(api_key_repo, "update", refuse_revoking)
+
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=8))
+
+        assert [row.target_id for row in await _actions(db, "housekeeping.key_revoke_failed")] == [
+            str(broken.id)
+        ]
+        assert await _told(db, "api_key_revoke_failed") == []
 
 
 class TestAKeepRunningOut:

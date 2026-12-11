@@ -2459,8 +2459,6 @@ async def newest_entries(
     db: AsyncSession, *, organization_id: UUID, action: str, target_ids: Sequence[UUID]
 ) -> dict[str, UUID]:
     """The id of the newest audit entry of `action` on each of these targets, by target."""
-    if not target_ids:
-        return {}
     result = await db.execute(
         select(AppAdminAuditLog.target_id, AppAdminAuditLog.id)
         .where(
@@ -2475,7 +2473,7 @@ async def newest_entries(
             AppAdminAuditLog.seq.desc(),
         )
     )
-    return {target_id: entry_id for target_id, entry_id in result.tuples() if target_id}
+    return {str(target_id): entry_id for target_id, entry_id in result.tuples()}
 
 
 async def planned_on(

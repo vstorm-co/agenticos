@@ -8,6 +8,7 @@ from pydantic import JsonValue, ValidationError
 from app.db.models.housekeeping import (
     HousekeepingFinding,
     HousekeepingKeep,
+    HousekeepingMute,
     HousekeepingPlannedAction,
     HousekeepingSnooze,
 )
@@ -142,6 +143,7 @@ def test_rows_describe_themselves_without_a_keeps_note() -> None:
         resource_type="agent", resource_id=resource_id, reason="other", note="private words"
     )
     snooze = HousekeepingSnooze(user_id=uuid4(), finding_id=uuid4())
+    mute = HousekeepingMute(user_id=uuid4(), resource_type="agent", resource_id=resource_id)
     planned = HousekeepingPlannedAction(
         resource_type="routine", resource_id=resource_id, closed_reason="kept"
     )
@@ -149,4 +151,5 @@ def test_rows_describe_themselves_without_a_keeps_note() -> None:
     assert "no_history" in repr(finding)
     assert "private words" not in repr(keep)
     assert "finding=" in repr(snooze)
+    assert f"type=agent, id={resource_id}" in repr(mute)
     assert "done=False, closed=kept" in repr(planned)
