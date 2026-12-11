@@ -11218,6 +11218,7 @@
         "filterPerson": "Pessoa",
         "anyone": "Qualquer pessoa",
         "kinds": {
+          "resolved": "Resolvido por uma alteração",
           "settings_updated": "Configurações alteradas",
           "kept": "Mantido",
           "keep_withdrawn": "Não é mais mantido",
@@ -11250,6 +11251,19 @@
           "kept": "Foi mantido",
           "paused": "Foi pausado manualmente",
           "policy_off": "A pausa automática foi desativada"
+        },
+        "resolvedWhy": "Resolvido: {why}",
+        "change": {
+          "model": "Modelo: {before} → {after}",
+          "syncSchedule": "Sincronização: {before} → {after}",
+          "schedule": "Agendamento: {before} → {after}",
+          "paused": "Pausado",
+          "resumed": "Retomado",
+          "published": "Nova versão publicada",
+          "deployed": "Nova versão implantada",
+          "other": "Configurações alteradas",
+          "byHand": "Apenas manualmente",
+          "unknown": "Desconhecido"
         }
       }
     },

@@ -4600,6 +4600,7 @@ class AgentRegistryService:
         served_before = await served_versions(
             self.db, organization_id=ctx.organization_id, agent_id=agent.id
         )
+        previous = agent.current_version_id
         replaced = await self._bound_by_followers(agent)
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
         await refuse_unbounded_bindings(
@@ -4613,7 +4614,13 @@ class AgentRegistryService:
 
         housekeeping = HousekeepingService(self.db)
         await housekeeping.reconsider(
-            agent.organization_id, resource_type="agent", resource_id=agent.id
+            agent.organization_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            actor_user_id=ctx.subject_id,
+            change=await housekeeping.served_change(
+                agent, served_before=previous, what="published"
+            ),
         )
         await housekeeping.freed(
             agent.organization_id, resources=sorted(replaced - _bindings(spec))
@@ -4850,6 +4857,7 @@ class AgentRegistryService:
         served_before = await served_versions(
             self.db, organization_id=ctx.organization_id, agent_id=agent.id
         )
+        previous = agent.current_version_id
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
         from app.services.eval_suite import EvalSuiteService
 
@@ -4865,8 +4873,15 @@ class AgentRegistryService:
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
         from app.services.housekeeping import HousekeepingService
 
-        await HousekeepingService(self.db).reconsider(
-            agent.organization_id, resource_type="agent", resource_id=agent.id
+        housekeeping = HousekeepingService(self.db)
+        await housekeeping.reconsider(
+            agent.organization_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            actor_user_id=ctx.subject_id,
+            change=await housekeeping.served_change(
+                agent, served_before=previous, what="published"
+            ),
         )
         await record_audit(
             self.db,
@@ -4920,7 +4935,11 @@ class AgentRegistryService:
         from app.services.housekeeping import HousekeepingService
 
         await HousekeepingService(self.db).reconsider(
-            ctx.organization_id, resource_type="agent", resource_id=agent.id
+            ctx.organization_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
         )
         return updated
 

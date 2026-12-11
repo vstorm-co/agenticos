@@ -13645,6 +13645,7 @@
         "filterPerson": "Kişi",
         "anyone": "Herkes",
         "kinds": {
+          "resolved": "Bir değişiklikle çözüldü",
           "settings_updated": "Ayarlar değiştirildi",
           "kept": "Saklandı",
           "keep_withdrawn": "Saklama bırakıldı",
@@ -13677,6 +13678,19 @@
           "kept": "Saklandı",
           "paused": "Elle duraklatıldı",
           "policy_off": "Otomatik duraklatma kapatıldı"
+        },
+        "resolvedWhy": "Çözüldü: {why}",
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Eşitleme: {before} → {after}",
+          "schedule": "Zamanlama: {before} → {after}",
+          "paused": "Duraklatıldı",
+          "resumed": "Sürdürüldü",
+          "published": "Yeni sürüm yayımlandı",
+          "deployed": "Yeni sürüm dağıtıldı",
+          "other": "Ayarları değiştirildi",
+          "byHand": "Yalnızca elle",
+          "unknown": "Bilinmiyor"
         }
       }
     },

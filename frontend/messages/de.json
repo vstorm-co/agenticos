@@ -11134,6 +11134,7 @@
         "filterPerson": "Person",
         "anyone": "Alle",
         "kinds": {
+          "resolved": "Durch eine Änderung erledigt",
           "settings_updated": "Einstellungen geändert",
           "kept": "Behalten",
           "keep_withdrawn": "Nicht mehr behalten",
@@ -11166,6 +11167,19 @@
           "kept": "Es wurde behalten",
           "paused": "Es wurde von Hand pausiert",
           "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
+        },
+        "resolvedWhy": "Erledigt: {why}",
+        "change": {
+          "model": "Modell: {before} → {after}",
+          "syncSchedule": "Synchronisierung: {before} → {after}",
+          "schedule": "Zeitplan: {before} → {after}",
+          "paused": "Pausiert",
+          "resumed": "Fortgesetzt",
+          "published": "Neue Version veröffentlicht",
+          "deployed": "Neue Version bereitgestellt",
+          "other": "Einstellungen geändert",
+          "byHand": "Nur von Hand",
+          "unknown": "Unbekannt"
         }
       }
     },

@@ -1,5 +1,5 @@
 ---
-source_sha: "159b38dc61f8"
+source_sha: "619af895406a"
 ---
 
 # Governance { #governance }
@@ -3201,6 +3201,12 @@ tarjeta **Historial** que enlaza con ella.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
   recurso que tenía una sugerencia abierta en ese momento, con el botón que sea.
   Muestra el motivo de la sugerencia. Recordar más tarde es personal y no aparece.
+- Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
+  publicado, un horario de sincronización o de rutina cambiado, un vínculo quitado,
+  un watch pausado. Dice quién hizo el cambio y qué cambió, con el valor de antes y
+  el de después cuando lo hay, y qué sugerencia resolvió. Cada uno escribe
+  `housekeeping.finding_resolved`. Una pausa o un archivado que resolvió una
+  sugerencia aparece una vez, como sí mismo.
 
 Quien tiene `org:settings` lo lee todo. Cualquier otra persona que abra la
 pestaña lee lo que hizo y lo que la política hizo por su cuenta con sus propias

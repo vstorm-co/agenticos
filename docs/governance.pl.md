@@ -1,5 +1,5 @@
 ---
-source_sha: "159b38dc61f8"
+source_sha: "619af895406a"
 ---
 
 # Governance { #governance }
@@ -3172,6 +3172,12 @@ niej.
   harmonogramu zasobu, który miał wtedy otwartą podpowiedź, niezależnie od
   przycisku. Pokazuje powód podpowiedzi. Przypomnij później jest osobiste i nie
   trafia na listę.
+- Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
+  inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte powiązanie,
+  wstrzymany watch. Wpis podaje, kto i co zmienił, z wartością przed i po, jeśli
+  zmiana ją ma, oraz którą podpowiedź rozwiązał. Każda zapisuje
+  `housekeeping.finding_resolved`. Wstrzymanie lub archiwizacja, które rozwiązały
+  podpowiedź, trafiają na listę raz, jako one same.
 
 Kto ma `org:settings`, widzi całość. Każdy inny, kto otworzy tę kartę, widzi
 swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i

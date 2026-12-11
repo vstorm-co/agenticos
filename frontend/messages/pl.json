@@ -7198,6 +7198,7 @@
         "filterPerson": "Osoba",
         "anyone": "Ktokolwiek",
         "kinds": {
+          "resolved": "Rozwiązano zmianą",
           "settings_updated": "Zmieniono ustawienia",
           "kept": "Zachowano",
           "keep_withdrawn": "Przestano zachowywać",
@@ -7230,6 +7231,19 @@
           "kept": "Zostało zachowane",
           "paused": "Wstrzymano ręcznie",
           "policy_off": "Wyłączono automatyczne wstrzymywanie"
+        },
+        "resolvedWhy": "Rozwiązano: {why}",
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Synchronizacja: {before} → {after}",
+          "schedule": "Harmonogram: {before} → {after}",
+          "paused": "Wstrzymano",
+          "resumed": "Wznowiono",
+          "published": "Opublikowano nową wersję",
+          "deployed": "Wdrożono nową wersję",
+          "other": "Zmieniono ustawienia",
+          "byHand": "Tylko ręcznie",
+          "unknown": "Nieznane"
         }
       }
     },

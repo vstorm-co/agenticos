@@ -310,7 +310,11 @@ class TestCallingOff:
         await db.flush()
 
         await HousekeepingService(db).reconsider(
-            tenant.org.id, resource_type="routine", resource_id=routine_id
+            tenant.org.id,
+            resource_type="routine",
+            resource_id=routine_id,
+            actor_user_id=None,
+            change=None,
         )
 
         row = await self._called_off(db, routine_id)

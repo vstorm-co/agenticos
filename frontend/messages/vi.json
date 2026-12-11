@@ -11295,6 +11295,7 @@
         "filterPerson": "Người",
         "anyone": "Bất kỳ ai",
         "kinds": {
+          "resolved": "Đã giải quyết bằng một thay đổi",
           "settings_updated": "Đã đổi cài đặt",
           "kept": "Đã giữ lại",
           "keep_withdrawn": "Thôi giữ lại",
@@ -11327,6 +11328,19 @@
           "kept": "Mục đã được giữ lại",
           "paused": "Mục đã bị tạm dừng thủ công",
           "policy_off": "Tự động tạm dừng đã bị tắt"
+        },
+        "resolvedWhy": "Đã giải quyết: {why}",
+        "change": {
+          "model": "Mô hình: {before} → {after}",
+          "syncSchedule": "Đồng bộ: {before} → {after}",
+          "schedule": "Lịch chạy: {before} → {after}",
+          "paused": "Đã tạm dừng",
+          "resumed": "Đã tiếp tục",
+          "published": "Đã xuất bản phiên bản mới",
+          "deployed": "Đã triển khai phiên bản mới",
+          "other": "Đã thay đổi cài đặt",
+          "byHand": "Chỉ thủ công",
+          "unknown": "Không rõ"
         }
       }
     },

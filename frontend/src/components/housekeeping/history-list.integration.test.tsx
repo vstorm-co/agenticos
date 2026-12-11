@@ -53,6 +53,9 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     days: 61,
     params: { days: 61 },
     fields: [],
+    change: null,
+    before: null,
+    after: null,
     ...overrides,
   };
 }
@@ -226,5 +229,88 @@ describe("the housekeeping history", () => {
       const row = (await screen.findByText(name)).closest("li") as HTMLElement;
       expect(row.querySelectorAll("div:last-child > span")).toHaveLength(1);
     }
+  });
+
+  it("says what a person changed that settled a suggestion, from before to after", async () => {
+    const resolved = { kind: "resolved" as const, days: null, params: {} };
+    answer([
+      item({
+        ...resolved,
+        resource_name: "Contract reviewer",
+        reason: "expensive_model",
+        params: { runs: 12 },
+        change: "model",
+        before: "Opus",
+        after: "Sonnet",
+      }),
+      item({
+        ...resolved,
+        resource_type: "knowledge_base",
+        resource_name: "Handbook",
+        reason: "synced_more_than_searched",
+        change: "sync_schedule",
+        before: 60,
+        after: 10080,
+      }),
+      item({
+        ...resolved,
+        resource_type: "knowledge_base",
+        resource_name: "Wiki",
+        change: "sync_schedule",
+        before: 1440,
+        after: null,
+      }),
+      item({
+        ...resolved,
+        resource_type: "routine",
+        resource_name: "Daily digest",
+        reason: "fires_more_than_read",
+        change: "schedule",
+        before: { schedule_kind: "interval", interval_seconds: 86400, cron_expression: null },
+        after: {
+          schedule_kind: "cron",
+          interval_seconds: null,
+          cron_expression: "0 9 * * 1",
+          time_zone: "Europe/Warsaw",
+        },
+      }),
+      item({
+        ...resolved,
+        resource_type: "routine",
+        resource_name: "Odd routine",
+        change: "schedule",
+        before: "daily",
+        after: { schedule_kind: "event" },
+      }),
+      item({ ...resolved, resource_name: "Old model", change: "model", before: null, after: 3 }),
+      item({ ...resolved, resource_type: "watch", resource_name: "Inbox", change: "paused" }),
+      item({ ...resolved, resource_name: "Tweaked", change: "routine" }),
+      item({ ...resolved, resource_name: "Unsaid", reason: null, change: null }),
+    ]);
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    const model = (await screen.findByText("Contract reviewer")).closest("li") as HTMLElement;
+    expect(within(model).getByText("Resolved by a change")).toBeInTheDocument();
+    expect(within(model).getByText("By Olivia Park")).toBeInTheDocument();
+    expect(within(model).getByText("Model: Opus → Sonnet")).toBeInTheDocument();
+    expect(
+      within(model).getByText("Resolved: Costly model, 12 runs in 30 days"),
+    ).toBeInTheDocument();
+
+    const sync = entry("Handbook");
+    expect(within(sync).getByText("Sync: Every hour → Weekly")).toBeInTheDocument();
+    expect(within(sync).getByText("Resolved: Synced more often than searched")).toBeInTheDocument();
+    expect(within(entry("Wiki")).getByText("Sync: Daily → By hand only")).toBeInTheDocument();
+
+    const routine = entry("Daily digest");
+    expect(within(routine).getByText(/^Schedule: Every day → /)).toBeInTheDocument();
+    expect(within(routine).getByText(/Europe\/Warsaw/)).toBeInTheDocument();
+    expect(
+      within(entry("Odd routine")).getByText("Schedule: Unknown → Unknown"),
+    ).toBeInTheDocument();
+    expect(within(entry("Old model")).getByText("Model: Unknown → Unknown")).toBeInTheDocument();
+    expect(within(entry("Inbox")).getByText("Paused it")).toBeInTheDocument();
+    expect(within(entry("Tweaked")).getByText("Changed its settings")).toBeInTheDocument();
+    expect(entry("Unsaid").querySelectorAll("div:last-child > span")).toHaveLength(1);
   });
 });

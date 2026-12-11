@@ -1,5 +1,5 @@
 ---
-source_sha: "159b38dc61f8"
+source_sha: "619af895406a"
 ---
 
 # Governance { #governance }
@@ -3392,6 +3392,13 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   Zeitplan an einer Ressource, die da einen offenen Vorschlag hatte, gleich über
   welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Später erinnern
   ist persönlich und erscheint nicht.
+- Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
+  anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
+  geändert, eine Bindung entfernt, ein Watch pausiert. Der Eintrag nennt, wer was
+  geändert hat, mit dem Wert davor und danach, wo es einen gibt, und welchen
+  Vorschlag die Änderung erledigt hat. Jede schreibt
+  `housekeeping.finding_resolved`. Eine Pause oder ein Archivieren, die einen
+  Vorschlag erledigt haben, erscheinen einmal, als sie selbst.
 
 Wer `org:settings` hat, liest alles. Alle anderen, die den Tab öffnen, lesen, was
 sie selbst getan haben, und was die Richtlinie selbst mit ihren eigenen

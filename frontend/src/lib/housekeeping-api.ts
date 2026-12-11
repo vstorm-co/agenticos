@@ -307,6 +307,7 @@ export async function listPlannedPauses(
 }
 
 export type HousekeepingHistoryKind =
+  | "resolved"
   | "settings_updated"
   | "kept"
   | "keep_withdrawn"
@@ -338,6 +339,11 @@ export interface HousekeepingHistoryItem {
   /** The suggestion's own figures, which its reason is worded with. */
   params: Record<string, HousekeepingParam>;
   fields: string[];
+  /** For a change that settled a suggestion: which part changed, e.g. `model`. */
+  change: string | null;
+  /** What that part was and is now, where the change has a value. */
+  before: HousekeepingParam;
+  after: HousekeepingParam;
 }
 
 export interface HousekeepingHistoryPage {

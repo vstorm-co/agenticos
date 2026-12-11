@@ -155,7 +155,11 @@ class TestRevoking:
         audit.assert_awaited_once()
         hold.assert_awaited_once()
         _no_housekeeping.assert_awaited_once_with(
-            ctx.organization_id, resource_type="api_key", resource_id=revoked.id
+            ctx.organization_id,
+            resource_type="api_key",
+            resource_id=revoked.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
         )
 
 

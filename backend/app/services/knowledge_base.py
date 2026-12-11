@@ -1574,7 +1574,11 @@ class KnowledgeBaseService:
                 from app.services.housekeeping import HousekeepingService
 
                 await HousekeepingService(self.db).reconsider(
-                    kb.organization_id, resource_type="knowledge_base", resource_id=kb.id
+                    kb.organization_id,
+                    resource_type="knowledge_base",
+                    resource_id=kb.id,
+                    actor_user_id=ctx.subject_id,
+                    change=None,
                 )
         return kb
 

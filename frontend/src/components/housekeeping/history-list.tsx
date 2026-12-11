@@ -20,9 +20,12 @@ import {
   ANY_HISTORY,
   type HousekeepingHistoryFilters,
   type HousekeepingHistoryItem,
+  type HousekeepingParam,
   type HousekeepingResourceType,
 } from "@/lib/housekeeping-api";
+import { type ScheduleCadence, scheduleText } from "@/lib/trigger-format";
 import { timeAgo } from "@/lib/utils";
+import { cadenceLabel } from "@/lib/watch-cadence";
 import { useAuthStore } from "@/stores/auth-store";
 import { Perm } from "@/types/permissions";
 import { useReasonLabel } from "./finding-badge";
@@ -159,6 +162,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const locale = useLocale();
   const me = useAuthStore((state) => state.user?.id);
   const why = useWhy()(item);
+  const change = useChange()(item);
   const type = item.resource_type && t(`types.${item.resource_type}`);
   const who =
     item.actor_user_id === null
@@ -186,10 +190,49 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
       </div>
       <div className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
         <span>{who}</span>
-        {why && <span>{why}</span>}
+        {change && <span>{change}</span>}
+        {why && <span>{item.kind === "resolved" ? t("resolvedWhy", { why }) : why}</span>}
       </div>
     </li>
   );
+}
+
+const CHANGES = ["paused", "resumed", "published", "deployed"];
+
+/** What a person changed that settled a suggestion, from the value before to the value after. */
+function useChange(): (item: HousekeepingHistoryItem) => string | null {
+  const t = useTranslations("teams.housekeeping.history.change");
+  const tCadence = useTranslations("watches.cadence");
+  const tTriggers = useTranslations("triggers");
+  const minutes = (value: HousekeepingParam) =>
+    typeof value === "number" && value > 0 ? cadenceLabel(value, tCadence) : t("byHand");
+  const schedule = (value: HousekeepingParam) => {
+    const cadence = asCadence(value);
+    return cadence === null ? t("unknown") : scheduleText(cadence, tTriggers);
+  };
+  const named = (value: HousekeepingParam) => (typeof value === "string" ? value : t("unknown"));
+  return ({ kind, change, before, after }) => {
+    if (kind !== "resolved" || change === null) return null;
+    if (change === "model") return t("model", { before: named(before), after: named(after) });
+    if (change === "sync_schedule")
+      return t("syncSchedule", { before: minutes(before), after: minutes(after) });
+    if (change === "schedule")
+      return t("schedule", { before: schedule(before), after: schedule(after) });
+    return CHANGES.includes(change) ? t(change) : t("other");
+  };
+}
+
+/** A routine's schedule as its History entry recorded it; null when it is not one. */
+function asCadence(value: HousekeepingParam): ScheduleCadence | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const kind = value.schedule_kind;
+  if (kind !== "interval" && kind !== "cron") return null;
+  return {
+    schedule_kind: kind,
+    interval_seconds: typeof value.interval_seconds === "number" ? value.interval_seconds : null,
+    cron_expression: typeof value.cron_expression === "string" ? value.cron_expression : null,
+    time_zone: typeof value.time_zone === "string" ? value.time_zone : null,
+  };
 }
 
 /** Why it happened, in the words the rest of housekeeping uses for it; null when unsaid. */

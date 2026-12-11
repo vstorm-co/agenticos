@@ -578,7 +578,13 @@ class TestCalledOffAtOnce:
 
         routine.is_active = False
         await db.flush()
-        await service.reconsider(tenant.org.id, resource_type="routine", resource_id=routine.id)
+        await service.reconsider(
+            tenant.org.id,
+            resource_type="routine",
+            resource_id=routine.id,
+            actor_user_id=None,
+            change=None,
+        )
 
         [action] = await _actions(db, routine.id)
         assert action.closed_reason == "paused"
@@ -609,7 +615,11 @@ class TestCalledOffAtOnce:
         source.is_active = False
         await db.flush()
         await HousekeepingService(db).reconsider(
-            tenant.org.id, resource_type="knowledge_base", resource_id=base.id
+            tenant.org.id,
+            resource_type="knowledge_base",
+            resource_id=base.id,
+            actor_user_id=None,
+            change=None,
         )
         await _pass(tenant, 7)
 
@@ -629,7 +639,11 @@ class TestCalledOffAtOnce:
         first.is_active = False
         await db.flush()
         await HousekeepingService(db).reconsider(
-            tenant.org.id, resource_type="knowledge_base", resource_id=base.id
+            tenant.org.id,
+            resource_type="knowledge_base",
+            resource_id=base.id,
+            actor_user_id=None,
+            change=None,
         )
 
         [action] = await _actions(db, base.id)
@@ -644,7 +658,11 @@ class TestCalledOffAtOnce:
         routine.is_active = False
         await db.flush()
         await HousekeepingService(db).reconsider(
-            tenant.org.id, resource_type="routine", resource_id=routine.id
+            tenant.org.id,
+            resource_type="routine",
+            resource_id=routine.id,
+            actor_user_id=None,
+            change=None,
         )
 
         routine.is_active = True

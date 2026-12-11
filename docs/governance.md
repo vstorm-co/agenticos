@@ -3001,6 +3001,12 @@ it.
 - An archive, delete, pause, switch-off, revocation or schedule change made on a
   resource while it had a suggestion open, whichever button made it. It shows the
   suggestion's reason. Remind me later is personal and is not listed.
+- A change made outside **Review** that settled a suggestion: a new model
+  published, a sync or routine schedule changed, a binding dropped, a watch
+  paused. It names who made the change and what changed, from the value before to
+  the value after where there is one, and which suggestion it settled. Each writes
+  `housekeeping.finding_resolved`. A pause or archive that settled one is listed
+  once, as itself.
 
 Whoever holds `org:settings` reads all of it. Anyone else who opens the tab reads
 what they did, and what the policy did on its own to their own keys, routines and

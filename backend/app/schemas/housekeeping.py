@@ -415,6 +415,7 @@ class HousekeepingMuteList(BaseModel):
 
 
 HousekeepingHistoryKind = Literal[
+    "resolved",
     "settings_updated",
     "kept",
     "keep_withdrawn",
@@ -430,6 +431,23 @@ HousekeepingHistoryKind = Literal[
 ]
 
 
+class HousekeepingChange(BaseModel):
+    """What a person changed on a resource that may settle its suggestions, for History.
+
+    Attributes:
+        what: Which part changed, a key History words: `sync_schedule`, `schedule`,
+            `paused`, `resumed`, `model`, `published`, `deployed`.
+        before: The value it had, where the change has one.
+        after: The value it has now.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    what: str
+    before: JsonValue = None
+    after: JsonValue = None
+
+
 class HousekeepingHistoryItem(BaseModel):
     """One thing done about housekeeping: a decision, the policy acting, or an action on a
     resource while housekeeping suggested something about it.
@@ -442,6 +460,9 @@ class HousekeepingHistoryItem(BaseModel):
         days: How long the resource had gone unused, where the entry says.
         params: The suggestion's own figures, which its reason is worded with.
         fields: For a settings change, which settings changed.
+        change: For a change that settled a suggestion, which part changed.
+        before: What that part was, where the change has a value.
+        after: What it is now.
     """
 
     id: UUID
@@ -456,6 +477,9 @@ class HousekeepingHistoryItem(BaseModel):
     days: int | None = None
     params: dict[str, JsonValue] = Field(default_factory=dict)
     fields: list[str] = Field(default_factory=list)
+    change: str | None = None
+    before: JsonValue = None
+    after: JsonValue = None
 
 
 class HousekeepingHistoryList(BaseModel):

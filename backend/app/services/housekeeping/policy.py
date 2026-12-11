@@ -415,6 +415,7 @@ async def call_off_paused(
     *,
     resource_type: str,
     resource_id: UUID,
+    actor_user_id: UUID | None,
     now: datetime,
 ) -> None:
     """Close a pause not made yet for a routine or base somebody has just paused by hand."""
@@ -440,7 +441,9 @@ async def call_off_paused(
     )
     if _running(row, sources):
         return
-    await _call_off(db, organization_id, actions, reason="paused", actor_user_id=None, now=now)
+    await _call_off(
+        db, organization_id, actions, reason="paused", actor_user_id=actor_user_id, now=now
+    )
 
 
 async def stopped_by_hand(

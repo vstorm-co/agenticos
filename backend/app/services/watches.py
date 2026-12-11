@@ -31,6 +31,7 @@ from app.repositories import (
     suggestion_repo,
     watch_repo,
 )
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.routine_notifications import read_channels, read_report_mode
 from app.schemas.watch import WatchConnectionRead, WatchCreate, WatchRead, WatchStopped, WatchUpdate
 from app.schemas.watch_sources import WatchSources
@@ -408,7 +409,11 @@ class WatchService:
             changes["next_run_at"] = datetime.now(UTC)
         watch = await watch_repo.update_fields(self.db, watch=watch, changes=changes)
         if "is_active" in changes:
-            await self._reconsider(watch)
+            await self._reconsider(
+                watch,
+                actor_user_id=ctx.subject_id,
+                change=HousekeepingChange(what="resumed" if changes["is_active"] else "paused"),
+            )
         return watch_read(watch, organization=organization, connection=connection)
 
     async def archive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
@@ -439,7 +444,7 @@ class WatchService:
             )
             await self._hold_before_audit(watch)
             await self._audit(ctx, watch, "watch.archived")
-            await self._reconsider(watch)
+            await self._reconsider(watch, actor_user_id=ctx.subject_id, change=None)
         return watch_read(watch, organization=organization, connection=connection)
 
     async def unarchive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
@@ -490,7 +495,7 @@ class WatchService:
         )
         await self._hold_before_audit(watch)
         await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
-        await self._reconsider(watch)
+        await self._reconsider(watch, actor_user_id=ctx.subject_id, change=None)
 
     async def _hold_before_audit(self, watch: Watch) -> None:
         await hold_housekeeping_then_audit(
@@ -499,11 +504,17 @@ class WatchService:
             audit_organization_id=watch.organization_id,
         )
 
-    async def _reconsider(self, watch: Watch) -> None:
+    async def _reconsider(
+        self, watch: Watch, *, actor_user_id: UUID, change: HousekeepingChange | None
+    ) -> None:
         from app.services.housekeeping import HousekeepingService
 
         await HousekeepingService(self.db).reconsider(
-            watch.organization_id, resource_type="watch", resource_id=watch.id
+            watch.organization_id,
+            resource_type="watch",
+            resource_id=watch.id,
+            actor_user_id=actor_user_id,
+            change=change,
         )
 
     async def restore_with_agent(self, ctx: AuthContext, watch: Watch) -> bool:

@@ -55,7 +55,9 @@ async def test_switched_off_nothing_is_served_and_the_open_suggestions_are_kept(
     agent.archived_at = None
     await db.flush()
     passed = await service.compute(tenant.org.id, now=NOW + timedelta(days=1))
-    closed = await service.reconsider(tenant.org.id, resource_type="agent", resource_id=agent.id)
+    closed = await service.reconsider(
+        tenant.org.id, resource_type="agent", resource_id=agent.id, actor_user_id=None, change=None
+    )
 
     assert (passed.opened, passed.refreshed, passed.closed, closed) == (0, 0, 0, 0)
     assert await _open(db, tenant.org) == found

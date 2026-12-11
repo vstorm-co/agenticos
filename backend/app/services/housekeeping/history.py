@@ -22,6 +22,7 @@ from app.db.models.housekeeping import HousekeepingFinding
 from app.repositories import housekeeping_repo, user_repo
 from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, AuditTarget
 from app.schemas.housekeeping import (
+    HousekeepingChange,
     HousekeepingHistoryItem,
     HousekeepingHistoryKind,
     HousekeepingHistoryList,
@@ -29,7 +30,10 @@ from app.schemas.housekeeping import (
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
 
+RESOLVED = "housekeeping.finding_resolved"
+
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
+    RESOLVED: "resolved",
     "housekeeping.settings_updated": "settings_updated",
     "housekeeping.keep_recorded": "kept",
     "housekeeping.keep_revoked": "keep_withdrawn",
@@ -131,6 +135,32 @@ def _suggested_then(
     return open_then[-1] if open_then else None
 
 
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _recorded_change(details: dict[str, object]) -> HousekeepingChange:
+    return HousekeepingChange.model_validate(
+        {
+            "what": details.get("change"),
+            "before": details.get("before"),
+            "after": details.get("after"),
+        }
+    )
+
+
+def _shown(details: dict[str, object], *, money: bool) -> dict[str, JsonValue]:
+    """The settled suggestion's figures as its entry recorded them, less money unless shown."""
+    params = details.get("params")
+    rule = RULES_BY_KEY.get(_text(details.get("rule")) or "")
+    hidden = () if money or rule is None else rule.money_params
+    return (
+        {key: value for key, value in params.items() if key not in hidden}
+        if isinstance(params, dict)
+        else {}
+    )
+
+
 @dataclass(frozen=True)
 class _Why:
     reason: str | None = None
@@ -140,6 +170,11 @@ class _Why:
 
 def _why(item: _Entry, finding: HousekeepingFinding | None, *, money: bool) -> _Why:
     details = _details(item.row)
+    if item.kind == "resolved":
+        params = _shown(details, money=money)
+        return _Why(
+            reason=_text(details.get("reason")), days=_days(params.get("days")), params=params
+        )
     if item.kind in ("kept", "keep_withdrawn", "pause_called_off"):
         reason = details.get("reason")
         return _Why(reason=reason if isinstance(reason, str) else None)
@@ -236,6 +271,7 @@ async def read_history(
             money=money,
         )
         fields = details.get("fields")
+        change = _recorded_change(details) if item.kind == "resolved" else None
         actor = actors.get(row.actor_user_id) if row.actor_user_id else None
         items.append(
             HousekeepingHistoryItem(
@@ -256,6 +292,9 @@ async def read_history(
                     if item.kind == "settings_updated" and isinstance(fields, list)
                     else []
                 ),
+                change=None if change is None else change.what,
+                before=None if change is None else change.before,
+                after=None if change is None else change.after,
             )
         )
     return HousekeepingHistoryList(items=items, total=total)

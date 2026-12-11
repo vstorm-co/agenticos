@@ -122,6 +122,7 @@ from app.schemas.agent_trigger import (
 )
 from app.schemas.change_event import ChangeEvent
 from app.schemas.connected_account import ConnectedAccountRead
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.local_target import LocalTarget
 from app.schemas.portal import PortalPresetRead, PortalRead
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
@@ -340,6 +341,30 @@ def _audit_changes(changes: dict[str, Any]) -> dict[str, Any]:
     the column stores, the same encoder the error responses use.
     """
     return cast(dict[str, Any], jsonable_encoder(changes))
+
+
+def _cadence(trigger: AgentTrigger) -> dict[str, JsonValue]:
+    """When a schedule fires, as the routine read carries it, for History to word."""
+    return {
+        "schedule_kind": trigger.schedule_kind,
+        "interval_seconds": trigger.interval_seconds,
+        "cron_expression": trigger.cron_expression,
+        "time_zone": trigger.time_zone,
+    }
+
+
+def _housekeeping_change(
+    changes: dict[str, Any], *, before: dict[str, JsonValue], after: dict[str, JsonValue]
+) -> HousekeepingChange | None:
+    """What an edit changed, for a suggestion it settles; none for a pause, which
+    History already counts as the routine's own entry."""
+    if changes.get("is_active") is False:
+        return None
+    if before != after:
+        return HousekeepingChange(what="schedule", before=before, after=after)
+    if changes.get("is_active") is True:
+        return HousekeepingChange(what="resumed")
+    return HousekeepingChange(what="routine")
 
 
 def _refuse_past_end(ends_at: datetime | None) -> None:
@@ -1677,6 +1702,7 @@ class AgentTriggerService:
         # than written through the shape CHECK as a 500.
         cadence_keys = ("schedule_kind", "interval_seconds", "cron_expression", "time_zone")
         touches_cadence = any(key in changes for key in cadence_keys)
+        cadence_before = _cadence(trigger)
         if touches_cadence and trigger.trigger_type != TriggerType.SCHEDULE.value:
             raise BadRequestError(
                 message="only a schedule has a cadence to change",
@@ -1792,7 +1818,11 @@ class AgentTriggerService:
             details={"trigger_id": str(trigger.id), "changes": _audit_changes(changes)},
         )
         await HousekeepingService(self.db).reconsider(
-            ctx.organization_id, resource_type="routine", resource_id=updated.id
+            ctx.organization_id,
+            resource_type="routine",
+            resource_id=updated.id,
+            actor_user_id=ctx.subject_id,
+            change=_housekeeping_change(changes, before=cadence_before, after=_cadence(updated)),
         )
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(updated, "can_manage", True)  # noqa: B010
@@ -2009,7 +2039,11 @@ class AgentTriggerService:
             routine_kind="trigger",
         )
         await HousekeepingService(self.db).reconsider(
-            trigger.organization_id, resource_type="routine", resource_id=trigger.id
+            trigger.organization_id,
+            resource_type="routine",
+            resource_id=trigger.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
         )
 
     async def unarchive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:

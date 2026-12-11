@@ -11334,6 +11334,7 @@
         "filterPerson": "Person",
         "anyone": "Anyone",
         "kinds": {
+          "resolved": "Resolved by a change",
           "settings_updated": "Settings changed",
           "kept": "Kept",
           "keep_withdrawn": "Keep stopped",
@@ -11366,6 +11367,19 @@
           "kept": "It was kept",
           "paused": "It was paused by hand",
           "policy_off": "Automatic pausing was switched off"
+        },
+        "resolvedWhy": "Resolved: {why}",
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Sync: {before} → {after}",
+          "schedule": "Schedule: {before} → {after}",
+          "paused": "Paused it",
+          "resumed": "Resumed it",
+          "published": "Published a new version",
+          "deployed": "Deployed a new version",
+          "other": "Changed its settings",
+          "byHand": "By hand only",
+          "unknown": "Unknown"
         }
       }
     },

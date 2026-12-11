@@ -76,7 +76,11 @@ async def test_a_suggestion_that_still_holds_is_refreshed_and_others_are_left_al
     await _runs(tenant, changed, costly, 3)
 
     closed = await HousekeepingService(db).reconsider(
-        tenant.org.id, resource_type="agent", resource_id=changed.id
+        tenant.org.id,
+        resource_type="agent",
+        resource_id=changed.id,
+        actor_user_id=None,
+        change=None,
     )
 
     assert closed == 0
@@ -95,7 +99,7 @@ async def test_a_resource_with_no_open_suggestion_is_not_judged(
     await _runs(tenant, agent, costly, 12)
 
     closed = await HousekeepingService(db).reconsider(
-        tenant.org.id, resource_type="agent", resource_id=agent.id
+        tenant.org.id, resource_type="agent", resource_id=agent.id, actor_user_id=None, change=None
     )
 
     assert closed == 0
@@ -122,7 +126,7 @@ async def test_a_kept_resource_s_suggestion_closes_as_the_nightly_pass_would_clo
     )
 
     closed = await HousekeepingService(db).reconsider(
-        tenant.org.id, resource_type="agent", resource_id=agent.id
+        tenant.org.id, resource_type="agent", resource_id=agent.id, actor_user_id=None, change=None
     )
 
     assert closed == 1
@@ -152,7 +156,11 @@ async def test_a_base_waits_behind_an_agent_flagged_since_the_pass(
     )
 
     closed = await HousekeepingService(db).reconsider(
-        tenant.org.id, resource_type="knowledge_base", resource_id=base.id
+        tenant.org.id,
+        resource_type="knowledge_base",
+        resource_id=base.id,
+        actor_user_id=None,
+        change=None,
     )
 
     assert closed == 1

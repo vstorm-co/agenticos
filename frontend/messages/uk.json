@@ -11076,6 +11076,7 @@
         "filterPerson": "Особа",
         "anyone": "Будь-хто",
         "kinds": {
+          "resolved": "Розв'язано зміною",
           "settings_updated": "Налаштування змінено",
           "kept": "Залишено",
           "keep_withdrawn": "Більше не залишено",
@@ -11108,6 +11109,19 @@
           "kept": "Його залишили",
           "paused": "Його призупинили вручну",
           "policy_off": "Автоматичне призупинення вимкнено"
+        },
+        "resolvedWhy": "Розв'язано: {why}",
+        "change": {
+          "model": "Модель: {before} → {after}",
+          "syncSchedule": "Синхронізація: {before} → {after}",
+          "schedule": "Розклад: {before} → {after}",
+          "paused": "Призупинено",
+          "resumed": "Відновлено",
+          "published": "Опубліковано нову версію",
+          "deployed": "Розгорнуто нову версію",
+          "other": "Змінено налаштування",
+          "byHand": "Лише вручну",
+          "unknown": "Невідомо"
         }
       }
     },

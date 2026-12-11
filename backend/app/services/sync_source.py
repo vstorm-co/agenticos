@@ -39,6 +39,7 @@ from app.repositories.sync_log import SyncLogScope
 from app.repositories import organization_secret_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
 from app.services.housekeeping import HousekeepingService
@@ -787,6 +788,7 @@ class SyncSourceService:
 
         previous_collection = existing.collection_name
         previous_base = existing.knowledge_base_id
+        previous_schedule = existing.schedule_minutes
         source = await sync_source_repo.update(self.db, UUID(source_id), **updates)
         if source is None:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
@@ -809,9 +811,14 @@ class SyncSourceService:
             ctx=ctx,
             extra={"fields": sorted(updates), **switched, **repointed},
         )
+        change = _housekeeping_change(updates, previous_schedule=previous_schedule)
         for base_id in {b for b in (previous_base, source.knowledge_base_id) if b is not None}:
             await HousekeepingService(self.db).reconsider(
-                ctx.organization_id, resource_type="knowledge_base", resource_id=base_id
+                ctx.organization_id,
+                resource_type="knowledge_base",
+                resource_id=base_id,
+                actor_user_id=ctx.subject_id,
+                change=change,
             )
         return self._to_read(source, secret_hint=hint)
 
@@ -1048,3 +1055,22 @@ class SyncSourceService:
             for connector_cls in CONNECTOR_REGISTRY.values()
         ]
         return ConnectorList(items=items, total=len(items))
+
+
+def _housekeeping_change(
+    updates: dict[str, object], *, previous_schedule: int | None
+) -> HousekeepingChange | None:
+    """What a source edit changed, for a suggestion it settles; none for a switch-off,
+    which History already counts as the base's pause."""
+    if updates.get("is_active") is False:
+        return None
+    schedule = updates.get("schedule_minutes", previous_schedule)
+    if schedule != previous_schedule:
+        return HousekeepingChange(
+            what="sync_schedule",
+            before=previous_schedule,
+            after=schedule if isinstance(schedule, int) else None,
+        )
+    if updates.get("is_active") is True:
+        return HousekeepingChange(what="resumed")
+    return HousekeepingChange(what="sync_source")

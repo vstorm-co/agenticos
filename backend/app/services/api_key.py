@@ -374,7 +374,11 @@ class ApiKeyService:
             from app.services.housekeeping import HousekeepingService
 
             await HousekeepingService(self.db).reconsider(
-                ctx.organization_id, resource_type="api_key", resource_id=key.id
+                ctx.organization_id,
+                resource_type="api_key",
+                resource_id=key.id,
+                actor_user_id=ctx.subject_id,
+                change=None,
             )
         issuer = await user_repo.get_by_id(self.db, key.user_id)
         return _read(key, issuer.email if issuer is not None else "", now)

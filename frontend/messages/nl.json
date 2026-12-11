@@ -11218,6 +11218,7 @@
         "filterPerson": "Persoon",
         "anyone": "Iedereen",
         "kinds": {
+          "resolved": "Opgelost door een wijziging",
           "settings_updated": "Instellingen gewijzigd",
           "kept": "Behouden",
           "keep_withdrawn": "Niet meer behouden",
@@ -11250,6 +11251,19 @@
           "kept": "Het werd behouden",
           "paused": "Het werd met de hand gepauzeerd",
           "policy_off": "Automatisch pauzeren werd uitgeschakeld"
+        },
+        "resolvedWhy": "Opgelost: {why}",
+        "change": {
+          "model": "Model: {before} → {after}",
+          "syncSchedule": "Synchronisatie: {before} → {after}",
+          "schedule": "Planning: {before} → {after}",
+          "paused": "Gepauzeerd",
+          "resumed": "Hervat",
+          "published": "Nieuwe versie gepubliceerd",
+          "deployed": "Nieuwe versie uitgerold",
+          "other": "Instellingen gewijzigd",
+          "byHand": "Alleen met de hand",
+          "unknown": "Onbekend"
         }
       }
     },

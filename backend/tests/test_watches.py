@@ -33,6 +33,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.main import app
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.watch import WatchCreate, WatchRead, WatchUpdate
 from app.schemas.watch_sources import WatchSources
 from app.services import mcp_catalog, watch_presets
@@ -434,6 +435,8 @@ class TestChangingOne:
             assert reconsider.await_args.kwargs == {
                 "resource_type": "watch",
                 "resource_id": watch.id,
+                "actor_user_id": USER,
+                "change": HousekeepingChange(what="paused"),
             }
             await WatchService(MagicMock()).update(_ctx(), watch.id, WatchUpdate(title="Renamed"))
             reconsider.assert_awaited_once()
@@ -512,7 +515,12 @@ class TestArchivingOne:
         assert read.archived_at == changes["archived_at"]
         mocks[4].assert_awaited_once()
         assert mocks[5].await_args.kwargs["action"] == "watch.archived"
-        assert mocks[7].await_args.kwargs == {"resource_type": "watch", "resource_id": watch.id}
+        assert mocks[7].await_args.kwargs == {
+            "resource_type": "watch",
+            "resource_id": watch.id,
+            "actor_user_id": USER,
+            "change": None,
+        }
         mocks[8].assert_awaited_once()
 
     async def test_archiving_one_already_archived_changes_nothing(self):
