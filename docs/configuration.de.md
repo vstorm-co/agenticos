@@ -1,5 +1,5 @@
 ---
-source_sha: "263b4766c9a2"
+source_sha: "0ff22c4e0242"
 ---
 
 # Konfiguration { #configuration }
@@ -1815,6 +1815,13 @@ Die Bereitstellungsseite zeigt den Changelog sowie Vorbereitung, Zeitplanung und
 Wiederherstellung. Updates sind optional: Installieren Sie den Host-Helfer auf
 einem einzelnen Linux/systemd-Host mit Compose und verbinden Sie API und Worker
 über das Updater-Overlay. Siehe [Einrichtung und Wiederherstellung](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Setzen Sie nach der Installation `UPDATE_STATE_DIR=/run/agenticos-updater` in
+`backend/.env`: `make prod` und `scripts/deploy.sh` behalten das Overlay dann bei
+jedem Deployment, sodass ein Pipeline-Deployment das Panel nicht trennt. Einen
+Workspace, den die [Desktop-App](desktop.md) auf einem Computer betreibt,
+aktualisieren Sie über das Menü der App (**Update local workspace…**); das Panel
+weist darauf hin, statt den Server-Helfer anzubieten.
 
 Die Vorbereitung prüft Konfiguration und Speicherplatz, lädt veröffentlichte
 Images, fixiert deren Digests und erstellt ein vorläufiges Backup ohne Neustart.

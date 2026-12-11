@@ -118,6 +118,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     UPDATE_AGENT_SOCKET: Path | None = None
     UPDATE_PIPELINE_URL: str | None = None
+    # Set by the desktop app on the stack it runs: that stack updates from its menu.
+    UPDATE_MANAGED_BY: Literal["desktop"] | None = None
 
     @field_validator("UPDATE_PIPELINE_URL")
     @classmethod

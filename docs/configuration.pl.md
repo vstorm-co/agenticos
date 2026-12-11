@@ -1,5 +1,5 @@
 ---
-source_sha: "263b4766c9a2"
+source_sha: "0ff22c4e0242"
 ---
 
 # Konfiguracja { #configuration }
@@ -1714,6 +1714,13 @@ Strona wdrożenia pokazuje changelog najnowszej wersji oraz stan przygotowania,
 planowania i odzyskiwania. Aktualizacje wymagają świadomego włączenia: zainstaluj
 helper na pojedynczym hoście Linux/systemd z Compose i podłącz API oraz worker
 nakładką updatera. Zobacz [instrukcję operatora i odzyskiwania](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Po instalacji helpera ustaw `UPDATE_STATE_DIR=/run/agenticos-updater` w
+`backend/.env`: `make prod` i `scripts/deploy.sh` zachowają wtedy nakładkę przy
+każdym wdrożeniu, więc wdrożenie z pipeline'u nie odłączy panelu. Przestrzeń,
+którą [aplikacja desktopowa](desktop.md) uruchamia na komputerze, aktualizuje się
+z menu aplikacji (**Update local workspace…**), a panel mówi o tym zamiast
+proponować helper serwerowy.
 
 Przygotowanie sprawdza konfigurację i miejsce na dysku, pobiera obrazy wydania,
 przypina ich skróty i wykonuje wstępny backup bez restartu aplikacji. Aktualizuj od

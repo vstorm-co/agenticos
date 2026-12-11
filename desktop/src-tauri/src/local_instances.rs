@@ -152,7 +152,9 @@ pub fn overrides(instance: &Instance) -> String {
             instance.id
         )
     };
-    format!("services:\n  app:\n    ports: !override\n      - \"127.0.0.1:{}:8000\"\n  frontend:\n    ports: !override\n      - \"127.0.0.1:{}:3000\"\n{}", instance.api_port, instance.frontend_port, namespace)
+    // UPDATE_MANAGED_BY tells the console this stack updates from the app's menu,
+    // not through a server updater; set on every start, so older instances get it too.
+    format!("services:\n  app:\n    environment:\n      UPDATE_MANAGED_BY: desktop\n    ports: !override\n      - \"127.0.0.1:{}:8000\"\n  frontend:\n    ports: !override\n      - \"127.0.0.1:{}:3000\"\n{}", instance.api_port, instance.frontend_port, namespace)
 }
 /// Only deployment keys are persisted. The owner's password and provider key are never written here.
 pub fn write_environment(dir: &Path, instance: &Instance) -> Result<(), String> {
@@ -212,6 +214,7 @@ mod tests {
         assert_eq!(existing.project(), "agenticos-local");
         assert_eq!(existing.url().as_str(), "http://localhost:3000/");
         assert!(!overrides(&existing).contains("SESSION_COOKIE_NAMESPACE"));
+        assert!(overrides(&existing).contains("app:\n    environment:\n      UPDATE_MANAGED_BY: desktop\n"));
     }
 
     #[test]

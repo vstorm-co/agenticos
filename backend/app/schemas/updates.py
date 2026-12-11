@@ -52,6 +52,12 @@ class UpdateOperationRead(UpdateModel):
     requires_recovery: bool = False
 
 
+class AgentRefusal(BaseModel):
+    """The updater's 409 body: a closed code, never command output."""
+
+    error: Annotated[str, Field(pattern=r"^[a-z_]{1,64}$")]
+
+
 class AgentUpdateRead(UpdateModel):
     operation: UpdateOperationRead | None
 
@@ -60,3 +66,4 @@ class UpdateStatusRead(AgentUpdateRead):
     configured: bool
     reachable: bool
     pipeline_url: str | None
+    managed_by: Literal["desktop"] | None = None

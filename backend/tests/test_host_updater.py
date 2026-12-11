@@ -346,7 +346,11 @@ def test_proxy_choice_is_explicit_and_preserves_traefik_overlays(host, instance)
     from dataclasses import replace
 
     updater, commands = instance
+    env_file = updater.config.app_dir / "backend/.env"
     compose = host.Compose(replace(updater.config, proxy="traefik"), commands)
+    with pytest.raises(host.Refused, match="proxy_mismatch"):
+        compose.args()
+    env_file.write_text(env_file.read_text() + "PROXY=traefik\n")
     assert any(arg.endswith("docker-compose-prod.traefik.yml") for arg in compose.args())
     assert any(
         arg.endswith("docker-compose-prod.frontend.traefik.yml")
@@ -474,3 +478,29 @@ def test_stale_health_retry_is_bounded_and_interruptible(host, instance, monkeyp
     with pytest.raises(host.Refused, match="interrupted" if stopped else "stale_health"):
         updater.start_services(frontend=True, override=Path("pin.json"), release="1.33.0")
     assert run.call_count == (1 if stopped else 2)
+
+
+def test_installer_refuses_a_proxy_the_env_file_does_not_select(tmp_path, monkeypatch):
+    path = Path(__file__).resolve().parents[2] / "deploy/updater/install.py"
+    spec = importlib.util.spec_from_file_location("agenticos_updater_install", path)
+    assert spec and spec.loader
+    installer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installer)
+    (tmp_path / "backend").mkdir()
+    (tmp_path / "backend/.env").write_text("PROXY=traefik\n")
+    (tmp_path / "docker-compose-prod.updater.yml").write_text("services: {}\n")
+    monkeypatch.setattr(installer.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(installer.shutil, "which", lambda name: "/usr/bin/" + name)
+    with pytest.raises(SystemExit, match="pass --proxy traefik"):
+        installer.install(
+            app_dir=tmp_path, backend_project="agenticos", api_gid=1000, proxy="nginx"
+        )
+
+
+def test_every_production_restart_path_keeps_the_updater_overlay():
+    root = Path(__file__).resolve().parents[2]
+    deploy = (root / "scripts/deploy.sh").read_text()
+    assert "BACKEND+=(-f docker-compose-prod.updater.yml)" in deploy
+    assert "/run/agenticos-updater/agent.sock" in deploy
+    makefile = (root / "Makefile").read_text()
+    assert "$(UPDATER_FILES)" in makefile.split("PROD_FILES :=", 1)[1].splitlines()[0]

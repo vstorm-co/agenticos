@@ -228,7 +228,10 @@ stage-down: dev-server-down
 # them - `nginx/nginx.conf` is that template. With it, the containers join an
 # existing Traefik's network and carry the labels it discovers them by, which is
 # the shorter path where Traefik is already running. See docs/deploy.md.
-PROD_FILES := -f docker-compose-prod.yml $(if $(filter traefik,$(PROXY)),-f docker-compose-prod.traefik.yml)
+# The optional host updater's overlay, kept whenever backend/.env names its
+# runtime directory - a restart without it disconnects the console's update panel.
+UPDATER_FILES := $(if $(shell grep -s '^UPDATE_STATE_DIR=.' backend/.env),-f docker-compose-prod.updater.yml)
+PROD_FILES := -f docker-compose-prod.yml $(if $(filter traefik,$(PROXY)),-f docker-compose-prod.traefik.yml) $(UPDATER_FILES)
 # A project of its own, and this one is not tidiness. Compose derives the project
 # name from the directory, so both invocations were `agenticos` - and the
 # frontend one then reported the five backend containers as **orphans**, with

@@ -1,5 +1,5 @@
 ---
-source_sha: "263b4766c9a2"
+source_sha: "0ff22c4e0242"
 ---
 
 # Configuración { #configuration }
@@ -1747,6 +1747,14 @@ La página de despliegue muestra el changelog y el estado de preparación,
 programación y recuperación. Las actualizaciones son opcionales: instala el
 asistente en un único host Linux/systemd con Compose y conecta API y worker con
 la superposición del actualizador. Consulta la [guía de instalación y recuperación](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Tras instalar el asistente, define `UPDATE_STATE_DIR=/run/agenticos-updater` en
+`backend/.env`: `make prod` y `scripts/deploy.sh` mantienen entonces la
+superposición en cada despliegue, así que un despliegue desde el pipeline no
+desconecta el panel. Un espacio que la [aplicación de escritorio](desktop.md)
+ejecuta en un ordenador se actualiza desde el menú de la aplicación (**Update
+local workspace…**), y el panel lo indica en lugar de ofrecer el asistente del
+servidor.
 
 La preparación comprueba configuración y espacio, descarga las imágenes publicadas,
 fija sus digests y crea una copia preliminar sin reiniciar. Actualiza ahora o
