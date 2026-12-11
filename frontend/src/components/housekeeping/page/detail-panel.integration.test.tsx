@@ -176,7 +176,7 @@ function usage(
   };
 }
 
-let items: Record<string, HousekeepingItem | Error | Promise<never>>;
+let items: Record<string, HousekeepingItem | Error | Promise<HousekeepingItem>>;
 let moneyVisible: boolean;
 let history: HousekeepingItem["history"];
 
