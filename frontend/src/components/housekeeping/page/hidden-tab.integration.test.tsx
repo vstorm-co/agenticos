@@ -268,6 +268,23 @@ describe("the Hidden and kept tab", () => {
     expect(screen.queryByText("The organization")).not.toBeInTheDocument();
   });
 
+  it("steps through a resource both muted and kept once", async () => {
+    const onOrder = vi.fn();
+    reads = {
+      ...reads,
+      findings: [],
+      mutes: [mute({ resource_type: "knowledge_base", resource_id: "kb1" }), mute({})],
+      keeps: [keep({})],
+    };
+    render(<HiddenTab onOrder={onOrder} />, { wrapper });
+    await screen.findByText("Seasonal wiki");
+
+    expect(onOrder).toHaveBeenLastCalledWith(
+      ["knowledge_base:kb1", "routine:r1"],
+      "Hidden and kept",
+    );
+  });
+
   it("filters by state with counts, and searches by name", async () => {
     show();
     await screen.findByText("Quarterly writer");
