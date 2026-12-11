@@ -159,11 +159,20 @@ export function LinkedTableView({
 }) {
   const t = useTranslations("tables.directives");
   const tErrors = useTranslations("errors");
+  const tc = useTranslations("common");
   const router = useConsoleRouter();
   const { table, isLoading, error } = useTable(directive.table);
   // The calendar's month, week or day, switched here without rewriting its view.
   const [mode, setMode] = useState<CalendarMode | null>(null);
-  const { views } = useTableViews(table ? directive.table : null);
+  const {
+    views,
+    isLoading: viewsLoading,
+    error: viewsError,
+    refetch: refetchViews,
+  } = useTableViews(table ? directive.table : null);
+  // A block naming a saved view reads nothing until that view is known: read
+  // without it, a filtered view would show every row of the table.
+  const awaitingView = !!directive.view && (viewsLoading || !!viewsError);
   const view: TableViewRead | undefined = directive.view
     ? views.find((candidate) => candidate.id === directive.view)
     : undefined;
@@ -191,11 +200,11 @@ export function LinkedTableView({
   const rows = useQuery({
     queryKey: qk.tables.records(directive.table, { block: query }),
     queryFn: () => queryRecords(directive.table, query),
-    enabled: !!table && (layout === "table" || layout === "list"),
+    enabled: !!table && !awaitingView && (layout === "table" || layout === "list"),
     refetchInterval: REFRESH_MS,
   });
 
-  if (isLoading)
+  if (isLoading || (table && directive.view && viewsLoading))
     return <div aria-busy="true" className="bg-muted/40 my-4 h-24 animate-pulse rounded-xl" />;
   if (unreadable(error)) return <DirectivePlaceholder />;
   if (error || !table)
@@ -203,6 +212,15 @@ export function LinkedTableView({
       <p role="alert" className="text-destructive my-4 text-sm">
         {getErrorMessage(error, tErrors)}
       </p>
+    );
+  if (awaitingView)
+    return (
+      <div role="alert" className="my-4 flex items-center gap-3 text-sm">
+        <span className="text-destructive">{getErrorMessage(viewsError, tErrors)}</span>
+        <Button variant="outline" size="sm" onClick={() => void refetchViews()}>
+          {tc("retry")}
+        </Button>
+      </div>
     );
 
   const open = (record: RecordRead) => router.push(ROUTES.TABLE_RECORD(table.id, record.id));

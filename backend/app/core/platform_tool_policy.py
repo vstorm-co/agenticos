@@ -19,12 +19,14 @@ PERSONAL_READERS: frozenset[str] = frozenset(
         "list_my_chat_accounts",
         "list_pending_approvals",
         "list_project_files",
+        "list_record_comments",
         "read_project_file",
     }
 )
 """Reads of what the acting person may see and the room may not: their own day,
-accounts and waiting calls, and the files of projects they belong to. Offered only
-where they alone read the answer, never in a room or a chat others read. The approval
+accounts and waiting calls, the files of projects they belong to, and the
+comments on records in tables they may open. Offered only where they alone read the
+answer, never in a room or a chat others read. The approval
 queue is the organization's for a decider and their own calls' arguments for anyone
 else; a project's files are its members', and a room's readers are not checked
 against them."""

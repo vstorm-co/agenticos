@@ -1,5 +1,5 @@
 ---
-source_sha: "8f5fb5ae9a33"
+source_sha: "5dd780ac0da5"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1587,16 +1587,16 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` und `roles:manage` |
-| `list_pending_approvals` | — (die eigenen Plattformaufrufe); die Warteschlange der Organisation mit `approvals:decide`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem zum Bearbeiten geteilten Chat oder einem Datensatz-Thread. |
+| `list_pending_approvals` | — (die eigenen Plattformaufrufe); die Warteschlange der Organisation mit `approvals:decide`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `propose_plan` | — (zeigt einen Plan und ändert nichts; fragt immer, und seine Freigabe deckt die im Plan genannten Aufrufe ab, siehe [Governance](governance.md#plan-approval)) |
 | `decide_approval` | `approvals:decide`, über eine Verbindung, die als Person angemeldet ist; nie im eigenen Lauf eines Agenten |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` auf der Tabelle; für die Ansicht eines anderen Mitglieds zusätzlich `tables:edit` für alle Tabellen |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |
-| `list_record_comments`, `comment_on_record` | `tables:view` auf der Tabelle; Erwähnungen in einem Kommentar benachrichtigen nur Personen, die sie öffnen können |
+| `list_record_comments`, `comment_on_record` | `tables:view` auf der Tabelle; Erwähnungen in einem Kommentar benachrichtigen nur Personen, die sie öffnen können. `list_record_comments` wird nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `delete_task` | Bearbeitungsrecht am Board der Aufgabe |
 | `repeat_task` | Zugriff auf die Aufgabe und `agents:run` auf dem Agenten, dessen Routine jede Kopie anlegt; fragt immer. Die Routine nennt die Aufgabe nur über ihre ID und ruft `copy_task` auf, sodass der Text der Aufgabe nie ihr Prompt wird. Jedes Vorkommen legt eine Kopie an, auch ein stündliches, und ein wiederholtes Vorkommen findet die Kopie, die es angelegt hat |
 | `copy_task` | Bearbeitungszugriff auf das Board der Aufgabe; der Server kopiert die Aufgabe und gibt nur die ID der Kopie zurück; fragt, wenn die Kopie einem Agenten Arbeit übergibt |
-| `list_project_files`, `read_project_file` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem zum Bearbeiten geteilten Chat oder einem Datensatz-Thread. |
+| `list_project_files`, `read_project_file` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `list_project_resources` | Zugriff auf das Projekt |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | Bearbeitungsrecht am Projekt |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | das Recht, die Ressource zu teilen; nie ein Secret, eine MCP-Verbindung oder eine Ereignisquelle |
@@ -1611,7 +1611,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `change_member_role` | `roles:manage`; nie zum Owner |
 | `start_mcp_connection` | `agents:view`; die Anmeldung geschieht in der eigenen Konsolensitzung der Person |
 | `list_chat_apps` | `channels:manage` |
-| `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers; nicht angeboten in einem Gruppenchat, einem Projektchat oder einem zum Bearbeiten geteilten Chat) |
+| `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers; nicht angeboten in einem Gruppenchat, einem Projektchat oder einem geteilten Chat) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (die eigenen des Aufrufers; ein Schlüssel braucht `agents:run` für `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` und Lesezugriff auf den Agenten |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | Bearbeitungszugriff auf den Agenten und `runs:view`; Starten zusätzlich `datasets:run`, Veröffentlichen `agents:publish` |

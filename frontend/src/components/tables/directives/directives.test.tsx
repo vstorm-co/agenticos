@@ -242,6 +242,40 @@ describe("a record document's blocks", () => {
     await waitFor(() => expect(window.document.querySelector("[data-over-limit]")).not.toBeNull());
   });
 
+  it("reads no rows until the view it names is known, and offers the read again", async () => {
+    // Codex on #3959: a failed views read let a filtered view show every row.
+    const VIEW = "88888888-7777-4888-8999-aaaaaaaaaaaa";
+    const narrowed = {
+      id: VIEW,
+      name: "Won",
+      kind: "table",
+      config: { filters: [{ column_id: STAGE, op: "eq", value: "won" }], sort: [] },
+    };
+    let down = true;
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === `/tables/${DEALS}`) return Promise.resolve(deals);
+      if (url === `/tables/${DEALS}/views`)
+        return down
+          ? Promise.reject(new Error("Views are down"))
+          : Promise.resolve({ items: [narrowed], total: 1 });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    }) as never);
+    document(`\`\`\`table-view\ntable: ${DEALS}\nview: ${VIEW}\nlayout: table\n\`\`\`\n`);
+
+    expect(await screen.findByText("Views are down")).toBeTruthy();
+    expect(apiClient.post).not.toHaveBeenCalled();
+
+    down = false;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Deals · Won")).toBeTruthy();
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        `/tables/${DEALS}/records/query`,
+        expect.objectContaining({ filters: narrowed.config.filters }),
+      ),
+    );
+  });
+
   it("shows a placeholder, not the table, to a reader who may not open it", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "Table not found", {}));
     document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);

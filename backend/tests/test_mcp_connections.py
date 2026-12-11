@@ -7720,6 +7720,9 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def read_project_file() -> str:
         return "notes"
 
+    def list_record_comments() -> str:
+        return "comments"
+
     inner = FunctionToolset(
         [
             get_my_agenda,
@@ -7727,6 +7730,7 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
             list_pending_approvals,
             list_agents,
             read_project_file,
+            list_record_comments,
         ]
     )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
@@ -7741,3 +7745,5 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     assert ("agenticos_list_pending_approvals" in named) is read_alone
     # A project's files are its members', and nobody checks the room against them.
     assert ("agenticos_read_project_file" in named) is read_alone
+    # A record's comments are for who may open its table, not for the room.
+    assert ("agenticos_list_record_comments" in named) is read_alone
