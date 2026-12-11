@@ -554,4 +554,17 @@ describe("the housekeeping history", () => {
       ).toBeInTheDocument();
     }
   });
+
+  it("names a reader's own Never and its undo, with no reason", async () => {
+    answer([
+      item({ kind: "muted", resource_name: "Old digest" }),
+      item({ kind: "unmuted", resource_name: "Old base" }),
+    ]);
+
+    render(<HousekeepingHistoryList own />, { wrapper });
+
+    const muted = (await screen.findByText("Old digest")).closest("li") as HTMLElement;
+    expect(within(muted).getByText("Chose never to be reminded")).toBeInTheDocument();
+    expect(within(entry("Old base")).getByText("Asked to be reminded again")).toBeInTheDocument();
+  });
 });

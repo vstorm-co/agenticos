@@ -1,5 +1,5 @@
 ---
-source_sha: "4e10922e621c"
+source_sha: "feb2a50e7de1"
 ---
 
 # Governance { #governance }
@@ -3252,6 +3252,10 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   el mismo recurso, o cuando resolvió ella misma una sugerencia. Deshacer en
   **Review** aparece igual. Volver a encender un bot de canal anota
   `channel.bot.activated`.
+- **Never** elegido para un recurso, y su **Undo**, que escriben
+  `housekeeping.muted` y `housekeeping.unmuted`. Solo aparecen en la parte
+  propia del Historial de quien los eligió; la lista completa de la organización
+  los omite.
 
 Cada entrada nombra a la persona que actuó y a través de qué, cuando no fue ella
 misma en la consola: una clave de API, el Architect, un cliente de IA o una

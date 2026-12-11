@@ -11325,7 +11325,9 @@
           "revocation_planned": "Đã lên kế hoạch thu hồi",
           "revocation_withdrawn": "Đã hủy thu hồi",
           "pause_failed": "Không thể tạm dừng",
-          "revoke_failed": "Không thể thu hồi"
+          "revoke_failed": "Không thể thu hồi",
+          "muted": "Đã chọn không bao giờ nhắc lại",
+          "unmuted": "Đã bật lại lời nhắc"
         },
         "types": {
           "agent": "Agent",

@@ -11364,7 +11364,9 @@
           "revocation_planned": "Revocation planned",
           "revocation_withdrawn": "Revocation called off",
           "pause_failed": "Couldn't pause",
-          "revoke_failed": "Couldn't revoke"
+          "revoke_failed": "Couldn't revoke",
+          "muted": "Chose never to be reminded",
+          "unmuted": "Asked to be reminded again"
         },
         "types": {
           "agent": "Agent",

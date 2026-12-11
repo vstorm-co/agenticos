@@ -1391,8 +1391,9 @@ async def set_mute(
     organization_id: UUID,
     resource_type: str,
     resource_id: UUID,
-) -> None:
-    await db.execute(
+) -> bool:
+    """Record the mute; whether it was not there already."""
+    added = await db.execute(
         insert(HousekeepingMute)
         .values(
             user_id=user_id,
@@ -1407,21 +1408,27 @@ async def set_mute(
                 HousekeepingMute.resource_id,
             ]
         )
+        .returning(HousekeepingMute.resource_id)
     )
     await db.flush()
+    return added.scalar_one_or_none() is not None
 
 
 async def delete_mute(
     db: AsyncSession, *, user_id: UUID, resource_type: str, resource_id: UUID
-) -> None:
-    await db.execute(
-        delete(HousekeepingMute).where(
+) -> bool:
+    """Remove the mute; whether there was one."""
+    removed = await db.execute(
+        delete(HousekeepingMute)
+        .where(
             HousekeepingMute.user_id == user_id,
             HousekeepingMute.resource_type == resource_type,
             HousekeepingMute.resource_id == resource_id,
         )
+        .returning(HousekeepingMute.resource_id)
     )
     await db.flush()
+    return removed.scalar_one_or_none() is not None
 
 
 async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:
@@ -2366,6 +2373,7 @@ async def history(
     actor_user_id: UUID | None,
     resource_type: str | None,
     housekeeping_actions: Sequence[str],
+    personal_actions: Sequence[str],
     automatic: Mapping[str, tuple[str, str]],
     resource_actions: Mapping[str, AuditTarget],
     restore_actions: Mapping[str, AuditTarget],
@@ -2383,7 +2391,8 @@ async def history(
     took the same resource out of use: one of `taken_actions` that counted, or one of
     `policy_actions`.
     With `own_user_id`, only the entries that person wrote, and the ones written by
-    nobody about a key, routine or base they own. `actor_user_id` keeps the entries one
+    nobody about a key, routine or base they own. Without it, none of `personal_actions`,
+    one of `housekeeping_actions` that only its author ever reads. `actor_user_id` keeps the entries one
     person wrote, and `resource_type` those about one type; the caller passes only the
     `automatic` and `resource_actions` of that type.
     """
@@ -2418,7 +2427,9 @@ async def history(
     ]
     if actor_user_id is not None:
         where.append(AppAdminAuditLog.actor_user_id == actor_user_id)
-    if own_user_id is not None:
+    if own_user_id is None:
+        where.append(AppAdminAuditLog.action.not_in(personal_actions))
+    else:
         where.append(
             or_(
                 AppAdminAuditLog.actor_user_id == own_user_id,

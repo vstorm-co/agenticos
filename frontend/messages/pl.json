@@ -7228,7 +7228,9 @@
           "revocation_planned": "Zaplanowano unieważnienie",
           "revocation_withdrawn": "Odwołano unieważnienie",
           "pause_failed": "Nie udało się wstrzymać",
-          "revoke_failed": "Nie udało się unieważnić"
+          "revoke_failed": "Nie udało się unieważnić",
+          "muted": "Wybrano: nigdy nie przypominaj",
+          "unmuted": "Przypomnienia włączone ponownie"
         },
         "types": {
           "agent": "Agent",

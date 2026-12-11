@@ -3047,6 +3047,10 @@ audit entries do, and nothing deletes those yet ([Retention](#retention)).
   the same resource out of use, or when it settled a suggestion itself. Undo in
   **Review** is listed the same way. Switching a channel bot back on writes
   `channel.bot.activated`.
+- **Never** chosen for a resource, and its **Undo**, which write
+  `housekeeping.muted` and `housekeeping.unmuted`. They are listed only in the
+  History of the person who chose them, in their own part; the organization's
+  full list leaves them out.
 
 Each entry names the person who acted, and what they acted through when it was
 not themselves at the console: an API key, the Architect, an AI client or a

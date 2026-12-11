@@ -11248,7 +11248,9 @@
           "revocation_planned": "Intrekking gepland",
           "revocation_withdrawn": "Intrekking afgeblazen",
           "pause_failed": "Pauzeren mislukt",
-          "revoke_failed": "Intrekken mislukt"
+          "revoke_failed": "Intrekken mislukt",
+          "muted": "Gekozen om nooit meer herinnerd te worden",
+          "unmuted": "Herinneringen weer aangezet"
         },
         "types": {
           "agent": "Agent",

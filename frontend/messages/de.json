@@ -11164,7 +11164,9 @@
           "revocation_planned": "Widerruf geplant",
           "revocation_withdrawn": "Widerruf abgesagt",
           "pause_failed": "Pausieren fehlgeschlagen",
-          "revoke_failed": "Widerruf fehlgeschlagen"
+          "revoke_failed": "Widerruf fehlgeschlagen",
+          "muted": "Nie mehr erinnern gewählt",
+          "unmuted": "Erinnerungen wieder eingeschaltet"
         },
         "types": {
           "agent": "Agent",

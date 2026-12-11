@@ -10788,7 +10788,9 @@
           "revocation_planned": "Révocation planifiée",
           "revocation_withdrawn": "Révocation annulée",
           "pause_failed": "Mise en pause impossible",
-          "revoke_failed": "Révocation impossible"
+          "revoke_failed": "Révocation impossible",
+          "muted": "Choix de ne plus être rappelé",
+          "unmuted": "Rappels réactivés"
         },
         "types": {
           "agent": "Agent",

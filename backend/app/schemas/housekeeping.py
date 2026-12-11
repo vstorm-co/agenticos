@@ -436,6 +436,8 @@ HousekeepingHistoryKind = Literal[
     "revocation_withdrawn",
     "pause_failed",
     "revoke_failed",
+    "muted",
+    "unmuted",
 ]
 
 

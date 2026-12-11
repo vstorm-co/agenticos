@@ -13677,7 +13677,9 @@
           "revocation_planned": "İptal planlandı",
           "revocation_withdrawn": "İptalden vazgeçildi",
           "pause_failed": "Duraklatılamadı",
-          "revoke_failed": "İptal edilemedi"
+          "revoke_failed": "İptal edilemedi",
+          "muted": "Bir daha hatırlatılmaması seçildi",
+          "unmuted": "Hatırlatmalar yeniden açıldı"
         },
         "types": {
           "agent": "Agent",

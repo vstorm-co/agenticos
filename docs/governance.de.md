@@ -1,5 +1,5 @@
 ---
-source_sha: "4e10922e621c"
+source_sha: "feb2a50e7de1"
 ---
 
 # Governance { #governance }
@@ -3448,6 +3448,10 @@ verlinkt.
   vorher aus dem Betrieb genommen hat oder wenn es selbst einen Vorschlag erledigt
   hat. Rückgängig in **Prüfen** erscheint genauso. Einen Kanal-Bot wieder
   einzuschalten schreibt `channel.bot.activated`.
+- **Nie** für eine Ressource und sein **Rückgängig**, die `housekeeping.muted`
+  und `housekeeping.unmuted` schreiben. Sie erscheinen nur im eigenen Teil des
+  Verlaufs der Person, die sie gewählt hat; die vollständige Liste der
+  Organisation lässt sie aus.
 
 Jeder Eintrag nennt die Person, die gehandelt hat, und worüber, wenn sie nicht
 selbst an der Konsole saß: einen API-Schlüssel, den Architect, einen KI-Client

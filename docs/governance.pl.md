@@ -1,5 +1,5 @@
 ---
-source_sha: "4e10922e621c"
+source_sha: "feb2a50e7de1"
 ---
 
 # Governance { #governance }
@@ -3223,6 +3223,9 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo
   gdy samo rozwiązało podpowiedź. Cofnij w **Przejrzyj** trafia na listę tak samo.
   Ponowne włączenie bota kanału zapisuje `channel.bot.activated`.
+- Wybór **Nigdy** dla zasobu i jego **Cofnij**, które zapisują
+  `housekeeping.muted` i `housekeeping.unmuted`. Widzi je tylko osoba, która je
+  wybrała, w swojej części Historii; pełna lista organizacji ich nie pokazuje.
 
 Każdy wpis podaje osobę, która działała, i przez co działała, jeśli nie
 bezpośrednio w konsoli: klucz API, Architect, klienta AI lub rutynę. Wpis bez

@@ -11248,7 +11248,9 @@
           "revocation_planned": "Revogação planejada",
           "revocation_withdrawn": "Revogação cancelada",
           "pause_failed": "Não foi possível pausar",
-          "revoke_failed": "Não foi possível revogar"
+          "revoke_failed": "Não foi possível revogar",
+          "muted": "Escolheu nunca mais ser lembrado",
+          "unmuted": "Lembretes reativados"
         },
         "types": {
           "agent": "Agent",

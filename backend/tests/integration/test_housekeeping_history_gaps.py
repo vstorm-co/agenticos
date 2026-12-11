@@ -956,3 +956,27 @@ class TestARoutineEntryWithNoActor:
         [item] = (await HousekeepingService(db).history(owner)).items
         assert (item.kind, item.resource_id, item.actor_user_id) == ("paused", routine.id, None)
         assert (await HousekeepingService(db).history(other)).items == []
+
+
+class TestNever:
+    async def test_is_in_its_author_s_own_history_alone_once_per_change(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        routine = await tenant.routine(await tenant.agent(), creator=member, name="Old digest")
+        service = HousekeepingService(db)
+
+        await service.mute(member, "routine", routine.id)
+        await service.mute(member, "routine", routine.id)
+        await service.unmute(member, "routine", routine.id)
+        await service.unmute(member, "routine", routine.id)
+
+        own = (await service.history(member)).items
+        assert [(item.kind, item.resource_id, item.resource_name) for item in own] == [
+            ("unmuted", routine.id, "Old digest"),
+            ("muted", routine.id, "Old digest"),
+        ]
+        assert all(item.reason is None for item in own)
+        assert (await service.history(tenant.owner)).items == []
+        assert (await service.history(tenant.owner, own=True)).items == []
+        assert (await service.history(tenant.owner, actor_user_id=member.user_id)).items == []

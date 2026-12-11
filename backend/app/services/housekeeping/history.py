@@ -38,6 +38,11 @@ from app.services.housekeeping.visibility import may_see_money
 RESOLVED = "housekeeping.finding_resolved"
 POLICY_PAUSED = "housekeeping.policy_paused"
 KEEP_EXPIRED = "housekeeping.keep_expired"
+MUTED = "housekeeping.muted"
+UNMUTED = "housekeeping.unmuted"
+
+PERSONAL_ACTIONS = (MUTED, UNMUTED)
+"""A person's own choices: listed in their own History, never the organization's."""
 
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     RESOLVED: "resolved",
@@ -52,6 +57,8 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     "housekeeping.policy_pause_failed": "pause_failed",
     "housekeeping.key_revoke_failed": "revoke_failed",
     "housekeeping.pause_called_off": "pause_called_off",
+    MUTED: "muted",
+    UNMUTED: "unmuted",
 }
 
 AUTO_REVOKE = ("policy", "housekeeping.key_auto_revoke_policy")
@@ -345,7 +352,7 @@ def _why(
         return _Why(days=_days(details.get("days")))
     if item.kind == "revoked_by_policy":
         return _Why(days=_days(details.get("unused_days")))
-    if item.kind == "settings_updated":
+    if item.kind in ("settings_updated", "muted", "unmuted"):
         return _Why()
     if finding is None and planned is not None:
         if planned.done_at is not None and planned.done_at <= item.row.created_at:
@@ -389,6 +396,7 @@ async def read_history(
         actor_user_id=actor_user_id,
         resource_type=resource_type,
         housekeeping_actions=list(HOUSEKEEPING_ACTIONS),
+        personal_actions=list(PERSONAL_ACTIONS),
         automatic={"api_key.revoked": AUTO_REVOKE} if resource_type in (None, "api_key") else {},
         resource_actions={
             action: spec.target
