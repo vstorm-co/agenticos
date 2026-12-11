@@ -14077,9 +14077,7 @@
       "starterAgentMissing": "Bu rol şu anda çalışmıyor: kayıt için kullandığı AgenticOS başlangıç temsilcisi eksik, yayınlanmamış veya yeniden adlandırılmış. agenticos adıyla yeniden yayınlayın."
     },
     "proactive": {
-      "budgetTitle": "Bütçe ve sınırlar",
       "budgetHint": "Her üye için aylık arka plan çalışma bütçesi.",
-      "deliveryTitle": "İletim zamanlaması",
       "deliveryHint": "Önerilerin ve acil olmayan izleme özetlerinin ne zaman çalışacağını seçin. Her üyenin kendi saat dilimi kullanılır.",
       "unsavedChanges": "Kaydedilmemiş değişiklikleriniz var",
       "discardChanges": "Değişiklikleri iptal et",

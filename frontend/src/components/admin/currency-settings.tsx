@@ -124,7 +124,7 @@ export function CurrencySettingsEditor({
             <>
               <Input
                 id={`${id}-rate`}
-                className="w-28"
+                className="w-36"
                 type="number"
                 min="0"
                 step="any"

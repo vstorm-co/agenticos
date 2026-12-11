@@ -11347,9 +11347,7 @@
     "publicLiveDataConfirmWhy": "Qualquer pessoa com o link público de uma página, e todo site que a incorporar, verá os dados da tabela sem entrar. Nada é mostrado até que o proprietário da página ou um Proprietário ou Administrador confirme. Páginas confirmadas antes voltam a mostrar seus dados imediatamente.",
     "publicLiveDataConfirm": "Permitir",
     "proactive": {
-      "budgetTitle": "Orçamento e limites",
       "budgetHint": "Limite mensal de trabalho em segundo plano para cada membro.",
-      "deliveryTitle": "Cronograma de envio",
       "deliveryHint": "Escolha quando as sugestões e os resumos de monitoramento não urgentes são enviados. Usa o fuso horário de cada membro.",
       "unsavedChanges": "Você tem alterações não salvas",
       "discardChanges": "Descartar alterações",

@@ -11347,9 +11347,7 @@
     "publicLiveDataConfirmWhy": "Iedereen met de openbare link van een pagina, en elke site die haar insluit, ziet de tabelgegevens zonder in te loggen. Er wordt niets getoond tot de eigenaar van de pagina of een Eigenaar of Beheerder het bevestigt. Eerder bevestigde pagina's tonen hun gegevens meteen weer.",
     "publicLiveDataConfirm": "Toestaan",
     "proactive": {
-      "budgetTitle": "Budget en limieten",
       "budgetHint": "Maandelijkse ruimte voor achtergrondwerk per lid.",
-      "deliveryTitle": "Bezorgschema",
       "deliveryHint": "Kies wanneer suggesties en niet-dringende samenvattingen van bewakingen worden bezorgd. Dit gebeurt in de eigen tijdzone van elk lid.",
       "unsavedChanges": "Je hebt niet-opgeslagen wijzigingen",
       "discardChanges": "Wijzigingen verwerpen",

@@ -15,6 +15,7 @@ import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { ErrorState } from "@/components/states";
 import { Badge, Button, Skeleton, Switch } from "@/components/ui";
 import { FormField } from "@/components/ui/form-field";
+import { SETTINGS_ROWS, SettingsRow } from "@/components/settings/settings-section";
 import { useModelProviders, useOrganizations, usePermissions } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import { useSettingsDraft } from "@/components/settings/settings-drafts";
@@ -230,45 +231,57 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
           {t("starterAgentMissing")}
         </p>
       )}
-      <fieldset className="min-w-0 space-y-2" disabled={busy}>
-        <legend className="text-sm font-medium">{t("model")}</legend>
-        <ModelProfilePicker
-          profiles={profiles}
-          generationSettings
-          profilesStatus={profilesStatus}
-          value={form.modelId}
-          onChange={(modelId) => edit({ modelId })}
-          onCreationPendingChange={(creating) => setPending((count) => count + (creating ? 1 : -1))}
-          allowAdd={can(Perm.connectionsManage)}
-          disabled={busy}
-        />
-        {errors[MODEL_FIELD] ? (
-          <p className="text-destructive text-[13px]">{errors[MODEL_FIELD]}</p>
-        ) : (
-          <p className="text-muted-foreground text-[13px]">
-            {form.enabled && form.modelId === null ? proactive("waitingForModel") : t("modelHint")}
-          </p>
-        )}
-      </fieldset>
-      <FormField
-        label={
-          briefing
-            ? proactive("label", { currency: money.currency ?? "—" })
-            : t("budget", { currency: money.currency ?? "—" })
-        }
-        htmlFor={`system-agent-${agent.role}-budget`}
-        error={errors[BUDGET_FIELD] ?? null}
-      >
-        <MonetaryInput
-          id={`system-agent-${agent.role}-budget`}
-          monetary={monetary}
-          field={briefing ? "proactive_limit_usd" : BUDGET_FIELD}
-          placeholder={t("noBudget")}
-          value={form.budget}
-          disabled={busy}
-          onValueChange={(value) => edit({ budget: value })}
-        />
-      </FormField>
+      {/* The same rows as the briefing card above it (#3959). */}
+      <div className={SETTINGS_ROWS}>
+        <fieldset className="min-w-0" disabled={busy}>
+          <legend className="sr-only">{t("model")}</legend>
+          <SettingsRow
+            label={t("model")}
+            description={
+              errors[MODEL_FIELD] ? (
+                <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+              ) : form.enabled && form.modelId === null ? (
+                proactive("waitingForModel")
+              ) : (
+                t("modelHint")
+              )
+            }
+          >
+            <ModelProfilePicker
+              profiles={profiles}
+              generationSettings
+              profilesStatus={profilesStatus}
+              value={form.modelId}
+              onChange={(modelId) => edit({ modelId })}
+              onCreationPendingChange={(creating) =>
+                setPending((count) => count + (creating ? 1 : -1))
+              }
+              allowAdd={can(Perm.connectionsManage)}
+              disabled={busy}
+            />
+          </SettingsRow>
+        </fieldset>
+        <FormField
+          layout="row"
+          label={
+            briefing
+              ? proactive("label", { currency: money.currency ?? "—" })
+              : t("budget", { currency: money.currency ?? "—" })
+          }
+          htmlFor={`system-agent-${agent.role}-budget`}
+          error={errors[BUDGET_FIELD] ?? null}
+        >
+          <MonetaryInput
+            id={`system-agent-${agent.role}-budget`}
+            monetary={monetary}
+            field={briefing ? "proactive_limit_usd" : BUDGET_FIELD}
+            placeholder={t("noBudget")}
+            value={form.budget}
+            disabled={busy}
+            onValueChange={(value) => edit({ budget: value })}
+          />
+        </FormField>
+      </div>
       {!inBar && (
         <Button onClick={() => void save()} disabled={!changed || busy || pending > 0}>
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

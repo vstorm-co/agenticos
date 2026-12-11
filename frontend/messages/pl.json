@@ -7457,9 +7457,7 @@
     "publicLiveDataConfirmWhy": "Każdy, kto ma publiczny link do strony, i każda witryna, która ją osadza, zobaczy jej dane tabel bez logowania. Nic nie jest pokazywane, dopóki właściciel strony albo Owner lub Admin tego nie potwierdzi. Strony potwierdzone wcześniej znów od razu pokażą swoje dane.",
     "publicLiveDataConfirm": "Zezwól",
     "proactive": {
-      "budgetTitle": "Budżet i limity",
       "budgetHint": "Miesięczny limit pracy w tle dla każdego członka.",
-      "deliveryTitle": "Harmonogram dostarczania",
       "deliveryHint": "Wybierz, kiedy uruchamiać sugestie i podsumowania niepilnych wyników monitoringu. Obowiązuje strefa czasowa danego członka.",
       "unsavedChanges": "Masz niezapisane zmiany",
       "discardChanges": "Odrzuć zmiany",

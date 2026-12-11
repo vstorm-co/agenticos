@@ -11424,9 +11424,7 @@
     "publicLiveDataConfirmWhy": "Bất kỳ ai có liên kết công khai của trang, và mọi site nhúng nó, sẽ thấy dữ liệu bảng mà không cần đăng nhập. Không có gì được hiện cho đến khi chủ sở hữu trang hoặc Owner hay Admin xác nhận. Các trang đã xác nhận trước đó sẽ hiện lại dữ liệu ngay.",
     "publicLiveDataConfirm": "Cho phép",
     "proactive": {
-      "budgetTitle": "Budget và giới hạn",
       "budgetHint": "Hạn mức công việc nền hằng tháng cho mỗi thành viên.",
-      "deliveryTitle": "Lịch gửi",
       "deliveryHint": "Chọn thời điểm chạy các gợi ý và bản tóm tắt giám sát không khẩn cấp. Múi giờ riêng của từng thành viên được sử dụng.",
       "unsavedChanges": "Bạn có thay đổi chưa lưu",
       "discardChanges": "Bỏ thay đổi",

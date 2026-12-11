@@ -10879,9 +10879,7 @@
     "publicLiveDataConfirmWhy": "Toute personne disposant du lien public d’une page, et chaque site qui l’intègre, verra ses données de table sans se connecter. Rien n’est affiché tant que le propriétaire de la page, ou un propriétaire ou administrateur, ne l’a pas confirmé. Les pages confirmées auparavant affichent de nouveau leurs données immédiatement.",
     "publicLiveDataConfirm": "Autoriser",
     "proactive": {
-      "budgetTitle": "Budget et limites",
       "budgetHint": "Enveloppe mensuelle de travail en arrière-plan pour chaque membre.",
-      "deliveryTitle": "Calendrier d’envoi",
       "deliveryHint": "Choisissez quand s’exécutent les suggestions et les synthèses de veille non urgentes. Le fuseau horaire propre à chaque membre est utilisé.",
       "unsavedChanges": "Vous avez des modifications non enregistrées",
       "discardChanges": "Abandonner les modifications",

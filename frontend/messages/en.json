@@ -11463,9 +11463,7 @@
     "publicLiveDataConfirmWhy": "Anyone with a page's public link, and every site that embeds it, will see its table data without signing in. Nothing is shown until the page's owner or an Owner or Admin confirms it. Pages confirmed earlier show their data again right away.",
     "publicLiveDataConfirm": "Allow",
     "proactive": {
-      "budgetTitle": "Budget and limits",
       "budgetHint": "Monthly background-work allowance for each member.",
-      "deliveryTitle": "Delivery schedule",
       "deliveryHint": "Choose when suggestions and non-urgent monitoring digests run. Each member’s own time zone is used.",
       "unsavedChanges": "You have unsaved changes",
       "discardChanges": "Discard changes",
