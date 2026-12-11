@@ -128,9 +128,11 @@ function CouldSave({
   const items = summary.items;
   const count = items.reduce((total, item) => total + item.count, 0);
   const saving = items.reduce((total, item) => total + Number(item.estimated_monthly_usd ?? 0), 0);
-  const priced = (findings.data ?? []).filter(
-    (finding) => finding.snoozed_until === null && finding.estimated_monthly_usd !== null,
-  ).length;
+  const priced = new Set(
+    (findings.data ?? [])
+      .filter((finding) => finding.snoozed_until === null && finding.estimated_monthly_usd !== null)
+      .map((finding) => `${finding.resource_type}:${finding.resource_id}`),
+  ).size;
   const moneyVisible = summary.money_visible;
   return (
     <RailCard

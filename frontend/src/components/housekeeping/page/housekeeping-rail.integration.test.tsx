@@ -130,7 +130,8 @@ beforeEach(() => {
   };
   findings = [
     finding({ id: "a", estimated_monthly_usd: "10" }),
-    finding({ id: "b", estimated_monthly_usd: "2.5" }),
+    finding({ id: "a2", rule: "routine_cadence", estimated_monthly_usd: "5" }),
+    finding({ id: "b", resource_id: "r2", estimated_monthly_usd: "2.5" }),
     finding({ id: "c" }),
     finding({ id: "snoozed", estimated_monthly_usd: "1", snoozed_until: SINCE }),
   ];
@@ -188,7 +189,7 @@ afterEach(() => {
 });
 
 describe("the rail's Could save", () => {
-  it("totals the saving, counts what is priced, and bars each section", async () => {
+  it("totals the saving, counts the resources that are priced, and bars each section", async () => {
     show();
     const save = card("Could save");
     expect(within(save).getByText("$16.50")).toBeVisible();
