@@ -1,5 +1,5 @@
 ---
-source_sha: "1f7761bad41a"
+source_sha: "95e808e1e10c"
 ---
 
 # Ochrona danych { #data-protection }
@@ -97,7 +97,7 @@ Postęp onboardingu zapisuje wyłącznie identyfikator dozwolonego kroku i czas 
 
 | Magazyn | Trzyma | Dane osobowe w nim | Cel |
 | --- | --- | --- | --- |
-| `users`, `sessions`, `organization_members` | Konta i logowania | E-mail, imię, awatar, zahaszowane hasło albo id konta Google, hash refresh tokenu, adres IP i user agent na sesję; to, co osoba powiedziała agentom o sobie - język konsoli, strefa czasowa, rola, czym się zajmuje, godziny pracy - oraz pierwsze wiadomości napisane dla jej pustego czatu | Uwierzytelnianie i autoryzacja; to, co każdy agent słyszy o osobie |
+| `users`, `sessions`, `organization_members` | Konta i logowania | E-mail, imię, awatar, zahaszowane hasło albo id konta Google, hash refresh tokenu, adres IP i user agent na sesję; to, co osoba powiedziała agentom o sobie - język konsoli, strefa czasowa, rola, czym się zajmuje, godziny pracy - oraz pierwsze wiadomości napisane dla jej pustego czatu | Uwierzytelnianie i autoryzacja; to, co każdy agent słyszy o osobie; rola i strefa czasowa, pokazana jako lokalna godzina osoby, na karcie, którą otwierają inni członkowie jej organizacji (`GET /people/{user_id}`) |
 | `oidc_usernames` | Nazwy użytkowników u dostawcy tożsamości, zapisywane, gdy ustawione jest `MATRIX_OIDC_HOMESERVERS`, i zachowywane po jego wyczyszczeniu | Każdy `preferred_username` z logowania OIDC, bez zmian, i konto, które wskazuje. Nazwa, którą przedstawiły dwa konta albo której posiadacz przestał używać, zachowuje swój wiersz bez konta; usunięcie konta zostawia nazwę tak samo, żeby nigdy nie połączyła cudzego konta Matrixa. Eksport danych osobowych zawiera nazwę, którą konto ma | Łączenie nadawcy z Matrixa z jego kontem bez `link` ([Matrix](channels.md#matrix)) |
 | `browser_sign_ins` | Zapisane logowania osoby do stron, dla przeglądarki | Strona, organizacja, kiedy ostatnio użyte, i sama sesja (ciasteczka i `localStorage` strony) zapieczętowana w vaulcie w zakresie tej osoby | Kolejne przeglądanie w jej imieniu zaczyna się już zalogowane. Eksport danych osobowych podaje strony, nigdy sesji |
 | `user_statuses` | Skupienie lub Nieobecność, które osoba ustawiła w konsoli | Dla każdej osoby i organizacji: stan, czas jego końca i linijka tekstu, którą do niego dopisała, do 100 znaków. Współpracownicy w tej organizacji widzą go, dopóki trwa. Zakończony status zostaje, dopóki nie zastąpi go następny albo nie zostanie usunięte konto lub organizacja | Informowanie współpracowników, kiedy nie przeszkadzać |

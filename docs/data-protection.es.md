@@ -1,5 +1,5 @@
 ---
-source_sha: "1f7761bad41a"
+source_sha: "95e808e1e10c"
 ---
 
 # Protección de datos { #data-protection }
@@ -102,7 +102,7 @@ El progreso de incorporación guarda únicamente un identificador de paso permit
 
 | Almacén | Guarda | Datos personales que contiene | Finalidad |
 | --- | --- | --- | --- |
-| `users`, `sessions`, `organization_members` | Cuentas e inicios de sesión | Correo, nombre, avatar, contraseña con hash o el id de la cuenta de Google, hash del refresh token, dirección IP y user agent por sesión; lo que la persona dijo a los agents sobre sí misma - idioma de la consola, zona horaria, rol, en qué trabaja, horario laboral - y los primeros mensajes escritos para su chat vacío | Autenticación y autorización; lo que se le dice a cada agent sobre la persona |
+| `users`, `sessions`, `organization_members` | Cuentas e inicios de sesión | Correo, nombre, avatar, contraseña con hash o el id de la cuenta de Google, hash del refresh token, dirección IP y user agent por sesión; lo que la persona dijo a los agents sobre sí misma - idioma de la consola, zona horaria, rol, en qué trabaja, horario laboral - y los primeros mensajes escritos para su chat vacío | Autenticación y autorización; lo que se le dice a cada agent sobre la persona; el rol y la zona horaria, mostrada como la hora local de la persona, en la tarjeta que abren los demás miembros de su organización (`GET /people/{user_id}`) |
 | `oidc_usernames` | Los nombres de usuario del proveedor de identidad, registrados mientras `MATRIX_OIDC_HOMESERVERS` esté definido y conservados después de vaciarlo | Cada `preferred_username` que llevó un inicio de sesión OIDC, tal como llegó, y la cuenta que nombra. Un nombre que presentaron dos cuentas, o que su titular dejó de usar, conserva su fila sin cuenta; borrar la cuenta deja el nombre igual, para que nunca vincule la cuenta de Matrix de otra persona. La exportación de datos personales incluye el nombre que tiene la cuenta | Vincular a un remitente de Matrix con su cuenta sin `link` ([Matrix](channels.md#matrix)) |
 | `browser_sign_ins` | Los inicios de sesión que una persona guardó en sitios, para el navegador web | El sitio, la organización, cuándo se usó por última vez y la propia sesión (cookies y el `localStorage` del sitio), sellada en el vault en el ámbito de la persona | Un recorrido posterior en su nombre empieza ya con la sesión iniciada. La exportación de datos personales lista los sitios, nunca la sesión |
 | `user_statuses` | El Foco o Ausente que una persona fijó en la consola | Por persona y organización: el estado, cuándo termina y la línea de texto que escribió con él, hasta 100 caracteres. Los compañeros de esa organización lo ven hasta que termina. Un estado terminado se queda hasta que el siguiente lo sustituye o se elimina la cuenta o la organización | Avisar a los compañeros de cuándo no interrumpir |

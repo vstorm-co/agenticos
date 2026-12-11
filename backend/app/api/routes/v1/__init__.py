@@ -90,7 +90,7 @@ from app.api.routes.v1 import teams_webhook
 from app.api.routes.v1 import whatsapp_webhook
 from app.api.routes.v1 import embed as embed_widget
 from app.api.routes.v1 import embed_generated_media
-from app.api.routes.v1 import members, organizations
+from app.api.routes.v1 import members, organizations, people
 from app.api.routes.v1 import groups, directory_mappings, directory_auth
 from app.api.routes.v1.invitations import (
     org_router as invitations_org_router,
@@ -355,6 +355,7 @@ v1_router.include_router(google_chat_webhook.router, prefix="/google-chat", tags
 
 v1_router.include_router(organizations.router, prefix="/orgs", tags=["organizations"])
 v1_router.include_router(members.router, prefix="/orgs", tags=["members"])
+v1_router.include_router(people.router, prefix="/people", tags=["people"])
 v1_router.include_router(groups.router, prefix="/orgs", tags=["groups"])
 v1_router.include_router(directory_mappings.router, prefix="/orgs", tags=["directory"])
 v1_router.include_router(invitations_org_router, prefix="/orgs", tags=["invitations"])
