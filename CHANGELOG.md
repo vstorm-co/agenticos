@@ -116,6 +116,12 @@ Two things are versioned separately from this file and worth knowing about:
   tool arguments and results from the transcript and reuse available tools that
   succeeded earlier. New calls use the current participant's access and approvals.
 
+- **Agents see a slow workflow run through instead of giving up on it.**
+  `get_workflow_run` now waits for the run, as `run_workflow` does, and a run still
+  going says how long it has run, so waiting is no longer read as a loop. A run
+  waiting for an approval, an answer or someone's attention is reported at once, so
+  the agent tells the person instead of polling. (#3726)
+
 ### Upgrading
 
 - A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.

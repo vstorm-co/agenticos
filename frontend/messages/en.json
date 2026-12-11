@@ -16918,7 +16918,7 @@
       },
       "wait_seconds": {
         "title": "Wait for a run (seconds)",
-        "description": "How long run_workflow waits for a run to finish before handing back its id to read later."
+        "description": "How long each call waits for a run to finish before handing back its id to read later."
       }
     },
     "artifacts": {

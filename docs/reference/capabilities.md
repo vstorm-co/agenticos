@@ -2906,7 +2906,14 @@ unless set, between 5 and 300.
 
 `list_workflows` names the ones the agent may start with the input fields each
 declares. `run_workflow` starts one with those fields and waits for its answer,
-and `get_workflow_run` reads a run still going when the wait ended. Each start is
+and `get_workflow_run` waits again for a run still going when the wait ended.
+
+While a run works, each answer says how long it has run, so the loop guard does not
+mistake waiting for a loop. A run waiting for an approval, an answer or someone's
+attention comes back at once, and the agent tells the person instead of polling;
+asking about it again and again is still a loop.
+
+Each start is
 the API's own request, made as the member the run acts for, rebuilt from their
 membership on each call: their access, the declared input, budgets and admission
 quotas all hold, and the run says it was started by **An agent**.

@@ -16796,7 +16796,7 @@
       },
       "wait_seconds": {
         "title": "Aguardar uma execução (segundos)",
-        "description": "Quanto tempo o run_workflow aguarda a conclusão de uma execução antes de devolver o id dela para consulta posterior."
+        "description": "Quanto tempo cada chamada aguarda a conclusão de uma execução antes de devolver o id dela para consulta posterior."
       }
     },
     "artifacts": {

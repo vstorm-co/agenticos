@@ -1,5 +1,5 @@
 ---
-source_sha: "9ac0533d3a73"
+source_sha: "bdf82d1d4169"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1509,10 +1509,7 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 `ls`, `read_file`, `glob`, `grep` — _odczyt._
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
 `present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
-**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane.
-Plik musi leżeć we własnych folderach workspace'u, tych, które pokazuje przeglądarka
-plików; plik w `/tmp` albo w folderze narzędzi, takim jak `node_modules`, zostaje
-odrzucony z prośbą o skopiowanie go najpierw do workspace'u._
+**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu
@@ -3007,7 +3004,15 @@ ogranicza, jak długo wywołanie czeka: 60 sekund, jeśli nie ustawiono inaczej,
 
 `list_workflows` wymienia te, które agent może uruchomić, z polami wejścia, które każdy
 deklaruje. `run_workflow` uruchamia jeden z tymi polami i czeka na jego odpowiedź, a
-`get_workflow_run` czyta run, który wciąż trwał, gdy oczekiwanie się skończyło. Każdy
+`get_workflow_run` czeka ponownie na run, który wciąż trwał, gdy oczekiwanie się
+skończyło.
+
+Dopóki run pracuje, każda odpowiedź podaje, jak długo już trwa, więc
+strażnik pętli nie bierze czekania za pętlę. Run czekający na zatwierdzenie, odpowiedź
+lub czyjąś uwagę wraca od razu, a agent mówi o tym osobie zamiast odpytywać;
+pytanie o niego raz za razem nadal jest pętlą.
+
+Każdy
 start to to samo żądanie co w API, wykonane jako członek, w którego imieniu działa run,
 odtwarzany z członkostwa przy każdym wywołaniu: jego dostęp, zadeklarowane wejście,
 budżety i limity przyjęć obowiązują, a run podaje, że uruchomił go **An agent**.

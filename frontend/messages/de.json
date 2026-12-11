@@ -16512,7 +16512,7 @@
       },
       "wait_seconds": {
         "title": "Auf einen Run warten (Sekunden)",
-        "description": "Wie lange run_workflow auf das Ende eines Runs wartet, bevor es seine ID zurückgibt, damit sie später gelesen wird."
+        "description": "Wie lange jeder Aufruf auf das Ende eines Runs wartet, bevor er seine ID zurückgibt, damit sie später gelesen wird."
       }
     },
     "artifacts": {

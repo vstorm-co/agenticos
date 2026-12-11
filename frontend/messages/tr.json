@@ -6908,7 +6908,7 @@
       },
       "wait_seconds": {
         "title": "Run için beklenecek süre (saniye)",
-        "description": "run_workflow tamamlanmış bir run'ın id'sini daha sonra okunmak üzere döndürmeden önce ne kadar bekler."
+        "description": "Her çağrı, bir run'ın bitmesini, id'sini daha sonra okunmak üzere döndürmeden önce ne kadar bekler."
       }
     },
     "artifacts": {

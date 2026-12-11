@@ -12764,7 +12764,7 @@
       },
       "wait_seconds": {
         "title": "Czekanie na run (sekundy)",
-        "description": "Jak długo run_workflow czeka na zakończenie runu, zanim zwróci jego id do odczytania później."
+        "description": "Jak długo każde wywołanie czeka na zakończenie runu, zanim zwróci jego id do odczytania później."
       }
     },
     "artifacts": {

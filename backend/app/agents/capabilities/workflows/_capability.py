@@ -38,7 +38,7 @@ class WorkflowsConfig(BaseModel):
         ge=5,
         le=300,
         title="Wait for a run (seconds)",
-        description="How long run_workflow waits for a run to finish before handing "
+        description="How long each call waits for a run to finish before handing "
         "back its id to read later.",
     )
 

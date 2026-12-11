@@ -16796,7 +16796,7 @@
       },
       "wait_seconds": {
         "title": "Wachten op een run (seconden)",
-        "description": "Hoe lang run_workflow wacht tot een run klaar is voordat het de id teruggeeft om later te lezen."
+        "description": "Hoe lang elke aanroep wacht tot een run klaar is voordat de id wordt teruggegeven om later te lezen."
       }
     },
     "artifacts": {

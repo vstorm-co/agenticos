@@ -1,5 +1,5 @@
 ---
-source_sha: "9ac0533d3a73"
+source_sha: "bdf82d1d4169"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1540,10 +1540,7 @@ turno normal no.
 `ls`, `read_file`, `glob`, `grep` — _lectura._
 `write_file`, `edit_file`, `execute` — _escritura y ejecución._
 `present_file` — _mostrar bajo la respuesta, como tarjeta con **Open** y **Download**, un
-archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada.
-El archivo debe estar en las carpetas propias del workspace, las que lista el
-explorador de archivos; uno bajo `/tmp` o en una carpeta de herramientas como
-`node_modules` se rechaza, con la indicación de copiarlo antes al workspace._
+archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada._
 
 Un workspace que sobrevive entre turnos. `code_execution` calcula y olvida; este
 recuerda, y en un backend respaldado por contenedores tiene una shell de verdad. Un
@@ -3087,7 +3084,16 @@ limita cuánto espera una llamada: 60 segundos salvo que se indique, entre 5 y 3
 
 `list_workflows` nombra los que el agente puede iniciar con los campos de entrada que
 declara cada uno. `run_workflow` inicia uno con esos campos y espera su respuesta, y
-`get_workflow_run` lee una ejecución que seguía en curso cuando terminó la espera. Cada
+`get_workflow_run` vuelve a esperar una ejecución que seguía en curso cuando terminó
+la espera.
+
+Mientras una ejecución trabaja, cada respuesta dice cuánto lleva, así que el
+detector de bucles no confunde la espera con un bucle. Una ejecución que espera una
+aprobación, una respuesta o la atención de alguien vuelve al instante, y el agente se
+lo dice a la persona en lugar de consultar una y otra vez; preguntar por ella sin
+parar sigue siendo un bucle.
+
+Cada
 inicio es la misma petición que hace la API, hecha como el miembro por quien actúa la
 ejecución, reconstruido desde su membresía en cada llamada: rigen su acceso, la entrada
 declarada, los presupuestos y las cuotas de admisión, y la ejecución dice que la inició

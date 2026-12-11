@@ -16873,7 +16873,7 @@
       },
       "wait_seconds": {
         "title": "Chờ một run (giây)",
-        "description": "run_workflow chờ một run kết thúc bao lâu trước khi trả lại id của nó để đọc sau."
+        "description": "Mỗi lần gọi chờ một run kết thúc bao lâu trước khi trả lại id của nó để đọc sau."
       }
     },
     "artifacts": {
