@@ -10,7 +10,7 @@ mark-all-read would otherwise return gate-blind.
 import contextlib
 import logging
 import uuid
-from collections.abc import Sequence
+from collections import Counter
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -1279,36 +1279,45 @@ class NotificationCenterService:
         return PreferenceItem(event_type=event_type, channel=channel, enabled=row.enabled)
 
     async def update_preferences(
-        self, ctx: AuthContext, changes: Sequence[PreferenceItem]
+        self, ctx: AuthContext, items: list[PreferenceItem]
     ) -> list[PreferenceItem]:
-        """Upsert several pairs in one transaction - a preset applied from the console.
+        """Upsert several pairs in one transaction - the whole of `PUT`.
 
-        Every pair is checked before any is written, so one refused pair leaves the
-        caller's preferences as they were rather than half of a preset applied.
+        Everything is validated before anything is written, so a refusal
+        leaves the stored preferences untouched. Returns every switchable
+        pair, read back in this session so it includes the new values.
 
         Raises:
-            BadRequestError: any pair is outside `_TOGGLABLE_PAIRS`, for the reason
-                `update_preference` gives; `details["pairs"]` lists them.
+            BadRequestError: a pair is mandatory, one of the four
+                legacy-column pairs, or appears more than once.
         """
         user_id = self._require_caller(ctx)
-        refused = [
-            {"event_type": change.event_type.value, "channel": change.channel.value}
-            for change in changes
-            if (change.event_type, change.channel) not in _TOGGLABLE_PAIRS
+        unswitchable = [
+            {"event_type": item.event_type.value, "channel": item.channel.value}
+            for item in items
+            if (item.event_type, item.channel) not in _TOGGLABLE_PAIRS
         ]
-        if refused:
+        if unswitchable:
             raise BadRequestError(
-                message="These event types are not preference-controlled here",
-                details={"pairs": refused},
+                message="Some event types are not preference-controlled here",
+                details={"pairs": unswitchable},
             )
-        for change in changes:
-            await notification_repo.upsert_channel_preference(
-                self.db,
-                user_id=user_id,
-                event_type=change.event_type.value,
-                channel=change.channel.value,
-                enabled=change.enabled,
+        counts = Counter((item.event_type.value, item.channel.value) for item in items)
+        repeated = [
+            {"event_type": event_type, "channel": channel}
+            for (event_type, channel), count in sorted(counts.items())
+            if count > 1
+        ]
+        if repeated:
+            raise BadRequestError(
+                message="Each event type and channel may appear only once",
+                details={"pairs": repeated},
             )
+        await notification_repo.upsert_channel_preferences(
+            self.db,
+            user_id=user_id,
+            pairs=[(item.event_type.value, item.channel.value, item.enabled) for item in items],
+        )
         return await self.list_preferences(ctx)
 
     @staticmethod

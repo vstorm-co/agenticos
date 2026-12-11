@@ -1,5 +1,5 @@
 ---
-source_sha: "67d6c79739db"
+source_sha: "f208905cbed7"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1439,7 +1439,12 @@ son campos separados también en el móvil.
 agentes en una tarjeta **Agent activity**, una fila con un interruptor cada uno, con
 los destinos push y de chat apilados debajo. Busca nombres y descripciones de
 eventos y muestra seis por página. El selector de chat cambia el canal adicional
-sin alterar las demás preferencias. Los destinos privados conectados aparecen
+sin alterar las demás preferencias. El encabezado de columna de cada canal abre un
+menú que muestra en cuántos eventos está activado ese canal y lo activa o desactiva
+para todos los eventos, en todas las páginas, de una sola vez; el aviso que aparece
+ofrece **Deshacer**, que restaura la elección anterior de cada evento. Al cambiar de
+página, la vista solo se desplaza si el borde superior de la tarjeta ha salido de la
+pantalla, y entonces vuelve al título de la tarjeta. Los destinos privados conectados aparecen
 primero; otras plataformas están plegadas. Si falla la lectura de preferencias,
 destinos o cuentas vinculadas, se ofrece reintentar sin inventar valores
 predeterminados ni mostrar una lista de cuentas aparentemente vacía.

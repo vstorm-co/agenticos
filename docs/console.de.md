@@ -1,5 +1,5 @@
 ---
-source_sha: "67d6c79739db"
+source_sha: "f208905cbed7"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1471,7 +1471,12 @@ Agent-Aktivität in einer Karte **Agent-Aktivität** (Agent activity) zusammen, 
 Zeile mit Schalter je E-Mail, darunter gestapelt die Push- und Chatziele. Die Seite
 durchsucht Ereignisnamen und Beschreibungen,
 mit sechs Ereignissen pro Seite. Die Chatauswahl ändert den zusätzlichen Kanal,
-ohne andere Einstellungen zu verändern. Verknüpfte private Chatziele stehen
+ohne andere Einstellungen zu verändern. Die Spaltenüberschrift jedes Kanals öffnet
+ein Menü, das zeigt, bei wie vielen Ereignissen der Kanal eingeschaltet ist, und ihn
+in einem Schritt für alle Ereignisse auf allen Seiten ein- oder ausschaltet; die
+Meldung danach bietet **Rückgängig** an und stellt die vorherige Wahl jedes
+Ereignisses wieder her. Ein Seitenwechsel scrollt nur, wenn der obere Rand der Karte
+aus dem Bild gewandert ist, und dann zurück zum Titel der Karte. Verknüpfte private Chatziele stehen
 zuerst; weitere Plattformen sind eingeklappt. Fehlgeschlagene Lesevorgänge für
 Einstellungen, Ziele oder Konten bieten einen neuen Versuch statt erfundener
 Standardwerte oder einer scheinbar leeren Kontenliste.

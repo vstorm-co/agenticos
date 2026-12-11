@@ -745,7 +745,8 @@ In **Settings → Notifications**, explicitly choose one linked private chat per
 platform for the current organization. Linking an account alone never enables
 notifications. Group chats, another person's account and another organization's
 bots are excluded. E-mail and push keep their existing setup. The chat selector
-in the event preferences changes which platform's switches you edit.
+in the event preferences changes which platform's switches you edit, and which
+platform its column header turns on or off for every event.
 
 Destinations bind the particular account link and bot authorization. Unlinking,
 relinking, replacing the bot's token/server or changing the destination requires
@@ -2112,9 +2113,18 @@ the same write, which is why one can fail - a bounced address, a down SMTP relay
 
 - without the other ever knowing.
 
-Both channels are switched independently, per event, at **Settings →
-Notifications** - a person can keep the in-app row for approvals and turn its
-email off, or the other way round.
+**Settings → Notifications** starts with **What reaches you**: **Everything**,
+**What needs me** - every event in the inbox, but email and push only for what
+asks something of the person or says something broke - or **Custom**. A preset
+is saved in one request, all or nothing, and the page shows the preset the
+stored switches match.
+
+Under **Custom**, both channels are switched independently, per event - a person can keep the in-app row for approvals and turn its
+email off, or the other way round. A channel's column header turns that channel
+on or off for every event at once, with **Undo** in the toast that follows. It
+skips the alerts that always arrive (security, configuration and paused
+background tasks) and leaves the budget, approval and usage e-mails, which are
+switched in the **Agent activity** card above.
 
 An `eval` run is one of many reported together by the eval; it sends no individual completion or failure notification.
 

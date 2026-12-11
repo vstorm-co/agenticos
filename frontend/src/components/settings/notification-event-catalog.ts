@@ -6,10 +6,6 @@ interface PreferenceEvent {
   /** Catalog key: the name, plus `Trigger` - the same suffix `OPTIONAL_EMAILS`
    * uses, so the three events that reuse those keys need no key of their own. */
   words: string;
-  /** Which channels `GET /notifications/preferences` offers for this event -
-   * a subset of `["in_app", "email", "push"]`, per Decision 4's togglable-pairs rule. */
-  channels: readonly NotificationChannel[];
-  chat?: false;
 }
 
 export const CHANNEL_LABEL: Record<NotificationChannel, string> = {
@@ -29,184 +25,181 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
   {
     eventType: "run_completed",
     words: "prefRunCompleted",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "run_failed",
     words: "prefRunFailed",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "artifact_version_published",
     words: "prefArtifactVersionPublished",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "resource_shared",
     words: "prefResourceShared",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "mentioned",
     words: "prefMentioned",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "budget_warning",
     words: "prefBudgetWarning",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "mcp_server_down",
     words: "prefMcpServerDown",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "mcp_server_recovered",
     words: "prefMcpServerRecovered",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "eval_run_finished",
     words: "prefEvalRunFinished",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "case_generation_finished",
     words: "prefCaseGenerationFinished",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "improvement_finished",
     words: "prefImprovementFinished",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "eval_suite_reevaluated",
     words: "prefSuiteReevaluated",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "eval_suite_failed",
     words: "prefEvalSuiteFailed",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "promotion_overridden",
     words: "prefPromotionOverridden",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "shared_change_applied",
     words: "prefSharedChangeApplied",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "ingestion_completed",
     words: "prefIngestionCompleted",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "ingestion_failed",
     words: "prefIngestionFailed",
-    channels: ["in_app", "email", "push"],
   },
-  // These three reuse `OPTIONAL_EMAILS`' own catalog keys: same event, same
-  // name and trigger sentence, just this event's *in-app* channel rather
+  // The first three reuse `OPTIONAL_EMAILS`' own catalog keys: same event, same
+  // name and trigger sentence, just this event's other channels rather
   // than its email one - `notify_budget_alerts` and friends above already
   // cover email, and `GET /notifications/preferences` never offers it again.
   {
     eventType: "budget_exceeded",
     words: "optionalBudget",
-    channels: ["in_app", "push"],
   },
   {
     eventType: "approval_requested",
     words: "optionalApprovals",
-    channels: ["in_app", "push"],
   },
   {
     eventType: "usage_report",
     words: "optionalUsage",
-    channels: ["in_app", "push"],
   },
   {
     eventType: "agent_usage_report",
     words: "prefAgentUsageReport",
-    channels: ["in_app", "push"],
   },
   {
     eventType: "suggestion",
     words: "prefSuggestion",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "finding",
     words: "prefFinding",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "capability_requested",
     words: "prefCapabilityRequested",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "announcement",
     words: "prefAnnouncement",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "workflow_input_requested",
     words: "prefWorkflowInputRequested",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "workflow_notification",
     words: "prefWorkflowNotification",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "memory_deadline_change",
     words: "prefMemoryDeadlineChange",
-    channels: ["in_app"],
-    chat: false,
   },
   {
     eventType: "workflow_log_alert",
     words: "prefWorkflowLogAlert",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "artifact_owner_changed",
     words: "prefArtifactOwnerChanged",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "artifact_share_requested",
     words: "prefArtifactShareRequested",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "channel_binding_requested",
     words: "prefChannelBindingRequested",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "channel_binding_decided",
     words: "prefChannelBindingDecided",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "content_reported",
     words: "prefContentReported",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "table_cells_review",
     words: "prefTableCellsReview",
-    channels: ["in_app", "email", "push"],
   },
 ];
+
+/**
+ * Events whose e-mail is still a legacy `notify_*` column, set in the card above
+ * rather than here. Mirrors the backend's `LEGACY_EMAIL_COLUMN`.
+ */
+export const LEGACY_EMAIL_EVENTS: ReadonlySet<string> = new Set([
+  "budget_exceeded",
+  "approval_requested",
+  "usage_report",
+  "agent_usage_report",
+]);
+
+/**
+ * Events offered in the inbox alone: no e-mail, push or chat platform. Mirrors the
+ * backend's `_build_togglable_pairs`, which offers them nothing else.
+ */
+export const IN_APP_ONLY_EVENTS: ReadonlySet<string> = new Set(["memory_deadline_change"]);
+
+/**
+ * Whether the matrix draws a switch for this pair: every event offers every channel
+ * but legacy e-mail, and an inbox-only event offers the inbox alone.
+ */
+export function offersChannel(eventType: string, channel: NotificationChannel): boolean {
+  if (IN_APP_ONLY_EVENTS.has(eventType)) return channel === "in_app";
+  return channel !== "email" || !LEGACY_EMAIL_EVENTS.has(eventType);
+}
+
+/** The `channel` select value the copy keys on: the three fixed columns by name, any chat platform as `other`. */
+export function channelSelector(
+  channel: NotificationChannel,
+): "in_app" | "email" | "push" | "other" {
+  return channel === "in_app" || channel === "email" || channel === "push" ? channel : "other";
+}
 
 /**
  * What a preset writes. "all" turns every offered email and push channel on;
@@ -248,7 +241,7 @@ export function presetPairs(
   preset: NotificationPreset,
 ): { event_type: string; channel: NotificationChannel; enabled: boolean }[] {
   return PREFERENCE_EVENTS.flatMap((event) =>
-    PRESET_CHANNELS.filter((channel) => event.channels.includes(channel)).map((channel) => ({
+    PRESET_CHANNELS.filter((channel) => offersChannel(event.eventType, channel)).map((channel) => ({
       event_type: event.eventType,
       channel,
       enabled: channel === "in_app" || preset === "all" || IMPORTANT_EVENTS.has(event.eventType),

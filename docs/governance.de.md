@@ -1,5 +1,5 @@
 ---
-source_sha: "bb908ed3f2e0"
+source_sha: "6521a6f1ecc1"
 ---
 
 # Governance { #governance }
@@ -849,7 +849,8 @@ Wähle unter **Einstellungen → Benachrichtigungen** ausdrücklich einen verkn�
 privaten Chat je Plattform für die aktuelle Organisation. Eine Kontoverknüpfung
 allein aktiviert nichts. Gruppenchats, fremde Konten und Bots anderer Organisationen
 sind ausgeschlossen. E-Mail und Push behalten ihre Einrichtung. Die Chatauswahl
-bei den Ereigniseinstellungen bestimmt, welche Plattform du gerade bearbeitest.
+bei den Ereigniseinstellungen bestimmt, welche Plattform du gerade bearbeitest und welche Plattform seine
+Spaltenüberschrift für alle Ereignisse ein- oder ausschaltet.
 
 Ein Ziel bindet die konkrete Kontoverknüpfung und Bot-Autorisierung. Entknüpfen,
 erneutes Verknüpfen oder ein anderer Bot-Token/Server erfordern eine neue Auswahl.
@@ -2388,9 +2389,19 @@ E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
   weshalb der eine fehlschlagen kann - eine unzustellbare Adresse, ein
   ausgefallenes SMTP-Relay - ohne dass der andere je davon erfährt.
 
-Beide Kanäle werden unabhängig voneinander geschaltet, je Ereignis, unter
-**Settings → Notifications** - eine Person kann die In-App-Zeile für
-Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt.
+**Settings → Notifications** beginnt mit **What reaches you**: **Everything**,
+**What needs me** - jedes Ereignis im Posteingang, E-Mail und Push aber nur für
+das, was etwas von der Person verlangt oder meldet, dass etwas kaputt ist - oder
+**Custom**. Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
+und die Seite zeigt die Vorgabe, der die gespeicherten Schalter entsprechen.
+
+Unter **Custom** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
+Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt. Die Spaltenüberschrift eines Kanals
+schaltet diesen Kanal für alle Ereignisse auf einmal ein oder aus, mit **Rückgängig**
+in der Meldung danach. Sie überspringt die Warnungen, die immer ankommen
+(Sicherheit, Konfiguration und pausierte Hintergrundaufgaben), und lässt die
+Budget-, Freigabe- und Nutzungs-E-Mails unberührt, die in der Karte
+**Agent-Aktivität** oben geschaltet werden.
 
 Anfragen zum Teilen einer Seite und Besitzerwechsel nennen die Seite und die Person, nie ihre Daten.
 

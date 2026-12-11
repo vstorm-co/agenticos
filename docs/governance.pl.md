@@ -1,5 +1,5 @@
 ---
-source_sha: "bb908ed3f2e0"
+source_sha: "6521a6f1ecc1"
 ---
 
 # Governance { #governance }
@@ -796,7 +796,8 @@ W **Ustawienia → Powiadomienia** jawnie wybierasz jeden połączony prywatny c
 na platformę w bieżącej organizacji. Samo połączenie konta nie włącza powiadomień.
 Czaty grupowe, cudze konta i boty innych organizacji są wykluczone. E-mail i push
 zachowują obecną konfigurację. Selektor czatu przy preferencjach zdarzeń zmienia
-platformę, której przełączniki edytujesz.
+platformę, której przełączniki edytujesz, oraz platformę, którą jej nagłówek kolumny
+włącza lub wyłącza dla wszystkich zdarzeń.
 
 Miejsce jest związane z konkretnym połączeniem konta i autoryzacją bota.
 Odłączenie, ponowne połączenie, zmiana tokenu/serwera bota lub miejsca wymaga
@@ -2243,9 +2244,18 @@ się powieść, żeby się pojawił. E-mail to drugi, niezależnie ponawiany kan
 tego samego zapisu, dlatego jeden może zawieść — odbity adres, padły przekaźnik
 SMTP — a drugi nigdy się o tym nie dowie.
 
-Oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno, w
-**Settings → Notifications** — dana osoba może zostawić wiersz w aplikacji dla
-zatwierdzeń, a wyłączyć jego e-mail, albo odwrotnie.
+**Settings → Notifications** zaczyna się od **What reaches you**: **Everything**,
+**What needs me** - każde zdarzenie w skrzynce, ale e-mail i push tylko dla
+tego, co czegoś od osoby wymaga albo mówi, że coś się zepsuło - lub **Custom**.
+Preset zapisuje się jednym żądaniem, w całości albo wcale, a strona pokazuje
+preset, któremu odpowiadają zapisane przełączniki.
+
+W **Custom** oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno — dana osoba może zostawić wiersz w aplikacji dla
+zatwierdzeń, a wyłączyć jego e-mail, albo odwrotnie. Nagłówek kolumny kanału włącza lub wyłącza
+ten kanał dla wszystkich zdarzeń naraz, a komunikat po tej zmianie oferuje
+**Cofnij**. Pomija alerty, które docierają zawsze (bezpieczeństwo, konfiguracja
+i wstrzymane zadania w tle), oraz nie zmienia e-maili o budżecie, zatwierdzeniach
+i zużyciu, które przełącza się w karcie **Aktywność agentów** powyżej.
 
 Prośba o udostępnienie strony i zmiana jej właściciela podają nazwę strony i osoby, nigdy jej dane.
 

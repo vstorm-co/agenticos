@@ -1,5 +1,5 @@
 ---
-source_sha: "bb908ed3f2e0"
+source_sha: "6521a6f1ecc1"
 ---
 
 # Governance { #governance }
@@ -810,7 +810,8 @@ En **Ajustes → Notificaciones**, elige expresamente un chat privado vinculado 
 plataforma para la organización actual. Vincular una cuenta no activa notificaciones.
 Se excluyen grupos, cuentas ajenas y bots de otras organizaciones. Correo y push
 conservan su configuración. El selector de chat en las preferencias de eventos
-cambia la plataforma cuyos interruptores estás editando.
+cambia la plataforma cuyos interruptores estás editando y la plataforma que su
+encabezado de columna activa o desactiva para todos los eventos.
 
 El destino queda ligado a la vinculación concreta y la autorización del bot.
 Desvincular, volver a vincular o cambiar el token/servidor del bot exige elegir de
@@ -2261,9 +2262,18 @@ correo es un segundo canal, reintentado de forma independiente a partir de la
 misma escritura, que es por lo que uno puede fallar — una dirección rebotada,
 un relay SMTP caído — sin que el otro se entere jamás.
 
-Los dos canales se activan por separado, evento a evento, en **Settings →
-Notifications** — una persona puede conservar la fila en la aplicación para
-las aprobaciones y apagar su correo, o al revés.
+**Settings → Notifications** empieza con **What reaches you**: **Everything**,
+**What needs me** - cada evento en la bandeja, pero correo y push solo para lo
+que pide algo a la persona o avisa de que algo falló - o **Custom**. Un preset
+se guarda en una sola petición, entero o nada, y la página muestra el preset al
+que corresponden los interruptores guardados.
+
+En **Custom**, los dos canales se activan por separado, evento a evento — una persona puede conservar la fila en la aplicación para
+las aprobaciones y apagar su correo, o al revés. El encabezado de columna de un canal activa o desactiva
+ese canal para todos los eventos a la vez, con **Deshacer** en el aviso que aparece
+después. Omite las alertas que siempre llegan (seguridad, configuración y tareas en
+segundo plano en pausa) y no toca los correos de presupuesto, aprobaciones y uso,
+que se cambian en la tarjeta **Agent activity** de arriba.
 
 Las solicitudes para compartir páginas y los cambios de propietario nombran la página y la persona, nunca sus datos.
 

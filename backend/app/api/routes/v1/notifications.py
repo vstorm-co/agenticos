@@ -28,7 +28,7 @@ from app.schemas.notification import (
     FailedDeliveryRead,
     MarkAllReadResult,
     NotificationList,
-    NotificationPreferenceBulkUpdate,
+    NotificationPreferenceBatchUpdate,
     NotificationPreferenceList,
     NotificationPreferenceRead,
     NotificationPreferenceUpdate,
@@ -101,17 +101,21 @@ async def update_notification_preference(
 
 
 @router.put("/notifications/preferences", response_model=NotificationPreferenceList)
-async def replace_notification_preferences(
-    data: NotificationPreferenceBulkUpdate, service: NotificationCenterSvc, ctx: Auth
+async def update_notification_preferences(
+    data: NotificationPreferenceBatchUpdate, service: NotificationCenterSvc, ctx: Auth
 ) -> Any:
-    """Upsert several pairs in one transaction and answer with the whole list - a
-    preset ("everything", "only what needs me") applied from the console. 400s,
-    writing nothing, if any pair is one `PATCH` would refuse."""
+    """Replace the given pairs in one transaction - a whole channel at once.
+
+    Refuses the whole request, writing nothing, if any pair cannot be
+    switched (a mandatory event type or one of the four legacy e-mail
+    pairs) or a pair is repeated. Never changes the `notify_*` e-mail
+    settings on the user. Returns every switchable pair, as the `GET` does.
+    """
     items = await service.update_preferences(
         ctx,
         [
-            PreferenceItem(event_type=item.event_type, channel=item.channel, enabled=item.enabled)
-            for item in data.items
+            PreferenceItem(event_type=i.event_type, channel=i.channel, enabled=i.enabled)
+            for i in data.items
         ],
     )
     return NotificationPreferenceList(

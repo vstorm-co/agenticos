@@ -67,6 +67,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Workflows can mark a message in the organization's Outlook mailbox. The **Mark a message** step (`outlook.message.mark`) adds categories, optionally marks the message read and optionally moves it to a folder, so people can see and filter which mail a workflow handled. It keeps the categories a message already has, and a retry adds nothing twice. It does not create Outlook's master categories or their colours: create those once in Outlook. A category Outlook does not know shows without a colour.
 
+- **Turn a notification channel on or off for every event at once.** In
+  **Settings → Notifications**, each channel's column header (In app, Email,
+  Push and the selected chat platform) opens a menu showing how many events have
+  the channel on, with **Turn on for all events** and **Turn off for all events**.
+  The change covers every page in one step, and the toast offers **Undo**, which
+  restores each event's previous choice. Alerts that always arrive, and the
+  budget, approval and usage e-mails in the **Agent activity** card, are left as
+  they are. The API is `PUT /notifications/preferences`, which sets several
+  `(event_type, channel)` pairs in one transaction and refuses the whole request
+  if any pair cannot be switched.
+
 ### Changed
 
 - A project's page is tidier. The Chats table fits its owner, agents, activity and people columns to what they hold and gives the title the rest. The Tasks tab is a board and nothing else: **New task** replaces **New chat** in the header, and **Triggers** and the table's own actions are in the saved view's **…** menu. **Add existing resources** is a compact picker with the kinds as tabs beside the search and **Added** on what the project already holds. On **Files**, selecting **Project files** lists the top folder beside the tree, with a path to walk back up.
@@ -125,6 +136,15 @@ Two things are versioned separately from this file and worth knowing about:
   going says how long it has run, so waiting is no longer read as a loop. A run
   waiting for an approval, an answer or someone's attention is reported at once, so
   the agent tells the person instead of polling. (#3726)
+
+- Seven notifications that already arrive as push (test finished, test questions
+  ready, improvement session finished, suite result re-evaluated, an eval suite
+  failed, a promotion went past its evals, a change went live for your agent) now
+  have a push switch in
+  **Settings → Notifications**, so their push can be turned off.
+
+- Changing pages in the event preferences no longer scrolls the list out from
+  under the pager, or past the search box and the column headers.
 
 ### Upgrading
 

@@ -8,8 +8,8 @@ import { qk } from "@/lib/query-keys";
 import { getErrorMessage } from "@/lib/api-error";
 import {
   listNotificationPreferences,
-  replaceNotificationPreferences,
   updateNotificationPreference,
+  updateNotificationPreferences,
   type NotificationChannel,
   type NotificationPreference,
 } from "@/lib/notification-preferences-api";
@@ -24,15 +24,23 @@ interface UseNotificationPreferencesResult {
    * meaningful once the read has actually succeeded; a caller with `error`
    * set has no stored value to fall back to and must not trust this. */
   isEnabled: (eventType: string, channel: NotificationChannel) => boolean;
-  /** Write a preset's pairs at once; the stored list becomes the server's answer. */
-  applyPreset: (
-    items: readonly { event_type: string; channel: NotificationChannel; enabled: boolean }[],
-  ) => Promise<void>;
+  /** Write a preset's pairs in one request, all or none, as `restore` does. */
+  applyPreset: (items: NotificationPreference[]) => Promise<void>;
   setPreference: (
     eventType: string,
     channel: NotificationChannel,
     enabled: boolean,
   ) => Promise<void>;
+  /**
+   * Sets every pair of `channel` the server lists, on all pages, in one request.
+   * Resolves to the pairs that changed, with their previous values, to hand to
+   * `restore`. Sends nothing when no pair would change.
+   */
+  setChannel: (channel: NotificationChannel, enabled: boolean) => Promise<NotificationPreference[]>;
+  /** Writes these pairs back, only these, in one request. */
+  restore: (items: NotificationPreference[]) => Promise<void>;
+  /** How many of the server's pairs for `channel` are on. */
+  channelSummary: (channel: NotificationChannel) => { on: number; total: number };
 }
 
 /**
@@ -99,13 +107,56 @@ export function useNotificationPreferences(): UseNotificationPreferencesResult {
     [queryClient],
   );
 
-  const applyPreset = useCallback<UseNotificationPreferencesResult["applyPreset"]>(
-    async (items) => {
-      const updated = await replaceNotificationPreferences(items);
+  const pairKey = (pair: Pick<NotificationPreference, "event_type" | "channel">) =>
+    `${pair.event_type}:${pair.channel}`;
+
+  /** Sends `items` in one request and merges back only the pairs it sent, from the reply. */
+  const put = useCallback(
+    async (items: NotificationPreference[]) => {
+      const replied = await updateNotificationPreferences(items);
+      // See `setPreference`: a refetch already running would land over this write.
       await queryClient.cancelQueries({ queryKey: qk.notifications.preferences() });
-      queryClient.setQueryData<NotificationPreference[]>(qk.notifications.preferences(), updated);
+      const sent = new Set(items.map(pairKey));
+      const fresh = new Map(
+        replied.filter((p) => sent.has(pairKey(p))).map((p) => [pairKey(p), p]),
+      );
+      queryClient.setQueryData<NotificationPreference[]>(
+        qk.notifications.preferences(),
+        (prev = []) => {
+          const held = new Set(prev.map(pairKey));
+          return [
+            ...prev.map((p) => fresh.get(pairKey(p)) ?? p),
+            ...[...fresh.values()].filter((p) => !held.has(pairKey(p))),
+          ];
+        },
+      );
     },
     [queryClient],
+  );
+
+  const setChannel = useCallback<UseNotificationPreferencesResult["setChannel"]>(
+    async (channel, enabled) => {
+      const stored =
+        queryClient.getQueryData<NotificationPreference[]>(qk.notifications.preferences()) ?? [];
+      const previous = stored.filter((p) => p.channel === channel && p.enabled !== enabled);
+      if (previous.length === 0) return [];
+      await put(previous.map((p) => ({ ...p, enabled })));
+      return previous;
+    },
+    [put, queryClient],
+  );
+
+  const channelSummary = useCallback<UseNotificationPreferencesResult["channelSummary"]>(
+    (channel) => {
+      const pairs = preferences.filter((p) => p.channel === channel);
+      return { on: pairs.filter((p) => p.enabled).length, total: pairs.length };
+    },
+    [preferences],
+  );
+
+  const applyPreset = useCallback<UseNotificationPreferencesResult["applyPreset"]>(
+    (items) => put(items),
+    [put],
   );
 
   return {
@@ -118,5 +169,8 @@ export function useNotificationPreferences(): UseNotificationPreferencesResult {
     isEnabled,
     setPreference,
     applyPreset,
+    setChannel,
+    restore: put,
+    channelSummary,
   };
 }

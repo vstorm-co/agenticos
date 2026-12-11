@@ -401,7 +401,5 @@ class NotificationPreferenceUpdate(BaseSchema):
     enabled: bool
 
 
-class NotificationPreferenceBulkUpdate(BaseSchema):
-    """Several pairs at once - a preset the console applies in one save."""
-
+class NotificationPreferenceBatchUpdate(BaseSchema):
     items: list[NotificationPreferenceUpdate] = Field(min_length=1, max_length=500)

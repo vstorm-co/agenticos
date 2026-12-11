@@ -78,9 +78,12 @@ export async function updateNotificationPreference(input: {
   return apiClient.patch<NotificationPreference>(ROOT, input);
 }
 
-/** Several pairs in one transaction - a preset. Answers with the whole list. */
-export async function replaceNotificationPreferences(
-  items: readonly { event_type: string; channel: NotificationChannel; enabled: boolean }[],
+/**
+ * Sets several pairs at once, all or none. The reply is every switchable pair,
+ * as `GET` returns them; a pair the server will not switch refuses the whole call.
+ */
+export async function updateNotificationPreferences(
+  items: NotificationPreference[],
 ): Promise<NotificationPreference[]> {
   const data = await apiClient.put<NotificationPreferenceList>(ROOT, { items });
   return data.items;

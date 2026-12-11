@@ -1,5 +1,5 @@
 ---
-source_sha: "67d6c79739db"
+source_sha: "f208905cbed7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1384,7 +1384,11 @@ jednej karcie **Aktywność agentów** (Agent activity), z wierszem i przełącz
 dla każdego, a miejsca powiadomień push i czatu są ułożone pod nią. Wyszukują nazwy
 i opisy zdarzeń, po sześć na
 stronie. Selektor czatu zmienia dodatkowy kanał bez zmiany pozostałych preferencji.
-Połączone miejsca powiadomień w prywatnych czatach są pierwsze; pozostałe platformy
+Nagłówek kolumny każdego kanału otwiera menu, które pokazuje, przy ilu zdarzeniach
+kanał jest włączony, i jednym krokiem włącza go lub wyłącza dla wszystkich zdarzeń, na
+wszystkich stronach; komunikat, który się pojawia, oferuje **Cofnij**, co przywraca
+wcześniejszy wybór każdego zdarzenia. Zmiana strony przewija widok tylko wtedy, gdy
+górna krawędź karty zniknęła z ekranu, i wtedy wraca do tytułu karty. Połączone miejsca powiadomień w prywatnych czatach są pierwsze; pozostałe platformy
 są pod rozwinięciem. Błędy odczytu preferencji, miejsc lub połączonych kont mają
 przycisk ponowienia zamiast pozornych wartości domyślnych lub pustej listy kont.
 

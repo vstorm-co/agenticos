@@ -1354,7 +1354,11 @@ Working days use larger targets, with separate start and end fields on phones.
 **Agent activity** card, a row and a switch each, with push and chat destinations
 stacked below it. It searches event names and descriptions and lists six
 events per page. The chat selector changes the additional channel without
-changing other preferences. Connected private-chat destinations appear first;
+changing other preferences. Each channel's column header opens a menu that shows
+how many events have that channel on and turns it on or off for every event, on
+all pages, in one step; the toast that follows offers **Undo**, which restores
+each event's previous choice. Changing pages scrolls only when the card's top has
+left the screen, and then back to the card's title. Connected private-chat destinations appear first;
 other platforms are folded below. Failed preference, destination and linked-account
 reads offer Retry instead of displaying invented defaults or an empty account list.
 
