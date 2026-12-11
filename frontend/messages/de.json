@@ -13302,6 +13302,12 @@
         "connect": "Noch kein Microsoft-365-Postfach verbunden. Das Veröffentlichen wartet darauf.",
         "reauthorize": "Das Postfach muss erneut verbunden werden, bevor es gelesen werden kann."
       },
+      "outlookMark": {
+        "ready": "Das Microsoft-365-Postfach der Organisation ist verbunden, und dieser Schritt darf seine Mails ändern.",
+        "readOnly": "Das Microsoft-365-Postfach ist nur zum Lesen verbunden. Neu verbinden und die Berechtigung zum Ändern von Mails erteilen; seine Trigger laufen in der Zwischenzeit weiter.",
+        "connect": "Noch kein Microsoft-365-Postfach verbunden. Dieser Schritt scheitert, bis eines verbunden ist.",
+        "reauthorize": "Das Postfach muss erneut verbunden werden, bevor dieser Schritt seine Mails ändern kann."
+      },
       "github": {
         "ready": "Mit der Berechtigung verbunden, Webhooks zu verwalten: Die Veröffentlichung registriert den Hook für Sie.",
         "connect": "Kein GitHub-Konto ist verbunden. Die Veröffentlichung zeigt stattdessen eine Adresse und ein Geheimnis zum Einfügen.",
@@ -21201,6 +21207,10 @@
         "name": "Mitglieder benachrichtigen",
         "description": "Mitglieder über die Benachrichtigungskanäle benachrichtigen, die sie gewählt haben."
       },
+      "outlook_message_mark": {
+        "name": "Nachricht markieren",
+        "description": "Einer Nachricht im Outlook-Postfach der Organisation Kategorien hinzufügen, sie als gelesen markieren oder in einen Ordner verschieben."
+      },
       "slack_channels_find": {
         "name": "Kanäle finden",
         "description": "Slack-Kanäle nach Namen finden."
@@ -23323,6 +23333,29 @@
         "input": {
           "message": {
             "title": "Nachricht"
+          }
+        }
+      },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Nachricht",
+            "description": "Die message_id, die der Outlook-Trigger weitergegeben hat"
+          },
+          "mailbox": {
+            "title": "Freigegebenes Postfach",
+            "description": "Das Postfach, aus dem der Trigger sie gelesen hat, seine Ausgabe mailbox; leer für das eigene des verbundenen Kontos"
+          },
+          "categories": {
+            "title": "Hinzuzufügende Kategorien",
+            "description": "Kommen zu den vorhandenen hinzu. Zuerst in Outlook anlegen, um ihnen eine Farbe zu geben; eine Kategorie, die Outlook nicht kennt, erscheint ohne Farbe"
+          },
+          "mark_read": {
+            "title": "Als gelesen markieren"
+          },
+          "move_to_folder": {
+            "title": "In Ordner verschieben",
+            "description": "Ein bekannter Ordner (archive, deleteditems) oder ein Pfad aus Anzeigenamen (Inbox/Done), so wie der Trigger einen Ordner nennt; leer lässt sie, wo sie ist"
           }
         }
       },

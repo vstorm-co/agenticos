@@ -195,14 +195,6 @@ def _connection_state(
     return "connected"
 
 
-def _covers_read_scopes(required: Sequence[str], granted: Sequence[str]) -> bool:
-    """Graph may spell delegated scopes either bare or with its resource prefix."""
-    prefix = "https://graph.microsoft.com/"
-    return {
-        scope.removeprefix(prefix).casefold() for scope in required if scope != "offline_access"
-    }.issubset({scope.removeprefix(prefix).casefold() for scope in granted})
-
-
 def _connect_blocked_by(
     portal: portal_catalog.PortalEntry, *, oauth_apps: int
 ) -> Literal["oauth_app_secret", "ambiguous_oauth_app_secret", "oauth_unavailable"] | None:
@@ -912,7 +904,7 @@ class AgentTriggerService:
                             "needs_authorization"
                             if portal.delivery is DeliveryMode.POLLING
                             and connection.purpose != "account"
-                            and not _covers_read_scopes(
+                            and not portal_catalog.covers_scopes(
                                 portal.read_scopes, connection.granted_scopes or ()
                             )
                             else _connection_state(connection)
@@ -936,6 +928,12 @@ class AgentTriggerService:
                         connection is not None
                         and set(portal.webhook_admin_scopes).issubset(
                             connection.granted_scopes or ()
+                        )
+                    ),
+                    connection_covers_write_scopes=(
+                        connection is not None
+                        and portal_catalog.covers_scopes(
+                            portal.write_scopes, connection.granted_scopes or ()
                         )
                     ),
                     presets=[

@@ -24,6 +24,7 @@ stays in code (`app/services/portals/`); a portal whose `delivery` is
 disagree.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
@@ -91,6 +92,10 @@ class PortalEntry:
     # webhook-admin is explicit and requested only when auto-registration is used.
     read_scopes: tuple[str, ...] = ()
     webhook_admin_scopes: tuple[str, ...] = ()
+    # The scopes a workflow step needs to change what the poll reads (marking an
+    # Outlook message). Asked for at consent beside `read_scopes` but checked apart
+    # from them, so a grant consented before they existed keeps polling.
+    write_scopes: tuple[str, ...] = ()
     # The `mcp_servers.json` entry this portal shares a connection with, so one
     # connected account backs both triggers and the agent's MCP tools. None when
     # the portal has no MCP counterpart.
@@ -120,6 +125,17 @@ BY_KEY: dict[str, PortalEntry] = {entry.key: entry for entry in CATALOG}
 # minute: an hourly read would drop a reminder's window (`_calendar.announce`) and
 # overrun a feed page (`MAX_FILES_PER_POLL`).
 MAILBOX_PORTAL_KEYS: frozenset[str] = frozenset({"google", "microsoft"})
+
+
+def covers_scopes(required: Sequence[str], granted: Sequence[str]) -> bool:
+    """Whether a grant holds every scope `required`, `offline_access` aside.
+
+    Graph may spell delegated scopes either bare or with its resource prefix.
+    """
+    prefix = "https://graph.microsoft.com/"
+    return {
+        scope.removeprefix(prefix).casefold() for scope in required if scope != "offline_access"
+    }.issubset({scope.removeprefix(prefix).casefold() for scope in granted})
 
 
 def get_portal(key: str) -> PortalEntry | None:

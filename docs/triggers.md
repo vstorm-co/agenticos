@@ -393,8 +393,12 @@ is, so the setup is again a consent screen.
 
 1. **Register an app** in the Microsoft Entra admin center: a web redirect URI of
    `{FRONTEND_URL}/api/me/mcp-connections/oauth/callback`, a client secret, and
-   the delegated Microsoft Graph permissions `Mail.Read`, `Mail.Read.Shared` and
-   `offline_access`. None of them needs an administrator's consent.
+   the delegated Microsoft Graph permissions `Mail.Read`, `Mail.Read.Shared`,
+   `Mail.ReadWrite`, `Mail.ReadWrite.Shared` and `offline_access`. None of them
+   needs an administrator's consent. The two `ReadWrite` permissions are for the
+   [Mark a message](reference/workflow-nodes.md#outlook-message-mark) workflow
+   step. A connection made before they were asked for keeps reading, and is
+   reconnected to allow writing.
 2. **Store it in Vault** as a **Microsoft OAuth app** secret
    (`microsoft_oauth_app`): the tenant id or domain, the client id and the secret's
    value. Use `organizations` as the tenant only for an app registered as

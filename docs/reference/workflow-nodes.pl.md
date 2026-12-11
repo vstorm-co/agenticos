@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "7e77c8243fa9"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1041,6 +1041,45 @@ Poczta nie ma klucza idempotencji, więc ponowiony krok wysyła ponownie.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Oznacz wiadomość** nadaje wiadomości w skrzynce Outlook organizacji status, który
+ludzie widzą w Outlooku i po którym mogą filtrować. Dodaje `categories`, opcjonalnie
+oznacza wiadomość jako przeczytaną i opcjonalnie przenosi ją do `move_to_folder`.
+Powiąż `message_id` i `mailbox` z wyjściem [trigger.outlook](#trigger-outlook).
+Folder zapisuje się jak folder triggera: znaną nazwą albo ścieżką nazw wyświetlanych.
+
+Krok najpierw czyta kategorie wiadomości i dodaje tylko brakujące, bez rozróżniania
+wielkości liter. Kategoria ustawiona ręcznie zostaje, a ponowienie niczego nie dodaje
+dwa razy. Kategorie i stan przeczytania zmieniają się najpierw, a przeniesienie jest
+na końcu. Krok przekazuje id, które Graph zwraca dla przeniesionej wiadomości, więc
+kolejne kroki wiąże się z `message_id` tego kroku. Przeniesienie do folderu, który
+obserwuje inny trigger Outlook, może uruchomić ten trigger, jeśli nastąpi kilka minut
+po nadejściu wiadomości.
+
+Krok nie tworzy głównych kategorii Outlooka i nie ustawia ich kolorów: do tego
+potrzebne jest `MailboxSettings.ReadWrite`, o które połączenie nie prosi. Utwórz każdą
+kategorię raz w Outlooku, z jej kolorem. Kategoria, której Outlook nie zna, i tak jest
+dodawana, bez koloru.
+
+Zmienianie poczty wymaga delegowanych uprawnień `Mail.ReadWrite` i
+`Mail.ReadWrite.Shared`, o które połączenie Outlook prosi obok uprawnień do odczytu.
+Połączenie utworzone, zanim o nie prosiło, nadal odpytuje skrzynkę, a jego triggery
+działają dalej. Tylko ten krok kończy się błędem `OUTLOOK_WRITE_NOT_GRANTED`, dopóki
+ktoś z `mcp:manage` nie podłączy skrzynki ponownie z panelu kroku i nie zaakceptuje
+nowego uprawnienia.
+
+Principal runa także potrzebuje `mcp:manage`, inaczej krok kończy
+się błędem `OUTLOOK_MARK_NOT_ALLOWED`. Usunięta lub przeniesiona wiadomość daje
+`OUTLOOK_MESSAGE_NOT_FOUND`, a folder, którego skrzynka nie ma,
+`OUTLOOK_FOLDER_NOT_FOUND`. Gdy Graph jest nieosiągalny, ogranicza krok albo odpowiada
+statusem 5xx, krok kończy się błędem `OUTLOOK_UNREACHABLE` i jest ponawiany. Błąd
+niesie status i kody błędów Graph, nigdy jego tekst błędu.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

@@ -52,6 +52,16 @@ const outlook = (action: string) => ({
   action,
 });
 
+const outlookMark = (canWrite: boolean) => ({
+  portal: {
+    key: "microsoft",
+    name: "Outlook",
+    connect_blocked_by: null,
+    connection_covers_write_scopes: canWrite,
+  },
+  action: "create",
+});
+
 const assign = vi.fn();
 beforeEach(() => {
   state.canManage = true;
@@ -182,6 +192,33 @@ describe("PortalAccount", () => {
     state.items = [outlook("reauthorize")];
     render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.outlook"]!} />);
     expect(screen.getByText(/needs connecting again/)).toBeVisible();
+  });
+
+  it("asks to reconnect an Outlook grant that may only read, for the step that marks mail", async () => {
+    state.items = [outlookMark(false)];
+    vi.mocked(portalConnectUrl).mockResolvedValue("https://microsoft/consent");
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["outlook.message.mark"]!} />);
+
+    expect(screen.getByText(/connected to read only/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(assign).toHaveBeenCalledWith("https://microsoft/consent");
+  });
+
+  it("offers nothing more once the Outlook grant may change mail", () => {
+    state.items = [outlookMark(true)];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["outlook.message.mark"]!} />);
+
+    expect(screen.getByText(/this step may change its mail/)).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("hides reconnecting for writing from a member without mcp:manage", () => {
+    state.canManage = false;
+    state.items = [outlookMark(false)];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["outlook.message.mark"]!} />);
+
+    expect(screen.getByText(/connected to read only/)).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("hides connecting the Outlook mailbox from a member without mcp:manage", () => {
