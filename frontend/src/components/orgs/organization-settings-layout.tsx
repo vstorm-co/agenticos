@@ -57,6 +57,8 @@ const OrganizationSettingsContext = createContext<{
   tabParam: string | null;
   canConfigureAssistant: boolean;
   canSystemServices: boolean;
+  /** Whether the AI & services tab holds the organization's settings, not only its models. */
+  canAssistantSettings: boolean;
 } | null>(null);
 
 export function useOrganizationSettings() {
@@ -87,8 +89,10 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const canConfigureAssistant =
     activeOrgId === id && !!assistant?.can_configure && !!assistant.agent_id;
   const canSystemServices = canBudget;
-  const canShowServices =
+  const canAssistantSettings =
     canConfigureAssistant || canSystemServices || canSettings || tenantId !== id;
+  // Model profiles are managed with connections:manage alone, and their review sits here.
+  const canShowServices = canAssistantSettings || (tenantId === id && can(Perm.connectionsManage));
   const { roles: systemRoles, error: systemRolesError } = useSystemAgents(canSystemServices);
   const [tabParam, setTabParam] = useUrlState("tab");
 
@@ -175,7 +179,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
 
   return (
     <OrganizationSettingsContext
-      value={{ org, tab, tabParam, canConfigureAssistant, canSystemServices }}
+      value={{ org, tab, tabParam, canConfigureAssistant, canSystemServices, canAssistantSettings }}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
         <PageHeader

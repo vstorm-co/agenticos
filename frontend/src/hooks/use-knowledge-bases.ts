@@ -715,11 +715,24 @@ export function useKBDetail(id: string | null) {
               }
             : prev,
         );
+        void queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       }
       toast.success(t("syncSourceUpdated"));
       return updated;
     },
     [id, activeOrgId, stillSameTenant, queryClient, t],
+  );
+
+  /** Resume a paused source; a refusal is toasted, as nothing else reads it. */
+  const resumeSyncSource = useCallback(
+    async (sourceId: string) => {
+      try {
+        await updateSyncSource(sourceId, { is_active: true });
+      } catch (e) {
+        toast.error(getErrorMessage(e, tErrors, t("failedResumeSource")));
+      }
+    },
+    [updateSyncSource, t, tErrors],
   );
 
   const cloneSyncSource = useCallback(
@@ -832,6 +845,7 @@ export function useKBDetail(id: string | null) {
     createSyncSource,
     checkSyncSource,
     updateSyncSource,
+    resumeSyncSource,
     cloneSyncSource,
     triggerSyncSource,
     deleteSyncSource,

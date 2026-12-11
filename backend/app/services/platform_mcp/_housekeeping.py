@@ -15,7 +15,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field, JsonValue, TypeAdapter
 
 from app.schemas.housekeeping import HousekeepingResourceType, KeepDuration, KeepReason
-from app.services.housekeeping.digest import TYPE_PATHS
+from app.services.housekeeping.digest import type_path
 from app.services.platform_mcp._api import PlatformApi
 
 type Operation = tuple[str, Callable[..., Awaitable[dict[str, JsonValue]]], bool]
@@ -44,7 +44,8 @@ REASONS: dict[str, str] = {
     "personal_not_called": "No agent has called this person's own connection since params.since.",
     "schedule_unchanged": "Its scheduled runs nearly all check an agent that has not changed.",
     "model_never_used": "No agent has used this model profile since it was created.",
-    "expensive_model": "A cheaper model the organization serves would answer its runs.",
+    "expensive_model": "A cheaper model the organization can run would answer its runs.",
+    "archived_bindings": "It still binds archived resources, listed in params.bindings.",
     "never_used": "Nobody has used this key since it was issued.",
     "unused": "Nobody has used this key for a long time.",
     "unreferenced": "Nothing refers to this secret.",
@@ -62,8 +63,17 @@ DELETE_RULES = frozenset(
 )
 """Rules that suggest deleting, which only the console does."""
 
-KEEP_ONLY_RULES = frozenset({"agent_expensive_model", "api_key_unused"})
-"""Rules whose answer is a change made in the console: another model, a revoked key."""
+KEEP_ONLY_RULES = frozenset({"api_key_unused"})
+"""Rules whose answer is a change made in the console: a revoked key."""
+
+MODEL_SWITCH_ACTIONS = ("update_agent_draft", "keep_resource")
+"""What a costly-model suggestion offers: the cheaper model in the agent's draft, or Keep."""
+
+MODEL_TO_ADD_ACTIONS = ("create_model_profile", *MODEL_SWITCH_ACTIONS)
+"""The same, when the cheaper model is one of the provider's no profile names yet."""
+
+UNBIND_ACTIONS = ("update_agent_draft", "keep_resource")
+"""What an agent bound to archived resources offers: a draft without them, or Keep."""
 
 ACTIONS: dict[str, tuple[str, ...]] = {
     "agent": ("archive_agent", "keep_resource"),
@@ -92,6 +102,11 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
     actions: list[JsonValue] = []
     if rule in KEEP_ONLY_RULES:
         actions.append("keep_resource")
+    elif rule == "agent_archived_bindings":
+        actions.extend(UNBIND_ACTIONS)
+    elif rule == "agent_expensive_model":
+        to_add = isinstance(params, dict) and params.get("cheaper_model") is not None
+        actions.extend(MODEL_TO_ADD_ACTIONS if to_add else MODEL_SWITCH_ACTIONS)
     elif not deletes:
         actions.extend(ACTIONS.get(resource_type, ()))
     if isinstance(params, dict) and params.get("is_default") is True:
@@ -117,7 +132,7 @@ def _suggestion(finding: dict[str, JsonValue]) -> dict[str, JsonValue]:
         "since": finding["first_seen_at"],
         "snoozed_until": finding.get("snoozed_until"),
         "actions": actions,
-        "link": TYPE_PATHS.get(resource_type),
+        "link": type_path(resource_type, None),
     }
     if deletes:
         suggestion["delete_in_console"] = True
@@ -147,7 +162,8 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         `reason`, the numbers behind it in `params`, its estimated monthly saving
         when this person may see spending, the `actions` (tools) that act on it,
         and the console `link`. A suggestion with `delete_in_console` is only
-        deleted there. Listing changes nothing.
+        deleted there. Listing changes nothing. `enabled` false means the
+        organization has housekeeping switched off, so nothing is suggested at all.
         """
         params: dict[str, str | int] = {"limit": limit, "skip": skip}
         if resource_type is not None:
@@ -159,6 +175,7 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         answer: dict[str, JsonValue] = {
             "as_of": summary["as_of"],
             "money_visible": summary["money_visible"],
+            "enabled": summary["enabled"],
             "by_type": summary["items"],
             "total": total,
             "items": list(items),

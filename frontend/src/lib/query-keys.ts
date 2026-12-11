@@ -194,6 +194,18 @@ export const qk = {
     findings: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "findings", resourceType] as const,
     summary: (orgId: string | null) => ["housekeeping", orgId, "summary"] as const,
+    weekly: (orgId: string | null) => ["housekeeping", orgId, "weekly"] as const,
+    history: (
+      orgId: string | null,
+      page: number,
+      own: boolean,
+      actor: string | null,
+      type: string | null,
+    ) => ["housekeeping", orgId, "history", own, actor, type, page] as const,
+    keeps: (orgId: string | null, resourceType: string) =>
+      ["housekeeping", orgId, "keeps", resourceType] as const,
+    mutes: (orgId: string | null, resourceType: string) =>
+      ["housekeeping", orgId, "mutes", resourceType] as const,
     planned: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "planned", resourceType] as const,
     usage: (orgId: string | null, resourceType: string, resourceId: string) =>
@@ -605,6 +617,7 @@ export const qk = {
       groupId: string;
       section?: string;
       archived?: boolean;
+      ids?: string[];
     }) => ["skills", "list", query] as const,
     sections: (query: {
       arrange: string;
@@ -1109,6 +1122,9 @@ export const qk = {
       limit: number,
       state = "all",
     ) => ["mcp-servers", "list", query, category, auth, skip, limit, state] as const,
+    // Every page of one query, read one after another - what a review has to see whole.
+    listEvery: (query: string, category: string, auth: string, state: string) =>
+      ["mcp-servers", "list", query, category, auth, "every", state] as const,
     // One server by its key, curated or mirrored - what a chat's connection card shows.
     entries: () => ["mcp-servers", "entry"] as const,
     entry: (key: string) => ["mcp-servers", "entry", key] as const,

@@ -155,6 +155,14 @@ def access_initial(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     return initial
 
 
+@pytest.fixture(autouse=True)
+def _no_housekeeping(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """No open housekeeping suggestion to judge again; `integration/test_housekeeping_reconsider` covers that."""
+    reconsider = AsyncMock(return_value=0)
+    monkeypatch.setattr("app.services.housekeeping.HousekeepingService.reconsider", reconsider)
+    return reconsider
+
+
 def _source_policy():
     from app.schemas.routine_sources import RoutineSourcePolicy
 
@@ -812,7 +820,9 @@ class TestChangingASchedule:
         ("is_active", "action"),
         [(False, "agent.trigger_paused"), (True, "agent.trigger_resumed")],
     )
-    async def test_pausing_and_resuming_are_recorded_as_different_acts(self, is_active, action):
+    async def test_pausing_and_resuming_are_recorded_as_different_acts(
+        self, is_active, action, _no_housekeeping: AsyncMock
+    ):
         agent = _agent()
         service = _service(agent)
         service._creator_context = AsyncMock(return_value=_ctx())
@@ -834,6 +844,13 @@ class TestChangingASchedule:
         # Resuming a schedule advances its next fire from now; pausing leaves it.
         assert ("next_fire_at" in changes) is is_active
         assert audit.call_args.kwargs["action"] == action
+        _no_housekeeping.assert_awaited_once_with(
+            _ctx().organization_id,
+            resource_type="routine",
+            resource_id=trigger.id,
+            actor_user_id=_ctx().subject_id,
+            change=None,
+        )
 
     @pytest.mark.security
     @pytest.mark.parametrize("creator_present", [True, False])

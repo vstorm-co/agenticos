@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import {
   getHousekeepingSummary,
+  getHousekeepingWeekly,
   getResourceUsage,
   keepResource,
   listHousekeepingFindings,
   revokeKeep,
   snoozeFinding,
+  archivedBindingsOf,
   stillApplies,
+  unsnoozeFinding,
   type HousekeepingFinding,
 } from "./housekeeping-api";
 
@@ -65,6 +68,7 @@ describe("deciding about a suggestion", () => {
     vi.mocked(apiClient.post).mockResolvedValue({});
 
     await getHousekeepingSummary();
+    await getHousekeepingWeekly();
     await getResourceUsage("watch", "w1");
     await keepResource({
       resource_type: "routine",
@@ -74,8 +78,10 @@ describe("deciding about a suggestion", () => {
     });
     await revokeKeep("k1");
     await snoozeFinding("f1", "1w");
+    await unsnoozeFinding("f1");
 
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary");
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary/weekly");
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/resources/watch/w1/usage");
     expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/keeps", {
       resource_type: "routine",
@@ -87,6 +93,7 @@ describe("deciding about a suggestion", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze", {
       duration: "1w",
     });
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze");
   });
 });
 
@@ -109,5 +116,28 @@ describe("whether a suggestion still fits the row", () => {
     ["never_published", { active: true, archived: false }, true],
   ])("%s on %o is %s", (reason, state, expected) => {
     expect(stillApplies(finding(reason), state)).toBe(expected);
+  });
+});
+
+describe("archivedBindingsOf", () => {
+  it("reads the bindings a suggestion names and drops any it cannot", () => {
+    const named: HousekeepingFinding = {
+      ...finding("archived_bindings"),
+      params: {
+        bindings: [
+          { type: "knowledge_base", id: "k1", name: "Handbook" },
+          { type: "skill", id: "s1" },
+          { type: "workflow", id: "w1", name: "Flow" },
+          ["skill", "s2"],
+          null,
+          "skill",
+        ],
+      },
+    };
+
+    expect(archivedBindingsOf(named)).toEqual([
+      { type: "knowledge_base", id: "k1", name: "Handbook" },
+    ]);
+    expect(archivedBindingsOf(finding("archived_bindings"))).toEqual([]);
   });
 });

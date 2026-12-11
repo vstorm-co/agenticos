@@ -128,6 +128,8 @@ export default defineConfig({
         "src/components/dashboard/widgets/knowledge-gaps.tsx",
         "src/components/dashboard/widgets/needs-attention.tsx",
         "src/components/dashboard/widgets/housekeeping.tsx",
+        "src/components/dashboard/widgets/housekeeping-charts.tsx",
+        "src/components/dashboard/widgets/housekeeping-links.ts",
         "src/components/dashboard/widgets/housekeeping-row-actions.tsx",
         "src/components/dashboard/widgets/improvements-waiting.tsx",
         "src/components/knowledge-gaps/**/*.tsx",
@@ -401,6 +403,7 @@ export default defineConfig({
         "src/components/teams/enable-ai-assistance-link.tsx",
         // The housekeeping thresholds card, new and so inside the gate.
         "src/components/teams/org-housekeeping.tsx",
+        "src/components/teams/housekeeping-history.tsx",
         "src/components/housekeeping/**/*.{ts,tsx}",
         "src/components/kb/kb-review.tsx",
         // The deployment's switch for compressed dictation audio (#1797), new and

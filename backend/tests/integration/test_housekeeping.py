@@ -9,7 +9,7 @@ personal one only its owner - and that keeps and snoozes hide what they should.
 
 import uuid
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -24,7 +24,7 @@ from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_run import RunStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep
+from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingMute
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
@@ -485,6 +485,26 @@ class TestVisibility:
         assert member_summary.items[0].estimated_monthly_usd is None
         assert (await service.findings(member)).items[0].estimated_monthly_usd is None
 
+    async def test_a_type_whose_suggestions_name_no_amount_has_none_in_the_summary(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        await tenant.workflow(archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(
+            HousekeepingFinding.__table__.update()
+            .where(HousekeepingFinding.resource_type == "agent")
+            .values(estimated_monthly_usd=Decimal("4.5"))
+        )
+
+        summary = await service.summary(tenant.owner)
+
+        assert [(i.resource_type, i.estimated_monthly_usd) for i in summary.items] == [
+            ("agent", Decimal("4.5")),
+            ("workflow", None),
+        ]
+
     async def test_a_suggestion_about_a_resource_archived_since_is_no_longer_listed(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -600,6 +620,60 @@ class TestKeeps:
         assert usage.keep is not None
         assert usage.keep.reason == "seasonal"
         assert usage.keep.decided_by_name is None
+
+    async def test_a_list_names_the_kept_rows_the_caller_may_act_on_and_who_kept_them(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        mine = await tenant.agent()
+        member = await tenant.person("member")
+        theirs = await tenant.agent(owner=member)
+        unkept = await tenant.agent()
+        service = HousekeepingService(db)
+        for agent, author in ((mine, tenant.owner), (theirs, member)):
+            await service.record_keep(
+                author,
+                HousekeepingKeepCreate(
+                    resource_type="agent", resource_id=agent.id, reason="seasonal", duration="3m"
+                ),
+            )
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="workflow",
+                resource_id=(await tenant.workflow()).id,
+                reason="other",
+                duration="never",
+            ),
+        )
+        author = await db.get(User, member.subject_id)
+        assert author is not None
+        author.full_name = "Olivia Park"
+        await db.flush()
+
+        as_owner = (await service.keeps(tenant.owner, resource_type="agent")).items
+        as_member = (await service.keeps(member, resource_type="agent")).items
+
+        assert {keep.resource_id for keep in as_owner} == {mine.id, theirs.id}
+        assert unkept.id not in {keep.resource_id for keep in as_owner}
+        assert [(keep.resource_id, keep.decided_by_name) for keep in as_member] == [
+            (theirs.id, "Olivia Park")
+        ]
+        assert author.email not in str([keep.model_dump_json() for keep in as_owner])
+
+    async def test_no_keep_is_listed_while_housekeeping_is_off(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent()
+        service = HousekeepingService(db)
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="agent", resource_id=agent.id, reason="seasonal", duration="3m"
+            ),
+        )
+        await service.update_settings(tenant.owner, HousekeepingSettingsUpdate(enabled=False))
+
+        assert (await service.keeps(tenant.owner, resource_type="agent")).items == []
 
     async def test_a_second_keep_is_refused_until_the_first_expires(
         self, db: AsyncSession, tenant: Tenant
@@ -718,6 +792,92 @@ class TestSnoozes:
             await service.snooze(viewer, finding.id, "1w")
         with pytest.raises(NotFoundError):
             await service.unsnooze(viewer, uuid.uuid4())
+
+
+class TestMutes:
+    async def test_never_hides_the_resource_from_one_person_across_every_count(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(HousekeepingFinding.__table__.update().values(first_seen_at=_days_ago(20)))
+
+        await service.mute(tenant.owner, "agent", agent.id)
+        await service.mute(tenant.owner, "agent", agent.id)
+
+        assert (await service.findings(tenant.owner)).items == []
+        assert (await service.summary(tenant.owner)).items == []
+        assert {week.count for week in (await service.weekly(tenant.owner)).weeks} == {0}
+        assert (await service.usage(tenant.owner, "agent", agent.id)).muted is True
+        assert (await service.findings(admin)).total == 1
+        assert (await service.weekly(admin)).weeks[-2].count == 1
+        assert (await service.usage(admin, "agent", agent.id)).muted is False
+
+        await service.unmute(tenant.owner, "agent", agent.id)
+        assert (await service.summary(tenant.owner)).items[0].count == 1
+        assert (await service.usage(tenant.owner, "agent", agent.id)).muted is False
+
+    async def test_never_outlives_the_finding_and_covers_every_rule(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await service.mute(tenant.owner, "agent", agent.id)
+
+        await db.execute(delete(HousekeepingFinding))
+        await service.compute(tenant.org.id, now=NOW + timedelta(days=1))
+
+        assert await _open(db, tenant.org)
+        assert (await service.findings(tenant.owner)).items == []
+        assert (await service.summary(tenant.owner)).items == []
+
+    async def test_never_on_a_resource_the_caller_cannot_act_on_is_not_found(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        viewer = await tenant.person("viewer")
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+
+        with pytest.raises(NotFoundError):
+            await service.mute(viewer, "agent", agent.id)
+        assert await db.scalar(select(HousekeepingMute)) is None
+
+    async def test_a_person_lists_their_own_never_choices_on_resources_that_remain(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        kept = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        gone = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.mute(tenant.owner, "agent", kept.id)
+        await service.mute(tenant.owner, "agent", gone.id)
+        await service.mute(admin, "agent", gone.id)
+        await db.delete(gone)
+        await db.flush()
+
+        [muted] = (await service.mutes(tenant.owner, resource_type="agent")).items
+        assert (muted.resource_id, muted.resource_name) == (kept.id, kept.name)
+        assert (await service.mutes(admin, resource_type="agent")).items == []
+        assert (await service.mutes(tenant.owner, resource_type="skill")).items == []
+        keyed = AuthContext(user_id=None, organization_id=tenant.org.id, role="owner")
+        assert (await service.mutes(keyed, resource_type="agent")).items == []
+
+    async def test_a_persons_mutes_go_with_their_account(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        agent = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.mute(admin, "agent", agent.id)
+        await service.mute(tenant.owner, "agent", agent.id)
+
+        await db.execute(delete(User).where(User.id == admin.user_id))
+
+        remaining = (await db.scalars(select(HousekeepingMute.user_id))).all()
+        assert remaining == [tenant.owner.user_id]
 
 
 class TestUsage:
@@ -853,6 +1013,135 @@ class TestArchiveTime:
         assert workflow.archived_at is None
 
 
+AT = datetime(2026, 12, 9, 12, tzinfo=UTC)
+"""A Wednesday; its week started on Monday, 7 December."""
+
+
+async def _seen(
+    db: AsyncSession, resource_id: uuid.UUID, *, first: datetime, closed: datetime | None = None
+) -> None:
+    await db.execute(
+        HousekeepingFinding.__table__.update()
+        .where(HousekeepingFinding.resource_id == resource_id)
+        .values(first_seen_at=first, closed_at=closed)
+    )
+
+
+class TestWeekly:
+    async def test_each_week_counts_what_was_open_at_its_end(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        kept = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        cleared = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await _seen(db, kept.id, first=datetime(2026, 11, 4, tzinfo=UTC))
+        await _seen(
+            db,
+            cleared.id,
+            first=datetime(2026, 10, 1, tzinfo=UTC),
+            closed=datetime(2026, 11, 18, tzinfo=UTC),
+        )
+        await db.execute(
+            HousekeepingFinding.__table__.update()
+            .where(HousekeepingFinding.resource_id == kept.id)
+            .values(estimated_monthly_usd=Decimal("4.5"))
+        )
+
+        series = await service.weekly(tenant.owner, now=AT)
+
+        assert series.money_visible is True
+        assert [(w.week_start, w.count, w.estimated_monthly_usd) for w in series.weeks] == [
+            (date(2026, 10, 19), 1, None),
+            (date(2026, 10, 26), 1, None),
+            (date(2026, 11, 2), 2, Decimal("4.5")),
+            (date(2026, 11, 9), 2, Decimal("4.5")),
+            (date(2026, 11, 16), 1, Decimal("4.5")),
+            (date(2026, 11, 23), 1, Decimal("4.5")),
+            (date(2026, 11, 30), 1, Decimal("4.5")),
+            (date(2026, 12, 7), 1, Decimal("4.5")),
+        ]
+
+    async def test_this_week_is_what_the_summary_counts_now(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        await tenant.workflow(archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        series = await service.weekly(tenant.owner)
+        summary = await service.summary(tenant.owner)
+
+        assert series.weeks[-1].count == sum(item.count for item in summary.items) == 2
+
+    async def test_a_member_who_may_not_see_spending_gets_no_amounts(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        await tenant.agent(owner=member, status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(
+            HousekeepingFinding.__table__.update().values(estimated_monthly_usd=Decimal("4.5"))
+        )
+
+        series = await service.weekly(member)
+
+        assert series.money_visible is False
+        assert series.weeks[-1].count == 1
+        assert {week.estimated_monthly_usd for week in series.weeks} == {None}
+
+    async def test_a_deleted_resource_counts_for_its_owner_or_whoever_holds_the_settings(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        shared = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        personal = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        closed = datetime(2026, 12, 1, tzinfo=UTC)
+        await _seen(db, shared.id, first=datetime(2026, 11, 2, tzinfo=UTC), closed=closed)
+        await _seen(db, personal.id, first=datetime(2026, 11, 16, tzinfo=UTC), closed=closed)
+        await db.execute(
+            HousekeepingFinding.__table__.update()
+            .where(HousekeepingFinding.resource_id == personal.id)
+            .values(owner_user_id=member.user_id)
+        )
+        await db.execute(delete(Agent).where(Agent.id.in_([shared.id, personal.id])))
+
+        by_owner = await service.weekly(tenant.owner, now=AT)
+        by_member = await service.weekly(member, now=AT)
+
+        assert [week.count for week in by_owner.weeks] == [0, 0, 1, 1, 1, 1, 0, 0]
+        assert [week.count for week in by_member.weeks] == [0, 0, 0, 0, 1, 1, 0, 0]
+
+    async def test_weeks_start_on_monday_in_the_callers_own_zone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        sunday_noon = datetime(2026, 12, 6, 12, tzinfo=UTC)
+        service = HousekeepingService(db)
+
+        in_utc = await service.weekly(tenant.owner, now=sunday_noon)
+        user = await db.get(User, tenant.owner.user_id)
+        assert user is not None
+        user.time_zone = "Pacific/Auckland"
+        await db.flush()
+        in_auckland = await service.weekly(tenant.owner, now=sunday_noon)
+
+        assert in_utc.weeks[-1].week_start == date(2026, 11, 30)
+        assert in_auckland.weeks[-1].week_start == date(2026, 12, 7)
+        assert len(in_auckland.weeks) == 8
+
+    async def test_a_context_with_no_subject_counts_in_utc(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        series = await HousekeepingService(db).weekly(AuthContext.anonymous(tenant.org.id), now=AT)
+
+        assert series.weeks[-1].week_start == date(2026, 12, 7)
+        assert {week.count for week in series.weeks} == {0}
+
+
 class TestNobodySignedIn:
     async def test_a_context_with_no_subject_sees_and_reaches_nothing(
         self, db: AsyncSession, tenant: Tenant
@@ -901,8 +1190,16 @@ class TestSettings:
             )
         )
         assert [entry.details for entry in entries] == [
-            {"fields": ["agent"]},
-            {"fields": ["agent"]},
+            {
+                "fields": ["agent"],
+                "changes": [{"setting": "agent", "value": "days", "before": 60, "after": 90}],
+            },
+            {
+                "fields": ["agent"],
+                "changes": [
+                    {"setting": "agent", "value": "enabled", "before": True, "after": False}
+                ],
+            },
         ]
 
     async def test_settings_of_an_organization_that_is_gone_are_not_found(

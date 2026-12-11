@@ -179,6 +179,50 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("marks a warning resolved, and says why a revocation will not happen", () => {
+    expect(
+      say({
+        wording: "api_key_revocation_warning",
+        key_name: "CI deploy",
+        days: "90",
+        revoke_on: "2026-12-14",
+        resolved: "called_off",
+      }),
+    ).toMatch(/^Resolved: Your API key “CI deploy” has not been used for 90 days/);
+    expect(
+      say({ wording: "api_key_revocation_called_off", key_name: "CI deploy", reason: "used" }),
+    ).toBe("Your API key “CI deploy” will no longer be revoked: it was used again.");
+    expect(
+      say({ wording: "api_key_revocation_called_off", key_name: "CI deploy", reason: "later" }),
+    ).toBe(
+      "Your API key “CI deploy” will no longer be revoked: its revocation moved more than a week away.",
+    );
+    expect(say({ wording: "api_key_revoke_failed", key_name: "CI deploy" })).toBe(
+      "Housekeeping could not revoke the API key “CI deploy”. It will try again on its next pass.",
+    );
+  });
+
+  it("words a pause housekeeping could not make", () => {
+    expect(
+      say({
+        wording: "housekeeping_pause_failed",
+        resource_kind: "routine",
+        resource_name: "Digest",
+      }),
+    ).toBe(
+      "Housekeeping could not pause the routine “Digest”. It will try again on its next pass.",
+    );
+    expect(
+      say({
+        wording: "housekeeping_pause_failed",
+        resource_kind: "knowledge_base",
+        resource_name: "Handbook",
+      }),
+    ).toBe(
+      "Housekeeping could not pause the scheduled syncs of “Handbook”. It will try again on its next pass.",
+    );
+  });
+
   it("words ingestion and syncs", () => {
     expect(say({ wording: "ingestion_failed", filename: "a.pdf", error_message: "Empty" })).toBe(
       "“a.pdf” failed to ingest: Empty",
@@ -244,6 +288,37 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("words a planned pause carried out or called off, and marks its warning resolved", () => {
+    const routine = { resource_kind: "routine", resource_name: "Digest" };
+    expect(say({ wording: "housekeeping_pause_done", ...routine })).toBe(
+      "Housekeeping paused the routine “Digest”, as it warned. Resume it if it is still needed.",
+    );
+    expect(say({ wording: "housekeeping_pause_called_off", ...routine, reason: "kept" })).toBe(
+      "Housekeeping will no longer pause the routine “Digest”: somebody kept it.",
+    );
+    expect(
+      say({
+        wording: "housekeeping_pause_called_off",
+        resource_kind: "knowledge_base",
+        resource_name: "Handbook",
+        reason: "paused",
+      }),
+    ).toBe(
+      "Housekeeping will no longer pause the scheduled syncs of “Handbook”: they were paused by hand.",
+    );
+    expect(
+      say({
+        ...routine,
+        wording: "housekeeping_pause_planned",
+        days: "31",
+        due_on: "2026-12-15",
+        resolved: "done",
+      }),
+    ).toBe(
+      "Resolved: Housekeeping will pause the routine “Digest” on 2026-12-15: nobody has read its output for 31 days. Keep it to stop this; Remind me later doesn't.",
+    );
+  });
+
   it("words the weekly housekeeping digest, with an amount only when one was kept", () => {
     expect(
       say({ wording: "housekeeping_digest", org_name: "Acme", count: "4", saving: "12.5" }),
@@ -261,6 +336,17 @@ describe("wordedSummary", () => {
         (value) => `${value} zł`,
       ),
     ).toBe("Porządki: 3 rzeczy do przejrzenia w Acme, około 10 zł miesięcznie.");
+  });
+
+  it("says on which day the digest counted, in the reader's own time zone", () => {
+    expect(
+      say({
+        wording: "housekeeping_digest",
+        org_name: "Acme",
+        count: "2",
+        as_of: "2026-12-07T08:00:00+01:00",
+      }),
+    ).toBe("Housekeeping: 2 things to review in Acme, as of 2026-12-07.");
   });
 
   it("words MCP servers going down and coming back", () => {
@@ -438,6 +524,16 @@ describe("every locale", () => {
       days: "31",
       due_on: "2026-12-15",
     },
+    { wording: "housekeeping_pause_done", resource_kind: "routine", resource_name: "Digest" },
+    {
+      wording: "housekeeping_pause_called_off",
+      resource_kind: "knowledge_base",
+      resource_name: "Handbook",
+      reason: "used",
+    },
+    { wording: "api_key_revocation_called_off", key_name: "CI", reason: "kept" },
+    { wording: "api_key_revoke_failed", key_name: "CI" },
+    { wording: "housekeeping_pause_failed", resource_kind: "routine", resource_name: "Digest" },
     { wording: "housekeeping_digest", org_name: "Acme", count: "2", saving: "3" },
     { wording: "housekeeping_digest_org", org_name: "Acme", count: "1" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },

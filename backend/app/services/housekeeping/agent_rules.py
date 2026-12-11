@@ -1,10 +1,14 @@
-"""The rule for agents nobody uses any more."""
+"""The rules about agents: one nobody uses any more, and one still bound to what was put away."""
 
 from datetime import timedelta
 from decimal import Decimal
+from uuid import UUID
+
+from pydantic import JsonValue
 
 from app.repositories import housekeeping_repo
 from app.services.housekeeping.rules import Candidate, RuleInput
+from app.services.resource_usage import live_agents_binding_each, live_agents_binding_mcp_each
 from app.services.usage import UsageService
 
 SPEND_WINDOW = timedelta(days=30)
@@ -60,4 +64,57 @@ class AgentUnused:
                 else None,
             )
             for agent_id in unused
+        ]
+
+
+class AgentArchivedBindings:
+    """A live agent whose draft or served version binds an archived resource → suggest removing it.
+
+    An archived skill, knowledge base or MCP server stays bound until somebody edits
+    the agent, and while it is bound it is never offered for deletion. `bindings`
+    names each one, by type, id and name, in the order the Agents list shows them.
+    """
+
+    key = "agent_archived_bindings"
+    money_params: tuple[str, ...] = ()
+
+    async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
+        if not rule_input.settings.agent.enabled:
+            return []
+        db, organization_id = rule_input.db, rule_input.organization_id
+        archived = await housekeeping_repo.archived_bindable(db, organization_id=organization_id)
+        if not archived:
+            return []
+
+        def ids(resource_type: str) -> list[UUID]:
+            return [resource_id for kind, resource_id, _ in archived if kind == resource_type]
+
+        binding = {
+            "skill": await live_agents_binding_each(
+                db, organization_id=organization_id, kind="skill", resource_ids=ids("skill")
+            ),
+            "knowledge_base": await live_agents_binding_each(
+                db,
+                organization_id=organization_id,
+                kind="knowledge_base",
+                resource_ids=ids("knowledge_base"),
+            ),
+            "mcp_connection": await live_agents_binding_mcp_each(
+                db, organization_id=organization_id, connection_ids=ids("mcp_connection")
+            ),
+        }
+        bound: dict[UUID, list[JsonValue]] = {}
+        for resource_type, resource_id, name in archived:
+            for agent_id in sorted(binding[resource_type].get(resource_id, ())):
+                bound.setdefault(agent_id, []).append(
+                    {"type": resource_type, "id": str(resource_id), "name": name}
+                )
+        return [
+            Candidate(
+                resource_type="agent",
+                resource_id=agent_id,
+                reason_key="archived_bindings",
+                params={"count": len(bindings), "bindings": bindings},
+            )
+            for agent_id, bindings in bound.items()
         ]

@@ -268,7 +268,7 @@ async def test_removing_and_reinviting_a_member_does_not_restore_google_grants(
         accounts.append(account)
     await db.flush()
     identifiers = [row.id for row in accounts]
-    await end_membership(db, member)
+    await end_membership(db, member, actor_user_id=None)
     db.add(OrganizationMember(organization_id=first.id, user_id=user.id, role="member"))
     await db.flush()
     remaining = list(

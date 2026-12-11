@@ -7,7 +7,7 @@ defaults as they move.
 """
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -74,6 +74,8 @@ class HousekeepingSwitch(BaseModel):
 class HousekeepingSettingsRead(BaseModel):
     """Every suggestion type, each resolved against its default."""
 
+    enabled: bool = True
+    """Housekeeping as a whole; off, nothing is judged, suggested, paused or revoked."""
     routine_unread: HousekeepingRule
     routine_paused: HousekeepingRule
     agent: HousekeepingRule
@@ -175,7 +177,10 @@ def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSett
     auto_pause = stored.get("auto_pause")
     enabled = auto_pause.get("enabled") if isinstance(auto_pause, dict) else None
     switches["auto_pause"] = HousekeepingSwitch(enabled=enabled is True)
-    return HousekeepingSettingsRead.model_validate({**resolved, **switches})
+    master = stored.get("enabled")
+    return HousekeepingSettingsRead.model_validate(
+        {"enabled": master if isinstance(master, bool) else True, **resolved, **switches}
+    )
 
 
 class _RuleUpdate(BaseModel):
@@ -210,6 +215,7 @@ class HousekeepingSettingsUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    enabled: bool | None = None
     routine_unread: _RuleUpdate | None = None
     routine_paused: _RuleUpdate | None = None
     agent: _RuleUpdate | None = None
@@ -231,6 +237,57 @@ class HousekeepingSettingsUpdate(BaseModel):
     eval_schedule_unchanged: _SwitchUpdate | None = None
     agent_expensive_model: _SwitchUpdate | None = None
     auto_pause: _SwitchUpdate | None = None
+
+
+PlannedActionKind = Literal["pause", "revoke"]
+
+
+class HousekeepingPlanned(BaseModel):
+    """An automatic action housekeeping announced on a resource and has not carried out yet.
+
+    A pause comes from the auto-pause policy, a revocation from the unused API key
+    policy. Keeping the resource stops either; Remind me later does not.
+    """
+
+    kind: PlannedActionKind
+    warned_at: datetime
+    due_at: datetime
+
+
+class HousekeepingOwner(BaseModel):
+    """Who a resource belongs to. `name` is their full name, none when they never gave one;
+    never an email."""
+
+    user_id: UUID
+    name: str | None
+
+
+class HousekeepingIdentity(BaseModel):
+    """What the console draws a resource with; only the fields of its own type are set.
+
+    An agent's avatar, a routine's schedule, whether a routine or a watch is switched
+    on, a watch's cadence, a bot's platform, a model's provider, an MCP server's
+    address and catalog entry, a workflow's icon or an MCP server's catalog mark, the
+    connectors a knowledge base syncs from (none for uploads alone) and an API key's
+    prefix.
+    """
+
+    slug: str | None = None
+    has_avatar: bool | None = None
+    avatar_color: int | None = None
+    schedule_kind: str | None = None
+    interval_seconds: int | None = None
+    cron_expression: str | None = None
+    time_zone: str | None = None
+    active: bool | None = None
+    cadence_minutes: int | None = None
+    platform: str | None = None
+    provider: str | None = None
+    server_url: str | None = None
+    catalog_key: str | None = None
+    icon: str | None = None
+    source_types: list[str] | None = None
+    prefix: str | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
@@ -258,6 +315,11 @@ class HousekeepingFindingRead(BaseModel):
     evidence_as_of: datetime
     first_seen_at: datetime
     snoozed_until: datetime | None = None
+    planned_action: HousekeepingPlanned | None = None
+    """What housekeeping will do to the resource by itself, and when, unless somebody acts."""
+    owner: HousekeepingOwner | None = None
+    """Who the resource belongs to; none for one the organization holds, like a bot."""
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
 class HousekeepingFindingList(BaseModel):
@@ -265,6 +327,8 @@ class HousekeepingFindingList(BaseModel):
     total: int
     as_of: datetime | None
     """Up to when usage was aggregated; null before the first aggregation."""
+    enabled: bool = True
+    """False while the organization has housekeeping switched off; nothing is listed then."""
 
 
 class HousekeepingSummaryItem(BaseModel):
@@ -274,6 +338,7 @@ class HousekeepingSummaryItem(BaseModel):
     newest_since: datetime
     """When the most recent of these findings was first raised; moves only with a new one."""
     estimated_monthly_usd: Decimal | None
+    """Null for a caller who may not see spending, and when no finding of the type names one."""
 
 
 class HousekeepingSummary(BaseModel):
@@ -281,6 +346,24 @@ class HousekeepingSummary(BaseModel):
 
     items: list[HousekeepingSummaryItem]
     as_of: datetime | None
+    money_visible: bool
+    enabled: bool = True
+    """False while the organization has housekeeping switched off; nothing is counted then."""
+
+
+class HousekeepingWeek(BaseModel):
+    week_start: date
+    """The Monday the week starts on, in the caller's own time zone."""
+    count: int
+    """Resources with an open finding at the end of the week; for this week, now."""
+    estimated_monthly_usd: Decimal | None
+    """Null for a caller who may not see spending, and when no finding then names one."""
+
+
+class HousekeepingWeeklySeries(BaseModel):
+    """What the caller had to review at the end of each of the last eight weeks, oldest first."""
+
+    weeks: list[HousekeepingWeek]
     money_visible: bool
 
 
@@ -303,8 +386,196 @@ class HousekeepingKeepRead(BaseModel):
     expires_at: datetime | None
     created_at: datetime
     decided_by_user_id: UUID | None
-    # Filled only where the keep is read back on a resource's usage; never an email.
+    # Filled only where a keep is read back on a resource or a list; never an email.
     decided_by_name: str | None = None
+    resource_name: str = ""
+    parent_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
+
+
+class HousekeepingKeepList(BaseModel):
+    items: list[HousekeepingKeepRead]
+
+
+class HousekeepingMuteRead(BaseModel):
+    """A resource the caller chose never to be reminded about."""
+
+    resource_type: str
+    resource_id: UUID
+    resource_name: str
+    muted_at: datetime
+    parent_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
+
+
+class HousekeepingMuteList(BaseModel):
+    items: list[HousekeepingMuteRead]
+
+
+HousekeepingHistoryKind = Literal[
+    "resolved",
+    "settings_updated",
+    "kept",
+    "keep_withdrawn",
+    "keep_expired",
+    "paused_by_policy",
+    "revoked_by_policy",
+    "pause_called_off",
+    "archived",
+    "deleted",
+    "paused",
+    "deactivated",
+    "revoked",
+    "changed",
+    "restored",
+    "resumed",
+    "pause_planned",
+    "revocation_planned",
+    "revocation_withdrawn",
+    "pause_failed",
+    "revoke_failed",
+    "muted",
+    "unmuted",
+    "snoozed",
+    "unsnoozed",
+]
+
+
+class HousekeepingChange(BaseModel):
+    """What a person changed on a resource that may settle its suggestions, for History.
+
+    Attributes:
+        what: Which part changed, a key History words: `sync_schedule`, `sync_source`,
+            `source_removed`, `schedule`, `routine`, `paused`, `resumed`, `model`,
+            `published`, `deployed`.
+        before: The value it had, where the change has one.
+        after: The value it has now.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    what: str
+    before: JsonValue = None
+    after: JsonValue = None
+
+
+class HousekeepingSettingChange(BaseModel):
+    """One setting a settings change moved, for History.
+
+    Attributes:
+        setting: The suggestion type, or `enabled` for housekeeping as a whole.
+        value: Which of its values moved: whether it is on, or its threshold in days.
+        before: The value it had, resolved against its default.
+        after: The value it has now.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    setting: str
+    value: Literal["enabled", "days"]
+    before: bool | int
+    after: bool | int
+
+
+def setting_changes(
+    before: HousekeepingSettingsRead, after: HousekeepingSettingsRead
+) -> list[HousekeepingSettingChange]:
+    """Every value that differs between two resolved settings, master switch first."""
+    changes: list[HousekeepingSettingChange] = []
+    if before.enabled != after.enabled:
+        changes.append(
+            HousekeepingSettingChange(
+                setting="enabled", value="enabled", before=before.enabled, after=after.enabled
+            )
+        )
+    for setting in [name for name in HousekeepingSettingsRead.model_fields if name != "enabled"]:
+        old, new = getattr(before, setting), getattr(after, setting)
+        for value in ("enabled", "days"):
+            was, now = getattr(old, value, None), getattr(new, value, None)
+            if was is not None and now is not None and was != now:
+                changes.append(
+                    HousekeepingSettingChange(setting=setting, value=value, before=was, after=now)
+                )
+    return changes
+
+
+class HousekeepingVia(BaseModel):
+    """What a person acted through, when it was not themselves at the console.
+
+    Attributes:
+        kind: An organization API key, an in-app assistant such as the Architect, an AI
+            client connected over OAuth, a routine running as its creator, an
+            environment's automatic promotion of the version they published, removing
+            the key's holder from the organization, or the holder leaving it.
+        label: The key's prefix, the assistant's name or the routine's name; none for
+            an AI client, or a routine that is gone.
+    """
+
+    kind: Literal[
+        "api_key", "assistant", "ai_client", "routine", "promotion", "member_removed", "member_left"
+    ]
+    label: str | None = None
+
+
+class HousekeepingHistoryItem(BaseModel):
+    """One thing done about housekeeping: a decision, the policy acting, or an action on a
+    resource while housekeeping suggested something about it.
+
+    Attributes:
+        actor_user_id: Who did it; `None` when the policy did it on its own.
+        actor_name: Their name, never an email.
+        via: What they acted through, when it was not themselves at the console.
+        system: Nobody acted and housekeeping did not write it either: a command run on
+            the server, or a change made for a person who was not named.
+        resource_name: As the resource is named now, or as the entry recorded it if it is gone.
+        reason: Why: a keep's reason, why a pause was called off, or the suggestion's reason;
+            `pause_planned` or `paused_by_housekeeping` when a pause, not a suggestion, was open.
+        days: How long the resource had gone unused, where the entry says.
+        params: The suggestion's own figures, which its reason is worded with; for
+            `pause_planned`, the `due_at` it was planned for.
+        fields: For a settings change, which settings changed.
+        due_at: For a planned pause or revocation, when it was to happen.
+        until: For a keep, or one that ran out, when it was set to end; for a
+            suggestion put off for later, when it comes back.
+        stopped: For an archived agent, how many of each kind the archive switched off with it.
+        settings: For a settings change, each value it moved, before and after; empty for
+            an entry recorded before values were.
+        change: For a change that settled a suggestion, which part changed.
+        before: What that part was, where the change has a value.
+        after: What it is now.
+        suggested_again_at: For a change that settled a suggestion, when a later pass
+            raised the same suggestion on the resource again, if one has.
+    """
+
+    id: UUID
+    at: datetime
+    kind: HousekeepingHistoryKind
+    actor_user_id: UUID | None
+    actor_name: str | None = None
+    via: HousekeepingVia | None = None
+    system: bool = False
+    resource_type: str | None = None
+    resource_id: UUID | None = None
+    resource_name: str | None = None
+    reason: str | None = None
+    days: int | None = None
+    params: dict[str, JsonValue] = Field(default_factory=dict)
+    fields: list[str] = Field(default_factory=list)
+    due_at: datetime | None = None
+    until: datetime | None = None
+    stopped: dict[str, int] = Field(default_factory=dict)
+    settings: list[HousekeepingSettingChange] = Field(default_factory=list)
+    change: str | None = None
+    before: JsonValue = None
+    after: JsonValue = None
+    suggested_again_at: datetime | None = None
+
+
+class HousekeepingHistoryList(BaseModel):
+    items: list[HousekeepingHistoryItem]
+    total: int
 
 
 class HousekeepingSnoozeCreate(BaseModel):
@@ -318,24 +589,30 @@ class HousekeepingSnoozeRead(BaseModel):
     until: datetime
 
 
-PlannedActionResourceType = Literal["routine", "knowledge_base"]
+PlannedActionResourceType = Literal["routine", "knowledge_base", "api_key"]
 
 
 class HousekeepingPlannedActionRead(BaseModel):
-    """A pause the housekeeping policy announced.
+    """A pause or a revocation the housekeeping policy announced.
 
-    Pending until `done_at`, and from then in effect until somebody switches the
-    resource back on, which the next nightly pass notices. `source_ids` are the
-    scheduled sources a knowledge base's pause switched off.
+    A pause is pending until `done_at`, and from then in effect until somebody
+    switches the resource back on, which the next nightly pass notices.
+    `source_ids` are the scheduled sources a knowledge base's pause switched off.
+    A revocation is listed only while pending: once done, the key is revoked.
     """
 
     id: UUID
+    kind: PlannedActionKind = "pause"
     resource_type: str
     resource_id: UUID
     warned_at: datetime
     due_at: datetime
     done_at: datetime | None
     source_ids: list[UUID]
+    resource_name: str = ""
+    parent_id: UUID | None = None
+    owner: HousekeepingOwner | None = None
+    identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
 
 
 class HousekeepingPlannedActionList(BaseModel):
@@ -388,8 +665,17 @@ class ResourceUsageRead(BaseModel):
     """When idleness is counted from: the last use, or when tracking started."""
     as_of: datetime | None
     keep: HousekeepingKeepRead | None
+    planned_action: HousekeepingPlanned | None = None
+    """What housekeeping will do to the resource by itself, and when, unless somebody acts."""
+    muted: bool = False
+    """The caller chose never to be reminded about the resource; nobody else's view changes."""
     cost_30d_usd: Decimal | None
-    """Spent in the last 30 days; null when the caller may not see spending."""
+    """Spent in the last 30 days, an agent's evals left out; null when the caller may not
+    see spending."""
+    eval_cost_30d_usd: Decimal | None = None
+    """What evaluating an agent cost in the last 30 days; null for other resources."""
+    never_used: bool = False
+    """No use was ever recorded, and recording began before the resource existed."""
     fires_30d: int | None = None
     """Runs a routine or watch started in the last 30 days; null for other resources."""
     read_days_60d: int | None = None
@@ -410,13 +696,17 @@ class ResourceUsageRead(BaseModel):
 
 
 class HousekeepingDigestItem(BaseModel):
-    """One resource a member could clean up, as the weekly digest lists it."""
+    """One resource a member could clean up, as the weekly digest lists it.
+
+    `path` is the list whose To review filter holds it, where the digest links it.
+    """
 
     resource_type: str
     resource_id: UUID
     name: str
     reason: str
     estimated_monthly_usd: Decimal | None
+    path: str
 
 
 class HousekeepingDigestType(BaseModel):
@@ -442,10 +732,16 @@ class HousekeepingDigestOrganization(BaseModel):
 
 
 class HousekeepingDigest(BaseModel):
-    """What one member is told on Monday morning about what they could clean up."""
+    """What one member is told on Monday morning about what they could clean up.
+
+    The counts are the reader's own Housekeeping card at `as_of`, in their time
+    zone; `path` is where that card, or the list holding their suggestions, is.
+    """
 
     locale: str
     organization_name: str
+    as_of: datetime
+    path: str
     count: int
     estimated_monthly_usd: Decimal | None
     items: list[HousekeepingDigestItem]

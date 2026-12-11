@@ -21,11 +21,17 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
+    HousekeepingHistoryItem,
+    HousekeepingHistoryList,
+    HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMuteList,
     HousekeepingPlannedActionList,
     HousekeepingPlannedActionRead,
     HousekeepingSnoozeRead,
     HousekeepingSummary,
+    HousekeepingWeek,
+    HousekeepingWeeklySeries,
     ResourceUsageRead,
     resolve_settings,
 )
@@ -33,6 +39,7 @@ from app.schemas.housekeeping import (
 pytestmark = pytest.mark.anyio
 
 ORG = uuid4()
+ACTOR = uuid4()
 BASE = f"{settings.API_V1_STR}/housekeeping"
 SERVICE = "app.services.housekeeping.service.HousekeepingService"
 NOW = datetime(2026, 12, 2, tzinfo=UTC)
@@ -171,6 +178,62 @@ async def test_planned_pauses_are_listed_for_one_resource_type() -> None:
     assert listed.await_args.kwargs == {"resource_type": "knowledge_base"}
 
 
+async def test_keeps_are_listed_for_the_type_asked_or_every_type() -> None:
+    keep = HousekeepingKeepRead(
+        id=uuid4(),
+        resource_type="agent",
+        resource_id=uuid4(),
+        reason="seasonal",
+        note=None,
+        expires_at=None,
+        created_at=NOW,
+        decided_by_user_id=None,
+        decided_by_name="Olivia Park",
+    )
+    listed = AsyncMock(return_value=HousekeepingKeepList(items=[keep]))
+    with patch(f"{SERVICE}.keeps", new=listed):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/keeps", params={"resource_type": "agent"})
+            every = await client.get(f"{BASE}/keeps")
+            unknown = await client.get(f"{BASE}/keeps", params={"resource_type": "user"})
+
+    assert (response.status_code, every.status_code) == (200, 200)
+    assert response.json()["items"][0]["decided_by_name"] == "Olivia Park"
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"resource_type": "agent"},
+        {"resource_type": None},
+    ]
+    assert unknown.status_code == 422
+
+
+async def test_the_history_is_read_by_any_member_a_page_at_a_time() -> None:
+    item = HousekeepingHistoryItem(
+        id=uuid4(), at=NOW, kind="paused_by_policy", actor_user_id=None, days=40
+    )
+    listed = AsyncMock(return_value=HousekeepingHistoryList(items=[item], total=41))
+    with patch(f"{SERVICE}.history", new=listed):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/history", params={"skip": 40, "limit": 20})
+            own = await client.get(f"{BASE}/history", params={"own": "true"})
+            narrowed = await client.get(
+                f"{BASE}/history", params={"actor_user_id": str(ACTOR), "resource_type": "routine"}
+            )
+            too_many = await client.get(f"{BASE}/history", params={"limit": 101})
+            unknown_type = await client.get(f"{BASE}/history", params={"resource_type": "user"})
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 41
+    assert response.json()["items"][0]["kind"] == "paused_by_policy"
+    plain = {"actor_user_id": None, "resource_type": None}
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"skip": 40, "limit": 20, "own": False, **plain},
+        {"skip": 0, "limit": 50, "own": True, **plain},
+        {"skip": 0, "limit": 50, "own": False, "actor_user_id": ACTOR, "resource_type": "routine"},
+    ]
+    assert (own.status_code, narrowed.status_code) == (200, 200)
+    assert (too_many.status_code, unknown_type.status_code) == (422, 422)
+
+
 async def test_planned_pauses_of_a_watch_are_refused_before_the_service() -> None:
     async with _client() as client:
         response = await client.get(f"{BASE}/planned-actions", params={"resource_type": "watch"})
@@ -185,7 +248,28 @@ async def test_the_summary_is_returned_as_the_service_built_it() -> None:
             response = await client.get(f"{BASE}/summary")
 
     assert response.status_code == 200
-    assert response.json() == {"items": [], "as_of": None, "money_visible": False}
+    assert response.json() == {
+        "items": [],
+        "as_of": None,
+        "money_visible": False,
+        "enabled": True,
+    }
+
+
+async def test_the_weekly_series_is_returned_as_the_service_built_it() -> None:
+    series = HousekeepingWeeklySeries(
+        weeks=[HousekeepingWeek(week_start=NOW.date(), count=2, estimated_monthly_usd=None)],
+        money_visible=False,
+    )
+    with patch(f"{SERVICE}.weekly", new=AsyncMock(return_value=series)):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/summary/weekly")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "weeks": [{"week_start": "2026-12-02", "count": 2, "estimated_monthly_usd": None}],
+        "money_visible": False,
+    }
 
 
 async def test_a_keep_is_recorded_and_withdrawn() -> None:
@@ -259,6 +343,45 @@ async def test_a_finding_is_snoozed_and_shown_again() -> None:
     assert snoozed.await_args.args[1:] == (finding_id, "1m")
     assert removed.status_code == 204
     unsnoozed.assert_awaited_once()
+
+
+async def test_a_resource_is_muted_for_the_caller_and_unmuted() -> None:
+    resource_id = uuid4()
+    muted = AsyncMock()
+    unmuted = AsyncMock()
+    with (
+        patch(f"{SERVICE}.mute", new=muted),
+        patch(f"{SERVICE}.unmute", new=unmuted),
+    ):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.put(f"{BASE}/resources/routine/{resource_id}/mute")
+            removed = await client.delete(f"{BASE}/resources/routine/{resource_id}/mute")
+            unknown = await client.put(f"{BASE}/resources/table/{resource_id}/mute")
+
+    assert response.status_code == 204
+    assert muted.await_args is not None
+    assert muted.await_args.args[1:] == ("routine", resource_id)
+    assert removed.status_code == 204
+    assert unmuted.await_args is not None
+    assert unmuted.await_args.args[1:] == ("routine", resource_id)
+    assert unknown.status_code == 422
+
+
+async def test_a_caller_lists_their_own_never_choices_by_type_or_all() -> None:
+    listed = AsyncMock(return_value=HousekeepingMuteList(items=[]))
+    with patch(f"{SERVICE}.mutes", new=listed):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/mutes", params={"resource_type": "skill"})
+            every = await client.get(f"{BASE}/mutes")
+            unknown = await client.get(f"{BASE}/mutes", params={"resource_type": "user"})
+
+    assert (response.status_code, every.status_code) == (200, 200)
+    assert response.json() == {"items": []}
+    assert [call.kwargs for call in listed.await_args_list] == [
+        {"resource_type": "skill"},
+        {"resource_type": None},
+    ]
+    assert unknown.status_code == 422
 
 
 async def test_usage_of_a_resource_the_caller_cannot_reach_is_a_404() -> None:

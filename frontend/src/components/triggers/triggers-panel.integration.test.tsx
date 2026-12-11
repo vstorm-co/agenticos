@@ -1275,6 +1275,10 @@ describe("TriggersPanel housekeeping", () => {
   function servePause(done_at: string | null, row: Trigger) {
     useOrgStore.setState({ activeOrgId: "org-1" });
     serve([row]);
+    planPause(done_at, row);
+  }
+
+  function planPause(done_at: string | null, row: Trigger) {
     const normal = vi.mocked(apiClient.get).getMockImplementation()!;
     vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
       path === "/housekeeping/planned-actions"
@@ -1295,18 +1299,58 @@ describe("TriggersPanel housekeeping", () => {
     );
   }
 
-  it("says when housekeeping will pause a routine and pauses it now on request", async () => {
+  it("puts a planned pause beside the suggestion and says it in the review menu", async () => {
     const user = userEvent.setup();
-    servePause(null, trigger());
+    serveFinding("output_unread", { days: 40 }, trigger());
+    planPause(null, trigger());
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     await mount();
 
+    expect(await screen.findByText("Pauses Dec 8")).toBeVisible();
+    expect(
+      screen.queryByText(
+        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Review" }));
     expect(
       await screen.findByText(
         "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Pause now" }));
+    expect(screen.getAllByRole("menuitem", { name: "Pause" })).toHaveLength(1);
+    await user.click(screen.getByRole("menuitem", { name: "Pause" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+        is_active: false,
+      }),
+    );
+  });
+
+  it("offers pausing from the review menu when the suggestion shown has no pause of its own", async () => {
+    const user = userEvent.setup();
+    serveFinding("same_answer", { runs: 5 }, trigger());
+    planPause(null, trigger());
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Pause" })).toBeVisible();
+  });
+
+  it("opens a planned pause with no suggestion to review from its badge", async () => {
+    const user = userEvent.setup();
+    servePause(null, trigger());
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Pauses Dec 8" }));
+    expect(
+      await screen.findByText(
+        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Pause now" }));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
         is_active: false,
@@ -1400,7 +1444,7 @@ describe("TriggersPanel housekeeping", () => {
     expect(screen.queryByRole("menuitem", { name: "Switch to a watch" })).toBeNull();
   });
 
-  it("deletes a long-archived routine only once its name is typed", async () => {
+  it("deletes a long-archived routine after a plain confirmation", async () => {
     const user = userEvent.setup();
     const archived = trigger({ name: "Old digest", is_active: false, archived_at: "2026-01-01" });
     serveFinding("archived_long", { days: 200 }, archived);
@@ -1411,8 +1455,7 @@ describe("TriggersPanel housekeeping", () => {
     await user.click(await screen.findByRole("button", { name: "Review" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete…" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Delete Old digest?" }));
-    expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
-    await user.type(dialog.getByRole("textbox"), "Old digest");
+    expect(dialog.queryByRole("textbox")).toBeNull();
     await user.click(dialog.getByRole("button", { name: "Delete" }));
 
     await waitFor(() =>

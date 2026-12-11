@@ -1,6 +1,7 @@
 "use client";
 
 import { UsageCard } from "@/components/housekeeping";
+import type { UsageReview } from "@/components/housekeeping/usage-card";
 import { RoutineOptions } from "@/components/triggers/routine-options";
 
 import { FailurePolicyField } from "@/components/triggers/failure-policy-field";
@@ -104,6 +105,7 @@ export function WatchDialog({
   initialTask,
   initialIntervalMinutes,
   onCreated,
+  review,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -115,6 +117,8 @@ export function WatchDialog({
   initialIntervalMinutes?: number;
   /** Called once a new watch is saved; not when an existing one is changed. */
   onCreated?: () => void;
+  /** The watch's suggestion, with what its row's Review menu offers. */
+  review?: UsageReview;
 }) {
   const t = useTranslations("watches");
   const tIntegrations = useTranslations("pages.vault.connectedAccounts.setup");
@@ -342,7 +346,7 @@ export function WatchDialog({
           />
         }
       >
-        {watch && <UsageCard resourceType="watch" resourceId={watch.id} />}
+        {watch && <UsageCard resourceType="watch" resourceId={watch.id} review={review} />}
         <div hidden={!watch && step !== "configure"} className="space-y-4">
           <WatchAgentFields
             agentId={draft.agentId}

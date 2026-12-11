@@ -8,7 +8,9 @@
  * types have fixed parameters and are only switched on or off.
  */
 
+import type { BoundResource } from "./agent-unbind";
 import { apiClient } from "./api-client";
+import type { ScheduleKind } from "@/types/triggers";
 
 /**
  * Every type with a number of days, in the order the settings card shows them:
@@ -64,12 +66,15 @@ export interface HousekeepingSwitch {
 }
 
 export type HousekeepingSettings = Record<HousekeepingRuleKey, HousekeepingRule> &
-  Record<HousekeepingSwitchKey, HousekeepingSwitch>;
+  Record<HousekeepingSwitchKey, HousekeepingSwitch> & {
+    /** Housekeeping as a whole; off, nothing is judged, suggested, paused or revoked. */
+    enabled: boolean;
+  };
 
 /** The types to change; a type or a field left out keeps its current value. */
 export type HousekeepingSettingsUpdate = Partial<
   Record<HousekeepingRuleKey, Partial<HousekeepingRule>> &
-    Record<HousekeepingSwitchKey, Partial<HousekeepingSwitch>>
+    Record<HousekeepingSwitchKey, Partial<HousekeepingSwitch>> & { enabled: boolean }
 >;
 
 /** The smallest and largest threshold a type accepts, as the server checks it. */
@@ -109,6 +114,41 @@ export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
 
+/** Whom a resource belongs to; the read sends null for one the organization owns. */
+export interface HousekeepingOwner {
+  user_id: string;
+  /** Null when the person has no full name on record. */
+  name: string | null;
+}
+
+/** What draws a resource as itself on the Housekeeping page; each type fills its own fields. */
+export interface HousekeepingIdentity {
+  /** An agent's handle, picture and colour, for `AgentAvatar`. */
+  slug?: string | null;
+  has_avatar?: boolean | null;
+  avatar_color?: number | null;
+  /** A routine's schedule, and whether it or a watch is switched on. */
+  schedule_kind?: ScheduleKind | null;
+  interval_seconds?: number | null;
+  cron_expression?: string | null;
+  time_zone?: string | null;
+  active?: boolean | null;
+  /** How often a watch checks. */
+  cadence_minutes?: number | null;
+  /** A channel bot's chat platform. */
+  platform?: string | null;
+  /** A model's provider. */
+  provider?: string | null;
+  /** An MCP server's address, its catalog entry and the mark the catalog names. */
+  server_url?: string | null;
+  catalog_key?: string | null;
+  icon?: string | null;
+  /** The connectors a knowledge base syncs from, none for uploads alone. */
+  source_types?: string[] | null;
+  /** The start of an API key, as its list shows it. */
+  prefix?: string | null;
+}
+
 /** One open suggestion about one resource. */
 export interface HousekeepingFinding {
   id: string;
@@ -121,18 +161,31 @@ export interface HousekeepingFinding {
   rule: string;
   reason_key: string;
   /** What the reason's copy interpolates; money values only when the caller may see spending. */
-  params: Record<string, string | number | boolean | null>;
+  params: Record<string, HousekeepingParam>;
   estimated_monthly_usd: string | null;
   personal: boolean;
   evidence_as_of: string;
   first_seen_at: string;
   snoozed_until: string | null;
+  /** What housekeeping will do to the resource by itself, and when, unless somebody acts. */
+  planned_action?: HousekeepingPlanned | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
+}
+
+/** A pause or revocation housekeeping announced on a resource and has not carried out yet. */
+export interface HousekeepingPlanned {
+  kind: "pause" | "revoke";
+  warned_at: string;
+  due_at: string;
 }
 
 interface HousekeepingFindingList {
   items: HousekeepingFinding[];
   total: number;
   as_of: string | null;
+  /** False while the organization has housekeeping switched off; nothing is listed then. */
+  enabled: boolean;
 }
 
 export interface HousekeepingSummaryItem {
@@ -147,6 +200,21 @@ export interface HousekeepingSummary {
   items: HousekeepingSummaryItem[];
   as_of: string | null;
   money_visible: boolean;
+  /** False while the organization has housekeeping switched off; nothing is counted then. */
+  enabled: boolean;
+}
+
+export interface HousekeepingWeek {
+  /** The Monday the week starts on, in the caller's own time zone. */
+  week_start: string;
+  count: number;
+  estimated_monthly_usd: string | null;
+}
+
+/** What the caller had to review at the end of each of the last eight weeks, oldest first. */
+export interface HousekeepingWeeklySeries {
+  weeks: HousekeepingWeek[];
+  money_visible: boolean;
 }
 
 export interface HousekeepingKeep {
@@ -158,8 +226,28 @@ export interface HousekeepingKeep {
   expires_at: string | null;
   created_at: string;
   decided_by_user_id: string | null;
-  /** Set on a resource's usage; null when its author was erased or elsewhere. */
+  /** Set where a keep is read back; null when its author was erased or elsewhere. */
   decided_by_name: string | null;
+  /** The kept resource's name and parent, set on the keeps list. */
+  resource_name?: string;
+  parent_id?: string | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
+}
+
+/** The query naming one resource type, or none for every type. */
+function ofType(resourceType?: HousekeepingResourceType): Record<string, string> {
+  return resourceType === undefined ? {} : { resource_type: resourceType };
+}
+
+/** The keeps in effect on the resources the caller may act on, of one type or of all. */
+export async function listKeeps(
+  resourceType?: HousekeepingResourceType,
+): Promise<HousekeepingKeep[]> {
+  const page = await apiClient.get<{ items: HousekeepingKeep[] }>("/housekeeping/keeps", {
+    params: ofType(resourceType),
+  });
+  return page.items;
 }
 
 export interface HousekeepingKeepCreate {
@@ -179,7 +267,16 @@ export interface ResourceUsage {
   unused_since: string | null;
   as_of: string | null;
   keep: HousekeepingKeep | null;
+  /** What housekeeping will do to the resource by itself, and when, unless somebody acts. */
+  planned_action?: HousekeepingPlanned | null;
+  /** The caller chose never to be reminded about it; nobody else's view changes. */
+  muted?: boolean;
+  /** Spent in 30 days, an agent's evals left out. */
   cost_30d_usd: string | null;
+  /** What evaluating an agent cost in 30 days; null for other resources. */
+  eval_cost_30d_usd?: string | null;
+  /** No use was ever recorded, and recording began before the resource existed. */
+  never_used?: boolean;
   fires_30d: number | null;
   read_days_60d: number | null;
   /** Syncs a knowledge base started in 30 days; null for other resources. */
@@ -213,14 +310,14 @@ export interface ResourceUsage {
 
 const PAGE = 100;
 
-/** Every open suggestion of one resource type, all pages read. */
+/** Every open suggestion of one resource type, or of all of them, all pages read. */
 export async function listHousekeepingFindings(
-  resourceType: HousekeepingResourceType,
+  resourceType?: HousekeepingResourceType,
 ): Promise<HousekeepingFinding[]> {
   const items: HousekeepingFinding[] = [];
   for (let skip = 0; ; skip += PAGE) {
     const page = await apiClient.get<HousekeepingFindingList>("/housekeeping/findings", {
-      params: { resource_type: resourceType, skip: String(skip), limit: String(PAGE) },
+      params: { ...ofType(resourceType), skip: String(skip), limit: String(PAGE) },
     });
     items.push(...page.items);
     if (page.items.length < PAGE || items.length >= page.total) return items;
@@ -230,7 +327,9 @@ export async function listHousekeepingFindings(
 /** A pause the housekeeping policy announced, or made and still in effect. */
 export interface PlannedPause {
   id: string;
-  resource_type: "routine" | "knowledge_base";
+  /** A pause, or an API key's revocation; a revocation is listed only while pending. */
+  kind?: "pause" | "revoke";
+  resource_type: "routine" | "knowledge_base" | "api_key";
   resource_id: string;
   warned_at: string;
   due_at: string;
@@ -238,6 +337,18 @@ export interface PlannedPause {
   done_at: string | null;
   /** The scheduled sources a knowledge base's pause switched off. */
   source_ids: string[];
+  /** The resource's name, or empty for a routine nobody named. */
+  resource_name?: string;
+  /** The agent a routine belongs to: its route needs it. */
+  parent_id?: string | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
+}
+
+/** Every pause and revocation announced on what the caller may act on, whatever its type. */
+export async function listPlannedActions(): Promise<PlannedPause[]> {
+  const page = await apiClient.get<{ items: PlannedPause[] }>("/housekeeping/planned-actions");
+  return page.items;
 }
 
 export async function listPlannedPauses(
@@ -249,8 +360,130 @@ export async function listPlannedPauses(
   return page.items;
 }
 
+export type HousekeepingHistoryKind =
+  | "resolved"
+  | "settings_updated"
+  | "kept"
+  | "keep_withdrawn"
+  | "keep_expired"
+  | "paused_by_policy"
+  | "revoked_by_policy"
+  | "pause_called_off"
+  | "archived"
+  | "deleted"
+  | "paused"
+  | "deactivated"
+  | "revoked"
+  | "changed"
+  | "restored"
+  | "resumed"
+  | "pause_planned"
+  | "revocation_planned"
+  | "revocation_withdrawn"
+  | "pause_failed"
+  | "revoke_failed"
+  | "muted"
+  | "unmuted"
+  | "snoozed"
+  | "unsnoozed";
+
+/** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
+ * environment's automatic promotion. */
+export interface HousekeepingVia {
+  kind:
+    | "api_key"
+    | "assistant"
+    | "ai_client"
+    | "routine"
+    | "promotion"
+    | "member_removed"
+    | "member_left";
+  label: string | null;
+}
+
+/** One setting a settings change moved: `enabled` is housekeeping as a whole. */
+export interface HousekeepingSettingChange {
+  setting: string;
+  value: "enabled" | "days";
+  before: boolean | number;
+  after: boolean | number;
+}
+
+/** One thing decided or done about housekeeping, as the organization's history lists it. */
+export interface HousekeepingHistoryItem {
+  id: string;
+  at: string;
+  kind: HousekeepingHistoryKind;
+  /** Null when the policy did it on its own. */
+  actor_user_id: string | null;
+  /** Null when the person was erased, or has no name on record. */
+  actor_name: string | null;
+  /** What the person acted through, when it was not themselves at the console. */
+  via: HousekeepingVia | null;
+  /** Nobody acted and housekeeping did not write it either. */
+  system: boolean;
+  resource_type: HousekeepingResourceType | null;
+  resource_id: string | null;
+  resource_name: string | null;
+  /** A keep's reason, why a pause was called off, or the suggestion's reason; `pause_planned` or `paused_by_housekeeping` when a pause, not a suggestion, was open. */
+  reason: string | null;
+  days: number | null;
+  /** The suggestion's own figures, which its reason is worded with. */
+  params: Record<string, HousekeepingParam>;
+  fields: string[];
+  /** For an archived agent, how many of each kind the archive switched off with it. */
+  stopped: Record<string, number>;
+  /** For a planned pause or revocation, when it was to happen. */
+  due_at: string | null;
+  /** For a keep, or one that ran out, when it was set to end. */
+  until: string | null;
+  /** For a settings change, each value it moved; empty on an entry from before they were kept. */
+  settings: HousekeepingSettingChange[];
+  /** For a change that settled a suggestion: which part changed, e.g. `model`. */
+  change: string | null;
+  /** What that part was and is now, where the change has a value. */
+  before: HousekeepingParam;
+  after: HousekeepingParam;
+  /** For a change that settled a suggestion, when a later pass raised the same one again. */
+  suggested_again_at: string | null;
+}
+
+export interface HousekeepingHistoryPage {
+  items: HousekeepingHistoryItem[];
+  total: number;
+}
+
+/** Narrows the history to what one person did, or to one type of resource; null for any. */
+export interface HousekeepingHistoryFilters {
+  actor: string | null;
+  type: HousekeepingResourceType | null;
+}
+
+export const ANY_HISTORY: HousekeepingHistoryFilters = { actor: null, type: null };
+
+export async function listHousekeepingHistory(
+  skip: number,
+  limit: number,
+  own: boolean,
+  filters: HousekeepingHistoryFilters,
+): Promise<HousekeepingHistoryPage> {
+  return apiClient.get<HousekeepingHistoryPage>("/housekeeping/history", {
+    params: {
+      skip: String(skip),
+      limit: String(limit),
+      own: String(own),
+      ...(filters.actor === null ? {} : { actor_user_id: filters.actor }),
+      ...(filters.type === null ? {} : { resource_type: filters.type }),
+    },
+  });
+}
+
 export async function getHousekeepingSummary(): Promise<HousekeepingSummary> {
   return apiClient.get<HousekeepingSummary>("/housekeeping/summary");
+}
+
+export async function getHousekeepingWeekly(): Promise<HousekeepingWeeklySeries> {
+  return apiClient.get<HousekeepingWeeklySeries>("/housekeeping/summary/weekly");
 }
 
 export async function keepResource(keep: HousekeepingKeepCreate): Promise<HousekeepingKeep> {
@@ -265,6 +498,47 @@ export async function snoozeFinding(findingId: string, duration: SnoozeDuration)
   await apiClient.post(`/housekeeping/findings/${findingId}/snooze`, { duration });
 }
 
+/** Show a snoozed suggestion to the caller again at once. */
+export async function unsnoozeFinding(findingId: string): Promise<void> {
+  await apiClient.delete(`/housekeeping/findings/${findingId}/snooze`);
+}
+
+/** Never remind the caller about a resource again, whatever flags it. */
+export async function muteResource(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+): Promise<void> {
+  await apiClient.put(`/housekeeping/resources/${resourceType}/${resourceId}/mute`);
+}
+
+/** A resource the caller chose never to be reminded about. */
+export interface HousekeepingMute {
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  resource_name: string;
+  muted_at: string;
+  parent_id?: string | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
+}
+
+/** The caller's own Never choices on one type of resource or on all, the latest first. */
+export async function listMutes(
+  resourceType?: HousekeepingResourceType,
+): Promise<HousekeepingMute[]> {
+  const page = await apiClient.get<{ items: HousekeepingMute[] }>("/housekeeping/mutes", {
+    params: ofType(resourceType),
+  });
+  return page.items;
+}
+
+export async function unmuteResource(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+): Promise<void> {
+  await apiClient.delete(`/housekeeping/resources/${resourceType}/${resourceId}/mute`);
+}
+
 export async function getResourceUsage(
   resourceType: HousekeepingResourceType,
   resourceId: string,
@@ -272,6 +546,27 @@ export async function getResourceUsage(
   return apiClient.get<ResourceUsage>(
     `/housekeeping/resources/${resourceType}/${resourceId}/usage`,
   );
+}
+
+/** One value of a suggestion's `params`: JSON, as the server stored it. */
+export type HousekeepingParam =
+  string | number | boolean | null | HousekeepingParam[] | { [key: string]: HousekeepingParam };
+
+/** The archived resources an agent's suggestion names, in the order it names them. */
+export function archivedBindingsOf(
+  finding: HousekeepingFinding,
+): (BoundResource & { name: string })[] {
+  const bindings = finding.params.bindings;
+  if (!Array.isArray(bindings)) return [];
+  return bindings.flatMap((binding) => {
+    if (typeof binding !== "object" || binding === null || Array.isArray(binding)) return [];
+    const { type, id, name } = binding;
+    return (type === "skill" || type === "knowledge_base" || type === "mcp_connection") &&
+      typeof id === "string" &&
+      typeof name === "string"
+      ? [{ type, id, name }]
+      : [];
+  });
 }
 
 /**

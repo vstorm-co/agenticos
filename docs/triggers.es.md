@@ -1,5 +1,5 @@
 ---
-source_sha: "ab127e3b404b"
+source_sha: "4f1fc87e1093"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -184,7 +184,7 @@ Una sugerencia aparece en la fila de la rutina como una etiqueta con el motivo. 
 reúne las acciones propias de la fila para ese motivo - **Cambiar frecuencia** abre el editor de
 horarios con la cadencia propuesta, **Ejecutar solo a mano** pausa la rutina, **Cambiar a una
 vigilancia** abre una vigilancia nueva con la tarea de la rutina y un intervalo equivalente y pausa
-la rutina en cuanto se crea la vigilancia, y **Borrar** pide escribir el nombre - y dos que tiene
+la rutina en cuanto se crea la vigilancia, y **Borrar** pide confirmación - y dos que tiene
 toda sugerencia: **Conservar** y **Recordar más tarde**.
 
 El menú solo lo ve quien puede actuar sobre la rutina, y el ahorro estimado solo quien puede ver el
@@ -194,10 +194,13 @@ activadas y tienes una conexión propia que vigilar.
 Un aviso sobre la lista cuenta las rutinas pendientes de revisión y desde cuándo, y muestra a quien
 puede ver el gasto aproximadamente cuánto vale al mes ocuparse de ellas. **Revisar** abre el filtro
 **Por revisar**, que solo las lista a ellas. Cerrar el aviso lo oculta en este navegador hasta que la
-pasada nocturna genere una sugerencia nueva. El panel de ejecuciones de cada rutina tiene una tarjeta
+pasada nocturna genere una sugerencia nueva.
+
+El panel de ejecuciones de cada rutina tiene una tarjeta
 **Uso**: cuándo y quién leyó por última vez sus resultados, en cuántos de los últimos 60 días se
-leyeron, cuántas veces se ejecutó y cuánto costó en 30 días, y la conservación que retiene sus
-sugerencias.
+leyeron, cuántas veces se ejecutó y cuánto costó en 30 días, la conservación que retiene sus
+sugerencias, y la sugerencia sobre la rutina con su menú **Revisar**. El diálogo de ajustes de una
+vigilancia tiene la misma tarjeta para la vigilancia.
 
 Cuando la organización ha activado [la pausa automática](governance.md#housekeeping-auto-pause), una
 rutina cuyos resultados nadie lee muestra el día en que la limpieza la pausará, con **Conservar** y

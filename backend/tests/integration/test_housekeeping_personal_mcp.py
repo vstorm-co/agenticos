@@ -23,7 +23,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import AgentVersion
 from app.db.models.agent_run import RunSurface
 from app.db.models.deployment_settings import DeploymentSettings
-from app.db.models.housekeeping import HousekeepingFinding
+from app.db.models.housekeeping import HousekeepingFinding, HousekeepingMute
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_last_use import (
@@ -311,6 +311,29 @@ class TestWhichOrganization:
         assert [finding.organization_id for finding in found] == [other.org.id]
         assert found[0].params["last_called_at"] == _days_ago(70).isoformat()
 
+    async def test_never_where_it_moved_to_hides_it_there_and_keeps_the_first_choice(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        other = await Tenant(db).setup()
+        there = await _join(other, tenant.owner)
+        connection = await _own(db, tenant.owner)
+        await _called(db, tenant.org, connection, days_ago=90)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await service.mute(tenant.owner, "mcp_connection", connection.id)
+        await _called(db, other.org, connection, days_ago=70)
+        await service.compute(tenant.org.id, now=NOW)
+        await service.compute(other.org.id, now=NOW)
+        assert [f.resource_id for f in (await service.findings(there)).items] == [connection.id]
+
+        await service.mute(there, "mcp_connection", connection.id)
+
+        assert (await service.findings(there)).items == []
+        await service.unmute(there, "mcp_connection", connection.id)
+        assert [f.resource_id for f in (await service.findings(there)).items] == [connection.id]
+        muted_in = (await db.scalars(select(HousekeepingMute.organization_id))).all()
+        assert muted_in == [tenant.org.id]
+
     async def test_a_use_where_the_owner_no_longer_belongs_does_not_decide_it(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -402,6 +425,7 @@ class TestOnlyItsOwner:
         assert {f.resource_name for f in mine} == {"My wiki", archived.name}
         usage = await service.usage(member, "mcp_connection", unused.id)
         assert usage.last_used_at == _days_ago(90)
+        assert usage.mcp is None
 
         key = replace(member, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.MCP_MANAGE}))
         assert not ids & {f.resource_id for f in (await service.findings(elsewhere)).items}

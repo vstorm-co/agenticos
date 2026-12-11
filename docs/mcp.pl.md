@@ -1,5 +1,5 @@
 ---
-source_sha: "21fe8cde2e62"
+source_sha: "6a13e2085fe5"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -979,7 +979,7 @@ dawno nie wywołał, i usunięcie serwera długo leżącego w archiwum. To samo
 podpowiadają członkowi o jego własnych połączeniach, tylko jemu; zobacz
 [Porządki](governance.md#housekeeping). Stan **Do przejrzenia** w filtrze
 pokazuje serwery organizacji członkom z `mcp:manage`, a własne połączenia
-członka, oznaczone jako **Twoje**, temu członkowi. Strona trzyma filtr stanu w
+członka, każde na karcie swojego serwera, temu członkowi. Strona trzyma filtr stanu w
 swoim adresie, jako `?show=review` albo `?show=archived`.
 
 W oknie połączeń serwera konto organizacji mówi, kiedy agent ostatnio go
@@ -1023,7 +1023,8 @@ działa, że opis jest uczciwy — a odbity rejestr takiej obietnicy złożyć n
 ### Rejestr jest na tej samej liście i w bazie danych { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Lustro jest więc dostarczane razem z nim, a **/mcp to jedna lista ich
-wszystkich** — najpierw wyselekcjonowany katalog, potem odbity rejestr, stronicowane:
+wszystkich** — najpierw wyselekcjonowany katalog, potem własne serwery organizacji, potem
+odbity rejestr, stronicowane:
 ponad 4700 serwerów, tyle, ile pokazuje galeria. Nie wyselekcjonowana siatka z wyszukiwarką sięgającą dalej: jedna
 lista, jeden pager, jeden licznik.
 

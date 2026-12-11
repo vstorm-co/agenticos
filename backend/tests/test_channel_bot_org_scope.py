@@ -610,6 +610,7 @@ class TestAStreamThatOpensWithoutARestart:
             patch("app.services.channel_bot.channel_bot_repo") as bots,
             patch("app.services.channel_bot.discord_role_mapping_repo") as mappings,
             patch("app.services.channel_bot.spawn_after_commit") as deferred,
+            patch("app.services.channel_bot.record_audit", new=AsyncMock()),
         ):
             bots.get_for_org = AsyncMock(return_value=bot)
             bots.delete = AsyncMock()

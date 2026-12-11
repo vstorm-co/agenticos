@@ -474,6 +474,27 @@ class TestSkillManagement:
         assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
+    async def test_named_skills_narrow_the_listing_and_never_widen_a_section(self):
+        """A review's cards ask for its skills by id, under every other filter."""
+        ctx = _ctx(OrgRoleName.OWNER)
+        named, other, outside = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+        with patch(
+            "app.services.skills.skill_repo.list_visible",
+            new=AsyncMock(return_value=([], 0)),
+        ) as list_visible:
+            await SkillService(_db()).list_skills(ctx, ids=[named, outside])
+            assert list_visible.call_args.kwargs["only_ids"] == [named, outside]
+
+            await SkillService(_db()).list_skills(
+                ctx, section_ids=[named, other], ids=[named, outside]
+            )
+            assert list_visible.call_args.kwargs["only_ids"] == [named]
+
+            await SkillService(_db()).list_skills(ctx)
+            assert list_visible.call_args.kwargs["only_ids"] is None
+
+    @pytest.mark.anyio
     async def test_a_narrower_role_lists_only_theirs_plus_what_was_shared(self):
         """The listing must admit exactly the rows resolve_access would, one by one.
 

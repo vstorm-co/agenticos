@@ -4,51 +4,127 @@ import { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge, Button } from "@/components/ui";
-import type { PlannedPause } from "@/lib/housekeeping-api";
+import {
+  Badge,
+  badgeVariants,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui";
+import type {
+  HousekeepingFinding,
+  HousekeepingPlanned,
+  PlannedPause,
+} from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
+import { ReviewScope } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
 
-function useDay() {
+function useDay(options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) {
   const locale = useLocale();
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const format = new Intl.DateTimeFormat(locale, options);
   return (iso: string) => format.format(new Date(iso));
 }
 
+const SHORT_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+
+/** What housekeeping will do by itself, and when: a planned pause, or a key's revocation. */
+type Planned = Pick<HousekeepingPlanned, "due_at"> & { kind?: HousekeepingPlanned["kind"] };
+
+const COPY = {
+  pause: { badge: "badge", sentence: "planned" },
+  revoke: { badge: "revokeBadge", sentence: "revokePlanned" },
+} as const;
+
 /**
- * The day housekeeping will pause the resource, with Keep it and, where the row
- * may pause it, Pause now. Keeping it closes the suggestion and with it the pause.
+ * What housekeeping will do to a suggestion's resource. A page that reads the planned
+ * pauses itself passes the pending one, or null for none; without either, the
+ * suggestion's own planned action stands.
  */
-export function PlannedPauseNotice({
-  pause,
+export function announced(
+  finding: HousekeepingFinding | undefined,
+  pause: PlannedPause | null | undefined,
+): Planned | undefined {
+  return pause === undefined ? (finding?.planned_action ?? undefined) : (pause ?? undefined);
+}
+
+/** The day housekeeping will pause or revoke the resource, beside the suggestion's badge. */
+export function PlannedActionBadge({ planned }: { planned: Planned }) {
+  const t = useTranslations("housekeeping.autoPause");
+  const day = useDay(SHORT_DAY);
+  return (
+    <Badge variant="warning" className="gap-1" data-testid="planned-pause">
+      <CalendarClock aria-hidden className="h-3 w-3" />
+      {t(COPY[planned.kind ?? "pause"].badge, { date: day(planned.due_at) })}
+    </Badge>
+  );
+}
+
+/** The whole planned-action sentence, as the first line of a review menu. */
+export function PlannedActionLabel({ planned }: { planned: Planned }) {
+  const t = useTranslations("housekeeping.autoPause");
+  const day = useDay();
+  return (
+    <DropdownMenuLabel className="text-muted-foreground flex max-w-xs gap-2 text-xs font-normal">
+      <CalendarClock aria-hidden className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span>{t(COPY[planned.kind ?? "pause"].sentence, { date: day(planned.due_at) })}</span>
+    </DropdownMenuLabel>
+  );
+}
+
+/**
+ * The planned action on a row with no suggestion of the caller's to review, such as
+ * one they snoozed: the badge opens the sentence, Keep it and, where the row may
+ * pause it, Pause now. Keeping it closes the suggestion and with it the action.
+ * A revocation is of the reader's own key unless `personal` says otherwise.
+ */
+export function PlannedActionMenu({
+  planned: pause,
   onPauseNow,
+  personal = pause.kind === "revoke",
 }: {
-  pause: PlannedPause;
+  planned: PlannedPause;
   onPauseNow?: () => void;
+  personal?: boolean;
 }) {
   const t = useTranslations("housekeeping.autoPause");
   const th = useTranslations("housekeeping");
-  const day = useDay();
+  const day = useDay(SHORT_DAY);
   const [keeping, setKeeping] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="planned-pause">
-      <CalendarClock aria-hidden className="text-warning h-3.5 w-3.5" />
-      <span>{t("planned", { date: day(pause.due_at) })}</span>
-      <Button variant="outline" size="sm" className="h-7" onClick={() => setKeeping(true)}>
-        {th("actions.keep")}
-      </Button>
-      {onPauseNow && (
-        <Button variant="outline" size="sm" className="h-7" onClick={onPauseNow}>
-          {t("pauseNow")}
-        </Button>
-      )}
+    <ReviewScope>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={cn(badgeVariants({ variant: "warning" }), "gap-1")}
+            data-testid="planned-pause"
+          >
+            <CalendarClock aria-hidden className="h-3 w-3" />
+            {t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <PlannedActionLabel planned={pause} />
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setKeeping(true)}>
+            {th("actions.keep")}
+          </DropdownMenuItem>
+          {onPauseNow && <DropdownMenuItem onSelect={onPauseNow}>{t("pauseNow")}</DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {keeping && (
         <KeepDialog
           resourceType={pause.resource_type}
           resourceId={pause.resource_id}
+          personal={personal}
           onClose={() => setKeeping(false)}
         />
       )}
-    </div>
+    </ReviewScope>
   );
 }
 

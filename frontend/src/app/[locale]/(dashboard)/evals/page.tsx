@@ -1,25 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { FlaskConical, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EvalRunRow } from "@/components/evals/run-row";
-import { SUITE_TYPES, SuitesReview } from "@/components/evals/suites/suites-review";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { SUITE_TYPES } from "@/components/evals/suites/suites-review";
+import { HousekeepingBanner, REVIEW, ReviewFilter } from "@/components/housekeeping";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import {
-  ListCard,
-  ListCardEmpty,
-  Pager,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui";
+import { ListCard, ListCardEmpty, Pager } from "@/components/ui";
 import { useAgents, usePermissions } from "@/hooks";
 import { useRecentEvalRuns } from "@/hooks/use-eval-runs";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -30,14 +21,12 @@ import { Perm } from "@/types/permissions";
 /** A page of runs: the API reads at most fifty at once. */
 const PAGE = 20;
 
-type Shown = "runs" | "review";
-
 /**
  * Every eval run the reader may see, across agents, newest first - where the
  * dashboard's Eval runs card goes on "See all". Each row opens the run; an agent's
  * Evals tab and a dataset's hold the same runs narrowed to one of them. To review
- * (`?show=review`) lists instead the scheduled suites housekeeping suggests
- * running on change only.
+ * opens the suites housekeeping suggests running on change only, on a page of
+ * their own; a link from before still names it `?show=review` here.
  */
 export default function EvalRunsPage() {
   const t = useTranslations("evals.all");
@@ -54,9 +43,11 @@ export default function EvalRunsPage() {
   } = usePermissions();
   const [page, setPage] = useState(0);
   const mayRead = can(Perm.runsView);
-  const [shownParam, setShownParam] = useUrlState("show");
-  const reviewing = shownParam === "review";
-  const setShown = (next: Shown) => setShownParam(next === "runs" ? null : next);
+  const [shown] = useUrlState("show");
+  useEffect(() => {
+    if (shown === REVIEW) router.replace(ROUTES.EVALS_SUITES);
+  }, [shown, router]);
+  const review = () => router.push(ROUTES.EVALS_SUITES);
   const { runs, total, isLoading, error, refetch } = useRecentEvalRuns(PAGE, {
     skip: page * PAGE,
     enabled: mayRead,
@@ -100,40 +91,27 @@ export default function EvalRunsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {header}
-      {mayRead && (
-        <HousekeepingBanner
-          list="evals"
-          resourceTypes={SUITE_TYPES}
-          onReview={() => setShown("review")}
-        />
-      )}
+      {mayRead && <HousekeepingBanner list="evals" resourceTypes={SUITE_TYPES} onReview={review} />}
       <ListCard
         fill
         headerTour="evals-all"
         namedByPage
         title={t("title")}
-        counted={reviewing || error || isLoading ? null : tEvals("runCount", { count: total })}
-        empty={!reviewing && !isLoading && !isLoadingPermissions && !error && total === 0}
+        counted={error || isLoading ? null : tEvals("runCount", { count: total })}
+        empty={!isLoading && !isLoadingPermissions && !error && total === 0}
         controls={
           mayRead && (
-            <Select
-              value={reviewing ? "review" : "runs"}
-              onValueChange={(v) => setShown(v as Shown)}
-            >
-              <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="runs">{t("showRunsOption")}</SelectItem>
-                <SelectItem value="review">{t("showReview")}</SelectItem>
-              </SelectContent>
-            </Select>
+            <ReviewFilter
+              value="runs"
+              onValueChange={(v) => v === REVIEW && review()}
+              options={[{ value: "runs", label: t("showRunsOption") }]}
+              resourceTypes={SUITE_TYPES}
+              aria-label={t("showLabel")}
+            />
           )
         }
       >
-        {reviewing && !isLoadingPermissions ? (
-          <SuitesReview agentNames={names} onShowRuns={() => setShown("runs")} />
-        ) : isLoading || isLoadingPermissions ? (
+        {isLoading || isLoadingPermissions ? (
           <LoadingState variant="skeleton-list" rows={4} />
         ) : error ? (
           <ErrorState

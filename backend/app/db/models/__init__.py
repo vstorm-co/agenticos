@@ -26,6 +26,7 @@ from app.db.models.agent_archive_stop import AgentArchiveStop
 from app.db.models.housekeeping import (
     HousekeepingFinding,
     HousekeepingKeep,
+    HousekeepingMute,
     HousekeepingPlannedAction,
     HousekeepingReadDay,
     HousekeepingSnooze,
@@ -325,6 +326,7 @@ __all__ = [
     "UsageAggregation",
     "HousekeepingFinding",
     "HousekeepingKeep",
+    "HousekeepingMute",
     "HousekeepingPlannedAction",
     "HousekeepingReadDay",
     "HousekeepingSnooze",

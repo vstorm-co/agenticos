@@ -139,13 +139,59 @@ describe("the knowledge base review", () => {
       found: [finding({ reason_key: "not_searched", params: { days: 75 } })],
     });
 
+    expect(await screen.findByText("Pauses Dec 8")).toBeVisible();
+    await openMenu();
     expect(
       await screen.findByText(
         "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Pause now" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pause scheduled syncs" }));
     await userEvent.click(screen.getByRole("button", { name: "Pause syncs" }));
+    await waitFor(() => expect(onUpdateSource).toHaveBeenCalledWith("s1", { is_active: false }));
+  });
+
+  it("offers pausing the syncs when the suggestion shown has no pause of its own", async () => {
+    routes[PLANNED] = {
+      items: [
+        {
+          id: "p1",
+          resource_type: "knowledge_base",
+          resource_id: "kb1",
+          warned_at: "2026-12-01T00:00:00Z",
+          due_at: "2026-12-08T12:00:00Z",
+          done_at: null,
+          source_ids: [],
+        },
+      ],
+    };
+    review();
+    await openMenu();
+
+    expect(await screen.findByRole("menuitem", { name: "Change schedule" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Pause scheduled syncs" })).toBeVisible();
+  });
+
+  it("opens a planned pause with no suggestion to review from its badge", async () => {
+    routes[PLANNED] = {
+      items: [
+        {
+          id: "p1",
+          resource_type: "knowledge_base",
+          resource_id: "kb1",
+          warned_at: "2026-12-01T00:00:00Z",
+          due_at: "2026-12-08T12:00:00Z",
+          done_at: null,
+          source_ids: [],
+        },
+      ],
+    };
+    const { onUpdateSource } = review({ found: [] });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pause now" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pause syncs" }));
+
     await waitFor(() => expect(onUpdateSource).toHaveBeenCalledWith("s1", { is_active: false }));
   });
 

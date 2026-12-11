@@ -243,7 +243,7 @@ describe("housekeeping on the workflows list", () => {
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/workflows/Idle-id/archive"));
   });
 
-  it("deletes a draft nobody published once its name is typed", async () => {
+  it("deletes a draft nobody published after a plain confirmation", async () => {
     render(<WorkflowsPage />, { wrapper });
     await within(await card("Sketch")).findByText("Never published");
 
@@ -253,8 +253,7 @@ describe("housekeeping on the workflows list", () => {
     const dialog = await screen.findByRole("dialog", { name: "Delete Sketch?" });
     expect(dialog).toHaveTextContent(/audit entries stay/);
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox"), "Sketch");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
     await userEvent.click(confirm);
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/workflows/Sketch-id"));
@@ -276,7 +275,6 @@ describe("housekeeping on the workflows list", () => {
     await openReview("Old");
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByRole("textbox"), "Old");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/workflows/Old-id"));

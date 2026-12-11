@@ -48,7 +48,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
-from app.core.audit import current_impersonator, record_audit, set_acting_trigger
+from app.core.audit import (
+    DeferredAudit,
+    current_impersonator,
+    hold_housekeeping_then_audit,
+    record_audit,
+    set_acting_trigger,
+)
 from app.core.background import spawn_after_commit, spawn_after_rollback
 from app.core.cron import cron_has_next
 from app.core.cron import schedule_next as _next_fire
@@ -117,6 +123,7 @@ from app.schemas.agent_trigger import (
 )
 from app.schemas.change_event import ChangeEvent
 from app.schemas.connected_account import ConnectedAccountRead
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.local_target import LocalTarget
 from app.schemas.portal import PortalPresetRead, PortalRead
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
@@ -136,7 +143,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import post_to_teams
 from app.services.conversation import ConversationService
-from app.services.housekeeping import answer_fingerprint
+from app.services.housekeeping import HousekeepingService, answer_fingerprint
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
@@ -335,6 +342,30 @@ def _audit_changes(changes: dict[str, Any]) -> dict[str, Any]:
     the column stores, the same encoder the error responses use.
     """
     return cast(dict[str, Any], jsonable_encoder(changes))
+
+
+def _cadence(trigger: AgentTrigger) -> dict[str, JsonValue]:
+    """When a schedule fires, as the routine read carries it, for History to word."""
+    return {
+        "schedule_kind": trigger.schedule_kind,
+        "interval_seconds": trigger.interval_seconds,
+        "cron_expression": trigger.cron_expression,
+        "time_zone": trigger.time_zone,
+    }
+
+
+def _housekeeping_change(
+    changes: dict[str, Any], *, before: dict[str, JsonValue], after: dict[str, JsonValue]
+) -> HousekeepingChange | None:
+    """What an edit changed, for a suggestion it settles; none for a pause or a resume
+    alone, which History already counts as the routine's own entry."""
+    if changes.get("is_active") is False:
+        return None
+    if before != after:
+        return HousekeepingChange(what="schedule", before=before, after=after)
+    if changes.get("is_active") is True:
+        return None
+    return HousekeepingChange(what="routine")
 
 
 def _refuse_past_end(ends_at: datetime | None) -> None:
@@ -1672,6 +1703,7 @@ class AgentTriggerService:
         # than written through the shape CHECK as a 500.
         cadence_keys = ("schedule_kind", "interval_seconds", "cron_expression", "time_zone")
         touches_cadence = any(key in changes for key in cadence_keys)
+        cadence_before = _cadence(trigger)
         if touches_cadence and trigger.trigger_type != TriggerType.SCHEDULE.value:
             raise BadRequestError(
                 message="only a schedule has a cadence to change",
@@ -1774,6 +1806,16 @@ class AgentTriggerService:
             await self.sources.require_current(
                 creator, updated, expected_id=read_policy(updated.approved_sources).id
             )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id,
+            resource_type="routine",
+            resource_id=updated.id,
+            actor_user_id=ctx.subject_id,
+            change=_housekeeping_change(changes, before=cadence_before, after=_cadence(updated)),
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -1781,7 +1823,11 @@ class AgentTriggerService:
             action=_update_action(changes),
             target_type="agent",
             target_id=str(agent_id),
-            details={"trigger_id": str(trigger.id), "changes": _audit_changes(changes)},
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "changes": _audit_changes(changes),
+            },
         )
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(updated, "can_manage", True)  # noqa: B010
@@ -1939,34 +1985,45 @@ class AgentTriggerService:
                 action="agent.trigger_archived",
                 target_type="agent",
                 target_id=str(trigger.agent_id),
-                details={"trigger_id": str(trigger.id)},
+                details={"trigger_id": str(trigger.id), "name": trigger.name},
             )
         return await self._managed_read(trigger)
 
-    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> DeferredAudit:
         """Archive a routine because its agent is being archived, by whoever archives it.
 
         The agent's archive has already checked `agents:edit`, the permission that
-        manages anybody's routine on it, so no per-routine check is repeated.
+        manages anybody's routine on it, so no per-routine check is repeated. Returns
+        the audit entry, for the archive to write after every notice it sends.
         """
         await self._archive_row(ctx, trigger)
-        await record_audit(
-            self.db,
-            actor_user_id=ctx.subject_id,
-            organization_id=ctx.organization_id,
-            action="agent.trigger_archived",
-            target_type="agent",
-            target_id=str(trigger.agent_id),
-            details={"trigger_id": str(trigger.id), "reason": "agent_archived"},
-        )
 
-    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> None:
+        async def record() -> None:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_archived",
+                target_type="agent",
+                target_id=str(trigger.agent_id),
+                details={
+                    "trigger_id": str(trigger.id),
+                    "name": trigger.name,
+                    "reason": "agent_archived",
+                },
+            )
+
+        return record
+
+    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> DeferredAudit:
         """Turn off a planned task's one-shot routine because its agent is being archived.
 
         Its task is cancelled, not left planned: the archived agent would refuse the
-        run. The audit entry names `agent_archived` as the reason.
+        run. Returns the audit entry, naming `agent_archived` as the reason, for the
+        archive to write after every notice it sends.
         """
-        await self._disable(trigger, reason="agent_archived")
+        await self._turn_off(trigger, reason="agent_archived")
+        return lambda: self._record_disabled(trigger, reason="agent_archived")
 
     async def pause_unread(self, trigger: AgentTrigger) -> None:
         """Pause a routine nobody reads, for the organization's housekeeping policy.
@@ -1996,6 +2053,13 @@ class AgentTriggerService:
             user_id=trigger.created_by_user_id,
             routine_id=trigger.id,
             routine_kind="trigger",
+        )
+        await HousekeepingService(self.db).reconsider(
+            trigger.organization_id,
+            resource_type="routine",
+            resource_id=trigger.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
         )
 
     async def unarchive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
@@ -2029,7 +2093,11 @@ class AgentTriggerService:
             action="agent.trigger_unarchived",
             target_type="agent",
             target_id=str(trigger.agent_id),
-            details={"trigger_id": str(trigger.id), "delivery_mode": trigger.delivery_mode},
+            details={
+                "trigger_id": str(trigger.id),
+                "name": trigger.name,
+                "delivery_mode": trigger.delivery_mode,
+            },
         )
         return await self._managed_read(trigger)
 
@@ -2105,6 +2173,7 @@ class AgentTriggerService:
             await ProactiveService(self.db).queue_context_change(
                 ctx.organization_id, trigger.created_by_user_id
             )
+        name = trigger.name
         await agent_trigger_repo.delete(self.db, trigger)
         await record_audit(
             self.db,
@@ -2113,7 +2182,7 @@ class AgentTriggerService:
             action="agent.trigger_deleted",
             target_type="agent",
             target_id=str(agent_id),
-            details={"trigger_id": str(trigger_id)},
+            details={"trigger_id": str(trigger_id), "name": name},
         )
 
     def _merged_preset_config(
@@ -4306,6 +4375,10 @@ class AgentTriggerService:
         notification to an admin is the plan's deferred fast-follow, batched with
         the run-completed notification, since both need the email-template build.)
         """
+        await self._turn_off(trigger, reason=reason)
+        await self._record_disabled(trigger, reason=reason)
+
+    async def _turn_off(self, trigger: AgentTrigger, *, reason: str) -> None:
         trigger.is_active = False
         if trigger.one_shot is True:
             from app.services.task_execution import TaskExecution
@@ -4320,6 +4393,8 @@ class AgentTriggerService:
                 routine_id=trigger.id,
                 routine_kind="trigger",
             )
+
+    async def _record_disabled(self, trigger: AgentTrigger, *, reason: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=None,

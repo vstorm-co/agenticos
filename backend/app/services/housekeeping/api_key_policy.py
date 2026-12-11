@@ -1,11 +1,14 @@
 """The organization's opt-in policy that revokes API keys nobody uses."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.db.locks import LockScope, hold_subject
 from app.db.models.api_key import ApiKey
 from app.repositories import api_key_repo, housekeeping_repo, organization_repo, user_repo
@@ -15,6 +18,43 @@ from app.services.notifications import NotificationService
 
 WARNING = timedelta(days=7)
 """How long before a revocation its owner is told, at the least."""
+
+
+def warning_stands(key: ApiKey, *, kept: Collection[UUID]) -> bool:
+    """Whether a key's warning still ends in its revocation: warned, not revoked, not
+    kept, and not used since. The nightly pass withdraws any other warning."""
+    warned_at = key.auto_revoke_warned_at
+    return (
+        warned_at is not None
+        and key.revoked_at is None
+        and key.id not in kept
+        and (key.last_used_at is None or key.last_used_at <= warned_at)
+    )
+
+
+def revocation(
+    key: ApiKey, *, days: int, kept: Collection[UUID]
+) -> tuple[datetime, datetime] | None:
+    """When a key was warned and when it is revoked; None for one whose warning no longer stands."""
+    warned_at = key.auto_revoke_warned_at
+    if warned_at is None or not warning_stands(key, kept=kept):
+        return None
+    return warned_at, _due(key.last_used_at or key.created_at, warned_at, days=days)
+
+
+def _withdrawn(key: ApiKey, warned_at: datetime, kept: Collection[UUID], enabled: bool) -> str:
+    """Why a key's warning no longer ends in its revocation."""
+    if not enabled:
+        return "policy_off"
+    if key.id in kept:
+        return "kept"
+    if key.last_used_at is not None and key.last_used_at > warned_at:
+        return "used"
+    return "later"
+
+
+def _due(unused_since: datetime, warned_at: datetime, *, days: int) -> datetime:
+    return max(unused_since + timedelta(days=days), warned_at + WARNING)
 
 
 @dataclass(frozen=True)
@@ -47,14 +87,19 @@ class ApiKeyRevocationPolicy:
         The organization's housekeeping lock comes first, as for a Keep, so a Keep
         recorded during the pass is either read here or waits for it. The owners'
         user rows follow, and every key row is locked and written before the first
-        revocation is audited: `record_audit` holds the organization's audit chain
-        lock to the end of the transaction, so nothing may be locked after it.
+        entry is audited, as are the owners' and admins' rows told of a revocation that
+        failed: `record_audit` holds the organization's audit chain lock to the end of
+        the transaction, so nothing may be locked after it. A revocation that fails is
+        audited and retried on the next pass without undoing the rest.
         """
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
             return RevocationResult(warned=0, revoked=0)
+        settings = resolve_settings(organization.housekeeping_settings)
+        if not settings.enabled:
+            return RevocationResult(warned=0, revoked=0)
         await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
-        policy = resolve_settings(organization.housekeeping_settings).key_auto_revoke_policy
+        policy = settings.key_auto_revoke_policy
         kept = {
             keep.resource_id
             for keep in await housekeeping_repo.active_keeps(
@@ -72,6 +117,7 @@ class ApiKeyRevocationPolicy:
         await user_repo.hold_key_share(self.db, sorted({key.user_id for key in listed}))
         notices = NotificationService(self.db)
         due: list[ApiKey] = []
+        trail: list[tuple[str, ApiKey, dict[str, JsonValue]]] = []
         warned = 0
         for listed_key in listed:
             key = await api_key_repo.get_unrevoked_for_update(self.db, listed_key.id)
@@ -82,13 +128,16 @@ class ApiKeyRevocationPolicy:
             revoke_at = unused_since + timedelta(days=policy.days)
             warned_at = key.auto_revoke_warned_at
             if warned_at is not None and (
-                not applies
-                or (key.last_used_at is not None and key.last_used_at > warned_at)
+                not policy.enabled
+                or not warning_stands(key, kept=kept)
                 or now < revoke_at - WARNING
             ):
                 key = await api_key_repo.update(
                     self.db, key=key, update_data={"auto_revoke_warned_at": None}
                 )
+                reason = _withdrawn(key, warned_at, kept, policy.enabled)
+                await notices.api_key_revocation_called_off(key, warned_at=warned_at, reason=reason)
+                trail.append(("housekeeping.key_revocation_withdrawn", key, {"reason": reason}))
                 warned_at = None
             if not applies:
                 continue
@@ -97,15 +146,63 @@ class ApiKeyRevocationPolicy:
                     key = await api_key_repo.update(
                         self.db, key=key, update_data={"auto_revoke_warned_at": now}
                     )
+                    revoke_on = max(revoke_at, now + WARNING)
                     await notices.api_key_revocation(
-                        key,
-                        unused_days=(now - unused_since).days,
-                        revoke_on=max(revoke_at, now + WARNING),
+                        key, unused_days=(now - unused_since).days, revoke_on=revoke_on
+                    )
+                    trail.append(
+                        (
+                            "housekeeping.key_revocation_planned",
+                            key,
+                            {
+                                "unused_days": (now - unused_since).days,
+                                "due_at": revoke_on.isoformat(),
+                                "warned": [str(key.user_id)],
+                            },
+                        )
                     )
                     warned += 1
-            elif now >= max(revoke_at, warned_at + WARNING):
+            elif now >= _due(unused_since, warned_at, days=policy.days):
                 due.append(key)
-        revoked = await ApiKeyService(self.db).revoke_unused(due, days=policy.days)
+        named = {key.id: {"name": key.name, "prefix": key.prefix} for key in due}
+        keys = ApiKeyService(self.db)
+        revocation = await keys.revoke_unused(due)
+        audience = (
+            await notices.hold_housekeeping_failure_audience(organization_id)
+            if revocation.failed
+            else []
+        )
+        for key_id in revocation.failed:
+            await notices.housekeeping_failed(
+                organization_id=organization_id,
+                resource_kind="api_key",
+                resource_id=key_id,
+                resource_name=named[key_id]["name"],
+                at=now,
+                recipients=audience,
+            )
+        for action, key, details in trail:
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action=action,
+                target_type="api_key",
+                target_id=str(key.id),
+                details={"name": key.name, "prefix": key.prefix, **details},
+            )
+        revoked = revocation.revoked
+        await keys.audit_unused(revoked, days=policy.days)
+        for key_id, error in revocation.failed.items():
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action="housekeeping.key_revoke_failed",
+                target_type="api_key",
+                target_id=str(key_id),
+                details={**named[key_id], "error": error},
+            )
         for key in revoked:
             await notices.api_key_revocation(
                 key, unused_days=(now - (key.last_used_at or key.created_at)).days

@@ -6,7 +6,7 @@ the notification itself.
 
 **Where the words come from.** A reason and a type are worded exactly as the
 console words them - `housekeeping.reasons` and the dashboard card's
-`dashboard.widgets.housekeeping.types` - copied here because the email is
+`dashboard.widgets.housekeeping.typeNames` - copied here because the email is
 rendered by the backend, and `tests/test_housekeeping_digest_i18n.py` holds the
 copies equal to the console's catalogs. The email's own sentences are in
 `PHRASES`. Every string is an ICU message as the console writes them, so a
@@ -129,16 +129,19 @@ def _number(params: Mapping[str, JsonValue], key: str) -> int:
 def reason(locale: str, reason_key: str, params: Mapping[str, JsonValue]) -> str:
     """Why a resource is suggested, as the console words it in the reader's language."""
     phrases = REASONS.get(reason_key, REASONS["other"])
-    values = {key: _number(params, key) for key in ("days", "runs", "changed")}
+    values = {key: _number(params, key) for key in ("days", "runs", "changed", "count")}
     return format_message(phrases.get(locale) or phrases["en"], locale, values)
 
 
 def type_line(locale: str, resource_type: str, count: int) -> str:
-    """A type and how many of it, as the dashboard card words it; a new type by its key."""
+    """A type, named as the dashboard card names it, and how many of it; a new type by its key."""
     phrases = TYPES.get(resource_type)
-    if phrases is None:
-        return f"{resource_type.replace('_', ' ').capitalize()} {count}"
-    return format_message(phrases.get(locale) or phrases["en"], locale, {"count": count})
+    name = (
+        resource_type.replace("_", " ").capitalize()
+        if phrases is None
+        else phrases.get(locale) or phrases["en"]
+    )
+    return f"{name} {count}"
 
 
 def phrase(locale: str, key: str, **values: int | str) -> str:
@@ -162,11 +165,14 @@ def email_phrases(
     org_saving: str,
     keeps_expiring: int,
     app: str,
+    as_of: str = "",
 ) -> dict[str, str]:
     """The email's sentences, under the `t_*` names its template reads.
 
     `saving` and `org_saving` are amounts already formatted in the reporting
     currency, empty when the reader may not see spending or there is none.
+    `as_of` is the day the counts were taken, said after the first count the
+    email shows; a digest stored before it was recorded has none.
     """
 
     def said(key: str, **values: int | str) -> str:
@@ -177,14 +183,15 @@ def email_phrases(
             return said(key, count=number)
         return said(f"{key}_saving", count=number, amount=amount)
 
+    dated = f" {said('as_of', date=as_of)}" if as_of else ""
     return {
         "t_subject": said("subject"),
         "t_heading": said("heading"),
-        "t_intro": counted("intro", count, saving),
+        "t_intro": counted("intro", count, saving) + (dated if count else ""),
         "t_first": said("first"),
         "t_by_type": said("by_type"),
         "t_across": said("across"),
-        "t_org_line": counted("org_count", org_count, org_saving),
+        "t_org_line": counted("org_count", org_count, org_saving) + ("" if count else dated),
         "t_keeps": said("keeps", count=keeps_expiring),
         "t_open": said("open"),
         "t_paste": said("paste"),
@@ -412,15 +419,15 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "vi": "Không có tin nhắn trong {days, plural, other {# ngày}}",
     },
     "deactivated_long": {
-        "en": "Deactivated {days, plural, one {# day} other {# days}}",
-        "pl": "Dezaktywowany od {days, plural, one {# dnia} other {# dni}}",
-        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} deaktiviert",
-        "tr": "{days, plural, other {# gündür}} devre dışı",
-        "fr": "Désactivé depuis {days, plural, one {# jour} other {# jours}}",
-        "nl": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}",
-        "pt": "Desativado há {days, plural, one {# dia} other {# dias}}",
-        "uk": "Деактивовано {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
-        "vi": "Đã vô hiệu hoá {days, plural, other {# ngày}}",
+        "en": "Paused {days, plural, one {# day} other {# days}}",
+        "pl": "Wstrzymany od {days, plural, one {# dnia} other {# dni}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} pausiert",
+        "tr": "{days, plural, other {# gündür}} duraklatıldı",
+        "fr": "En pause depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Gepauzeerd sinds {days, plural, one {# dag} other {# dagen}}",
+        "pt": "Pausado há {days, plural, one {# dia} other {# dias}}",
+        "uk": "На паузі {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Đã tạm dừng {days, plural, other {# ngày}}",
     },
     "unused": {
         "en": "Unused for {days, plural, one {# day} other {# days}}",
@@ -499,155 +506,166 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "uk": "Дорога модель, {runs, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}} за 30 днів",
         "vi": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
     },
+    "archived_bindings": {
+        "en": "Uses {count, plural, one {# archived item} other {# archived items}}",
+        "pl": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}",
+        "de": "Nutzt {count, plural, one {# archiviertes Element} other {# archivierte Elemente}}",
+        "tr": "{count, plural, other {# arşivlenmiş öğe}} kullanıyor",
+        "fr": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}",
+        "nl": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}",
+        "pt": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}",
+        "uk": "Використовує {count, plural, one {# архівний елемент} few {# архівні елементи} many {# архівних елементів} other {# архівного елемента}}",
+        "vi": "Dùng {count, plural, other {# mục đã lưu trữ}}",
+    },
 }
 """Why a resource is suggested, as the console's `housekeeping.reasons` words it."""
 
 TYPES: dict[str, dict[ConsoleLocale, str]] = {
     "agent": {
-        "en": "Agents {count}",
-        "pl": "Agenci {count}",
-        "de": "Agents {count}",
-        "tr": "Agent'lar {count}",
-        "fr": "Agents {count}",
-        "nl": "Agents {count}",
-        "pt": "Agents {count}",
-        "uk": "Агенти {count}",
-        "vi": "Agent {count}",
+        "en": "Agents",
+        "pl": "Agenci",
+        "de": "Agents",
+        "tr": "Agent'lar",
+        "fr": "Agents",
+        "nl": "Agents",
+        "pt": "Agents",
+        "uk": "Агенти",
+        "vi": "Agent",
     },
     "workflow": {
-        "en": "Workflows {count}",
-        "pl": "Workflowy {count}",
-        "de": "Workflows {count}",
-        "tr": "Workflow'lar {count}",
-        "fr": "Workflows {count}",
-        "nl": "Workflows {count}",
-        "pt": "Workflows {count}",
-        "uk": "Робочі процеси {count}",
-        "vi": "Workflow {count}",
+        "en": "Workflows",
+        "pl": "Workflowy",
+        "de": "Workflows",
+        "tr": "Workflow'lar",
+        "fr": "Workflows",
+        "nl": "Workflows",
+        "pt": "Workflows",
+        "uk": "Робочі процеси",
+        "vi": "Workflow",
     },
     "routine": {
-        "en": "Routines {count}",
-        "pl": "Rutyny {count}",
-        "de": "Routinen {count}",
-        "tr": "Rutinler {count}",
-        "fr": "Routines {count}",
-        "nl": "Routines {count}",
-        "pt": "Rotinas {count}",
-        "uk": "Регулярні завдання {count}",
-        "vi": "Tác vụ định kỳ {count}",
+        "en": "Routines",
+        "pl": "Rutyny",
+        "de": "Routinen",
+        "tr": "Rutinler",
+        "fr": "Routines",
+        "nl": "Routines",
+        "pt": "Rotinas",
+        "uk": "Регулярні завдання",
+        "vi": "Tác vụ định kỳ",
     },
     "watch": {
-        "en": "Watches {count}",
-        "pl": "Obserwacje {count}",
-        "de": "Beobachtungen {count}",
-        "tr": "İzlemeler {count}",
-        "fr": "Surveillances {count}",
-        "nl": "Bewakingen {count}",
-        "pt": "Monitoramentos {count}",
-        "uk": "Спостереження {count}",
-        "vi": "Theo dõi {count}",
+        "en": "Watches",
+        "pl": "Obserwacje",
+        "de": "Beobachtungen",
+        "tr": "İzlemeler",
+        "fr": "Surveillances",
+        "nl": "Bewakingen",
+        "pt": "Monitoramentos",
+        "uk": "Спостереження",
+        "vi": "Theo dõi",
     },
     "knowledge_base": {
-        "en": "Knowledge bases {count}",
-        "pl": "Bazy wiedzy {count}",
-        "de": "Wissensdatenbanken {count}",
-        "tr": "Bilgi tabanları {count}",
-        "fr": "Bases de connaissances {count}",
-        "nl": "Kennisbanken {count}",
-        "pt": "Bases de conhecimento {count}",
-        "uk": "Бази знань {count}",
-        "vi": "Kho tri thức {count}",
+        "en": "Knowledge bases",
+        "pl": "Bazy wiedzy",
+        "de": "Wissensdatenbanken",
+        "tr": "Bilgi tabanları",
+        "fr": "Bases de connaissances",
+        "nl": "Kennisbanken",
+        "pt": "Bases de conhecimento",
+        "uk": "Бази знань",
+        "vi": "Kho tri thức",
     },
     "skill": {
-        "en": "Skills {count}",
-        "pl": "Skille {count}",
-        "de": "Skills {count}",
-        "tr": "Skill'ler {count}",
-        "fr": "Skills {count}",
-        "nl": "Skills {count}",
-        "pt": "Skills {count}",
-        "uk": "Навички {count}",
-        "vi": "Skill {count}",
+        "en": "Skills",
+        "pl": "Skille",
+        "de": "Skills",
+        "tr": "Skill'ler",
+        "fr": "Skills",
+        "nl": "Skills",
+        "pt": "Skills",
+        "uk": "Навички",
+        "vi": "Skill",
     },
     "skill_fork": {
-        "en": "Skill forks {count}",
-        "pl": "Forki skilli {count}",
-        "de": "Skill-Forks {count}",
-        "tr": "Skill fork'ları {count}",
-        "fr": "Forks de skills {count}",
-        "nl": "Skill-forks {count}",
-        "pt": "Forks de skills {count}",
-        "uk": "Відгалуження навичок {count}",
-        "vi": "Fork của skill {count}",
+        "en": "Skill forks",
+        "pl": "Forki skilli",
+        "de": "Skill-Forks",
+        "tr": "Skill fork'ları",
+        "fr": "Forks de skills",
+        "nl": "Skill-forks",
+        "pt": "Forks de skills",
+        "uk": "Відгалуження навичок",
+        "vi": "Fork của skill",
     },
     "mcp_connection": {
-        "en": "MCP servers {count}",
-        "pl": "Serwery MCP {count}",
-        "de": "MCP-Server {count}",
-        "tr": "MCP sunucuları {count}",
-        "fr": "Serveurs MCP {count}",
-        "nl": "MCP-servers {count}",
-        "pt": "Servidores MCP {count}",
-        "uk": "MCP-сервери {count}",
-        "vi": "Server MCP {count}",
+        "en": "MCP servers",
+        "pl": "Serwery MCP",
+        "de": "MCP-Server",
+        "tr": "MCP sunucuları",
+        "fr": "Serveurs MCP",
+        "nl": "MCP-servers",
+        "pt": "Servidores MCP",
+        "uk": "MCP-сервери",
+        "vi": "Server MCP",
     },
     "channel_bot": {
-        "en": "Channel bots {count}",
-        "pl": "Boty kanałów {count}",
-        "de": "Kanal-Bots {count}",
-        "tr": "Kanal botları {count}",
-        "fr": "Bots de canal {count}",
-        "nl": "Kanaalbots {count}",
-        "pt": "Bots de canal {count}",
-        "uk": "Боти каналів {count}",
-        "vi": "Bot kênh {count}",
+        "en": "Channel bots",
+        "pl": "Boty kanałów",
+        "de": "Kanal-Bots",
+        "tr": "Kanal botları",
+        "fr": "Bots de canal",
+        "nl": "Kanaalbots",
+        "pt": "Bots de canal",
+        "uk": "Боти каналів",
+        "vi": "Bot kênh",
     },
     "api_key": {
-        "en": "API keys {count}",
-        "pl": "Klucze API {count}",
-        "de": "API-Schlüssel {count}",
-        "tr": "API anahtarları {count}",
-        "fr": "Clés API {count}",
-        "nl": "API-sleutels {count}",
-        "pt": "Chaves de API {count}",
-        "uk": "Ключі API {count}",
-        "vi": "Khóa API {count}",
+        "en": "API keys",
+        "pl": "Klucze API",
+        "de": "API-Schlüssel",
+        "tr": "API anahtarları",
+        "fr": "Clés API",
+        "nl": "API-sleutels",
+        "pt": "Chaves de API",
+        "uk": "Ключі API",
+        "vi": "Khóa API",
     },
     "secret": {
-        "en": "Vault keys {count}",
-        "pl": "Klucze w vaulcie {count}",
-        "de": "Vault-Schlüssel {count}",
-        "tr": "Vault anahtarları {count}",
-        "fr": "Clés du vault {count}",
-        "nl": "Vault-sleutels {count}",
-        "pt": "Chaves do cofre {count}",
-        "uk": "Ключі у сховищі секретів {count}",  # noqa: RUF001 - Ukrainian Cyrillic
-        "vi": "Khóa trong vault {count}",
+        "en": "Vault keys",
+        "pl": "Klucze w vaulcie",
+        "de": "Vault-Schlüssel",
+        "tr": "Vault anahtarları",
+        "fr": "Clés du vault",
+        "nl": "Vault-sleutels",
+        "pt": "Chaves do cofre",
+        "uk": "Ключі у сховищі секретів",  # noqa: RUF001 - Ukrainian Cyrillic
+        "vi": "Khóa trong vault",
     },
     "eval_suite": {
-        "en": "Eval suites {count}",
-        "pl": "Suity ewaluacji {count}",
-        "de": "Eval-Suites {count}",
-        "tr": "Test paketleri {count}",
-        "fr": "Suites d'évaluation {count}",
-        "nl": "Eval-suites {count}",
-        "pt": "Suítes de avaliação {count}",
-        "uk": "Набори перевірок {count}",
-        "vi": "Bộ kiểm thử {count}",
+        "en": "Eval suites",
+        "pl": "Suity ewaluacji",
+        "de": "Eval-Suites",
+        "tr": "Test paketleri",
+        "fr": "Suites d'évaluation",
+        "nl": "Eval-suites",
+        "pt": "Suítes de avaliação",
+        "uk": "Набори перевірок",
+        "vi": "Bộ kiểm thử",
     },
     "model_profile": {
-        "en": "Models {count}",
-        "pl": "Modele {count}",
-        "de": "Modelle {count}",
-        "tr": "Modeller {count}",
-        "fr": "Modèles {count}",
-        "nl": "Modellen {count}",
-        "pt": "Modelos {count}",
-        "uk": "Моделі {count}",
-        "vi": "Mô hình {count}",
+        "en": "Models",
+        "pl": "Modele",
+        "de": "Modelle",
+        "tr": "Modeller",
+        "fr": "Modèles",
+        "nl": "Modellen",
+        "pt": "Modelos",
+        "uk": "Моделі",
+        "vi": "Mô hình",
     },
 }
-"""A type and how many of it, as the dashboard's Housekeeping card words it."""
+"""What the dashboard's Housekeeping card calls each type; the digest adds how many."""
 
 PHRASES: dict[str, dict[ConsoleLocale, str]] = {
     "subject": {
@@ -693,6 +711,17 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Tem {count, plural, one {# item} other {# itens}} para rever em {org}, no valor de cerca de {amount} por mês.",
         "uk": "У вас {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}, приблизно на {amount} на місяць.",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Bạn có {count, plural, other {# mục}} cần xem lại trong {org}, trị giá khoảng {amount} mỗi tháng.",
+    },
+    "as_of": {
+        "en": "Counted on {date}; the console shows what has changed since.",
+        "pl": "Stan na {date}; konsola pokazuje, co zmieniło się od tego czasu.",
+        "de": "Stand {date}; die Konsole zeigt, was sich seitdem geändert hat.",
+        "tr": "{date} itibarıyla sayıldı; konsol o tarihten beri değişenleri gösterir.",
+        "fr": "Décompte du {date} ; la console montre ce qui a changé depuis.",
+        "nl": "Geteld op {date}; de console toont wat er sindsdien is veranderd.",
+        "pt": "Contagem de {date}; a consola mostra o que mudou desde então.",
+        "uk": "Станом на {date}; консоль показує, що змінилося відтоді.",
+        "vi": "Số liệu ngày {date}; bảng điều khiển cho thấy những gì đã thay đổi từ đó.",
     },
     "first": {
         "en": "Worth a look first",

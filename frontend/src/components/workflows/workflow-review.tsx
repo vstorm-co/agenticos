@@ -51,7 +51,6 @@ export function DeleteWorkflowDialog({
       title={t("title", { name })}
       description={t("workflowDescription")}
       confirmLabel={t("confirm")}
-      confirmText={name}
       destructive
       loading={pending}
       onConfirm={onConfirm}

@@ -30,29 +30,47 @@ const DURATIONS: KeepDuration[] = ["3m", "6m", "never"];
 interface KeepDialogProps {
   resourceType: HousekeepingResourceType;
   resourceId: string;
+  /** The resource is the reader's own, so the dialog speaks to them, not the organization. */
+  personal?: boolean;
   onClose: () => void;
 }
 
-/** Keep a resource for the whole organization: its suggestions close until the keep ends. */
-export function KeepDialog({ resourceType, resourceId, onClose }: KeepDialogProps) {
+/** Keep a resource: its suggestions close for everyone who would see them until the keep ends. */
+export function KeepDialog({
+  resourceType,
+  resourceId,
+  personal = false,
+  onClose,
+}: KeepDialogProps) {
   const t = useTranslations("housekeeping.keep");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
-  const { keep } = useHousekeepingDecisions();
+  const tHousekeeping = useTranslations("housekeeping");
+  const { keep, revoke } = useHousekeepingDecisions();
   const [reason, setReason] = useState<KeepReason>("seasonal");
   const [duration, setDuration] = useState<KeepDuration>("3m");
   const [note, setNote] = useState("");
 
+  async function unkeep(keepId: string) {
+    try {
+      await revoke.mutateAsync(keepId);
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
   async function save() {
     try {
-      await keep.mutateAsync({
+      const kept = await keep.mutateAsync({
         resource_type: resourceType,
         resource_id: resourceId,
         reason,
         duration,
         note: note.trim() || null,
       });
-      toast.success(t("saved"));
+      toast.success(t("saved"), {
+        action: { label: tHousekeeping("undo"), onClick: () => void unkeep(kept.id) },
+      });
       onClose();
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
@@ -64,7 +82,9 @@ export function KeepDialog({ resourceType, resourceId, onClose }: KeepDialogProp
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogDescription>
+            {t(personal ? "descriptionPersonal" : "description")}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -91,7 +111,9 @@ export function KeepDialog({ resourceType, resourceId, onClose }: KeepDialogProp
               <SelectContent>
                 {DURATIONS.map((value) => (
                   <SelectItem key={value} value={value}>
-                    {t(`durations.${value}`)}
+                    {personal && value === "never"
+                      ? t("durationsPersonal.never")
+                      : t(`durations.${value}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -103,7 +125,7 @@ export function KeepDialog({ resourceType, resourceId, onClose }: KeepDialogProp
               id="keep-note"
               value={note}
               maxLength={500}
-              placeholder={t("notePlaceholder")}
+              placeholder={t(personal ? "notePlaceholderPersonal" : "notePlaceholder")}
               onChange={(event) => setNote(event.target.value)}
             />
           </div>

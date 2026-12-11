@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { UsageCard } from "@/components/housekeeping";
+import type { UsageReview } from "@/components/housekeeping/usage-card";
 import { ErrorState } from "@/components/states";
 import {
   Badge,
@@ -45,12 +46,15 @@ export function SuiteResultsSheet({
   open,
   onOpenChange,
   showUsage = false,
+  review,
 }: {
   suite: EvalSuite;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Whether to show the suite's Usage card, for a reader who may change the suite. */
   showUsage?: boolean;
+  /** The suite's suggestion, with what its row's Review menu offers. */
+  review?: UsageReview;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -62,7 +66,7 @@ export function SuiteResultsSheet({
         {open && <SuitePin suite={suite} />}
         {open && showUsage && (
           <div className="px-5">
-            <UsageCard resourceType="eval_suite" resourceId={suite.id} />
+            <UsageCard resourceType="eval_suite" resourceId={suite.id} review={review} />
           </div>
         )}
         {open && <SuiteResults suite={suite} />}

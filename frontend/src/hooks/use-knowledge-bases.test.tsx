@@ -1052,6 +1052,20 @@ describe("the sync sources feeding a collection", () => {
     expect(toast.success).toHaveBeenCalledWith("Sync source updated");
   });
 
+  it("refreshes housekeeping after an edit, which judged the base's suggestions again", async () => {
+    serveDetail({ sources: [{ id: "s-1", name: "Drive" }] });
+    client.setQueryData(qk.housekeeping.summary(null), { items: [] });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "s-1", name: "Drive" });
+
+    await act(async () => {
+      await result.current.updateSyncSource("s-1", { schedule_minutes: 1440 });
+    });
+
+    expect(client.getQueryState(qk.housekeeping.summary(null))?.isInvalidated).toBe(true);
+  });
+
   it("raises a refused edit without announcing it", async () => {
     // Same contract as the create: the wizard marks the field the refusal names.
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });

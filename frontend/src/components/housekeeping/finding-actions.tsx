@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -20,9 +18,11 @@ import {
 } from "@/components/ui";
 import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
-import type { HousekeepingFinding, SnoozeDuration } from "@/lib/housekeeping-api";
+import type { HousekeepingFinding, PlannedPause, SnoozeDuration } from "@/lib/housekeeping-api";
 import { FindingDetail } from "./finding-badge";
+import { ReviewButton, ReviewScope } from "./housekeeping-notice";
 import { KeepDialog } from "./keep-dialog";
+import { announced, PlannedActionLabel } from "./planned-pause";
 
 /** One thing the resource's own controls can do about a suggestion, or a page to open. */
 export type FindingAction = {
@@ -35,40 +35,67 @@ interface FindingActionsProps {
   finding: HousekeepingFinding;
   /** What the row can do, offered only where the row's own control would be. */
   actions: FindingAction[];
+  /**
+   * A pause housekeeping has planned for the resource, said above the actions; null when
+   * the page knows there is none. Without it the menu says what the suggestion itself
+   * says housekeeping will do.
+   */
+  plannedPause?: PlannedPause | null;
 }
 
 /**
  * The review menu of one suggestion: the row's own actions, then Keep it and
  * Remind me later, which every suggestion has.
  */
-export function FindingActions({ finding, actions }: FindingActionsProps) {
+export function FindingActions({ finding, actions, plannedPause }: FindingActionsProps) {
   const t = useTranslations("housekeeping");
   const tErrors = useTranslations("errors");
-  const { snooze } = useHousekeepingDecisions();
+  const { snooze, unsnooze, mute, unmute } = useHousekeepingDecisions();
   const [keeping, setKeeping] = useState(false);
+  const planned = announced(finding, plannedPause);
+
+  async function undo(undoing: Promise<void>) {
+    try {
+      await undoing;
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
 
   async function remindLater(duration: SnoozeDuration) {
     try {
       await snooze.mutateAsync({ findingId: finding.id, duration });
-      toast.success(t("snoozed"));
+      toast.success(t("snoozed"), {
+        action: { label: t("undo"), onClick: () => void undo(unsnooze.mutateAsync(finding.id)) },
+      });
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  async function neverRemind() {
+    try {
+      const resource = { resourceType: finding.resource_type, resourceId: finding.resource_id };
+      await mute.mutateAsync(resource);
+      toast.success(t("muted"), {
+        action: { label: t("undo"), onClick: () => void undo(unmute.mutateAsync(resource)) },
+      });
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }
   }
 
   return (
-    <>
+    <ReviewScope>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5">
-            <Broom aria-hidden className="h-3.5 w-3.5" />
-            {t("review")}
-          </Button>
+          <ReviewButton>{t("review")}</ReviewButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="start">
           <DropdownMenuLabel>
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>
+          {planned && <PlannedActionLabel planned={planned} />}
           <DropdownMenuSeparator />
           {actions.map((action) =>
             action.href !== undefined ? (
@@ -98,6 +125,10 @@ export function FindingActions({ finding, actions }: FindingActionsProps) {
               <DropdownMenuItem onSelect={() => void remindLater("1m")}>
                 {t("actions.remindMonth")}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void neverRemind()}>
+                {t("actions.remindNever")}
+              </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuContent>
@@ -106,9 +137,10 @@ export function FindingActions({ finding, actions }: FindingActionsProps) {
         <KeepDialog
           resourceType={finding.resource_type}
           resourceId={finding.resource_id}
+          personal={finding.personal}
           onClose={() => setKeeping(false)}
         />
       )}
-    </>
+    </ReviewScope>
   );
 }

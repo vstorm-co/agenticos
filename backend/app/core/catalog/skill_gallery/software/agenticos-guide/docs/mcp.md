@@ -931,7 +931,7 @@ a while, and deleting one archived a long time. It suggests the same to a member
 about their own connections, to that member alone; see
 [Housekeeping](https://vstorm-co.github.io/agenticos/governance/#housekeeping). The state filter's **To review**
 lists the organization's servers to members with `mcp:manage`, and each member's
-own connections, marked **Yours**, to that member. The page keeps the state
+own connections, each on its server's card, to that member. The page keeps the state
 filter in its address, as `?show=review` or `?show=archived`.
 
 In the server's connections dialog, an organization account says when an agent
@@ -975,7 +975,8 @@ Each scheduled check takes at most 64 enabled organization servers, oldest check
 ### The registry is in the same list, and in the database
 
 So the mirror is shipped too, and **/mcp is one list of all of them** — the
-curated catalog first, then the mirrored registry, paged: 4,700+ servers, the
+curated catalog first, then the organization's own servers, then the mirrored
+registry, paged: 4,700+ servers, the
 count the gallery shows. Not a curated grid
 with a search that reaches further: one list, one pager, one count.
 

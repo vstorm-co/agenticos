@@ -1,5 +1,5 @@
 ---
-source_sha: "4fd7b3a8633c"
+source_sha: "6914d42ea33c"
 ---
 
 # Glosario { #glossary }
@@ -85,6 +85,7 @@ tal como se ven en pantalla.
 | To review | El filtro de cada lista que muestra lo que sugiere housekeeping | `?show=review` |
 | Keep | Un registro de que un recurso hace falta, para que housekeeping no lo sugiera mientras dure | `housekeeping_keep` |
 | Remind me later | Oculta una sugerencia solo para usted, durante una semana o un mes | `snoozed_until` |
+| Never | Oculta solo para usted cada sugerencia sobre un recurso, hasta que lo deshaga en su tarjeta Usage | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## Cómo se prueba { #how-it-is-tested }
 

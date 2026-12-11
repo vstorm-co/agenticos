@@ -4,13 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import {
-  FindingActions,
-  FindingBadge,
-  PlannedPauseNotice,
-  UsageCard,
-  type FindingAction,
-} from "@/components/housekeeping";
+import { UsageCard, type FindingAction } from "@/components/housekeeping";
 import { scheduleName } from "@/components/housekeeping/finding-badge";
 import { ConfirmDialog } from "@/components/ui";
 import { usePlannedPauses, useRowFindings } from "@/hooks/use-housekeeping-findings";
@@ -50,21 +44,19 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
   const proposed = finding?.params.proposed_schedule_minutes;
   const source = scheduled.find((candidate) => candidate.id === finding?.params.source_id);
   const reason = finding?.reason_key;
+  const pending = plannedPause?.done_at === null && scheduled.length > 0 ? plannedPause : undefined;
+  const pauseSyncs: FindingAction = {
+    key: "pause",
+    label: t("actions.pauseSync"),
+    onSelect: () => setConfirming("pause"),
+  };
 
-  const actions: FindingAction[] =
+  const suggested: FindingAction[] =
     reason === "archived_long"
       ? [{ key: "delete", label: t("actions.delete"), destructive: true, onSelect: onDelete }]
       : reason === "not_searched"
         ? [
-            ...(scheduled.length > 0
-              ? [
-                  {
-                    key: "pause",
-                    label: t("actions.pauseSync"),
-                    onSelect: () => setConfirming("pause"),
-                  },
-                ]
-              : []),
+            ...(scheduled.length > 0 ? [pauseSyncs] : []),
             ...(kb.is_default
               ? []
               : [{ key: "archive", label: t("actions.archive"), onSelect: onArchive }]),
@@ -78,6 +70,10 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
               },
             ]
           : [];
+  const actions =
+    pending && !suggested.some((action) => action.key === "pause")
+      ? [pauseSyncs, ...suggested]
+      : suggested;
 
   async function apply(changes: [string, SyncSourceUpdate][]) {
     setBusy(true);
@@ -92,17 +88,17 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
   }
 
   return (
-    <div className="mb-4 flex max-w-xl flex-col gap-2">
-      {finding && (
-        <div className="flex flex-wrap items-center gap-2">
-          <FindingBadge finding={finding} />
-          <FindingActions finding={finding} actions={actions} />
-        </div>
-      )}
-      {plannedPause?.done_at === null && scheduled.length > 0 && (
-        <PlannedPauseNotice pause={plannedPause} onPauseNow={() => setConfirming("pause")} />
-      )}
-      <UsageCard resourceType="knowledge_base" resourceId={kb.id} />
+    <div className="mb-4 flex flex-col gap-2">
+      <UsageCard
+        resourceType="knowledge_base"
+        resourceId={kb.id}
+        review={{
+          finding,
+          plannedPause: pending ?? null,
+          actions,
+          onPauseNow: () => setConfirming("pause"),
+        }}
+      />
       {source && typeof proposed === "number" && (
         <ConfirmDialog
           open={confirming === "schedule"}

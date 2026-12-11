@@ -19,6 +19,8 @@ const others = vi.hoisted(() => ({
   suites: 0,
   suggestions: 0,
   questions: 0,
+  deadlines: 0,
+  deadlinesHref: "/routines",
   settled: true,
   failed: false,
   retry: (() => {}) as () => void,
@@ -151,6 +153,18 @@ describe("a person's own period", () => {
       "/inbox",
     );
     others.suggestions = 0;
+  });
+
+  it("links what housekeeping will pause or revoke this week to the list it is decided on", () => {
+    others.deadlines = 2;
+    others.deadlinesHref = "/rag?show=review";
+    renderWidget({ usage: usage({ pending_approvals: 0 }) });
+
+    expect(screen.getByText("Due this week")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "2 planned pauses or revocations this week" }),
+    ).toHaveAttribute("href", "/rag?show=review");
+    others.deadlines = 0;
   });
 
   it("links waiting questions to Inbox instead of the approval queue", () => {

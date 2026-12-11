@@ -287,6 +287,40 @@ async def get_own(
     return await db.scalar(select(Notification).where(*conditions))
 
 
+async def by_occurrence(
+    db: AsyncSession, *, event_type: str, occurrence_id: str, prefix: bool = False
+) -> list[Notification]:
+    """Every recipient's row of one occurrence, or of every occurrence starting with it."""
+    column = Notification.occurrence_id
+    result = await db.execute(
+        select(Notification)
+        .where(
+            Notification.event_type == event_type,
+            column.startswith(occurrence_id, autoescape=True)
+            if prefix
+            else column == occurrence_id,
+        )
+        .order_by(Notification.recipient_user_id)
+    )
+    return list(result.scalars().all())
+
+
+async def set_resolved(
+    db: AsyncSession, *, notifications: Sequence[Notification], outcome: str | None, at: datetime
+) -> None:
+    """Record how what these rows warned about ended, read as of `at`; None takes it back."""
+    for notification in notifications:
+        context = dict(notification.render_context or {})
+        if outcome is None:
+            context.pop("resolved", None)
+        else:
+            context["resolved"] = outcome
+            if notification.read_at is None:
+                notification.read_at = at
+        notification.render_context = context
+    await db.flush()
+
+
 async def mark_read(
     db: AsyncSession, notification: Notification, *, read_at: datetime
 ) -> Notification:

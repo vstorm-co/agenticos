@@ -1,5 +1,5 @@
 ---
-source_sha: "21fe8cde2e62"
+source_sha: "6a13e2085fe5"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1014,7 +1014,7 @@ ha llamado en un tiempo, y borrar uno archivado hace mucho. Sugiere lo mismo a
 un miembro sobre sus propias conexiones, solo a él; consulte
 [Limpieza](governance.md#housekeeping). El estado **To review** del filtro lista
 los servidores de la organización a los miembros con `mcp:manage`, y las
-conexiones propias de un miembro, marcadas como **Yours**, a ese miembro. La
+conexiones propias de un miembro, cada una en la tarjeta de su servidor, a ese miembro. La
 página guarda el filtro de estado en su dirección, como `?show=review` o
 `?show=archived`.
 
@@ -1061,7 +1061,8 @@ puede hacer esa promesa.
 ### El registro está en la misma lista, y en la base de datos { #the-registry-is-in-the-same-list-and-in-the-database }
 
 Así que el espejo también se envía, y **/mcp es una sola lista con todos ellos** —
-el catálogo curado primero, y luego el registro replicado, paginados: más de
+el catálogo curado primero, luego los servidores propios de la organización, y
+luego el registro replicado, paginados: más de
 4.700 servidores, la cifra que muestra la galería. No una
 rejilla curada con una búsqueda que llega más lejos: una lista, un paginador, un
 recuento.

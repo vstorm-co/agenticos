@@ -1,5 +1,5 @@
 ---
-source_sha: "4fd7b3a8633c"
+source_sha: "6914d42ea33c"
 ---
 
 # Glossar { #glossary }
@@ -84,6 +84,7 @@ nicht bricht.
 | Zu prüfen | Der Filter jeder Liste, der zeigt, was das Aufräumen vorschlägt | `?show=review` |
 | Behalten | Ein Vermerk, dass eine Ressource gebraucht wird, sodass das Aufräumen sie nicht vorschlägt, solange er gilt | `housekeeping_keep` |
 | Später erinnern | Blendet einen Vorschlag nur für Sie aus, für eine Woche oder einen Monat | `snoozed_until` |
+| Nie | Blendet jeden Vorschlag zu einer Ressource nur für Sie aus, bis Sie es auf ihrer Karte Nutzung rückgängig machen | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## Wie getestet wird { #how-it-is-tested }
 

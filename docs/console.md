@@ -283,7 +283,7 @@ The personal Briefing aligns each title and source with its actions. Discover fo
 
 Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include the reader’s tool approvals, parked chat questions and open Inbox proposals.
 
-**Housekeeping**, last in the Needs attention band and open to every member, counts the [housekeeping](governance.md#housekeeping-dashboard) suggestions you may act on and what they would save, lists the three worth acting on first with **Keep it**, **Remind me later**, **Archive** for an unused agent and **Open** for the rest, and takes no space on the page while there is nothing to review.
+**Housekeeping**, last in the Needs attention band and open to every member, counts the [housekeeping](governance.md#housekeeping-dashboard) suggestions you may act on and what they would save, draws them by type and over the last eight weeks, opens the [Housekeeping page](governance.md#housekeeping-page) with **Review all**, and takes no space on the page while there is nothing to review.
 
 The organization's view shows the cards that answer with data, grouped into
 bands. The rest - integrations, channels, routines, knowledge sync, departments,

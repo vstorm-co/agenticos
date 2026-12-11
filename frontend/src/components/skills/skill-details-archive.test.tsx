@@ -32,7 +32,14 @@ vi.mock("@/components/skills/skill-content", () => ({ SkillContent: () => null }
 vi.mock("@/components/skills/skill-history", () => ({ SkillHistory: () => null }));
 vi.mock("@/components/skills/skill-checks", () => ({ SkillChecks: () => null }));
 vi.mock("@/components/skills/archived-forks", () => ({ ArchivedForks: () => null }));
-vi.mock("@/components/housekeeping", () => ({ UsageCard: () => null }));
+vi.mock("@/components/skills/skills-review", () => ({
+  SkillReview: ({ onArchive, onDelete }: { onArchive: () => void; onDelete: () => void }) => (
+    <>
+      <button onClick={onArchive}>review-archive</button>
+      <button onClick={onDelete}>review-delete</button>
+    </>
+  ),
+}));
 
 const SKILL = {
   id: "s1",
@@ -75,4 +82,14 @@ it("says an archived skill is read-only and restores it", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Restore" }));
 
   expect(state.restore).toHaveBeenCalledWith("s1");
+});
+
+it("archives or deletes from the Usage card's Review menu through the page's own dialogs", async () => {
+  state.skill = { ...SKILL, archived_at: null };
+  render(<SkillDetails id="s1" />);
+
+  await userEvent.click(screen.getByRole("button", { name: "review-archive" }));
+  expect(screen.getByText("archive-dialog-open")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "review-delete" }));
+  expect(await screen.findByRole("dialog")).toBeVisible();
 });

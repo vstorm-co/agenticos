@@ -33,6 +33,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.main import app
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.watch import WatchCreate, WatchRead, WatchUpdate
 from app.schemas.watch_sources import WatchSources
 from app.services import mcp_catalog, watch_presets
@@ -46,6 +47,7 @@ from app.worker.tasks import proactive_tasks
 pytestmark = pytest.mark.anyio
 
 SERVICE = "app.services.watches"
+RECONSIDER = "app.services.housekeeping.HousekeepingService.reconsider"
 LOOK = "app.services.proactive._watch"
 FACADE = "app.services.proactive.facade"
 
@@ -403,12 +405,13 @@ class TestChangingOne:
             patch(
                 f"{SERVICE}.mcp_connection_repo.get_by_id", new=AsyncMock(return_value=connection)
             ),
+            patch(RECONSIDER, new=AsyncMock()),
         )
 
     async def test_switched_back_on_it_looks_soon_and_takes_what_is_left_out(self):
         watch = _watch(is_active=False, next_run_at=NOW - timedelta(days=30))
         update, patches = self._patches(watch, _organization(), _named(_connection()))
-        with patches[0], patches[1], patches[2], patches[3]:
+        with patches[0], patches[1], patches[2], patches[3], patches[4]:
             read = await WatchService(MagicMock()).update(
                 _ctx(),
                 watch.id,
@@ -426,9 +429,17 @@ class TestChangingOne:
     async def test_a_pause_keeps_its_time_and_a_new_cadence_must_be_allowed(self):
         watch = _watch()
         update, patches = self._patches(watch, _organization(floor=240), _named(_connection()))
-        with patches[0], patches[1], patches[2], patches[3]:
+        with patches[0], patches[1], patches[2], patches[3], patches[4] as reconsider:
             await WatchService(MagicMock()).update(_ctx(), watch.id, WatchUpdate(is_active=False))
             assert "next_run_at" not in update.await_args.kwargs["changes"]
+            assert reconsider.await_args.kwargs == {
+                "resource_type": "watch",
+                "resource_id": watch.id,
+                "actor_user_id": USER,
+                "change": HousekeepingChange(what="paused"),
+            }
+            await WatchService(MagicMock()).update(_ctx(), watch.id, WatchUpdate(title="Renamed"))
+            reconsider.assert_awaited_once()
             with pytest.raises(BadRequestError):
                 await WatchService(MagicMock()).update(
                     _ctx(), watch.id, WatchUpdate(interval_minutes=60)
@@ -442,11 +453,14 @@ class TestChangingOne:
             patch(f"{SERVICE}.watch_repo.delete", new=delete),
             patch(f"{SERVICE}.OutcomeService.resolve_watch_findings", new=AsyncMock()) as resolve,
             patch(f"{SERVICE}.OutcomeService.resolve_routine_attention", new=AsyncMock()),
+            patch(f"{SERVICE}.record_audit", new=AsyncMock()) as audit,
         ):
             with pytest.raises(NotFoundError):
                 await WatchService(MagicMock()).delete(_ctx(), uuid.uuid4())
             await WatchService(MagicMock()).delete(_ctx(), watch.id)
 
+        assert audit.await_args.kwargs["action"] == "watch.deleted"
+        assert audit.await_args.kwargs["details"] == {"name": watch.title}
         delete.assert_awaited_once()
         resolve.assert_awaited_once_with(organization_id=ORG, user_id=USER, watch_id=watch.id)
         assert delete.await_args.args[1] is watch
@@ -486,6 +500,8 @@ class TestArchivingOne:
             patch(f"{SERVICE}.OutcomeService.resolve_routine_attention", new=AsyncMock()),
             patch(f"{SERVICE}.record_audit", new=AsyncMock()),
             patch(f"{SERVICE}.agent_archive_stop_repo.forget_item", new=AsyncMock()),
+            patch(f"{RECONSIDER}", new=AsyncMock()),
+            patch(f"{SERVICE}.hold_housekeeping_then_audit", new=AsyncMock()),
             patch(f"{SERVICE}.watch_repo.list_own", new=AsyncMock(return_value=[])),
         )
 
@@ -502,6 +518,13 @@ class TestArchivingOne:
         assert read.archived_at == changes["archived_at"]
         mocks[4].assert_awaited_once()
         assert mocks[5].await_args.kwargs["action"] == "watch.archived"
+        assert mocks[7].await_args.kwargs == {
+            "resource_type": "watch",
+            "resource_id": watch.id,
+            "actor_user_id": USER,
+            "change": None,
+        }
+        mocks[8].assert_awaited_once()
 
     async def test_archiving_one_already_archived_changes_nothing(self):
         watch = _watch(is_active=False, archived_at=NOW)
@@ -512,6 +535,7 @@ class TestArchivingOne:
 
         update.assert_not_awaited()
         mocks[5].assert_not_awaited()
+        mocks[7].assert_not_awaited()
         assert read.archived_at == NOW
 
     async def test_restoring_brings_it_back_paused_with_its_failures_cleared(self):

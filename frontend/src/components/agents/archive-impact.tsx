@@ -7,7 +7,15 @@ import type { ArchiveStopKind } from "@/types/agent-archive";
 
 import { AgentLinkList } from "./agent-link-list";
 
-const ORDER: ArchiveStopKind[] = ["routine", "watch", "eval_suite", "exposure", "embed", "task"];
+/** The order an archive names what it turns off in. */
+export const ARCHIVE_STOP_ORDER: ArchiveStopKind[] = [
+  "routine",
+  "watch",
+  "eval_suite",
+  "exposure",
+  "embed",
+  "task",
+];
 
 /**
  * The archive confirmation's lines naming what it will turn off - "Also stops 3
@@ -22,12 +30,14 @@ export function ArchiveImpactLine({ agentId }: { agentId: string }) {
   const { impact, failed } = useArchiveImpact(agentId);
   if (failed) return <p className="text-destructive text-sm">{t("failed")}</p>;
   if (impact === null) return null;
-  const parts = ORDER.filter((kind) => (impact.counts[kind] ?? 0) > 0).map((kind) =>
+  const parts = ARCHIVE_STOP_ORDER.filter((kind) => (impact.counts[kind] ?? 0) > 0).map((kind) =>
     t(kind, { count: impact.counts[kind] }),
   );
   const delegating = impact.delegators.length + impact.hidden_delegators > 0;
   if (parts.length === 0 && !delegating) return null;
-  const named = ORDER.flatMap((kind) => impact.items.filter((item) => item.kind === kind));
+  const named = ARCHIVE_STOP_ORDER.flatMap((kind) =>
+    impact.items.filter((item) => item.kind === kind),
+  );
   return (
     <>
       {parts.length > 0 && (

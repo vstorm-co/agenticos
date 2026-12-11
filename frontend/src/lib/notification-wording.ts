@@ -136,6 +136,11 @@ function logAlert(v: Values, t: Translate): string {
   });
 }
 
+/** A warning of something housekeeping planned, marked resolved once it was done or called off. */
+function settled(params: Record<string, string>, text: string, t: Translate): string {
+  return params.resolved ? t("kind.resolved", { text }) : text;
+}
+
 /**
  * A row the server names a `wording` for, in the reader's language, from the values it
  * kept; `null` for a wording or a code this console does not know, which keeps the
@@ -203,11 +208,19 @@ export function wordedSummary(
         reason: v("reason"),
       });
     case "api_key_revocation_warning":
-      return t("kind.apiKeyRevocationWarning", {
-        key: v("key_name"),
-        days: Number(v("days")),
-        date: v("revoke_on"),
-      });
+      return settled(
+        params,
+        t("kind.apiKeyRevocationWarning", {
+          key: v("key_name"),
+          days: Number(v("days")),
+          date: v("revoke_on"),
+        }),
+        t,
+      );
+    case "api_key_revocation_called_off":
+      return t("kind.apiKeyRevocationCalledOff", { key: v("key_name"), reason: v("reason") });
+    case "api_key_revoke_failed":
+      return t("kind.apiKeyRevokeFailed", { key: v("key_name") });
     case "api_key_revoked":
       return t("kind.apiKeyRevoked", { key: v("key_name"), days: Number(v("days")) });
     case "suggestions_ready":
@@ -263,11 +276,31 @@ export function wordedSummary(
     case "mcp_server_recovered":
       return t("kind.mcpServerRecovered", { server: v("server_name") });
     case "housekeeping_pause_planned":
-      return t("kind.housekeepingPausePlanned", {
+      return settled(
+        params,
+        t("kind.housekeepingPausePlanned", {
+          kind: v("resource_kind"),
+          name: v("resource_name"),
+          days: Number(v("days")),
+          day: v("due_on"),
+        }),
+        t,
+      );
+    case "housekeeping_pause_done":
+      return t("kind.housekeepingPauseDone", {
         kind: v("resource_kind"),
         name: v("resource_name"),
-        days: Number(v("days")),
-        day: v("due_on"),
+      });
+    case "housekeeping_pause_called_off":
+      return t("kind.housekeepingPauseCalledOff", {
+        kind: v("resource_kind"),
+        name: v("resource_name"),
+        reason: v("reason"),
+      });
+    case "housekeeping_pause_failed":
+      return t("kind.housekeepingPauseFailed", {
+        kind: v("resource_kind"),
+        name: v("resource_name"),
       });
     case "housekeeping_digest":
     case "housekeeping_digest_org":
@@ -280,6 +313,8 @@ export function wordedSummary(
           org: v("org_name"),
           priced: named(v("saving")),
           saving: v("saving") ? amount(v("saving")) : "",
+          dated: named(v("as_of")),
+          asOf: v("as_of").slice(0, 10),
         },
       );
     case "eval_suite_reevaluated": {

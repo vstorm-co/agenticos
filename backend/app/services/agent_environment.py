@@ -25,7 +25,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -61,6 +61,7 @@ from app.schemas.agent_environment import (
 from app.services.access import SECRET, resolve_access
 from app.services.agent_registry import AgentRegistryService
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
+from app.services.housekeeping import HousekeepingService
 from app.services.promotion_gate import PromotionGateService
 
 logger = logging.getLogger(__name__)
@@ -273,6 +274,11 @@ class AgentEnvironmentService:
             else await self._checked_connections(ctx, data.connections)
         )
         if connections is not None:
+            await hold_housekeeping_then_audit(
+                self.db,
+                organizations=[ctx.organization_id],
+                audit_organization_id=ctx.organization_id,
+            )
             await self._check_guarding_connections(ctx, agent, environment)
 
         if changes.get("logfire_token_secret_id") is not None:
@@ -366,8 +372,19 @@ class AgentEnvironmentService:
             # default *is* the deploy every surface naming no environment reads.
             # Publish used to keep the two in step by moving both; now that a
             # publish moves neither, this is where they stay in step.
+            previous = agent.current_version_id
             await agent_repo.update(
                 self.db, agent=agent, update_data={"current_version_id": environment.version_id}
+            )
+            housekeeping = HousekeepingService(self.db)
+            await housekeeping.reconsider(
+                agent.organization_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                actor_user_id=ctx.subject_id,
+                change=lambda: housekeeping.served_change(
+                    agent, served_before=previous, what="deployed"
+                ),
             )
         if version is not None:
             await refuse_unbounded_bindings(

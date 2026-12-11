@@ -1,5 +1,5 @@
 ---
-source_sha: "ab127e3b404b"
+source_sha: "4f1fc87e1093"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -179,7 +179,7 @@ Podpowiedź widać na wierszu rutyny jako plakietkę z powodem. Jej menu **Przej
 samego wiersza dla tego powodu - **Zmień częstotliwość** otwiera edytor harmonogramu na proponowanym
 rytmie, **Uruchamiaj tylko ręcznie** wstrzymuje rutynę, **Zamień na obserwację** otwiera nową
 obserwację z zadaniem rutyny i pasującym odstępem i wstrzymuje rutynę, gdy obserwacja powstanie, a
-**Usuń** prosi o wpisanie nazwy - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
+**Usuń** prosi o potwierdzenie - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
 później**.
 
 Menu widzi tylko ktoś, kto może działać na rutynie, a szacowaną oszczędność tylko ktoś, kto może
@@ -189,9 +189,13 @@ obserwacje, a ty masz własne połączenie do obserwowania.
 Baner nad listą liczy rutyny czekające na przejrzenie i podaje, od kiedy czekają, a komuś, kto może
 widzieć wydatki, także mniej więcej, ile miesięcznie warte jest zajęcie się nimi. **Przejrzyj**
 otwiera filtr **Do przejrzenia**, który pokazuje tylko je. Zamknięcie banera ukrywa go w tej
-przeglądarce, dopóki nocny przebieg nie zgłosi nowej podpowiedzi. Panel uruchomień każdej rutyny ma
+przeglądarce, dopóki nocny przebieg nie zgłosi nowej podpowiedzi.
+
+Panel uruchomień każdej rutyny ma
 kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni w ciągu 60 je czytano,
-ile razy działała i ile to kosztowało w 30 dni, oraz zachowanie, które wstrzymuje jej podpowiedzi.
+ile razy działała i ile to kosztowało w 30 dni, zachowanie, które wstrzymuje jej podpowiedzi, oraz
+podpowiedź dotyczącą rutyny z jej menu **Przejrzyj**. Okno ustawień obserwacji ma taką samą kartę
+dla obserwacji.
 
 Gdy organizacja włączy [automatyczne wstrzymywanie](governance.md#housekeeping-auto-pause), rutyna,
 której wyników nikt nie czyta, pokazuje dzień, w którym porządki ją wstrzymają, z **Zachowaj** i

@@ -1542,6 +1542,7 @@ class ChannelBotService:
         await self._refuse_unless_mappings_removable(bot, ctx)
         platform = bot.platform
         await channel_bot_repo.delete(self.db, bot_id, organization_id=self._org_id)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.deleted", ctx=ctx)
         # After the commit, and read out first: the row is gone by then, so the
         # platform has to be a string this coroutine already holds.
         spawn_after_commit(
@@ -1574,7 +1575,7 @@ class ChannelBotService:
                     details={"bot_id": bot.id, "role": mapping.role},
                 )
 
-    async def activate(self, bot_id: UUID) -> ChannelBot:
+    async def activate(self, bot_id: UUID, ctx: AuthContext) -> ChannelBot:
         """Set is_active = True, and open the stream it is reached over.
 
         A line that answers people with no account needs its spending ceiling again
@@ -1591,9 +1592,10 @@ class ChannelBotService:
             )
         activated = await self._write(bot, {"is_active": True})
         self._reopen_stream(activated)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.activated", ctx=ctx)
         return activated
 
-    async def deactivate(self, bot_id: UUID) -> ChannelBot:
+    async def deactivate(self, bot_id: UUID, ctx: AuthContext) -> ChannelBot:
         """Set is_active = False, and close the stream, so it stops now.
 
         The mirror of `activate`, and the worse of the two to get wrong: a bot
@@ -1615,7 +1617,21 @@ class ChannelBotService:
         bot = await self.get(bot_id, for_update=True)
         deactivated = await self._write(bot, {"is_active": False})
         self._reopen_stream(deactivated)
+        await self._audit_switch(bot_id, name=bot.name, action="channel.bot.deactivated", ctx=ctx)
         return deactivated
+
+    async def _audit_switch(
+        self, bot_id: UUID, *, name: str, action: str, ctx: AuthContext
+    ) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.user_id,
+            organization_id=self._org_id,
+            action=action,
+            target_type="channel_bot",
+            target_id=str(bot_id),
+            details={"name": name},
+        )
 
     def get_decrypted_token(self, bot: ChannelBot) -> str:
         """Return the bot's token in the clear, for an immediate platform call."""

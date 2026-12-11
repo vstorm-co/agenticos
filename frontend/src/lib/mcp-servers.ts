@@ -324,7 +324,7 @@ export function customRows(
 
   const custom = (connection: McpConnectionRecord, isOrg: boolean): McpServerRow => ({
     key: connection.id,
-    name: connection.name,
+    name: connectionLabel(connection),
     description: null,
     descriptionKey: isOrg ? "customAddedByOrg" : "customAddedByYou",
     category: CUSTOM_CATEGORY,

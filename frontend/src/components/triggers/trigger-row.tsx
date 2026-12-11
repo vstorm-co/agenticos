@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -19,7 +19,8 @@ import {
   FindingActions,
   FindingBadge,
   PausedByHousekeeping,
-  PlannedPauseNotice,
+  PlannedActionBadge,
+  PlannedActionMenu,
   type FindingAction,
 } from "@/components/housekeeping";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
@@ -110,6 +111,7 @@ export function TriggerRow({
   const th = useTranslations("housekeeping");
   const me = useAuthStore((state) => state.user?.id);
   const [reviewing, setReviewing] = useState<RoutineAccessTab | null>(null);
+  const titleId = useId();
   const { setActive, runNow, remove, archive, unarchive } = useTriggers(trigger.agent_id);
   const archived = trigger.archived_at != null;
   const impersonating = useAuthStore((state) => Boolean(state.user?.impersonation));
@@ -181,7 +183,12 @@ export function TriggerRow({
           },
         ]
       : [];
-  const reviewActions: FindingAction[] = !trigger.can_manage
+  const pending = trigger.is_active && plannedPause?.done_at === null ? plannedPause : undefined;
+  // A paused routine reads as paused; its chip is still something to act on. An
+  // archived one is marked once, by its chip or its badge, and is not greyed.
+  const dim = !trigger.is_active && !archived && "opacity-60 grayscale";
+  const hasTitle = Boolean(trigger.name || (showAgent && trigger.agent_name) || finding);
+  const suggested: FindingAction[] = !trigger.can_manage
     ? []
     : finding?.reason_key === "archived_long"
       ? [
@@ -215,6 +222,10 @@ export function TriggerRow({
                   : []),
               ]
             : [...(trigger.is_active ? [pause] : []), archiveAction];
+  const reviewActions =
+    pending && trigger.can_manage && !suggested.some((action) => action.key === "pause")
+      ? [pause, ...suggested]
+      : suggested;
   const watchMinutes = finding?.params.watch_interval_minutes;
 
   return (
@@ -237,27 +248,35 @@ export function TriggerRow({
       }
       className={cn(
         "@container/routine flex w-full min-w-0 flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
-        !trigger.is_active
-          ? "border-foreground/8 bg-muted/40 hover:border-foreground/20"
-          : blocked
-            ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
-            : attention
-              ? "border-warning/40 bg-warning/5 hover:border-warning/60"
-              : "border-foreground/8 bg-card hover:border-foreground/20",
+        archived
+          ? "border-foreground/8 bg-card hover:border-foreground/20"
+          : !trigger.is_active
+            ? "border-foreground/8 bg-muted/40 hover:border-foreground/20"
+            : blocked
+              ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
+              : attention
+                ? "border-warning/40 bg-warning/5 hover:border-warning/60"
+                : "border-foreground/8 bg-card hover:border-foreground/20",
       )}
     >
       <button
         type="button"
         onClick={openRuns}
         aria-label={t("viewRuns")}
+        // The label replaces the content, so the name and its chips are read as the description.
+        aria-describedby={hasTitle ? titleId : undefined}
         className={cn(
           "hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0",
-          !trigger.is_active && "opacity-60 grayscale",
         )}
       >
         {/* The kind of routine in a tile, with the agent that runs it tucked into
             its corner - one mark to scan down the list rather than two loose icons. */}
-        <span className="bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+        <span
+          className={cn(
+            "bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+            dim,
+          )}
+        >
           <TriggerMark trigger={trigger} className="text-muted-foreground h-5 w-5" />
           {showAgent && trigger.agent_name && (
             <AgentAvatar
@@ -273,12 +292,23 @@ export function TriggerRow({
         <div className="min-w-0 flex-1 space-y-0.5">
           {/* The routine's own name leads - it was the smallest text in the row,
               under the cadence it is only a property of. */}
-          {(trigger.name || (showAgent && trigger.agent_name)) && (
-            <p className="text-sm font-medium [overflow-wrap:anywhere]">
-              {trigger.name ?? trigger.agent_name}
-            </p>
+          {hasTitle && (
+            <div id={titleId} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              {(trigger.name || (showAgent && trigger.agent_name)) && (
+                <p className={cn("text-sm font-medium [overflow-wrap:anywhere]", dim)}>
+                  {trigger.name ?? trigger.agent_name}
+                </p>
+              )}
+              {finding && <FindingBadge finding={finding} />}
+              {finding && pending && <PlannedActionBadge planned={pending} />}
+            </div>
           )}
-          <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+          <p
+            className={cn(
+              "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs",
+              dim,
+            )}
+          >
             {trigger.name && showAgent && trigger.agent_name && (
               <>
                 <span className="text-foreground/80 truncate">{trigger.agent_name}</span>
@@ -289,7 +319,12 @@ export function TriggerRow({
               <TriggerSummary trigger={trigger} />
             </span>
           </p>
-          <p className="text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]">
+          <p
+            className={cn(
+              "text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]",
+              dim,
+            )}
+          >
             {trigger.prompt}
           </p>
         </div>
@@ -316,143 +351,153 @@ export function TriggerRow({
             count={trigger.consecutive_failures}
           />
         )}
-        {archived && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
+        {archived && finding?.reason_key !== "archived_long" && (
+          <Badge variant="secondary">{t("archivedBadge")}</Badge>
+        )}
         {!archived && !trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
           <Badge variant="secondary">{t("paused")}</Badge>
         )}
         {!archived && !trigger.is_active && plannedPause?.done_at && (
           <PausedByHousekeeping at={plannedPause.done_at} />
         )}
-        {finding && <FindingBadge finding={finding} />}
-        {finding && <FindingActions finding={finding} actions={reviewActions} />}
-        {trigger.is_active && plannedPause?.done_at === null && (
-          <div className="basis-full">
-            <PlannedPauseNotice
-              pause={plannedPause}
+        <div
+          data-row-actions
+          className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden"
+        >
+          {finding && (
+            <FindingActions
+              finding={finding}
+              actions={reviewActions}
+              plannedPause={pending ?? null}
+            />
+          )}
+          {!finding && pending && (
+            <PlannedActionMenu
+              planned={pending}
               onPauseNow={trigger.can_manage ? pause.onSelect : undefined}
             />
-          </div>
-        )}
-        {trigger.can_manage && archived && (
-          <TooltipProvider>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
-              <ActionTooltip label={t("restore")}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("restore")}
-                  disabled={unarchive.isPending}
-                  onClick={() => unarchive.mutate(trigger.id)}
-                >
-                  <ArchiveRestore className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("delete")}>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("delete")}
-                  disabled={remove.isPending}
-                  onClick={() => setConfirmingDelete(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-            </div>
-          </TooltipProvider>
-        )}
-        {trigger.can_manage && !archived && (
-          <TooltipProvider>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
-              {isOwner && (
-                <ActionTooltip label={t("access.label")}>
+          )}
+          {trigger.can_manage && archived && (
+            <TooltipProvider>
+              <div className="flex shrink-0 flex-wrap items-center gap-0.5">
+                <ActionTooltip label={t("restore")}>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    data-tour="routine-access"
-                    aria-label={t("access.label")}
-                    onClick={() => setReviewing("tools")}
+                    aria-label={t("restore")}
+                    disabled={unarchive.isPending}
+                    onClick={() => unarchive.mutate(trigger.id)}
                   >
-                    <ShieldCheck className="h-4 w-4" />
+                    <ArchiveRestore className="h-4 w-4" />
                   </Button>
                 </ActionTooltip>
-              )}
-              <ActionTooltip label={t("runNow")} disabled={runDisabled}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("runNow")}
-                  disabled={runDisabled}
-                  onClick={fireAndWatch}
-                  data-tour="routine-run-now"
-                >
-                  <Zap className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("edit")}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("edit")}
-                  onClick={() => setEditing(true)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              {(trigger.is_active || !actsForSomeoneElse) && (
-                <ActionTooltip label={trigger.is_active ? t("pause") : t("resume")}>
+                <ActionTooltip label={t("delete")}>
+                  <Button
+                    variant="destructive-ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={t("delete")}
+                    disabled={remove.isPending}
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </ActionTooltip>
+              </div>
+            </TooltipProvider>
+          )}
+          {trigger.can_manage && !archived && (
+            <TooltipProvider>
+              <div className="flex shrink-0 flex-wrap items-center gap-0.5">
+                {isOwner && (
+                  <ActionTooltip label={t("access.label")}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      data-tour="routine-access"
+                      aria-label={t("access.label")}
+                      onClick={() => setReviewing("tools")}
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                    </Button>
+                  </ActionTooltip>
+                )}
+                <ActionTooltip label={t("runNow")} disabled={runDisabled}>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    aria-label={trigger.is_active ? t("pause") : t("resume")}
-                    disabled={setActive.isPending}
-                    onClick={() => {
-                      if (!trigger.is_active && trigger.setup_required) setReviewing("tools");
-                      else
-                        setActive.mutate({ triggerId: trigger.id, isActive: !trigger.is_active });
-                    }}
+                    aria-label={t("runNow")}
+                    disabled={runDisabled}
+                    onClick={fireAndWatch}
+                    data-tour="routine-run-now"
                   >
-                    {trigger.is_active ? (
-                      <Pause className="h-4 w-4" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
+                    <Zap className="h-4 w-4" />
                   </Button>
                 </ActionTooltip>
-              )}
-              <ActionTooltip label={t("archive")}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("archive")}
-                  disabled={archive.isPending}
-                  onClick={() => archive.mutate(trigger.id)}
-                >
-                  <Archive className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("delete")}>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("delete")}
-                  disabled={remove.isPending}
-                  onClick={() => setConfirmingDelete(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-            </div>
-          </TooltipProvider>
-        )}
+                <ActionTooltip label={t("edit")}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={t("edit")}
+                    onClick={() => setEditing(true)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                </ActionTooltip>
+                {(trigger.is_active || !actsForSomeoneElse) && (
+                  <ActionTooltip label={trigger.is_active ? t("pause") : t("resume")}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={trigger.is_active ? t("pause") : t("resume")}
+                      disabled={setActive.isPending}
+                      onClick={() => {
+                        if (!trigger.is_active && trigger.setup_required) setReviewing("tools");
+                        else
+                          setActive.mutate({ triggerId: trigger.id, isActive: !trigger.is_active });
+                      }}
+                    >
+                      {trigger.is_active ? (
+                        <Pause className="h-4 w-4" />
+                      ) : (
+                        <Play className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </ActionTooltip>
+                )}
+                <ActionTooltip label={t("archive")}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={t("archive")}
+                    disabled={archive.isPending}
+                    onClick={() => archive.mutate(trigger.id)}
+                  >
+                    <Archive className="h-4 w-4" />
+                  </Button>
+                </ActionTooltip>
+                <ActionTooltip label={t("delete")}>
+                  <Button
+                    variant="destructive-ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={t("delete")}
+                    disabled={remove.isPending}
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </ActionTooltip>
+              </div>
+            </TooltipProvider>
+          )}
+        </div>
       </div>
       {!archived && (
         <RoutineBlockers
@@ -506,7 +551,6 @@ export function TriggerRow({
         title={th("delete.title", { name: trigger.name ?? trigger.agent_name ?? "" })}
         description={th("delete.routineDescription")}
         confirmLabel={th("delete.confirm")}
-        confirmText={trigger.name ?? trigger.agent_name ?? undefined}
         destructive
         onConfirm={() => remove.mutate(trigger.id)}
       />
@@ -524,6 +568,16 @@ export function TriggerRow({
         activationId={activationId}
         jobId={jobId}
         open={viewing}
+        review={
+          finding || pending
+            ? {
+                finding,
+                plannedPause: pending ?? null,
+                actions: reviewActions,
+                onPauseNow: trigger.can_manage ? pause.onSelect : undefined,
+              }
+            : undefined
+        }
         onOpenChange={(next) => {
           setViewing(next);
           if (!next) {

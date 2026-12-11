@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ListChecks, Pause, Pencil, Play, Trash2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { FindingActions, FindingBadge } from "@/components/housekeeping";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { useEvalSuites } from "@/hooks/use-eval-suites";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
@@ -15,7 +16,7 @@ import { SuiteFormDialog } from "./suite-form-dialog";
 import { RESULT_TONE, thresholdText, whenLabels } from "./suite-format";
 import { SuitePinBadge } from "./suite-pin";
 import { SuiteResultsSheet } from "./suite-results-sheet";
-import { SuiteReview } from "./suite-review";
+import { useSuiteReviewActions } from "./suite-review";
 
 /**
  * One suite: what it holds the agent to, when it runs, and how it last came out -
@@ -44,6 +45,8 @@ export function SuiteRow({
   const last = suite.last_result;
   const running = suite.open_result?.status === "running";
   const when = whenLabels(suite, t, tDays);
+  const reviewing = canManage ? finding : undefined;
+  const reviewActions = useSuiteReviewActions(suite.agent_id);
 
   return (
     <div className="hover:border-foreground/20 flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors sm:flex-nowrap">
@@ -57,7 +60,10 @@ export function SuiteRow({
           <ListChecks className="text-muted-foreground h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="truncate text-sm font-medium">{suite.name}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="truncate text-sm font-medium">{suite.name}</p>
+            {reviewing && <FindingBadge finding={reviewing} />}
+          </div>
           <p className="text-muted-foreground truncate text-xs">
             {t("holds", {
               dataset: suite.dataset_name ?? t("hiddenDataset"),
@@ -97,9 +103,9 @@ export function SuiteRow({
         )}
       </div>
       {last?.summary?.review && <ReviewReevaluationNote review={last.summary.review} />}
-      {canManage && finding && <SuiteReview agentId={suite.agent_id} finding={finding} />}
       {canManage && (
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:ml-0">
+          {reviewing && <FindingActions finding={reviewing} actions={reviewActions(reviewing)} />}
           <Button
             variant="ghost"
             size="icon"
@@ -158,6 +164,7 @@ export function SuiteRow({
         open={viewing}
         onOpenChange={setViewing}
         showUsage={canManage}
+        review={reviewing && { finding: reviewing, actions: reviewActions(reviewing) }}
       />
     </div>
   );

@@ -8,12 +8,13 @@ and that a secret anything refers to, by a column or inside a spec, is never
 offered for deletion.
 """
 
+import asyncio
 import uuid
 from dataclasses import replace
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import Column, select
+from sqlalchemy import Column, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -21,7 +22,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
 from app.db.base import Base
-from app.db.locks import LockScope, try_hold_subject
+from app.db.locks import LockScope, hold_subject, try_hold_subject
 from app.db.models.agent import AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.api_key import ApiKey
@@ -32,7 +33,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.oauth import OAuthClient, OAuthGrant
 from app.db.models.organization_secret import OrganizationSecret
-from app.repositories import agent_run_repo, secret_references_repo
+from app.repositories import agent_run_repo, member_repo, secret_references_repo
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingKeepCreate,
@@ -41,6 +42,7 @@ from app.schemas.housekeeping import (
 from app.schemas.local_target import LocalTarget, NativeConversationTarget
 from app.services.api_key import ApiKeyService
 from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
+from app.services.member import end_membership
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago, _open
 
 pytestmark = pytest.mark.anyio
@@ -125,6 +127,10 @@ async def _notices(db: AsyncSession, key: ApiKey) -> list[dict[str, object]]:
 
 def _wordings(notices: list[dict[str, object]]) -> list[str]:
     return sorted(str(notice.get("wording")) for notice in notices)
+
+
+def _worded(notices: list[dict[str, object]], wording: str) -> list[dict[str, object]]:
+    return [notice for notice in notices if notice.get("wording") == wording]
 
 
 async def _oauth_key(tenant: Tenant) -> ApiKey:
@@ -221,7 +227,7 @@ class TestUnusedKeys:
             assert (await HousekeepingService(db).findings(other)).items == []
             assert (await HousekeepingService(db).summary(other)).items == []
 
-    async def test_a_revoked_key_drops_out_at_once_and_closes_on_the_next_pass(
+    async def test_revoking_a_key_by_hand_closes_its_suggestion_at_once(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         key = await _key(tenant, used_days=120)
@@ -230,8 +236,9 @@ class TestUnusedKeys:
         await ApiKeyService(db).revoke(tenant.owner, key.id)
 
         assert (await HousekeepingService(db).findings(tenant.owner)).items == []
+        assert await _open(db, tenant.org) == set()
         result = await HousekeepingService(db).compute(tenant.org.id, now=NOW)
-        assert result.closed == 1
+        assert result.closed == 0
 
     async def test_a_kept_key_is_not_offered(self, db: AsyncSession, tenant: Tenant) -> None:
         key = await _key(tenant, used_days=120)
@@ -296,6 +303,111 @@ class TestUnusedKeys:
 
 
 class TestRevocationPolicy:
+    async def test_a_warned_key_lists_its_revocation_day_for_its_owner_and_key_managers(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=85)
+        admin = await tenant.person("admin")
+        colleague = await tenant.person("member")
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        service = HousekeepingService(db)
+
+        for reader in (member, admin, tenant.owner):
+            [planned] = (await service.planned_actions(reader, resource_type="api_key")).items
+            assert (planned.kind, planned.resource_id) == ("revoke", key.id)
+            assert planned.warned_at == NOW
+            assert planned.due_at == NOW + timedelta(days=7)
+        assert (await service.planned_actions(colleague, resource_type="api_key")).items == []
+        assert (await service.planned_actions(member, resource_type="routine")).items == []
+
+    async def test_a_key_manager_keeps_a_members_warned_key_without_seeing_its_suggestion(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=95)
+        admin = await tenant.person("admin")
+        service = HousekeepingService(db)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        await service.compute(tenant.org.id, now=NOW)
+        assert (await service.findings(admin, resource_type="api_key")).items == []
+
+        keep = await service.record_keep(
+            admin,
+            HousekeepingKeepCreate(
+                resource_type="api_key", resource_id=key.id, reason="other", duration="3m"
+            ),
+        )
+
+        assert (await service.planned_actions(member, resource_type="api_key")).items == []
+        assert [
+            item.id for item in (await service.keeps(admin, resource_type="api_key")).items
+        ] == [keep.id]
+        await service.revoke_keep(admin, keep.id)
+
+    @pytest.mark.security
+    async def test_a_member_cannot_keep_or_see_the_revocation_of_someone_elses_key(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        owner = await tenant.person("member")
+        key = await _key(tenant, owner=owner, used_days=95)
+        colleague = await tenant.person("editor")
+        service = HousekeepingService(db)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        through_key = replace(tenant.owner, api_key_id=uuid.uuid4(), key_scopes=frozenset(Perm))
+
+        for reader in (colleague, through_key):
+            assert (await service.planned_actions(reader, resource_type="api_key")).items == []
+            with pytest.raises(NotFoundError):
+                await service.record_keep(
+                    reader,
+                    HousekeepingKeepCreate(
+                        resource_type="api_key", resource_id=key.id, reason="other", duration="3m"
+                    ),
+                )
+
+    async def test_a_warned_key_kept_or_used_since_lists_no_revocation(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        kept = await _key(tenant, used_days=95)
+        used = await _key(tenant, used_days=96)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="api_key", resource_id=kept.id, reason="other", duration="3m"
+            ),
+        )
+        used.last_used_at = NOW + timedelta(hours=1)
+        await db.flush()
+
+        assert (await service.planned_actions(tenant.owner, resource_type="api_key")).items == []
+        cards = (await service.findings(tenant.owner, resource_type="api_key")).items
+        assert [card.planned_action for card in cards if card.resource_id == used.id] == [None]
+
+    async def test_warned_keys_are_listed_oldest_warning_first(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        later = await _key(tenant, used_days=85)
+        earlier = await _key(tenant, used_days=86)
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        later.auto_revoke_warned_at = NOW
+        earlier.auto_revoke_warned_at = NOW - timedelta(days=1)
+        await db.flush()
+
+        items = (
+            await HousekeepingService(db).planned_actions(tenant.owner, resource_type="api_key")
+        ).items
+        assert [item.resource_id for item in items] == [earlier.id, later.id]
+
     async def test_the_policy_is_off_by_default(self, db: AsyncSession, tenant: Tenant) -> None:
         key = await _key(tenant, used_days=400)
 
@@ -333,10 +445,10 @@ class TestRevocationPolicy:
         await db.refresh(too_soon)
         assert key.revoked_at is not None
         assert too_soon.revoked_at is None
-        assert _wordings(await _notices(db, key)) == [
-            "api_key_revocation_warning",
-            "api_key_revoked",
-        ]
+        notices = await _notices(db, key)
+        assert _wordings(notices) == ["api_key_revocation_warning", "api_key_revoked"]
+        [warning] = _worded(notices, "api_key_revocation_warning")
+        assert warning["resolved"] == "done"
         audit = await db.scalar(
             select(AppAdminAuditLog).where(
                 AppAdminAuditLog.action == "api_key.revoked",
@@ -396,6 +508,8 @@ class TestRevocationPolicy:
         await db.refresh(key)
         assert (moved.warned, moved.revoked) == (0, 0)
         assert key.auto_revoke_warned_at is None
+        [withdrawn] = _worded(await _notices(db, key), "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "later"
 
         again = await policy.apply(tenant.org.id, now=NOW + timedelta(days=273))
         assert (again.warned, again.revoked) == (1, 0)
@@ -423,6 +537,78 @@ class TestRevocationPolicy:
             await other.rollback()
         assert not free
 
+    async def test_revoking_by_hand_during_a_pass_leaves_the_key_row_free_until_it_ends(
+        self, engine: AsyncEngine, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """A pass holds the housekeeping lock and then locks key rows. Revoking by hand
+        must wait for that lock before it touches the row, or the two deadlock."""
+        key = await _key(tenant, used_days=120)
+        await db.commit()
+        sessions = async_sessionmaker(engine)
+        async with sessions() as running_pass, sessions() as probe:
+            await hold_subject(running_pass, LockScope.HOUSEKEEPING_PER_ORGANIZATION, tenant.org.id)
+            revoking = asyncio.create_task(ApiKeyService(db).revoke(tenant.owner, key.id))
+            for _ in range(500):
+                if await probe.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+                    )
+                ):
+                    break
+                await asyncio.sleep(0.02)
+            else:
+                pytest.fail("Revoking never waited for the housekeeping lock")
+
+            locked = await probe.scalar(
+                select(ApiKey.id).where(ApiKey.id == key.id).with_for_update(nowait=True)
+            )
+            await probe.rollback()
+            await running_pass.rollback()
+            revoked = await asyncio.wait_for(revoking, 10)
+
+        assert locked == key.id
+        assert revoked.revoked_at is not None
+
+    async def test_removing_a_member_during_a_pass_leaves_their_key_rows_free_until_it_ends(
+        self, engine: AsyncEngine, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """Ending a membership revokes the member's keys, so it waits for the lock a
+        pass holds before it locks key rows, as revoking one by hand does."""
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=120)
+        membership = await member_repo.get(
+            db, organization_id=tenant.org.id, user_id=member.user_id
+        )
+        assert membership is not None
+        await db.commit()
+        sessions = async_sessionmaker(engine)
+        async with sessions() as running_pass, sessions() as probe:
+            await hold_subject(running_pass, LockScope.HOUSEKEEPING_PER_ORGANIZATION, tenant.org.id)
+            ending = asyncio.create_task(
+                end_membership(db, membership, actor_user_id=tenant.owner.user_id)
+            )
+            for _ in range(500):
+                if await probe.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+                    )
+                ):
+                    break
+                await asyncio.sleep(0.02)
+            else:
+                pytest.fail("Ending the membership never waited for the housekeeping lock")
+
+            locked = await probe.scalar(
+                select(ApiKey.id).where(ApiKey.id == key.id).with_for_update(nowait=True)
+            )
+            await probe.rollback()
+            await running_pass.rollback()
+            await asyncio.wait_for(ending, 10)
+
+        assert locked == key.id
+        await db.refresh(key)
+        assert key.revoked_at is not None
+
     async def test_a_use_after_the_warning_starts_the_clock_again(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -439,6 +625,18 @@ class TestRevocationPolicy:
         await db.refresh(key)
         assert key.revoked_at is None
         assert key.auto_revoke_warned_at is None
+        notices = await _notices(db, key)
+        [withdrawn] = _worded(notices, "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "used"
+        [warning] = _worded(notices, "api_key_revocation_warning")
+        assert warning["resolved"] == "called_off"
+
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=86))
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=200))
+        await db.refresh(key)
+        assert key.revoked_at is not None
+        warnings = _worded(await _notices(db, key), "api_key_revocation_warning")
+        assert sorted(str(warning["resolved"]) for warning in warnings) == ["called_off", "done"]
 
     async def test_a_keep_or_switching_the_policy_off_withdraws_the_warning(
         self, db: AsyncSession, tenant: Tenant
@@ -466,6 +664,24 @@ class TestRevocationPolicy:
         assert kept.revoked_at is None
         assert kept.auto_revoke_warned_at is None
         assert other.revoked_at is not None
+        [withdrawn] = _worded(await _notices(db, kept), "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "kept"
+
+    async def test_switching_the_policy_off_tells_the_warned_owner_and_no_one_else(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        warned = await _key(tenant, used_days=85)
+        quiet = await _key(tenant, used_days=85, auto_revoke_warned_at=_days_ago(1))
+        policy = ApiKeyRevocationPolicy(db)
+        await policy.apply(tenant.org.id, now=NOW)
+
+        await _policy(tenant, enabled=False)
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=1))
+
+        [withdrawn] = _worded(await _notices(db, warned), "api_key_revocation_called_off")
+        assert withdrawn["reason"] == "policy_off"
+        assert _worded(await _notices(db, quiet), "api_key_revocation_called_off") == []
 
     async def test_platform_and_oauth_keys_are_never_revoked(
         self, db: AsyncSession, tenant: Tenant

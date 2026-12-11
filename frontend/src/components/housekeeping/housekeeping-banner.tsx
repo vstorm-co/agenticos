@@ -1,25 +1,33 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { Broom, X } from "lucide-react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { Button } from "@/components/ui";
 import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
+import { ROUTES } from "@/lib/constants";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { HousekeepingHint, useHousekeepingHint } from "./housekeeping-hint";
+import { HousekeepingNotice, ReviewButton } from "./housekeeping-notice";
 
 /**
  * Dismissals live in this browser, keyed by organization and list, and hold when
- * the newest suggestion on the list was first raised: only a new suggestion moves
- * it, which brings the banner back. The one-time hint is the member's own and is
- * kept on the server, see `HousekeepingHint`. Storage that throws
- * (blocked site data, a private window) reads as nothing stored, and a dismissal
- * there lasts until the page is left.
+ * the newest suggestion on the list was first raised: only a suggestion first
+ * raised after it brings the banner back, not one resolved since. The one-time
+ * hint is the member's own and is kept on the server, see `HousekeepingHint`.
+ * Storage that throws (blocked site data, a private window) reads as nothing
+ * stored, and a dismissal there lasts until the page is left.
  */
 const listeners = new Set<() => void>();
+
+/** Whether a dismissal made at the newest suggestion `dismissed` still covers `newest`. */
+function heldBack(dismissed: string | null, newest: string): boolean {
+  return dismissed !== null && Date.parse(newest) <= Date.parse(dismissed);
+}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -56,6 +64,7 @@ const SUMMARY = {
   routines: "toReview",
   knowledge: "basesToReview",
   agents: "agentsToReview",
+  models: "modelsToReview",
   skills: "skillsToReview",
   mcp: "serversToReview",
   channels: "botsToReview",
@@ -65,15 +74,66 @@ const SUMMARY = {
   workflows: "workflowsToReview",
 } as const;
 
-interface HousekeepingBannerProps {
+/**
+ * The lists that hold two kinds of resource, and what each kind is counted as: the
+ * banner names both counts ("3 skills and 1 fork") rather than one count of either.
+ */
+const SPLIT: Partial<
+  Record<
+    keyof typeof SUMMARY,
+    [[HousekeepingResourceType, string], [HousekeepingResourceType, string]]
+  >
+> = {
+  skills: [
+    ["skill", "skills"],
+    ["skill_fork", "forks"],
+  ],
+};
+
+/** The values a split list's message selects on: each kind's count and which are present. */
+function splitValues(
+  list: keyof typeof SUMMARY,
+  counted: (type: HousekeepingResourceType) => number,
+): Record<string, string | number> {
+  const split = SPLIT[list];
+  if (!split) return {};
+  const [[firstType, first], [secondType, second]] = split;
+  const firstCount = counted(firstType);
+  const secondCount = counted(secondType);
+  let shape = "first";
+  if (firstCount === 0) shape = "second";
+  else if (secondCount > 0) shape = "both";
+  return { shape, [first]: firstCount, [second]: secondCount };
+}
+
+type HousekeepingBannerProps = {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
   list: keyof typeof SUMMARY;
   resourceTypes: readonly HousekeepingResourceType[];
-  onReview: () => void;
-}
+} & (
+  | { onReview: () => void; children?: undefined }
+  | {
+      onReview?: undefined;
+      /**
+       * The resources themselves, each with its own review actions, for a list the page
+       * has nowhere else to show: the banner holds them and offers no Review or dismiss,
+       * which would only hide what the rows are there to settle. They stay without the
+       * count while the summary is missing.
+       */
+      children: ReactNode;
+    }
+);
 
-/** How many of the list's resources wait for review, since when, and what they cost. */
-export function HousekeepingBanner({ list, resourceTypes, onReview }: HousekeepingBannerProps) {
+/**
+ * How many of the list's resources wait for review, since when, and what they cost; with
+ * `children`, those resources follow inside the same block.
+ */
+export function HousekeepingBanner({
+  list,
+  resourceTypes,
+  onReview,
+  children,
+}: HousekeepingBannerProps) {
   const t = useTranslations("housekeeping.banner");
   const locale = useLocale();
   const money = useMoney();
@@ -83,16 +143,19 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
   const dismissed = useStored(dismissKey);
   const hint = useHousekeepingHint();
   const [closed, setClosed] = useState<string | null>(null);
+  const summaryId = useId();
 
   const items = (summary?.items ?? []).filter((item) => resourceTypes.includes(item.resource_type));
   const count = items.reduce((total, item) => total + item.count, 0);
   if (!summary || count === 0 || summary.as_of === null) {
-    return null;
+    return children === undefined ? null : (
+      <HousekeepingNotice data-tour={`${list}-review-banner`}>{children}</HousekeepingNotice>
+    );
   }
   const newest = items
     .map((item) => item.newest_since)
     .reduce((latest, value) => (value > latest ? value : latest));
-  if (dismissed === newest || closed === newest) {
+  if (onReview !== undefined && (heldBack(dismissed, newest) || heldBack(closed, newest))) {
     return null;
   }
   const since = items
@@ -107,45 +170,57 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
       : null;
 
   return (
-    <div
-      role="status"
+    <HousekeepingNotice
+      {...(onReview === undefined
+        ? { role: "region", "aria-labelledby": summaryId }
+        : { role: "status" })}
       data-tour={`${list}-review-banner`}
-      className="border-warning/40 bg-warning/5 flex flex-wrap items-start gap-3 rounded-xl border p-3 text-sm"
+      actions={
+        onReview === undefined ? undefined : (
+          <>
+            <ReviewButton onClick={onReview}>{t("review")}</ReviewButton>
+            <Button variant="ghost" size="sm" className="h-8" asChild>
+              <Link href={ROUTES.HOUSEKEEPING}>{t("allSuggestions")}</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={t("dismiss")}
+              onClick={() => {
+                setClosed(newest);
+                write(dismissKey, newest);
+                if (hint.visible) hint.dismiss();
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </>
+        )
+      }
     >
-      <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p>
-          {t(
-            list === "agents" && items.some((item) => item.resource_type === "model_profile")
-              ? "agentsAndModelsToReview"
-              : SUMMARY[list],
-            {
-              count,
-              since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-                new Date(since),
-              ),
-            },
-          )}
-          {amount !== null && <> · {t("amount", { amount })}</>}
-        </p>
-        <HousekeepingHint />
-      </div>
-      <Button variant="outline" size="sm" onClick={onReview}>
-        {t("review")}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        aria-label={t("dismiss")}
-        onClick={() => {
-          setClosed(newest);
-          write(dismissKey, newest);
-          if (hint.visible) hint.dismiss();
-        }}
-      >
-        <X className="h-4 w-4" />
-      </Button>
-    </div>
+      <p id={summaryId}>
+        {t(SUMMARY[list], {
+          count,
+          ...splitValues(list, (type) =>
+            items
+              .filter((item) => item.resource_type === type)
+              .reduce((total, item) => total + item.count, 0),
+          ),
+          since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
+        })}
+        {amount !== null && <> · {t("amount", { amount })}</>}
+      </p>
+      <HousekeepingHint />
+      {children}
+      {onReview === undefined && (
+        <Link
+          href={ROUTES.HOUSEKEEPING}
+          className="text-primary mt-2 inline-block text-sm underline"
+        >
+          {t("allSuggestions")}
+        </Link>
+      )}
+    </HousekeepingNotice>
   );
 }

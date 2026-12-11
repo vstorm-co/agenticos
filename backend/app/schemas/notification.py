@@ -154,7 +154,13 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "conversation_shared": (("shared_by",), ("conversation_title",)),
     "mentioned": (("mentioned_by",), ("conversation_title", "excerpt")),
     "mcp_server_down": (("server_name",), ()),
-    "housekeeping_pause_planned": (("resource_kind", "resource_name", "days", "due_on"), ()),
+    "housekeeping_pause_planned": (
+        ("resource_kind", "resource_name", "days", "due_on"),
+        ("resolved",),
+    ),
+    "housekeeping_pause_done": (("resource_kind", "resource_name"), ()),
+    "housekeeping_pause_called_off": (("resource_kind", "resource_name", "reason"), ()),
+    "housekeeping_pause_failed": (("resource_kind", "resource_name"), ()),
     "housekeeping_digest": (("org_name", "count"), ("saving",)),
     "housekeeping_digest_org": (("org_name", "count"), ("saving",)),
     "mcp_server_recovered": (("server_name",), ()),
@@ -174,8 +180,10 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "usage_report": (("org_name",), ()),
     "agent_usage_report": (("agent_name",), ()),
     "workflow_log_alert": (("rule_name", "count", "workflow_name", "window_minutes"), ()),
-    "api_key_revocation_warning": (("key_name", "days", "revoke_on"), ()),
+    "api_key_revocation_warning": (("key_name", "days", "revoke_on"), ("resolved",)),
+    "api_key_revocation_called_off": (("key_name", "reason"), ()),
     "api_key_revoked": (("key_name", "days"), ()),
+    "api_key_revoke_failed": (("key_name",), ()),
     "coalesced": (("coalesced",), ()),
 }
 

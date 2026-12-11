@@ -518,6 +518,8 @@ export function useAgent(agentId: string | null) {
       await invalidateEnvironments(moved.map((caller) => caller.agent_id));
       // A publication ends the assistant's cycle: its suggestions were for the draft just frozen.
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
+      // The server judged the agent's housekeeping suggestions again on the version it serves.
+      await queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       toastDone(
         moved.length > 0
           ? t("publishedVersionWithCallers", {
@@ -537,6 +539,7 @@ export function useAgent(agentId: string | null) {
       await invalidate();
       await invalidateEnvironments();
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
+      await queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       // Rolling back publishes a *new* version rather than moving a pointer
       // backwards, so run history keeps telling the truth about what was live.
       toast.success(t("rolledBack", { version: version.version }));

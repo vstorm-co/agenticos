@@ -7,7 +7,15 @@ import Link from "next/link";
 import { ArchiveRestore, ArrowUpRight, Database, Plus, Sparkles, Search, Plug } from "lucide-react";
 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
-import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
+import {
+  FindingActions,
+  HIDDEN,
+  HiddenByYou,
+  FindingSlot,
+  HousekeepingBanner,
+  PlannedActionBadge,
+  ReviewFilter,
+} from "@/components/housekeeping";
 import { SearchTab } from "@/components/rag/search-tab";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/states";
@@ -20,11 +28,6 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   Tabs,
   TabsContent,
@@ -42,11 +45,15 @@ import { useTranslations } from "next-intl";
 import { notArchived } from "@/lib/knowledge-bases";
 import { useKBArchive, useKBCanRestore } from "@/hooks/use-kb-archive";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
+import {
+  useHousekeepingFindings,
+  usePlannedPauses,
+  useRowFindings,
+} from "@/hooks/use-housekeeping-findings";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 
 type RagTab = "bases" | "search" | "integrations";
-type View = "all" | "archived" | "review";
+type View = "all" | "archived" | "review" | "hidden";
 
 const KB_TYPES = ["knowledge_base"] as const;
 
@@ -78,9 +85,13 @@ export default function RAGPage() {
   const [viewParam, setViewParam] = useUrlState("view");
   const [showParam, setShowParam] = useUrlState("show");
   const view: View =
-    showParam === "review" ? "review" : viewParam === "archived" ? "archived" : "all";
+    showParam === "review" || showParam === HIDDEN
+      ? showParam
+      : viewParam === "archived"
+        ? "archived"
+        : "all";
   const setView = (next: View) => {
-    setShowParam(next === "review" ? next : null);
+    setShowParam(next === "review" || next === HIDDEN ? next : null);
     setViewParam(next === "archived" ? next : null);
   };
   const suggestions = useHousekeepingFindings(KB_TYPES);
@@ -89,12 +100,14 @@ export default function RAGPage() {
     findingFor("knowledge_base", { id: kb.id, is_active: true, archived_at: kb.archived_at });
   const reviewing = view === "review";
   const live = kbs.filter(notArchived);
+  // All keeps an archived base that a suggestion names, so the banner never counts
+  // a base that All hides.
   const listed =
     view === "archived"
       ? kbs.filter((kb) => !notArchived(kb))
       : reviewing
         ? kbs.filter((kb) => findingOf(kb) !== undefined)
-        : live;
+        : kbs.filter((kb) => notArchived(kb) || findingOf(kb) !== undefined);
 
   // Default KB first, then newest first.
   const byDefaultThenNewest = (a: KnowledgeBase, b: KnowledgeBase) => {
@@ -204,27 +217,26 @@ export default function RAGPage() {
             controls={
               !listError && kbs.length > 0 ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <Select value={view} onValueChange={(next) => setView(next as View)}>
-                    <SelectTrigger
-                      size="sm"
-                      className="w-32"
-                      aria-label={t("viewFilterLabel")}
-                      data-tour="knowledge-archived"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
-                      <SelectItem value="review">{t("viewFilterReview")}</SelectItem>
-                      <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <ReviewFilter
+                    value={view}
+                    onValueChange={(next) => setView(next as View)}
+                    options={[
+                      { value: "all", label: t("viewFilterAll") },
+                      { value: "archived", label: t("viewFilterArchived") },
+                    ]}
+                    resourceTypes={KB_TYPES}
+                    hidden
+                    aria-label={t("viewFilterLabel")}
+                    data-tour="knowledge-archived"
+                  />
                   {groups.length > 0 && <GroupFilter value={groupId} onChange={setGroupId} />}
                 </div>
               ) : undefined
             }
           >
-            {loading ? (
+            {view === HIDDEN ? (
+              <HiddenByYou resourceTypes={KB_TYPES} />
+            ) : loading ? (
               // The same tiles the populated grid draws, as skeletons - a skeleton
               // that draws a different shape is a layout jump on every load.
               <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -327,6 +339,8 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
   const { can } = usePermissions();
   const archived = !notArchived(kb);
   const canAdd = can(Perm.agentsEdit) && !archived;
+  const plannedPause = usePlannedPauses("knowledge_base")(kb.id);
+  const pausing = plannedPause?.done_at === null ? plannedPause : undefined;
 
   // The class list below is a class list, not a message. It was in
   // `messages/en.json` as `groupBorderBorderBg2`, read through
@@ -352,7 +366,11 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
-          <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
+            {pausing && <PlannedActionBadge planned={pausing} />}
+          </div>
+          {finding && <FindingSlot finding={finding} />}
         </div>
       </ResourceCardHeader>
       {kb.description && (
@@ -363,31 +381,16 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
       <div className="pointer-events-none relative mt-auto">
         {(kb.used_by?.length ?? 0) > 0 && <UsedBy agents={kb.used_by} className="mt-2" />}
 
-        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-2">
+        <ResourceCardFooter className="text-muted-foreground mt-3 text-xs max-sm:pt-1.5">
           {kb.is_default && (
             <Badge variant="outline" className="font-normal">
               {t("default")}
             </Badge>
           )}
-          {archived && (
+          {archived && !finding && (
             <Badge variant="secondary" className="font-normal">
               {t("archivedBadge")}
             </Badge>
-          )}
-          {finding && (
-            <span className="pointer-events-auto relative z-10 flex flex-wrap items-center gap-1.5">
-              <FindingBadge finding={finding} />
-              <FindingActions
-                finding={finding}
-                actions={[
-                  {
-                    key: "open",
-                    label: th("actions.openToReview"),
-                    onSelect: () => router.push(ROUTES.RAG_DETAIL(kb.id)),
-                  },
-                ]}
-              />
-            </span>
           )}
           {/* The audience chip above already says personal or organization; only
               a deployment-wide collection has something to add. */}
@@ -397,19 +400,36 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
               <span className="truncate">{t("scopeApp")}</span>
             </span>
           )}
-          {/* Above the card's link, and in the arrow's place for whoever may give
-              it to an agent - the next step after filling a base (#2075). */}
-          {archived ? (
-            <RestoreFromCard kbId={kb.id} />
-          ) : canAdd ? (
-            <AddToAgent
-              resource={{ kind: "collection", id: kb.id }}
-              name={kb.name}
-              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto h-8 text-[13px]"
-            />
-          ) : (
-            <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />
-          )}
+          <div className="ml-auto flex items-center gap-1">
+            {finding && (
+              <span className="pointer-events-auto relative z-10">
+                <FindingActions
+                  finding={finding}
+                  plannedPause={pausing ?? null}
+                  actions={[
+                    {
+                      key: "open",
+                      label: th("actions.openToReview"),
+                      onSelect: () => router.push(ROUTES.RAG_DETAIL(kb.id)),
+                    },
+                  ]}
+                />
+              </span>
+            )}
+            {/* Above the card's link, and in the arrow's place for whoever may give
+                it to an agent - the next step after filling a base (#2075). */}
+            {archived ? (
+              <RestoreFromCard kbId={kb.id} />
+            ) : canAdd ? (
+              <AddToAgent
+                resource={{ kind: "collection", id: kb.id }}
+                name={kb.name}
+                className="touch:min-h-11 pointer-events-auto relative z-10 h-8 text-[13px]"
+              />
+            ) : (
+              <ArrowUpRight className="h-4 w-4 shrink-0" />
+            )}
+          </div>
         </ResourceCardFooter>
       </div>
     </ResourceCard>
@@ -424,7 +444,7 @@ function RestoreFromCard({ kbId }: { kbId: string }) {
   const t = useTranslations("pages.kb");
   const mayRestore = useKBCanRestore(kbId);
   const { restore } = useKBArchive();
-  if (!mayRestore) return <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />;
+  if (!mayRestore) return <ArrowUpRight className="h-4 w-4 shrink-0" />;
   return (
     <Button
       type="button"
@@ -432,7 +452,7 @@ function RestoreFromCard({ kbId }: { kbId: string }) {
       variant="outline"
       disabled={restore.isPending}
       onClick={() => restore.mutate(kbId)}
-      className="pointer-events-auto relative z-10 -my-1 ml-auto h-8 text-[13px]"
+      className="pointer-events-auto relative z-10 h-8 text-[13px]"
     >
       <ArchiveRestore className="h-3.5 w-3.5" />
       {t("restore")}

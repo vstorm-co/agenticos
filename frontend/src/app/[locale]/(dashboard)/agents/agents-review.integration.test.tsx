@@ -6,7 +6,10 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../../messages/en.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "sonner";
+
 import AgentsPage from "./page";
+import { ModelsToReview } from "@/components/agents/model-review";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
@@ -26,7 +29,7 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -246,6 +249,79 @@ describe("housekeeping on the agents gallery", () => {
     expect(screen.queryByText("Live")).toBeNull();
   });
 
+  it("removes an archived binding the suggestion names from the agent's draft", async () => {
+    const bound = {
+      ...finding(LIVE, "archived_bindings"),
+      rule: "agent_archived_bindings",
+      params: {
+        count: 2,
+        bindings: [
+          { type: "skill", id: "s1", name: "Refund policy" },
+          { type: "mcp_connection", id: "m1", name: "Old wiki" },
+          { type: "unknown", id: "x" },
+        ],
+      },
+    };
+    const spec = {
+      name: "Live",
+      skill_ids: ["s1", "s2"],
+      skill_bindings: [],
+      collection_ids: [],
+      capabilities: [],
+      mcp_servers: [{ account: "organization", connection_id: "m1" }],
+    };
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) => {
+      if (path === "/housekeeping/findings") return Promise.resolve({ items: [bound], total: 1 });
+      if (path === "/agents/Live-id") {
+        return Promise.resolve({ ...LIVE, draft_spec: spec, draft_revision: "r".repeat(64) });
+      }
+      return listed(path, options);
+    });
+    vi.mocked(apiClient.put).mockReset().mockResolvedValue({});
+    render(<AgentsPage />, { wrapper });
+
+    expect(await within(await card("Live")).findByText("Uses 2 archived items")).toBeVisible();
+    await openReview("Live");
+    expect(screen.getByRole("menuitem", { name: "Remove Old wiki from the agent" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Remove Refund policy from the agent" }),
+    );
+
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenCalledWith("/agents/Live-id/draft", {
+        spec: { ...spec, skill_ids: ["s2"], skill_bindings: [] },
+        expected_revision: "r".repeat(64),
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "Removed from the draft. Publish the agent for its runs to stop using it.",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Open agent" }) }),
+    );
+  });
+
+  it("says so when removing an archived binding is refused", async () => {
+    const bound = {
+      ...finding(LIVE, "archived_bindings"),
+      params: { count: 1, bindings: [{ type: "knowledge_base", id: "k1", name: "Handbook" }] },
+    };
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path === "/housekeeping/findings"
+        ? Promise.resolve({ items: [bound], total: 1 })
+        : path === "/agents/Live-id"
+          ? Promise.reject(new Error("Agent unavailable"))
+          : listed(path, options),
+    );
+    render(<AgentsPage />, { wrapper });
+
+    await openReview("Live");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove Handbook from the agent" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Agent unavailable"));
+  });
+
   it("badges an unused agent and offers to archive it", async () => {
     render(<AgentsPage />, { wrapper });
     await screen.findByText("Idle");
@@ -349,26 +425,84 @@ describe("housekeeping on the agents gallery", () => {
       });
     }
 
-    it("lists the models nothing uses, and says no agent waits when only models do", async () => {
+    it("gives the suggestion a line of its own, under who may use the agent", async () => {
+      render(<AgentsPage />, { wrapper });
+
+      const chip = await within(await card("Idle")).findByText("No real run in 61 days");
+      const slot = chip.parentElement!.parentElement!;
+      expect(slot.previousElementSibling).toHaveTextContent("Private");
+      expect(slot).not.toHaveTextContent("Private");
+    });
+
+    it("leaves the models nothing uses to AI & services", async () => {
       search.params = new URLSearchParams("show=review");
       answer({ model_profile: [unusedModel] });
       render(<AgentsPage />, { wrapper });
 
-      const models = await screen.findByRole("region", { name: "Models nothing uses" });
-      expect(within(models).getByText("Old GPT")).toBeVisible();
-      expect(within(models).getByText("Never used")).toBeVisible();
-      expect(await screen.findByText("No agent to review")).toBeVisible();
-      expect(screen.queryByText("Nothing to review")).toBeNull();
+      expect(await screen.findByText("Nothing to review")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Models nothing uses" })).toBeNull();
     });
 
-    it("counts agents and models together in the banner", async () => {
+    it("counts only the agents on its banner, so it matches the cards To review shows", async () => {
       answer({ agent: [finding(IDLE, "no_real_run")], model_profile: [unusedModel] }, true);
       render(<AgentsPage />, { wrapper });
 
-      expect(
-        await screen.findByText(/2 agents and models to review since Nov 1, 2026/),
-      ).toBeVisible();
-      expect(screen.queryByRole("region", { name: "Models nothing uses" })).toBeNull();
+      expect(await screen.findByText(/^1 agent to review since Nov 1, 2026/)).toBeVisible();
+      expect(screen.queryByText(/model/)).toBeNull();
+    });
+
+    it("lists the models nothing uses on AI & services inside the one banner counting them", async () => {
+      answer({ model_profile: [unusedModel] }, true);
+      render(<ModelsToReview />, { wrapper });
+
+      const block = await screen.findByRole("region", {
+        name: /^1 model to review since Nov 1, 2026/,
+      });
+      expect(within(block).getByText("Old GPT")).toBeVisible();
+      expect(within(block).getByText("Never used")).toBeVisible();
+      expect(screen.queryByRole("heading", { name: "Models nothing uses" })).toBeNull();
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(within(block).queryByRole("button", { name: "Dismiss" })).toBeNull();
+      const [review] = within(block).getAllByRole("button", { name: "Review" });
+
+      await userEvent.tab();
+      expect(review).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeVisible();
+    });
+
+    it("keeps the model rows, without a count, when the summary cannot be read", async () => {
+      answer({ model_profile: [unusedModel] });
+      const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((path, options) =>
+        path === "/housekeeping/summary"
+          ? Promise.reject(new Error("down"))
+          : listed(path, options),
+      );
+      render(<ModelsToReview alone />, { wrapper });
+
+      expect(await screen.findByText("Old GPT")).toBeVisible();
+      expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(1);
+      expect(screen.queryByText(/model to review since/)).toBeNull();
+      expect(screen.queryByText("Nothing to review")).toBeNull();
+    });
+
+    it("keeps the model rows when the banner was dismissed on another visit", async () => {
+      window.localStorage.setItem("housekeeping.banner.org-1.models", "2026-12-01T00:00:00Z");
+      answer({ model_profile: [unusedModel] }, true);
+      render(<ModelsToReview />, { wrapper });
+
+      expect(await screen.findByText("Old GPT")).toBeVisible();
+    });
+
+    it("shows a model the caller hid instead of saying nothing is left to review", async () => {
+      answer({ model_profile: [{ ...unusedModel, snoozed_until: "2027-01-09T12:00:00Z" }] });
+      render(<ModelsToReview alone />, { wrapper });
+
+      const hidden = await screen.findByRole("region", { name: "Hidden by you" });
+      expect(within(hidden).getByText("Old GPT")).toBeVisible();
+      expect(within(hidden).getByRole("button", { name: "Remind me now" })).toBeVisible();
+      expect(screen.queryByText("Nothing to review")).toBeNull();
     });
 
     it("opens the model settings, not Archive, for an agent on a costly model", async () => {

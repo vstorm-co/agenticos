@@ -388,7 +388,8 @@ describe("the navigation definition", () => {
     // would hide somebody's own files behind an operator's authority. Groups too:
     // any member reads them, because a group is what somebody shares with (#2072).
     // The inbox holds only what was brought to the person looking (#2301).
-    // Integrations lets any member connect their own accounts.
+    // Integrations lets any member connect their own accounts. Housekeeping lists
+    // each caller only the suggestions they may act on, as its widget does.
     // Everything else must state what it needs, or a Viewer is shown pages that
     // will refuse them.
     const open = new Set([
@@ -396,6 +397,7 @@ describe("the navigation definition", () => {
       "chat",
       "inbox",
       "backgroundWork",
+      "housekeeping",
       "organizations",
       "groups",
       "documents",

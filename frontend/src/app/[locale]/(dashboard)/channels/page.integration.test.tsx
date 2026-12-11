@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -894,6 +894,65 @@ describe("reviewing bots", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: action }));
   }
 
+  it("puts the chip by the bot's name and Review first among its actions", async () => {
+    findings = [finding()];
+    serve([idle, off]);
+    await mount();
+
+    const row = (await screen.findByText("Acme Support")).closest("tr") as HTMLElement;
+    const [name, ...rest] = within(row).getAllByRole("cell");
+    expect(name).toHaveTextContent("No message in 74 days");
+    expect(within(name!).queryByRole("button", { name: "Review" })).toBeNull();
+    const actions = within(rest.at(-1)!).getAllByRole("button");
+    expect(actions[0]).toHaveAccessibleName("Review");
+  });
+
+  it("marks a bot paused long enough to delete by its chip alone, undimmed", async () => {
+    findings = [stale];
+    serve([off, bot({ id: "b3", name: "Quiet desk", is_active: false, agents: [] })]);
+    await mount();
+
+    const row = (await screen.findByText("Old desk")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Paused 200 days")).toBeVisible();
+    expect(within(row).queryByText("Paused")).toBeNull();
+    expect(row.querySelector(".opacity-60")).toBeNull();
+    const quiet = screen.getByText("Quiet desk").closest("tr") as HTMLElement;
+    expect(within(quiet).getByText("Paused")).toBeVisible();
+    expect(quiet.querySelector(".opacity-60")).not.toBeNull();
+  });
+
+  it("holds Review's width on a row with nothing to review, out of reach", async () => {
+    findings = [finding()];
+    serve([idle, off]);
+    await mount();
+
+    const row = (await screen.findByText("Old desk")).closest("tr") as HTMLElement;
+    expect(within(row).queryByRole("button", { name: "Review" })).toBeNull();
+    expect(row.querySelector("[data-slot='review-placeholder']")).toHaveAttribute("inert");
+  });
+
+  it("shows the banner together with the list rather than above a list still loading", async () => {
+    findings = [finding()];
+    serve([idle]);
+    const answered = vi.mocked(apiClient.get).getMockImplementation()!;
+    let listBots: (value: unknown) => void = () => {};
+    vi.mocked(apiClient.get).mockImplementation((path: string) =>
+      path === "/channels/bots"
+        ? new Promise((resolve) => {
+            listBots = resolve;
+          })
+        : answered(path),
+    );
+    await mount();
+
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary"));
+    expect(screen.queryByText(/1 channel bot to review/)).toBeNull();
+    await act(async () => listBots({ items: [idle], total: 1 }));
+
+    expect(await screen.findByText(/1 channel bot to review/)).toBeVisible();
+    expect(screen.getByText("Acme Support")).toBeVisible();
+  });
+
   it("narrows the list to the bots waiting for review from the banner", async () => {
     findings = [finding()];
     serve([idle, bot({ id: "b3", name: "Busy desk" })]);
@@ -909,33 +968,49 @@ describe("reviewing bots", () => {
     expect(screen.queryByText("Busy desk")).toBeNull();
   });
 
-  it("deactivates a bot nobody messages", async () => {
+  it("pauses a bot nobody messages", async () => {
     findings = [finding()];
     serve([idle]);
     vi.mocked(apiClient.post).mockResolvedValue({ ...idle, is_active: false });
     await mount();
 
-    await review("Acme Support", "Deactivate");
+    await review("Acme Support", "Pause");
 
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b1/deactivate", {}),
     );
   });
 
-  it("deletes a bot off for long only once its name is typed", async () => {
+  it("reviews a bot from its edit dialog's Usage card", async () => {
+    findings = [finding()];
+    serve([idle]);
+    vi.mocked(apiClient.post).mockResolvedValue({ ...idle, is_active: false });
+    await mount();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Acme Support" }));
+    const card = await screen.findByRole("region", { name: "Usage" });
+    expect(within(card).getByText("No message in 74 days")).toBeVisible();
+    await userEvent.click(within(card).getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pause" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b1/deactivate", {}),
+    );
+  });
+
+  it("deletes a bot off for long after a plain confirmation", async () => {
     findings = [stale];
     serve([off]);
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
-    expect(await screen.findByText("Deactivated 200 days")).toBeVisible();
+    expect(await screen.findByText("Paused 200 days")).toBeVisible();
     await review("Old desk", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old desk?" });
     expect(within(dialog).getByText(/conversations stay for as long as retention/)).toBeVisible();
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox"), "Old desk");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
     await userEvent.click(confirm);
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/channels/bots/b2"));
@@ -962,7 +1037,7 @@ describe("reviewing bots", () => {
 
     await screen.findByText("Back on");
     expect(screen.queryByText("No message in 74 days")).toBeNull();
-    expect(screen.queryByText("Deactivated 200 days")).toBeNull();
+    expect(screen.queryByText("Paused 200 days")).toBeNull();
   });
 
   it("says when nothing waits, and goes back to every bot", async () => {
@@ -975,6 +1050,16 @@ describe("reviewing bots", () => {
     expect(await screen.findByText("No bot to review")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Show all bots" }));
     expect(await screen.findByText("Acme Support")).toBeVisible();
+  });
+
+  it("names how many bots wait in To review", async () => {
+    findings = [finding()];
+    serve([idle]);
+    await mount();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Show" }));
+
+    expect(await screen.findByRole("option", { name: "To review (1)" })).toBeVisible();
   });
 
   it("says when the suggestions could not be read, and reads them again", async () => {

@@ -11,7 +11,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import (
+    DeferredAudit,
+    current_impersonator,
+    hold_housekeeping_then_audit,
+    record_audit,
+)
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -31,6 +36,7 @@ from app.repositories import (
     suggestion_repo,
     watch_repo,
 )
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.routine_notifications import read_channels, read_report_mode
 from app.schemas.watch import WatchConnectionRead, WatchCreate, WatchRead, WatchStopped, WatchUpdate
 from app.schemas.watch_sources import WatchSources
@@ -407,6 +413,12 @@ class WatchService:
             # Switched back on: look soon rather than at a time set weeks ago.
             changes["next_run_at"] = datetime.now(UTC)
         watch = await watch_repo.update_fields(self.db, watch=watch, changes=changes)
+        if "is_active" in changes:
+            await self._reconsider(
+                watch,
+                actor_user_id=ctx.subject_id,
+                change=HousekeepingChange(what="resumed" if changes["is_active"] else "paused"),
+            )
         return watch_read(watch, organization=organization, connection=connection)
 
     async def archive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
@@ -435,7 +447,9 @@ class WatchService:
                 routine_id=watch.id,
                 routine_kind="watch",
             )
+            await self._hold_before_audit(watch)
             await self._audit(ctx, watch, "watch.archived")
+            await self._reconsider(watch, actor_user_id=ctx.subject_id, change=None)
         return watch_read(watch, organization=organization, connection=connection)
 
     async def unarchive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
@@ -470,10 +484,11 @@ class WatchService:
         await self._audit(ctx, watch, "watch.unarchived")
         return watch_read(watch, organization=organization, connection=connection)
 
-    async def archive_with_agent(self, ctx: AuthContext, watch: Watch) -> None:
+    async def archive_with_agent(self, ctx: AuthContext, watch: Watch) -> DeferredAudit:
         """Archive somebody's watch because the agent executing it is being archived.
 
-        The agent's archive checked `agents:edit`; the watch's person is told.
+        The agent's archive checked `agents:edit`; the watch's person is told. Returns
+        the audit entry, for the archive to write after every notice it sends.
         """
         await watch_repo.update_fields(
             self.db, watch=watch, changes={"is_active": False, "archived_at": datetime.now(UTC)}
@@ -484,7 +499,33 @@ class WatchService:
             routine_id=watch.id,
             routine_kind="watch",
         )
-        await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
+        await self._reconsider(watch, actor_user_id=ctx.subject_id, change=None)
+
+        async def record() -> None:
+            await self._hold_before_audit(watch)
+            await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
+
+        return record
+
+    async def _hold_before_audit(self, watch: Watch) -> None:
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[watch.organization_id],
+            audit_organization_id=watch.organization_id,
+        )
+
+    async def _reconsider(
+        self, watch: Watch, *, actor_user_id: UUID, change: HousekeepingChange | None
+    ) -> None:
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            watch.organization_id,
+            resource_type="watch",
+            resource_id=watch.id,
+            actor_user_id=actor_user_id,
+            change=change,
+        )
 
     async def restore_with_agent(self, ctx: AuthContext, watch: Watch) -> bool:
         """Bring a watch back paused with its restored agent, unless its person is at the limit.
@@ -533,7 +574,7 @@ class WatchService:
             action=action,
             target_type="watch",
             target_id=str(watch.id),
-            details=None if reason is None else {"reason": reason},
+            details={"name": watch.title} | ({} if reason is None else {"reason": reason}),
         )
 
     async def delete(self, ctx: AuthContext, watch_id: UUID) -> None:
@@ -549,6 +590,7 @@ class WatchService:
             routine_id=watch.id,
             routine_kind="watch",
         )
+        await self._audit(ctx, watch, "watch.deleted")
         await watch_repo.delete(self.db, watch)
 
     async def _own(

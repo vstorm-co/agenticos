@@ -2,34 +2,27 @@
 
 import { useTranslations } from "next-intl";
 
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import type { FindingAction } from "@/components/housekeeping";
 import { ConfirmDialog } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { ChannelBot } from "@/types/channels";
 
-interface BotReviewProps {
-  bot: ChannelBot;
-  finding: HousekeepingFinding;
+interface BotReviewHandlers {
   onDeactivate: (bot: ChannelBot) => void;
   onDelete: (bot: ChannelBot) => void;
 }
 
 /**
- * Why housekeeping suggests a bot, and what to do about it: a bot nobody
- * messages is switched off, and one off for long is deleted.
+ * What a bot's Review menu offers for its suggestion: a bot nobody messages is
+ * paused, and one paused for long is deleted.
  */
-export function BotReview({ bot, finding, onDeactivate, onDelete }: BotReviewProps) {
+export function useBotReviewActions({ onDeactivate, onDelete }: BotReviewHandlers) {
   const t = useTranslations("housekeeping.actions");
-  const action: FindingAction =
+  return (bot: ChannelBot, finding: HousekeepingFinding): FindingAction[] => [
     finding.reason_key === "deactivated_long"
       ? { key: "delete", label: t("delete"), destructive: true, onSelect: () => onDelete(bot) }
-      : { key: "deactivate", label: t("deactivate"), onSelect: () => onDeactivate(bot) };
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <FindingBadge finding={finding} />
-      <FindingActions finding={finding} actions={[action]} />
-    </div>
-  );
+      : { key: "deactivate", label: t("deactivate"), onSelect: () => onDeactivate(bot) },
+  ];
 }
 
 interface DeleteBotDialogProps {
@@ -49,7 +42,6 @@ export function DeleteBotDialog({ bot, pending, onConfirm, onClose }: DeleteBotD
       title={t("title", { name: bot.name })}
       description={t("botDescription")}
       confirmLabel={t("confirm")}
-      confirmText={bot.name}
       destructive
       loading={pending}
       onConfirm={onConfirm}

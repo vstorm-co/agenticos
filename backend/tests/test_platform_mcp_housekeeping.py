@@ -208,11 +208,14 @@ def _items(result: dict[str, JsonValue]) -> list[dict[str, JsonValue]]:
     return TypeAdapter(list[dict[str, JsonValue]]).validate_python(result["items"])
 
 
-def _listing(api: MagicMock, findings: list[dict[str, Any]], total: int) -> None:
+def _listing(
+    api: MagicMock, findings: list[dict[str, Any]], total: int, *, enabled: bool = True
+) -> None:
     summary = {
-        "items": [{"resource_type": "routine", "count": total}],
+        "items": [{"resource_type": "routine", "count": total}] if total else [],
         "as_of": "2026-12-08T03:00:00Z",
         "money_visible": True,
+        "enabled": enabled,
     }
 
     async def answer(method: str, path: str, **_: object) -> dict[str, Any]:
@@ -232,6 +235,7 @@ async def test_a_suggestion_says_why_and_which_tools_act_on_it(api: MagicMock) -
     assert api.request.await_args_list[1].kwargs["params"] == {"limit": 10, "skip": 0}
     assert result["by_type"] == [{"resource_type": "routine", "count": 1}]
     assert result["money_visible"] is True
+    assert result["enabled"] is True
     assert "next_skip" not in result
     [item] = _items(result)
     assert item["reason"] == "Nobody reads what it produces."
@@ -240,6 +244,18 @@ async def test_a_suggestion_says_why_and_which_tools_act_on_it(api: MagicMock) -
     assert item["actions"] == ["update_routine", "archive_routine", "keep_resource"]
     assert item["link"] == "/routines?show=review"
     assert "delete_in_console" not in item
+
+
+async def test_housekeeping_switched_off_is_told_apart_from_nothing_to_clean(
+    api: MagicMock,
+) -> None:
+    _listing(api, [], total=0, enabled=False)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    result = await tools["list_housekeeping_suggestions"]()
+
+    assert result["enabled"] is False
+    assert (result["total"], result["items"], result["by_type"]) == (0, [], [])
 
 
 async def test_a_delete_suggestion_offers_no_tool_and_points_to_the_console(
@@ -284,6 +300,12 @@ async def test_a_sync_suggestion_offers_the_source_update_first(api: MagicMock) 
             "routine_unread",
             "output_unread",
             ["update_watch", "archive_watch", "keep_resource"],
+        ),
+        (
+            "agent",
+            "agent_archived_bindings",
+            "archived_bindings",
+            ["update_agent_draft", "keep_resource"],
         ),
     ],
 )
@@ -371,18 +393,9 @@ async def test_the_newer_delete_suggestions_stay_in_the_console(
     assert item["link"] is not None
 
 
-@pytest.mark.parametrize(
-    ("resource_type", "rule", "reason_key"),
-    [
-        ("agent", "agent_expensive_model", "expensive_model"),
-        ("api_key", "api_key_unused", "unused"),
-    ],
-)
-async def test_a_change_only_the_console_makes_offers_only_a_keep(
-    api: MagicMock, resource_type: str, rule: str, reason_key: str
-) -> None:
+async def test_a_change_only_the_console_makes_offers_only_a_keep(api: MagicMock) -> None:
     finding = _finding(
-        resource_type=resource_type, parent_id=None, rule=rule, reason_key=reason_key
+        resource_type="api_key", parent_id=None, rule="api_key_unused", reason_key="unused"
     )
     _listing(api, [finding], total=1)
     tools = {name: function for name, function, _ in housekeeping_operations(api)}
@@ -391,6 +404,37 @@ async def test_a_change_only_the_console_makes_offers_only_a_keep(
 
     assert item["actions"] == ["keep_resource"]
     assert "delete_in_console" not in item
+
+
+@pytest.mark.parametrize(
+    ("params", "actions"),
+    [
+        (
+            {"cheaper_profile_id": str(uuid.uuid4())},
+            ["update_agent_draft", "keep_resource"],
+        ),
+        (
+            {"cheaper_model": "claude-sonnet-5", "cheaper_provider": "anthropic"},
+            ["create_model_profile", "update_agent_draft", "keep_resource"],
+        ),
+    ],
+)
+async def test_a_costly_model_is_switched_in_the_agents_draft(
+    api: MagicMock, params: dict[str, str], actions: list[str]
+) -> None:
+    finding = _finding(
+        resource_type="agent",
+        parent_id=None,
+        rule="agent_expensive_model",
+        reason_key="expensive_model",
+        params={"runs": 3, "profile": "Opus", "cheaper_profile": "Sonnet", **params},
+    )
+    _listing(api, [finding], total=1)
+    tools = {name: function for name, function, _ in housekeeping_operations(api)}
+
+    [item] = _items(await tools["list_housekeeping_suggestions"]())
+
+    assert item["actions"] == actions
 
 
 async def test_a_scheduled_eval_suite_is_answered_through_its_agent(api: MagicMock) -> None:
@@ -406,7 +450,7 @@ async def test_a_scheduled_eval_suite_is_answered_through_its_agent(api: MagicMo
     [item] = _items(await tools["list_housekeeping_suggestions"]())
 
     assert item["actions"] == ["update_eval_suite", "keep_resource"]
-    assert (item["parent_id"], item["link"]) == (str(AGENT), "/evals?show=review")
+    assert (item["parent_id"], item["link"]) == (str(AGENT), "/evals/suites")
 
 
 async def test_a_type_or_reason_this_side_does_not_know_still_lists(api: MagicMock) -> None:
@@ -425,7 +469,7 @@ async def test_a_type_or_reason_this_side_does_not_know_still_lists(api: MagicMo
         "resource_type": "routine",
     }
     [item] = _items(result)
-    assert (item["reason"], item["actions"], item["link"]) == ("new_reason", [], None)
+    assert (item["reason"], item["actions"], item["link"]) == ("new_reason", [], "/dashboard")
     assert result["next_skip"] == 1
 
 

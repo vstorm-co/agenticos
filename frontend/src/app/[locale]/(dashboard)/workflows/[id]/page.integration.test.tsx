@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -688,14 +688,15 @@ describe("housekeeping on the workflow editor", () => {
     expect(actions.archive.mutate).toHaveBeenCalledWith("w1");
   });
 
-  it("deletes a draft nobody published once its name is typed, then leaves for the list", async () => {
+  it("deletes a draft nobody published after a plain confirmation, then leaves for the list", async () => {
     state.finding = suggestion("never_published");
     await renderPage();
 
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
-    await userEvent.type(await screen.findByRole("textbox", { name: /Type/ }), "My Workflow");
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(actions.remove.mutate).toHaveBeenCalledWith("w1", expect.anything());
     expect(state.push).toHaveBeenCalledWith("/workflows");

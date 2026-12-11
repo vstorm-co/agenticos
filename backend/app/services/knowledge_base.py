@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
@@ -1532,6 +1532,7 @@ class KnowledgeBaseService:
         kb = await self.get_for_write(kb_id, ctx=ctx)
         if kb.is_default:
             raise BadRequestError(message="Cannot delete the default knowledge base")
+        await self._audit_archive(kb, ctx=ctx, action="knowledge_base.deleted")
         await self._tear_down(kb)
 
     async def archive_impact(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBaseArchiveImpact:
@@ -1565,6 +1566,20 @@ class KnowledgeBaseService:
             kb = await knowledge_base_repo.set_archived(
                 self.db, db_kb=kb, archived_at=datetime.now(UTC)
             )
+            organizations = [] if kb.organization_id is None else [kb.organization_id]
+            await hold_housekeeping_then_audit(
+                self.db, organizations=organizations, audit_organization_id=kb.organization_id
+            )
+            if kb.organization_id is not None:
+                from app.services.housekeeping import HousekeepingService
+
+                await HousekeepingService(self.db).reconsider(
+                    kb.organization_id,
+                    resource_type="knowledge_base",
+                    resource_id=kb.id,
+                    actor_user_id=ctx.subject_id,
+                    change=None,
+                )
             await self._audit_archive(kb, ctx=ctx, action="knowledge_base.archived")
         return kb
 

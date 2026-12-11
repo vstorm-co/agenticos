@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import { FindingActions, FindingSlot, type FindingAction } from "@/components/housekeeping";
 import {
   ConfirmDialog,
   DropdownMenu,
@@ -85,11 +85,7 @@ export function WorkflowCard({
   return (
     <div className="h-full rounded-xl">
       <ResourceCard
-        className={cn(
-          "max-sm:min-h-0 max-sm:p-3.5",
-          archived && "opacity-70",
-          busy && "pointer-events-none opacity-50",
-        )}
+        className={cn("max-sm:min-h-0 max-sm:p-3.5", busy && "pointer-events-none opacity-50")}
       >
         <Link
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
@@ -119,12 +115,8 @@ export function WorkflowCard({
                 <VisibilityIcon className="size-3 shrink-0" aria-hidden />
                 <span>{t(`visibility.${visibility}`)}</span>
               </span>
-              {review && (
-                <span className="shrink-0">
-                  <FindingBadge finding={review.finding} />
-                </span>
-              )}
             </div>
+            {review && <FindingSlot finding={review.finding} />}
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none max-sm:my-3">

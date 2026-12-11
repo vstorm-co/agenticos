@@ -85,3 +85,17 @@ async def test_the_listing_shows_archived_skills_only_when_asked(
 
     assert response.status_code == 200
     assert service.list_readable.await_args.kwargs["archived"] is expected
+
+
+async def test_the_listing_narrows_to_the_skills_a_review_names(
+    client: AsyncClient, ctx: AuthContext, service: SimpleNamespace
+) -> None:
+    named, other = uuid4(), uuid4()
+
+    response = await client.get(f"/api/v1/skills?id={named}&id={other}&archived=true")
+    unnamed = await client.get("/api/v1/skills")
+
+    assert response.status_code == 200
+    assert service.list_readable.await_args_list[0].kwargs["ids"] == [named, other]
+    assert unnamed.status_code == 200
+    assert service.list_readable.await_args.kwargs["ids"] is None

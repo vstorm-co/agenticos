@@ -7,14 +7,13 @@ second tick in the same week, or a retried job, writes nothing twice.
 
 import logging
 from collections import Counter
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.notification import NotificationEventType
 from app.repositories import housekeeping_repo, member_repo, notification_repo
@@ -25,8 +24,9 @@ from app.schemas.housekeeping import (
     HousekeepingDigestOrganization,
     HousekeepingDigestType,
 )
+from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
-from app.services.housekeeping.service import HousekeepingService
+from app.services.housekeeping.service import HousekeepingService, zone_of
 from app.services.housekeeping.visibility import may_see_money
 from app.services.notifications import NotificationService
 
@@ -52,24 +52,41 @@ TYPE_PATHS: dict[str, str] = {
     "channel_bot": "/channels?show=review",
     "api_key": "/settings/api-keys?show=review",
     "secret": "/vault?show=review",
-    "eval_suite": "/evals?show=review",
-    "model_profile": "/agents?show=review",
+    "eval_suite": "/evals/suites",
 }
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
 
 
-def _zone(name: str | None) -> tzinfo:
-    if not name:
-        return UTC
-    try:
-        return ZoneInfo(name)
-    except ZoneInfoNotFoundError, ValueError:
-        return UTC
+def type_path(resource_type: str, organization_id: UUID | None) -> str:
+    """Where a type's suggestions are listed for review.
+
+    Models have no list of their own: the organization's AI & services tab lists
+    the ones nothing uses, and without the organization the organizations list
+    is as close as a link gets.
+    """
+    if resource_type == "model_profile":
+        return f"/orgs/{organization_id}/members?tab=assistant" if organization_id else "/orgs"
+    return TYPE_PATHS.get(resource_type, "/dashboard")
+
+
+OVERVIEW_PATH = "/housekeeping"
+"""The Housekeeping page, listing every type's suggestions at once."""
+
+
+def landing(role: str, top: list[HousekeepingFinding], organization_id: UUID) -> str:
+    """Where the digest leads its reader: the Housekeeping page, or their first list.
+
+    The page leads those who may read runs; anyone else lands on the list holding
+    the suggestion worth looking at first.
+    """
+    if role_has(role, Perm.RUNS_VIEW) or not top:
+        return OVERVIEW_PATH
+    return type_path(top[0].resource_type, organization_id)
 
 
 def due_week(now: datetime, time_zone: str | None) -> str | None:
     """The ISO week a member at `time_zone` is due this week's digest for, or `None`."""
-    local = now.astimezone(_zone(time_zone))
+    local = now.astimezone(zone_of(time_zone))
     if local.weekday() != 0 or local.hour < DIGEST_HOUR:
         return None
     year, week, _ = local.isocalendar()
@@ -134,14 +151,16 @@ def _one_per_resource(findings: list[HousekeepingFinding]) -> list[HousekeepingF
     return list(best.values())
 
 
-def _types(findings: list[HousekeepingFinding], locale: str) -> list[HousekeepingDigestType]:
+def _types(
+    findings: list[HousekeepingFinding], locale: str, organization_id: UUID
+) -> list[HousekeepingDigestType]:
     counts = Counter(finding.resource_type for finding in findings)
     return [
         HousekeepingDigestType(
             resource_type=resource_type,
             label=type_line(locale, resource_type, count),
             count=count,
-            path=TYPE_PATHS.get(resource_type, "/dashboard"),
+            path=type_path(resource_type, organization_id),
         )
         for resource_type, count in sorted(counts.items())
     ]
@@ -184,9 +203,13 @@ class Digest:
     async def send(self) -> int:
         """Write the digest to every member due it who has something to review.
 
+        Nobody is written to while the organization has housekeeping switched off.
+
         Returns:
             How many members it was written to.
         """
+        if not await self._service.enabled(self.organization_id):
+            return 0
         due = await due_members(self.db, now=self.now, organization_id=self.organization_id)
         organization = (
             await self._organization()
@@ -229,26 +252,35 @@ class Digest:
             resources,
             key=lambda finding: (-(_saving(finding) if money else 0), finding.first_seen_at),
         )[:TOP]
-        names = await self._service.names(ctx, top)
+        described = await describe(
+            self._service.db,
+            organization_id=ctx.organization_id,
+            resources=[(finding.resource_type, finding.resource_id) for finding in top],
+        )
         return HousekeepingDigest(
             locale=locale,
             organization_name=member.organization_name,
+            as_of=self.now.astimezone(zone_of(member.time_zone)),
+            path=landing(member.role, top, self.organization_id),
             count=len(resources),
             estimated_monthly_usd=_total(resources) if money else None,
             items=[
                 HousekeepingDigestItem(
                     resource_type=finding.resource_type,
                     resource_id=finding.resource_id,
-                    name=names.get((finding.resource_type, finding.resource_id), ("", None))[0]
+                    name=described.get(
+                        (finding.resource_type, finding.resource_id), Description()
+                    ).name
                     or phrase(locale, "unnamed"),
                     reason=reason(locale, finding.reason_key, finding.params),
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)
                     if money
                     else None,
+                    path=type_path(finding.resource_type, self.organization_id),
                 )
                 for finding in top
             ],
-            types=_types(resources, locale),
+            types=_types(resources, locale, self.organization_id),
             organization=part,
         )
 
@@ -277,6 +309,6 @@ class Digest:
         return HousekeepingDigestOrganization(
             count=len(resources),
             estimated_monthly_usd=_total(resources),
-            types=_types(resources, "en"),
+            types=_types(resources, "en", self.organization_id),
             keeps_expiring=expiring,
         )

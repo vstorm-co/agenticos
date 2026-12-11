@@ -96,6 +96,7 @@ from app.repositories import channel_identity as channel_identity_repo
 from app.repositories import eval_suite as eval_suite_repo
 from app.repositories import group as group_repo
 from app.repositories import member as member_repo
+from app.repositories import notification as notification_repo
 from app.repositories import organization as organization_repo
 from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
@@ -2127,6 +2128,141 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def housekeeping_pause_settled(
+        self,
+        action_id: UUID,
+        *,
+        organization_id: UUID,
+        outcome: Literal["done", "called_off"],
+        reason: str | None = None,
+    ) -> None:
+        """Tell whoever was warned of a planned pause that it was made, or will not be.
+
+        Their warning is marked resolved and read. Nothing is sent where nobody was
+        warned. `reason` says why a pause was called off: kept, paused, policy_off,
+        used or gone.
+        """
+        warnings = await notification_repo.by_occurrence(
+            self.db,
+            event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
+            occurrence_id=f"housekeeping_pause:{action_id}",
+        )
+        if not warnings:
+            return
+        now = datetime.now(UTC)
+        await notification_repo.set_resolved(
+            self.db, notifications=warnings, outcome=outcome, at=now
+        )
+        context = warnings[0].render_context or {}
+        kind = "routine" if context.get("resource_kind") == "routine" else "knowledge_base"
+        name = str(context.get("resource_name", ""))
+        what = f"the routine '{name}'" if kind == "routine" else f"the scheduled syncs of '{name}'"
+        if outcome == "done":
+            summary = f"Housekeeping paused {what}, as it warned. Resume it if it is still needed."
+        else:
+            summary = f"Housekeeping will no longer pause {what}."
+        await self._center.write(
+            recipients=sorted({warning.recipient_user_id for warning in warnings}),
+            event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
+            # A pause given back by undoing a keep can be called off again.
+            occurrence_id=f"housekeeping_pause:{action_id}:done"
+            if outcome == "done"
+            else f"housekeeping_pause:{action_id}:called_off:{now.isoformat()}",
+            summary=summary,
+            context_url=self._link("/routines" if kind == "routine" else "/rag", organization_id),
+            render_context={
+                "wording": f"housekeeping_pause_{outcome}",
+                "resource_kind": kind,
+                "resource_id": str(context.get("resource_id", "")),
+                "resource_name": name,
+                "reason": reason or "other",
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def housekeeping_failed(
+        self,
+        *,
+        organization_id: UUID,
+        resource_kind: Literal["routine", "knowledge_base", "api_key"],
+        resource_id: UUID,
+        resource_name: str,
+        at: datetime,
+        recipients: Sequence[UUID] | None = None,
+    ) -> None:
+        """Tell the organization's owners and admins housekeeping could not pause or revoke
+        something it warned about. It tries again on its next pass; one note a night.
+
+        `recipients` is the set `hold_housekeeping_failure_audience` locked, when the
+        caller took it before its audit entries.
+        """
+        if recipients is None:
+            recipients = await member_repo.list_member_ids_by_role(
+                self.db, organization_id=organization_id, roles=_ESCALATION_ROLES
+            )
+        if not recipients:
+            return
+        if resource_kind == "api_key":
+            event_type = NotificationEventType.API_KEY_REVOCATION
+            summary = f"Housekeeping could not revoke the API key {resource_name}."
+            path = "/settings/api-keys"
+            context: dict[str, str] = {
+                "wording": "api_key_revoke_failed",
+                "key_name": resource_name,
+            }
+        else:
+            event_type = NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED
+            what = "routine" if resource_kind == "routine" else "scheduled syncs of"
+            summary = f"Housekeeping could not pause the {what} '{resource_name}'."
+            path = "/routines" if resource_kind == "routine" else "/rag"
+            context = {
+                "wording": "housekeeping_pause_failed",
+                "resource_kind": resource_kind,
+                "resource_name": resource_name,
+            }
+        await self._center.write(
+            recipients=sorted(recipients),
+            event_type=event_type,
+            occurrence_id=f"housekeeping_failed:{resource_id}:{at.date().isoformat()}",
+            summary=f"{summary} It will try again on its next pass.",
+            context_url=self._link(path, organization_id),
+            render_context=context,
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def hold_housekeeping_failure_audience(self, organization_id: UUID) -> list[UUID]:
+        """The owners and admins `housekeeping_failed` writes to, their user rows held, for a
+        caller that may write to them after its first audit entry."""
+        audience = sorted(
+            await member_repo.list_member_ids_by_role(
+                self.db, organization_id=organization_id, roles=_ESCALATION_ROLES
+            )
+        )
+        await user_repo.hold_key_share(self.db, audience)
+        return audience
+
+    async def housekeeping_pause_restored(self, action_id: UUID) -> None:
+        """A pause called off and planned again: its warning stands, the note saying otherwise goes."""
+        warnings = await notification_repo.by_occurrence(
+            self.db,
+            event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
+            occurrence_id=f"housekeeping_pause:{action_id}",
+        )
+        await notification_repo.set_resolved(
+            self.db, notifications=warnings, outcome=None, at=datetime.now(UTC)
+        )
+        notes = await notification_repo.by_occurrence(
+            self.db,
+            event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
+            occurrence_id=f"housekeeping_pause:{action_id}:called_off:",
+            prefix=True,
+        )
+        await notification_repo.dismiss_ids(
+            self.db, ids=[note.id for note in notes], dismissed_at=datetime.now(UTC)
+        )
+
     async def _may_act(
         self,
         organization_id: UUID,
@@ -2189,7 +2325,7 @@ class NotificationService:
             if personal
             else f"Housekeeping: {things_to(count)} to look at across {digest.organization_name}"
         )
-        dashboard = self._link("/dashboard", organization_id)
+        dashboard = self._link(digest.path, organization_id)
         written = await self._center.write(
             recipients=[recipient_id],
             event_type=NotificationEventType.HOUSEKEEPING_DIGEST,
@@ -2201,6 +2337,7 @@ class NotificationService:
                 "lang": locale,
                 "wording": "housekeeping_digest" if personal else "housekeeping_digest_org",
                 "org_name": digest.organization_name,
+                "as_of": digest.as_of.isoformat(),
                 "count": count,
                 **({"saving": f"{saving:.2f}"} if saving is not None else {}),
                 "personal_phrase": things_to(digest.count),
@@ -2212,6 +2349,7 @@ class NotificationService:
                         "resource_id": str(item.resource_id),
                         "name": item.name,
                         "reason": item.reason,
+                        "url": url(item.path),
                         "item_saving": amount(item.estimated_monthly_usd),
                         "item_saving_line": item_saving_line(
                             locale, amount(item.estimated_monthly_usd)
@@ -2241,6 +2379,7 @@ class NotificationService:
                     org_saving=amount(organization.estimated_monthly_usd),
                     keeps_expiring=organization.keeps_expiring,
                     app=settings.PROJECT_NAME,
+                    as_of=digest.as_of.date().isoformat(),
                 ),
             },
             organization_id=organization_id,
@@ -3283,6 +3422,22 @@ class NotificationService:
                 "Create a new key if you still need one."
             )
             render_context = {"wording": "api_key_revoked"}
+            warnings = await notification_repo.by_occurrence(
+                self.db,
+                event_type=NotificationEventType.API_KEY_REVOCATION,
+                occurrence_id=f"{key.id}:warning:",
+                prefix=True,
+            )
+            await notification_repo.set_resolved(
+                self.db,
+                notifications=[
+                    warning
+                    for warning in warnings
+                    if "resolved" not in (warning.render_context or {})
+                ],
+                outcome="done",
+                at=datetime.now(UTC),
+            )
         await self._center.write(
             recipients=[key.user_id],
             event_type=NotificationEventType.API_KEY_REVOCATION,
@@ -3293,6 +3448,40 @@ class NotificationService:
                 **render_context,
                 "key_name": key.name,
                 "days": unused_days,
+                "app_name": settings.PROJECT_NAME,
+                "url": absolute_context_url(path),
+            },
+            organization_id=key.organization_id,
+        )
+
+    async def api_key_revocation_called_off(
+        self, key: ApiKey, *, warned_at: datetime, reason: str
+    ) -> None:
+        """Tell a key's owner a revocation they were warned of will not happen, and why.
+
+        Their warning is marked resolved and read. `reason` is kept, used, policy_off or
+        later, for a longer limit that moved the revocation more than a week away.
+        """
+        occurrence = f"{key.id}:warning:{warned_at.isoformat()}"
+        warnings = await notification_repo.by_occurrence(
+            self.db, event_type=NotificationEventType.API_KEY_REVOCATION, occurrence_id=occurrence
+        )
+        if not warnings:
+            return
+        await notification_repo.set_resolved(
+            self.db, notifications=warnings, outcome="called_off", at=datetime.now(UTC)
+        )
+        path = self._link("/settings/api-keys", key.organization_id)
+        await self._center.write(
+            recipients=[key.user_id],
+            event_type=NotificationEventType.API_KEY_REVOCATION,
+            occurrence_id=f"{key.id}:called_off:{warned_at.isoformat()}",
+            summary=f"Your API key {key.name} will no longer be revoked.",
+            context_url=path,
+            render_context={
+                "wording": "api_key_revocation_called_off",
+                "key_name": key.name,
+                "reason": reason,
                 "app_name": settings.PROJECT_NAME,
                 "url": absolute_context_url(path),
             },

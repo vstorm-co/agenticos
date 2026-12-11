@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SkillsPage from "./page";
 import type { SkillSection, SkillSummary } from "@/types/providers";
+import { useOrgStore } from "@/stores/org-store";
 
 /**
  * Arranging the Skills page.
@@ -221,6 +222,48 @@ describe("the To review view", () => {
     expect(screen.queryByRole("button", { name: /All categories/ })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
+  });
+
+  it("counts the skills it shows rather than waiting on the catalog's count", async () => {
+    window.history.replaceState({}, "", "/skills?show=review");
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    get.mockImplementation((url: string) => {
+      const path = new URL(url, "http://test").pathname;
+      if (path === "/housekeeping/findings") {
+        return Promise.resolve({
+          items: [
+            {
+              id: "f1",
+              resource_type: "skill",
+              resource_id: REFUNDS.id,
+              resource_name: REFUNDS.name,
+              rule: "skill_unused",
+              reason_key: "unused",
+              params: { days: 90 },
+              estimated_monthly_usd: null,
+              personal: false,
+              evidence_as_of: "2026-12-01T00:00:00Z",
+              first_seen_at: "2026-11-01T00:00:00Z",
+              snoozed_until: null,
+            },
+          ],
+          total: 1,
+        });
+      }
+      if (path === "/skills") {
+        return Promise.resolve({
+          items: [REFUNDS],
+          total: 1,
+          categories: [],
+          suggested_categories: [],
+        });
+      }
+      return answer(url);
+    });
+    render(<SkillsPage />, { wrapper });
+
+    expect(await screen.findByText("1 skill")).toBeVisible();
+    useOrgStore.setState({ activeOrgId: null });
   });
 
   it("still opens from a link that says ?view=, and leaves it for ?show=", async () => {

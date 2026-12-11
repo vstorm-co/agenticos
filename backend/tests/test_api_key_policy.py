@@ -69,6 +69,7 @@ async def test_every_row_is_locked_and_written_before_the_first_audit_entry(
             auto_revoke_warned_at=NOW - timedelta(days=8),
             last_used_at=NOW - timedelta(days=300),
             created_at=NOW - timedelta(days=400),
+            revoked_at=None,
         )
         for index in range(2)
     ]

@@ -22,7 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.background import spawn_after_commit
 from app.core.currency import MonetaryTerm
 from app.core.exceptions import (
@@ -1273,7 +1273,19 @@ class WorkflowRegistryService:
                 "archived_at": datetime.now(UTC),
             },
         )
+        await hold_housekeeping_then_audit(
+            self.db, organizations=[ctx.organization_id], audit_organization_id=ctx.organization_id
+        )
         await self._audit(ctx, workflow, "workflow.archived")
+        from app.services.housekeeping import HousekeepingService
+
+        await HousekeepingService(self.db).reconsider(
+            ctx.organization_id,
+            resource_type="workflow",
+            resource_id=workflow.id,
+            actor_user_id=ctx.subject_id,
+            change=None,
+        )
         return await self._detail(updated, can_edit=False)
 
     async def unarchive(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDetail:
@@ -1376,6 +1388,7 @@ class WorkflowRegistryService:
             action=action,
             target_type="workflow",
             target_id=str(workflow.id),
+            details={"name": workflow.name},
         )
 
     async def _detail(self, workflow: Workflow, *, can_edit: bool) -> WorkflowDetail:

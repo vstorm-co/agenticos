@@ -16,8 +16,8 @@ import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
 import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu";
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
-import { SkillsReview } from "@/components/skills/skills-review";
-import { HousekeepingBanner } from "@/components/housekeeping";
+import { SkillsReview, useSkillsReview } from "@/components/skills/skills-review";
+import { HIDDEN, HiddenByYou, HousekeepingBanner, ReviewFilter } from "@/components/housekeeping";
 import { categoryLabel } from "@/components/skills/category-input";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -35,11 +35,6 @@ import {
   Pager,
   SearchInput,
   useDebounced,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { usePermissions, useSkillSections, useSkills, useUrlState } from "@/hooks";
@@ -111,11 +106,13 @@ export default function SkillsPage() {
   const viewParam = showParam ?? legacyView;
   const showArchived = viewParam === "archived";
   const reviewing = viewParam === "review";
+  const hiding = viewParam === HIDDEN;
+  const review = useSkillsReview(search, reviewing);
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none" && !showArchived && !reviewing;
+  const arranged = arrange !== "none" && !showArchived && !reviewing && !hiding;
   // Suggestions carry no group or category, so the review takes neither filter.
   const showView = (next: string | null) => {
-    if (next === "review") {
+    if (next === "review" || next === HIDDEN) {
       setGroupId(null);
       setSelectedCategories([]);
     }
@@ -226,16 +223,26 @@ export default function SkillsPage() {
         placeholder={t("searchSkills")}
         className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
+      <ReviewFilter
+        className="max-md:order-last max-md:w-full"
+        value={reviewing || hiding ? viewParam : showArchived ? "archived" : "all"}
+        onValueChange={(next) => showView(next === "all" ? null : next)}
+        options={[
+          { value: "all", label: t("viewFilterAll") },
+          { value: "archived", label: t("viewFilterArchived") },
+        ]}
+        resourceTypes={SKILL_REVIEW_TYPES}
+        hidden
+        aria-label={t("viewFilterLabel")}
+        data-tour="skills-archived"
+      />
       <ListFilters
         compact
         mobilePopover
         active={
-          reviewing
-            ? 1
-            : selectedCategories.length +
-              Number(groupId !== null) +
-              Number(sort !== "name") +
-              Number(showArchived)
+          reviewing || hiding
+            ? 0
+            : selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")
         }
         desktopInline={{
           active: Number(arrange !== "none"),
@@ -320,23 +327,6 @@ export default function SkillsPage() {
                 }}
               />
             )}
-            <Select
-              value={reviewing ? "review" : showArchived ? "archived" : "all"}
-              onValueChange={(next) => showView(next === "all" ? null : next)}
-            >
-              <SelectTrigger
-                className={FILTER_CONTROL}
-                aria-label={t("viewFilterLabel")}
-                data-tour="skills-archived"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
-                <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
-                <SelectItem value="review">{t("viewFilterReview")}</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
           {!reviewing && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -388,12 +378,24 @@ export default function SkillsPage() {
         title={t("skills")}
         // The count is a claim about the organization, and a failed request has
         // made none - so an error draws the skeleton, not "0 skills".
-        counted={isBusy || error || reviewing ? null : t("skillCount", { count: total })}
+        counted={
+          hiding
+            ? null
+            : reviewing
+              ? review.reading || review.error
+                ? null
+                : t("skillCount", { count: review.cards.length })
+              : isBusy || error
+                ? null
+                : t("skillCount", { count: total })
+        }
         controls={controls}
       >
         <div className="space-y-4">
-          {reviewing ? (
-            <SkillsReview search={search} onOpen={skillView.open} />
+          {hiding ? (
+            <HiddenByYou resourceTypes={SKILL_REVIEW_TYPES} />
+          ) : reviewing ? (
+            <SkillsReview review={review} search={search} onOpen={skillView.open} />
           ) : isBusy ? (
             <CatalogLoading kind="document" />
           ) : error ? (

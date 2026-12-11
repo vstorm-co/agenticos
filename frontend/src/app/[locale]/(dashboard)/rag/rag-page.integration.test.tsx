@@ -217,8 +217,11 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
     snoozed_until: null,
   };
 
-  function withSuggestions(findings: unknown[] | Error) {
-    mockApi([kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Old policies", "old_policies")]);
+  function withSuggestions(
+    findings: unknown[] | Error,
+    bases = [kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Old policies", "old_policies")],
+  ) {
+    mockApi(bases);
     const listed = vi.mocked(apiClient.get).getMockImplementation();
     vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) => {
       if (endpoint === "/housekeeping/findings") {
@@ -245,6 +248,24 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
     }) as typeof apiClient.get);
   }
 
+  it("keeps an archived base a suggestion names in All, as the banner counts it", async () => {
+    withSuggestions(
+      [{ ...SUGGESTION, rule: "knowledge_archived_long", reason_key: "archived_long" }],
+      [
+        kb("kb-1", "Handbook", "handbook"),
+        { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-06-30T00:00:00Z" },
+        { ...kb("kb-3", "Older drafts", "older_drafts"), archived_at: "2026-11-30T00:00:00Z" },
+      ],
+    );
+    render(<RAGPage />, { wrapper });
+
+    expect(await screen.findByText("Old policies")).toBeInTheDocument();
+    expect(screen.getByText("Handbook")).toBeInTheDocument();
+    expect(screen.queryByText("Older drafts")).toBeNull();
+    expect(screen.getByText("housekeeping.reasons.archived_long")).toBeInTheDocument();
+    expect(screen.queryByText("pages.kb.archivedBadge")).toBeNull();
+  });
+
   it("lists only the bases to review, from the banner, and opens one to review it", async () => {
     withSuggestions([SUGGESTION]);
     const user = userEvent.setup();
@@ -266,13 +287,42 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
     expect(router.push).toHaveBeenCalledWith("/rag/kb-2");
   });
 
+  it("shows a pause housekeeping plans for a base on its card, and none once it is made", async () => {
+    withSuggestions([SUGGESTION]);
+    const listed = vi.mocked(apiClient.get).getMockImplementation();
+    const pause = (resourceId: string, doneAt: string | null) => ({
+      id: `p-${resourceId}`,
+      resource_type: "knowledge_base",
+      resource_id: resourceId,
+      warned_at: "2026-12-10T00:00:00Z",
+      due_at: "2026-12-17T00:00:00Z",
+      done_at: doneAt,
+      source_ids: [],
+    });
+    vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) =>
+      endpoint === "/housekeeping/planned-actions"
+        ? Promise.resolve({ items: [pause("kb-2", null), pause("kb-1", "2026-12-09T00:00:00Z")] })
+        : listed?.(endpoint, options as never)) as typeof apiClient.get);
+    render(<RAGPage />, { wrapper });
+
+    const card = (await screen.findByText("Old policies")).closest("[data-slot=resource-card]");
+    await waitFor(() =>
+      expect(within(card as HTMLElement).getByTestId("planned-pause")).toBeInTheDocument(),
+    );
+    const other = screen.getByText("Handbook").closest("[data-slot=resource-card]");
+    expect(within(other as HTMLElement).queryByTestId("planned-pause")).toBeNull();
+    expect(screen.getAllByTestId("planned-pause")).toHaveLength(1);
+  });
+
   it("says there is nothing to review rather than that every base is archived", async () => {
     withSuggestions([]);
     const user = userEvent.setup();
     render(<RAGPage />, { wrapper });
 
     await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
-    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterReview" }));
+    await user.click(
+      await screen.findByRole("option", { name: /^housekeeping\.filter\.toReview/ }),
+    );
 
     expect(await screen.findByText("pages.kb.noBasesToReview")).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
@@ -288,7 +338,9 @@ describe("knowledge bases housekeeping suggests reviewing", () => {
 
     expect(await screen.findByText("Handbook")).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
-    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterReview" }));
+    await user.click(
+      await screen.findByRole("option", { name: /^housekeeping\.filter\.toReview/ }),
+    );
 
     expect(await screen.findByText("pages.kb.listFailedTitle")).toBeInTheDocument();
     const reads = () =>

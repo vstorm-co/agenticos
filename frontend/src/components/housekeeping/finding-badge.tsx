@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Badge } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
 
 const REASONS = [
   "output_unread",
@@ -31,11 +32,12 @@ const REASONS = [
   "no_run",
   "model_never_used",
   "expensive_model",
+  "archived_bindings",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
 
-function knownReason(finding: HousekeepingFinding): Reason | null {
+function knownReason(finding: Pick<HousekeepingFinding, "reason_key">): Reason | null {
   return (REASONS as readonly string[]).includes(finding.reason_key)
     ? (finding.reason_key as Reason)
     : null;
@@ -47,6 +49,14 @@ function count(value: unknown): number {
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/** Where the costly-model suggestion's cheaper model comes from, as the copy selects on. */
+function modelSource(params: HousekeepingFinding["params"]): string {
+  if (typeof params.cheaper_model === "string") return "add";
+  if (params.same_provider === true) return "own";
+  if (params.same_provider === false) return "elsewhere";
+  return "unknown";
 }
 
 /** The schedules the sync form offers, as the copy names them. */
@@ -62,26 +72,60 @@ export function scheduleName(minutes: unknown): string {
   return (typeof minutes === "number" && SCHEDULES[minutes]) || "other";
 }
 
+/** Words a suggestion's reason, from its key and its own figures. */
+export function useReasonLabel(): (
+  finding: Pick<HousekeepingFinding, "reason_key" | "params">,
+) => string {
+  const t = useTranslations("housekeeping.reasons");
+  return (finding) => {
+    const reason = knownReason(finding);
+    return reason === null
+      ? t("other")
+      : t(reason, {
+          days: count(finding.params.days),
+          runs: count(finding.params.runs),
+          changed: count(finding.params.changed),
+          count: count(finding.params.count),
+        });
+  };
+}
+
 /** Why a resource is suggested for review, in a few words. */
 export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
-  const t = useTranslations("housekeeping.reasons");
-  const reason = knownReason(finding);
+  const label = useReasonLabel()(finding);
   return (
-    <Badge variant="outline" className="border-warning/40 bg-warning/5 gap-1">
-      <Broom aria-hidden className="h-3 w-3" />
-      {reason === null
-        ? t("other")
-        : t(reason, {
-            days: count(finding.params.days),
-            runs: count(finding.params.runs),
-            changed: count(finding.params.changed),
-          })}
+    <Badge
+      variant="outline"
+      className="border-warning/40 bg-warning/5 max-w-full min-w-0 gap-1"
+      title={label}
+    >
+      <Broom aria-hidden className="h-3 w-3 shrink-0" />
+      <span className="truncate">{label}</span>
     </Badge>
   );
 }
 
+/**
+ * A card header's line for its suggestion, under the line saying who may use the
+ * resource: a long reason shortens itself here and never pushes that line aside.
+ */
+export function FindingSlot({ finding }: { finding: HousekeepingFinding }) {
+  return (
+    <div className="flex h-5 min-w-0 items-center">
+      <FindingBadge finding={finding} />
+    </div>
+  );
+}
+
 /** The evidence behind a suggestion and what acting on it would save, for the review menu. */
-export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
+export function FindingDetail({
+  finding,
+  wide = false,
+}: {
+  finding: HousekeepingFinding;
+  /** Fill the container, for a notice with room, rather than the review menu's narrow column. */
+  wide?: boolean;
+}) {
   const t = useTranslations("housekeeping.details");
   const tHousekeeping = useTranslations("housekeeping");
   const money = useMoney();
@@ -92,7 +136,9 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
   const amount = (value: unknown) =>
     typeof value === "string" ? money.format(value, locale) : "none";
   return (
-    <span className="flex max-w-72 flex-col gap-0.5 text-xs font-normal">
+    <span
+      className={cn("flex flex-col gap-0.5 font-normal", wide ? "text-sm" : "max-w-72 text-xs")}
+    >
       {reason !== null && (
         <span>
           {t(reason, {
@@ -108,8 +154,10 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             checks: count(params.checks_per_day),
             alerts: count(params.outage_alerts),
             changed: count(params.changed),
+            count: count(params.count),
             profile: text(params.profile),
             cheaper: text(params.cheaper_profile),
+            source: modelSource(params),
             perRun: amount(params.per_run_usd),
             cheaperPerRun: amount(params.cheaper_per_run_usd),
           })}

@@ -23,8 +23,12 @@ import { AgentTemplateDialog } from "@/components/agents/agent-template-dialog";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { ArchiveAgentDialog } from "@/components/agents/archive-agent-dialog";
 import { DeleteAgentDialog } from "@/components/agents/delete-agent-dialog";
-import { UnusedModelsCard, useUnusedModels } from "@/components/agents/model-review";
-import { HousekeepingBanner, type FindingAction } from "@/components/housekeeping";
+import {
+  HIDDEN,
+  HiddenByYou,
+  HousekeepingBanner,
+  type FindingAction,
+} from "@/components/housekeeping";
 import { LabelFilter } from "@/components/agents/label-filter";
 import { ListFilters } from "@/components/ui/list-filters";
 import { ErrorState } from "@/components/states";
@@ -44,8 +48,9 @@ import {
   SearchInput,
 } from "@/components/ui";
 import { useAgentAttention, useAgentCeiling, useAgents, usePermissions } from "@/hooks";
-import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
-import { stillApplies, type HousekeepingFinding } from "@/lib/housekeeping-api";
+import { useHousekeepingFindings, useRemoveFromDraft } from "@/hooks/use-housekeeping-findings";
+import type { BoundResource } from "@/lib/agent-unbind";
+import { archivedBindingsOf, stillApplies, type HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
 import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
@@ -54,15 +59,14 @@ import { resolvePreset } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
 import type { Agent, AgentStatus } from "@/types/agents";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { MAX_AGENT_CATEGORIES, MAX_AGENT_TAGS } from "@/lib/agent-labels";
 
 /** A status, or what housekeeping suggests reviewing - the one kept in the URL, `?show=review`. */
-type Filter = "all" | AgentStatus | "review";
+type Filter = "all" | AgentStatus | "review" | "hidden";
 
-const FILTERS: Filter[] = ["all", "published", "draft", "archived", "review"];
+const FILTERS: Filter[] = ["all", "published", "draft", "archived", "review", HIDDEN];
 const AGENT_TYPES = ["agent"] as const;
-/** What the banner counts: agents, and the models nothing uses, which have no list of their own. */
-const BANNER_TYPES = ["agent", "model_profile"] as const;
 
 /** The shared list-card, with this page's count line - honest about a filter
  * narrowing the view. */
@@ -100,16 +104,17 @@ export default function AgentsPage() {
   const tStatus = useTranslations("agents");
   const tAdmin = useTranslations("admin");
   const t = useTranslations("pages.agents");
+  const tFilter = useTranslations("housekeeping.filter");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const [projectId, setProjectId] = useUrlState("project");
   const [status, setStatus] = useState<Filter>("all");
   const [shown, setShown] = useUrlState("show");
-  const filter: Filter = shown === "review" ? "review" : status;
+  const filter: Filter = shown === "review" || shown === HIDDEN ? shown : status;
   const setFilter = (next: Filter) => {
-    setShown(next === "review" ? "review" : null);
-    if (next !== "review") setStatus(next);
+    setShown(next === "review" || next === HIDDEN ? next : null);
+    if (next !== "review" && next !== HIDDEN) setStatus(next);
   };
   const reviewing = filter === "review";
   const [query, setQuery] = useState("");
@@ -129,6 +134,21 @@ export default function AgentsPage() {
   const me = useAuthStore((state) => state.user?.id);
   const th = useTranslations("housekeeping");
   const suggestions = useHousekeepingFindings(AGENT_TYPES);
+  const unbind = useRemoveFromDraft();
+
+  async function removeBinding(agent: Agent, resource: BoundResource) {
+    try {
+      await unbind.mutateAsync({ agentId: agent.id, resource });
+      toast.success(th("removedFromDraft"), {
+        action: {
+          label: th("openAgent"),
+          onClick: () => router.push(ROUTES.AGENT_DETAIL(agent.id)),
+        },
+      });
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
   // An agent is never paused, only archived.
   const findingOf = (agent: Agent) => {
     const finding = suggestions.findingFor("agent", agent.id);
@@ -164,7 +184,6 @@ export default function AgentsPage() {
   });
   const { can } = usePermissions();
   const canEdit = can(Perm.agentsEdit);
-  const unusedModels = useUnusedModels(reviewing && can(Perm.connectionsManage)).findings;
   const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canEdit });
   const atLimit = isAtAgentLimit(ceiling);
   const tLimit = useTranslations("agentLimit");
@@ -235,6 +254,13 @@ export default function AgentsPage() {
     if (finding.reason_key === "never_published" && agent.owner_user_id === me) {
       return [deleteAction(true)];
     }
+    if (finding.reason_key === "archived_bindings") {
+      return archivedBindingsOf(finding).map((resource) => ({
+        key: `unbind-${resource.id}`,
+        label: th("actions.removeFromAgent", { name: resource.name }),
+        onSelect: () => void removeBinding(agent, resource),
+      }));
+    }
     if (finding.reason_key === "expensive_model") {
       return [
         {
@@ -269,6 +295,8 @@ export default function AgentsPage() {
                   tAdmin("all")
                 ) : entry === "review" ? (
                   t("filterToReview")
+                ) : entry === HIDDEN ? (
+                  tFilter("hidden")
                 ) : (
                   // The colours the cards' avatar rings use: the filter is their legend.
                   <span className="inline-flex items-center gap-2">
@@ -379,11 +407,9 @@ export default function AgentsPage() {
 
       <HousekeepingBanner
         list="agents"
-        resourceTypes={BANNER_TYPES}
+        resourceTypes={AGENT_TYPES}
         onReview={() => setFilter("review")}
       />
-
-      {reviewing && <UnusedModelsCard findings={unusedModels} />}
 
       {error && agents.length > 0 && (
         <Alert variant="destructive">
@@ -400,7 +426,11 @@ export default function AgentsPage() {
           list loads rather than being replaced by a placeholder of themselves.
           The panel below is equally static - loading, empty and populated all
           render inside the same frame. */}
-      {isLoading || (reviewing && suggestions.isLoading) ? (
+      {filter === HIDDEN ? (
+        <AgentsCard visible={null} total={total} controls={galleryControls}>
+          <HiddenByYou resourceTypes={AGENT_TYPES} />
+        </AgentsCard>
+      ) : isLoading || (reviewing && suggestions.isLoading) ? (
         <AgentsCard visible={null} total={0} controls={galleryControls}>
           <CatalogLoading kind="agent" />
         </AgentsCard>
@@ -425,7 +455,7 @@ export default function AgentsPage() {
               icon={Bot}
               title={
                 nothingToReview
-                  ? t(unusedModels.length > 0 ? "noAgentToReview" : "nothingToReview")
+                  ? t("nothingToReview")
                   : filtersActive
                     ? t("nothingMatches")
                     : t("noAgentsYet")

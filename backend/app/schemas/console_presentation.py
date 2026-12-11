@@ -27,6 +27,7 @@ NavigationEntry = Literal[
     "documents",
     "activity",
     "backgroundWork",
+    "housekeeping",
     "mcpServers",
     "channels",
     "remoteAgents",

@@ -44,7 +44,7 @@ def test_reasons_and_types_are_the_consoles_own_words(locale: str) -> None:
 
     assert {key: REASONS[key][locale] for key in REASONS} == console["housekeeping"]["reasons"]
     assert {key: TYPES[key][locale] for key in TYPES} == (
-        console["dashboard"]["widgets"]["housekeeping"]["types"]
+        console["dashboard"]["widgets"]["housekeeping"]["typeNames"]
     )
 
 
@@ -125,7 +125,7 @@ def test_an_unknown_reason_or_type_or_locale_falls_back() -> None:
 def test_a_locale_missing_a_phrase_reads_it_in_english(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(digest_i18n.PHRASES, "by_type", {"en": "By type"})
     monkeypatch.setitem(digest_i18n.REASONS, "never_published", {"en": "Never published"})
-    monkeypatch.setitem(digest_i18n.TYPES, "agent", {"en": "Agents {count}"})
+    monkeypatch.setitem(digest_i18n.TYPES, "agent", {"en": "Agents"})
 
     assert phrase("pl", "by_type") == "By type"
     assert reason("pl", "never_published", {}) == "Never published"

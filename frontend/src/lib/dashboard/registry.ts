@@ -592,7 +592,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "housekeeping",
     gate: everyone,
     defaultSpan: "s12",
-    defaultRows: "r3",
+    defaultRows: "r4",
     category: "attention",
     collapsesWhenEmpty: true,
   },

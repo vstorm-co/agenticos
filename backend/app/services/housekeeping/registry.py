@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 
 from app.services.housekeeping.access_rules import ApiKeyUnused, SecretUnreferenced
-from app.services.housekeeping.agent_rules import AgentUnused
+from app.services.housekeeping.agent_rules import AgentArchivedBindings, AgentUnused
 from app.services.housekeeping.channel_rules import BotUnused
 from app.services.housekeeping.eval_rules import EvalScheduleUnchanged
 from app.services.housekeeping.knowledge_rules import (
@@ -27,6 +27,7 @@ RULES: Sequence[Rule] = (
     ArchivedLong(),
     UnpublishedAgentDraft(),
     AgentUnused(),
+    AgentArchivedBindings(),
     AgentExpensiveModel(),
     UnpublishedWorkflowDraft(),
     WorkflowUnused(),

@@ -139,7 +139,12 @@ let permissions: Permission[] = [Perm.mcpManage, Perm.connectionsManage];
 /** A member's archived accounts, which only the Archived view reads. */
 let archivedOwn: McpConnectionRecord[] = [];
 /** What housekeeping suggests reviewing, which the banner and the review view read. */
-let reviewSummary: HousekeepingSummary = { items: [], as_of: null, money_visible: true };
+let reviewSummary: HousekeepingSummary = {
+  items: [],
+  as_of: null,
+  money_visible: true,
+  enabled: true,
+};
 let reviewFindings: HousekeepingFinding[] = [];
 
 function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
@@ -248,6 +253,7 @@ function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
     if (path === "/housekeeping/findings") {
       return { items: reviewFindings, total: reviewFindings.length, as_of: null };
     }
+    if (path === "/housekeeping/mutes") return { items: [] };
     throw new Error(`unexpected GET ${path}`);
   });
 }
@@ -284,7 +290,7 @@ beforeEach(() => {
   registryResults = [];
   archivedOwn = [];
   builtInNames.current = [];
-  reviewSummary = { items: [], as_of: null, money_visible: true };
+  reviewSummary = { items: [], as_of: null, money_visible: true, enabled: true };
   reviewFindings = [];
 });
 
@@ -586,7 +592,8 @@ describe("McpServerList", () => {
     await mount({ org: [connection()], own: [] });
 
     const row = within(githubRow());
-    expect(row.getByRole("button", { name: "Connect" })).toBeInTheDocument();
+    // A connected server adds accounts from Manage, so the foot holds no Connect.
+    expect(row.queryByRole("button", { name: "Connect" })).toBeNull();
     expect(row.getByRole("button", { name: "Configure GitHub before connecting" })).toBeVisible();
     // Its accounts behind one verb; the name says what it opens.
     expect(row.getByRole("button", { name: "Manage 1 connection on GitHub" })).toHaveTextContent(
@@ -1212,13 +1219,14 @@ describe("several accounts on one server", () => {
    * it under its own entry, and once both scopes were filled the Connect button
    * disappeared entirely.
    */
-  it("offers to connect from the card however many accounts exist", async () => {
+  it("offers another account however many accounts exist", async () => {
     await mount({
       org: [connection({ id: "o1", name: "github" })],
       own: [connection({ id: "p1", name: "github" })],
     });
 
-    expect(within(githubRow()).getByRole("button", { name: "Connect" })).toBeInTheDocument();
+    const dialog = await openConnections();
+    expect(dialog.getAllByRole("button", { name: "Add account" }).length).toBeGreaterThan(0);
   });
 
   it("names every account, so two are never one", async () => {
@@ -1603,7 +1611,7 @@ function accountFor(entry: McpCatalogEntry, id = entry.key): OrgMcpConnectionRec
   return connection({ id, name: entry.key, catalog_key: entry.key, url: entry.url! });
 }
 
-async function filterBy(label: string, value: string) {
+async function filterBy(label: string, value: string | RegExp) {
   await userEvent.click(screen.getByLabelText(label));
   await userEvent.click(screen.getByRole("option", { name: value }));
 }
@@ -2020,6 +2028,7 @@ describe("the servers to review", () => {
       ],
       as_of: "2026-12-01T00:00:00Z",
       money_visible: true,
+      enabled: true,
     };
     reviewFindings = [unused];
     vi.clearAllMocks();
@@ -2033,11 +2042,13 @@ describe("the servers to review", () => {
   it("opens the review from the banner and keeps it in the address", async () => {
     await mount({ org: [connection()] });
 
-    await screen.findByText(/1 MCP server to review since/);
-    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    const banner = (await screen.findByText(/1 integration to review since/)).closest(
+      "[data-tour]",
+    ) as HTMLElement;
+    await userEvent.click(within(banner).getByRole("button", { name: "Review" }));
 
-    expect(await screen.findByText("Not called in 61 days")).toBeVisible();
-    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+    expect(await within(githubRow()).findByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Linear" })).toBeNull();
     expect(window.location.search).toBe("?show=review");
   });
 
@@ -2050,21 +2061,108 @@ describe("the servers to review", () => {
     ).toBeNull();
   });
 
-  it("opens a server from its review row", async () => {
+  it("keeps the server's own card while reviewing, with its Review menu, and opens it", async () => {
     await mount({ org: [connection()] });
-    await userEvent.click(screen.getByLabelText("Connection state"));
-    await userEvent.click(screen.getByRole("option", { name: "To review" }));
+    await filterBy("Connection state", /^To review/);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Team wiki" }));
+    const card = await screen.findByRole("group", { name: "GitHub" });
+    await userEvent.click(within(card).getByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("menuitem", { name: "Archive" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
 
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Manage 1 connection on GitHub" }),
+    );
     expect(new URL(window.location.href).searchParams.get("server")).toBe("github");
+  });
+
+  it("finds a custom server's card by the connection a suggestion names", async () => {
+    reviewFindings = [{ ...unused, resource_id: "o9", resource_name: "Internal tools" }];
+    await mount({
+      org: [
+        connection(),
+        connection({
+          id: "o9",
+          name: "internal-tools",
+          url: "https://tools.example.com/mcp",
+          catalog_key: null,
+        }),
+      ],
+    });
+    await filterBy("Connection state", /^To review/);
+
+    const card = await screen.findByRole("group", { name: "internal-tools" });
+    expect(within(card).getByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+  });
+
+  it("finds a flagged server past the first hundred connected ones", async () => {
+    const customs = Array.from({ length: 120 }, (_, index) =>
+      connection({
+        id: `c${index}`,
+        name: `tools-${index}`,
+        url: `https://tools-${index}.example.com/mcp`,
+        catalog_key: null,
+      }),
+    );
+    reviewFindings = [{ ...unused, resource_id: "c119", resource_name: "tools-119" }];
+    await mount({ org: [connection(), ...customs] });
+    await filterBy("Connection state", /^To review/);
+
+    const card = await screen.findByRole("group", { name: "tools-119" });
+    expect(within(card).getByText("Not called in 61 days")).toBeVisible();
+  });
+
+  it("lists a server archived long among the archived rows", async () => {
+    archivedOwn = [
+      connection({ id: "gone", name: "old-github", archived_at: "2026-06-01T10:00:00Z" }),
+    ];
+    reviewFindings = [
+      {
+        ...unused,
+        id: "f-gone",
+        resource_id: "gone",
+        resource_name: "old-github",
+        rule: "archived_long",
+        reason_key: "archived_long",
+        params: { days: 200 },
+        personal: true,
+      },
+    ];
+    await mount({ org: [connection()] });
+    await filterBy("Connection state", /^To review/);
+
+    const row = (await screen.findByText("old-github")).closest("li") as HTMLElement;
+    expect(within(row).getByText("Archived 200 days")).toBeVisible();
+    expect(within(row).getByRole("button", { name: "Review" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
+  });
+
+  it("shows what the caller hid in place of the list, and keeps it in the address", async () => {
+    reviewFindings = [{ ...unused, snoozed_until: "2027-01-09T12:00:00Z" }];
+    await mount({ org: [connection()] });
+    await filterBy("Connection state", "Hidden by you");
+
+    const region = await screen.findByRole("region", { name: "Hidden by you" });
+    expect(within(region).getByRole("button", { name: "Remind me now" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Linear" })).toBeNull();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+    expect(window.location.search).toBe("?show=hidden");
+  });
+
+  it("says when nothing waits for review", async () => {
+    reviewFindings = [];
+    await mount({ org: [connection()] });
+    await filterBy("Connection state", /^To review/);
+
+    expect(await screen.findByText("Nothing to review")).toBeVisible();
   });
 
   it("clears and hides the category and sign-in filters while reviewing", async () => {
     await mount({ org: [connection()] });
     await filterBy("Sign-in", "OAuth");
 
-    await filterBy("Connection state", "To review");
+    await filterBy("Connection state", /^To review/);
 
     expect(await screen.findByText("Not called in 61 days")).toBeVisible();
     expect(screen.queryByLabelText("Category")).toBeNull();
@@ -2112,12 +2210,16 @@ describe("the servers to review", () => {
       },
     ];
     window.history.replaceState({}, "", "/mcp-servers?show=review");
-    serve([], []);
+    serve([], [connection({ id: "p1" })]);
     render(<McpServerList canManageOrganization={false} />, { wrapper });
 
-    expect(await screen.findByText("Not called by you in 75 days")).toBeVisible();
-    expect(screen.getByText(/1 MCP server to review since/)).toBeVisible();
+    expect(
+      await within(await screen.findByRole("group", { name: "GitHub" })).findByText(
+        "Not called by you in 75 days",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/1 integration to review since/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Connection state"));
-    expect(screen.getByRole("option", { name: "To review" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "To review (1)" })).toBeVisible();
   });
 });

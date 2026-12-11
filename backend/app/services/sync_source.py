@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.updates import writable
-from app.core.audit import record_audit
+from app.core.audit import hold_housekeeping_then_audit, record_audit
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -39,8 +39,10 @@ from app.repositories.sync_log import SyncLogScope
 from app.repositories import organization_secret_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
+from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
+from app.services.housekeeping import HousekeepingService
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -198,6 +200,7 @@ class SyncSourceService:
             sync_mode=s.sync_mode,
             schedule_minutes=s.schedule_minutes,
             is_active=s.is_active,
+            paused_at=s.paused_at.isoformat() if s.paused_at else None,
             last_sync_at=s.last_sync_at.isoformat() if s.last_sync_at else None,
             last_sync_status=s.last_sync_status,
             last_error=s.last_error,
@@ -784,6 +787,8 @@ class SyncSourceService:
             await self._repoint(existing, updates, knowledge_base, ctx)
 
         previous_collection = existing.collection_name
+        previous_base = existing.knowledge_base_id
+        previous_schedule = existing.schedule_minutes
         source = await sync_source_repo.update(self.db, UUID(source_id), **updates)
         if source is None:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
@@ -792,10 +797,28 @@ class SyncSourceService:
             if source.collection_name != previous_collection
             else {}
         )
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[ctx.organization_id],
+            audit_organization_id=source.organization_id,
+        )
+        change = _housekeeping_change(updates, previous_schedule=previous_schedule)
+        for base_id in {b for b in (previous_base, source.knowledge_base_id) if b is not None}:
+            await HousekeepingService(self.db).reconsider(
+                ctx.organization_id,
+                resource_type="knowledge_base",
+                resource_id=base_id,
+                actor_user_id=ctx.subject_id,
+                change=change,
+            )
         # The field names, never their values: one of them is `config`, and a
         # patch is a place a credential has been posted before (#937, #412).
+        switched = {"is_active": updates["is_active"]} if "is_active" in updates else {}
         await self._record(
-            source, "updated", ctx=ctx, extra={"fields": sorted(updates), **repointed}
+            source,
+            "updated",
+            ctx=ctx,
+            extra={"fields": sorted(updates), **switched, **repointed},
         )
         return self._to_read(source, secret_hint=hint)
 
@@ -840,7 +863,21 @@ class SyncSourceService:
             NotFoundError: If sync source does not exist.
         """
         source = await self.get_source(source_id)
+        base_id, name = source.knowledge_base_id, source.name
         await sync_source_repo.delete(self.db, UUID(source_id))
+        await hold_housekeeping_then_audit(
+            self.db,
+            organizations=[ctx.organization_id],
+            audit_organization_id=source.organization_id,
+        )
+        if base_id is not None:
+            await HousekeepingService(self.db).reconsider(
+                ctx.organization_id,
+                resource_type="knowledge_base",
+                resource_id=base_id,
+                actor_user_id=ctx.user_id,
+                change=HousekeepingChange(what="source_removed", before=name),
+            )
         await self._record(source, "deleted", ctx=ctx)
 
     async def open_sync_log(self, source: SyncSource, *, collection_name: str) -> SyncLog:
@@ -1032,3 +1069,22 @@ class SyncSourceService:
             for connector_cls in CONNECTOR_REGISTRY.values()
         ]
         return ConnectorList(items=items, total=len(items))
+
+
+def _housekeeping_change(
+    updates: dict[str, object], *, previous_schedule: int | None
+) -> HousekeepingChange | None:
+    """What a source edit changed, for a suggestion it settles; none for a switch-off or
+    a switch back on alone, which History already counts as the base's pause or resume."""
+    if updates.get("is_active") is False:
+        return None
+    schedule = updates.get("schedule_minutes", previous_schedule)
+    if schedule != previous_schedule:
+        return HousekeepingChange(
+            what="sync_schedule",
+            before=previous_schedule,
+            after=schedule if isinstance(schedule, int) else None,
+        )
+    if updates.get("is_active") is True:
+        return None
+    return HousekeepingChange(what="sync_source")

@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -48,6 +48,7 @@ from app.db.models.housekeeping import (
     READ_DAYS_STARTED,
     HousekeepingFinding,
     HousekeepingKeep,
+    HousekeepingMute,
     HousekeepingPlannedAction,
     HousekeepingReadDay,
     HousekeepingSnooze,
@@ -202,6 +203,41 @@ async def archived_before(
         )
     rows = (await db.execute(statement)).all()
     return [(row[0], row[1], None) for row in rows if row[1] is not None]
+
+
+async def archived_bindable(
+    db: AsyncSession, *, organization_id: UUID
+) -> list[tuple[str, UUID, str]]:
+    """Archived skills, knowledge bases and organization MCP servers: type, id and name.
+
+    Whatever an agent can bind and that is put away, however recently.
+    """
+    statements = (
+        (
+            "skill",
+            select(Skill.id, Skill.name).where(
+                Skill.organization_id == organization_id, Skill.archived_at.is_not(None)
+            ),
+        ),
+        (
+            "knowledge_base",
+            select(KnowledgeBase.id, KnowledgeBase.name).where(
+                KnowledgeBase.organization_id == organization_id,
+                KnowledgeBase.archived_at.is_not(None),
+            ),
+        ),
+        (
+            "mcp_connection",
+            select(McpConnection.id, func.coalesce(McpConnection.label, McpConnection.name)).where(
+                _organization_server(organization_id), McpConnection.archived_at.is_not(None)
+            ),
+        ),
+    )
+    found: list[tuple[str, UUID, str]] = []
+    for resource_type, statement in statements:
+        rows = await db.execute(statement.order_by(statement.selected_columns[1]))
+        found.extend((resource_type, row[0], row[1]) for row in rows.all())
+    return found
 
 
 async def live_agents(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, datetime]:
@@ -656,6 +692,38 @@ def resource_name(row: HousekeepingResource) -> str:
     return row.name or ""
 
 
+def resource_owner(row: HousekeepingResource) -> UUID | None:
+    """The person a flagged resource belongs to; none for a bot, a model or a skill fork."""
+    if isinstance(row, AgentTrigger | McpConnection):
+        return row.created_by_user_id
+    if isinstance(row, Watch | ApiKey):
+        return row.user_id
+    if isinstance(row, Agent | Workflow | KnowledgeBase | Skill | EvalSuite | OrganizationSecret):
+        return row.owner_user_id
+    return None
+
+
+async def source_types(
+    db: AsyncSession, *, organization_id: UUID, knowledge_base_ids: Sequence[UUID]
+) -> dict[UUID, list[str]]:
+    """The connectors each knowledge base syncs from, earliest source first, each once."""
+    if not knowledge_base_ids:
+        return {}
+    result = await db.execute(
+        select(SyncSource.knowledge_base_id, SyncSource.connector_type)
+        .where(
+            SyncSource.organization_id == organization_id,
+            SyncSource.knowledge_base_id.in_(knowledge_base_ids),
+        )
+        .order_by(SyncSource.created_at, SyncSource.id)
+    )
+    connectors: dict[UUID, list[str]] = {}
+    for kb_id, connector in result.all():
+        if kb_id is not None and connector not in connectors.setdefault(kb_id, []):
+            connectors[kb_id].append(connector)
+    return connectors
+
+
 def resource_parent(row: HousekeepingResource) -> UUID | None:
     """The resource a routine, an eval suite or a skill fork is addressed under."""
     if isinstance(row, AgentTrigger | EvalSuite):
@@ -955,6 +1023,19 @@ async def open_findings(
     return list(result.scalars().all())
 
 
+async def findings_open_since(
+    db: AsyncSession, *, organization_id: UUID, since: datetime
+) -> list[HousekeepingFinding]:
+    """Findings of an organization still open at `since` or raised after it."""
+    result = await db.execute(
+        select(HousekeepingFinding).where(
+            HousekeepingFinding.organization_id == organization_id,
+            or_(HousekeepingFinding.closed_at.is_(None), HousekeepingFinding.closed_at >= since),
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def get_open_finding(
     db: AsyncSession, finding_id: UUID, *, organization_id: UUID
 ) -> HousekeepingFinding | None:
@@ -1009,6 +1090,31 @@ async def update_finding(
     await db.flush()
     await db.refresh(finding)
     return finding
+
+
+async def closed_by_keep(
+    db: AsyncSession, *, keep: HousekeepingKeep
+) -> tuple[list[HousekeepingFinding], list[HousekeepingPlannedAction]]:
+    """The findings and planned pauses a keep closed: those of its resource closed at the
+    instant it was recorded, which is when recording it closes them."""
+    findings = await db.execute(
+        select(HousekeepingFinding).where(
+            HousekeepingFinding.organization_id == keep.organization_id,
+            HousekeepingFinding.resource_type == keep.resource_type,
+            HousekeepingFinding.resource_id == keep.resource_id,
+            HousekeepingFinding.closed_at == keep.created_at,
+        )
+    )
+    actions = await db.execute(
+        select(HousekeepingPlannedAction).where(
+            HousekeepingPlannedAction.organization_id == keep.organization_id,
+            HousekeepingPlannedAction.resource_type == keep.resource_type,
+            HousekeepingPlannedAction.resource_id == keep.resource_id,
+            HousekeepingPlannedAction.closed_reason == "kept",
+            HousekeepingPlannedAction.closed_at == keep.created_at,
+        )
+    )
+    return list(findings.scalars().all()), list(actions.scalars().all())
 
 
 async def open_planned_actions(
@@ -1107,12 +1213,35 @@ def _active_keep(now: datetime) -> ColumnElement[bool]:
 
 
 async def active_keeps(
-    db: AsyncSession, *, organization_id: UUID, now: datetime
+    db: AsyncSession, *, organization_id: UUID, now: datetime, resource_type: str | None = None
 ) -> list[HousekeepingKeep]:
+    statement = select(HousekeepingKeep).where(
+        HousekeepingKeep.organization_id == organization_id, _active_keep(now)
+    )
+    if resource_type is not None:
+        statement = statement.where(HousekeepingKeep.resource_type == resource_type)
+    result = await db.execute(statement)
+    return list(result.scalars().all())
+
+
+async def lapsed_keeps(
+    db: AsyncSession, *, organization_id: UUID, now: datetime, unrecorded_by: str
+) -> list[HousekeepingKeep]:
+    """The organization's unwithdrawn keeps whose time ran out, less those with an
+    `unrecorded_by` audit entry naming them already."""
     result = await db.execute(
-        select(HousekeepingKeep).where(
-            HousekeepingKeep.organization_id == organization_id, _active_keep(now)
+        select(HousekeepingKeep)
+        .where(
+            HousekeepingKeep.organization_id == organization_id,
+            HousekeepingKeep.revoked_at.is_(None),
+            HousekeepingKeep.expires_at <= now,
+            ~exists().where(
+                AppAdminAuditLog.organization_id == organization_id,
+                AppAdminAuditLog.action == unrecorded_by,
+                AppAdminAuditLog.details["keep_id"].astext == cast(HousekeepingKeep.id, String),
+            ),
         )
+        .order_by(HousekeepingKeep.expires_at, HousekeepingKeep.id)
     )
     return list(result.scalars().all())
 
@@ -1226,6 +1355,82 @@ async def delete_snooze(db: AsyncSession, *, user_id: UUID, finding_id: UUID) ->
     )
     await db.flush()
     return bool(getattr(result, "rowcount", 0))
+
+
+async def mutes(db: AsyncSession, *, user_id: UUID, organization_id: UUID) -> set[tuple[str, UUID]]:
+    """The resources this person chose never to be reminded about in the organization."""
+    result = await db.execute(
+        select(HousekeepingMute.resource_type, HousekeepingMute.resource_id).where(
+            HousekeepingMute.user_id == user_id,
+            HousekeepingMute.organization_id == organization_id,
+        )
+    )
+    return {(row[0], row[1]) for row in result.all()}
+
+
+async def mutes_of_type(
+    db: AsyncSession, *, user_id: UUID, organization_id: UUID, resource_type: str | None
+) -> list[HousekeepingMute]:
+    """One person's mutes on one type of resource, or on every type, the latest first."""
+    statement = select(HousekeepingMute).where(
+        HousekeepingMute.user_id == user_id,
+        HousekeepingMute.organization_id == organization_id,
+    )
+    if resource_type is not None:
+        statement = statement.where(HousekeepingMute.resource_type == resource_type)
+    result = await db.execute(
+        statement.order_by(HousekeepingMute.created_at.desc(), HousekeepingMute.resource_id)
+    )
+    return list(result.scalars().all())
+
+
+async def set_mute(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    organization_id: UUID,
+    resource_type: str,
+    resource_id: UUID,
+) -> bool:
+    """Record the mute; whether it was not there already."""
+    added = await db.execute(
+        insert(HousekeepingMute)
+        .values(
+            user_id=user_id,
+            organization_id=organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+        .on_conflict_do_nothing(
+            index_elements=[
+                HousekeepingMute.user_id,
+                HousekeepingMute.organization_id,
+                HousekeepingMute.resource_type,
+                HousekeepingMute.resource_id,
+            ]
+        )
+        .returning(HousekeepingMute.resource_id)
+    )
+    await db.flush()
+    return added.scalar_one_or_none() is not None
+
+
+async def delete_mute(
+    db: AsyncSession, *, user_id: UUID, organization_id: UUID, resource_type: str, resource_id: UUID
+) -> bool:
+    """Remove the mute; whether there was one."""
+    removed = await db.execute(
+        delete(HousekeepingMute)
+        .where(
+            HousekeepingMute.user_id == user_id,
+            HousekeepingMute.organization_id == organization_id,
+            HousekeepingMute.resource_type == resource_type,
+            HousekeepingMute.resource_id == resource_id,
+        )
+        .returning(HousekeepingMute.resource_id)
+    )
+    await db.flush()
+    return removed.scalar_one_or_none() is not None
 
 
 async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:
@@ -1962,3 +2167,346 @@ async def labelled_run_tokens(
         )
         for agent_id, runs, input_tokens, output_tokens, cache_read, cache_write in rows.all()
     }
+
+
+@dataclass(frozen=True)
+class AuditTarget:
+    """Where one audit action names the housekeeping resource it acted on.
+
+    Attributes:
+        resource_type: The housekeeping type of that resource.
+        id_key: The `details` key holding its id, or `None` when `target_id` does.
+        only_if: A `details` key and the text it must hold for the entry to count.
+    """
+
+    resource_type: str
+    id_key: str | None = None
+    only_if: tuple[str, str] | None = None
+
+
+# An archive or a revocation closes the resource's suggestion in the same request,
+# sometimes a moment before its own audit entry is written.
+CLOSED_WITH_THE_ACTION = timedelta(minutes=1)
+
+
+_AuditLog = type[AppAdminAuditLog]
+
+COUNTED = "housekeeping"
+"""The `details` key an entry records the suggestion or planned pause it acted on under."""
+
+
+async def open_then(
+    db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_id: UUID, at: datetime
+) -> HousekeepingFinding | HousekeepingPlannedAction | None:
+    """The suggestion open on a resource at `at`, else the pause planned for it, the latest
+    raised; one closed with the action a moment before still counts."""
+    finding = await db.execute(
+        select(HousekeepingFinding)
+        .where(
+            HousekeepingFinding.organization_id == organization_id,
+            HousekeepingFinding.resource_type == resource_type,
+            HousekeepingFinding.resource_id == resource_id,
+            HousekeepingFinding.first_seen_at <= at,
+            or_(
+                HousekeepingFinding.closed_at.is_(None),
+                HousekeepingFinding.closed_at >= at - CLOSED_WITH_THE_ACTION,
+            ),
+        )
+        .order_by(HousekeepingFinding.first_seen_at.desc())
+        .limit(1)
+    )
+    if (found := finding.scalar_one_or_none()) is not None:
+        return found
+    planned = await db.execute(
+        select(HousekeepingPlannedAction)
+        .where(
+            HousekeepingPlannedAction.organization_id == organization_id,
+            HousekeepingPlannedAction.resource_type == resource_type,
+            HousekeepingPlannedAction.resource_id == resource_id,
+            HousekeepingPlannedAction.warned_at <= at,
+            or_(
+                HousekeepingPlannedAction.closed_at.is_(None),
+                HousekeepingPlannedAction.closed_at >= at - CLOSED_WITH_THE_ACTION,
+            ),
+        )
+        .order_by(HousekeepingPlannedAction.warned_at.desc())
+        .limit(1)
+    )
+    return planned.scalar_one_or_none()
+
+
+def _audit_resource_id(
+    target: AuditTarget, log: _AuditLog = AppAdminAuditLog
+) -> ColumnElement[str | None]:
+    if target.id_key is None:
+        return log.target_id.expression
+    return log.details[target.id_key].astext
+
+
+def _acted_on_a_suggestion(
+    action: str, target: AuditTarget, log: _AuditLog = AppAdminAuditLog
+) -> ColumnElement[bool]:
+    """An entry of this action that recorded the suggestion or planned pause it acted on, or,
+    written before entries recorded it, one on a resource with a suggestion open when it was
+    written, or a pause housekeeping had planned or made for it that was still open."""
+    clauses: list[ColumnElement[bool]] = [
+        log.action == action,
+        or_(
+            log.details.has_key(COUNTED),
+            exists().where(
+                HousekeepingFinding.organization_id == log.organization_id,
+                HousekeepingFinding.resource_type == target.resource_type,
+                cast(HousekeepingFinding.resource_id, String) == _audit_resource_id(target, log),
+                HousekeepingFinding.first_seen_at <= log.created_at,
+                or_(
+                    HousekeepingFinding.closed_at.is_(None),
+                    HousekeepingFinding.closed_at >= log.created_at - CLOSED_WITH_THE_ACTION,
+                ),
+            ),
+            exists().where(
+                HousekeepingPlannedAction.organization_id == log.organization_id,
+                HousekeepingPlannedAction.resource_type == target.resource_type,
+                cast(HousekeepingPlannedAction.resource_id, String)
+                == _audit_resource_id(target, log),
+                HousekeepingPlannedAction.warned_at <= log.created_at,
+                or_(
+                    HousekeepingPlannedAction.closed_at.is_(None),
+                    HousekeepingPlannedAction.closed_at >= log.created_at - CLOSED_WITH_THE_ACTION,
+                ),
+            ),
+        ),
+    ]
+    if target.only_if is not None:
+        key, value = target.only_if
+        clauses.append(log.details[key].astext == value)
+    return and_(*clauses)
+
+
+def _restored_after_a_counted_entry(
+    action: str,
+    target: AuditTarget,
+    *,
+    taken_actions: Mapping[str, AuditTarget],
+    policy_actions: Sequence[str],
+) -> ColumnElement[bool]:
+    """A restore of a resource an earlier counted entry archived, paused or switched off.
+
+    The archive or pause closed the suggestion long before the restore, so the restore
+    counts by what came before it rather than by a suggestion open at the moment.
+    """
+    earlier = aliased(AppAdminAuditLog)
+    taken = [
+        and_(
+            _acted_on_a_suggestion(taken_action, taken_target, earlier),
+            _audit_resource_id(taken_target, earlier) == _audit_resource_id(target),
+        )
+        for taken_action, taken_target in taken_actions.items()
+        if taken_target.resource_type == target.resource_type
+    ]
+    by_policy = and_(
+        earlier.action.in_(policy_actions),
+        earlier.target_type == target.resource_type,
+        earlier.target_id == _audit_resource_id(target),
+    )
+    clauses: list[ColumnElement[bool]] = [
+        AppAdminAuditLog.action == action,
+        exists().where(
+            earlier.organization_id == AppAdminAuditLog.organization_id,
+            earlier.created_at < AppAdminAuditLog.created_at,
+            or_(by_policy, *taken),
+        ),
+    ]
+    if target.only_if is not None:
+        key, value = target.only_if
+        clauses.append(AppAdminAuditLog.details[key].astext == value)
+    return and_(*clauses)
+
+
+def _owned_by(organization_id: UUID, user_id: UUID) -> ColumnElement[bool]:
+    """An entry about a key, routine or base the person owns: what the policy acts on alone.
+
+    A routine's own entries name its agent as the target and the routine in
+    `details.trigger_id`; housekeeping's name the routine itself.
+    """
+    owned = (
+        ("api_key", ApiKey.id, ApiKey.organization_id, ApiKey.user_id),
+        (
+            "routine",
+            AgentTrigger.id,
+            AgentTrigger.organization_id,
+            AgentTrigger.created_by_user_id,
+        ),
+        (
+            "knowledge_base",
+            KnowledgeBase.id,
+            KnowledgeBase.organization_id,
+            KnowledgeBase.owner_user_id,
+        ),
+    )
+    return or_(
+        *(
+            and_(
+                AppAdminAuditLog.target_type == resource_type,
+                AppAdminAuditLog.target_id.in_(
+                    select(cast(id_column, String)).where(
+                        organization_column == organization_id, owner_column == user_id
+                    )
+                ),
+            )
+            for resource_type, id_column, organization_column, owner_column in owned
+        ),
+        and_(
+            AppAdminAuditLog.target_type == "agent",
+            AppAdminAuditLog.details["trigger_id"].astext.in_(
+                select(cast(AgentTrigger.id, String)).where(
+                    AgentTrigger.organization_id == organization_id,
+                    AgentTrigger.created_by_user_id == user_id,
+                )
+            ),
+        ),
+    )
+
+
+async def history(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    own_user_id: UUID | None,
+    actor_user_id: UUID | None,
+    resource_type: str | None,
+    housekeeping_actions: Sequence[str],
+    personal_actions: Sequence[str],
+    automatic: Mapping[str, tuple[str, str]],
+    resource_actions: Mapping[str, AuditTarget],
+    restore_actions: Mapping[str, AuditTarget],
+    taken_actions: Mapping[str, AuditTarget],
+    policy_actions: Sequence[str],
+    skip: int,
+    limit: int,
+) -> tuple[list[AppAdminAuditLog], int]:
+    """An organization's housekeeping entries in its audit log, newest first, and their total.
+
+    An entry counts when housekeeping wrote it, when it is one of `automatic` (an
+    action written by nobody, with a `details` key holding the given text), or when
+    it is one of `resource_actions` on a resource that had an open suggestion then. One
+    of `restore_actions` counts like a resource action, and also when an earlier entry
+    took the same resource out of use: one of `taken_actions` that counted, or one of
+    `policy_actions`.
+    With `own_user_id`, only the entries that person wrote, and the ones written by
+    nobody about a key, routine or base they own. Without it, none of `personal_actions`,
+    one of `housekeeping_actions` that only its author ever reads. `actor_user_id` keeps the entries one
+    person wrote, and `resource_type` those about one type; the caller passes only the
+    `automatic` and `resource_actions` of that type.
+    """
+    counted = or_(
+        and_(
+            AppAdminAuditLog.action.in_(housekeeping_actions),
+            true() if resource_type is None else AppAdminAuditLog.target_type == resource_type,
+        ),
+        *(
+            and_(
+                AppAdminAuditLog.action == action,
+                AppAdminAuditLog.actor_user_id.is_(None),
+                AppAdminAuditLog.details[key].astext == value,
+            )
+            for action, (key, value) in automatic.items()
+        ),
+        *(_acted_on_a_suggestion(action, target) for action, target in resource_actions.items()),
+        *(_acted_on_a_suggestion(action, target) for action, target in restore_actions.items()),
+        *(
+            _restored_after_a_counted_entry(
+                action, target, taken_actions=taken_actions, policy_actions=policy_actions
+            )
+            for action, target in restore_actions.items()
+        ),
+    )
+    where: list[ColumnElement[bool]] = [
+        AppAdminAuditLog.organization_id == organization_id,
+        AppAdminAuditLog.action.in_(
+            [*housekeeping_actions, *automatic, *resource_actions, *restore_actions],
+        ),
+        counted,
+    ]
+    if actor_user_id is not None:
+        where.append(AppAdminAuditLog.actor_user_id == actor_user_id)
+    if own_user_id is None:
+        where.append(AppAdminAuditLog.action.not_in(personal_actions))
+    else:
+        where.append(
+            or_(
+                AppAdminAuditLog.actor_user_id == own_user_id,
+                and_(
+                    AppAdminAuditLog.actor_user_id.is_(None),
+                    _owned_by(organization_id, own_user_id),
+                ),
+            )
+        )
+    result = await db.execute(
+        select(AppAdminAuditLog, func.count().over().label("total"))
+        .where(*where)
+        .order_by(AppAdminAuditLog.created_at.desc(), AppAdminAuditLog.seq.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    rows = result.all()
+    if rows:
+        return [row[0] for row in rows], rows[0].total
+    total = await db.scalar(select(func.count()).select_from(AppAdminAuditLog).where(*where))
+    return [], total or 0
+
+
+async def newest_entries(
+    db: AsyncSession, *, organization_id: UUID, action: str, target_ids: Sequence[UUID]
+) -> dict[str, UUID]:
+    """The id of the newest audit entry of `action` on each of these targets, by target."""
+    result = await db.execute(
+        select(AppAdminAuditLog.target_id, AppAdminAuditLog.id)
+        .where(
+            AppAdminAuditLog.organization_id == organization_id,
+            AppAdminAuditLog.action == action,
+            AppAdminAuditLog.target_id.in_([str(target_id) for target_id in target_ids]),
+        )
+        .distinct(AppAdminAuditLog.target_id)
+        .order_by(
+            AppAdminAuditLog.target_id,
+            AppAdminAuditLog.created_at.desc(),
+            AppAdminAuditLog.seq.desc(),
+        )
+    )
+    return {str(target_id): entry_id for target_id, entry_id in result.tuples()}
+
+
+async def planned_on(
+    db: AsyncSession, *, organization_id: UUID, keys: Sequence[tuple[str, UUID]]
+) -> list[HousekeepingPlannedAction]:
+    """Every pause housekeeping planned on these resources, for what was planned at a moment."""
+    if not keys:
+        return []
+    result = await db.execute(
+        select(HousekeepingPlannedAction)
+        .where(
+            HousekeepingPlannedAction.organization_id == organization_id,
+            tuple_(
+                HousekeepingPlannedAction.resource_type, HousekeepingPlannedAction.resource_id
+            ).in_(keys),
+        )
+        .order_by(HousekeepingPlannedAction.warned_at)
+    )
+    return list(result.scalars().all())
+
+
+async def findings_on(
+    db: AsyncSession, *, organization_id: UUID, keys: Sequence[tuple[str, UUID]]
+) -> list[HousekeepingFinding]:
+    """Every finding, open or closed, on these resources, for what was suggested at a moment."""
+    if not keys:
+        return []
+    result = await db.execute(
+        select(HousekeepingFinding)
+        .where(
+            HousekeepingFinding.organization_id == organization_id,
+            tuple_(HousekeepingFinding.resource_type, HousekeepingFinding.resource_id).in_(keys),
+        )
+        .order_by(HousekeepingFinding.first_seen_at)
+    )
+    return list(result.scalars().all())

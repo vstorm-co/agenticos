@@ -5,13 +5,20 @@ the last thing that should leak across tenants, and a forgotten filter must not
 look like an ordinary call (see tests/test_org_scope_regression.py).
 """
 
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import bindparam, false, or_, select, text
+from sqlalchemy import Text, bindparam, cast, false, func, literal, or_, select, text, type_coerce
 from sqlalchemy import update as sql_update
+from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.secret_kinds import SecretKind, normalized_mcp_server
+from app.db.models.agent import Agent
+from app.db.models.channel_bot import ChannelBot
+from app.db.models.credential import ModelProfile
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 
@@ -303,6 +310,93 @@ async def agents_using_for_secrets(
     for agent_id, name, secret_id in result.all():
         usage[UUID(secret_id)].append((agent_id, name))
     return usage
+
+
+type SecretUser = tuple[Literal["agent", "mcp_connection", "channel_bot"], UUID, str]
+
+
+async def other_users_of_secrets(
+    db: AsyncSession, *, organization_id: UUID, secret_ids: list[UUID]
+) -> dict[UUID, list[SecretUser]]:
+    """For each secret, what uses it other than a capability binding - in three queries.
+
+    - an agent whose draft names, anywhere, a model profile paid with the key;
+    - a channel bot that transcribes voice messages with it;
+    - an organization MCP connection signing in to the server the key is the
+      registered OAuth client of. The connection's own record of which client
+      it used is sealed, so this counts every OAuth connection to that server.
+
+    Every requested id is a key in the result; each list is in name order.
+    """
+    users: dict[UUID, list[SecretUser]] = {secret_id: [] for secret_id in secret_ids}
+    if not secret_ids:
+        return users
+    profile_id = func.jsonb_build_object("id", cast(ModelProfile.id, Text))
+    through_profiles = await db.execute(
+        select(type_coerce(ModelProfile.secret_id, PG_UUID(as_uuid=True)), Agent.id, Agent.name)
+        .join(
+            Agent,
+            (Agent.organization_id == ModelProfile.organization_id)
+            & func.jsonb_path_exists(
+                Agent.draft_spec, cast(literal("$.** ? (@ == $id)"), JSONPATH), profile_id
+            ),
+        )
+        .where(
+            ModelProfile.organization_id == organization_id,
+            ModelProfile.secret_id.in_(secret_ids),
+        )
+        .distinct()
+        .order_by(Agent.name)
+    )
+    for secret_id, agent_id, name in through_profiles.all():
+        users[secret_id].append(("agent", agent_id, name))
+    bots = await db.execute(
+        select(
+            type_coerce(ChannelBot.speech_to_text_secret_id, PG_UUID(as_uuid=True)),
+            ChannelBot.id,
+            ChannelBot.name,
+        )
+        .where(
+            ChannelBot.organization_id == organization_id,
+            ChannelBot.speech_to_text_secret_id.in_(secret_ids),
+        )
+        .order_by(ChannelBot.name)
+    )
+    for secret_id, bot_id, name in bots.all():
+        users[secret_id].append(("channel_bot", bot_id, name))
+    servers = dict(
+        (
+            await db.execute(
+                select(OrganizationSecret.mcp_oauth_server, OrganizationSecret.id).where(
+                    OrganizationSecret.organization_id == organization_id,
+                    OrganizationSecret.id.in_(secret_ids),
+                    OrganizationSecret.kind == SecretKind.MCP_OAUTH_CLIENT.value,
+                )
+            )
+        ).all()
+    )
+    if servers:
+        connections = await db.execute(
+            select(
+                McpConnection.id,
+                func.coalesce(McpConnection.label, McpConnection.name),
+                McpConnection.url,
+            )
+            .where(
+                McpConnection.organization_id == organization_id,
+                McpConnection.auth_type == "oauth",
+                McpConnection.archived_at.is_(None),
+            )
+            .order_by(McpConnection.name)
+        )
+        for connection_id, name, url in connections.all():
+            try:
+                secret_id = servers.get(normalized_mcp_server(url))
+            except ValueError:
+                continue
+            if secret_id is not None:
+                users[secret_id].append(("mcp_connection", connection_id, name))
+    return users
 
 
 async def authorization_generation(

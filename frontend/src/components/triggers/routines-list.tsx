@@ -5,7 +5,13 @@ import { CalendarClock, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
+import {
+  FindingActions,
+  FindingBadge,
+  HousekeepingBanner,
+  ReviewFilter,
+  type FindingAction,
+} from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Button,
@@ -14,11 +20,6 @@ import {
   ListCardEmpty,
   Pager,
   SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   useListControls,
 } from "@/components/ui";
 import { WatchRow } from "@/components/watches/watches-card";
@@ -153,50 +154,51 @@ function RoutineResults({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
+  const watchActions = (watch: Watch): FindingAction[] => {
+    const archived = watch.archived_at != null;
+    return [
+      ...(watch.is_active && !archived
+        ? [
+            {
+              key: "pause",
+              label: th("actions.pause"),
+              onSelect: () =>
+                void act(
+                  () => monitoring.update({ id: watch.id, changes: { is_active: false } }),
+                  tw("paused"),
+                ),
+            },
+          ]
+        : []),
+      ...(!archived
+        ? [
+            {
+              key: "archive",
+              label: th("actions.archive"),
+              onSelect: () => void act(() => monitoring.archive(watch.id), tw("archived")),
+            },
+          ]
+        : [
+            {
+              key: "delete",
+              label: th("actions.delete"),
+              destructive: true,
+              onSelect: () => setDeletingWatch(watch),
+            },
+          ]),
+    ];
+  };
   const watchReview = (watch: Watch): ReactNode => {
     const finding = openFinding("watch", watch);
     if (!finding) return null;
-    const archived = watch.archived_at != null;
     return (
       <>
         <FindingBadge finding={finding} />
-        <FindingActions
-          finding={finding}
-          actions={[
-            ...(watch.is_active && !archived
-              ? [
-                  {
-                    key: "pause",
-                    label: th("actions.pause"),
-                    onSelect: () =>
-                      void act(
-                        () => monitoring.update({ id: watch.id, changes: { is_active: false } }),
-                        tw("paused"),
-                      ),
-                  },
-                ]
-              : []),
-            ...(!archived
-              ? [
-                  {
-                    key: "archive",
-                    label: th("actions.archive"),
-                    onSelect: () => void act(() => monitoring.archive(watch.id), tw("archived")),
-                  },
-                ]
-              : [
-                  {
-                    key: "delete",
-                    label: th("actions.delete"),
-                    destructive: true,
-                    onSelect: () => setDeletingWatch(watch),
-                  },
-                ]),
-          ]}
-        />
+        <FindingActions finding={finding} actions={watchActions(watch)} />
       </>
     );
   };
+  const editingFinding = editing ? openFinding("watch", editing) : undefined;
   return (
     <>
       {routineId === null && watchId === null && (
@@ -216,21 +218,18 @@ function RoutineResults({
         controls={
           !filtered ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Select value={shown} onValueChange={(value) => setShown(value as Shown)}>
-                <SelectTrigger
-                  size="sm"
-                  className="w-36"
+              <div data-tour="routines-archived">
+                <ReviewFilter
+                  value={shown}
+                  onValueChange={(value) => setShown(value as Shown)}
+                  options={[
+                    { value: "all", label: t("listFilter.all") },
+                    { value: "archived", label: t("listFilter.archived") },
+                  ]}
+                  resourceTypes={ROUTINE_TYPES}
                   aria-label={t("listFilter.label")}
-                  data-tour="routines-archived"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("listFilter.all")}</SelectItem>
-                  <SelectItem value="review">{t("listFilter.review")}</SelectItem>
-                  <SelectItem value="archived">{t("listFilter.archived")}</SelectItem>
-                </SelectContent>
-              </Select>
+                />
+              </div>
               <SearchInput
                 value={list.query}
                 onChange={list.setQuery}
@@ -354,7 +353,6 @@ function RoutineResults({
         title={th("delete.title", { name: deletingWatch?.title ?? "" })}
         description={th("delete.watchDescription")}
         confirmLabel={th("delete.confirm")}
-        confirmText={deletingWatch?.title}
         destructive
         onConfirm={() => {
           const watch = deletingWatch;
@@ -365,6 +363,7 @@ function RoutineResults({
         <WatchDialog
           open
           watch={editing}
+          review={editingFinding && { finding: editingFinding, actions: watchActions(editing) }}
           onOpenChange={(open) => {
             if (!open) setEditing(null);
           }}

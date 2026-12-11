@@ -91,6 +91,7 @@ def _service(
                 last_sync_at=None,
                 last_sync_status=None,
                 last_error=None,
+                paused_at=None,
                 credential_refused_at=None,
                 created_at=None,
             )
@@ -306,6 +307,7 @@ class TestACredentialInTheConfigIsRefused:
             config={"bucket": "docs", "prefix": "marketing/"},
             secret_id=None,
             collection_name="handbook",
+            schedule_minutes=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         update = AsyncMock(return_value=None)
@@ -336,6 +338,7 @@ class TestACredentialInTheConfigIsRefused:
             config={},
             secret_id=old,
             collection_name="handbook",
+            schedule_minutes=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         monkeypatch.setattr(
@@ -361,6 +364,7 @@ class TestACredentialInTheConfigIsRefused:
             config={},
             secret_id=old,
             collection_name="handbook",
+            schedule_minutes=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         monkeypatch.setattr(

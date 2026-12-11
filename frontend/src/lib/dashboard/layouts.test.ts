@@ -55,6 +55,24 @@ describe("the layouts", () => {
       ).toEqual(["my-summary", "conversations", "projects", "my-agents", "recent-visuals"]);
     }
   });
+  it("gives the Housekeeping card to the Me tab of a reader with no Organization tab", () => {
+    for (const audience of AUDIENCES) {
+      const widgets = viewLayout("me", audience, false).flatMap((section) =>
+        section.entries.map((entry) => entry.widget),
+      );
+      expect(widgets.slice(0, 2)).toEqual(["my-summary", "housekeeping"]);
+    }
+    expect(
+      viewLayout("me", "member", false)
+        .flatMap((section) => section.entries)
+        .find((entry) => entry.widget === "housekeeping")?.options,
+    ).toEqual({ personal: true });
+    expect(
+      viewLayout("me", "viewer", false)
+        .flatMap((section) => section.entries)
+        .find((entry) => entry.widget === "my-agents")?.titleKey,
+    ).toBe("widgets.my-agents.sharedTitle");
+  });
   it("every entry names a widget the registry has, with a span the grid knows", () => {
     for (const audience of AUDIENCES) {
       for (const section of LAYOUTS[audience]) {

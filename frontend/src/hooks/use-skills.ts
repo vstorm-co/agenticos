@@ -2,7 +2,7 @@
 
 import type { Visibility } from "@/types/sharing";
 import { useCallback } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -44,6 +44,62 @@ export interface SkillQuery {
   archived?: boolean;
   /** False while the page shows sections instead, which read their own. */
   enabled?: boolean;
+}
+
+/** How many ids the listing takes in one request. */
+const ID_PAGE = 100;
+
+/**
+ * The skills with these ids, matching `search`, read a page of ids at a time and
+ * merged in name order - for the cards a review lists, however many it names.
+ */
+export function useSkillsByIds({
+  search = "",
+  ids,
+  archived = false,
+}: {
+  search?: string;
+  ids: string[];
+  archived?: boolean;
+}) {
+  const pages: string[][] = [];
+  for (let start = 0; start < ids.length; start += ID_PAGE) {
+    pages.push(ids.slice(start, start + ID_PAGE));
+  }
+  const results = useQueries({
+    queries: pages.map((page) => ({
+      queryKey: qk.skills.list({
+        search,
+        categories: [],
+        sort: "name",
+        skip: 0,
+        limit: ID_PAGE,
+        groupId: "",
+        ...(archived ? { archived } : {}),
+        ids: page,
+      }),
+      queryFn: () => {
+        const params = new URLSearchParams();
+        if (search) params.set("q", search);
+        params.set("sort", "name");
+        params.set("skip", "0");
+        params.set("limit", String(ID_PAGE));
+        if (archived) params.set("archived", "true");
+        for (const id of page) params.append("id", id);
+        return apiClient.get<SkillList>(`/skills?${params}`);
+      },
+    })),
+  });
+  return {
+    skills: results
+      .flatMap((result) => result.data?.items ?? [])
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    isLoading: results.some((result) => result.isLoading),
+    error: results.find((result) => result.error !== null)?.error ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
 }
 
 /**

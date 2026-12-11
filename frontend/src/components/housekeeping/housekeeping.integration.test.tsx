@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, within, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -9,17 +9,26 @@ import { toast } from "sonner";
 import {
   FindingActions,
   FindingBadge,
+  FindingSlot,
+  HiddenByYou,
   HousekeepingBanner,
-  PlannedPauseNotice,
+  PlannedActionMenu,
   UsageCard,
 } from "@/components/housekeeping";
-import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
+import {
+  useRecentOwnHistory,
+  useDueSoon,
+  useHousekeepingFindings,
+  useHousekeepingWeekly,
+  useRowFindings,
+  useRowKeeps,
+} from "@/hooks/use-housekeeping-findings";
 import { apiClient } from "@/lib/api-client";
 import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/housekeeping-api";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
-  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } };
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const tenant = vi.hoisted(() => ({ id: "org-1" as string | null }));
@@ -109,6 +118,14 @@ beforeEach(() => {
 
 afterEach(() => window.localStorage.clear());
 
+/** Clicks Undo on the last success toast, as a person would on the toast itself. */
+function undoLastToast() {
+  const options = vi.mocked(toast.success).mock.lastCall?.[1] as
+    { action: { label: string; onClick: () => void } } | undefined;
+  expect(options?.action.label).toBe("Undo");
+  act(() => options?.action.onClick());
+}
+
 describe("the finding badge", () => {
   it.each([
     [{ reason_key: "output_unread" }, "Nobody reads the output"],
@@ -132,6 +149,14 @@ describe("the finding badge", () => {
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
     expect(screen.getByText(text)).toBeVisible();
+  });
+
+  it("keeps the whole reason on hand when its slot shortens it", () => {
+    render(<FindingSlot finding={finding({ reason_key: "no_real_run", params: { days: 61 } })} />);
+
+    const reason = screen.getByText("No real run in 61 days");
+    expect(reason).toHaveClass("truncate");
+    expect(reason.parentElement).toHaveAttribute("title", "No real run in 61 days");
   });
 });
 
@@ -160,6 +185,76 @@ describe("the review menu", () => {
     expect(screen.getByText(/Saves about/)).toBeVisible();
     await userEvent.click(screen.getByRole("menuitem", { name: "Change frequency" }));
     expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("never opens the row it sits on, through its menu or its dialog", async () => {
+    const opened = vi.fn();
+    render(
+      <div role="button" tabIndex={0} onClick={opened} onKeyDown={opened}>
+        <FindingActions
+          finding={finding()}
+          actions={[]}
+          plannedPause={{
+            id: "p1",
+            resource_type: "routine",
+            resource_id: "r1",
+            warned_at: "2026-12-01T00:00:00Z",
+            due_at: "2026-12-08T12:00:00Z",
+            done_at: null,
+            source_ids: [],
+          }}
+        />
+        <PlannedActionMenu
+          planned={{
+            id: "p2",
+            resource_type: "knowledge_base",
+            resource_id: "kb1",
+            warned_at: "2026-12-01T00:00:00Z",
+            due_at: "2026-12-08T12:00:00Z",
+            done_at: null,
+            source_ids: [],
+          }}
+        />
+      </div>,
+      { wrapper },
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.getByRole("menu")).toHaveAttribute("data-align", "start");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    const overlay = (await screen.findByRole("dialog")).previousElementSibling as HTMLElement;
+    expect(overlay.className).toContain("bg-black/40");
+    await userEvent.click(overlay);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it("says when housekeeping revokes a key, from the suggestion itself", async () => {
+    await open(
+      finding({
+        resource_type: "api_key",
+        reason_key: "unused",
+        params: { days: 85 },
+        planned_action: {
+          kind: "revoke",
+          warned_at: "2026-12-03T00:00:00Z",
+          due_at: "2026-12-10T12:00:00Z",
+        },
+      }),
+    );
+
+    expect(
+      screen.getByText(
+        "Housekeeping will revoke this key on Dec 10, 2026. Keep it to stop this; Remind me later doesn't.",
+      ),
+    ).toBeVisible();
   });
 
   it("says what an unread routine costs rather than what acting saves", async () => {
@@ -252,7 +347,11 @@ describe("the review menu", () => {
         duration: "1w",
       }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Hidden for you until then");
+    expect(toast.success).toHaveBeenCalledWith("Hidden for you until then", expect.anything());
+    undoLastToast();
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze"),
+    );
   });
 
   it("says so when a snooze is refused", async () => {
@@ -267,7 +366,47 @@ describe("the review menu", () => {
     });
   });
 
+  it("never reminds the caller about the resource again, whichever rule flags it", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Never" }));
+
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenCalledWith("/housekeeping/resources/routine/r1/mute"),
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "You won't be reminded about it again",
+      expect.anything(),
+    );
+    undoLastToast();
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/resources/routine/r1/mute"),
+    );
+  });
+
+  it("says so when an undo is refused", async () => {
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Never" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    undoLastToast();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  });
+
+  it("says so when never reminding is refused", async () => {
+    vi.mocked(apiClient.put).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Never" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  });
+
   it("keeps the resource for the organization with a reason, a duration and a note", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ id: "k9" });
     await open();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("combobox", { name: "Why" }));
@@ -288,8 +427,39 @@ describe("the review menu", () => {
         note: "Quarterly",
       }),
     );
-    expect(toast.success).toHaveBeenCalledWith("Kept");
+    expect(toast.success).toHaveBeenCalledWith("Kept", expect.anything());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    undoLastToast();
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k9"));
+  });
+
+  it("says so when undoing a keep is refused", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ id: "k9" });
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    undoLastToast();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  });
+
+  it("speaks to the owner when keeping their own resource", async () => {
+    await open(finding({ personal: true }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+
+    expect(
+      await screen.findByText("You aren't asked about it again until the keep ends."),
+    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Note (optional)" })).toHaveAttribute(
+      "placeholder",
+      "What you want to remember about it",
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "For how long" }));
+    expect(await screen.findByRole("option", { name: "Until you stop it" })).toBeVisible();
+    expect(screen.queryByText(/Nobody in the organization/)).toBeNull();
   });
 
   it("leaves the keep dialog open on a refusal, and closes it on cancel", async () => {
@@ -437,9 +607,8 @@ describe("the usage card", () => {
     });
     expect(await screen.findByText(/^Last called .* by Ana Nowak$/)).toBeVisible();
     expect(screen.getByText("Used by Support")).toBeVisible();
-    expect(
-      screen.getByText("Checked up to 96 times a day · 2 outage alerts in 30 days"),
-    ).toBeVisible();
+    expect(screen.getByText("Checked up to 96 times a day")).toBeVisible();
+    expect(screen.getByText("2 outage alerts in 30 days")).toBeVisible();
     expect(
       screen.getByText("Also used by 1 routine, no watch and 2 published workflows"),
     ).toBeVisible();
@@ -456,9 +625,8 @@ describe("the usage card", () => {
     expect(
       await screen.findByText("No agent has called its tools since Nov 30, 2026"),
     ).toBeVisible();
-    expect(
-      screen.getByText("Not checked while switched off · no outage alert in 30 days"),
-    ).toBeVisible();
+    expect(screen.getByText("Not checked while switched off")).toBeVisible();
+    expect(screen.getByText("no outage alert in 30 days")).toBeVisible();
     expect(screen.queryByText(/Also used by/)).toBeNull();
   });
 
@@ -477,9 +645,8 @@ describe("the usage card", () => {
     });
     expect(await screen.findByText(/^Last ran/)).not.toHaveTextContent(" by ");
     expect(screen.getByText("Checks Support")).toBeVisible();
-    expect(
-      screen.getByText("31 runs in 30 days · 2 of 30 scheduled runs after a change"),
-    ).toBeVisible();
+    expect(screen.getByText("31 runs in 30 days")).toBeVisible();
+    expect(screen.getByText("2 of 30 scheduled runs after a change")).toBeVisible();
     expect(screen.getByText(/spent in 30 days/)).toBeVisible();
     expect(screen.queryByText(/Used by/)).toBeNull();
     unmount();
@@ -496,9 +663,8 @@ describe("the usage card", () => {
     render(<UsageCard resourceType="eval_suite" resourceId="e1" />, { wrapper });
     expect(await screen.findByText("Not run since Nov 30, 2026")).toBeVisible();
     expect(screen.getByText("Checks an agent you cannot see")).toBeVisible();
-    expect(
-      screen.getByText("No run in 30 days · 0 of 0 scheduled runs after a change"),
-    ).toBeVisible();
+    expect(screen.getByText("No run in 30 days")).toBeVisible();
+    expect(screen.getByText("0 of 0 scheduled runs after a change")).toBeVisible();
   });
 
   it("counts a workflow's runs, what started the last, and the agents and tables it uses", async () => {
@@ -520,7 +686,8 @@ describe("the usage card", () => {
       wrapper,
     });
     expect(await screen.findByText(/^Last run/)).not.toHaveTextContent(" by ");
-    expect(screen.getByText("12 runs in 30 days · last started by: Webhook")).toBeVisible();
+    expect(screen.getByText("12 runs in 30 days")).toBeVisible();
+    expect(screen.getByText("last started by: Webhook")).toBeVisible();
     expect(screen.getByText("Uses Support, Invoices and 1 more you cannot see")).toBeVisible();
     unmount();
 
@@ -560,7 +727,8 @@ describe("the usage card", () => {
       render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
 
       expect(await screen.findByText(/^Last searched .* by Ana Nowak$/)).toBeVisible();
-      expect(screen.getByText("120 syncs in 30 days · searched on 2 days in 60")).toBeVisible();
+      expect(screen.getByText("120 syncs in 30 days")).toBeVisible();
+      expect(screen.getByText("searched on 2 days in 60")).toBeVisible();
       expect(screen.getByText("Used by Support and 2 agents you cannot see")).toBeVisible();
       expect(screen.queryByText(/runs in 30 days/)).toBeNull();
     });
@@ -584,9 +752,8 @@ describe("the usage card", () => {
       routes[KB_PATH] = kbUsage({ read_days_60d: null });
       render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
 
-      expect(
-        await screen.findByText("120 syncs in 30 days · searched on 0 days in 60"),
-      ).toBeVisible();
+      expect(await screen.findByText("120 syncs in 30 days")).toBeVisible();
+      expect(screen.getByText("searched on 0 days in 60")).toBeVisible();
     });
   });
 
@@ -754,7 +921,7 @@ describe("the review banner", () => {
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "knowledge-review-banner");
   });
 
-  it("counts MCP servers on the MCP list, anchored for its tour stop", async () => {
+  it("counts integrations on the Integrations list, anchored for its tour stop", async () => {
     routes[SUMMARY] = {
       as_of: "2026-12-01T00:00:00Z",
       money_visible: true,
@@ -773,7 +940,7 @@ describe("the review banner", () => {
       { wrapper },
     );
 
-    const text = await screen.findByText(/3 MCP servers to review since Nov 12, 2026/);
+    const text = await screen.findByText(/3 integrations to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "mcp-review-banner");
   });
 
@@ -830,8 +997,36 @@ describe("the review banner", () => {
       { wrapper },
     );
 
-    const text = await screen.findByText(/2 skills and forks to review since Nov 12, 2026/);
+    const text = await screen.findByText(/1 skill and 1 fork to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "skills-review-banner");
+  });
+
+  it.each([
+    [{ skill: 3 }, "3 skills to review"],
+    [{ skill_fork: 2 }, "2 forks to review"],
+    [{ skill: 2, skill_fork: 1 }, "2 skills and 1 fork to review"],
+  ])("names only the kinds a split list holds: %o", async (counts, words) => {
+    routes["/housekeeping/summary"] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: false,
+      items: Object.entries(counts).map(([resource_type, count]) => ({
+        resource_type,
+        count,
+        oldest_since: "2026-11-12T00:00:00Z",
+        newest_since: "2026-11-12T00:00:00Z",
+        estimated_monthly_usd: null,
+      })),
+    };
+    render(
+      <HousekeepingBanner
+        list="skills"
+        resourceTypes={["skill", "skill_fork"]}
+        onReview={vi.fn()}
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByText(new RegExp(`^${words} since`))).toBeVisible();
   });
 
   it.each([
@@ -891,6 +1086,51 @@ describe("the review banner", () => {
     expect(hint.save).not.toHaveBeenCalled();
   });
 
+  it("stays dismissed when the newest suggestion is resolved and an older one leads", async () => {
+    hint.preferences = { housekeeping_hint_seen: true };
+    routes[SUMMARY] = summary();
+    banner();
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    cleanup();
+
+    routes[SUMMARY] = summary("2026-12-02T00:00:00Z", true, "2026-11-28T00:00:00Z");
+    banner();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("holds a dismissal for the visit the same way where storage is refused", async () => {
+    hint.preferences = { housekeeping_hint_seen: true };
+    const getItem = vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const setItem = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    routes[SUMMARY] = summary();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <HousekeepingBanner
+          list="routines"
+          resourceTypes={["routine", "watch"]}
+          onReview={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+
+    routes[SUMMARY] = summary("2026-12-02T00:00:00Z", true, "2026-11-28T00:00:00Z");
+    await act(() => client.invalidateQueries());
+    expect(screen.queryByRole("status")).toBeNull();
+
+    routes[SUMMARY] = summary("2026-12-03T00:00:00Z", true, "2026-12-03T00:00:00Z");
+    await act(() => client.invalidateQueries());
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    getItem.mockRestore();
+    setItem.mockRestore();
+  });
+
   it("explains itself for one visit, recorded as seen on the server when it shows", async () => {
     routes[SUMMARY] = summary();
     const { rerender } = render(
@@ -912,6 +1152,36 @@ describe("the review banner", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(screen.queryByText(/nightly look/)).toBeNull();
+  });
+
+  it("links the banner to every suggestion on the Housekeeping page", async () => {
+    routes[SUMMARY] = summary();
+    banner();
+
+    const status = await screen.findByRole("status");
+    expect(within(status).getByRole("link", { name: "All suggestions" })).toHaveAttribute(
+      "href",
+      "/housekeeping",
+    );
+  });
+
+  it("links a banner holding its rows below them, outside the summary that names it", async () => {
+    routes[SUMMARY] = summary();
+    render(
+      <HousekeepingBanner list="routines" resourceTypes={["routine", "watch"]}>
+        <p>Row one</p>
+      </HousekeepingBanner>,
+      { wrapper },
+    );
+
+    const region = await screen.findByRole("region", { name: /^3 routines to review/ });
+    const link = within(region).getByRole("link", { name: "All suggestions" });
+    expect(link).toHaveAttribute("href", "/housekeeping");
+    expect(region).not.toHaveAccessibleName(/All suggestions/);
+    expect(
+      within(region).getByText("Row one").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("takes the hint away with the banner it came on", async () => {
@@ -988,6 +1258,130 @@ describe("the review banner", () => {
   });
 });
 
+describe("the caller's own history of the last week", () => {
+  function entry(daysAgo: number) {
+    return {
+      id: `h${daysAgo}`,
+      at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+      kind: "revoked_by_policy",
+      actor_user_id: null,
+      actor_name: null,
+      resource_type: "api_key",
+      resource_id: "k1",
+      resource_name: "CI key",
+      reason: null,
+      days: 90,
+      params: {},
+      fields: [],
+    };
+  }
+
+  it.each([
+    [2, true],
+    [9, false],
+  ])("counts an entry %i days old as recent: %s", async (daysAgo, recent) => {
+    routes["/housekeeping/history"] = { items: [entry(daysAgo)], total: 1 };
+    const { result } = renderHook(() => useRecentOwnHistory(true), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.recent).toBe(recent);
+    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith("/housekeeping/history", {
+      params: { skip: "0", limit: "20", own: "true" },
+    });
+  });
+
+  it("reads nothing until asked", () => {
+    const { result } = renderHook(() => useRecentOwnHistory(false), { wrapper });
+    expect(result.current.recent).toBe(false);
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("what falls due this week", () => {
+  function planned(id: string, overrides: Partial<PlannedPause> = {}): PlannedPause {
+    return {
+      id,
+      kind: "pause",
+      resource_type: "routine",
+      resource_id: id,
+      warned_at: new Date(Date.now() - 86_400_000).toISOString(),
+      due_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+      done_at: null,
+      source_ids: [],
+      ...overrides,
+    };
+  }
+
+  function listed(type: string, items: HousekeepingFinding[]) {
+    routes[`/housekeeping/findings?${type}`] = { items, total: items.length, as_of: null };
+  }
+
+  it("counts what is not done yet, falls due within a week and its To review list shows", async () => {
+    routes["/housekeeping/planned-actions"] = {
+      items: [
+        planned("soon"),
+        planned("made", { done_at: new Date().toISOString() }),
+        planned("later", { due_at: new Date(Date.now() + 9 * 86_400_000).toISOString() }),
+        planned("snoozed"),
+        planned("muted"),
+        planned("key", { kind: "revoke", resource_type: "api_key" }),
+      ],
+    };
+    listed("routine", [
+      finding({ id: "a", resource_id: "soon" }),
+      finding({ id: "b", resource_id: "made" }),
+      finding({ id: "c", resource_id: "later" }),
+      finding({ id: "d", resource_id: "snoozed", snoozed_until: "2026-12-20T00:00:00Z" }),
+    ]);
+    listed("knowledge_base", []);
+    listed("api_key", [finding({ id: "k", resource_type: "api_key", resource_id: "key" })]);
+    const { result } = renderHook(
+      () => ({ due: useDueSoon(true), list: useHousekeepingFindings(["routine", "api_key"]) }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.due.isLoading).toBe(false));
+    expect(result.current.due.due.map((action) => action.id)).toEqual(["soon", "key"]);
+    for (const action of result.current.due.due)
+      expect(
+        result.current.list.findingFor(action.resource_type, action.resource_id),
+      ).toBeDefined();
+  });
+
+  it.each([
+    ["the planned actions", "/housekeeping/planned-actions", "/housekeeping/findings"],
+    ["the suggestions", "/housekeeping/findings?api_key", "/housekeeping/planned-actions"],
+  ])("reports a failed read of %s and reads only that again", async (_, failing, kept) => {
+    const ready = () => {
+      routes["/housekeeping/planned-actions"] = { items: [planned("soon")] };
+      listed("routine", [finding({ resource_id: "soon" })]);
+      listed("knowledge_base", []);
+      listed("api_key", []);
+    };
+    ready();
+    delete routes[failing];
+    const { result } = renderHook(() => useDueSoon(true), { wrapper });
+
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    const before = vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === kept).length;
+    ready();
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.due.map((action) => action.id)).toEqual(["soon"]));
+    expect(vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === kept)).toHaveLength(
+      before,
+    );
+  });
+
+  it("asks for no planned actions until asked", () => {
+    renderHook(() => useDueSoon(false), { wrapper });
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.some(([path]) => path === "/housekeeping/planned-actions"),
+    ).toBe(false);
+  });
+});
+
 describe("reading suggestions for a list", () => {
   it("leaves out what the caller snoozed and what no longer fits the row", async () => {
     routes["/housekeeping/findings?routine"] = {
@@ -1022,6 +1416,35 @@ describe("reading suggestions for a list", () => {
     expect(result.current.findings.map((item) => item.id)).toEqual(["f1"]);
   });
 
+  it("reads the weekly series for the active organization", async () => {
+    routes["/housekeeping/summary/weekly"] = { weeks: [], money_visible: false };
+    const { result } = renderHook(() => useHousekeepingWeekly(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual({ weeks: [], money_visible: false }));
+  });
+
+  it("finds the keep on each row of a type", async () => {
+    routes["/housekeeping/keeps?agent"] = {
+      items: [
+        {
+          id: "k1",
+          resource_type: "agent",
+          resource_id: "a1",
+          reason: "seasonal",
+          note: null,
+          expires_at: null,
+          created_at: "2026-12-01T00:00:00Z",
+          decided_by_user_id: null,
+          decided_by_name: null,
+        },
+      ],
+    };
+    const { result } = renderHook(() => useRowKeeps("agent"), { wrapper });
+
+    await waitFor(() => expect(result.current("a1")?.id).toBe("k1"));
+    expect(result.current("a2")).toBeUndefined();
+  });
+
   it("reads nothing without an active organization", () => {
     tenant.id = null;
     const { result } = renderHook(() => useHousekeepingFindings(["routine"]), { wrapper });
@@ -1031,7 +1454,82 @@ describe("reading suggestions for a list", () => {
   });
 });
 
-describe("the planned pause notice", () => {
+describe("what the caller hid", () => {
+  it("lists a snoozed suggestion with its return day and a muted resource, each undone in place", async () => {
+    routes["/housekeeping/findings?skill"] = {
+      items: [
+        finding({ id: "shown", resource_type: "skill", resource_name: "Still listed" }),
+        finding({
+          id: "later",
+          resource_type: "skill",
+          resource_id: "s1",
+          resource_name: "Tone guide",
+          snoozed_until: "2027-01-09T12:00:00Z",
+        }),
+      ],
+      total: 2,
+      as_of: null,
+    };
+    routes["/housekeeping/mutes?skill"] = {
+      items: [
+        {
+          resource_type: "skill",
+          resource_id: "s2",
+          resource_name: "Old glossary",
+          muted_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+    };
+    render(<HiddenByYou resourceTypes={["skill"]} />, { wrapper });
+
+    const region = await screen.findByRole("region", { name: "Hidden by you" });
+    expect(region).toHaveTextContent("Tone guide");
+    expect(region).toHaveTextContent(/Hidden until .*2027/);
+    expect(region).toHaveTextContent("Old glossary");
+    expect(region).not.toHaveTextContent("Still listed");
+
+    await userEvent.click(screen.getByRole("button", { name: "Remind me now" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/later/snooze");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/resources/skill/s2/mute");
+    expect(toast.success).toHaveBeenCalledWith("You'll be reminded about it again");
+  });
+
+  it("says nothing is hidden, and offers a retry when the read fails", async () => {
+    routes["/housekeeping/findings?agent"] = { items: [], total: 0, as_of: null };
+    routes["/housekeeping/mutes?agent"] = { items: [] };
+    render(<HiddenByYou resourceTypes={["agent"]} />, { wrapper });
+    expect(await screen.findByText("Nothing hidden by you")).toBeVisible();
+    cleanup();
+
+    routes["/housekeeping/findings?agent"] = { items: [], total: 0, as_of: null };
+    delete routes["/housekeeping/mutes?agent"];
+    render(<HiddenByYou resourceTypes={["agent"]} />, { wrapper });
+    routes["/housekeeping/mutes?agent"] = { items: [] };
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Nothing hidden by you")).toBeVisible();
+  });
+
+  it("tells the caller when undoing fails", async () => {
+    routes["/housekeeping/findings?agent"] = { items: [], total: 0, as_of: null };
+    routes["/housekeeping/mutes?agent"] = {
+      items: [
+        {
+          resource_type: "agent",
+          resource_id: "a1",
+          resource_name: "Bot",
+          muted_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+    };
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("offline"));
+    render(<HiddenByYou resourceTypes={["agent"]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+  });
+});
+
+describe("the planned pause menu", () => {
   const pause: PlannedPause = {
     id: "p1",
     resource_type: "knowledge_base",
@@ -1042,17 +1540,18 @@ describe("the planned pause notice", () => {
     source_ids: [],
   };
 
-  it("keeps the resource from the notice, which calls the pause off", async () => {
+  it("keeps the resource from the badge's menu, which calls the pause off", async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
-    render(<PlannedPauseNotice pause={pause} />, { wrapper });
+    render(<PlannedActionMenu planned={pause} />, { wrapper });
 
+    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
     expect(
-      screen.getByText(
+      await screen.findByText(
         "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Pause now" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Keep it…" }));
+    expect(screen.queryByRole("menuitem", { name: "Pause now" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
 
     await waitFor(() =>

@@ -1,5 +1,5 @@
 ---
-source_sha: "5597a28f4410"
+source_sha: "1da387a2c64d"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -1002,7 +1002,9 @@ odłącza je od każdej bazy, a źródło bez bazy nie synchronizuje.
 
 Ustaw `is_active` na `false`, aby wstrzymać źródło bez usuwania go.
 Wstrzymane źródło nie uruchamia się według harmonogramu ani na żądanie przez
-API lub CLI. Konsola wyłącza przycisk synchronizacji. Zadanie w kolejce sprawdza
+API lub CLI. Konsola oznacza je jako **Wstrzymane** z dniem wstrzymania, wyłącza
+przycisk synchronizacji i pokazuje **Wznów**, które ustawia `is_active` z powrotem
+na `true`; API zwraca ten dzień jako `paused_at`. Zadanie w kolejce sprawdza
 stan ponownie przed pobraniem plików i kończy się błędem, jeśli źródło
 wstrzymano podczas oczekiwania. Wstrzymanie nie przerywa już rozpoczętej
 synchronizacji. Ustaw `is_active` na `true`, aby zezwolić na nowe synchronizacje.

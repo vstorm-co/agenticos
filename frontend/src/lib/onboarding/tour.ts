@@ -435,6 +435,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   { id: "workspace-background", page: ROUTES.WORK, target: "workspace-background" },
+  { id: "housekeeping-summary", page: ROUTES.HOUSEKEEPING, target: "housekeeping-summary" },
+  { id: "housekeeping-tabs", page: ROUTES.HOUSEKEEPING, target: "housekeeping-tabs" },
   { id: "chat-start", page: ROUTES.CHAT, target: "chat-start", inTour: true },
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
@@ -1098,6 +1100,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.runsView,
     optional: true,
   },
+  {
+    id: "evals-suites",
+    page: ROUTES.EVALS_SUITES,
+    target: "evals-suites",
+    permission: Perm.runsView,
+  },
   // One dataset: writing a case, having the generator draft some, and the drafts
   // waiting for a decision - the last only while some wait.
   {
@@ -1576,6 +1584,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
+    id: "org-housekeeping-history",
+    page: ORG_MEMBERS,
+    target: "org-housekeeping-history",
+    activate: "org-tab-governance",
+    anyPermission: [Perm.budgetsManage, Perm.approvalsDecide, Perm.orgSettings],
+    optional: true,
+  },
+  {
     id: "org-key-auto-revoke",
     page: ORG_MEMBERS,
     target: "org-key-auto-revoke",
@@ -1600,6 +1616,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-assistant",
     activate: "org-tab-assistant",
     permission: Perm.orgSettings,
+    optional: true,
+  },
+  // Only while housekeeping has a model nothing uses.
+  {
+    id: "models-review-banner",
+    page: ORG_MEMBERS,
+    target: "models-review-banner",
+    activate: "org-tab-assistant",
+    permission: Perm.connectionsManage,
     optional: true,
   },
   {
@@ -1701,7 +1726,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.mcpManage,
     optional: true,
   },
-  // Inside the filters panel, so it shows only once the panel is open.
   {
     id: "mcp-archived",
     page: ROUTES.MCP_SERVERS,

@@ -3877,7 +3877,8 @@
         "waitingLabel": {
           "approvals": "Ações para aprovar",
           "questions": "Perguntas para responder",
-          "suggestions": "Sugestões do agente"
+          "suggestions": "Sugestões do agente",
+          "deadlines": "Previsto esta semana"
         },
         "review": "Revisar solicitações"
       },
@@ -4083,27 +4084,43 @@
       },
       "housekeeping": {
         "title": "Arrumação",
-        "description": "O que você poderia arquivar ou executar com menos frequência porque ninguém usa, quanto isso economizaria e os três itens para ver primeiro.",
+        "description": "O que você poderia arquivar ou desacelerar porque ninguém usa, quanto isso economizaria por tipo e nas últimas oito semanas, e cada sugestão para revisar.",
         "empty": "Nada para revisar.",
         "toReview": "{count, plural, one {# item para revisar} other {# itens para revisar}}",
         "amount": "cerca de {amount} por mês",
-        "types": {
-          "agent": "Agents {count}",
-          "workflow": "Workflows {count}",
-          "routine": "Rotinas {count}",
-          "watch": "Monitoramentos {count}",
-          "knowledge_base": "Bases de conhecimento {count}",
-          "skill": "Skills {count}",
-          "skill_fork": "Forks de skills {count}",
-          "mcp_connection": "Servidores MCP {count}",
-          "channel_bot": "Bots de canal {count}",
-          "api_key": "Chaves de API {count}",
-          "secret": "Chaves do cofre {count}",
-          "eval_suite": "Suítes de avaliação {count}",
-          "model_profile": "Modelos {count}"
+        "typeNames": {
+          "agent": "Agents",
+          "workflow": "Workflows",
+          "routine": "Rotinas",
+          "watch": "Monitoramentos",
+          "knowledge_base": "Bases de conhecimento",
+          "skill": "Skills",
+          "skill_fork": "Forks de skills",
+          "mcp_connection": "Servidores MCP",
+          "channel_bot": "Bots de canal",
+          "api_key": "Chaves de API",
+          "secret": "Chaves do cofre",
+          "eval_suite": "Suítes de avaliação",
+          "model_profile": "Modelos"
         },
         "open": "Abrir",
-        "unnamed": "Rotina sem nome"
+        "unnamed": "Rotina sem nome",
+        "measure": {
+          "label": "Mostrar",
+          "count": "Quantidade",
+          "amount": "Economia"
+        },
+        "noAmount": "sem valor",
+        "byType": "Por tipo",
+        "otherTypes": "{count, plural, one {# outro tipo} other {# outros tipos}}",
+        "trend": "Últimas 8 semanas",
+        "trendCaption": "Sugestões abertas no fim de cada semana",
+        "trendCaptionAmount": "Economia mensal possível no fim de cada semana",
+        "first": "Vale a pena ver primeiro",
+        "reviewAll": "Revisar todas",
+        "history": "Histórico",
+        "off": "A arrumação está desligada.",
+        "switchOn": "Ligar"
       }
     },
     "edit": {
@@ -4285,7 +4302,8 @@
         "approvals": "{count, plural, one {# ação para aprovar} other {# ações para aprovar}}",
         "review": "{count, plural, =1 {1 resposta para revisar} other {# respostas para revisar}}",
         "suites": "{count, plural, =1 {1 suíte com falha} other {# suítes com falha}}",
-        "suggestions": "{count, plural, one {# sugestão no Inbox} other {# sugestões no Inbox}}"
+        "suggestions": "{count, plural, one {# sugestão no Inbox} other {# sugestões no Inbox}}",
+        "deadlines": "{count, plural, one {# pausa ou revogação planeada esta semana} other {# pausas ou revogações planeadas esta semana}}"
       },
       "summary": "Seus agentes executaram <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período. {waiting, plural, =0 {Nada está esperando por você.} =1 {<b>Uma chamada</b> está esperando por você.} other {<b># chamadas</b> estão esperando por você.}}",
       "help": "O seu dia num relance: o que os seus agentes fizeram, o que espera por si e o que falta configurar. Os separadores alternam entre o seu trabalho, a organização e a implantação."
@@ -4954,12 +4972,13 @@
     "restored": "Base de conhecimento restaurada",
     "archive": {
       "title": "Arquivar {name}?",
-      "description": "Nada é excluído. Documentos, arquivos e fontes de sincronização são mantidos, a base fica somente leitura, as sincronizações agendadas param e os agents a ignoram até que seja restaurada.",
+      "description": "Nada é excluído. Documentos, arquivos e fontes de sincronização são mantidos, a base fica somente leitura, as sincronizações agendadas param e os agents a ignoram até que seja restaurada. Restaure-a em Bases de conhecimento → Arquivadas.",
       "confirm": "Arquivar",
       "usedBy": "{count, plural, =1 {1 agent ativo a vincula. Ele mantém o vínculo e ignora esta base:} other {# agents ativos a vinculam. Eles mantêm o vínculo e ignoram esta base:}}",
       "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
       "impactFailed": "Não foi possível ler que agents vinculam esta base. Feche isto e tente novamente."
-    }
+    },
+    "failedResumeSource": "Falha ao retomar a fonte"
   },
   "layout": {
     "breadcrumb": "Trilha de navegação",
@@ -5334,7 +5353,7 @@
       "action": "Arquivar",
       "filter": "Arquivadas",
       "title": "Arquivar {name}?",
-      "description": "Nada é excluído. A credencial, as ferramentas e as vinculações são mantidas, nada a usa, e o nome continua ocupado até ser restaurada ou excluída.",
+      "description": "Nada é excluído. A credencial, as ferramentas e as vinculações são mantidas, nada a usa, e o nome continua ocupado até ser restaurada ou excluída. Restaure-a em Integrações → Arquivadas.",
       "confirm": "Arquivar",
       "usedBy": "{count, plural, =1 {1 agente ativo a vincula. Mantém a vinculação e deixa de fora as suas ferramentas:} other {# agentes ativos a vinculam. Mantêm a vinculação e deixam de fora as suas ferramentas:}}",
       "hiddenAgents": "{count, plural, =1 {e 1 agente que você não pode ver} other {e # agentes que você não pode ver}}",
@@ -5358,9 +5377,8 @@
       "deleteDescription": "A conexão e a sua credencial são removidas para sempre. Os agentes que a vinculam perdem este servidor.",
       "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
     },
-    "reviewFilter": "Para revisar",
     "nothingToReview": "Nada para revisar",
-    "nothingToReviewDescription": "A arrumação sugere os servidores cujas ferramentas nenhum agente chamou há algum tempo. Nada aguarda revisão agora."
+    "nothingToReviewDescription": "A arrumação sugere servidores MCP cujas ferramentas nenhum agente chamou há algum tempo, da organização e os seus. Nada aguarda revisão agora."
   },
   "members": {
     "emailPlaceholder": "colega@example.com",
@@ -5484,7 +5502,8 @@
     "developerAccess": "API e MCP",
     "subscriptions": "Assinaturas",
     "eventSources": "Fontes de eventos",
-    "more": "Mais"
+    "more": "Mais",
+    "housekeeping": "Arrumação"
   },
   "navigation": {
     "dashboard": "Painel",
@@ -6449,6 +6468,10 @@
         "title": "Vale uma olhada",
         "body": "A limpeza conta as suítes agendadas cujas execuções quase sempre não seguiram nenhuma mudança no agente nem no que ele lê. Revisar mostra-as; nada muda até você agir."
       },
+      "evals-suites": {
+        "title": "Suítes para revisar",
+        "body": "As suítes agendadas que a limpeza sugere executar só após uma mudança. Cada uma abre na aba Evals do seu agente, e Revisar age aqui."
+      },
       "routines-watches": {
         "title": "O que monitora suas contas",
         "body": "Os monitores leem suas próprias contas conectadas em uma programação — revisões aguardando você, problemas atribuídos a você — e colocam o que é novo na sua caixa de entrada. Cada linha mostra quando foi a última verificação e quanto do que encontrou ainda aguarda."
@@ -6937,6 +6960,14 @@
         "title": "Organizar a biblioteca",
         "body": "Veja as skills pelo agente que as usa, pela origem ou pela categoria. Organizar não muda quem pode ver uma skill."
       },
+      "housekeeping-summary": {
+        "title": "O que a arrumação encontrou",
+        "body": "O que espera sua revisão, quanto economizaria, o que a arrumação vai pausar ou revogar esta semana e o que você deixou de lado. Cada número abre sua aba."
+      },
+      "housekeeping-tabs": {
+        "title": "Revisar, planejar e consultar o histórico",
+        "body": "Para revisar agrupa as sugestões por tipo. Em breve mostra o que a arrumação fará e quando, Ocultos e mantidos o que você adiou, silenciou ou manteve, e Histórico o que foi feito."
+      },
       "skills-import": {
         "title": "Importar pacote",
         "body": "Escolha uma pasta de habilidade ou ZIP com SKILL.md. Ficheiros e metadados são preservados. A importação não executa scripts, testes ou instalações."
@@ -6960,6 +6991,10 @@
       "org-housekeeping": {
         "title": "Arrumação",
         "body": "Depois de quantos dias sem uso o console sugere arquivar algo, e por quanto tempo fica arquivado antes de sugerir a exclusão. Desative um tipo que você não quer ver sugerido."
+      },
+      "org-housekeeping-history": {
+        "title": "Histórico da arrumação",
+        "body": "Quem alterou as configurações, manteve algo ou o arquivou, excluiu ou pausou enquanto a arrumação sugeria, e o que a arrumação fez por conta própria. Sem as configurações da organização, você vê a sua parte. Abrir histórico mostra-o na página Arrumação."
       },
       "org-key-auto-revoke": {
         "title": "Chaves de API não usadas",
@@ -7032,6 +7067,10 @@
       "skill-archived-forks": {
         "title": "Forks arquivados",
         "body": "Um fork que ninguém usa pode ser arquivado. Abra esta lista para ver os arquivados e restaurar um: ele volta a receber novas versões e os agents podem ser movidos de volta para ele."
+      },
+      "models-review-banner": {
+        "title": "Modelos que nada usa",
+        "body": "A arrumação lista os modelos que nenhum agente, workflow ou run usou desde que foram criados. Exclua um digitando o nome dele, mantenha-o ou volte a ele depois."
       }
     },
     "chooseLanguage": "Idioma",
@@ -7089,8 +7128,7 @@
         "all": "Qualquer status",
         "draft": "Rascunhos",
         "published": "Ativos",
-        "archived": "Arquivados",
-        "review": "Para revisar"
+        "archived": "Arquivados"
       },
       "status": {
         "draft": "Rascunho",
@@ -7704,7 +7742,7 @@
       "atLeastDays": "Mantido por pelo menos {days} dias",
       "cappedByDeployment": "Excluído após {days} dias - o limite da implantação",
       "conflictingBounds": "Os limites desta implantação se contradizem para: {classes}. Um administrador precisa definir qual se aplica antes que esses períodos tenham efeito.",
-      "hardDeleteNotice": "Uma limpeza é executada uma vez por dia e exclui definitivamente. O que uma execução purgada consumiu continua contando na fatura do mês.",
+      "hardDeleteNotice": "Uma limpeza é executada uma vez por dia e exclui definitivamente, exceto a trilha de auditoria: nada exclui entradas de auditoria ainda. O que uma execução purgada consumiu continua contando na fatura do mês.",
       "save": "Salvar",
       "saving": "Salvando…",
       "saved": "Salvo",
@@ -8093,8 +8131,8 @@
       "shownOfTotal": "{visible} de {total} exibidos",
       "spendsWithoutCeilingIts": "Gasta sem um teto próprio",
       "squareImagesLookBest": "Imagens quadradas ficam melhores. Até 2 MB.",
-      "stopsAnsweringEverywhereAvailable": "Ele deixa de responder em todos os lugares onde está disponível. Suas versões, execuções e histórico são mantidos, e ele pode ser restaurado.",
-      "stopsAnsweringEverywhereAvailable2": "Ele deixa de responder em todos os lugares onde está disponível. Suas versões, execuções e histórico são mantidos, e ele pode ser restaurado.",
+      "stopsAnsweringEverywhereAvailable": "Ele deixa de responder em todos os lugares onde está disponível. Suas versões, execuções e histórico são mantidos, e ele pode ser restaurado em Agentes → Arquivado.",
+      "stopsAnsweringEverywhereAvailable2": "Ele deixa de responder em todos os lugares onde está disponível. Suas versões, execuções e histórico são mantidos, e ele pode ser restaurado em Agentes → Arquivado.",
       "surfaceApi": "API HTTP",
       "surfaceChat": "Chat do painel",
       "surfaceSocket": "WebSocket",
@@ -8153,9 +8191,7 @@
       "filterToReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A arrumação não sugere arquivar nem excluir nenhum agente agora.",
-      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro.",
-      "unusedModels": "Modelos que nada usa",
-      "noAgentToReview": "Nenhum agent para revisar"
+      "deleteDraftDescription": "Isso remove o rascunho, que nunca foi publicado, e todos os compartilhamentos que apontam para ele. As execuções de teste são mantidas no registro."
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -8207,8 +8243,8 @@
       "addOneBecomesBindable": "Registre um e os agentes poderão ser disponibilizados nele pela aba Disponibilidade.",
       "appLevelToken": "Token em nível de app",
       "appLevelTokenHint": "O token xapp-, para o Socket Mode em desenvolvimento. Opcional.",
-      "botActivated": "{bot} ativado",
-      "botDeactivated": "{bot} desativado",
+      "botActivated": "{bot} retomado",
+      "botDeactivated": "{bot} pausado",
       "botRegistered": "{bot} registrado. Agora os agentes podem ser expostos nele",
       "botRemoved": "Bot removido",
       "botToken": "Token do bot",
@@ -8481,7 +8517,6 @@
       "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido.",
       "showLabel": "Mostrar",
       "showAll": "Todos os bots",
-      "showReview": "Para revisar",
       "reviewEmptyTitle": "Nenhum bot para revisar",
       "showAllBots": "Mostrar todos os bots"
     },
@@ -8578,7 +8613,7 @@
       "syncSources": "Fontes de sincronização",
       "syncSourcesFailedDescription": "A solicitação das fontes de sincronização desta base falhou, por isso não é possível saber se ela tem alguma.",
       "syncSourcesFailedTitle": "Não foi possível carregar as fontes de sincronização",
-      "sourcePaused": "Esta fonte está pausada. Ative-a para sincronizar.",
+      "sourcePaused": "Esta fonte está pausada. Retome-a para sincronizar.",
       "triggerSyncNow": "Iniciar sincronização agora",
       "triggerSyncNow2": "Iniciar sincronização agora",
       "typeSize": "Tipo / tamanho",
@@ -8611,11 +8646,13 @@
       "archivedBadge": "Arquivada",
       "viewFilterLabel": "Mostrar",
       "viewFilterAll": "Todas",
-      "viewFilterReview": "Para revisar",
       "viewFilterArchived": "Arquivadas",
       "credentialRefused": "A credencial ··{hint} foi recusada em {date}. Corrija-a no cofre.",
       "credentialRefusedNoHint": "A credencial foi recusada em {date}. Corrija-a no cofre.",
-      "credentialRefusedVault": "Abrir o cofre"
+      "credentialRefusedVault": "Abrir o cofre",
+      "paused": "Pausada",
+      "pausedSince": "Pausada desde {date}",
+      "resumeSource": "Retomar"
     },
     "mcp-servers": {
       "integrations": "Integrações",
@@ -9406,10 +9443,8 @@
       "viewFilterAll": "Todos",
       "viewFilterArchived": "Arquivados",
       "noArchivedSkills": "Nenhum skill arquivado",
-      "viewFilterReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
-      "nothingToReviewDescription": "A arrumação sugere skills que nenhuma execução carrega e forks que ninguém lê. Nada espera agora.",
-      "forkOf": "{fork} (fork de {skill})"
+      "nothingToReviewDescription": "A arrumação sugere skills que nenhuma execução carrega e forks que ninguém lê. Nada espera agora."
     },
     "vault": {
       "accessTo": "Acesso a {name}",
@@ -9537,7 +9572,6 @@
       "connectAccount": "Conectar conta",
       "filterLabel": "Mostrar",
       "filterAll": "Todas as chaves",
-      "filterToReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDetail": "Todas as chaves que pode editar estão em uso ou foram guardadas há menos de 30 dias.",
       "deleteUnreferenced": "Nada faz referência a esta chave. Eliminá-la remove-a do cofre para sempre."
@@ -10895,7 +10929,7 @@
       "archived": "Skill arquivado",
       "restored": "Skill restaurado",
       "title": "Arquivar {name}?",
-      "description": "Nada é excluído. Versões, forks, arquivos e histórico são mantidos, ele fica somente leitura e os agents o ignoram até que seja restaurado.",
+      "description": "Nada é excluído. Versões, forks, arquivos e histórico são mantidos, ele fica somente leitura e os agents o ignoram até que seja restaurado. Restaure-o em Skills → Arquivados.",
       "confirm": "Arquivar",
       "usedBy": "{count, plural, =1 {1 agent ativo o vincula. Ele mantém o vínculo e ignora este skill:} other {# agents ativos o vinculam. Eles mantêm o vínculo e ignoram este skill:}}",
       "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
@@ -11123,7 +11157,7 @@
     },
     "housekeeping": {
       "title": "Arrumação",
-      "description": "Sugere arquivar o que ninguém usa há algum tempo e excluir o que fica arquivado por muito tempo. Cada tipo de sugestão tem o próprio limite em dias e pode ser desativado.",
+      "description": "Sugere o que arrumar: arquivar o que ninguém usa há algum tempo, excluir o que fica arquivado por muito tempo, pausar rotinas e sincronizações cujos resultados ninguém lê e executá-las com menos frequência. Com a pausa automática ligada, a arrumação pausa algumas delas sozinha após um aviso de uma semana. Cada regra tem o próprio limite e pode ser desativada.",
       "readOnly": "Somente quem pode alterar as configurações da organização pode mudar esses limites.",
       "loadFailed": "Não foi possível carregar os limites de arrumação.",
       "days": "dias",
@@ -11133,7 +11167,7 @@
       "keysDescription": "Revoga chaves de API que ninguém usa há algum tempo. Quem as emitiu é avisado uma semana antes, e uma chave revogada não pode ser restaurada.",
       "keysSaved": "Revogação de chaves não usadas salva",
       "rules": {
-        "agent": "Agent sem runs",
+        "agent": "Agent sem runs reais",
         "workflow": "Workflow sem execuções",
         "routine_unread": "Rotina cujos resultados ninguém lê",
         "routine_paused": "Rotina pausada",
@@ -11156,7 +11190,120 @@
         "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
       },
       "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
-      "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não."
+      "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
+      "customise": "Personalizar regras",
+      "offHint": "Desligado, nada é sugerido, nada é pausado e nenhuma chave de API é revogada. As sugestões já abertas voltam quando você o religar.",
+      "keysSuspended": "A arrumação está desligada nesta organização, então nenhuma chave é avisada ou revogada até que seja religada.",
+      "history": {
+        "title": "Histórico",
+        "description": "O que foi decidido e feito na arrumação: configurações, itens mantidos, o que ela pausou, revogou ou cancelou, e cada arquivamento, exclusão ou pausa feita enquanto ela sugeria algo. Ele vem da trilha de auditoria e é mantido enquanto ela for.",
+        "descriptionOwn": "O que você decidiu e fez na arrumação, e o que a arrumação fez por conta própria com suas chaves, rotinas e bases de conhecimento. Ele vem da trilha de auditoria e é mantido enquanto ela for.",
+        "none": "Nada aconteceu ainda.",
+        "loadFailed": "Não foi possível carregar o histórico.",
+        "count": "{count, plural, one {# registro} other {# registros}}",
+        "by": "Por {name}",
+        "byYou": "Por você",
+        "byPolicy": "Pela arrumação",
+        "bySystem": "Pelo sistema",
+        "via": {
+          "api_key": "{label, select, none {via uma chave de API} other {via chave de API {label}…}}",
+          "assistant": "{label, select, none {via um assistente} other {via {label}}}",
+          "ai_client": "via um cliente de IA",
+          "routine": "{label, select, none {via uma rotina} other {via rotina {label}}}",
+          "promotion": "via promoção automática",
+          "member_removed": "ao remover o titular da organização",
+          "member_left": "ao sair da organização"
+        },
+        "byFormer": "Por um ex-membro",
+        "open": "Abrir histórico",
+        "filterType": "Tipo",
+        "anyType": "Qualquer tipo",
+        "filterPerson": "Pessoa",
+        "anyone": "Qualquer pessoa",
+        "kinds": {
+          "resolved": "Resolvido por uma alteração",
+          "settings_updated": "Configurações alteradas",
+          "kept": "Mantido",
+          "keep_withdrawn": "Não é mais mantido",
+          "keep_expired": "Manutenção expirada",
+          "paused_by_policy": "Pausado pela arrumação",
+          "revoked_by_policy": "Revogado pela arrumação",
+          "pause_called_off": "Pausa cancelada",
+          "archived": "Arquivado",
+          "deleted": "Excluído",
+          "paused": "Pausado",
+          "deactivated": "Desativado",
+          "revoked": "Revogado",
+          "changed": "Alterado",
+          "restored": "Restaurado",
+          "resumed": "Retomado",
+          "pause_planned": "Pausa planejada",
+          "revocation_planned": "Revogação planejada",
+          "revocation_withdrawn": "Revogação cancelada",
+          "pause_failed": "Não foi possível pausar",
+          "revoke_failed": "Não foi possível revogar",
+          "muted": "Escolheu nunca mais ser lembrado",
+          "unmuted": "Lembretes reativados",
+          "snoozed": "Adiado para mais tarde",
+          "unsnoozed": "Trazido de volta agora"
+        },
+        "types": {
+          "agent": "Agent",
+          "workflow": "Workflow",
+          "routine": "Rotina",
+          "watch": "Monitoramento",
+          "knowledge_base": "Base de conhecimento",
+          "skill": "Skill",
+          "skill_fork": "Fork de skill",
+          "mcp_connection": "Servidor MCP",
+          "channel_bot": "Bot de canal",
+          "api_key": "Chave de API",
+          "secret": "Chave do cofre",
+          "eval_suite": "Suíte de avaliação",
+          "model_profile": "Modelo"
+        },
+        "calledOff": {
+          "kept": "Foi mantido",
+          "paused": "Foi pausado manualmente",
+          "policy_off": "A pausa automática foi desativada",
+          "used": "Foi usado de novo",
+          "gone": "Foi arquivado ou excluído",
+          "waiting": "A sugestão já não se aplica"
+        },
+        "revocationWithdrawn": {
+          "kept": "Foi mantida",
+          "used": "Foi usada de novo",
+          "policy_off": "A revogação automática foi desativada",
+          "later": "A revogação passou para mais de uma semana depois"
+        },
+        "dueOn": "Previsto para {date}",
+        "until": "Até {date}",
+        "suggestedAgain": "Sugerido novamente em {date}",
+        "retrying": "Nova tentativa na próxima passagem noturna",
+        "pausePlannedFor": "Pausa planeada para {date}",
+        "pausedByHousekeeping": "Pausado pela arrumação",
+        "resolvedWhy": "Resolvido: {why}",
+        "alsoStopped": "Também parou {list}",
+        "switchedOn": "Arrumação ativada",
+        "switchedOff": "Arrumação desativada",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dia} other {# dias}}",
+          "switch": "{rule}: {before, select, true {ativado} other {desativado}} → {after, select, true {ativado} other {desativado}}"
+        },
+        "change": {
+          "model": "Modelo: {before} → {after}",
+          "syncSchedule": "Sincronização: {before} → {after}",
+          "schedule": "Agendamento: {before} → {after}",
+          "sourceRemoved": "Fonte {name} removida",
+          "paused": "Pausado",
+          "resumed": "Retomado",
+          "published": "Nova versão publicada",
+          "deployed": "Nova versão implantada",
+          "other": "Configurações alteradas",
+          "byHand": "Apenas manualmente",
+          "unknown": "Desconhecido"
+        }
+      }
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",
@@ -11393,7 +11540,9 @@
     "dropboxUnreachable": "Não foi possível alcançar o Dropbox para concluir a autorização. Comece de novo.",
     "dropboxPreviousKept": "A autorização anterior do Dropbox foi mantida válida porque outra credencial aqui a usa.",
     "dropboxPreviousRevoking": "O AgenticOS está pedindo ao Dropbox que revogue a autorização anterior. Se o Dropbox não confirmar, os administradores desta organização serão avisados para encerrá-la no Dropbox.",
-    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use."
+    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use.",
+    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {conexão MCP} channel_bot {bot de canal} other {}})",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "{name} criado",
@@ -11632,7 +11781,7 @@
     "fireCount": "{count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}}",
     "fireStarting": "Iniciando…",
     "fireNotStarted": "Esta solicitação terminou sem uma execução disponível no histórico.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Abrir execução",
     "fireStatus": {
       "completed": "concluída",
@@ -11835,7 +11984,6 @@
     "listFilter": {
       "label": "Mostrar rotinas",
       "all": "Todas",
-      "review": "Para revisar",
       "archived": "Arquivadas"
     },
     "archivedEmptyTitle": "Nenhuma rotina arquivada",
@@ -12759,8 +12907,8 @@
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
       "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}. Manter impede isto; Lembrar mais tarde não.}}",
-      "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
-      "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}.",
+      "housekeepingDigest": "Arrumação: {count, plural, one {# item} other {# itens}} para rever em {org}{priced, select, yes {, cerca de {saving} por mês} other {}}{dated, select, yes {, em {asOf}} other {}}.",
+      "housekeepingDigestOrg": "Arrumação: {count, plural, one {# item} other {# itens}} para ver em toda a organização {org}{priced, select, yes {, cerca de {saving} por mês} other {}}{dated, select, yes {, em {asOf}} other {}}.",
       "verdict": {
         "passed": "aprovado",
         "failed": "reprovado",
@@ -12813,7 +12961,13 @@
       "routineMovedWithAgent": "{moved, select, restored {{actor} restaurou o agent {agent}; {routine} voltou pausada.} other {{actor} arquivou o agent {agent}; {routine} foi arquivada junto.}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Sua rotina}} confia no agente dela e agora também acessa: {sources}",
       "apiKeyRevocationWarning": "A sua chave de API “{key}” não é usada há {days, plural, one {# dia} other {# dias}} e será revogada a {date}. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
-      "apiKeyRevoked": "A sua chave de API “{key}” foi revogada após {days, plural, one {# dia} other {# dias}} sem uso."
+      "apiKeyRevoked": "A sua chave de API “{key}” foi revogada após {days, plural, one {# dia} other {# dias}} sem uso.",
+      "resolved": "Resolvido: {text}",
+      "housekeepingPauseDone": "{kind, select, routine {A arrumação pausou a rotina “{name}”, como avisou. Retome-a se ainda for precisa.} other {A arrumação pausou as sincronizações agendadas de “{name}”, como avisou. Retome-as se ainda forem precisas.}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {A arrumação já não vai pausar a rotina “{name}”: {reason, select, kept {alguém a manteve} paused {foi pausada à mão} policy_off {a pausa automática foi desligada} used {os resultados voltaram a ser lidos} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.} other {A arrumação já não vai pausar as sincronizações agendadas de “{name}”: {reason, select, kept {alguém a manteve} paused {foram pausadas à mão} policy_off {a pausa automática foi desligada} used {voltou a ser pesquisada} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.}}",
+      "housekeepingPauseFailed": "A arrumação não conseguiu pausar {kind, select, routine {a rotina “{name}”} other {as sincronizações agendadas de “{name}”}}. Tentará de novo na próxima passagem.",
+      "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}.",
+      "apiKeyRevokeFailed": "A arrumação não conseguiu revogar a chave de API “{key}”. Tentará de novo na próxima passagem."
     },
     "needsAttention": "Requer atenção",
     "repeated": "Repetido {count} vezes"
@@ -14843,7 +14997,6 @@
     "usageNeverUsed": "Nunca usada · criada a {created} por {issuer}",
     "filterLabel": "Mostrar",
     "filterAll": "Todas as chaves",
-    "filterToReview": "Para revisar",
     "nothingToReview": "Nada para revisar",
     "nothingToReviewDescription": "Nenhuma das suas chaves está sem uso há tempo suficiente para sugerir revogá-la."
   },
@@ -18867,10 +19020,12 @@
       },
       "showLabel": "Mostrar",
       "showRunsOption": "Execuções",
-      "showReview": "Para revisar",
       "nothingToReview": "Nada para revisar",
       "nothingToReviewDescription": "A limpeza sugere suítes agendadas cujas execuções quase nunca verificam algo novo. Nenhuma espera agora.",
-      "showRuns": "Mostrar execuções"
+      "showRuns": "Mostrar execuções",
+      "suitesTitle": "Suítes para revisar",
+      "suitesDescription": "Suítes de avaliação agendadas de todos os agentes cujas execuções quase nunca verificam algo novo. Cada uma abre na aba Evals do seu agente.",
+      "suiteCount": "{count, plural, one {# suíte} other {# suítes}}"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 caso mudou} other {# casos mudaram}} desde que a linha de base respondeu, por isso {count, plural, =1 {ele não é comparado} other {eles não são comparados}}.",
     "baselineNotRerun": "A linha de base não foi perguntada novamente sobre estes casos, então as mudanças não são confirmadas.",
@@ -18960,7 +19115,8 @@
       "details": "Como isto foi testado · critérios, custo e detalhes da execução",
       "answers": "Revise as respostas",
       "answersHint": "Abra uma pergunta para ler a resposta e ver por que ela passou ou precisa de atenção."
-    }
+    },
+    "comparingModels": "Executa-o em {models} lado a lado, cada um com sua própria taxa de aprovação, custo e latência."
   },
   "authoring": {
     "strip": {
@@ -30684,14 +30840,15 @@
       "not_called": "Não chamado há {days, plural, one {# dia} other {# dias}}",
       "personal_not_called": "Não chamado por você há {days, plural, one {# dia} other {# dias}}",
       "no_message": "Sem mensagens há {days, plural, one {# dia} other {# dias}}",
-      "deactivated_long": "Desativado há {days, plural, one {# dia} other {# dias}}",
+      "deactivated_long": "Pausado há {days, plural, one {# dia} other {# dias}}",
       "unused": "Sem uso há {days, plural, one {# dia} other {# dias}}",
       "never_used": "Nunca usada em {days, plural, one {# dia} other {# dias}}",
       "unreferenced": "Nada a usa",
       "schedule_unchanged": "{runs, plural, one {# execução} other {# execuções}}, {changed} após uma mudança",
       "no_run": "Sem execução há {days, plural, one {# dia} other {# dias}}",
       "model_never_used": "Nunca usado",
-      "expensive_model": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias"
+      "expensive_model": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
+      "archived_bindings": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}"
     },
     "details": {
       "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
@@ -30708,20 +30865,23 @@
       "fork_unused": "Nenhuma execução recebeu este fork há {days, plural, one {# dia} other {# dias}}, e nenhum agente o lê.",
       "not_called": "Nenhum agente chamou as ferramentas dele há {days, plural, one {# dia} other {# dias}}, e nenhum agente que o vincula foi executado nesse período. {checks, plural, =0 {Ele está desativado.} other {Arquivar interrompe a verificação, até # vezes por dia; ele gerou {alerts, plural, =0 {nenhum alerta de queda} one {# alerta de queda} other {# alertas de queda}} em 30 dias.}}",
       "personal_not_called": "Você não chama as ferramentas dela há {days, plural, one {# dia} other {# dias}}, e nenhum agente que usa a sua própria conta para esse serviço foi executado para você nesse período. Arquivada, ela sai dos seus chats e agentes até você restaurá-la.",
-      "no_message": "Ninguém lhe escreveu há {days, plural, one {# dia} other {# dias}}. Desativá-lo faz com que pare de responder; as configurações e o agent ficam.",
-      "deactivated_long": "Desligado há {days, plural, one {# dia} other {# dias}}.",
+      "no_message": "Ninguém lhe escreveu há {days, plural, one {# dia} other {# dias}}. Pausá-lo faz com que pare de responder; as configurações e o agent ficam.",
+      "deactivated_long": "Pausado há {days, plural, one {# dia} other {# dias}}.",
       "unused": "Ninguém usa esta chave há {days, plural, one {# dia} other {# dias}}.",
       "never_used": "Criada há {days, plural, one {# dia} other {# dias}} e nunca usada.",
       "unreferenced": "Nenhum agente, ligação, workflow ou run faz referência a esta chave, guardada há {days, plural, one {# dia} other {# dias}}.",
       "schedule_unchanged": "{unchanged} de {runs, plural, one {# execução agendada} other {# execuções agendadas}} em {days} dias não seguiram nenhuma mudança no agente nem no que ele lê. Executar só após mudanças verifica cada mudança uma vez.",
       "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos.",
       "model_never_used": "Nada usou este modelo nos {days, plural, one {# dia} other {# dias}} desde que foi adicionado: nenhum agent, workflow, base de conhecimento ou run o menciona.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} em {days} dias em {profile}{perRun, select, none {} other { (cerca de {perRun} por run)}}. {cheaper}, em que outro agent executa, {cheaperPerRun, select, none {custa menos} other {custa cerca de {cheaperPerRun} por run}} com os mesmos números de tokens. Nada muda até você trocar o modelo."
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} em {days} dias em {profile}{perRun, select, none {} other { (cerca de {perRun} por run)}}. {cheaper}{source, select, own {, do mesmo fornecedor,} add {, do mesmo fornecedor e ainda não adicionado,} elsewhere {, de outro fornecedor para o qual sua organização tem uma chave,} other {}} {cheaperPerRun, select, none {custa menos} other {custa cerca de {cheaperPerRun} por run}} com os mesmos números de tokens. Nada muda até você trocar o modelo.",
+      "archived_bindings": "Ainda usa {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado} other {# skills, bases de conhecimento ou servidores MCP arquivados}}. Remova-os do agente e publique."
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",
     "review": "Revisar",
     "snoozed": "Oculto para você até lá",
+    "muted": "Você não receberá mais lembretes sobre isto",
+    "unmuted": "Você voltará a receber lembretes sobre isto",
     "actions": {
       "changeFrequency": "Mudar a frequência",
       "runManually": "Executar só manualmente",
@@ -30733,13 +30893,15 @@
       "remindLater": "Lembrar mais tarde",
       "remindWeek": "Em uma semana",
       "remindMonth": "Em um mês",
+      "remindNever": "Nunca",
       "pauseSync": "Pausar sincronizações agendadas",
       "changeSchedule": "Mudar o agendamento",
       "openToReview": "Abrir para revisar",
       "archiveFork": "Arquivar fork",
-      "deactivate": "Desativar",
+      "deactivate": "Pausar",
       "runOnChangeOnly": "Executar só após mudanças",
-      "openModelSettings": "Abrir as configurações do modelo"
+      "openModelSettings": "Abrir as configurações do modelo",
+      "removeFromAgent": "Remover {name} do agente"
     },
     "keep": {
       "title": "Manter",
@@ -30759,7 +30921,12 @@
       "note": "Nota (opcional)",
       "notePlaceholder": "O que a próxima pessoa deve saber",
       "save": "Manter",
-      "saved": "Mantido"
+      "saved": "Mantido",
+      "descriptionPersonal": "Você não recebe outra sugestão sobre isso enquanto for mantido.",
+      "notePlaceholderPersonal": "O que você quer lembrar sobre isso",
+      "durationsPersonal": {
+        "never": "Até você interromper"
+      }
     },
     "delete": {
       "title": "Excluir {name}?",
@@ -30790,6 +30957,7 @@
       "fires": "{count, plural, one {# execução} other {# execuções}} em 30 dias",
       "readDays": "lidos em {count, plural, one {# dia} other {# dias}} de 60",
       "cost": "{amount} gastos em 30 dias",
+      "noCost": "Sem gastos em 30 dias",
       "kept": "Mantido até {until}",
       "keptForever": "Mantido até alguém interromper",
       "keptBy": "{reason}. Mantido por {name} em {date}.",
@@ -30797,6 +30965,8 @@
       "keptOn": "{reason}. Mantido em {date}.",
       "revoke": "Parar de manter",
       "revoked": "Não é mais mantido",
+      "muted": "Você escolheu não receber lembretes sobre isto",
+      "unmute": "Desfazer",
       "neverSearched": "Ninguém a pesquisou desde {since}",
       "lastSearched": "Pesquisada pela última vez {when}",
       "lastSearchedBy": "Pesquisada pela última vez {when} por {name}",
@@ -30828,30 +30998,168 @@
       "lastStartedBy": "último início por: {trigger}",
       "uses": "{named, plural, =0 {{hidden, plural, one {Usa # agente ou tabela que você não pode ver} other {Usa # agentes ou tabelas que você não pode ver}}} other {Usa {names}{hidden, plural, =0 {} one { e mais # que você não pode ver} other { e mais # que você não pode ver}}}}",
       "usesNothing": "Não usa nenhum agente nem tabela",
-      "delegatedBy": "Agents que delegam a ele: <names></names>"
+      "delegatedBy": "Agents que delegam a ele: <names></names>",
+      "neverReadEver": "Nunca lidos · criada em {since}",
+      "neverSearchedEver": "Nunca pesquisada · criada em {since}",
+      "neverRunEver": "Nunca executado · criado em {since}",
+      "neverLoadedEver": "Nunca carregado por uma execução · criado em {since}",
+      "neverCalledEver": "Nenhum agente chamou as ferramentas dele · criado em {since}",
+      "neverMessagedEver": "Ninguém lhe escreveu · criado em {since}",
+      "neverCheckedEver": "Nunca executada · criada em {since}",
+      "evalCost": "{amount} em avaliações em 30 dias"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
       "basesToReview": "{count, plural, one {# base de conhecimento} other {# bases de conhecimento}} para revisar desde {since}",
       "amount": "cerca de {amount} por mês",
       "review": "Revisar",
+      "allSuggestions": "Todas as sugestões",
       "dismiss": "Fechar",
       "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
       "hintDismiss": "Entendi",
       "agentsToReview": "{count, plural, one {# agente} other {# agentes}} para revisar desde {since}",
-      "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills e forks}} para revisar desde {since}",
-      "serversToReview": "{count, plural, one {# servidor MCP} other {# servidores MCP}} para revisar desde {since}",
+      "skillsToReview": "{shape, select, second {{forks, plural, one {# fork} other {# forks}}} both {{skills, plural, one {# skill} other {# skills}} e {forks, plural, one {# fork} other {# forks}}} other {{skills, plural, one {# skill} other {# skills}}}} para revisar desde {since}",
+      "serversToReview": "{count, plural, one {# integração} other {# integrações}} para revisar desde {since}",
       "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} para revisar desde {since}",
       "keysToReview": "{count, plural, one {# chave de API} other {# chaves de API}} para revisar desde {since}",
       "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
-      "agentsAndModelsToReview": "{count, plural, one {# agent ou modelo} other {# agents e modelos}} para revisar desde {since}"
+      "modelsToReview": "{count, plural, one {# modelo} other {# modelos}} para revisar desde {since}"
     },
     "autoPause": {
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
+      "badge": "Pausa em {date}",
       "pauseNow": "Pausar agora",
-      "pausedBy": "Pausado pela arrumação em {date}"
+      "pausedBy": "Pausado pela arrumação em {date}",
+      "revokePlanned": "A arrumação vai revogar esta chave em {date}. Manter impede isto; Lembrar mais tarde não.",
+      "revokeBadge": "Revogação em {date}"
+    },
+    "modelSwitch": {
+      "switchTo": "Trocar para {model}",
+      "addAndSwitch": "Adicionar {model} e trocar para ele",
+      "switched": "{model} está definido no rascunho. Publique para colocá-lo em uso.",
+      "askToAdd": "{model} ainda não foi adicionado à sua organização. Peça a quem gerencia modelos para adicioná-lo e depois troque para ele aqui.",
+      "compare": "Comparar em um eval",
+      "noDataset": "Para comparar os dois modelos em um eval, este agent precisa primeiro de um dataset. <link>Criar um dataset</link>."
+    },
+    "filter": {
+      "toReview": "Para revisar",
+      "toReviewCount": "Para revisar ({count})",
+      "hidden": "Ocultados por você"
+    },
+    "kept": {
+      "label": "{until, select, never {Mantido} other {Mantido até {until}}}{who, select, you { por você} nobody {} other { por {name}}}",
+      "stop": "Parar de manter",
+      "stopped": "Não é mais mantido"
+    },
+    "undo": "Desfazer",
+    "removedFromDraft": "Removido do rascunho. Publique o agente para que os runs deixem de o usar.",
+    "openAgent": "Abrir agente",
+    "hidden": {
+      "until": "Oculto até {date}",
+      "remindNow": "Lembrar agora",
+      "empty": "Nada ocultado por você"
+    },
+    "page": {
+      "title": "Arrumação",
+      "subtitle": "O que não é usado em {organization} e o que acontece a seguir",
+      "asOf": "em {date}",
+      "loadFailed": "Não foi possível carregar a arrumação.",
+      "off": "A arrumação está desligada, então nada é sugerido nem planejado.",
+      "switchOn": "Ligar",
+      "summary": {
+        "toReview": "Para revisar",
+        "couldSave": "Economia possível / mês",
+        "comingUp": "Previsto para esta semana",
+        "hiddenAndKept": "Ocultos e mantidos"
+      },
+      "tabs": {
+        "review": "Para revisar",
+        "comingUp": "Em breve",
+        "hidden": "Ocultos e mantidos",
+        "history": "Histórico"
+      },
+      "review": {
+        "loadFailed": "Não foi possível carregar as sugestões.",
+        "empty": "Nada para revisar",
+        "emptyHint": "A arrumação não tem sugestões sobre as quais você possa agir. O que você deixou de lado está em Ocultos e mantidos.",
+        "groupBy": "Agrupar por",
+        "group": {
+          "type": "Tipo",
+          "owner": "Proprietário",
+          "rule": "Regra"
+        },
+        "comingUp": "{count, plural, one {# coisa acontece esta semana} other {# coisas acontecem esta semana}}",
+        "seeComingUp": "Ver o que vem em breve",
+        "pauses": "{name}: pausa em {date}",
+        "revokes": "{name}: revogação em {date}",
+        "unnamed": "Recurso sem nome",
+        "count": "{count, plural, one {# sugestão} other {# sugestões}}",
+        "countAndSaving": "{count, plural, one {# sugestão} other {# sugestões}} · {amount}/mês",
+        "openList": "Abrir {list}",
+        "showMore": "{count, plural, one {Mostrar mais #} other {Mostrar mais #}}",
+        "organization": "A organização"
+      },
+      "comingUp": {
+        "loadFailed": "Não foi possível carregar o que a arrumação planeja.",
+        "empty": "Nada planejado",
+        "emptyHint": "A arrumação não anunciou nenhuma pausa ou revogação em algo sobre o qual você possa agir.",
+        "thisWeek": "Esta semana",
+        "later": "Mais tarde"
+      },
+      "hidden": {
+        "loadFailed": "Não foi possível carregar o que você deixou de lado.",
+        "empty": "Nada oculto nem mantido",
+        "emptyHint": "Aqui aparecem as sugestões adiadas, os recursos sobre os quais você não quer mais lembretes e o que foi mantido entre o que você pode gerenciar.",
+        "snoozed": "Adiados",
+        "muted": "Nunca lembrar",
+        "kept": "Mantidos"
+      },
+      "row": {
+        "perMonth": "{amount}/mês",
+        "firstSeen": "{reason}, visto pela primeira vez em {date}",
+        "member": "Membro",
+        "owner": "Pertence a {name}"
+      },
+      "sections": {
+        "agents": "Agents",
+        "knowledgeBases": "Bases de conhecimento",
+        "routines": "Rotinas",
+        "workflows": "Workflows",
+        "integrations": "Integrações (MCP)",
+        "skills": "Skills",
+        "channelBots": "Bots de canal",
+        "apiKeys": "Chaves de API",
+        "models": "Modelos",
+        "evalSuites": "Suítes de avaliação",
+        "vault": "Cofre"
+      },
+      "rules": {
+        "archived_long": "Arquivado há muito tempo",
+        "no_history": "Rascunho nunca publicado",
+        "agent_unused": "Agent que ninguém usa",
+        "agent_expensive_model": "Agent pouco usado em um modelo caro",
+        "agent_archived_bindings": "Agent vinculado a recursos arquivados",
+        "workflow_no_history": "Workflow nunca publicado",
+        "workflow_unused": "Workflow que nunca é executado",
+        "routine_unread": "Rotina que ninguém lê",
+        "routine_paused": "Rotina pausada há muito tempo",
+        "routine_cadence": "Rotina executada mais vezes do que é lida",
+        "routine_unchanged": "Rotina que sempre dá a mesma resposta",
+        "knowledge_unsearched": "Base de conhecimento que ninguém pesquisa",
+        "kb_sync_cadence": "Base de conhecimento sincronizada mais do que pesquisada",
+        "kb_noop_sync": "Sincronizações da base de conhecimento que não mudam nada",
+        "skill_unused": "Skill que nenhum agent carrega",
+        "fork_unused": "Fork de skill que ninguém usa",
+        "mcp_unused": "Servidor MCP que nada chama",
+        "mcp_personal_unused": "Servidor MCP pessoal que você nunca chama",
+        "bot_unused": "Bot de canal que não recebe mensagens",
+        "api_key_unused": "Chave de API que ninguém usa",
+        "secret_unreferenced": "Chave do cofre que nada referencia",
+        "eval_schedule_unchanged": "Avaliação agendada repetida sem mudanças",
+        "model_profile_no_history": "Modelo que nada usa"
+      }
     }
   },
   "accountActivity": {
