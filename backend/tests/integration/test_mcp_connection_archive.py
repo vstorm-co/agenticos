@@ -42,7 +42,7 @@ from app.schemas.mcp_connection import (
 )
 from app.services import mcp_connection as mcp_connection_module
 from app.services.mcp_connection import McpConnectionService
-from app.services.watches import stopped_by
+from app.services.watches import WatchService, stopped_by
 
 pytestmark = pytest.mark.anyio
 
@@ -377,6 +377,17 @@ class TestWhatItReaches:
         assert (impact.agents, impact.watches) == ([], 1)
         assert stopped == "connection_archived"
         assert stopped_by(org, restored) is None
+
+    async def test_an_archived_connection_is_not_offered_for_a_new_watch(self, db):
+        org, user, ctx = await _org(db)
+        org.proactive_watches_enabled = True
+        kept = await _own(db, user, "kept")
+        put_away = await _own(db, user, "old")
+        await McpConnectionService(db).archive(user_id=user.id, connection_id=put_away.id)
+
+        offered = await WatchService(db).connections(ctx)
+
+        assert [row.id for row in offered] == [kept.id]
 
 
 class TestListingsAndSweeps:
