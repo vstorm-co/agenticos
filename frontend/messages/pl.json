@@ -2783,10 +2783,7 @@
       "notYours": "Retencja to ustawienie administratora",
       "askAnAdmin": "Jak długo ta organizacja trzyma swoje dane, ustawia Owner albo Admin. Poproś jedno z nich, jeśli trzeba to zmienić.",
       "howLongEachClassLives": "Jak długo żyje każda klasa",
-      "keepForDays": "Trzymaj przez (dni)",
       "deploymentPeriod": "Domyślna wdrożenia",
-      "emptyPeriodHint": "Zostaw puste dla domyślnej wartości wdrożenia; wyczyść ustawiony okres, aby nie było limitu.",
-      "forEver": "na zawsze",
       "keptForEver": "Trzymane, dopóki ktoś nie usunie",
       "afterDays": "Usuwane po {days} dniach",
       "atLeastDays": "Trzymane co najmniej {days} dni",
@@ -2804,6 +2801,18 @@
         "knowledge_documents": "Wgrane dokumenty",
         "audit": "Ślad audytowy",
         "artifacts": "Opublikowane aplikacje i ich wersje"
+      },
+      "keepForEver": "Bezterminowo",
+      "customPeriod": "Własny…",
+      "daysUnit": "dni",
+      "customDays": "Ile dni przechowywać: {class}",
+      "preset": {
+        "d30": "30 dni",
+        "d90": "90 dni",
+        "d180": "6 miesięcy",
+        "d365": "1 rok",
+        "d730": "2 lata",
+        "d1825": "5 lat"
       }
     },
     "memory": {

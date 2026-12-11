@@ -7068,10 +7068,7 @@
       "notYours": "Die Aufbewahrung ist eine Einstellung der Administration",
       "askAnAdmin": "Wie lange diese Organisation ihre Daten aufbewahrt, setzt ein Owner oder ein Admin. Fragen Sie einen von ihnen, wenn es sich ändern soll.",
       "howLongEachClassLives": "Wie lange jede Klasse lebt",
-      "keepForDays": "Aufbewahren für (Tage)",
       "deploymentPeriod": "Standard der Instanz",
-      "emptyPeriodHint": "Leer lassen für die Vorgabe der Installation; einen gesetzten Zeitraum leeren für kein Limit.",
-      "forEver": "für immer",
       "keptForEver": "Bleibt, bis jemand es löscht",
       "afterDays": "Nach {days} Tagen gelöscht",
       "atLeastDays": "Mindestens {days} Tage aufbewahrt",
@@ -7089,6 +7086,18 @@
         "knowledge_documents": "Hochgeladene Dokumente",
         "audit": "Audit-Trail",
         "artifacts": "Veröffentlichte Apps und ihre Versionen"
+      },
+      "keepForEver": "Unbegrenzt",
+      "customPeriod": "Eigener Zeitraum…",
+      "daysUnit": "Tage",
+      "customDays": "Tage, die {class} aufbewahrt werden",
+      "preset": {
+        "d30": "30 Tage",
+        "d90": "90 Tage",
+        "d180": "6 Monate",
+        "d365": "1 Jahr",
+        "d730": "2 Jahre",
+        "d1825": "5 Jahre"
       }
     },
     "memory": {

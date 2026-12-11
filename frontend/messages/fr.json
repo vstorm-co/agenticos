@@ -7535,10 +7535,7 @@
       "notYours": "La conservation est un paramètre d’administrateur",
       "askAnAdmin": "La durée de conservation des données de cette organisation est fixée par un propriétaire ou un administrateur. Demandez à l’un d’eux si elle doit changer.",
       "howLongEachClassLives": "Durée de vie de chaque classe",
-      "keepForDays": "Conserver (jours)",
       "deploymentPeriod": "Valeur par défaut",
-      "emptyPeriodHint": "Laissez vide pour la valeur par défaut du déploiement ; videz une durée définie pour aucune limite.",
-      "forEver": "indéfiniment",
       "keptForEver": "Conservé jusqu’à ce que quelqu’un le supprime",
       "afterDays": "Supprimé après {days} jours",
       "atLeastDays": "Conservé au moins {days} jours",
@@ -7556,6 +7553,18 @@
         "knowledge_documents": "Documents téléversés",
         "audit": "Piste d’audit",
         "artifacts": "Applications publiées et leurs versions"
+      },
+      "keepForEver": "Sans limite",
+      "customPeriod": "Personnalisé…",
+      "daysUnit": "jours",
+      "customDays": "Jours de conservation : {class}",
+      "preset": {
+        "d30": "30 jours",
+        "d90": "90 jours",
+        "d180": "6 mois",
+        "d365": "1 an",
+        "d730": "2 ans",
+        "d1825": "5 ans"
       }
     },
     "memory": {

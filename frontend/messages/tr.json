@@ -3052,10 +3052,7 @@
       "notYours": "Saklama süresi bir yönetici ayarıdır",
       "askAnAdmin": "Bu kuruluşun verilerinin ne kadar süre saklanacağını Sahip veya Yönetici belirler. Değişmesi gerekiyorsa onlardan birine sorun.",
       "howLongEachClassLives": "Her veri türünün saklanma süresi",
-      "keepForDays": "Saklama süresi (gün)",
       "deploymentPeriod": "Dağıtım varsayılanı",
-      "emptyPeriodHint": "Kurulum varsayılanı için boş bırakın; sınır olmaması için ayarlı bir süreyi temizleyin.",
-      "forEver": "süresiz",
       "keptForEver": "Birisi silene kadar saklanır",
       "afterDays": "{days} gün sonra silinir",
       "atLeastDays": "En az {days} gün saklanır",
@@ -3073,6 +3070,18 @@
         "knowledge_documents": "Yüklenen belgeler",
         "audit": "Denetim kaydı",
         "artifacts": "Yayımlanmış uygulamalar ve sürümleri"
+      },
+      "keepForEver": "Süresiz",
+      "customPeriod": "Özel…",
+      "daysUnit": "gün",
+      "customDays": "Saklanacak gün: {class}",
+      "preset": {
+        "d30": "30 gün",
+        "d90": "90 gün",
+        "d180": "6 ay",
+        "d365": "1 yıl",
+        "d730": "2 yıl",
+        "d1825": "5 yıl"
       }
     },
     "memory": {

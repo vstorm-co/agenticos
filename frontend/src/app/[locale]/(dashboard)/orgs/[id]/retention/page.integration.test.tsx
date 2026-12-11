@@ -34,6 +34,6 @@ it("shows and retries a failed policy read instead of leaving the page loading",
   });
   const retry = await screen.findByRole("button", { name: "Retry" });
   await userEvent.click(retry);
-  expect(await screen.findAllByRole("spinbutton")).toHaveLength(7);
+  expect(await screen.findAllByRole("combobox")).toHaveLength(7);
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });

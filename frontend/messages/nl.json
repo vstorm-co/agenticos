@@ -7763,10 +7763,7 @@
       "notYours": "Bewaring is een instelling van een beheerder",
       "askAnAdmin": "Hoe lang deze organisatie haar gegevens bewaart, wordt ingesteld door een Eigenaar of een Beheerder. Vraag het aan een van hen als het moet veranderen.",
       "howLongEachClassLives": "Hoe lang elke categorie blijft",
-      "keepForDays": "Bewaren gedurende (dagen)",
       "deploymentPeriod": "Standaardinstelling",
-      "emptyPeriodHint": "Laat leeg voor de standaard van de installatie; maak een ingestelde periode leeg voor geen limiet.",
-      "forEver": "voor altijd",
       "keptForEver": "Bewaard tot iemand het verwijdert",
       "afterDays": "Verwijderd na {days} dagen",
       "atLeastDays": "Minstens {days} dagen bewaard",
@@ -7784,6 +7781,18 @@
         "knowledge_documents": "Geüploade documenten",
         "audit": "Audittrail",
         "artifacts": "Gepubliceerde apps en hun versies"
+      },
+      "keepForEver": "Onbeperkt",
+      "customPeriod": "Aangepast…",
+      "daysUnit": "dagen",
+      "customDays": "Dagen bewaren: {class}",
+      "preset": {
+        "d30": "30 dagen",
+        "d90": "90 dagen",
+        "d180": "6 maanden",
+        "d365": "1 jaar",
+        "d730": "2 jaar",
+        "d1825": "5 jaar"
       }
     },
     "memory": {

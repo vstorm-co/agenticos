@@ -7763,10 +7763,7 @@
       "notYours": "A retenção é uma configuração do administrador",
       "askAnAdmin": "Por quanto tempo esta organização mantém seus dados é definido por um Proprietário ou Administrador. Peça a um deles se precisar alterar.",
       "howLongEachClassLives": "Por quanto tempo cada tipo de dado existe",
-      "keepForDays": "Manter por (dias)",
       "deploymentPeriod": "Padrão da implantação",
-      "emptyPeriodHint": "Deixe em branco para o padrão da implantação; limpe um período definido para não ter limite.",
-      "forEver": "para sempre",
       "keptForEver": "Mantido até que alguém o exclua",
       "afterDays": "Excluído após {days} dias",
       "atLeastDays": "Mantido por pelo menos {days} dias",
@@ -7784,6 +7781,18 @@
         "knowledge_documents": "Documentos enviados",
         "audit": "Trilha de auditoria",
         "artifacts": "Aplicativos publicados e suas versões"
+      },
+      "keepForEver": "Sem limite",
+      "customPeriod": "Personalizado…",
+      "daysUnit": "dias",
+      "customDays": "Dias para manter: {class}",
+      "preset": {
+        "d30": "30 dias",
+        "d90": "90 dias",
+        "d180": "6 meses",
+        "d365": "1 ano",
+        "d730": "2 anos",
+        "d1825": "5 anos"
       }
     },
     "memory": {

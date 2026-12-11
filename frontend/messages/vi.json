@@ -7840,10 +7840,7 @@
       "notYours": "Lưu giữ là cài đặt của quản trị viên",
       "askAnAdmin": "Thời gian tổ chức này giữ dữ liệu do Chủ sở hữu hoặc Quản trị viên đặt. Hãy hỏi một trong hai người nếu cần thay đổi.",
       "howLongEachClassLives": "Mỗi loại được giữ bao lâu",
-      "keepForDays": "Giữ trong (ngày)",
       "deploymentPeriod": "Mặc định của hệ thống",
-      "emptyPeriodHint": "Để trống để dùng mặc định của hệ thống; xóa khoảng đã đặt để không giới hạn.",
-      "forEver": "vĩnh viễn",
       "keptForEver": "Được giữ cho đến khi ai đó xoá",
       "afterDays": "Xoá sau {days} ngày",
       "atLeastDays": "Được giữ ít nhất {days} ngày",
@@ -7861,6 +7858,18 @@
         "knowledge_documents": "Tài liệu đã tải lên",
         "audit": "Nhật ký kiểm toán",
         "artifacts": "Ứng dụng đã xuất bản và các phiên bản của chúng"
+      },
+      "keepForEver": "Vô thời hạn",
+      "customPeriod": "Tùy chỉnh…",
+      "daysUnit": "ngày",
+      "customDays": "Số ngày lưu giữ: {class}",
+      "preset": {
+        "d30": "30 ngày",
+        "d90": "90 ngày",
+        "d180": "6 tháng",
+        "d365": "1 năm",
+        "d730": "2 năm",
+        "d1825": "5 năm"
       }
     },
     "memory": {
