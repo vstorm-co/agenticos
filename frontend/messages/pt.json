@@ -31046,6 +31046,14 @@
         "thisWeek": "Esta semana",
         "later": "Mais tarde"
       },
+      "hidden": {
+        "loadFailed": "Não foi possível carregar o que você deixou de lado.",
+        "empty": "Nada oculto nem mantido",
+        "emptyHint": "Aqui aparecem as sugestões adiadas, os recursos sobre os quais você não quer mais lembretes e o que foi mantido entre o que você pode gerenciar.",
+        "snoozed": "Adiados",
+        "muted": "Nunca lembrar",
+        "kept": "Mantidos"
+      },
       "row": {
         "perMonth": "{amount}/mês",
         "firstSeen": "{reason}, visto pela primeira vez em {date}",

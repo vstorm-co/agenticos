@@ -129,7 +129,22 @@ function serve() {
           items: [{ resource_type: "skill", resource_id: "s1", resource_name: "x", muted_at: "" }],
         };
       case "/housekeeping/keeps":
-        return { items: [{ id: "k1", resource_type: "agent", resource_id: "a3" }] };
+        return {
+          items: [
+            {
+              id: "k1",
+              resource_type: "agent",
+              resource_id: "a3",
+              resource_name: "Kept agent",
+              reason: "seasonal",
+              note: null,
+              expires_at: null,
+              created_at: "2026-12-01T00:00:00Z",
+              decided_by_user_id: null,
+              decided_by_name: null,
+            },
+          ],
+        };
       case "/housekeeping/history":
         return { items: [], total: 0 };
       default:

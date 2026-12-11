@@ -31046,6 +31046,14 @@
         "thisWeek": "Deze week",
         "later": "Later"
       },
+      "hidden": {
+        "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
+        "empty": "Niets verborgen of behouden",
+        "emptyHint": "Hier staan uitgestelde suggesties, resources waarover je nooit herinnerd wilt worden en behouden items waar jij iets mee kunt.",
+        "snoozed": "Uitgesteld",
+        "muted": "Nooit herinneren",
+        "kept": "Behouden"
+      },
       "row": {
         "perMonth": "{amount}/mnd",
         "firstSeen": "{reason}, voor het eerst gezien op {date}",

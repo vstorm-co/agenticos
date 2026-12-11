@@ -31162,6 +31162,14 @@
         "thisWeek": "Tuần này",
         "later": "Sau đó"
       },
+      "hidden": {
+        "loadFailed": "Không thể tải những gì bạn đã gác lại.",
+        "empty": "Không có gì bị ẩn hay giữ lại",
+        "emptyHint": "Các đề xuất bạn đã hoãn, tài nguyên bạn chọn không bao giờ được nhắc lại và các mục được giữ lại trong phạm vi bạn có thể xử lý sẽ hiện ở đây.",
+        "snoozed": "Đã hoãn",
+        "muted": "Không bao giờ nhắc lại",
+        "kept": "Đã giữ lại"
+      },
       "row": {
         "perMonth": "{amount}/tháng",
         "firstSeen": "{reason}, phát hiện lần đầu {date}",

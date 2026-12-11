@@ -155,6 +155,9 @@ export function useHiddenAndKept() {
     kept: keeps.data ?? [],
     isLoading: reads.some((read) => read.isLoading),
     error: reads.find((read) => read.error !== null)?.error ?? null,
+    refetch: () => {
+      for (const read of reads) if (read.error !== null) void read.refetch();
+    },
   };
 }
 

@@ -31162,6 +31162,14 @@
         "thisWeek": "This week",
         "later": "Later"
       },
+      "hidden": {
+        "loadFailed": "What you set aside could not be loaded.",
+        "empty": "Nothing hidden or kept",
+        "emptyHint": "Suggestions you snooze, resources you choose never to be reminded about and keeps on what you may act on show here.",
+        "snoozed": "Snoozed",
+        "muted": "Never remind me",
+        "kept": "Kept"
+      },
       "row": {
         "perMonth": "{amount}/mo",
         "firstSeen": "{reason}, first seen {date}",

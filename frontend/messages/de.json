@@ -30548,6 +30548,14 @@
         "thisWeek": "Diese Woche",
         "later": "Später"
       },
+      "hidden": {
+        "loadFailed": "Was du zurückgestellt hast, konnte nicht geladen werden.",
+        "empty": "Nichts ausgeblendet oder behalten",
+        "emptyHint": "Hier erscheinen zurückgestellte Vorschläge, Ressourcen, an die du nie erinnert werden willst, und das Behalten von allem, um das du dich kümmern kannst.",
+        "snoozed": "Zurückgestellt",
+        "muted": "Nie erinnern",
+        "kept": "Behalten"
+      },
       "row": {
         "perMonth": "{amount}/Monat",
         "firstSeen": "{reason}, zuerst gesehen am {date}",

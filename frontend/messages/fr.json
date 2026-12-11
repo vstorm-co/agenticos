@@ -29271,6 +29271,14 @@
         "thisWeek": "Cette semaine",
         "later": "Plus tard"
       },
+      "hidden": {
+        "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
+        "empty": "Rien de masqué ni de conservé",
+        "emptyHint": "Les suggestions reportées, les ressources dont vous ne voulez plus de rappel et les conservations de ce que vous pouvez gérer apparaissent ici.",
+        "snoozed": "Reportés",
+        "muted": "Ne plus me le rappeler",
+        "kept": "Conservés"
+      },
       "row": {
         "perMonth": "{amount}/mois",
         "firstSeen": "{reason}, repéré pour la première fois le {date}",

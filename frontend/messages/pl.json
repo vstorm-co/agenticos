@@ -30929,6 +30929,14 @@
         "thisWeek": "W tym tygodniu",
         "later": "Później"
       },
+      "hidden": {
+        "loadFailed": "Nie udało się wczytać tego, co odłożono.",
+        "empty": "Nic ukrytego ani zachowanego",
+        "emptyHint": "Tu pojawiają się odroczone sugestie, zasoby, o których nie chcesz przypomnień, i zachowania tego, na co możesz zareagować.",
+        "snoozed": "Odroczone",
+        "muted": "Bez przypomnień",
+        "kept": "Zachowane"
+      },
       "row": {
         "perMonth": "{amount}/mies.",
         "firstSeen": "{reason}, wykryto po raz pierwszy {date}",

@@ -28001,6 +28001,14 @@
         "thisWeek": "Bu hafta",
         "later": "Daha sonra"
       },
+      "hidden": {
+        "loadFailed": "Kenara koyduklarınız yüklenemedi.",
+        "empty": "Gizlenen veya tutulan bir şey yok",
+        "emptyHint": "Ertelediğiniz öneriler, hatırlatılmak istemediğiniz kaynaklar ve üzerinde işlem yapabildiklerinizdeki tutmalar burada görünür.",
+        "snoozed": "Ertelenenler",
+        "muted": "Asla hatırlatma",
+        "kept": "Tutulanlar"
+      },
       "row": {
         "perMonth": "{amount}/ay",
         "firstSeen": "{reason}, ilk görülme {date}",
