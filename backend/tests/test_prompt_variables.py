@@ -612,6 +612,7 @@ class TestTheRunnersState:
         shared: bool = False,
         audience_user_id: object = "ctx",
         restored: object = None,
+        quotes_others: bool = False,
     ):
         from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -624,7 +625,10 @@ class TestTheRunnersState:
                 "app.services.agent_runner.conversation_repo.get_conversation_by_id",
                 new=AsyncMock(return_value=conversation),
             ),
-            patch.object(runner, "_shared_for_editing", new=AsyncMock(return_value=shared)),
+            patch(
+                "app.services.agent_runner.conversation_share_repo.has_reader_share",
+                new=AsyncMock(return_value=shared),
+            ),
         ):
             return await runner._state_request(
                 ctx,
@@ -635,6 +639,7 @@ class TestTheRunnersState:
                 audience_user_id=ctx.user_id if audience_user_id == "ctx" else audience_user_id,
                 room_key=room_key,
                 restored_audience=restored,
+                quotes_others=quotes_others,
             )
 
     async def test_instructions_that_name_none_read_nothing(self) -> None:
@@ -655,7 +660,9 @@ class TestTheRunnersState:
         ("case", "kwargs"),
         [
             ("a room", {"room_key": "room:slack:C1"}),
-            ("a chat shared to edit", {"shared": True}),
+            # Codex on #3959: a view share or a public link reads the answer too.
+            ("a chat shared at all", {"shared": True}),
+            ("a run quoting others, such as a column fill", {"quotes_others": True}),
             ("a visitor", {"audience_user_id": None}),
         ],
     )
@@ -670,7 +677,11 @@ class TestTheRunnersState:
     async def test_a_project_chat_is_withheld(self) -> None:
         from unittest.mock import MagicMock
 
-        request = await self._request(conversation=MagicMock(project_id=uuid.uuid4()))
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        request = await self._request(
+            ctx=ctx,
+            conversation=MagicMock(project_id=uuid.uuid4(), organization_id=ctx.organization_id),
+        )
 
         assert request is not None and not request.private
 

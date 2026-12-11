@@ -743,7 +743,7 @@ async def test_a_lookup_read_keeps_the_value_it_showed_for_the_answer_to_be_chec
     cell = await filler.next_cell(PAYLOAD)
 
     assert isinstance(cell, module._Cell)
-    assert cell.linked == {str(rate): "Rate: 100"}
+    assert cell.computed == {str(rate): "Rate: 100"}
     assert [read.id for read in cell.reads] == [rate]
 
 
@@ -978,6 +978,7 @@ _RATE = ColumnDef(
     link_column_id=uuid.uuid4(),
     target_column_id=COMPANY,
 )
+_TOTAL = ColumnDef(id=uuid.uuid4(), label="Total", type="formula", formula="{Price} * 2")
 _CUSTOMER = ColumnDef(id=uuid.uuid4(), label="Customer", type="link", link_table_id=uuid.uuid4())
 
 
@@ -985,11 +986,51 @@ def _shown(values=None, links=None) -> SimpleNamespace:
     return SimpleNamespace(values=values or {}, links=links or {})
 
 
+async def test_a_formula_read_keeps_the_value_it_showed_for_the_answer_to_be_checked(
+    monkeypatch,
+):
+    """Codex on #3959: a formula can be redefined while every stored cell stays."""
+    total = ColumnDef(id=uuid.uuid4(), label="Total", type="formula", formula="{Company}")
+    columns = [
+        *_columns()[:1],
+        total,
+        ColumnDef(id=SIZE, label="Size", type="integer", fill=_settings(reads=[total.id])),
+    ]
+    record = SimpleNamespace(
+        id=uuid.uuid4(),
+        table_id=uuid.uuid4(),
+        external_id=None,
+        schema_version=1,
+        values={str(COMPANY): "Acme"},
+        revision=1,
+        created_at=datetime.now(UTC),
+        updated_at=None,
+        created_by=None,
+        updated_by=None,
+        created_source=None,
+        updated_source=None,
+        cell_meta=None,
+    )
+    fill = _fill(pending=_queued(record.id))
+    filler = _filler(monkeypatch, fill, columns=columns, record=record)
+    shown = SimpleNamespace(
+        **{**vars(record), "values": {**record.values, str(total.id): "Acme"}, "links": {}}
+    )
+    monkeypatch.setattr(filler, "_read_through", AsyncMock(return_value=shown))
+
+    cell = await filler.next_cell(PAYLOAD)
+
+    assert isinstance(cell, module._Cell)
+    assert cell.computed == {str(total.id): "Total: Acme"}
+
+
 @pytest.mark.parametrize(
     ("read", "before", "now", "asked_again"),
     [
         (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [120]}), True),
         (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [100]}), False),
+        # Codex on #3959: a formula redefined keeps every stored cell as it was.
+        (_TOTAL, _shown({str(_TOTAL.id): 20}), _shown({str(_TOTAL.id): 30}), True),
         # Codex on #3959: a linked record renamed keeps the link's own ids.
         (
             _CUSTOMER,
@@ -1012,9 +1053,9 @@ async def test_a_value_read_from_a_linked_record_that_changed_meanwhile_asks_aga
     monkeypatch.setattr(module, "RecordRead", SimpleNamespace(model_validate=lambda row: row))
     monkeypatch.setattr(filler, "_read_through", AsyncMock(return_value=now))
     filler.db.begin_nested = MagicMock(return_value=_nested())
-    linked = module._read_values(before, [read])
+    computed = module._read_values(before, [read])
 
-    await filler.settle(_cell(fill, record.id, linked=linked, reads=(read,)), _answered(12))
+    await filler.settle(_cell(fill, record.id, computed=computed, reads=(read,)), _answered(12))
 
     if asked_again:
         update.assert_not_awaited()

@@ -153,8 +153,14 @@ class DraftOperations(RecordOperations, CommentOperations):
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
         record = await self.get_record(ctx, table_id, record_id)
         prompt = draft_prompt(data.instruction, record, await self._columns(table))
+        # The record's cells and document are anybody's who may edit the table:
+        # the run reads them as quoted input (Codex on #3959).
         return await ApiRunService(self.db).queue(
-            ctx, data.agent_id, AgentRunRequest(prompt=prompt), idempotency_key=None
+            ctx,
+            data.agent_id,
+            AgentRunRequest(prompt=prompt),
+            idempotency_key=None,
+            quotes_others=True,
         )
 
     async def create_comment(

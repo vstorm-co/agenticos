@@ -37,9 +37,9 @@ only when its own agent's instructions name it:
 
 They are read as the person, under their permissions, and written in only where the
 person alone reads the answer: their own chat, a direct message, or their own
-scheduled routine. A group chat, a chat shared with someone to edit, a project chat,
-a visitor, an API key and an event trigger get a line saying the state is not shown
-there.
+scheduled routine. A group chat, a chat shared with anyone or by a link, a project chat,
+a visitor, an API key, an event trigger and a run quoting what others wrote, such as
+an agent filling a table column, get a line saying the state is not shown there.
 
 A routine cannot read the Inbox, so its `{{waiting_for_user}}` says so and
 lists tasks only. Delegates read the same values; a state variable the run's own

@@ -1,5 +1,5 @@
 ---
-source_sha: "9ff473523d31"
+source_sha: "1327fe03870b"
 ---
 
 # El spec del agent { #the-agent-spec }
@@ -44,9 +44,10 @@ una ejecución lee cada una solo cuando la nombran las instrucciones de su propi
 
 Se leen como la persona, con sus permisos, y se escriben solo donde la respuesta la lee
 únicamente ella: su propio chat, un mensaje directo o su propia rutina programada. Un chat
-de grupo, un chat compartido con alguien para editar, un chat de proyecto, un visitante,
-una clave de API y un disparador de eventos reciben una línea que dice que el estado no se
-muestra ahí.
+de grupo, un chat compartido con cualquiera o por enlace, un chat de proyecto, un visitante,
+una clave de API, un disparador de eventos y una ejecución que cita lo que otros escribieron,
+como un agente que rellena una columna de tabla, reciben una línea que dice que el estado no
+se muestra ahí.
 
 Una rutina no puede leer el Inbox, así que su `{{waiting_for_user}}` lo dice y
 lista solo tareas. Los delegados leen los mismos valores; una variable de estado que el

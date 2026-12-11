@@ -111,6 +111,7 @@ class ApiRunService:
         reply: CommentReply | None = None,
         app: AppRunOrigin | None = None,
         fingerprint: str | None = None,
+        quotes_others: bool = False,
     ) -> RunRequestRead:
         """Check what can be checked now, queue the run, and answer the request to poll.
 
@@ -119,6 +120,8 @@ class ApiRunService:
         the run parks on its questions rather than asking nobody, and is recorded
         as the App's and its task's. `fingerprint` replaces the request's own, for
         a caller whose request carries per-attempt copies (`replayed`).
+        `quotes_others` says the prompt quotes what other people wrote, as a record
+        drafted into does; a comment `reply` always does.
 
         Raises:
             AlreadyExistsError: `idempotency_key` was used for a different request.
@@ -173,6 +176,7 @@ class ApiRunService:
                     app_task_id=None if app is None else app.task_id,
                     app_submission_id=None if app is None else app.submission_id,
                     parks_questions=app is not None,
+                    quotes_others=quotes_others,
                 )
                 if request.steer:
                     target = await background_job_repo.api_steering_target(self.db, job=payload)
@@ -239,7 +243,7 @@ class ApiRunService:
             reports_failure=True,
             # Asked from a record comment: the prompt quotes the thread, which
             # people with less access than the asker may have written.
-            quotes_others=job.reply is not None,
+            quotes_others=job.quotes_others or job.reply is not None,
             parks_questions=job.parks_questions,
             steering=(
                 SteeringInbox(poll=partial(self._steering, job, ctx), transcript={})

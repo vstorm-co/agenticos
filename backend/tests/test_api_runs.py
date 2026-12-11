@@ -267,10 +267,16 @@ def test_explicit_executor_participates_in_idempotency_identity() -> None:
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("asked_in_a_thread", [True, False])
-async def test_a_run_asked_in_a_record_thread_quotes_others(asked_in_a_thread: bool) -> None:
+@pytest.mark.parametrize(
+    ("asked_in_a_thread", "drafting", "quoted"),
+    [(True, False, True), (False, True, True), (False, False, False)],
+)
+async def test_a_run_asked_in_a_record_thread_quotes_others(
+    asked_in_a_thread: bool, drafting: bool, quoted: bool
+) -> None:
     """The prompt of an agent asked from a record comment quotes the thread (#3959),
-    which members with less access may have written: the run holds its writes."""
+    which members with less access may have written, as one drafting into a record
+    quotes its document: the run holds its writes."""
     run = MagicMock(cost_usd=None, input_tokens=0, output_tokens=0)
     service = ApiRunService(MagicMock())
     job = MagicMock(
@@ -278,6 +284,7 @@ async def test_a_run_asked_in_a_record_thread_quotes_others(asked_in_a_thread: b
         file_ids=[],
         execution_token=None,
         parks_questions=False,
+        quotes_others=drafting,
         app_task_id=None,
         reply=CommentReply(table_id=uuid.uuid4(), record_id=uuid.uuid4(), thread_id=uuid.uuid4())
         if asked_in_a_thread
@@ -297,7 +304,7 @@ async def test_a_run_asked_in_a_record_thread_quotes_others(asked_in_a_thread: b
         conversations.return_value.for_api_run = AsyncMock(return_value=(None, []))
         await service.run(job)
 
-    assert runner.execute.await_args.kwargs["quotes_others"] is asked_in_a_thread
+    assert runner.execute.await_args.kwargs["quotes_others"] is quoted
 
 
 async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> None:
@@ -348,9 +355,14 @@ async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> 
             "parks_questions": False,
         }
     )
-    assert {"artifact_id", "app_task_id", "app_submission_id", "parks_questions"}.isdisjoint(
-        plain.model_dump()
-    )
+    assert {
+        "artifact_id",
+        "app_task_id",
+        "app_submission_id",
+        "parks_questions",
+        "quotes_others",
+    }.isdisjoint(plain.model_dump())
+    assert payload.model_copy(update={"quotes_others": True}).model_dump()["quotes_others"] is True
 
 
 @pytest.mark.parametrize("task", [True, False])

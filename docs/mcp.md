@@ -1475,7 +1475,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `list_project_files`, `read_project_file` | access to the project. Not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `list_project_resources` | access to the project |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
-| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source. `get_sharing` names who holds access, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `list_apps`, `get_app`, `list_app_versions` | access to the app. `list_apps` and `get_app` answer with an app's public link, so they are not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `archive_app`, `restore_app` | edit access to the app. The answer leaves out the public link. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` on the agent |

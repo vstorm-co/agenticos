@@ -1,5 +1,5 @@
 ---
-source_sha: "9ff473523d31"
+source_sha: "1327fe03870b"
 ---
 
 # Der Agent-Spec { #the-agent-spec }
@@ -44,9 +44,10 @@ jede nur, wenn die Instruktionen seines eigenen Agents sie nennen:
 
 Sie werden als die Person gelesen, mit ihren Berechtigungen, und nur dort eingesetzt, wo
 allein die Person die Antwort liest: in ihrem eigenen Chat, einer Direktnachricht oder
-ihrer eigenen geplanten Routine. Ein Gruppenchat, ein zur Bearbeitung geteilter Chat, ein
-Projektchat, ein Besucher, ein API-Key und ein Ereignis-Trigger bekommen eine Zeile, dass
-der Zustand dort nicht gezeigt wird.
+ihrer eigenen geplanten Routine. Ein Gruppenchat, ein mit irgendwem oder per Link geteilter Chat, ein
+Projektchat, ein Besucher, ein API-Key, ein Ereignis-Trigger und ein Lauf, der zitiert, was
+andere geschrieben haben, etwa ein Agent, der eine Tabellenspalte füllt, bekommen eine Zeile,
+dass der Zustand dort nicht gezeigt wird.
 
 Eine Routine kann die Inbox nicht lesen, also sagt
 ihr `{{waiting_for_user}}` das und nennt nur Aufgaben. Delegierte lesen dieselben Werte;

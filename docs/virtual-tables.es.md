@@ -1,5 +1,5 @@
 ---
-source_sha: "2927c08b23ca"
+source_sha: "a5d6df1e324c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -592,7 +592,9 @@ como datos, no como instrucciones, y se ejecuta en tu nombre, con tu presupuesto
 acceso, como cualquier ejecución que inicies. Su respuesta aparece junto al documento
 como una sugerencia. **Insert** la coloca donde escribiste `/` y guarda el documento en tu
 nombre, y la actividad del registro indica qué agente la redactó. **Discard** deja el
-documento como estaba. No se escribe nada mientras no elijas.
+documento como estaba. No se escribe nada mientras no elijas. Como el registro lo escribe
+cualquiera que pueda editar la tabla, la ejecución cita a otros: no alcanza tus propias
+lecturas ni tus cuentas personales, y toda escritura en la plataforma espera tu aprobación.
 
 Por la API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` con un
 `agent_id` y una `instruction` pone la ejecución en cola y responde `202` con la solicitud
@@ -639,7 +641,9 @@ por columna.
 Una respuesta no se escribe cuando una celda de la que se dedujo cambió mientras el agente respondía, o un valor que un `lookup` o un `rollup` que lee tomó de un registro enlazado: se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
 
 Un relleno escribe como mucho 500 celdas, y los rellenos de una tabla iniciados en las
-últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cuando se agota el presupuesto, el relleno
+últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cada relleno comprueba ese
+recuento antes de pedir una celda, así que los rellenos de una tabla que corren a la vez
+pueden terminar cada uno la celda que ya empezaron por encima del límite. Cuando se agota el presupuesto, el relleno
 se detiene y sus celdas siguen en cola para el siguiente.
 
 Un agente que necesita que una

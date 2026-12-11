@@ -1,5 +1,5 @@
 ---
-source_sha: "2927c08b23ca"
+source_sha: "a5d6df1e324c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -626,7 +626,10 @@ Ihrem Budget und Ihrem Zugriff, wie jeder Lauf, den Sie starten. Seine Antwort e
 neben dem Dokument als Vorschlag. **Einfügen** setzt sie dort ein, wo Sie `/` getippt
 haben, und speichert das Dokument in Ihrem Namen; die Aktivität des Datensatzes nennt den
 Agenten, der den Entwurf schrieb. **Verwerfen** lässt das Dokument, wie es war. Solange Sie
-nicht gewählt haben, wird nichts geschrieben.
+nicht gewählt haben, wird nichts geschrieben. Da jeder den Datensatz schreibt, der die
+Tabelle bearbeiten darf, zitiert der Lauf andere: Er erreicht weder Ihre eigenen Lesezugriffe
+noch Ihre persönlichen Konten, und jeder Schreibvorgang auf der Plattform wartet auf Ihre
+Freigabe.
 
 Über die API stellt `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` mit
 `agent_id` und `instruction` den Lauf in die Warteschlange und antwortet mit `202` und der
@@ -678,7 +681,9 @@ Eine Antwort wird nicht geschrieben, wenn sich eine Zelle, aus der sie ermittelt
 
 Ein Füllen schreibt höchstens 500 Zellen, die in den letzten 24 Stunden gestarteten
 Füllvorgänge einer Tabelle zusammen höchstens 2.000; der Rest wartet auf ein späteres
-Füllen. Ist das Budget aufgebraucht, stoppt
+Füllen. Jedes Füllen prüft diese Zahl, bevor es nach einer Zelle fragt; gleichzeitig
+laufende Füllvorgänge einer Tabelle können daher jeweils die begonnene Zelle über die
+Grenze hinaus beenden. Ist das Budget aufgebraucht, stoppt
 das Füllen, und seine Zellen bleiben für das nächste in der Warteschlange.
 
 Ein Agent, der

@@ -564,7 +564,9 @@ not as instructions, and runs as you, against your budget and with your access, 
 run you start. Its answer appears beside the document as a suggestion. **Insert** puts it
 where you typed `/` and saves the document in your name, and the record's activity says
 which agent drafted it. **Discard** leaves the document as it was. Nothing is written
-while you have not chosen.
+while you have not chosen. As the record is written by anyone who may edit the table, the
+run quotes others: it reaches none of your own reads or personal accounts, and any
+platform write it tries waits for your approval.
 
 Through the API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` with an
 `agent_id` and an `instruction` queues the run and answers `202` with the run request to
@@ -607,7 +609,9 @@ one **Cells to review** notification a day for the column.
 An answer is not written when a cell it was worked out from changed while the agent answered, or a value a lookup or rollup it reads took from a linked record: the record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
 
 A fill writes at most 500 cells, and a table's fills started in the last 24 hours at most
-2,000 together; the rest wait for a later fill. When the budget runs out the fill stops, and its cells stay
+2,000 together; the rest wait for a later fill. Each fill checks that count before
+asking for a cell, so fills of one table running at once can each finish the cell they
+have started past it. When the budget runs out the fill stops, and its cells stay
 queued for the next one.
 
 An agent that needs a person to approve a tool call cannot fill a

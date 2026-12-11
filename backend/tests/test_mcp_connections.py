@@ -7726,6 +7726,9 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def list_apps() -> str:
         return "apps"
 
+    def get_sharing() -> str:
+        return "shared with"
+
     def get_app() -> str:
         return "app"
 
@@ -7739,6 +7742,7 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
             list_record_comments,
             list_apps,
             get_app,
+            get_sharing,
         ]
     )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
@@ -7758,3 +7762,5 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     # An app's public link is a bearer key to it (Codex Security on #3959).
     assert ("agenticos_list_apps" in named) is read_alone
     assert ("agenticos_get_app" in named) is read_alone
+    # Codex Security on #3959: a sharing roster names people other readers may not see.
+    assert ("agenticos_get_sharing" in named) is read_alone

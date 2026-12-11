@@ -437,6 +437,9 @@ class RunAgent(Payload):
     """The App whose agent action asked for this run: the only page that may read it."""
     parks_questions: bool = Field(default=False, exclude_if=lambda parks: not parks)
     """Park on an `ask_user` question for the person to answer later, as an App's run does."""
+    quotes_others: bool = Field(default=False, exclude_if=lambda quotes: not quotes)
+    """The prompt quotes what other people wrote - a record's document asked to be
+    drafted into - so the run reaches nothing personal and every write waits."""
 
 
 class AdvanceImprovement(Payload):

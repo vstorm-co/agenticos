@@ -1,5 +1,5 @@
 ---
-source_sha: "2927c08b23ca"
+source_sha: "a5d6df1e324c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -584,7 +584,9 @@ nie polecenia, i działa w Twoim imieniu, z Twoim budżetem i dostępem, jak ka�
 uruchomienie, które zaczynasz. Jego odpowiedź pojawia się obok dokumentu jako propozycja.
 **Wstaw** wstawia ją tam, gdzie wpisano `/`, i zapisuje dokument w Twoim imieniu, a
 aktywność rekordu mówi, który agent przygotował szkic. **Odrzuć** zostawia dokument bez
-zmian. Dopóki nie wybierzesz, nic nie jest zapisywane.
+zmian. Dopóki nie wybierzesz, nic nie jest zapisywane. Rekord pisze każdy, kto może
+edytować tabelę, więc przebieg cytuje innych: nie sięga po Twoje własne odczyty ani
+osobiste konta, a każdy zapis na platformie czeka na Twoje zatwierdzenie.
 
 Przez API `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` z `agent_id` i
 `instruction` kolejkuje uruchomienie i odpowiada `202` z żądaniem do odpytywania.
@@ -631,7 +633,9 @@ którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomi
 Odpowiedź nie jest zapisywana, gdy komórka, z której ją wyliczono, zmieniła się w czasie odpowiadania agenta, albo wartość, którą odczytywany `lookup` lub `rollup` wziął z połączonego rekordu: rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
 
 Jedno wypełnianie zapisuje najwyżej 500 komórek, a wypełniania tabeli rozpoczęte w ciągu
-ostatnich 24 godzin razem najwyżej 2000; reszta czeka na kolejne wypełnianie. Gdy kończy się budżet,
+ostatnich 24 godzin razem najwyżej 2000; reszta czeka na kolejne wypełnianie. Każde wypełnianie sprawdza ten
+licznik przed zapytaniem o komórkę, więc wypełniania jednej tabeli działające naraz mogą
+każde dokończyć już rozpoczętą komórkę ponad limit. Gdy kończy się budżet,
 wypełnianie się zatrzymuje, a jego komórki zostają w kolejce na następne.
 
 Agent, który

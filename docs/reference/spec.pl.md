@@ -1,5 +1,5 @@
 ---
-source_sha: "9ff473523d31"
+source_sha: "1327fe03870b"
 ---
 
 # Spec agenta { #the-agent-spec }
@@ -43,8 +43,9 @@ tylko wtedy, gdy wymieniają ją instrukcje jego własnego agenta:
 
 Czyta się je jako ta osoba, w jej uprawnieniach, i wpisuje tylko tam, gdzie odpowiedź
 czyta wyłącznie ona: w jej własnym czacie, w wiadomości prywatnej albo w jej własnej
-rutynie z harmonogramu. Czat grupowy, czat udostępniony komuś do edycji, czat projektu,
-gość, klucz API i wyzwalacz zdarzenia dostają zdanie, że stanu tu nie widać.
+rutynie z harmonogramu. Czat grupowy, czat udostępniony komukolwiek lub linkiem, czat projektu,
+gość, klucz API, wyzwalacz zdarzenia i przebieg cytujący to, co napisali inni, na przykład
+agent wypełniający kolumnę tabeli, dostają zdanie, że stanu tu nie widać.
 
 Rutyna nie
 może czytać Inboxu, więc jej `{{waiting_for_user}}` mówi o tym i wymienia tylko zadania.

@@ -4338,30 +4338,37 @@ class AgentRunnerService:
         audience_user_id: UUID | None,
         room_key: str | None,
         restored_audience: RunAudience | None,
+        quotes_others: bool,
     ) -> _StateRequest | None:
         """The state variables the run's agent names, or None when it names none.
 
         Readable only where the person alone reads the answer: their own audience,
         not a room or a visitor or a key; no event trigger, whose prompt nobody
-        vetted and could ask for them to be sent on; and no chat that is a
-        project's or shared with somebody to edit.
+        vetted and could ask for them to be sent on; no run quoting what others
+        wrote, such as a column fill; and no chat that is a project's or shared at
+        all, by a link or with anybody (Codex on #3959).
         """
         names = prompt_variables.state_names(spec)
         if not names:
             return None
-        audience = restored_audience or derive_audience(
-            user_id=audience_user_id,
-            subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
-            fired_as_creator=ctx.fired_as_creator,
-            room_key=room_key,
-            via_api_key=ctx.api_key_id is not None,
+        audience = quoting(
+            restored_audience
+            or derive_audience(
+                user_id=audience_user_id,
+                subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
+                fired_as_creator=ctx.fired_as_creator,
+                room_key=room_key,
+                via_api_key=ctx.api_key_id is not None,
+            ),
+            quotes_others=quotes_others,
         )
-        private = audience.user_id is not None and audience.private and audience.writes_memory
-        if private and conversation_id is not None:
-            conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
-            private = (
-                conversation is None or conversation.project_id is None
-            ) and not await self._shared_for_editing(ctx, conversation_id)
+        private = (
+            audience.user_id is not None
+            and audience.private
+            and audience.writes_memory
+            and not audience.shared_transcript
+            and not await self._read_by_others(ctx, conversation_id)
+        )
         return _StateRequest(
             names=names,
             agent_id=agent_id,
@@ -5290,6 +5297,7 @@ class AgentRunnerService:
                 audience_user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
                 room_key=memory_room_key,
                 restored_audience=restored_audience,
+                quotes_others=quotes_others,
             ),
         )
         spec = rendering.for_the_run(spec)

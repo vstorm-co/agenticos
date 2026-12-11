@@ -129,7 +129,12 @@ class TestAskingForADraft:
         assert answer is queued
         assert load.await_args.args == (ctx, table.id, Perm.TABLES_EDIT)
         (asked_ctx, asked_agent, request), kwargs = runs.queue.await_args
-        assert (asked_ctx, asked_agent, kwargs) == (ctx, agent, {"idempotency_key": None})
+        # Codex on #3959: the record is anybody's who may edit the table, so it is quoted.
+        assert (asked_ctx, asked_agent, kwargs) == (
+            ctx,
+            agent,
+            {"idempotency_key": None, "quotes_others": True},
+        )
         assert request.prompt == draft_prompt("Go", record, COLUMNS)
 
 
