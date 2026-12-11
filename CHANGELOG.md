@@ -44,6 +44,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- LiteParse finds the punctuation after a linked word in one pass: a word ending in tens of thousands of closing parentheses was recounted once for each and held an ingest worker for seconds.
 - PyMuPDF stops leaving out fills painted over a same-coloured fill once that has taken a million comparisons on a page, and keeps the rest as drawn: a page of thousands of disjoint fills in one colour held an ingest worker for seconds before its tables were looked for.
 - An escaped link opener in an uploaded document - `\[label](page.html)` or `\![chart](chart.png)` - is kept as literal text instead of losing its address as if it were an unsafe link.
 - A table written inside a fenced code block in a page LiteParse read keeps every column; it is an example, not a table to tidy.

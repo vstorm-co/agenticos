@@ -247,11 +247,13 @@ def _trailing(label: str) -> int:
     link's; GitHub's rule for where an autolink ends says which characters those are.
     """
     end = len(label)
-    while end and (
-        label[end - 1] in _TRAILING
-        or (label[end - 1] == ")" and label.count("(", 0, end) < label.count(")", 0, end))
-    ):
+    # The parentheses in `label[:end]`, kept as `end` moves back: one pass, not a
+    # recount for every character a word of closing parentheses gives up.
+    opened, closed = label.count("("), label.count(")")
+    while end and (label[end - 1] in _TRAILING or (label[end - 1] == ")" and opened < closed)):
         end -= 1
+        opened -= label[end] == "("
+        closed -= label[end] == ")"
     return len(label) - end
 
 

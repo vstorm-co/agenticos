@@ -412,3 +412,18 @@ class TestPageWork:
         page = _page(markdown, missing, _LINE, [_MAP])
 
         assert markdown_with_marks(markdown, page) == markdown
+
+
+@pytest.mark.parametrize(
+    ("label", "trailing"),
+    [
+        ("example.org/a_(b)", 0),
+        ("example.org/a_(b)).", 2),
+        ("(example.org/a))", 1),
+        ("example.org" + ")" * 100_000, 100_000),
+    ],
+    ids=["balanced", "closing-and-stop", "opened-before", "many-closing"],
+)
+def test_the_punctuation_after_a_link_is_counted_once(label: str, trailing: int) -> None:
+    # A hundred thousand closing parentheses are read in one pass, not recounted.
+    assert _liteparse_marks._trailing(label) == trailing
