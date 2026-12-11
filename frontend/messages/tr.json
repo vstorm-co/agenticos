@@ -17418,6 +17418,14 @@
         "name": "Kaydı sakla",
         "description": "Harici ID’si olan kaydı oluşturun veya güncelleyin."
       },
+      "teams_message_send": {
+        "name": "Mesaj gönder",
+        "description": "Botlarınızdan biri olarak bir Teams kanalına veya içindeki bir ileti dizisine mesaj gönderin ve kimliğini geri alın."
+      },
+      "teams_message_update": {
+        "name": "Mesajı güncelle",
+        "description": "Teams botlarınızdan birinin gönderdiği bir mesajın metnini değiştirin."
+      },
       "telegram_members_list": {
         "name": "Yöneticileri listele",
         "description": "Bir Telegram sohbetinin yöneticilerini listeleyin - bir bota bildirilen yalnızca budur."
@@ -19907,6 +19915,52 @@
           "values": {
             "title": "Değerler",
             "description": "Sütun kimliğine veya etiketine göre anahtarlanmış hücre değerleri"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Teams botu",
+            "description": "Bu adımın kuruluşun hangi Teams botu olarak işlem yapacağı"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams kanalı",
+            "description": "GET /channels/teams-conversations tarafından listelenen kanal kimliği"
+          },
+          "text": {
+            "title": "Mesaj"
+          },
+          "reply_to": {
+            "title": "Yanıtlanan",
+            "description": "Bir ileti dizisinin ilk mesajının kimliği, o dizide yanıtlamak için; boş bırakılırsa yeni bir mesaj gönderilir"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Teams botu",
+            "description": "Bu adımın kuruluşun hangi Teams botu olarak işlem yapacağı"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams kanalı",
+            "description": "GET /channels/teams-conversations tarafından listelenen kanal kimliği"
+          },
+          "message_id": {
+            "title": "Mesaj",
+            "description": "Bir gönderme adımının döndürdüğü kimlik"
+          },
+          "text": {
+            "title": "Yeni metin"
+          },
+          "thread_id": {
+            "title": "İleti dizisi",
+            "description": "Yanıt olarak gönderilen bir mesaj için gönderme adımının döndürdüğü thread_id"
           }
         }
       },

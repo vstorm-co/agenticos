@@ -1,5 +1,5 @@
 ---
-source_sha: "f810c783cb1e"
+source_sha: "18fa168c0c39"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -834,6 +834,23 @@ eines Telegram-Forenthemas. Die Nachricht wird in den Thread gepostet, nie als
 zitierte Antwort. Eine leere `thread_id` postet in den Kanal selbst. Eine Kanal- oder
 Thread-ID mit einem `:` darin oder ein Telegram-Thread, der keine Zahl ist, lässt den
 Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
+
+Ein Teams-Bot hat zwei eigene Schritte und nichts zum Zuhören: Ein Workflow kann
+als Teams-Bot posten, aber nicht von einem gestartet werden. **Nachricht senden**
+(`teams.message.send`) postet `text` als Markdown in einen Teamkanal und gibt die
+`message_id` weiter, die Teams vergeben hat, zusammen mit der `conversation_id` des
+Kanals und der `thread_id`, in der geantwortet wurde, falls vorhanden. **Nachricht
+aktualisieren** (`teams.message.update`) nimmt diese drei IDs und ersetzt den Text der
+Nachricht; derselbe Text zweimal ergibt dieselbe Nachricht, daher wird der Schritt
+wiederholt.
+
+Der Kanal ist die ID, die `GET /channels/teams-conversations` auflistet,
+ein Teamkanal, in dem der Bot des Schritts ist: Der Kanal eines anderen Bots, ein
+Gruppenchat oder ein Kanal, den der Bot laut Teams verlassen hat, scheitert mit
+`CHANNEL_NOT_IN_CONVERSATION`. `reply_to` antwortet im Thread eines Kanalbeitrags,
+angegeben mit dessen `message_id`; eine Nachrichten-ID, die Teams nicht kennt,
+scheitert mit `CHANNEL_MESSAGE_NOT_FOUND`. Bots können in Teams keine Emoji-Reaktionen
+setzen, daher gibt es keinen Reaktionsschritt.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

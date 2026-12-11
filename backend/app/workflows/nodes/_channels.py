@@ -29,22 +29,25 @@ from app.repositories import channel_bot as channel_bot_repo
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import ChannelAdapter
+from app.services.channels.teams import teams_adapter
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Failed, NodeResult, WorkflowError
 
 logger = logging.getLogger(__name__)
 
-# Teams and Discord have no workflow steps, and WhatsApp has none yet (#2076).
-type Platform = Literal["slack", "mattermost", "telegram"]
+# Discord has no workflow steps, and WhatsApp has none yet (#2076).
+type Platform = Literal["slack", "mattermost", "telegram", "teams"]
 
 PLATFORM_NAMES: dict[Platform, str] = {
     "slack": "Slack",
     "mattermost": "Mattermost",
     "telegram": "Telegram",
+    "teams": "Teams",
 }
 
-# The platforms a workflow can listen and answer on; a Teams bot's turns are not workflow input.
-WORKFLOW_PLATFORMS: tuple[Platform, ...] = tuple(PLATFORM_NAMES)
+# The platforms a workflow can listen and answer on; a Teams bot's turns are not
+# workflow input. Teams has write steps of its own (`teams.message.send`/`.update`).
+WORKFLOW_PLATFORMS: tuple[Platform, ...] = ("slack", "mattermost", "telegram")
 
 
 class ChannelBotConfig(BaseModel):
@@ -128,7 +131,7 @@ async def check_listening_bot(
     """The publish check for the Channel message trigger: a Slack, Mattermost or
     Telegram bot the author may act as - what it hears is the organization's, so
     listening to it takes `channels:manage` as speaking as it does. A Teams bot is
-    refused: workflows have no Teams steps."""
+    refused: a workflow can post as one, but not listen to it."""
     if not isinstance(config, ChannelBotConfig):
         return []
     bot = await _usable_bot(db, ctx, config.bot_id, None)
@@ -173,7 +176,8 @@ async def with_bot(config: ChannelBotConfig, platform: Platform, call: BotCall) 
             f"The {PLATFORM_NAMES[platform]} bot this step acts as is gone, switched off, "
             "or no longer yours to use",
         )
-    adapter = get_adapter(bot.platform)
+    # The job worker never registers the Teams adapter; `teams_adapter` registers it on first use.
+    adapter = teams_adapter() if bot.platform == "teams" else get_adapter(bot.platform)
     try:
         return await call(adapter, unseal_bot_token(bot), bot.api_base_url)
     except ChannelDirectoryUnsupported as exc:

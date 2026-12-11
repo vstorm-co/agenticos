@@ -1,5 +1,5 @@
 ---
-source_sha: "f810c783cb1e"
+source_sha: "18fa168c0c39"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -811,6 +811,22 @@ número de un tema de foro en Telegram. El mensaje se publica en el hilo, nunca 
 respuesta citada. Un `thread_id` vacío publica en el propio canal. Un id de canal o de
 hilo con un `:`, o un hilo de Telegram que no es un número, hace fallar el paso con
 `CHANNEL_TARGET_INVALID` antes de enviar nada.
+
+Un bot de Teams tiene dos pasos propios y nada para escuchar: un flujo de trabajo
+puede publicar como un bot de Teams, pero no puede iniciarlo uno. **Enviar un mensaje**
+(`teams.message.send`) publica `text` como Markdown en un canal de equipo y pasa el
+`message_id` que Teams le dio, con el `conversation_id` del canal y el `thread_id` en
+el que respondió, si lo hay. **Actualizar un mensaje** (`teams.message.update`) toma
+esos tres identificadores y sustituye el texto del mensaje; poner el mismo texto dos
+veces deja el mismo mensaje, así que se reintenta.
+
+El canal es el identificador que
+lista `GET /channels/teams-conversations`, un canal de equipo en el que está el bot del
+paso: el canal de otro bot, un chat de grupo o un canal que según Teams el bot
+abandonó falla con `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` responde en el hilo de
+una publicación del canal, indicando su `message_id`; un identificador de mensaje que
+Teams no conoce falla con `CHANNEL_MESSAGE_NOT_FOUND`. Los bots no pueden añadir
+reacciones con emoji en Teams, así que no hay paso de reacción.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

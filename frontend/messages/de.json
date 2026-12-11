@@ -21964,6 +21964,14 @@
         "name": "Datensatz speichern",
         "description": "Den Datensatz mit einer externen ID anlegen oder aktualisieren."
       },
+      "teams_message_send": {
+        "name": "Nachricht senden",
+        "description": "Eine Nachricht als einer Ihrer Bots in einem Teams-Kanal oder einem Thread darin posten und ihre ID zurückerhalten."
+      },
+      "teams_message_update": {
+        "name": "Nachricht aktualisieren",
+        "description": "Den Text einer Nachricht ersetzen, die einer Ihrer Teams-Bots gepostet hat."
+      },
       "telegram_members_list": {
         "name": "Administratoren auflisten",
         "description": "Die Administratoren eines Telegram-Chats auflisten – mehr erfährt ein Bot nicht."
@@ -24453,6 +24461,52 @@
           "values": {
             "title": "Werte",
             "description": "Zellwerte nach Spalten-ID oder Bezeichnung"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Teams-Bot",
+            "description": "Als welcher der Teams-Bots der Organisation dieser Schritt handelt"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams-Kanal",
+            "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"
+          },
+          "text": {
+            "title": "Nachricht"
+          },
+          "reply_to": {
+            "title": "Antwort auf",
+            "description": "Die ID der ersten Nachricht eines Threads, um in diesem Thread zu antworten; leer postet eine neue Nachricht"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Teams-Bot",
+            "description": "Als welcher der Teams-Bots der Organisation dieser Schritt handelt"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Teams-Kanal",
+            "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"
+          },
+          "message_id": {
+            "title": "Nachricht",
+            "description": "Die ID, die ein Senden-Schritt zurückgegeben hat"
+          },
+          "text": {
+            "title": "Neuer Text"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "Die thread_id, die der Senden-Schritt zurückgegeben hat, für eine als Antwort gepostete Nachricht"
           }
         }
       },

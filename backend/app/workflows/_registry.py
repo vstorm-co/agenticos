@@ -164,6 +164,8 @@ def load_builtins() -> None:
         table_record_query,
         table_record_update,
         table_record_upsert,
+        teams_message_send,
+        teams_message_update,
         text_compare,
         text_extract,
         transform,

@@ -771,6 +771,21 @@ is posted into the thread, never as a quoted reply. An empty `thread_id` posts t
 channel itself. A channel or thread id with a `:` in it, or a Telegram thread that is
 not a number, fails with `CHANNEL_TARGET_INVALID` before anything is sent.
 
+A Teams bot has two steps of its own and nothing to listen with: a workflow can post
+as a Teams bot but not be started by one. **Send a message** (`teams.message.send`) posts
+`text` as Markdown to a team channel and hands on the `message_id` Teams gave it,
+with the channel's `conversation_id` and the `thread_id` it answered in, if any.
+**Update a message** (`teams.message.update`) takes those three ids and replaces the
+message's text; setting the same text twice leaves the same message, so it is
+retried.
+
+The channel is the id `GET /channels/teams-conversations` lists, a team
+channel the step's bot is in: another bot's channel, a group chat, or a channel Teams
+says the bot left fails with `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` answers in the
+thread of a channel post, given that post's `message_id`; a message id Teams does not
+know fails with `CHANNEL_MESSAGE_NOT_FOUND`. Bots cannot add emoji reactions in Teams,
+so there is no reaction step.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
