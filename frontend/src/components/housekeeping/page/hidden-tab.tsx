@@ -6,7 +6,7 @@ import { EyeOff } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { resourceHref, typeHref } from "@/components/dashboard/widgets/housekeeping-links";
+import { typeHref } from "@/components/dashboard/widgets/housekeeping-links";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -37,7 +37,6 @@ export function HiddenTab() {
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const locale = useLocale();
-  const orgId = useTenantId();
   const { snoozed, muted, kept, isLoading, error, refetch } = useHiddenAndKept();
   const { unsnooze, unmute } = useHousekeepingDecisions();
 
@@ -61,7 +60,7 @@ export function HiddenTab() {
     <div className="flex flex-col gap-4">
       <Part title={t("snoozed")} rows={snoozed}>
         {(finding: HousekeepingFinding) => (
-          <HiddenRow key={finding.id} resource={finding} href={resourceHref(finding, orgId)}>
+          <HiddenRow key={finding.id} resource={finding}>
             <FindingBadge finding={finding} />
             <span className="text-muted-foreground text-xs">
               {th("hidden.until", { date: formatDate(finding.snoozed_until, locale) })}
@@ -144,7 +143,11 @@ interface HiddenResource extends IdentifiedResource {
   owner?: HousekeepingOwner | null;
 }
 
-/** Where a muted or kept resource is looked after; its list where it has no page. */
+/**
+ * Where a set-aside resource is looked after: its own page, or its whole list where it
+ * has none. Never a list's To review filter, which leaves out what was snoozed, muted
+ * or kept.
+ */
 function hiddenHref(resource: HiddenResource, orgId: string | null): string {
   switch (resource.resource_type) {
     case "agent":
@@ -165,20 +168,20 @@ function hiddenHref(resource: HiddenResource, orgId: string | null): string {
       return resource.parent_id
         ? `${ROUTES.AGENT_DETAIL(resource.parent_id)}?tab=evals`
         : ROUTES.EVALS_SUITES;
+    case "api_key":
+      return ROUTES.SETTINGS_API_KEYS;
+    case "channel_bot":
+      return ROUTES.CHANNELS;
+    case "secret":
+      return ROUTES.VAULT;
+    case "mcp_connection":
+      return ROUTES.MCP_SERVERS;
     default:
       return typeHref(resource.resource_type, orgId);
   }
 }
 
-function HiddenRow({
-  resource,
-  href,
-  children,
-}: {
-  resource: HiddenResource;
-  href?: string;
-  children: ReactNode;
-}) {
+function HiddenRow({ resource, children }: { resource: HiddenResource; children: ReactNode }) {
   const t = useTranslations("housekeeping.page.review");
   const orgId = useTenantId();
   const { mark, tag } = useResourceIdentity(resource);
@@ -187,7 +190,7 @@ function HiddenRow({
       {mark}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <Link
-          href={href ?? hiddenHref(resource, orgId)}
+          href={hiddenHref(resource, orgId)}
           className="min-w-0 truncate font-medium hover:underline"
         >
           {resource.resource_name || t("unnamed")}

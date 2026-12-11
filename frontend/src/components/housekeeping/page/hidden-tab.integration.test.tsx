@@ -104,6 +104,11 @@ beforeEach(() => {
       mute({ resource_type: "workflow", resource_id: "w1", resource_name: "Old flow" }),
       mute({ resource_type: "watch", resource_id: "wa1", resource_name: "Inbox watch" }),
       mute({ resource_type: "skill", resource_id: "s7", resource_name: "Legacy rules" }),
+      mute({ resource_type: "api_key", resource_id: "key9", resource_name: "Muted key" }),
+      mute({ resource_type: "channel_bot", resource_id: "b1", resource_name: "Old desk" }),
+      mute({ resource_type: "secret", resource_id: "v1", resource_name: "Old token" }),
+      mute({ resource_type: "mcp_connection", resource_id: "m1", resource_name: "Old tracker" }),
+      mute({ resource_type: "model_profile", resource_id: "mp1", resource_name: "Old model" }),
     ],
     keeps: [
       keep({ owner: { user_id: "ana", name: "Ana Nowak" } }),
@@ -219,7 +224,36 @@ describe("the Hidden and kept tab", () => {
     );
     expect(within(kept).getByRole("link", { name: "Unnamed resource" })).toHaveAttribute(
       "href",
-      "/settings/api-keys?show=review",
+      "/settings/api-keys",
+    );
+  });
+
+  it("links a set-aside key, bot, secret or server to its whole list, not its To review filter", async () => {
+    reads.findings = [
+      finding({
+        id: "sk",
+        resource_type: "api_key",
+        resource_id: "key8",
+        resource_name: "Snoozed key",
+        params: { days: 100 },
+      }),
+    ];
+    show();
+    const snoozed = await screen.findByRole("region", { name: "Snoozed" });
+    expect(within(snoozed).getByRole("link", { name: "Snoozed key" })).toHaveAttribute(
+      "href",
+      "/settings/api-keys",
+    );
+    const muted = screen.getByRole("region", { name: "Never remind me" });
+    for (const [name, href] of [
+      ["Muted key", "/settings/api-keys"],
+      ["Old desk", "/channels"],
+      ["Old token", "/vault"],
+      ["Old tracker", "/mcp-servers"],
+    ])
+      expect(within(muted).getByRole("link", { name })).toHaveAttribute("href", href);
+    expect(within(muted).getByRole("link", { name: "Old model" }).getAttribute("href")).not.toMatch(
+      /show=review/,
     );
   });
 
