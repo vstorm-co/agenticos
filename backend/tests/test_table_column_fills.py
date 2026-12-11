@@ -743,8 +743,8 @@ async def test_a_lookup_read_keeps_the_value_it_showed_for_the_answer_to_be_chec
     cell = await filler.next_cell(PAYLOAD)
 
     assert isinstance(cell, module._Cell)
-    assert cell.computed == {str(rate): "Rate: 100"}
-    assert [read.id for read in cell.reads] == [rate]
+    assert cell.shown == {str(rate): "Rate: 100"}
+    assert cell.reads == (rate,)
 
 
 @pytest.mark.parametrize(
@@ -858,6 +858,8 @@ def _cell(fill, record_id, **rest) -> module._Cell:
             "prompt": "?",
             "review_when_unsure": True,
             "inputs": {},
+            "shown": {},
+            "reads": (),
             **rest,
         }
     )
@@ -980,6 +982,13 @@ _RATE = ColumnDef(
 )
 _TOTAL = ColumnDef(id=uuid.uuid4(), label="Total", type="formula", formula="{Price} * 2")
 _CUSTOMER = ColumnDef(id=uuid.uuid4(), label="Customer", type="link", link_table_id=uuid.uuid4())
+_HOT = uuid.uuid4()
+_PRIORITY = ColumnDef(
+    id=uuid.uuid4(),
+    label="Priority",
+    type="single_select",
+    options=[OptionDef(id=_HOT, label="High")],
+)
 
 
 def _shown(values=None, links=None) -> SimpleNamespace:
@@ -1021,41 +1030,50 @@ async def test_a_formula_read_keeps_the_value_it_showed_for_the_answer_to_be_che
     cell = await filler.next_cell(PAYLOAD)
 
     assert isinstance(cell, module._Cell)
-    assert cell.computed == {str(total.id): "Total: Acme"}
+    assert cell.shown == {str(total.id): "Total: Acme"}
 
 
 @pytest.mark.parametrize(
-    ("read", "before", "now", "asked_again"),
+    ("read", "before", "now", "asked_again", "current"),
     [
-        (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [120]}), True),
-        (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [100]}), False),
+        (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [120]}), True, None),
+        (_RATE, _shown({str(_RATE.id): [100]}), _shown({str(_RATE.id): [100]}), False, None),
         # Codex on #3959: a formula redefined keeps every stored cell as it was.
-        (_TOTAL, _shown({str(_TOTAL.id): 20}), _shown({str(_TOTAL.id): 30}), True),
+        (_TOTAL, _shown({str(_TOTAL.id): 20}), _shown({str(_TOTAL.id): 30}), True, None),
         # Codex on #3959: a linked record renamed keeps the link's own ids.
         (
             _CUSTOMER,
             _shown(links={str(_CUSTOMER.id): [SimpleNamespace(label="Acme")]}),
             _shown(links={str(_CUSTOMER.id): [SimpleNamespace(label="Acme Ltd")]}),
             True,
+            None,
+        ),
+        # Codex on #3959: an option renamed keeps the id the record holds.
+        (
+            _PRIORITY,
+            _shown({str(_PRIORITY.id): str(_HOT)}),
+            _shown({str(_PRIORITY.id): str(_HOT)}),
+            True,
+            _PRIORITY.model_copy(update={"options": [OptionDef(id=_HOT, label="Low")]}),
         ),
     ],
 )
 async def test_a_value_read_from_a_linked_record_that_changed_meanwhile_asks_again(
-    monkeypatch, read, before, now, asked_again
+    monkeypatch, read, before, now, asked_again, current
 ):
     """Codex on #3959: a lookup's linked rate changing leaves the record's own cells equal."""
     record = _record({str(COMPANY): "Company A"})
     fill = _fill(pending=_queued(record.id))
-    filler = _filler(monkeypatch, fill, record=record)
+    filler = _filler(monkeypatch, fill, columns=[*_columns(), current or read], record=record)
     update = AsyncMock()
     monkeypatch.setattr(filler, "update_record_cells", update)
     # The stub record is no full row; what matters is what the read-through shows now.
     monkeypatch.setattr(module, "RecordRead", SimpleNamespace(model_validate=lambda row: row))
     monkeypatch.setattr(filler, "_read_through", AsyncMock(return_value=now))
     filler.db.begin_nested = MagicMock(return_value=_nested())
-    computed = module._read_values(before, [read])
+    shown = module._read_values(before, [read])
 
-    await filler.settle(_cell(fill, record.id, computed=computed, reads=(read,)), _answered(12))
+    await filler.settle(_cell(fill, record.id, shown=shown, reads=(read.id,)), _answered(12))
 
     if asked_again:
         update.assert_not_awaited()

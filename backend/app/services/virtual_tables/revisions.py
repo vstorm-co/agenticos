@@ -153,18 +153,6 @@ class RevisionOperations(RecordOperations):
             if not column.archived and column.type not in READ_ONLY_TYPES
         }
         *later, written = history
-        # What a cell held before its column changed type is in the old type, and an
-        # option's id put back into a text column reads as the id. The schema says so
-        # even where the change rewrote nothing here, the cell then being empty.
-        since = await self._types_since(table.id, written.created_at)
-        retyped = [
-            column.label for key, column in restorable.items() if len(since.get(key, ())) > 1
-        ]
-        if retyped:
-            raise BadRequestError(
-                message="A column changed type since that revision, so it cannot be put back",
-                details={"revision": revision, "columns": retyped},
-            )
         values = dict(record.values)
         for row in later:
             before = row.before or {}
@@ -176,6 +164,17 @@ class RevisionOperations(RecordOperations):
         changes = {
             key: values.get(key) for key in restorable if values.get(key) != record.values.get(key)
         }
+        # What a cell held before its column changed type is in the old type, and an
+        # option's id put back into a text column reads as the id. The schema says so
+        # even where the change rewrote nothing here, the cell then being empty; a
+        # retyped column whose cell the restore leaves as it is stops nothing.
+        since = await self._types_since(table.id, written.created_at)
+        retyped = [restorable[key].label for key in changes if len(since.get(key, ())) > 1]
+        if retyped:
+            raise BadRequestError(
+                message="A column changed type since that revision, so it cannot be put back",
+                details={"revision": revision, "columns": retyped},
+            )
         return await self.update_record(
             ctx,
             table.id,

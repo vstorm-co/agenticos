@@ -606,7 +606,7 @@ link to the run. A person's edit always wins: it clears the mark, and only a ref
 over it. When cells need review, the member whose change or **Start** began the fill gets
 one **Cells to review** notification a day for the column.
 
-An answer is not written when a cell it was worked out from changed while the agent answered, or a value a lookup or rollup it reads took from a linked record: the record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
+An answer is not written when what the agent read changed while it answered: a cell it was worked out from, a value a lookup or rollup took from a linked record, a formula's definition, or the name of a column or a select's option it read. The record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
 
 A fill writes at most 500 cells, and a table's fills started in the last 24 hours at most
 2,000 together; the rest wait for a later fill. Each fill checks that count before

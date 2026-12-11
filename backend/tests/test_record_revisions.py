@@ -211,3 +211,17 @@ async def test_a_type_change_of_a_column_a_restore_leaves_alone_does_not_stop_it
     sent = service.update_record.await_args
     assert sent is not None
     assert sent.args[3].values == {TITLE: "first"}
+
+
+async def test_a_retyped_column_the_restore_does_not_change_does_not_stop_it(service):
+    # Codex on #3959: a select that was always empty here, later made text, does
+    # not stop putting back an unrelated cell.
+    record = _record(2, {NOTES: "b"})
+    later = [_row(2, before={NOTES: "a"}, after={NOTES: "b"})]
+    schemas = [
+        _schema(AT - timedelta(days=1), title="single_select"),
+        _schema(AT + timedelta(hours=1)),
+    ]
+    await _restore(service, record, later, revision=1, expected=2, schemas=schemas)
+    sent = service.update_record.await_args
+    assert sent is not None and sent.args[3].values == {NOTES: "a"}

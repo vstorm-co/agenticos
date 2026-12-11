@@ -1,5 +1,5 @@
 ---
-source_sha: "a5d6df1e324c"
+source_sha: "098d84af1074"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -638,7 +638,7 @@ marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el
 cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
 por columna.
 
-Una respuesta no se escribe cuando una celda de la que se dedujo cambió mientras el agente respondía, o un valor que un `lookup` o un `rollup` que lee tomó de un registro enlazado: se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
+Una respuesta no se escribe cuando lo que el agente leyó cambió mientras respondía: una celda de la que se dedujo, un valor que un `lookup` o un `rollup` tomó de un registro enlazado, la definición de una fórmula o el nombre de una columna u opción de selección leída. Se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
 
 Un relleno escribe como mucho 500 celdas, y los rellenos de una tabla iniciados en las
 últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cada relleno comprueba ese

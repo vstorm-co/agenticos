@@ -1,5 +1,5 @@
 ---
-source_sha: "a5d6df1e324c"
+source_sha: "098d84af1074"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -677,7 +677,7 @@ gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen übersc
 Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
 begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**.
 
-Eine Antwort wird nicht geschrieben, wenn sich eine Zelle, aus der sie ermittelt wurde, geändert hat, während der Agent antwortete, oder ein Wert, den ein gelesener `lookup` oder `rollup` aus einem verknüpften Datensatz übernommen hat: Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
+Eine Antwort wird nicht geschrieben, wenn sich das Gelesene geändert hat, während der Agent antwortete: eine Zelle, aus der sie ermittelt wurde, ein Wert, den ein `lookup` oder `rollup` aus einem verknüpften Datensatz übernommen hat, die Definition einer Formel oder der Name einer gelesenen Spalte oder Auswahloption. Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
 
 Ein Füllen schreibt höchstens 500 Zellen, die in den letzten 24 Stunden gestarteten
 Füllvorgänge einer Tabelle zusammen höchstens 2.000; der Rest wartet auf ein späteres

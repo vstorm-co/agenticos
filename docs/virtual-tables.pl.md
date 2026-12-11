@@ -1,5 +1,5 @@
 ---
-source_sha: "a5d6df1e324c"
+source_sha: "098d84af1074"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -630,7 +630,7 @@ nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, 
 którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
 **Cells to review** dziennie na kolumnę.
 
-Odpowiedź nie jest zapisywana, gdy komórka, z której ją wyliczono, zmieniła się w czasie odpowiadania agenta, albo wartość, którą odczytywany `lookup` lub `rollup` wziął z połączonego rekordu: rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
+Odpowiedź nie jest zapisywana, gdy w czasie odpowiadania agenta zmieniło się to, co odczytał: komórka, z której ją wyliczono, wartość, którą `lookup` lub `rollup` wziął z połączonego rekordu, definicja formuły albo nazwa odczytywanej kolumny lub opcji wyboru. Rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
 
 Jedno wypełnianie zapisuje najwyżej 500 komórek, a wypełniania tabeli rozpoczęte w ciągu
 ostatnich 24 godzin razem najwyżej 2000; reszta czeka na kolejne wypełnianie. Każde wypełnianie sprawdza ten

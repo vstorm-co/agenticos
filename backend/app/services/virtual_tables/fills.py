@@ -559,11 +559,12 @@ class _Cell:
     review_when_unsure: bool
     inputs: dict[str, JsonValue]
     """The cells the prompt was built from, by column id, as they were when it was asked."""
-    computed: dict[str, JsonValue] | None = None
-    """The read columns as the prompt showed them, when one is worked out - by a
-    formula, whose definition can change, or from linked records - so its change
-    leaves this record's own cells as they were (Codex on #3959)."""
-    reads: tuple[ColumnDef, ...] = ()
+    shown: dict[str, JsonValue]
+    """The read columns as the prompt showed them, by column id. Shown again with the
+    columns as they are when the answer is settled, a change that leaves this
+    record's own cells as they were still tells: a formula redefined, a linked
+    record's value, a select option renamed (Codex on #3959)."""
+    reads: tuple[UUID, ...]
     """The columns the prompt shows, to show them again when the answer is settled."""
 
 
@@ -642,10 +643,8 @@ class ColumnFiller(RecordOperations):
             # on change follows them: a formula's value is never stored, so its
             # own cell would compare equal however its inputs changed.
             inputs={str(read): record.values.get(str(read)) for read in reached.columns},
-            computed=_read_values(shown, reads)
-            if reached.linked or any(read.type == "formula" for read in reads)
-            else None,
-            reads=tuple(reads),
+            shown=_read_values(shown, reads),
+            reads=tuple(read.id for read in reads),
         )
 
     async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
@@ -728,7 +727,9 @@ class ColumnFiller(RecordOperations):
 
         `inputs_changed`, writing nothing, when a cell the answer was worked out from
         holds something else now - one of the record's own, a value a lookup or
-        rollup read from a linked record, or a formula since redefined (Codex on #3959).
+        rollup read from a linked record, a formula since redefined, or a select
+        option since renamed: the prompt it answered would read differently now
+        (Codex on #3959).
         """
         record = await virtual_table_repo.get_record(
             self.db,
@@ -742,9 +743,11 @@ class ColumnFiller(RecordOperations):
             return None
         if any(record.values.get(read) != value for read, value in cell.inputs.items()):
             return "inputs_changed"
-        if cell.computed is not None and table is not None:
+        if table is not None and cell.reads:
+            by_id = {column.id: column for column in await self._columns(table)}
+            reads = [by_id[read] for read in cell.reads if read in by_id]
             now = await self._read_through(cell.ctx, table, RecordRead.model_validate(record))
-            if _read_values(now, cell.reads) != cell.computed:
+            if _read_values(now, reads) != cell.shown:
                 return "inputs_changed"
         note: str | None = answered.failure
         value: Scalar = None
