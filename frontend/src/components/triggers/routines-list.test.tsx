@@ -148,16 +148,21 @@ vi.mock("@/components/watches/watches-card", () => ({
     watch,
     onArchive,
     onRestore,
+    onEdit,
     review,
   }: {
     watch: { title: string };
     onArchive: () => void;
     onRestore: () => void;
+    onEdit: () => void;
     review?: React.ReactNode;
   }) => (
     <li>
       {watch.title}
       {review}
+      <button type="button" onClick={onEdit}>
+        edit {watch.title}
+      </button>
       <button type="button" onClick={onArchive}>
         archive {watch.title}
       </button>
@@ -167,7 +172,25 @@ vi.mock("@/components/watches/watches-card", () => ({
     </li>
   ),
 }));
-vi.mock("@/components/watches/watch-dialog", () => ({ WatchDialog: () => null }));
+vi.mock("@/components/watches/watch-dialog", () => ({
+  WatchDialog: ({
+    review,
+  }: {
+    review?: {
+      finding: { reason_key: string };
+      actions: { label: string; onSelect: () => void }[];
+    };
+  }) => (
+    <div role="dialog">
+      {review ? `reviews ${review.finding.reason_key}` : "no review"}
+      {review?.actions.map((action) => (
+        <button key={action.label} type="button" onClick={action.onSelect}>
+          dialog {action.label}
+        </button>
+      ))}
+    </div>
+  ),
+}));
 beforeEach(() => {
   state.error = null;
   state.loading = false;
@@ -434,6 +457,25 @@ it("pauses and archives a watch from its review menu", async () => {
 
   expect(state.updateWatch).toHaveBeenCalledWith({ id: "monitor", changes: { is_active: false } });
   expect(state.archiveWatch).toHaveBeenCalledWith("monitor");
+});
+
+it("hands a watch's dialog its suggestion and the row's Review menu", async () => {
+  state.findings = { monitor: { id: "f2", reason_key: "output_unread" } };
+  state.archiveWatch.mockResolvedValue(undefined);
+  render(<RoutinesList />);
+
+  await userEvent.click(screen.getByRole("button", { name: /^edit / }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("reviews output_unread");
+  await userEvent.click(screen.getByRole("button", { name: "dialog Archive" }));
+  expect(state.archiveWatch).toHaveBeenCalledWith("monitor");
+});
+
+it("opens a watch with nothing suggested without a Review menu", async () => {
+  render(<RoutinesList />);
+
+  await userEvent.click(screen.getByRole("button", { name: /^edit / }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("no review");
 });
 
 it("deletes a long-archived watch after a plain confirmation", async () => {

@@ -10,6 +10,7 @@ import {
   FindingBadge,
   HousekeepingBanner,
   ReviewFilter,
+  type FindingAction,
 } from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
@@ -153,50 +154,51 @@ function RoutineResults({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
+  const watchActions = (watch: Watch): FindingAction[] => {
+    const archived = watch.archived_at != null;
+    return [
+      ...(watch.is_active && !archived
+        ? [
+            {
+              key: "pause",
+              label: th("actions.pause"),
+              onSelect: () =>
+                void act(
+                  () => monitoring.update({ id: watch.id, changes: { is_active: false } }),
+                  tw("paused"),
+                ),
+            },
+          ]
+        : []),
+      ...(!archived
+        ? [
+            {
+              key: "archive",
+              label: th("actions.archive"),
+              onSelect: () => void act(() => monitoring.archive(watch.id), tw("archived")),
+            },
+          ]
+        : [
+            {
+              key: "delete",
+              label: th("actions.delete"),
+              destructive: true,
+              onSelect: () => setDeletingWatch(watch),
+            },
+          ]),
+    ];
+  };
   const watchReview = (watch: Watch): ReactNode => {
     const finding = openFinding("watch", watch);
     if (!finding) return null;
-    const archived = watch.archived_at != null;
     return (
       <>
         <FindingBadge finding={finding} />
-        <FindingActions
-          finding={finding}
-          actions={[
-            ...(watch.is_active && !archived
-              ? [
-                  {
-                    key: "pause",
-                    label: th("actions.pause"),
-                    onSelect: () =>
-                      void act(
-                        () => monitoring.update({ id: watch.id, changes: { is_active: false } }),
-                        tw("paused"),
-                      ),
-                  },
-                ]
-              : []),
-            ...(!archived
-              ? [
-                  {
-                    key: "archive",
-                    label: th("actions.archive"),
-                    onSelect: () => void act(() => monitoring.archive(watch.id), tw("archived")),
-                  },
-                ]
-              : [
-                  {
-                    key: "delete",
-                    label: th("actions.delete"),
-                    destructive: true,
-                    onSelect: () => setDeletingWatch(watch),
-                  },
-                ]),
-          ]}
-        />
+        <FindingActions finding={finding} actions={watchActions(watch)} />
       </>
     );
   };
+  const editingFinding = editing ? openFinding("watch", editing) : undefined;
   return (
     <>
       {routineId === null && watchId === null && (
@@ -361,6 +363,7 @@ function RoutineResults({
         <WatchDialog
           open
           watch={editing}
+          review={editingFinding && { finding: editingFinding, actions: watchActions(editing) }}
           onOpenChange={(open) => {
             if (!open) setEditing(null);
           }}
