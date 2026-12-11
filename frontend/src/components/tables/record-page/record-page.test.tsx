@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useTableViewStore } from "@/stores";
+import { useOrgStore, useTableViewStore } from "@/stores";
 import type {
   ColumnDef,
   RecordComment,
@@ -29,8 +29,9 @@ vi.mock("@/lib/api-client", async () => {
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
   useSearchParams: () => searchParams.current,
   usePathname: () => "/tables/t1/records/r1",
   useParams: () => ({}),
@@ -151,6 +152,14 @@ function serve(url: string) {
   if (url.startsWith("/tables/t1/records/r1/comments"))
     return Promise.resolve({ items: comments, has_more: false });
   if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
+  if (url.startsWith("/orgs/o1/members"))
+    return Promise.resolve({
+      items: [
+        { user_id: "u2", full_name: "Grace Hopper", email: "grace@example.com" },
+        { user_id: "u3", full_name: "", email: "lin@example.com" },
+      ],
+      total: 2,
+    });
   if (url === "/agents")
     return Promise.resolve({
       items: [
@@ -173,8 +182,23 @@ beforeEach(() => {
   answers = [];
   searchParams.current = new URLSearchParams();
   useTableViewStore.getState().reset();
+  useOrgStore.setState({ activeOrgId: null });
   vi.mocked(apiClient.get).mockImplementation((url: string) => serve(url) as never);
 });
+
+/** Serve every read, but refuse the first one of `failing` until `fixed` is called. */
+function failFirst(failing: string) {
+  let broken = true;
+  vi.mocked(apiClient.get).mockImplementation(
+    (url: string) =>
+      (broken && url.startsWith(failing)
+        ? Promise.reject(new Error("offline"))
+        : serve(url)) as never,
+  );
+  return () => {
+    broken = false;
+  };
+}
 
 describe("namedIn", () => {
   it("keeps only the people whose @name is still in the body, once each", () => {
@@ -208,7 +232,7 @@ describe("RecordPage", () => {
           : serve(url)) as never,
     );
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
-    const retry = await screen.findByRole("button", { name: /retry/i });
+    const retry = await screen.findByRole("button", { name: /retry|try again/i });
     failing = false;
     await userEvent.click(retry);
 
@@ -246,7 +270,39 @@ describe("RecordPage", () => {
         ? Promise.reject(new ApiError(404, "Record not found", { detail: "Record not found" }))
         : serve(url)) as never);
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
-    expect(await screen.findByRole("button", { name: /retry/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /retry|try again/i })).toBeTruthy();
+  });
+
+  it("names a record whose first column is yes or no by that answer", async () => {
+    const done: ColumnDef = { ...columns[0]!, id: "b1", label: "Done", type: "boolean" };
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === "/tables/t1"
+        ? Promise.resolve({ ...table, columns: [done] })
+        : url === "/tables/t1/records/r1"
+          ? Promise.resolve({ ...record, values: { b1: true } })
+          : serve(url)) as never);
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByRole("heading", { name: "True" })).toBeTruthy();
+  });
+
+  it("goes back to the table when the record turns out to be deleted", async () => {
+    let reads = 0;
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === "/tables/t1/records/r1" && ++reads > 1)
+        return Promise.reject(new ApiError(404, "gone"));
+      return serve(url);
+    }) as never);
+    vi.mocked(apiClient.patch).mockRejectedValue(
+      new ApiError(409, "stale", {
+        error: { code: "REVISION_CONFLICT", message: "stale", details: null },
+      }),
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const name = await screen.findByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Northwind Ltd");
+    name.blur();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/t1"));
   });
 
   it("commits a field against the record's revision", async () => {
@@ -285,6 +341,37 @@ describe("RecordActivity", () => {
       }),
     );
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("reads a yes/no change as its words, and offers the read again when it fails", async () => {
+    const done: ColumnDef = { ...columns[0]!, id: "b1", label: "Done", type: "boolean" };
+    const fixed = failFirst("/tables/t1/records/r1/revisions");
+    render(<RecordActivity tableId="t1" record={record} columns={[...columns, done]} canEdit />, {
+      wrapper,
+    });
+    const retry = await screen.findByRole("button", { name: /retry|try again/i });
+    fixed();
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url.startsWith("/tables/t1/records/r1/revisions")
+        ? Promise.resolve({
+            items: [{ ...revisions[0]!, before: { b1: false }, after: { b1: true } }],
+            has_more: false,
+          })
+        : serve(url)) as never);
+    await userEvent.click(retry);
+    expect(await screen.findByText("True")).toBeTruthy();
+    expect(screen.getByText("False")).toBeTruthy();
+  });
+
+  it("keeps the record as it is when a restore is cancelled", async () => {
+    render(<RecordActivity tableId="t1" record={record} columns={columns} canEdit />, {
+      wrapper,
+    });
+    await userEvent.click((await screen.findAllByRole("button", { name: "Restore" }))[0]!);
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it("draws a select's change in its options' colours, an empty side as empty", async () => {
@@ -558,6 +645,71 @@ describe("RecordComments", () => {
     );
   });
 
+  it("picks people and agents from the keyboard and sends on Ctrl+Enter", async () => {
+    useOrgStore.setState({ activeOrgId: "o1" });
+    vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: [] });
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    const box = await screen.findByRole("combobox", { name: "Comment" });
+    // Nothing to send yet: Ctrl+Enter does nothing.
+    await userEvent.type(box, "{Control>}{Enter}{/Control}");
+    expect(apiClient.post).not.toHaveBeenCalled();
+
+    await userEvent.type(box, "@");
+    expect(await screen.findByRole("option", { name: /Grace Hopper/ })).toBeTruthy();
+    // A member with no name is offered by their address.
+    expect(screen.getByRole("option", { name: /lin@example.com/ })).toBeTruthy();
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}{Escape}");
+    expect(box).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.type(box, "Gr");
+    await waitFor(() => expect(box).toHaveAttribute("aria-expanded", "true"));
+    await userEvent.keyboard("{Tab}");
+    // The same person named twice is one mention.
+    await userEvent.type(box, "and @Gr");
+    await waitFor(() => expect(box).toHaveAttribute("aria-expanded", "true"));
+    await userEvent.keyboard("{Enter}");
+    await userEvent.type(box, "{Control>}{Enter}{/Control}");
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", {
+        body: expect.stringContaining("@Grace Hopper"),
+        mentions: ["u2"],
+      }),
+    );
+  });
+
+  it("offers the comments again when they cannot be read", async () => {
+    const fixed = failFirst("/tables/t1/records/r1/comments");
+    comments = [comment()];
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    const retry = await screen.findByRole("button", { name: /retry|try again/i });
+    fixed();
+    await userEvent.click(retry);
+    expect(await screen.findByText("Call them on Monday")).toBeTruthy();
+  });
+
+  it("cancels an edit, a reply opened from a reply, and a delete", async () => {
+    comments = [comment(), comment({ id: "k2", parent_id: "k1", body: "Done" })];
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    await screen.findByText("Done");
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getAllByRole("combobox", { name: "Comment" })).toHaveLength(1);
+
+    // Replying to a reply answers in its thread.
+    await userEvent.click(screen.getAllByRole("button", { name: "Reply" })[1]!);
+    expect(screen.getAllByRole("combobox", { name: "Comment" })).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getAllByRole("combobox", { name: "Comment" })).toHaveLength(1);
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]!);
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
   it("marks the comment a link points at", async () => {
     comments = [comment(), comment({ id: "k2", body: "Second" })];
     searchParams.current = new URLSearchParams("comment=k2");
@@ -580,6 +732,15 @@ describe("RecordLinkedFrom", () => {
     );
     expect(screen.getByText("Deals · Company")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sales" }).getAttribute("href")).toBe("/projects/p1");
+  });
+
+  it("offers the read again when it fails", async () => {
+    const fixed = failFirst("/tables/t1/records/r1/linked-from");
+    render(<LinkedFromCard tableId="t1" recordId="r1" />, { wrapper });
+    const retry = await screen.findByRole("button", { name: /retry|try again/i });
+    fixed();
+    await userEvent.click(retry);
+    expect(await screen.findByRole("link", { name: "Q1 renewal" })).toBeTruthy();
   });
 
   it("draws no section when nothing links here", async () => {

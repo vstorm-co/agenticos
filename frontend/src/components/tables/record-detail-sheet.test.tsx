@@ -17,6 +17,18 @@ vi.mock("@/lib/api-client", async () => {
 const deleteLater = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-deferred-delete", () => ({ useDeferredDelete: () => deleteLater }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// The draft dialog is tested on its own; here only where its accepted answer goes.
+vi.mock("./directives/agent-draft", async () => {
+  const actual = await vi.importActual<typeof import("./directives/agent-draft")>(
+    "./directives/agent-draft",
+  );
+  return {
+    ...actual,
+    AgentDraftDialog: ({ onAccept }: { onAccept: (markdown: string, runId: string) => void }) => (
+      <button onClick={() => onAccept("Drafted text", "run-9")}>Insert draft</button>
+    ),
+  };
+});
 
 const columns: ColumnDef[] = [
   {
@@ -161,6 +173,35 @@ describe("RecordDetailSheet", () => {
     renderSheet();
     expect(screen.getByText("Name")).toBeInTheDocument();
     expect(screen.queryByText("Retired field")).not.toBeInTheDocument();
+  });
+
+  it("writes an agent's accepted draft into the document, naming its run", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({ ...record, revision: 2 });
+    const notes: ColumnDef = {
+      id: "c3",
+      label: "Notes",
+      type: "rich_text",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    renderSheet({ columns: [...columns, notes] });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "/");
+    await user.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await user.click(screen.getByRole("button", { name: "Insert draft" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/tables/t1/records/r1",
+        expect.objectContaining({
+          values: { c3: expect.stringContaining("Drafted text") },
+          drafted_by_run_id: "run-9",
+        }),
+      ),
+    );
   });
 
   it("commits a field edit against the record's own revision", async () => {

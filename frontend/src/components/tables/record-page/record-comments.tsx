@@ -109,9 +109,8 @@ function CommentBox({
     () => (query === null ? [] : matching(offered, query.query).slice(0, 12)),
     [offered, query],
   );
-  const pick = (item: Mentionable) => {
-    if (query === null) return;
-    const next = insertMention(body, query, item);
+  const pick = (item: Mentionable, at: MentionQuery) => {
+    const next = insertMention(body, at, item);
     setBody(next.text);
     setQuery(null);
     const named = { id: item.id, name: item.name };
@@ -165,7 +164,7 @@ function CommentBox({
         }
         onBlur={() => setQuery(null)}
         onKeyDown={(event) => {
-          if (menuOpen) {
+          if (query !== null) {
             if (matches.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
               event.preventDefault();
               const step = event.key === "ArrowDown" ? 1 : -1;
@@ -174,7 +173,7 @@ function CommentBox({
             }
             if (matches.length && (event.key === "Enter" || event.key === "Tab")) {
               event.preventDefault();
-              pick(matches[index] ?? matches[0]!);
+              pick(matches[index] ?? matches[0]!, query);
               return;
             }
             if (event.key === "Escape") {
@@ -189,14 +188,14 @@ function CommentBox({
           }
         }}
       />
-      {menuOpen && (
+      {query !== null && (
         <MentionPalette
           id={menuId}
           placement="inline"
           items={matches}
           selectedIndex={index}
           onSelectIndex={setIndex}
-          onPick={pick}
+          onPick={(item) => pick(item, query)}
           isLoading={membersLoading || (asks && agentsLoading)}
           failed={Boolean(membersError)}
         />

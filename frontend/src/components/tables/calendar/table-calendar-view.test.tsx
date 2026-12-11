@@ -407,6 +407,20 @@ describe("TableCalendarView", () => {
     );
   });
 
+  it("starts a pointer drag of a month bar from the day under the pointer", async () => {
+    mockRead({ records: [entry("a", "2026-12-07", { end: "2026-12-09", revision: 2 })] });
+    renderCalendar();
+    await screen.findAllByRole("button", { name: "Record a" });
+    const chip = screen.getByRole("button", { name: "Record a" }).closest("[data-calendar-entry]")!;
+    vi.spyOn(chip.parentElement!, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 300, 20),
+    );
+    // The pointer path is the drag's own; pressing the bar must not throw or move it.
+    fireEvent.pointerDown(chip, { clientX: 250, clientY: 10, pointerId: 1, button: 0 });
+    fireEvent.pointerUp(chip, { clientX: 250, clientY: 10, pointerId: 1 });
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
   it("writes nothing for a record dropped back on its own day", async () => {
     mockRead({ records: [entry("a", "2026-12-03")] });
     renderCalendar();
@@ -481,6 +495,15 @@ describe("TableCalendarView", () => {
     await waitFor(() => expect(onOpenRecord).toHaveBeenCalledWith(full("a", 1, "2026-12-03")));
     await user.click(screen.getByRole("button", { name: "Add a record on 2026-12-15" }));
     expect(onAddRecord).toHaveBeenCalledWith({ due: "2026-12-15" });
+  });
+
+  it.each(["week", "day"] as const)("opens a record clicked in a %s", async (mode) => {
+    mockRead({ records: [entry("a", "2026-12-09")] }, { a: full("a", 1, "2026-12-09") });
+    const { onOpenRecord } = renderCalendar({ config: { ...CONFIG, mode } });
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(await screen.findByRole("button", { name: "Record a" }));
+    await waitFor(() => expect(onOpenRecord).toHaveBeenCalledWith(full("a", 1, "2026-12-09")));
   });
 
   it("says why a record could not be opened", async () => {

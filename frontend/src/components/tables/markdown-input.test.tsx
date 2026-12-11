@@ -5,6 +5,35 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MarkdownInput } from "./markdown-input";
 import { uploadTableImage, discardTableImage } from "@/lib/tables-api";
 vi.mock("@/lib/tables-api", () => ({ uploadTableImage: vi.fn(), discardTableImage: vi.fn() }));
+// The pickers are tested on their own; here only what the input does with their answer.
+vi.mock("./directives/directive-picker", () => ({
+  DirectivePicker: ({
+    onClose,
+    onInsert,
+  }: {
+    onClose: () => void;
+    onInsert: (t: string) => void;
+  }) => (
+    <div>
+      <button onClick={onClose}>Close picker</button>
+      <button onClick={() => onInsert("```table-chart\ntable: t\n```")}>Insert chart</button>
+    </div>
+  ),
+}));
+vi.mock("./directives/agent-draft", () => ({
+  AgentDraftDialog: ({
+    onClose,
+    onAccept,
+  }: {
+    onClose: () => void;
+    onAccept: (markdown: string, runId: string) => void;
+  }) => (
+    <div>
+      <button onClick={onClose}>Close draft</button>
+      <button onClick={() => onAccept("Drafted text", "run-9")}>Insert draft</button>
+    </div>
+  ),
+}));
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(discardTableImage).mockResolvedValue(undefined);
@@ -112,4 +141,59 @@ it("surfaces failed cleanup rather than claiming the paste succeeded", async () 
   await waitFor(() => expect(discardTableImage).toHaveBeenCalledWith("table", "first"));
   expect(screen.getByRole("alert")).toHaveTextContent("Could not paste the image");
   expect(screen.getByRole("textbox")).toHaveValue("");
+});
+
+it("closes a block picker without writing, and writes the block it inserts", async () => {
+  render(<Editor />);
+  const input = screen.getByRole("textbox", { name: "Body" });
+  await userEvent.type(input, "/");
+  await userEvent.click(screen.getByRole("button", { name: "Chart from a table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Close picker" }));
+  expect(screen.queryByRole("button", { name: "Close picker" })).toBeNull();
+  expect(input).toHaveValue("/");
+
+  await userEvent.clear(input);
+  await userEvent.type(input, "/");
+  await userEvent.click(screen.getByRole("button", { name: "Chart from a table" }));
+  await userEvent.click(screen.getByRole("button", { name: "Insert chart" }));
+  expect(input).toHaveValue("```table-chart\ntable: t\n```\n");
+});
+
+it("offers an agent's draft only for a record, and writes what was inserted with its run", async () => {
+  const onAccept = vi.fn();
+  function Drafting() {
+    const [value, setValue] = useState("Intro\n");
+    return (
+      <MarkdownInput
+        aria-label="Body"
+        value={value}
+        onValueChange={setValue}
+        onImageInserted={vi.fn()}
+        tableId="table"
+        draft={{ tableId: "table", recordId: "r1", onAccept }}
+      />
+    );
+  }
+  const { unmount } = render(<Editor />);
+  await userEvent.type(screen.getByRole("textbox", { name: "Body" }), "/");
+  expect(screen.queryByRole("button", { name: "Ask an agent to write here" })).toBeNull();
+  unmount();
+
+  render(<Drafting />);
+  const input = screen.getByRole("textbox", { name: "Body" });
+  await userEvent.click(input);
+  if (!(input instanceof HTMLTextAreaElement)) throw new Error("Expected textarea");
+  input.setSelectionRange(input.value.length, input.value.length);
+  await userEvent.keyboard("/");
+  await userEvent.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+  await userEvent.click(screen.getByRole("button", { name: "Close draft" }));
+  expect(screen.queryByRole("button", { name: "Insert draft" })).toBeNull();
+  expect(onAccept).not.toHaveBeenCalled();
+
+  await userEvent.clear(input);
+  await userEvent.type(input, "/");
+  await userEvent.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+  await userEvent.click(screen.getByRole("button", { name: "Insert draft" }));
+  expect(onAccept).toHaveBeenCalledWith(expect.stringContaining("Drafted text"), "run-9");
+  expect(screen.queryByRole("button", { name: "Insert draft" })).toBeNull();
 });

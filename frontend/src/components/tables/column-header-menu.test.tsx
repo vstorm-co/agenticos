@@ -73,6 +73,27 @@ describe("ColumnHeaderMenu", () => {
     expect(handlers[handler]).toHaveBeenCalledWith(argument);
   });
 
+  it("moves a column either way, and disables a way it cannot go", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const canMove = vi.fn((_column: ColumnDef, step: number) => step > 0);
+    render(
+      <ColumnHeaderMenu
+        column={seats}
+        sort={{ by: "created_at", direction: "asc" }}
+        actions={{ ...actions(), onMove, canMove }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Seats column actions" }));
+    expect(screen.getByRole("menuitem", { name: "Move left" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Move right" }));
+    expect(onMove).toHaveBeenCalledWith(seats, 1);
+  });
+
   it("offers only sorting and hiding to someone who may not change the columns", async () => {
     const user = userEvent.setup();
     render(
