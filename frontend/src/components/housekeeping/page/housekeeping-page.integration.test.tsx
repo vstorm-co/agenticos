@@ -106,7 +106,7 @@ const PLANNED: PlannedPause[] = [
   },
 ];
 
-let reads: { summary: HousekeepingSummary | Error; failing: string[] };
+let reads: { summary: HousekeepingSummary | Error; failing: string[]; planned: PlannedPause[] };
 
 function serve() {
   vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
@@ -123,7 +123,7 @@ function serve() {
         return { items, total: items.length, as_of: null, enabled: true };
       }
       case "/housekeeping/planned-actions":
-        return { items: PLANNED };
+        return { items: reads.planned };
       case "/housekeeping/mutes":
         return {
           items: [{ resource_type: "skill", resource_id: "s1", resource_name: "x", muted_at: "" }],
@@ -155,7 +155,7 @@ beforeEach(() => {
   url.params = new URLSearchParams();
   caller.permissions = new Set();
   org.active = { id: "org-1", name: "Northwind" };
-  reads = { summary: summary(), failing: [] };
+  reads = { summary: summary(), failing: [], planned: PLANNED };
   serve();
 });
 
@@ -171,6 +171,39 @@ describe("the Housekeeping page", () => {
     expect(screen.getByText(/What's unused across Northwind, and what happens next/)).toBeVisible();
     expect(await screen.findByText(/as of/)).toBeVisible();
   });
+
+  it.each([
+    ["an admin", [Perm.orgSettings]],
+    ["a member", []],
+  ])(
+    "counts for %s every planned action due this week that the planned read lists",
+    async (_who, permissions) => {
+      caller.permissions = new Set(permissions);
+      const planned = (id: string, days: number, done = false): PlannedPause => ({
+        id,
+        kind: "revoke",
+        resource_type: "api_key",
+        resource_id: id,
+        resource_name: `Key ${id}`,
+        warned_at: new Date().toISOString(),
+        due_at: new Date(Date.now() + days * DAY).toISOString(),
+        done_at: done ? new Date().toISOString() : null,
+        source_ids: [],
+      });
+      reads.planned = [
+        planned("soon", 2),
+        planned("later", 20),
+        planned("week", 6),
+        planned("done", 1, true),
+      ];
+      show();
+
+      await waitFor(() =>
+        expect(within(figure("Coming up this week")).getByText("2")).toBeVisible(),
+      );
+      expect(await screen.findByText("2 things happen this week")).toBeVisible();
+    },
+  );
 
   it("counts what waits, what it saves, what falls due this week and what was set aside", async () => {
     show();

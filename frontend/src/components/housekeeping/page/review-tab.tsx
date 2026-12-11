@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { SEGMENTED_CLASS, segment } from "@/components/dashboard/segmented";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import { useAllFindings, useDueSoon } from "@/hooks/use-housekeeping-findings";
+import { useAllFindings, useComingUp } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { formatDate } from "@/lib/utils";
 import { HousekeepingNotice } from "../housekeeping-notice";
@@ -73,9 +73,9 @@ export function ReviewTab({
 function ComingUpStrip({ onSee }: { onSee: () => void }) {
   const t = useTranslations("housekeeping.page.review");
   const locale = useLocale();
-  const { due } = useDueSoon(true);
-  if (due.length === 0) return null;
-  const names = due.map((action) =>
+  const { thisWeek } = useComingUp();
+  if (thisWeek.length === 0) return null;
+  const names = thisWeek.map((action) =>
     t(action.kind === "revoke" ? "revokes" : "pauses", {
       name: action.resource_name || t("unnamed"),
       date: formatDate(action.due_at, locale),
@@ -84,7 +84,7 @@ function ComingUpStrip({ onSee }: { onSee: () => void }) {
   return (
     <HousekeepingNotice
       icon={CalendarClock}
-      title={t("comingUp", { count: due.length })}
+      title={t("comingUp", { count: thisWeek.length })}
       actions={
         <button type="button" className="text-primary text-sm underline" onClick={onSee}>
           {t("seeComingUp")}

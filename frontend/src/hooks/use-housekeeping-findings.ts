@@ -195,6 +195,37 @@ export function useDueSoon(enabled: boolean) {
   };
 }
 
+/**
+ * Every pause and key revocation announced on what the caller may act on and not made
+ * yet, soonest first, and those of them due within a week. The Housekeeping page's
+ * Coming up tab and its count both read this one set, so an admin's includes what falls
+ * on members' resources.
+ */
+export function useComingUp() {
+  const orgId = useTenantId();
+  const query = useQuery({
+    queryKey: qk.housekeeping.planned(orgId, "all"),
+    queryFn: async () => {
+      const horizon = Date.now() + DUE_SOON_MS;
+      const pending = (await listPlannedActions())
+        .filter((action) => action.done_at === null)
+        .sort((a, b) => a.due_at.localeCompare(b.due_at));
+      return {
+        pending,
+        thisWeek: pending.filter((action) => new Date(action.due_at).getTime() <= horizon),
+      };
+    },
+    enabled: orgId !== null,
+  });
+  return {
+    pending: query.data?.pending ?? [],
+    thisWeek: query.data?.thisWeek ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
 /** A row of a list that housekeeping may suggest reviewing. */
 export interface ReviewableRow {
   id: string;

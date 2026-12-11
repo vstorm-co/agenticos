@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
 import { FigureCard } from "@/components/ui/figure";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDueSoon, useHiddenAndKept } from "@/hooks/use-housekeeping-findings";
+import { useComingUp, useHiddenAndKept } from "@/hooks/use-housekeeping-findings";
 import type { HousekeepingSummary } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import type { PageTab } from "./tabs";
@@ -41,7 +41,7 @@ export function SummaryCards({
   const t = useTranslations("housekeeping.page.summary");
   const locale = useLocale();
   const money = useMoney();
-  const comingUp = useDueSoon(true);
+  const comingUp = useComingUp();
   const hidden = useHiddenAndKept();
 
   const items = summary.items;
@@ -71,7 +71,7 @@ export function SummaryCards({
       tab: "coming-up",
       label: t("comingUp"),
       icon: CalendarClock,
-      value: comingUp.error ? DASH : comingUp.isLoading ? null : comingUp.due.length,
+      value: comingUp.error ? DASH : comingUp.isLoading ? null : comingUp.thisWeek.length,
       warning: true,
     },
     {
