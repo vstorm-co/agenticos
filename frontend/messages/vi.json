@@ -10127,7 +10127,6 @@
           "projects": "Dự án",
           "shared": "Được chia sẻ với tôi"
         },
-        "pinned": "Đã ghim",
         "recent": "Gần đây",
         "templates": {
           "note": {
@@ -10170,8 +10169,7 @@
           "belongsTo": "Thuộc về",
           "views": "Chế độ xem",
           "size": "Kích thước",
-          "lastChange": "Thay đổi gần nhất",
-          "pin": "Ghim"
+          "lastChange": "Thay đổi gần nhất"
         },
         "belongs": {
           "me": "Tôi",
@@ -10182,13 +10180,8 @@
           "project": "Dự án: {name}"
         },
         "records": "{count, plural, other {# bản ghi}}",
-        "pin": "Ghim",
-        "unpin": "Bỏ ghim",
-        "pinNamed": "Ghim {name}",
-        "unpinNamed": "Bỏ ghim {name}",
         "untitled": "Không có tiêu đề",
         "noRecords": "Chưa có bản ghi",
-        "thisWeek": "Tuần này",
         "empty": {
           "mine": "Bạn chưa có bảng nào của riêng mình",
           "organization": "Chưa có bảng nào của tổ chức",
@@ -31633,6 +31626,6 @@
     "member": "Xây dựng tác tử, bảng và quy trình của mình, và dùng những gì được chia sẻ.",
     "viewer": "Đọc những gì được chia sẻ. Không chạy hay thay đổi gì.",
     "matrixTitle": "Hiện quyền",
-    "matrixSummary": "{count} quyền, theo từng vai trò, có tìm kiếm"
+    "matrixSummary": "{count, plural, other {# quyền}}, theo từng vai trò, có tìm kiếm"
   }
 }

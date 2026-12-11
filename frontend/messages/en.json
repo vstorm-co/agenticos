@@ -10166,7 +10166,6 @@
           "projects": "Projects",
           "shared": "Shared with me"
         },
-        "pinned": "Pinned",
         "recent": "Recent",
         "templates": {
           "note": {
@@ -10209,8 +10208,7 @@
           "belongsTo": "Belongs to",
           "views": "Views",
           "size": "Size",
-          "lastChange": "Last change",
-          "pin": "Pin"
+          "lastChange": "Last change"
         },
         "belongs": {
           "me": "Me",
@@ -10221,13 +10219,8 @@
           "project": "Project: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
-        "pin": "Pin",
-        "unpin": "Unpin",
-        "pinNamed": "Pin {name}",
-        "unpinNamed": "Unpin {name}",
         "untitled": "Untitled",
         "noRecords": "No records yet",
-        "thisWeek": "This week",
         "empty": {
           "mine": "You have no tables of your own yet",
           "organization": "No organization tables yet",
@@ -31633,6 +31626,6 @@
     "member": "Builds their own agents, tables and workflows, and uses what is shared with them.",
     "viewer": "Reads what is shared with them. Runs and changes nothing.",
     "matrixTitle": "Show permissions",
-    "matrixSummary": "{count} permissions, role by role, with search"
+    "matrixSummary": "{count, plural, one {# permission} other {# permissions}}, role by role, with search"
   }
 }

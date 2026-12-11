@@ -1,10 +1,10 @@
 ---
-source_sha: "232e03c3618a"
+source_sha: "67563e99248c"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Ikonę tabeli wybierasz obok jej nazwy w szczegółach. Jej wiersz i przypięta karta na [stronie głównej Tabel](#tables-home) oraz wiersz dashboardu używają tego samego symbolu. **Użyj domyślnej ikony** resetuje wybór; kolumny, rekordy i wersje schematu pozostają bez zmian. Kontrolka respektuje prawo zarządzania tabelą, także ograniczenia tablic zadań.
+Ikonę tabeli wybierasz obok jej nazwy w szczegółach. Jej wiersz na [stronie głównej Tabel](#tables-home) oraz wiersz dashboardu używają tego samego symbolu. **Użyj domyślnej ikony** resetuje wybór; kolumny, rekordy i wersje schematu pozostają bez zmian. Kontrolka respektuje prawo zarządzania tabelą, także ograniczenia tablic zadań.
 
 **Virtual table** to typowana tabela rekordów, którą organizacja trzyma dla swoich
 agentów, [workflow](workflows.md) i integracji: zamówienia do uzgodnienia, pliki do przetworzenia,
@@ -91,18 +91,15 @@ dostaje nazwę, którą konsola podaje w Twoim języku, z numerem, gdy jest zaj�
 Backlog otwiera się na **Sprint board**, która działa w sprintach, obok widoków
 **Backlog** (rekordy bez sprintu), **By person**, **Timeline** i **All work**.
 
-**Przypięte** trzymają do dwunastu tabel na górze, każdą z małym podglądem na żywo w
-kształcie jej domyślnego widoku: pierwsze kolumny tablicy, ten tydzień kalendarza
-albo najnowsze rekordy. Przypięcia są tylko Twoje i niczego nie przyznają: tabela, do
-której tracisz dostęp, z nich znika. **Ostatnie** listują tabele zakładki od
-najnowszej zmiany, łącznie z zapisem rekordu, z tym, do czego należą, ich widokami,
-rozmiarem i tym, kto zmienił je ostatni, z agentem nazwanym jako agent. Wyszukiwanie
-zawęża każdą zakładkę, a nad znalezionymi tabelami pokazuje **Strony**: rekordy,
-których tytuł pasuje, z Twoich tabel mających kolumnę dokumentu, od najnowszej zmiany,
-każdy otwierany jako [strona](#record-page).
+**Ostatnie** listują wszystkie tabele, które możesz otworzyć, od najnowszej zmiany,
+łącznie z zapisem rekordu, z tym, do czego należą, ich widokami, rozmiarem i tym, kto
+zmienił je ostatni, z agentem nazwanym jako agent; **Filters** zawęża listę do tego,
+czyje są tabele. Wyszukiwanie zawęża listę, a nad znalezionymi tabelami pokazuje
+**Strony**: rekordy, których tytuł pasuje, z Twoich tabel mających kolumnę dokumentu,
+od najnowszej zmiany, każdy otwierany jako [strona](#record-page).
 
 Trasy za nią: `GET /tables?scope=` z `sort=last_change` i licznikami `scopes`,
-`GET /tables/templates`, `POST /tables` z `template` oraz `GET`/`PUT /tables/pins`, a także `GET /tables/pages?search=` dla stron po tytule.
+`GET /tables/templates`, `POST /tables` z `template` oraz `GET /tables/pages?search=` dla stron po tytule.
 Tytułem strony jest pierwsza kolumna tekstowa jej tabeli; wyszukiwanie czyta 200 tabel,
 które zmieniono ostatnio.
 

@@ -9908,7 +9908,6 @@
           "projects": "Проєкти",
           "shared": "Надані мені"
         },
-        "pinned": "Закріплені",
         "recent": "Нещодавні",
         "templates": {
           "note": {
@@ -9951,8 +9950,7 @@
           "belongsTo": "Належить",
           "views": "Подання",
           "size": "Розмір",
-          "lastChange": "Остання зміна",
-          "pin": "Закріпити"
+          "lastChange": "Остання зміна"
         },
         "belongs": {
           "me": "Я",
@@ -9963,13 +9961,8 @@
           "project": "Проєкт: {name}"
         },
         "records": "{count, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
-        "pin": "Закріпити",
-        "unpin": "Відкріпити",
-        "pinNamed": "Закріпити {name}",
-        "unpinNamed": "Відкріпити {name}",
         "untitled": "Без назви",
         "noRecords": "Записів ще немає",
-        "thisWeek": "Цей тиждень",
         "empty": {
           "mine": "У вас ще немає власних таблиць",
           "organization": "Таблиць організації ще немає",

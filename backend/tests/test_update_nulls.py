@@ -118,7 +118,10 @@ from app.schemas.memory import (
     MemorySourceAuthorityUpdate,
 )
 from app.schemas.model_profile import ModelProfileUpdate
-from app.schemas.notification import NotificationPreferenceUpdate
+from app.schemas.notification import (
+    NotificationPreferenceBulkUpdate,
+    NotificationPreferenceUpdate,
+)
 from app.schemas.notification_route import NotificationRouteUpdate
 from app.schemas.onboarding import OnboardingScopeUpdate, OnboardingUpdate
 from app.schemas.organization import OrganizationMemberUpdate, OrganizationUpdate
@@ -145,7 +148,6 @@ from app.schemas.virtual_table import (
     RecordCommentUpdate,
     RecordUpdate,
     SchemaUpdate,
-    TablePinsUpdate,
     TableUpdate,
 )
 from app.schemas.virtual_table_trigger import TableTriggerUpdate
@@ -222,6 +224,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     MemorySourceAuthorityUpdate: MemorySourceAuthority,
     ModelProfileUpdate: ModelProfile,
     NotificationPreferenceUpdate: None,
+    # Several of those pairs at once, each written as the single update does.
+    NotificationPreferenceBulkUpdate: None,
     OrgMcpConnectionUpdate: McpConnection,
     OrganizationMemberUpdate: OrganizationMember,
     # Renames goal and maps dismissed to a timestamp; repository tests pin explicit-null behaviour.
@@ -254,8 +258,6 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     SkillUpdate: Skill,
     SyncSourceUpdate: SyncSource,
     TableUpdate: VirtualTable,
-    # Replaces the caller's pin rows, one per table, in order.
-    TablePinsUpdate: None,
     TableTriggerUpdate: VirtualTableTrigger,
     TableViewUpdate: TableView,
     TriggerUpdate: AgentTrigger,
@@ -373,6 +375,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "CodingAccountUpdate",
             "TaskUpdate",
             "NotificationPreferenceUpdate",
+            "NotificationPreferenceBulkUpdate",
             "OnboardingScopeUpdate",
             "RecordUpdate",
             "SchemaUpdate",
@@ -385,7 +388,6 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "OrganizationDashboardUpdate",
             "RoleConsoleUpdate",
             "RoutineAccessUpdate",
-            "TablePinsUpdate",
         }
 
 

@@ -332,14 +332,6 @@ export interface TableList {
   scopes: TableScopeCounts;
 }
 
-/** How many tables a person may pin. Mirrors `MAX_TABLE_PINS`. */
-export const MAX_TABLE_PINS = 12;
-
-/** The caller's pinned tables they may still open, in their order. */
-export interface TablePins {
-  items: TableListItem[];
-}
-
 export type TableTemplateId = "note" | "calendar" | "roadmap" | "crm" | "meeting_notes" | "sprint";
 
 /** What a table template makes. Mirrors `TableTemplateRead`. */

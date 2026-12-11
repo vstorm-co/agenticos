@@ -4744,7 +4744,6 @@
           "projects": "Projekty",
           "shared": "Udostępnione mi"
         },
-        "pinned": "Przypięte",
         "recent": "Ostatnie",
         "templates": {
           "note": {
@@ -4787,8 +4786,7 @@
           "belongsTo": "Należy do",
           "views": "Widoki",
           "size": "Rozmiar",
-          "lastChange": "Ostatnia zmiana",
-          "pin": "Przypnij"
+          "lastChange": "Ostatnia zmiana"
         },
         "belongs": {
           "me": "Ja",
@@ -4799,13 +4797,8 @@
           "project": "Projekt: {name}"
         },
         "records": "{count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}}",
-        "pin": "Przypnij",
-        "unpin": "Odepnij",
-        "pinNamed": "Przypnij {name}",
-        "unpinNamed": "Odepnij {name}",
         "untitled": "Bez tytułu",
         "noRecords": "Brak rekordów",
-        "thisWeek": "Ten tydzień",
         "empty": {
           "mine": "Nie masz jeszcze własnych tabel",
           "organization": "Brak tabel organizacji",

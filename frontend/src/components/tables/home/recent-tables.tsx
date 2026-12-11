@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Pin, PinOff } from "lucide-react";
 
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
 import { ResourceIcon } from "@/components/ui/resource-icon";
-import { Button } from "@/components/ui";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { ROUTES } from "@/lib/constants";
@@ -68,19 +66,7 @@ function LastChange({ table }: { table: TableListItem }) {
  * table belongs to, the kinds of its views, its size and who last wrote to it -
  * in the console's own list table, a row opening its table.
  */
-export function RecentTables({
-  tables,
-  isPinned,
-  canPin,
-  onPin,
-  onUnpin,
-}: {
-  tables: TableListItem[];
-  isPinned: (tableId: string) => boolean;
-  canPin: boolean;
-  onPin: (tableId: string) => void;
-  onUnpin: (tableId: string) => void;
-}) {
+export function RecentTables({ tables }: { tables: TableListItem[] }) {
   const t = useTranslations("pages.tables.home");
   const tt = useTranslations("pages.tables");
   const tc = useTranslations("common");
@@ -143,35 +129,6 @@ export function RecentTables({
       header: t("column.lastChange"),
       hideBelow: "sm",
       cell: (table) => <LastChange table={table} />,
-    },
-    {
-      key: "pin",
-      header: <span className="sr-only">{t("column.pin")}</span>,
-      align: "right",
-      className: "w-14",
-      cell: (table) => {
-        const pinned = isPinned(table.id);
-        return (
-          (pinned || canPin) && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-pressed={pinned}
-              aria-label={
-                pinned ? t("unpinNamed", { name: table.name }) : t("pinNamed", { name: table.name })
-              }
-              title={pinned ? t("unpin") : t("pin")}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (pinned) onUnpin(table.id);
-                else onPin(table.id);
-              }}
-            >
-              {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
-            </Button>
-          )
-        );
-      },
     },
   ];
   return (

@@ -102,8 +102,6 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableImageRead,
     TableList,
-    TablePins,
-    TablePinsUpdate,
     TableRead,
     TableScope,
     TableSort,
@@ -255,17 +253,6 @@ async def list_table_templates() -> Any:
 
 
 @router.get(
-    "/pins",
-    response_model=TablePins,
-    responses=_GATED_REFUSALS,
-    dependencies=[Depends(require(Perm.TABLES_VIEW))],
-)
-async def list_table_pins(service: VirtualTableSvc, ctx: Auth) -> Any:
-    """The caller's pinned tables they may still open, in their order."""
-    return await service.pinned_tables(ctx)
-
-
-@router.get(
     "/pages",
     response_model=PageSearch,
     responses=_GATED_REFUSALS,
@@ -284,20 +271,6 @@ async def search_table_pages(
     searched.
     """
     return await service.search_pages(ctx, search, limit=limit)
-
-
-@router.put(
-    "/pins",
-    response_model=TablePins,
-    responses={**_GATED_REFUSALS, **_LIMITED},
-    dependencies=[Depends(require(Perm.TABLES_VIEW)), Depends(limit_table_write)],
-)
-async def replace_table_pins(data: TablePinsUpdate, service: VirtualTableSvc, ctx: Auth) -> Any:
-    """Replace the caller's pins with these tables, in this order. Pins are the caller's own.
-
-    A table the caller may not open is a 404, as any other read of it is.
-    """
-    return await service.pin_tables(ctx, data)
 
 
 @router.get("/{table_id}", response_model=TableRead, responses=_REFUSALS)

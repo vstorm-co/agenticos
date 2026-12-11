@@ -503,8 +503,6 @@ CALLS: tuple[Call, ...] = (
     Call("GET", "/tables", Perm.TABLES_VIEW),
     Call("POST", "/tables", Perm.TABLES_CREATE, body={"name": "orders"}),
     Call("GET", "/tables/templates", Perm.TABLES_VIEW),
-    Call("GET", "/tables/pins", Perm.TABLES_VIEW),
-    Call("PUT", "/tables/pins", Perm.TABLES_VIEW, body={"table_ids": []}),
     Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows/summary", Perm.WORKFLOWS_VIEW, query="?from=2020-01-01&to=2020-01-07"),
@@ -887,8 +885,6 @@ _READ_ONLY_POSTS = frozenset(
         "/kb/embedding-probe",
         "/service-connections/{service_id}/probe",
         "/service-connections/test",
-        # Pins are the caller's own list of tables they may already open.
-        "/tables/pins",
     }
 )
 WRITE_CALLS: tuple[Call, ...] = tuple(

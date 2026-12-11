@@ -10050,7 +10050,6 @@
           "projects": "Projetos",
           "shared": "Compartilhadas comigo"
         },
-        "pinned": "Fixadas",
         "recent": "Recentes",
         "templates": {
           "note": {
@@ -10093,8 +10092,7 @@
           "belongsTo": "Pertence a",
           "views": "Vistas",
           "size": "Tamanho",
-          "lastChange": "Última alteração",
-          "pin": "Fixar"
+          "lastChange": "Última alteração"
         },
         "belongs": {
           "me": "Eu",
@@ -10105,13 +10103,8 @@
           "project": "Projeto: {name}"
         },
         "records": "{count, plural, one {# registro} other {# registros}}",
-        "pin": "Fixar",
-        "unpin": "Desafixar",
-        "pinNamed": "Fixar {name}",
-        "unpinNamed": "Desafixar {name}",
         "untitled": "Sem título",
         "noRecords": "Ainda sem registros",
-        "thisWeek": "Esta semana",
         "empty": {
           "mine": "Você ainda não tem tabelas suas",
           "organization": "Ainda não há tabelas da organização",
@@ -31517,6 +31510,6 @@
     "member": "Constrói os seus agentes, tabelas e fluxos e usa o que lhe é partilhado.",
     "viewer": "Lê o que lhe é partilhado. Não executa nem altera nada.",
     "matrixTitle": "Mostrar permissões",
-    "matrixSummary": "{count} permissões, função a função, com pesquisa"
+    "matrixSummary": "{count, plural, one {# permissão} other {# permissões}}, função a função, com pesquisa"
   }
 }

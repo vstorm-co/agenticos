@@ -1,10 +1,10 @@
 ---
-source_sha: "232e03c3618a"
+source_sha: "67563e99248c"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Elige el icono de una tabla junto a su nombre en la vista de detalle. Su fila y su tarjeta fijada en la [página de inicio de Tablas](#tables-home) y la fila del dashboard usan el mismo símbolo. **Usar icono predeterminado** lo restablece; no cambian columnas, registros ni versiones del esquema. El control respeta el acceso de administración, incluidas las restricciones de los tableros de tareas.
+Elige el icono de una tabla junto a su nombre en la vista de detalle. Su fila en la [página de inicio de Tablas](#tables-home) y la fila del dashboard usan el mismo símbolo. **Usar icono predeterminado** lo restablece; no cambian columnas, registros ni versiones del esquema. El control respeta el acceso de administración, incluidas las restricciones de los tableros de tareas.
 
 Una **virtual table** es una tabla tipada de registros que una organización mantiene
 para sus agents, [workflows](workflows.md) e integraciones: pedidos por conciliar, archivos por
@@ -95,20 +95,16 @@ ya existe. El backlog se abre en su **Sprint board**, que funciona por sprints,
 junto a **Backlog** (registros sin sprint), **By person**, **Timeline** y
 **All work**.
 
-**Fijadas** mantiene hasta doce tablas arriba, cada una con una pequeña vista previa
-en vivo con la forma de su vista predeterminada: los primeros carriles de un tablero,
-esta semana de un calendario o los registros más recientes. Los fijados son solo
-tuyos y no conceden nada: una tabla a la que pierdes acceso desaparece de ellos.
-**Recientes** lista las tablas de la pestaña, el cambio más reciente primero,
+**Recientes** lista todas las tablas que puedes abrir, el cambio más reciente primero,
 incluida la escritura de un registro, con a qué pertenece cada una, sus vistas, su
-tamaño y quién la cambió por última vez, con un agente nombrado como tal. La búsqueda
-filtra cada pestaña y, sobre las tablas que encuentra, muestra **Pages**: registros
-cuyo título coincide, de tus tablas con una columna de documento, el cambio más reciente
-primero, cada uno abierto como su [página](#record-page).
+tamaño y quién la cambió por última vez, con un agente nombrado como tal; **Filters**
+la limita según de quién son las tablas. La búsqueda filtra la lista y, sobre las
+tablas que encuentra, muestra **Pages**: registros cuyo título coincide, de tus tablas
+con una columna de documento, el cambio más reciente primero, cada uno abierto como su
+[página](#record-page).
 
 Las rutas detrás: `GET /tables?scope=` con `sort=last_change` y los recuentos
-`scopes`, `GET /tables/templates`, `POST /tables` con `template` y
-`GET`/`PUT /tables/pins`, y `GET /tables/pages?search=` para páginas por título. El
+`scopes`, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
 título de una página es la primera columna de texto de su tabla; la búsqueda lee las 200
 tablas cambiadas más recientemente.
 

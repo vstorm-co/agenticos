@@ -30,11 +30,9 @@ import {
   listSchemaVersions,
   listTables,
   listAllTables,
-  listTablePins,
   listTableTemplates,
   previewSchema,
   queryRecords,
-  replaceTablePins,
   searchTablePages,
   startFill,
   stopFill,
@@ -144,15 +142,10 @@ it("searchTablePages asks for pages by title, ten unless told otherwise", async 
   });
 });
 
-it("lists the templates and the caller's pins, and replaces the pins in order", async () => {
+it("lists the templates", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
-  vi.mocked(apiClient.put).mockResolvedValue({ items: [] });
   await listTableTemplates();
-  await listTablePins();
-  await replaceTablePins(["t2", "t1"]);
   expect(apiClient.get).toHaveBeenCalledWith("/tables/templates");
-  expect(apiClient.get).toHaveBeenCalledWith("/tables/pins");
-  expect(apiClient.put).toHaveBeenCalledWith("/tables/pins", { table_ids: ["t2", "t1"] });
 });
 
 it("reads and restores a record's history", async () => {

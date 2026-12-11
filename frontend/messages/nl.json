@@ -10050,7 +10050,6 @@
           "projects": "Projecten",
           "shared": "Met mij gedeeld"
         },
-        "pinned": "Vastgezet",
         "recent": "Recent",
         "templates": {
           "note": {
@@ -10093,8 +10092,7 @@
           "belongsTo": "Hoort bij",
           "views": "Weergaven",
           "size": "Grootte",
-          "lastChange": "Laatste wijziging",
-          "pin": "Vastzetten"
+          "lastChange": "Laatste wijziging"
         },
         "belongs": {
           "me": "Ik",
@@ -10105,13 +10103,8 @@
           "project": "Project: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
-        "pin": "Vastzetten",
-        "unpin": "Losmaken",
-        "pinNamed": "{name} vastzetten",
-        "unpinNamed": "{name} losmaken",
         "untitled": "Zonder titel",
         "noRecords": "Nog geen records",
-        "thisWeek": "Deze week",
         "empty": {
           "mine": "Je hebt nog geen eigen tabellen",
           "organization": "Nog geen tabellen van de organisatie",
@@ -31517,6 +31510,6 @@
     "member": "Bouwt eigen agents, tabellen en workflows en gebruikt wat met hen gedeeld is.",
     "viewer": "Leest wat met hen gedeeld is. Start en wijzigt niets.",
     "matrixTitle": "Rechten tonen",
-    "matrixSummary": "{count} rechten, rol per rol, met zoeken"
+    "matrixSummary": "{count, plural, one {# recht} other {# rechten}}, rol per rol, met zoeken"
   }
 }

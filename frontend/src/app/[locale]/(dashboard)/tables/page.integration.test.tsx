@@ -11,7 +11,7 @@ import { ApiError, apiClient } from "@/lib/api-client";
 import type { PageHit, TableList, TableListItem, TableTemplate } from "@/types/tables";
 
 /**
- * The Tables home: its tabs, templates, pins and recent list, its search, the create
+ * The Tables home: its templates and list of tables, its search, the create
  * control's permission gate, and the create dialog wired through to a real navigation. `create-table-dialog.test.tsx`
  * covers the dialog's own field behaviour; this suite proves the page renders
  * it, gates it, and reacts correctly to what it produces.
@@ -80,15 +80,13 @@ function listed(items: TableListItem[], total = items.length): TableList {
   return { items, total, scopes: SCOPES };
 }
 
-/** Answer each GET by its path, as the server would: the catalog, its templates and pins. */
+/** Answer each GET by its path, as the server would: the catalog and its templates. */
 function serve({
   list = listed([table()]),
-  pins = [] as TableListItem[],
   boards = [] as unknown[],
   pages = [] as PageHit[],
 }: {
   list?: TableList | Error;
-  pins?: TableListItem[];
   boards?: unknown[];
   pages?: PageHit[];
 } = {}) {
@@ -98,7 +96,6 @@ function serve({
       return list;
     }
     if (path === "/tables/templates") return { items: TEMPLATES };
-    if (path === "/tables/pins") return { items: pins };
     if (path === "/tables/pages") return { items: pages, has_more: false };
     if (path === "/tasks/boards") return boards;
     if (path.endsWith("/views")) return { items: [] };
@@ -214,33 +211,6 @@ describe("the tables home", () => {
     expect(row.getByText("· 2m ago")).toBeInTheDocument();
     expect(screen.getByText("Project: Product")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Leads" })).toHaveAttribute("href", "/tables/t-1");
-  });
-
-  it("pins a table after the ones already pinned, and unpins it from its card", async () => {
-    const pinned = table({ id: "t-0", name: "Roadmap" });
-    serve({ pins: [pinned] });
-    vi.mocked(apiClient.put).mockResolvedValue({ items: [pinned, table()] });
-    render(<TablesPage />, { wrapper });
-
-    await userEvent.click(await screen.findByRole("button", { name: "Pin Orders" }));
-
-    expect(apiClient.put).toHaveBeenCalledWith("/tables/pins", { table_ids: ["t-0", "t-1"] });
-    await waitFor(() =>
-      expect(screen.getAllByRole("link", { name: "Open Orders" })).toHaveLength(2),
-    );
-    const row = screen
-      .getAllByRole("link", { name: "Open Orders" })
-      .map((link) => link.closest("tr"))
-      .find(Boolean);
-    expect(
-      await within(row as HTMLElement).findByRole("button", { name: "Unpin Orders" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    vi.mocked(apiClient.put).mockResolvedValue({ items: [table()] });
-    const card = screen.getByRole("link", { name: "Open Roadmap" }).closest("article");
-    await userEvent.click(
-      within(card as HTMLElement).getByRole("button", { name: "Unpin Roadmap" }),
-    );
-    expect(apiClient.put).toHaveBeenLastCalledWith("/tables/pins", { table_ids: ["t-1"] });
   });
 
   it("starts a table from a template in New table, numbering a taken name, and opens it", async () => {

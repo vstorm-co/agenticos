@@ -1,10 +1,10 @@
 ---
-source_sha: "232e03c3618a"
+source_sha: "67563e99248c"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Das Tabellensymbol wählen Sie neben dem Namen in der Detailansicht. Ihre Zeile und angeheftete Karte auf der [Tabellen-Startseite](#tables-home) sowie die Dashboard-Zeile verwenden dasselbe Zeichen. **Standardsymbol verwenden** setzt es zurück; Spalten, Datensätze und Schemaversionen bleiben unverändert. Die Steuerung folgt dem Verwaltungsrecht der Tabelle, einschließlich der Einschränkungen von Aufgabenboards.
+Das Tabellensymbol wählen Sie neben dem Namen in der Detailansicht. Ihre Zeile auf der [Tabellen-Startseite](#tables-home) sowie die Dashboard-Zeile verwenden dasselbe Zeichen. **Standardsymbol verwenden** setzt es zurück; Spalten, Datensätze und Schemaversionen bleiben unverändert. Die Steuerung folgt dem Verwaltungsrecht der Tabelle, einschließlich der Einschränkungen von Aufgabenboards.
 
 Eine **Virtual Table** ist eine typisierte Tabelle mit Datensätzen, die eine
 Organisation für ihre Agents, [Workflows](workflows.md) und Integrationen führt: abzugleichende
@@ -95,19 +95,15 @@ Ihrer Sprache vergibt, nummeriert, wenn er vergeben ist. Das Backlog öffnet sei
 **Sprint board**, das in Sprints läuft, neben **Backlog** (Datensätze ohne Sprint),
 **By person**, **Timeline** und **All work**.
 
-**Angeheftet** hält bis zu zwölf Tabellen oben, jede mit einer kleinen Live-Vorschau
-in der Form ihrer Standardansicht: die ersten Spalten eines Boards, diese Woche eines
-Kalenders oder die neuesten Einträge. Anheftungen gehören nur Ihnen und gewähren
-nichts: Eine Tabelle, auf die Sie den Zugriff verlieren, fällt heraus. **Zuletzt**
-listet die Tabellen des Tabs, die neueste Änderung zuerst, ein geschriebener Eintrag
-eingeschlossen, mit Zugehörigkeit, Ansichten, Größe und wer zuletzt geändert hat,
-ein Agent als solcher benannt. Die Suche schränkt jeden Tab ein und listet über den gefundenen Tabellen **Seiten**:
-Datensätze, deren Titel passt, aus Ihren Tabellen mit einer Dokumentspalte, die neueste
-Änderung zuerst, jeder als [Seite](#record-page) zu öffnen.
+**Zuletzt** listet alle Tabellen, die Sie öffnen können, die neueste Änderung zuerst,
+ein geschriebener Eintrag eingeschlossen, mit Zugehörigkeit, Ansichten, Größe und wer
+zuletzt geändert hat, ein Agent als solcher benannt; **Filters** grenzt sie darauf ein,
+wem die Tabellen gehören. Die Suche schränkt die Liste ein und listet über den
+gefundenen Tabellen **Seiten**: Datensätze, deren Titel passt, aus Ihren Tabellen mit
+einer Dokumentspalte, die neueste Änderung zuerst, jeder als [Seite](#record-page) zu öffnen.
 
 Die Routen dahinter: `GET /tables?scope=` mit `sort=last_change` und den Zählern
-`scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie
-`GET`/`PUT /tables/pins` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
+`scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
 Titel einer Seite ist die erste Textspalte ihrer Tabelle; die Suche liest die 200
 zuletzt geänderten Tabellen.
 

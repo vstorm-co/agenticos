@@ -13,7 +13,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth-store";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
-import { PinnedTableCard } from "@/components/tables/home/pinned-table-card";
 import { RecentTables } from "@/components/tables/home/recent-tables";
 import { NewTableDialog } from "@/components/tables/home/start-with";
 import { PageHits } from "@/components/tables/home/page-hits";
@@ -35,7 +34,7 @@ import {
   SelectValue,
   useDebounced,
 } from "@/components/ui";
-import { useTablePins, useTableTemplates, useTables, usePermissions } from "@/hooks";
+import { useTableTemplates, useTables, usePermissions } from "@/hooks";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
@@ -82,7 +81,6 @@ export default function TablesPage() {
     limit: PAGE_SIZE,
   });
   const { templates } = useTableTemplates();
-  const pins = useTablePins();
   const { can } = usePermissions();
   const { boards, ensure } = useDurableTasks();
   const userId = useAuthStore((state) => state.user?.id);
@@ -150,26 +148,6 @@ export default function TablesPage() {
       />
 
       <div className="flex min-h-0 flex-1 flex-col gap-6">
-        {pins.pinned.length > 0 && !search && (
-          <section aria-labelledby="tables-pinned" className="space-y-3">
-            <h2
-              id="tables-pinned"
-              className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-            >
-              {th("pinned")}
-            </h2>
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-              {pins.pinned.map((table) => (
-                <PinnedTableCard
-                  key={table.id}
-                  table={table}
-                  onUnpin={() => pins.unpin(table.id)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
         {search && <PageHits search={search} />}
 
         <ListCard
@@ -246,13 +224,7 @@ export default function TablesPage() {
               description={search ? undefined : t("empty.description")}
             />
           ) : (
-            <RecentTables
-              tables={tables}
-              isPinned={pins.isPinned}
-              canPin={!pins.isFull && !pins.isSaving}
-              onPin={pins.pin}
-              onUnpin={pins.unpin}
-            />
+            <RecentTables tables={tables} />
           )}
           {total > PAGE_SIZE && (
             <div>

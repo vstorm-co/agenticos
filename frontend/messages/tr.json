@@ -4391,7 +4391,6 @@
           "projects": "Projeler",
           "shared": "Benimle paylaşılanlar"
         },
-        "pinned": "Sabitlenenler",
         "recent": "Son değişenler",
         "templates": {
           "note": {
@@ -4434,8 +4433,7 @@
           "belongsTo": "Ait olduğu",
           "views": "Görünümler",
           "size": "Boyut",
-          "lastChange": "Son değişiklik",
-          "pin": "Sabitle"
+          "lastChange": "Son değişiklik"
         },
         "belongs": {
           "me": "Ben",
@@ -4446,13 +4444,8 @@
           "project": "Proje: {name}"
         },
         "records": "{count, plural, one {# kayıt} other {# kayıt}}",
-        "pin": "Sabitle",
-        "unpin": "Sabitlemeyi kaldır",
-        "pinNamed": "{name} tablosunu sabitle",
-        "unpinNamed": "{name} tablosunun sabitlemesini kaldır",
         "untitled": "Başlıksız",
         "noRecords": "Henüz kayıt yok",
-        "thisWeek": "Bu hafta",
         "empty": {
           "mine": "Henüz kendi tablonuz yok",
           "organization": "Henüz kuruluş tablosu yok",
@@ -28412,6 +28405,6 @@
     "member": "Kendi ajanlarını, tablolarını ve iş akışlarını kurar; paylaşılanları kullanır.",
     "viewer": "Paylaşılanları okur. Hiçbir şeyi çalıştırmaz veya değiştirmez.",
     "matrixTitle": "İzinleri göster",
-    "matrixSummary": "{count} izin, rol rol, aramayla"
+    "matrixSummary": "{count, plural, other {# izin}}, rol rol, aramayla"
   }
 }

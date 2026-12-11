@@ -3,14 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  useAllTables,
-  useTable,
-  useTablePins,
-  useTableRecord,
-  useTableTemplates,
-  useTables,
-} from "./use-tables";
+import { useAllTables, useTable, useTableRecord, useTableTemplates, useTables } from "./use-tables";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 
@@ -329,57 +322,6 @@ describe("useAllTables", () => {
   it("does not fetch a picker that is not needed", () => {
     renderHook(() => useAllTables(false), { wrapper });
     expect(apiClient.get).not.toHaveBeenCalled();
-  });
-});
-
-describe("useTablePins", () => {
-  const pinned = (ids: string[]) => ({ items: ids.map((id) => ({ id, name: id })) });
-
-  it("pins after the others, unpins one in place, and reports a refusal", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue(pinned(["a", "b"]));
-    const { result } = renderHook(() => useTablePins(), { wrapper });
-    await waitFor(() => expect(result.current.pinned).toHaveLength(2));
-    expect(result.current.isPinned("a")).toBe(true);
-    expect(result.current.isFull).toBe(false);
-
-    vi.mocked(apiClient.put).mockResolvedValue(pinned(["a", "b", "c"]));
-    result.current.pin("c");
-    await waitFor(() => expect(result.current.isPinned("c")).toBe(true));
-    expect(apiClient.put).toHaveBeenLastCalledWith("/tables/pins", { table_ids: ["a", "b", "c"] });
-
-    vi.mocked(apiClient.put).mockResolvedValue(pinned(["a", "c"]));
-    result.current.unpin("b");
-    await waitFor(() => expect(result.current.isPinned("b")).toBe(false));
-    expect(apiClient.put).toHaveBeenLastCalledWith("/tables/pins", { table_ids: ["a", "c"] });
-
-    vi.mocked(apiClient.put).mockRejectedValue(new ApiError(404, "Table not found"));
-    result.current.pin("gone");
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
-  });
-
-  it("applies two quick unpins one after the other, so neither restores the other", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue(pinned(["a", "b"]));
-    const { result } = renderHook(() => useTablePins(), { wrapper });
-    await waitFor(() => expect(result.current.pinned).toHaveLength(2));
-
-    vi.mocked(apiClient.put).mockImplementation(async (_url, body) =>
-      pinned((body as { table_ids: string[] }).table_ids),
-    );
-    result.current.unpin("a");
-    result.current.unpin("b");
-    await waitFor(() => expect(result.current.pinned).toHaveLength(0));
-    expect(vi.mocked(apiClient.put).mock.calls.map(([, body]) => body)).toEqual([
-      { table_ids: ["b"] },
-      { table_ids: [] },
-    ]);
-  });
-
-  it("is full at the server's limit", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue(
-      pinned(Array.from({ length: 12 }, (_, index) => `t${index}`)),
-    );
-    const { result } = renderHook(() => useTablePins(), { wrapper });
-    await waitFor(() => expect(result.current.isFull).toBe(true));
   });
 });
 

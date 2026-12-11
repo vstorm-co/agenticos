@@ -9353,7 +9353,6 @@
           "projects": "Projekte",
           "shared": "Mit mir geteilt"
         },
-        "pinned": "Angeheftet",
         "recent": "Zuletzt",
         "templates": {
           "note": {
@@ -9396,8 +9395,7 @@
           "belongsTo": "Gehört zu",
           "views": "Ansichten",
           "size": "Größe",
-          "lastChange": "Letzte Änderung",
-          "pin": "Anheften"
+          "lastChange": "Letzte Änderung"
         },
         "belongs": {
           "me": "Ich",
@@ -9408,13 +9406,8 @@
           "project": "Projekt: {name}"
         },
         "records": "{count, plural, one {# Eintrag} other {# Einträge}}",
-        "pin": "Anheften",
-        "unpin": "Lösen",
-        "pinNamed": "{name} anheften",
-        "unpinNamed": "{name} lösen",
         "untitled": "Ohne Titel",
         "noRecords": "Noch keine Einträge",
-        "thisWeek": "Diese Woche",
         "empty": {
           "mine": "Sie haben noch keine eigenen Tabellen",
           "organization": "Noch keine Tabellen der Organisation",
@@ -30947,6 +30940,6 @@
     "member": "Baut eigene Agenten, Tabellen und Workflows und nutzt, was freigegeben wurde.",
     "viewer": "Liest, was freigegeben wurde. Startet und ändert nichts.",
     "matrixTitle": "Berechtigungen anzeigen",
-    "matrixSummary": "{count} Berechtigungen, Rolle für Rolle, mit Suche"
+    "matrixSummary": "{count, plural, one {# Berechtigung} other {# Berechtigungen}}, Rolle für Rolle, mit Suche"
   }
 }

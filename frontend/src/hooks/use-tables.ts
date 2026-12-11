@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -13,16 +13,13 @@ import {
   getTable,
   listTables,
   listAllTables,
-  listTablePins,
   listTableTemplates,
-  replaceTablePins,
   unarchiveTable,
   updateSchema,
   updateTable,
   type TableListQuery,
 } from "@/lib/tables-api";
-import { MAX_TABLE_PINS } from "@/types/tables";
-import type { SchemaUpdate, TableCreate, TablePins, TableUpdate } from "@/types/tables";
+import type { SchemaUpdate, TableCreate, TableUpdate } from "@/types/tables";
 
 /**
  * The tables catalog: searched and paged on the server, like `useSkills`.
@@ -83,49 +80,6 @@ export function useTableTemplates() {
     staleTime: Infinity,
   });
   return { templates: data?.items ?? [], error };
-}
-
-/**
- * The caller's pinned tables, in their order, and the one write that replaces them.
- * Pinning appends; unpinning drops one; the rest keep their places.
- */
-export function useTablePins() {
-  const tErrors = useTranslations("errors");
-  const queryClient = useQueryClient();
-  const { data, isLoading, error } = useQuery({
-    queryKey: qk.tables.pins(),
-    queryFn: listTablePins,
-  });
-  const pinned = useMemo(() => data?.items ?? [], [data]);
-  // The write replaces the whole list, so each change is applied to the list as
-  // the previous one left it: one at a time, in the order clicked, reading the
-  // cache when its turn comes rather than when it was clicked. Unpinning A and
-  // then B before either lands removes both instead of B's write restoring A.
-  const replace = useMutation({
-    mutationFn: (edit: (ids: string[]) => string[]) =>
-      replaceTablePins(
-        edit(
-          (queryClient.getQueryData<TablePins>(qk.tables.pins())?.items ?? []).map(
-            (table) => table.id,
-          ),
-        ),
-      ),
-    scope: { id: "table-pins" },
-    onSuccess: (next) => queryClient.setQueryData(qk.tables.pins(), next),
-    onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
-  });
-  const ids = pinned.map((table) => table.id);
-  return {
-    pinned,
-    isLoading,
-    error,
-    isPinned: (tableId: string) => ids.includes(tableId),
-    pin: (tableId: string) =>
-      replace.mutate((current) => [...current.filter((id) => id !== tableId), tableId]),
-    unpin: (tableId: string) => replace.mutate((current) => current.filter((id) => id !== tableId)),
-    isFull: ids.length >= MAX_TABLE_PINS,
-    isSaving: replace.isPending,
-  };
 }
 
 /** Complete catalog used where a partial page would misclassify valid references. */

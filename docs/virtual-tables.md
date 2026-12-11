@@ -1,6 +1,6 @@
 # Virtual Tables
 
-Choose a table’s icon beside its name in the detail view. Its row and pinned card on the [Tables home](#tables-home) and its dashboard row use the same mark. **Use default icon** resets it; the choice does not change columns, records or schema versions. The control follows the table’s management access, including task-board restrictions.
+Choose a table’s icon beside its name in the detail view. Its row on the [Tables home](#tables-home) and its dashboard row use the same mark. **Use default icon** resets it; the choice does not change columns, records or schema versions. The control follows the table’s management access, including task-board restrictions.
 
 A **virtual table** is a typed table of records that an organization keeps for its
 agents, [workflows](workflows.md) and integrations: orders to reconcile, files to
@@ -86,19 +86,15 @@ takes the name the console gives it in your language, numbered when taken. The
 backlog opens on its **Sprint board**, which runs in sprints, beside **Backlog**
 (records in no sprint), **By person**, **Timeline** and **All work**.
 
-**Pinned** keeps up to twelve tables at the top, each with a small live preview in
-the shape of its default view: a board's first lanes, this week of a calendar, or
-the latest records. Pins are yours alone and grant nothing: a table you lose access
-to drops out of them. **Recent** lists the tab's tables, newest change first, a
-record write included, with what each belongs to, its views, its size and who
-changed it last, an agent named as such. Search narrows every tab, and above the
-tables it finds lists **Pages**: records whose title matches, in tables of yours that
-have a document column, newest change first, each opening as its
-[page](#record-page).
+**Recent** lists every table you can open, newest change first, a record write
+included, with what each belongs to, its views, its size and who changed it last, an
+agent named as such; **Filters** narrows it to whose tables they are. Search narrows
+the list, and above the tables it finds lists **Pages**: records whose title matches,
+in tables of yours that have a document column, newest change first, each opening as
+its [page](#record-page).
 
 The routes behind it: `GET /tables?scope=` with `sort=last_change` and the `scopes`
-counts, `GET /tables/templates`, `POST /tables` with `template`, and
-`GET`/`PUT /tables/pins`, and `GET /tables/pages?search=` for pages by title. A page's
+counts, `GET /tables/templates`, `POST /tables` with `template`, and `GET /tables/pages?search=` for pages by title. A page's
 title is its table's first text column; the search reads the 200 tables you changed
 most recently.
 

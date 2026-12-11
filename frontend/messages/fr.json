@@ -9599,7 +9599,6 @@
           "projects": "Projets",
           "shared": "Partagées avec moi"
         },
-        "pinned": "Épinglées",
         "recent": "Récentes",
         "templates": {
           "note": {
@@ -9642,8 +9641,7 @@
           "belongsTo": "Appartient à",
           "views": "Vues",
           "size": "Taille",
-          "lastChange": "Dernière modification",
-          "pin": "Épingler"
+          "lastChange": "Dernière modification"
         },
         "belongs": {
           "me": "Moi",
@@ -9654,13 +9652,8 @@
           "project": "Projet : {name}"
         },
         "records": "{count, plural, one {# enregistrement} other {# enregistrements}}",
-        "pin": "Épingler",
-        "unpin": "Désépingler",
-        "pinNamed": "Épingler {name}",
-        "unpinNamed": "Désépingler {name}",
         "untitled": "Sans titre",
         "noRecords": "Aucun enregistrement",
-        "thisWeek": "Cette semaine",
         "empty": {
           "mine": "Vous n’avez pas encore de tables à vous",
           "organization": "Aucune table de l’organisation",
@@ -29671,6 +29664,6 @@
     "member": "Construit ses propres agents, tables et workflows, et utilise ce qui lui est partagé.",
     "viewer": "Lit ce qui lui est partagé. Ne lance ni ne modifie rien.",
     "matrixTitle": "Afficher les permissions",
-    "matrixSummary": "{count} permissions, rôle par rôle, avec recherche"
+    "matrixSummary": "{count, plural, one {# autorisation} other {# autorisations}}, rôle par rôle, avec recherche"
   }
 }

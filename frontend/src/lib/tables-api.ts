@@ -41,7 +41,6 @@ import type {
   TableCreate,
   TableList,
   TableListItem,
-  TablePins,
   TableRead,
   TableScope,
   TableTemplate,
@@ -98,15 +97,6 @@ export function createTable(data: TableCreate): Promise<TableRead> {
 
 export function listTableTemplates(): Promise<{ items: TableTemplate[] }> {
   return apiClient.get<{ items: TableTemplate[] }>("/tables/templates");
-}
-
-export function listTablePins(): Promise<TablePins> {
-  return apiClient.get<TablePins>("/tables/pins");
-}
-
-/** Replace the caller's pins with these tables, in this order. */
-export function replaceTablePins(tableIds: string[]): Promise<TablePins> {
-  return apiClient.put<TablePins>("/tables/pins", { table_ids: tableIds });
 }
 
 export function getTable(tableId: string): Promise<TableRead> {
