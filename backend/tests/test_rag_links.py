@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services.rag._links import markdown_with_safe_links
+from app.services.rag._links import markdown_with_safe_links, safe_url
 from app.services.rag._pictures import description_tag
 from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor
@@ -229,3 +229,13 @@ def test_a_picture_link_is_written_safe_and_escaped_on_its_tag() -> None:
     assert description_tag("A chart.", picture_id=None, limit=100, link="javascript:alert(1)") == (
         "<image_description>A chart.</image_description>"
     )
+
+
+def test_an_address_past_the_limit_is_refused_unread() -> None:
+    at_limit = "https://example.org/" + "a" * (2048 - len("https://example.org/"))
+
+    assert safe_url(at_limit) == at_limit
+    # Padding a link with control characters does not slip a long target past the
+    # bound: the length counted is the one given, before anything is cleaned.
+    assert safe_url(at_limit + "a") is None
+    assert safe_url("\x00" + at_limit) is None

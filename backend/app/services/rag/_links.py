@@ -30,7 +30,13 @@ _LIST_ITEM = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 
 
 def safe_url(uri: str) -> str | None:
-    """`uri` as a markdown link destination, or None when it is not one to write."""
+    """`uri` as a markdown link destination, or None when it is not one to write.
+
+    An address longer than `_URL_LIMIT` is refused before it is read: the same
+    oversized target behind thousands of links would otherwise be scanned for each.
+    """
+    if len(uri) > _URL_LIMIT:
+        return None
     cleaned = "".join(c for c in uri if unicodedata.category(c) != "Cc").strip()
     scheme = cleaned.split(":", 1)[0].lower() if ":" in cleaned else ""
     url = cleaned.translate(_URL_ESCAPES)
