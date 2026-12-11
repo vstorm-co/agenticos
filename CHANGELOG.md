@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tool history in shared chats.** Follow-up turns in the console can use earlier
+  tool arguments and results from the transcript and reuse available tools that
+  succeeded earlier. New calls use the current participant's access and approvals.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

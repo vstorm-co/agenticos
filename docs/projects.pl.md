@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "abc23bedee41"
+source_sha: "0051d571eb9b"
 ---
 
 # Projekty { #projects }
@@ -374,6 +374,11 @@ nim odpowiadają, kiedy ostatnio coś się w nim działo albo kto teraz w nim pr
 i kto go otwierał - ostatnie twarze, a wszystkie imiona po najechaniu;
 kto ma go otwartego w tej chwili, jest pierwszy, z zieloną kropką.
 Czat poza projektem zostaje jego autora, jak wszędzie indziej w konsoli.
+
+Gdy kontynuujesz czat w konsoli, agent może korzystać z wcześniejszych argumentów
+i wyników narzędzi zapisanych w transkrypcji. Może ponownie użyć narzędzia, które
+wcześniej zadziałało i nadal jest dostępne. Nowe wywołania podlegają uprawnieniom
+bieżącego uczestnika i aktualnym regułom zatwierdzania.
 
 Czatu projektu nie udostępnia się osobno, linkiem ani konkretnej osobie: czyta się
 go przez projekt, więc udostępnij projekt.
