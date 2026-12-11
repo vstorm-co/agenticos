@@ -155,14 +155,15 @@ class Organization(Base, TimestampMixin):
     proactive_limit_usd: Mapped[Decimal] = mapped_column(
         Numeric(38, 6), nullable=False, default=Decimal("1"), server_default=text("1")
     )
-    # Whether that work happens at all. Off until an organization turns it on:
-    # it spends money nobody asked for in the moment, so it is a decision, made
-    # with the model it runs on and when it runs beside it.
+    # Whether that work happens at all. On for a new organization (#3959): the
+    # morning briefing is counts and spends nothing, and the work that does
+    # spend - suggestions from conversations - waits for a model somebody
+    # chooses, the briefing telling whoever may choose it once a day.
     proactive_enabled: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
-    # The model it runs on - chosen, never defaulted: turning it on without one
-    # is refused, and a profile deleted later switches it off in effect.
+    # The model it runs on - chosen, never defaulted: until there is one nothing
+    # that calls a model runs, and a profile deleted later switches it off.
     proactive_model_profile_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("model_profiles.id", ondelete="SET NULL"),
@@ -184,7 +185,7 @@ class Organization(Base, TimestampMixin):
     # how often a watch may be read at most. It runs on the same model and limit as
     # the nightly look.
     proactive_watches_enabled: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
     proactive_watch_min_minutes: Mapped[int] = mapped_column(
         Integer, nullable=False, default=60, server_default=text("60")

@@ -796,21 +796,32 @@ class TestOrganizationService:
         assert self.watch_policy.await_args.kwargs == {"enabled": True, "min_minutes": 120}
 
     @pytest.mark.anyio
-    async def test_proactivity_is_not_turned_on_without_a_model_to_run_it_on(
+    async def test_proactivity_is_on_without_a_model_until_somebody_chooses_one(
         self, service, mock_db
     ):
-        """Off by default and never on a model nobody chose: it spends money nobody
-        asked for in the moment."""
-        with pytest.raises(BadRequestError) as refused:
-            await self._update(service, self._stored(), OrganizationUpdate(proactive_enabled=True))
+        """On in a new organization before anyone chose a model (#3959): nothing that
+        calls a model runs until one is chosen, so on and model-less is allowed."""
+        proactivity, _ = await self._update(
+            service, self._stored(), OrganizationUpdate(proactive_enabled=True)
+        )
 
-        assert refused.value.details["fields"][0]["field"] == "proactive_model_profile_id"
+        assert proactivity.await_args.kwargs["enabled"] is True
+        assert proactivity.await_args.kwargs["model_profile_id"] is None
 
     @pytest.mark.anyio
-    async def test_the_model_it_runs_on_is_not_cleared_while_it_is_on(self, service, mock_db):
+    async def test_the_model_it_runs_on_may_be_cleared_while_it_is_on(self, service, mock_db):
         org = self._stored(proactive_enabled=True, proactive_model_profile_id=uuid.uuid4())
-        with pytest.raises(BadRequestError):
-            await self._update(service, org, OrganizationUpdate(proactive_model_profile_id=None))
+
+        proactivity, _ = await self._update(
+            service, org, OrganizationUpdate(proactive_model_profile_id=None)
+        )
+
+        assert proactivity.await_args.kwargs["model_profile_id"] is None
+
+    def test_a_new_organization_starts_with_proactivity_and_watches_on(self):
+        for column in ("proactive_enabled", "proactive_watches_enabled"):
+            assert Organization.__table__.c[column].server_default.arg.text == "true"
+            assert Organization.__table__.c[column].default.arg is True
 
     @pytest.mark.anyio
     async def test_a_model_from_another_organization_is_refused(self, service, mock_db):

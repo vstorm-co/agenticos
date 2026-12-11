@@ -1087,12 +1087,15 @@ class TestTheProactivityLimit:
 
 
 class TestTheProactivitySettings:
-    async def test_they_start_off_on_weekdays_at_five_with_no_greeting(self, db) -> None:
+    async def test_they_start_on_with_no_model_on_weekdays_at_five_with_no_greeting(
+        self, db
+    ) -> None:
+        """On without a model (#3959): the briefing runs, suggestions wait for a model."""
         owner = await _person(db)
         org = await _organization(db, owner)
         await db.refresh(org)
 
-        assert org.proactive_enabled is False
+        assert (org.proactive_enabled, org.proactive_watches_enabled) == (True, True)
         assert org.proactive_model_profile_id is None
         assert (org.proactive_days, org.proactive_hour, org.proactive_timing) == (
             [1, 2, 3, 4, 5],
@@ -1397,6 +1400,8 @@ class TestTheMorningBriefing:
 
         person = await _person(db)
         org = await _organization(db, person)
+        # Findings alone: the day's part has its own test below.
+        org.proactive_enabled = False
         await organization_repo.set_watch_policy(db, org, enabled=True, min_minutes=60)
         connection = await _own_connection(db, person)
         watch = await _watch(db, org, person, connection)
@@ -1443,6 +1448,8 @@ class TestTheMorningBriefing:
     async def test_an_organization_with_watches_off_briefs_nobody(self, db) -> None:
         person = await _person(db)
         org = await _organization(db, person)
+        org.proactive_enabled = org.proactive_watches_enabled = False
+        await db.flush()
         await suggestion_repo.propose(
             db,
             organization_id=org.id,

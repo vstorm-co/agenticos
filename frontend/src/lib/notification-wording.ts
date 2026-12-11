@@ -210,6 +210,8 @@ export function wordedSummary(
       ].flatMap(([count, part]) => (Number(count) > 0 ? [part] : []));
       return t("kind.morning", { parts: parts.join(", ") });
     }
+    case "briefing_needs_model":
+      return t("kind.briefingNeedsModel");
     case "ingestion_failed":
       return t("kind.ingestionFailed", { file: v("filename"), error: v("error_message") });
     case "sync_completed":

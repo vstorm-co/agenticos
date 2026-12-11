@@ -144,6 +144,9 @@ describe("wordedSummary", () => {
     expect(say({ wording: "morning", finished: "4" })).toBe(
       "Morning briefing: finished overnight: 4.",
     );
+    expect(say({ wording: "briefing_needs_model" })).toBe(
+      "Suggestions are on but no model is chosen yet. Choose one in AI & services.",
+    );
     expect(say({ wording: "resource_shared", resource_name: "Q3", group_name: "Sales" })).toBe(
       "“Q3” was shared with Sales.",
     );

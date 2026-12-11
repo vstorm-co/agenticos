@@ -1686,6 +1686,33 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def briefing_needs_model(
+        self, *, organization_id: UUID, user_id: UUID, now: datetime
+    ) -> None:
+        """Daily briefing & suggestions is on with no model chosen (#3959).
+
+        Said with the morning briefing to a person who may choose the model, once
+        a day, and linked to where it is chosen: a new organization starts with
+        the setting on, and suggestions wait for a model until somebody picks one.
+        """
+        recipients = await member_repo.list_member_ids_for(
+            self.db, organization_id=organization_id, user_ids=[user_id]
+        )
+        if not recipients:
+            return
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.FINDING,
+            occurrence_id=f"briefing-model:{user_id}:{now.date().isoformat()}",
+            summary="Suggestions are on but no model is chosen yet. Choose one in AI & services.",
+            context_url=self._link(
+                f"/orgs/{organization_id}/members?tab=assistant", organization_id
+            ),
+            render_context={"wording": "briefing_needs_model"},
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
     async def run_failed(self, run: AgentRun, *, agent: Agent, error: str | None) -> None:
         """The mirror of `run_completed`, for the run that did not finish
         cleanly - same audience, same surface exclusion, same publisher-

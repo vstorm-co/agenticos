@@ -11,6 +11,11 @@ them to finish - and how many things their agents newly remembered about them,
 with where to undo any of it. Only counts leave the console: what was
 remembered is personal, and a chat app is a third party.
 
+The setting is on in a new organization before anyone chose the model its
+suggestions run on. Until somebody does, whoever may choose it is told so once
+a day - in the console, linking to the setting, and in the chat-app message -
+even on a day with nothing else to say.
+
 One notification says it in the console and one direct message from each
 chat-app bot that knows them carries the text.
 """
@@ -24,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.memory_keys import person_owner_key
+from app.core.permissions import Perm, role_has
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.repositories import (
@@ -75,6 +81,20 @@ OPEN = {
     "uk": "Усі результати у вхідних: {url}",  # noqa: RUF001 - Ukrainian Cyrillic
     "vi": "Xem tất cả trong hộp thư của bạn: {url}",
 }
+
+
+NEEDS_MODEL = {
+    "en": "Suggestions are on but no model is chosen yet. Choose one: {url}",
+    "pl": "Sugestie są włączone, ale nie wybrano jeszcze modelu. Wybierz go: {url}",
+    "de": "Vorschläge sind an, aber noch ist kein Modell gewählt. Wählen Sie eines: {url}",  # codespell:ignore modell
+    "tr": "Öneriler açık ama henüz model seçilmedi. Bir model seçin: {url}",
+    "fr": "Les suggestions sont activées, mais aucun modèle n'est choisi. Choisissez-en un : {url}",
+    "nl": "Suggesties staan aan, maar er is nog geen model gekozen. Kies er een: {url}",
+    "pt": "As sugestões estão ativas, mas nenhum modelo foi escolhido. Escolha um: {url}",
+    "uk": "Пропозиції увімкнено, але модель ще не вибрано. Виберіть її: {url}",
+    "vi": "Gợi ý đã bật nhưng chưa chọn mô hình. Chọn một mô hình: {url}",
+}
+"""Said to whoever may choose the suggestions' model, while there is none."""
 
 
 class _Labels(NamedTuple):
@@ -201,6 +221,8 @@ class Day:
     approvals: int
     questions: int
     learned: int
+    needs_model: bool = False
+    """No model is chosen for suggestions, and this person may choose one."""
 
     @property
     def waiting(self) -> int:
@@ -211,8 +233,13 @@ class Day:
         return self.night.failed + self.night.budget_stopped
 
     @property
+    def counted(self) -> bool:
+        """Whether there is any count to report."""
+        return bool(self.night.finished or self.problems or self.waiting or self.learned)
+
+    @property
     def empty(self) -> bool:
-        return not (self.night.finished or self.problems or self.waiting or self.learned)
+        return not (self.counted or self.needs_model)
 
 
 def _counts(heading: str, pairs: list[tuple[str, int]]) -> list[str]:
@@ -226,6 +253,7 @@ def _message(
     url: str,
     day: Day | None = None,
     memory_url: str = "",
+    model_url: str = "",
 ) -> str:
     language = locale if locale in HEADING else "en"
     lines: list[str] = []
@@ -257,8 +285,15 @@ def _message(
             lines.append(
                 label.learned.replace("{count}", str(day.learned)).replace("{url}", memory_url)
             )
+        if day.needs_model:
+            lines.append(NEEDS_MODEL[language].replace("{url}", model_url))
     lines.append(OPEN[language].replace("{url}", url))
     return "\n".join(lines)
+
+
+def _assistant_path(organization_id: UUID) -> str:
+    """Where the suggestions' model is chosen: the organization's AI & services tab."""
+    return f"/orgs/{organization_id}/members?tab=assistant"
 
 
 async def _day(
@@ -282,6 +317,8 @@ async def _day(
             scope_key=person_owner_key(user.id),
             since=since,
         ),
+        needs_model=organization.proactive_model_profile_id is None
+        and role_has(member.role, Perm.BUDGETS_MANAGE),
     )
 
 
@@ -304,22 +341,29 @@ async def brief(db: AsyncSession, organization_id: UUID, user_id: UUID, *, now: 
             day = None
     if not findings and day is None:
         return 0
-    await NotificationService(db).briefing(
-        organization_id=organization_id,
-        user_id=user_id,
-        count=len(findings),
-        now=now,
-        finished=0 if day is None else day.night.finished,
-        waiting=0 if day is None else day.waiting,
-        problems=0 if day is None else day.problems,
-        learned=0 if day is None else day.learned,
-    )
+    notifications = NotificationService(db)
+    if findings or (day is not None and day.counted):
+        await notifications.briefing(
+            organization_id=organization_id,
+            user_id=user_id,
+            count=len(findings),
+            now=now,
+            finished=0 if day is None else day.night.finished,
+            waiting=0 if day is None else day.waiting,
+            problems=0 if day is None else day.problems,
+            learned=0 if day is None else day.learned,
+        )
+    if day is not None and day.needs_model:
+        await notifications.briefing_needs_model(
+            organization_id=organization_id, user_id=user_id, now=now
+        )
     text = _message(
         user.locale,
         [finding.title for finding in findings],
         f"{settings.FRONTEND_URL}/inbox",
         day,
         f"{settings.FRONTEND_URL}/settings/memory",
+        f"{settings.FRONTEND_URL}{_assistant_path(organization_id)}",
     )
     await direct_message(db, organization_id, user.email, lambda _bot: text)
     if findings:

@@ -1,5 +1,5 @@
 ---
-source_sha: "1a18968fe54b"
+source_sha: "82ecd5e805a1"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1377,7 +1377,7 @@ abre su asistente solo para leer, con lo decidido en su último paso; consulte e
 
 **Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 
-El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios y comienza desactivado. Elige un modelo antes de activar el servicio. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
+El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios. En una organización nueva ambos servicios, junto con la supervisión, empiezan activados y esperan un modelo: nada que lo llame se ejecuta hasta elegirlo, y el informe de la mañana lo recuerda una vez al día a quien pueda elegirlo, con un enlace a **AI & services**. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
 
 **Editar espacio** abre un diálogo para nombre, avatar y color que protege los cambios sin guardar. IA y servicios comienza con servicios en segundo plano, seguido del Arquitecto de IA, sugerencias y monitorización, y Voz. Desplegar la configuración conserva los borradores. Cada control mantiene sus permisos. Los enlaces antiguos `?tab=profile` abren el diálogo del espacio; `?tab=voice` y `?tab=proactivity` abren sus ajustes en IA y servicios.
 

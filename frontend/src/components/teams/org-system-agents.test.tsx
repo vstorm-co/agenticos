@@ -164,20 +164,20 @@ describe("OrgSystemAgents", () => {
     expect(state.mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("keeps legacy model-less memory off and prevents enabling it", async () => {
+  it("shows memory on without a model as on and waiting for one", async () => {
+    // On with no model is a real state (#3959): nothing runs until one is chosen.
     state.roles = [agent({ enabled: true })];
     render(<OrgSystemAgents org={ORG} />);
     const card = within(screen.getByTestId("system-agent-memory_maintenance"));
-    expect(card.getByText("off")).toBeVisible();
+    expect(card.getByText("on")).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: /^roles\./ }));
-    expect(card.getByRole("switch")).not.toBeChecked();
-    expect(card.getByRole("switch")).toBeDisabled();
-    await userEvent.click(card.getByRole("button", { name: "pick" }));
-    await userEvent.click(card.getByRole("switch"));
     expect(card.getByRole("switch")).toBeChecked();
+    expect(card.getByRole("switch")).toBeEnabled();
+    expect(card.getByText("waitingForModel")).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "pick" }));
+    expect(card.getByText("modelHint")).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "clear" }));
-    expect(card.getByRole("switch")).not.toBeChecked();
-    expect(card.getByRole("switch")).toBeDisabled();
+    expect(card.getByRole("switch")).toBeChecked();
   });
 
   it("keeps service configuration and activity hidden until expanded", async () => {
@@ -254,7 +254,7 @@ describe("OrgSystemAgents", () => {
     expect(screen.getByTestId("system-agent-daily_briefing")).toHaveTextContent("noRuns");
   });
 
-  it("refuses to turn on without a model and a budget that is not a number", async () => {
+  it("lets it be switched on without a model and refuses a budget that is not a number", async () => {
     render(<OrgSystemAgents org={ORG} />);
     await userEvent.click(
       within(screen.getByTestId("system-agent-memory_maintenance")).getByRole("button", {
@@ -263,7 +263,7 @@ describe("OrgSystemAgents", () => {
     );
     const card = screen.getByTestId("system-agent-memory_maintenance");
 
-    expect(card.querySelector("button[role=switch]")).toBeDisabled();
+    expect(card.querySelector("button[role=switch]")).toBeEnabled();
 
     await userEvent.type(screen.getByLabelText("budget:USD"), "-1");
     await userEvent.click(

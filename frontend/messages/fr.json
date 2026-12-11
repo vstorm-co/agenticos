@@ -10890,7 +10890,6 @@
       "nightlyHint": "Suggérer des routines, des agents et des mises à jour de profil à partir des conversations récentes et de la mémoire. N’analyse pas les boîtes mail. La création d’une routine suggérée requiert toujours la confirmation de la personne.",
       "model": "Modèle",
       "modelHint": "Utilisé uniquement pour suggérer des améliorations à partir des conversations. La veille utilise le modèle de chaque agent sélectionné.",
-      "modelRequired": "Choisissez le modèle sur lequel elle s’exécute avant de l’activer.",
       "label": "Limite par personne ({currency} par mois)",
       "days": "Jours",
       "timing": "Quand",
@@ -10916,7 +10915,8 @@
       "switchOrganizationHint": "Passez à cette organisation avant de configurer la proactivité afin que ses profils de modèles et ses clés soient utilisés.",
       "switchOrganization": "Passer à {name}",
       "runAttribution": "Les suggestions utilisent un modèle dédié ; la veille utilise son agent sélectionné. Les deux partagent un budget mensuel de travail en arrière-plan par membre.",
-      "summary": "Suggestions, veille et calendriers d’envoi."
+      "summary": "Suggestions, veille et calendriers d’envoi.",
+      "waitingForModel": "Les suggestions sont activées mais attendent un modèle. Tant qu'aucun n'est choisi, le briefing du matin le rappelle une fois par jour à qui peut le choisir."
     },
     "systemAgents": {
       "configure": "Configurer le modèle et le budget",
@@ -10928,7 +10928,6 @@
       "budget": "Budget mensuel ({currency})",
       "noBudget": "Pas de plafond propre",
       "invalid": "Saisissez un nombre supérieur ou égal à zéro.",
-      "modelRequired": "Choisissez le modèle sur lequel ce rôle s’exécute avant de l’activer.",
       "save": "Enregistrer",
       "saved": "Enregistré",
       "savedOff": "Désactivé",
@@ -12494,7 +12493,8 @@
         "backgroundTaskPaused": "Plus de types de tâches d’arrière-plan ont été mis en pause en une minute que cette boîte de réception n’en liste individuellement. Chacun figure sur la page Tâches d’arrière-plan."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Échéance modifiée} cancelled {Échéance annulée} other {Échéance à vérifier}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook signé} other {Mémoire validée}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Échéance modifiée} cancelled {Échéance annulée} other {Échéance à vérifier}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook signé} other {Mémoire validée}}",
+      "briefingNeedsModel": "Les suggestions sont activées, mais aucun modèle n'est choisi. Choisissez-en un dans IA et services."
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"

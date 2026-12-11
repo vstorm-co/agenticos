@@ -621,7 +621,8 @@
         "backgroundTaskPaused": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla türde arka plan işi duraklatıldı. Hepsi Arka plan işleri sayfasında."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Tarih değişti} cancelled {Tarih iptal edildi} other {Tarih incelenmeli}} · {before} → {after} · {source, select, gmail {Gmail} webhook {İmzalı webhook} other {İncelenen bellek}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Tarih değişti} cancelled {Tarih iptal edildi} other {Tarih incelenmeli}} · {before} → {after} · {source, select, gmail {Gmail} webhook {İmzalı webhook} other {İncelenen bellek}}",
+      "briefingNeedsModel": "Öneriler açık ama henüz model seçilmedi. Yapay zekâ ve hizmetler bölümünden bir model seçin."
     },
     "repeated": "{count} kez tekrarlandı"
   },
@@ -14055,7 +14056,6 @@
       "budget": "Aylık bütçe ({currency})",
       "noBudget": "Ayrı bir sınır yok",
       "invalid": "Sıfır veya daha büyük bir sayı girin.",
-      "modelRequired": "Etkinleştirmeden önce bu rolün modelini seçin.",
       "save": "Kaydet",
       "saved": "Kaydedildi",
       "savedOff": "Kapatıldı",
@@ -14088,7 +14088,6 @@
       "nightlyHint": "Son sohbetlerden ve bellekten rutin, ajan ve profil güncellemeleri önerir. Posta kutularını taramaz. Önerilen rutini oluşturmak kullanıcı onayı gerektirir.",
       "model": "Model",
       "modelHint": "Yalnızca sohbetlerden iyileştirme önermek içindir. İzleme seçilen ajanın modelini kullanır.",
-      "modelRequired": "Açmadan önce kullanılacak modeli seçin.",
       "label": "Kişi başına sınır (aylık {currency})",
       "days": "Gün",
       "timing": "Zamanlama",
@@ -14114,7 +14113,8 @@
       "switchOrganizationHint": "Proactivity’yi yapılandırmadan önce bu kuruluşa geçin; böylece buradaki model profilleri ve key’ler kullanılır.",
       "switchOrganization": "{name} kuruluşuna geç",
       "runAttribution": "Öneriler ayrı bir model kullanır; izleme, seçilen temsilcinin modelini kullanır. Her iki özellik de üye başına aylık arka plan çalışma bütçesini paylaşır.",
-      "summary": "Öneriler, izleme ve teslimat zamanları."
+      "summary": "Öneriler, izleme ve teslimat zamanları.",
+      "waitingForModel": "Öneriler açık ama bir model bekliyor. Model seçilene kadar sabah özeti, seçebilecek kişilere günde bir kez hatırlatır."
     },
     "agentsPerChat": "Bir sohbetteki ajanlar",
     "agentsPerChatDescription": "Kişilerin @ ile bir sohbete kaç ajan dahil edebileceği, başlangıçtaki dahil. Her biri kendisi olarak yanıt verir ve diğerlerinin söylediklerini okur.",

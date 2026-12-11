@@ -114,7 +114,8 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
   const modelId = briefing ? (org.proactive_model_profile_id ?? null) : agent.model_profile_id;
   const budget = briefing ? (org.proactive_limit_usd ?? "1") : agent.monthly_budget_usd;
   const saved = {
-    enabled: Boolean((briefing ? org.proactive_enabled : agent.enabled) && modelId),
+    // On with no model is a real state (#3959): nothing runs until a model is chosen.
+    enabled: Boolean(briefing ? org.proactive_enabled : agent.enabled),
     modelId,
     budget: canonicalUsd(budget),
   };
@@ -139,10 +140,6 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
       (budget !== "" && (!Number.isFinite(Number(budget)) || Number(budget) < 0))
     ) {
       setErrors({ [BUDGET_FIELD]: t("invalid") });
-      return false;
-    }
-    if (form.enabled && form.modelId === null) {
-      setErrors({ [MODEL_FIELD]: t("modelRequired") });
       return false;
     }
     setSaving(true);
@@ -217,7 +214,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
           id={`system-agent-${agent.role}-enabled`}
           aria-label={t("enabled")}
           checked={form.enabled}
-          disabled={busy || form.modelId === null}
+          disabled={busy}
           onCheckedChange={(enabled) => {
             edit({ enabled });
             setOpen(true);
@@ -240,7 +237,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
           generationSettings
           profilesStatus={profilesStatus}
           value={form.modelId}
-          onChange={(modelId) => edit({ modelId, ...(modelId === null ? { enabled: false } : {}) })}
+          onChange={(modelId) => edit({ modelId })}
           onCreationPendingChange={(creating) => setPending((count) => count + (creating ? 1 : -1))}
           allowAdd={can(Perm.connectionsManage)}
           disabled={busy}
@@ -248,7 +245,9 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
         {errors[MODEL_FIELD] ? (
           <p className="text-destructive text-[13px]">{errors[MODEL_FIELD]}</p>
         ) : (
-          <p className="text-muted-foreground text-[13px]">{t("modelHint")}</p>
+          <p className="text-muted-foreground text-[13px]">
+            {form.enabled && form.modelId === null ? proactive("waitingForModel") : t("modelHint")}
+          </p>
         )}
       </fieldset>
       <FormField

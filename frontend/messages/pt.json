@@ -11358,7 +11358,6 @@
       "nightlyHint": "Sugere rotinas, agentes e atualizações de perfil com base em conversas e memória recentes. Não analisa caixas de e-mail. Criar uma rotina sugerida ainda exige a confirmação da pessoa.",
       "model": "Modelo",
       "modelHint": "Usado apenas para sugerir melhorias a partir de conversas. O monitoramento usa o modelo de cada agente selecionado.",
-      "modelRequired": "Escolha o modelo em que ele será executado antes de ativá-lo.",
       "label": "Limite por pessoa ({currency} por mês)",
       "days": "Dias",
       "timing": "Quando",
@@ -11384,7 +11383,8 @@
       "switchOrganizationHint": "Troque para esta organização antes de configurar a proatividade, para que os perfis de modelo e as chaves dela sejam usados.",
       "switchOrganization": "Trocar para {name}",
       "runAttribution": "As sugestões usam um modelo dedicado; o monitoramento usa o agente selecionado. Ambos compartilham um orçamento mensal de trabalho em segundo plano por membro.",
-      "summary": "Sugestões, monitoramento e cronogramas de envio."
+      "summary": "Sugestões, monitoramento e cronogramas de envio.",
+      "waitingForModel": "As sugestões estão ativas, mas aguardam um modelo. Até que um seja escolhido, o briefing da manhã lembra uma vez por dia quem pode escolhê-lo."
     },
     "systemAgents": {
       "configure": "Configurar modelo e orçamento",
@@ -11396,7 +11396,6 @@
       "budget": "Orçamento mensal ({currency})",
       "noBudget": "Sem limite próprio",
       "invalid": "Digite um número igual ou maior que zero.",
-      "modelRequired": "Escolha o modelo que esta função usa antes de ativá-la.",
       "save": "Salvar",
       "saved": "Salvo",
       "savedOff": "Desativado",
@@ -13079,7 +13078,8 @@
         "backgroundTaskPaused": "Mais tipos de tarefas em segundo plano foram pausados em um minuto do que esta caixa de entrada lista individualmente. Todos eles estão na página Tarefas em segundo plano."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Sua rotina}} confia no agente dela e agora também acessa: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Prazo alterado} cancelled {Prazo cancelado} other {Prazo a rever}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook assinado} other {Memória revista}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Prazo alterado} cancelled {Prazo cancelado} other {Prazo a rever}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook assinado} other {Memória revista}}",
+      "briefingNeedsModel": "As sugestões estão ativas, mas nenhum modelo foi escolhido. Escolha um em IA e serviços."
     },
     "needsAttention": "Requer atenção",
     "repeated": "Repetido {count} vezes"

@@ -11435,7 +11435,6 @@
       "nightlyHint": "Gợi ý các tác vụ định kỳ, agent và cập nhật hồ sơ từ các hội thoại gần đây và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
       "model": "Mô hình",
       "modelHint": "Chỉ dùng để gợi ý cải thiện từ các hội thoại. Giám sát dùng mô hình của từng agent được chọn.",
-      "modelRequired": "Hãy chọn mô hình nó chạy trên đó trước khi bật.",
       "label": "Giới hạn mỗi người ({currency} mỗi tháng)",
       "days": "Ngày",
       "timing": "Khi nào",
@@ -11461,7 +11460,8 @@
       "switchOrganizationHint": "Hãy chuyển sang tổ chức này trước khi cấu hình chế độ chủ động để dùng đúng hồ sơ mô hình và key của nó.",
       "switchOrganization": "Chuyển sang {name}",
       "runAttribution": "Gợi ý dùng một mô hình riêng; giám sát dùng agent được chọn. Cả hai dùng chung budget công việc nền hằng tháng của mỗi thành viên.",
-      "summary": "Gợi ý, giám sát và lịch gửi."
+      "summary": "Gợi ý, giám sát và lịch gửi.",
+      "waitingForModel": "Gợi ý đã bật nhưng đang chờ mô hình. Cho đến khi chọn được, bản tin buổi sáng nhắc người có quyền chọn mỗi ngày một lần."
     },
     "systemAgents": {
       "configure": "Cấu hình mô hình và budget",
@@ -11473,7 +11473,6 @@
       "budget": "Budget hằng tháng ({currency})",
       "noBudget": "Không có giới hạn riêng",
       "invalid": "Hãy nhập một số từ 0 trở lên.",
-      "modelRequired": "Hãy chọn mô hình vai trò này chạy trên đó trước khi bật.",
       "save": "Lưu",
       "saved": "Đã lưu",
       "savedOff": "Đã tắt",
@@ -13156,7 +13155,8 @@
         "backgroundTaskPaused": "Trong một phút có nhiều loại tác vụ nền bị tạm dừng hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có ở trang Tác vụ nền."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Routine của bạn}} tin cậy agent của nó và giờ còn truy cập: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Đã đổi hạn chót} cancelled {Đã huỷ hạn chót} other {Cần xem xét hạn chót}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook đã ký} other {Mục bộ nhớ đã duyệt}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Đã đổi hạn chót} cancelled {Đã huỷ hạn chót} other {Cần xem xét hạn chót}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook đã ký} other {Mục bộ nhớ đã duyệt}}",
+      "briefingNeedsModel": "Gợi ý đã bật nhưng chưa chọn mô hình. Hãy chọn trong AI và dịch vụ."
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"

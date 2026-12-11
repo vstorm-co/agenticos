@@ -11268,7 +11268,6 @@
       "nightlyHint": "Aus Gesprächen und Erinnerungen Routinen, Agenten und Profiländerungen vorschlagen. Keine Postfachprüfung. Vorgeschlagene Routinen benötigen eine Bestätigung.",
       "model": "Modell",
       "modelHint": "Nur für Verbesserungsvorschläge aus Gesprächen. Überwachung verwendet das Modell des gewählten Agenten.",
-      "modelRequired": "Wählen Sie das Modell, bevor Sie es einschalten.",
       "label": "Limit pro Person ({currency} im Monat)",
       "days": "Tage",
       "timing": "Wann",
@@ -11294,7 +11293,8 @@
       "switchOrganizationHint": "Wechsle vor dem Konfigurieren der Proaktivität zu dieser Organisation, damit ihre Modellprofile und Schlüssel verwendet werden.",
       "switchOrganization": "Zu {name} wechseln",
       "runAttribution": "Vorschläge verwenden ein eigenes Modell, die Überwachung das Modell des gewählten Agenten. Beide teilen sich ein monatliches Budget für Hintergrundarbeit pro Mitglied.",
-      "summary": "Vorschläge, Monitoring und Zustellungszeiten."
+      "summary": "Vorschläge, Monitoring und Zustellungszeiten.",
+      "waitingForModel": "Vorschläge sind an, warten aber auf ein Modell. Bis eines gewählt ist, erinnert das Morgenbriefing einmal täglich alle, die es wählen dürfen."
     },
     "systemAgents": {
       "configure": "Modell und Budget konfigurieren",
@@ -11306,7 +11306,6 @@
       "budget": "Monatsbudget ({currency})",
       "noBudget": "Keine eigene Obergrenze",
       "invalid": "Geben Sie eine Zahl von 0 aufwärts ein.",
-      "modelRequired": "Wählen Sie das Modell dieser Rolle, bevor Sie sie einschalten.",
       "save": "Speichern",
       "saved": "Gespeichert",
       "savedOff": "Ausgeschaltet",
@@ -12801,7 +12800,8 @@
         "backgroundTaskPaused": "In einer Minute wurden mehr Arten von Hintergrundjobs pausiert, als dieser Posteingang einzeln auflistet. Jede steht auf der Seite Hintergrundjobs."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Ihre Routine}} vertraut ihrem Agenten und erreicht jetzt auch: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Termin geändert} cancelled {Termin abgesagt} other {Termin prüfen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signierter Webhook} other {Geprüfte Erinnerung}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Termin geändert} cancelled {Termin abgesagt} other {Termin prüfen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signierter Webhook} other {Geprüfte Erinnerung}}",
+      "briefingNeedsModel": "Vorschläge sind an, aber noch ist kein Modell gewählt. Wählen Sie eines unter KI und Dienste."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"

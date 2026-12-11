@@ -11358,7 +11358,6 @@
       "nightlyHint": "Stel routines, agents en profielupdates voor op basis van recente gesprekken en het geheugen. Doorzoekt geen mailboxen. Een voorgestelde routine aanmaken vereist nog steeds de bevestiging van de persoon.",
       "model": "Model",
       "modelHint": "Alleen gebruikt om verbeteringen voor te stellen op basis van gesprekken. Bewaking gebruikt het model van elke gekozen agent.",
-      "modelRequired": "Kies het model waarop het draait voordat je het inschakelt.",
       "label": "Limiet per persoon ({currency} per maand)",
       "days": "Dagen",
       "timing": "Wanneer",
@@ -11384,7 +11383,8 @@
       "switchOrganizationHint": "Schakel naar deze organisatie over voordat je proactiviteit instelt, zodat haar modelprofielen en sleutels worden gebruikt.",
       "switchOrganization": "Overschakelen naar {name}",
       "runAttribution": "Suggesties gebruiken een eigen model; bewaking gebruikt de gekozen agent. Beide delen een maandelijks budget voor achtergrondwerk per lid.",
-      "summary": "Suggesties, bewaking en bezorgschema's."
+      "summary": "Suggesties, bewaking en bezorgschema's.",
+      "waitingForModel": "Suggesties staan aan, maar wachten op een model. Tot er een gekozen is, herinnert de ochtendbriefing wie het mag kiezen er één keer per dag aan."
     },
     "systemAgents": {
       "configure": "Model en budget instellen",
@@ -11396,7 +11396,6 @@
       "budget": "Maandbudget ({currency})",
       "noBudget": "Geen eigen limiet",
       "invalid": "Vul een getal van nul of meer in.",
-      "modelRequired": "Kies het model waarop deze rol draait voordat je hem inschakelt.",
       "save": "Opslaan",
       "saved": "Opgeslagen",
       "savedOff": "Uitgeschakeld",
@@ -13079,7 +13078,8 @@
         "backgroundTaskPaused": "Er zijn in één minuut meer soorten achtergrondtaken gepauzeerd dan deze inbox afzonderlijk toont. Ze staan allemaal op de pagina Achtergrondtaken."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Deadline gewijzigd} cancelled {Deadline geannuleerd} other {Deadline beoordelen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Ondertekende webhook} other {Beoordeeld geheugen}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Deadline gewijzigd} cancelled {Deadline geannuleerd} other {Deadline beoordelen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Ondertekende webhook} other {Beoordeeld geheugen}}",
+      "briefingNeedsModel": "Suggesties staan aan, maar er is nog geen model gekozen. Kies er een bij AI en diensten."
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"

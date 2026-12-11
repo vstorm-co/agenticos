@@ -63,7 +63,8 @@ interface Proactivity {
 /** What the organization has saved, as the form edits it; "1.000000" reads as "1". */
 function stored(org: Organization): Proactivity {
   return {
-    enabled: Boolean(org.proactive_enabled && org.proactive_model_profile_id),
+    // On with no model is a real state (#3959): suggestions wait for a model.
+    enabled: Boolean(org.proactive_enabled),
     modelId: org.proactive_model_profile_id ?? null,
     limit: canonicalUsd(org.proactive_limit_usd ?? "1"),
     days: org.proactive_days ?? [1, 2, 3, 4, 5],
@@ -76,7 +77,8 @@ function stored(org: Organization): Proactivity {
 
 /**
  * What the platform does for people on its own initiative (#2301), and whether
- * it does it at all: off until an organization turns it on.
+ * it does it at all: on in a new organization, with suggestions waiting for a
+ * model somebody chooses (#3959).
  *
  * Two settings with two owners. The nightly look and the watches over people's
  * connections share a per-person background budget managed by `budgets:manage`.
@@ -270,7 +272,7 @@ function NightlyForm({
         description={t("nightlyHint")}
         id="org-proactive-enabled"
         checked={form.enabled}
-        disabled={saving || form.modelId === null}
+        disabled={saving}
         onChange={(enabled) => edit({ enabled })}
       >
         <p className="text-muted-foreground max-w-4xl text-[13px] leading-5">
@@ -295,9 +297,7 @@ function NightlyForm({
                 generationSettings
                 profilesStatus={profilesStatus}
                 value={form.modelId}
-                onChange={(modelId) =>
-                  edit({ modelId, ...(modelId === null ? { enabled: false } : {}) })
-                }
+                onChange={(modelId) => edit({ modelId })}
                 onCreationPendingChange={(pending) =>
                   setPendingCreations((count) => count + (pending ? 1 : -1))
                 }
@@ -310,7 +310,7 @@ function NightlyForm({
                 </p>
               ) : (
                 <p id="org-proactive-model-hint" className="text-muted-foreground text-[13px]">
-                  {t("modelHint")}
+                  {form.enabled && form.modelId === null ? t("waitingForModel") : t("modelHint")}
                 </p>
               )}
             </fieldset>

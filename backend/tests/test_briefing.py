@@ -172,6 +172,13 @@ class TestTheDaysPart:
     def test_every_language_has_every_label(self):
         for language in _briefing.HEADING:
             assert language in _briefing.LABELS
+            assert "{url}" in _briefing.NEEDS_MODEL[language]
+
+    def test_a_missing_model_is_named_with_where_to_choose_one(self):
+        day = Day(night=_night(), approvals=0, questions=0, learned=0, needs_model=True)
+        text = _message("en", [], "https://os.example/inbox", day, "", "https://os.example/ai")
+        assert "no model is chosen yet. Choose one: https://os.example/ai" in text
+        assert not day.counted and not day.empty
 
     def test_it_knows_what_it_has_to_say(self):
         assert Day(night=_night(), approvals=0, questions=0, learned=0).empty
@@ -190,8 +197,15 @@ class TestWhoIsDueADay:
         return MagicMock(organization_id=ORG, briefed_at=briefed_at)
 
     @staticmethod
-    def _repos(stack, *, enabled=True, organization=True):
-        org = MagicMock(proactive_enabled=enabled) if organization else None
+    def _repos(stack, *, enabled=True, organization=True, model=True):
+        org = (
+            MagicMock(
+                proactive_enabled=enabled,
+                proactive_model_profile_id=uuid.uuid4() if model else None,
+            )
+            if organization
+            else None
+        )
         stack.enter_context(
             patch(f"{BRIEFING}.organization_repo.get_by_id", new=AsyncMock(return_value=org))
         )
@@ -228,6 +242,16 @@ class TestWhoIsDueADay:
         }
         assert learned.await_args.kwargs["scope_key"] == f"person:{USER}"
         assert learned.await_args.kwargs["since"] == last
+
+    @pytest.mark.parametrize(("role", "told"), [("owner", True), ("member", False)])
+    async def test_a_missing_model_is_told_to_whoever_may_choose_it(self, role, told):
+        member = MagicMock(organization_id=ORG, briefed_at=None, role=role)
+        with ExitStack() as stack:
+            self._repos(stack, model=False)
+            day = await _day(
+                MagicMock(), member, MagicMock(id=USER, proactive_opt_out=False), now=NOW
+            )
+        assert day is not None and day.needs_model is told
 
     async def test_a_first_briefing_reads_the_last_day(self):
         with ExitStack() as stack:
@@ -282,6 +306,27 @@ class TestSendingTheDay:
         text = direct.await_args.args[3](MagicMock())
         assert "/settings/memory" in text and "Overnight - failed: 1" in text
         mark_findings.assert_not_awaited()
+
+    async def test_a_day_with_only_a_missing_model_says_that_alone(self):
+        day = Day(night=_night(), approvals=0, questions=0, learned=0, needs_model=True)
+        notifications = MagicMock(briefing=AsyncMock(), briefing_needs_model=AsyncMock())
+        direct = AsyncMock(return_value=1)
+        with ExitStack() as stack:
+            for each in (
+                *self._patches(day=day),
+                patch(f"{BRIEFING}.NotificationService", return_value=notifications),
+                patch(f"{BRIEFING}.direct_message", new=direct),
+            ):
+                stack.enter_context(each)
+            assert await brief(MagicMock(), ORG, USER, now=NOW) == 0
+        notifications.briefing.assert_not_awaited()
+        assert notifications.briefing_needs_model.await_args.kwargs == {
+            "organization_id": ORG,
+            "user_id": USER,
+            "now": NOW,
+        }
+        text = direct.await_args.args[3](MagicMock())
+        assert f"/orgs/{ORG}/members?tab=assistant" in text
 
     async def test_an_empty_day_is_stamped_but_says_nothing(self):
         direct = AsyncMock()

@@ -7468,7 +7468,6 @@
       "nightlyHint": "Proponuj rutyny, agentów i zmiany profilu na podstawie ostatnich rozmów i pamięci. Nie przegląda skrzynek pocztowych. Utworzenie proponowanej rutyny wymaga potwierdzenia użytkownika.",
       "model": "Model",
       "modelHint": "Tylko do proponowania usprawnień na podstawie rozmów. Monitorowanie używa modelu wybranego agenta.",
-      "modelRequired": "Przed włączeniem wybierz model, na którym ma działać.",
       "label": "Limit na osobę ({currency} miesięcznie)",
       "days": "Dni",
       "timing": "Kiedy",
@@ -7494,7 +7493,8 @@
       "switchOrganizationHint": "Przełącz się na tę organizację przed konfiguracją proaktywności, aby korzystać z jej profili modeli i kluczy.",
       "switchOrganization": "Przełącz na {name}",
       "runAttribution": "Sugestie używają osobnego modelu, a monitoring — modelu wybranego agenta. Obie funkcje współdzielą miesięczny budżet pracy w tle na członka.",
-      "summary": "Sugestie, monitoring i harmonogram dostarczania."
+      "summary": "Sugestie, monitoring i harmonogram dostarczania.",
+      "waitingForModel": "Sugestie są włączone, ale czekają na model. Dopóki go nie wybierzesz, poranny briefing raz dziennie przypomina o tym osobom, które mogą go wybrać."
     },
     "systemAgents": {
       "configure": "Model i budżet",
@@ -7506,7 +7506,6 @@
       "budget": "Budżet miesięczny ({currency})",
       "noBudget": "Bez własnego limitu",
       "invalid": "Podaj liczbę równą zero lub większą.",
-      "modelRequired": "Wybierz model tej roli, zanim ją włączysz.",
       "save": "Zapisz",
       "saved": "Zapisano",
       "savedOff": "Wyłączono",
@@ -13980,7 +13979,8 @@
         "backgroundTaskPaused": "W ciągu minuty wstrzymano więcej rodzajów zadań w tle, niż ta skrzynka pokazuje osobno. Każdy jest na stronie Zadania w tle."
       },
       "routineAccessExpanded": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} ufa swojemu agentowi i teraz sięga także do: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Zmiana terminu} cancelled {Anulowano termin} other {Termin do sprawdzenia}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Podpisany webhook} other {Zatwierdzona pamięć}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Zmiana terminu} cancelled {Anulowano termin} other {Termin do sprawdzenia}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Podpisany webhook} other {Zatwierdzona pamięć}}",
+      "briefingNeedsModel": "Sugestie są włączone, ale nie wybrano jeszcze modelu. Wybierz go w AI i usługach."
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"

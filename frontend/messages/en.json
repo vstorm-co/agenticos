@@ -11474,7 +11474,6 @@
       "nightlyHint": "Suggest routines, agents and profile updates from recent conversations and memory. Does not scan mailboxes. Creating a suggested routine still needs the person’s confirmation.",
       "model": "Model",
       "modelHint": "Used only to suggest improvements from conversations. Monitoring uses each selected agent’s model.",
-      "modelRequired": "Choose the model it runs on before turning it on.",
       "label": "Limit per person ({currency} a month)",
       "days": "Days",
       "timing": "When",
@@ -11500,7 +11499,8 @@
       "switchOrganizationHint": "Switch to this organization before configuring proactivity so its model profiles and keys are used.",
       "switchOrganization": "Switch to {name}",
       "runAttribution": "Suggestions use a dedicated model; monitoring uses its selected agent. Both share a monthly background-work budget per member.",
-      "summary": "Suggestions, monitoring and delivery schedules."
+      "summary": "Suggestions, monitoring and delivery schedules.",
+      "waitingForModel": "Suggestions are on, but they wait for a model. Until one is chosen, the morning briefing reminds whoever may choose it once a day."
     },
     "systemAgents": {
       "configure": "Configure model and budget",
@@ -11512,7 +11512,6 @@
       "budget": "Monthly budget ({currency})",
       "noBudget": "No cap of its own",
       "invalid": "Enter a number of zero or more.",
-      "modelRequired": "Choose the model this role runs on before turning it on.",
       "save": "Save",
       "saved": "Saved",
       "savedOff": "Turned off",
@@ -13195,7 +13194,8 @@
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
       },
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}",
-      "memoryDeadlineChange": "{name} · {change, select, changed {Deadline changed} cancelled {Deadline cancelled} other {Deadline needs review}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signed webhook} other {Reviewed memory}}"
+      "memoryDeadlineChange": "{name} · {change, select, changed {Deadline changed} cancelled {Deadline cancelled} other {Deadline needs review}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signed webhook} other {Reviewed memory}}",
+      "briefingNeedsModel": "Suggestions are on but no model is chosen yet. Choose one in AI & services."
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"

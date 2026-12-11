@@ -10,8 +10,8 @@ import type { Organization } from "@/types";
 import { Perm, type Permission } from "@/types/permissions";
 
 /**
- * The organization's proactivity (#2301): off until turned on, never on a model
- * nobody chose, its schedule its own - and the welcome message beside it, each
+ * The organization's proactivity (#2301): on without a model waits for one
+ * (#3959), never runs on a model nobody chose, its schedule its own - and the welcome message beside it, each
  * shown only to whoever may change it.
  */
 
@@ -229,16 +229,20 @@ describe("OrgProactivity", () => {
     expect(state.setProactivity).not.toHaveBeenCalled();
   });
 
-  it("starts off, and is not turned on without a model to run on", async () => {
+  it("turns on without a model and says the suggestions wait for one", async () => {
     render(<OrgProactivity org={org()} />);
     const nightly = screen.getByRole("switch", { name: "Daily briefing & suggestions" });
     expect(nightly).not.toBeChecked();
     expect(screen.getByRole("group", { name: "Model" })).toBeVisible();
 
-    expect(nightly).toBeDisabled();
     await userEvent.click(nightly);
-    expect(nightly).not.toBeChecked();
-    expect(state.setProactivity).not.toHaveBeenCalled();
+    expect(nightly).toBeChecked();
+    expect(screen.getByText(/they wait for a model/)).toBeVisible();
+    await userEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
+    expect(state.setProactivity).toHaveBeenCalledWith(
+      "o1",
+      expect.objectContaining({ proactive_enabled: true, proactive_model_profile_id: null }),
+    );
   });
 
   it("does not offer known non-chat profiles for proactive text work", async () => {
@@ -466,10 +470,10 @@ describe("OrgProactivity", () => {
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Background settings saved"));
   });
 
-  it("normalizes legacy enabled suggestions without a model before saving", async () => {
+  it("keeps suggestions on without a model when saving something else", async () => {
     render(<OrgProactivity org={org({ ...ON, proactive_model_profile_id: null })} />);
-    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).not.toBeChecked();
-    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).toBeEnabled();
     await userEvent.click(
       screen.getByRole("switch", { name: "Allow read-only monitoring routines" }),
     );
@@ -477,7 +481,7 @@ describe("OrgProactivity", () => {
     expect(state.setProactivity).toHaveBeenCalledWith(
       "o1",
       expect.objectContaining({
-        proactive_enabled: false,
+        proactive_enabled: true,
         proactive_model_profile_id: null,
       }),
     );

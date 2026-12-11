@@ -98,31 +98,31 @@ async def _chat_run(db, org, agent, version, user, *, status=RunStatus.COMPLETED
     return run, conversation
 
 
-async def test_a_profile_is_provisioned_once_and_spends_nothing_until_a_model_is_chosen(
+async def test_a_profile_is_provisioned_once_on_and_waiting_for_a_model(
     db: AsyncSession,
 ) -> None:
+    """On from the start (#3959), so choosing a model is the only step left; nothing
+    runs until one is chosen."""
     user, org, *_ = await _world(db)
 
     first = await system_agent_repo.provision(db, organization_id=org.id, role=MEMORY_MAINTENANCE)
     again = await system_agent_repo.provision(db, organization_id=org.id, role=MEMORY_MAINTENANCE)
 
-    assert not first.enabled and first.model_profile_id is None and first.role == MEMORY_MAINTENANCE
+    assert first.enabled and first.model_profile_id is None and first.role == MEMORY_MAINTENANCE
     assert (again.organization_id, again.role) == (first.organization_id, first.role)
 
 
-async def test_legacy_enabled_memory_without_a_model_reads_as_off(db: AsyncSession) -> None:
+async def test_memory_on_without_a_model_reads_as_on_and_waiting(db: AsyncSession) -> None:
     _, org, _, _, _, ctx = await _world(db)
-    profile = await system_agent_repo.provision(db, organization_id=org.id, role=MEMORY_MAINTENANCE)
-    profile.enabled = True
-    await db.flush()
+    await system_agent_repo.provision(db, organization_id=org.id, role=MEMORY_MAINTENANCE)
 
     memory = (await SystemAgentService(db).overview(ctx)).items[1]
 
-    assert not memory.enabled
-    assert memory.model_profile_id is None
+    assert memory.enabled
+    assert memory.model_profile_id is None and memory.model_label is None
 
 
-async def test_legacy_enabled_briefing_without_a_model_reads_as_off(db: AsyncSession) -> None:
+async def test_briefing_on_without_a_model_reads_as_on_and_waiting(db: AsyncSession) -> None:
     _, org, _, _, _, ctx = await _world(db)
     org.proactive_enabled = True
     org.proactive_model_profile_id = None
@@ -130,7 +130,7 @@ async def test_legacy_enabled_briefing_without_a_model_reads_as_off(db: AsyncSes
 
     briefing = (await SystemAgentService(db).overview(ctx)).items[0]
 
-    assert not briefing.enabled
+    assert briefing.enabled
     assert briefing.model_profile_id is None
 
 
@@ -180,15 +180,15 @@ async def test_it_is_configured_with_a_model_a_budget_and_a_switch_and_the_chang
     assert not off.enabled and off.model_profile_id is None
 
 
-async def test_it_will_not_run_on_a_default_or_somebody_elses_model_or_the_briefings_role(
+async def test_it_will_not_run_on_somebody_elses_model_or_the_briefings_role(
     db: AsyncSession,
 ) -> None:
     user, org, agent, version, model, ctx = await _world(db)
     _, other_org, _, _, foreign, _ = await _world(db)
     service = SystemAgentService(db)
 
-    with pytest.raises(BadRequestError, match="Choose the model"):
-        await service.update(ctx, MEMORY_MAINTENANCE, SystemAgentUpdate(enabled=True))
+    waiting = await service.update(ctx, MEMORY_MAINTENANCE, SystemAgentUpdate(enabled=True))
+    assert waiting.enabled and waiting.model_profile_id is None
     with pytest.raises(BadRequestError, match="not one of this organization"):
         await service.update(
             ctx,

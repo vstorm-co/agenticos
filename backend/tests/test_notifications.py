@@ -2899,6 +2899,32 @@ class TestTheMorningBriefing:
         assert written.calls == []
 
 
+class TestTheBriefingWithNoModel:
+    """#3959: suggestions on with no model, said to whoever may choose one."""
+
+    @pytest.mark.anyio
+    async def test_one_row_a_day_linking_to_the_setting(self, written):
+        person, org = uuid.uuid4(), uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing_needs_model(
+                organization_id=org, user_id=person, now=datetime(2026, 12, 11, 6, tzinfo=UTC)
+            )
+
+        (call,) = written.calls
+        assert call["occurrence_id"] == f"briefing-model:{person}:2026-12-11"
+        assert call["render_context"] == {"wording": "briefing_needs_model"}
+        assert call["context_url"] == f"/orgs/{org}/members?tab=assistant&org={org}"
+
+    @pytest.mark.anyio
+    async def test_somebody_who_left_hears_nothing(self, written):
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()):
+            await NotificationService(MagicMock()).briefing_needs_model(
+                organization_id=uuid.uuid4(), user_id=uuid.uuid4(), now=datetime.now(UTC)
+            )
+
+        assert written.calls == []
+
+
 class TestSuggestionsReady:
     """#2301: the night's proposals announced once, however many there are."""
 
