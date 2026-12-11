@@ -14,6 +14,7 @@ from app.services.rag._pymupdf_page import (
     highlight_fills,
     picture_link,
     picture_links,
+    visible_paths,
     with_alt_text,
     with_links,
 )
@@ -155,3 +156,17 @@ def test_pictures_are_linked_only_within_the_pages_bound(monkeypatch: pytest.Mon
         "https://example.org/a",
     ]
     assert picture_links(pictures, [link, link, link]) == [None, None, None]
+
+
+def test_fills_past_the_pages_work_are_kept_as_drawn(monkeypatch: pytest.MonkeyPatch) -> None:
+    frame, first, second = (
+        _fill((0, 0, 100, 100)),
+        _fill((10, 10, 20, 20)),
+        _fill((30, 30, 40, 40)),
+    )
+    # Painted over the frame in its own colour, the two fills inside it show nothing.
+    assert visible_paths([frame, first, second]) == [frame]
+
+    # The first inside fill is still compared; its comparison passes a bound of none.
+    monkeypatch.setattr(_text_layer, "PAGE_WORK", 0)
+    assert visible_paths([frame, first, second]) == [frame, second]

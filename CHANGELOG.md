@@ -44,6 +44,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- PyMuPDF stops leaving out fills painted over a same-coloured fill once that has taken a million comparisons on a page, and keeps the rest as drawn: a page of thousands of disjoint fills in one colour held an ingest worker for seconds before its tables were looked for.
 - An escaped link opener in an uploaded document - `\[label](page.html)` or `\![chart](chart.png)` - is kept as literal text instead of losing its address as if it were an unsafe link.
 - A table written inside a fenced code block in a page LiteParse read keeps every column; it is an example, not a table to tidy.
 - PyMuPDF bounds the work of holding a page's highlighter-coloured fills against its tables, and of holding its tables against the lines that may leave them: a page of thousands of each held an ingest worker for seconds. Past the bound a page has no highlights, and its tables are not checked for leaving lines.

@@ -295,13 +295,18 @@ def visible_paths(drawings: list[Drawing]) -> list[Drawing]:
     A fill-only path lying inside an earlier kept fill-only path of the same colour
     and opacity shows nothing, so it is left out. Strokes and fills with a stroke are
     always kept.
+
+    Each fill is held against the earlier fills of its colour; once that has taken
+    `PAGE_WORK` comparisons, the page's remaining paths are kept as drawn.
     """
     painted: dict[tuple[object, object], list[Box]] = {}
     visible: list[Drawing] = []
+    work = 0
     for path in drawings:
-        if path["type"] == "f":
+        if path["type"] == "f" and work <= _text_layer.PAGE_WORK:
             box = as_box(path["rect"])
             earlier = painted.setdefault((path["fill"], path.get("fill_opacity")), [])
+            work += len(earlier)
             if any(inside(box, other) for other in earlier):
                 continue
             earlier.append(box)
