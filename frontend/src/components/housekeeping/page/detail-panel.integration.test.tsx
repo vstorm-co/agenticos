@@ -395,6 +395,24 @@ describe("the Housekeeping detail panel", () => {
     await waitFor(() => expect(card("Quarterly writer")).toHaveFocus());
   });
 
+  it("closes on Esc from a card's footer once its menu has closed", async () => {
+    const user = userEvent.setup();
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    await user.click(within(card("Quarterly writer")).getByRole("button", { name: /Review/ }));
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(screen.getByTestId("housekeeping-detail")).toBeInTheDocument();
+    within(card("Quarterly writer"))
+      .getByRole("button", { name: /Review/ })
+      .focus();
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByTestId("housekeeping-detail")).not.toBeInTheDocument(),
+    );
+  });
+
   it("says a resource that is gone or not the reader's is not there", async () => {
     const user = userEvent.setup();
     show("item=agent:00000000-0000-0000-0000-000000000000");
