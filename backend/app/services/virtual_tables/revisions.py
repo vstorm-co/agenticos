@@ -7,6 +7,7 @@ the history can rebuild only while it holds each of those changes: once retentio
 has removed one, the revisions before it cannot be restored.
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -91,6 +92,21 @@ class RevisionOperations(RecordOperations):
             )
         return RecordRevisionList(items=items, has_more=len(rows) > len(page))
 
+    async def _types_since(self, table_id: UUID, at: datetime) -> dict[str, set[str]]:
+        """Every type each column has had from the schema in force at `at` on.
+
+        Both timestamps are their transaction's start, so a version stamped the same
+        instant may have come after the write: it counts as later, and the doubt
+        refuses a restore rather than putting a value back in a type it is not.
+        """
+        versions = await virtual_table_repo.list_schema_versions(self.db, table_id=table_id)
+        in_force = [version for version in versions if version.created_at < at][-1:]
+        types: dict[str, set[str]] = {}
+        for version in [*in_force, *(v for v in versions if v.created_at >= at)]:
+            for column in version.columns:
+                types.setdefault(str(column["id"]), set()).add(str(column["type"]))
+        return types
+
     async def restore_revision(
         self,
         ctx: AuthContext,
@@ -107,8 +123,8 @@ class RevisionOperations(RecordOperations):
         Raises:
             RevisionConflictError: The record moved past `expected_revision`.
             BadRequestError: `revision` is not an earlier one, the history no longer
-                holds every change since it, or a column it would restore changed
-                type since.
+                holds it and every change since it, or a column it would restore
+                changed type since.
         """
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
         record = await self._record(ctx, table, record_id)
@@ -118,14 +134,14 @@ class RevisionOperations(RecordOperations):
                 message="Choose a revision earlier than the current one",
                 details={"revision": revision, "current_revision": record.revision},
             )
-        later = await virtual_table_repo.record_history(
+        history = await virtual_table_repo.record_history(
             self.db,
             organization_id=ctx.organization_id,
             table_id=table.id,
             record_id=record.id,
-            after_revision=revision,
+            after_revision=revision - 1,
         )
-        if [row.revision for row in later] != list(range(record.revision, revision, -1)):
+        if [row.revision for row in history] != list(range(record.revision, revision - 1, -1)):
             raise BadRequestError(
                 message="The record's history no longer reaches that revision",
                 details={"revision": revision},
@@ -136,17 +152,13 @@ class RevisionOperations(RecordOperations):
             for column in columns
             if not column.archived and column.type not in READ_ONLY_TYPES
         }
-        # A type change rewrote these cells, so what they held before it is in their
-        # old type, and an option's id put back into a text column reads as the id.
+        *later, written = history
+        # What a cell held before its column changed type is in the old type, and an
+        # option's id put back into a text column reads as the id. The schema says so
+        # even where the change rewrote nothing here, the cell then being empty.
+        since = await self._types_since(table.id, written.created_at)
         retyped = [
-            restorable[key].label
-            for key in dict.fromkeys(
-                key
-                for row in later
-                if row.operation == "retype"
-                for key in {*(row.before or {}), *(row.after or {})}
-            )
-            if key in restorable
+            column.label for key, column in restorable.items() if len(since.get(key, ())) > 1
         ]
         if retyped:
             raise BadRequestError(

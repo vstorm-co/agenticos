@@ -392,8 +392,9 @@ the member the write ran as.
 `POST .../revisions/{revision}/restore` with `expected_revision` puts the cells back as
 they were at that revision. It is an ordinary update in the caller's name, so it needs
 edit access and writes a new revision. Computed and archived columns keep their current
-values. Once retention has removed a change since that revision, the restore is refused
-with `BAD_REQUEST`.
+values. Once retention has removed that revision or a change since it, or when a column
+it would put back has changed type since, even while the cell was empty, the restore is
+refused with `BAD_REQUEST`.
 
 ### Comments { #comments }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "8ca2c6d61c08"
+source_sha: "bf704214d093"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -433,9 +433,10 @@ nur das Mitglied, in dessen Namen der Schreibvorgang lief.
 `POST .../revisions/{revision}/restore` mit `expected_revision` setzt die Zellen auf
 den Stand dieser Revision zurück. Das ist eine gewöhnliche Aktualisierung im Namen des
 Aufrufers: Sie braucht Bearbeitungsrecht und schreibt eine neue Revision. Berechnete und
-archivierte Spalten behalten ihre aktuellen Werte. Hat die Aufbewahrung eine Änderung
-seit dieser Revision schon entfernt, wird das Wiederherstellen mit `BAD_REQUEST`
-abgelehnt.
+archivierte Spalten behalten ihre aktuellen Werte. Hat die Aufbewahrung diese Revision
+oder eine Änderung seit ihr schon entfernt, oder hat eine Spalte, die zurückgeschrieben
+würde, seitdem den Typ gewechselt, auch während die Zelle leer war, wird das
+Wiederherstellen mit `BAD_REQUEST` abgelehnt.
 
 ### Kommentare { #comments }
 

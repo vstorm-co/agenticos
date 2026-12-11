@@ -1,5 +1,6 @@
 "use client";
 
+import type { DragEvent, HTMLAttributes, PointerEvent } from "react";
 import { useLocale } from "next-intl";
 
 import { dayKey, fromDayKey } from "@/lib/calendar-dates";
@@ -61,6 +62,38 @@ export function weekBars(
       lane,
     };
   });
+}
+
+/**
+ * A month bar's drag, held from the day under the pointer: the bar draws one
+ * copy of the entry, but a move counts from the copy of the day held, so a
+ * three-day bar grabbed on its last day and dropped on the next moves one day.
+ */
+function barDragProps(
+  bar: Bar,
+  week: string[],
+  entriesByDay: ReadonlyMap<string, CalendarEntryModel[]>,
+  dragProps: DayActions["dragProps"],
+): HTMLAttributes<HTMLDivElement> | undefined {
+  const own = dragProps(bar.entry);
+  if (!own || bar.first === bar.last) return own;
+  const copies = week
+    .slice(bar.first, bar.last + 1)
+    .map((day) => entriesByDay.get(day)?.find((entry) => baseKey(entry.key) === bar.entry.key));
+  const held = (event: { clientX: number; currentTarget: HTMLElement }) => {
+    // The bar's cell spans exactly its days; the chip inside it is inset.
+    const span = (event.currentTarget.parentElement ?? event.currentTarget).getBoundingClientRect();
+    const index = Math.floor(((event.clientX - span.left) / span.width) * copies.length);
+    const copy = copies[Math.min(copies.length - 1, Math.max(0, index))];
+    return (copy && dragProps(copy)) || own;
+  };
+  const props = copies.map((copy) => copy && dragProps(copy));
+  return {
+    ...own,
+    style: props.find((each) => each?.style?.opacity !== undefined)?.style ?? own.style,
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => held(event).onPointerDown?.(event),
+    onDragStart: (event: DragEvent<HTMLDivElement>) => held(event).onDragStart?.(event),
+  };
 }
 
 /**
@@ -157,7 +190,7 @@ export function CalendarGrid({
                         entry={bar.entry}
                         untitled={actions.untitled}
                         onOpen={() => actions.onOpen(bar.entry)}
-                        dragProps={actions.dragProps(bar.entry)}
+                        dragProps={barDragProps(bar, week, entriesByDay, actions.dragProps)}
                       />
                     </div>
                   ))}

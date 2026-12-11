@@ -1,7 +1,7 @@
 """A record's history on its page, and restoring an earlier revision (#3900 Part 4)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -112,10 +112,23 @@ def _record(revision: int, values: dict) -> SimpleNamespace:
     return SimpleNamespace(id=uuid.uuid4(), revision=revision, values=values)
 
 
-async def _restore(service, record, later, *, revision: int, expected: int):
+def _schema(at: datetime, **types: str) -> SimpleNamespace:
+    ids = {"title": TITLE, "notes": NOTES, "total": TOTAL, "old": OLD}
+    columns = {"title": "text", "notes": "long_text", "total": "formula", "old": "text"} | types
+    return SimpleNamespace(
+        created_at=at, columns=[{"id": ids[name], "type": kind} for name, kind in columns.items()]
+    )
+
+
+async def _restore(service, record, later, *, revision: int, expected: int, schemas=None):
+    """Restore `revision`, whose own history row is written at `AT` like every later one."""
     with (
         patch(f"{REPO}.get_record", AsyncMock(return_value=record)),
-        patch(f"{REPO}.record_history", AsyncMock(return_value=later)),
+        patch(f"{REPO}.record_history", AsyncMock(return_value=[*later, _row(revision)])),
+        patch(
+            f"{REPO}.list_schema_versions",
+            AsyncMock(return_value=schemas or [_schema(AT - timedelta(days=1))]),
+        ),
     ):
         result = await service.restore_revision(
             _ctx(), uuid.uuid4(), record.id, revision, RecordRestore(expected_revision=expected)
@@ -155,15 +168,33 @@ async def test_restore_refuses_a_stale_read_a_current_revision_and_a_gap_in_hist
 async def test_restore_refuses_to_reach_back_across_a_column_s_type_change(service):
     # Codex on #3959: a select converted to text recorded the option's id before
     # and its label after, and a restore put the id back into the text column.
-    record = _record(3, {TITLE: "Won"})
+    # The select was cleared before it became text, so the change rewrote nothing
+    # here and left no retype row: the schema still tells.
+    record = _record(3, {NOTES: "b"})
     later = [
-        _row(3, "retype", before={TITLE: "8d0c-option-id"}, after={TITLE: "Won"}),
+        _row(3, before={TITLE: "8d0c-option-id"}, after={}),
         _row(2, before={NOTES: "a"}, after={NOTES: "b"}),
     ]
+    schemas = [
+        _schema(AT - timedelta(days=1), title="single_select"),
+        _schema(AT + timedelta(hours=1)),
+    ]
     with pytest.raises(BadRequestError, match="changed type") as refused:
-        await _restore(service, record, later, revision=1, expected=3)
+        await _restore(service, record, later, revision=1, expected=3, schemas=schemas)
     assert refused.value.details == {"revision": 1, "columns": ["Title"]}
     service.update_record.assert_not_called()
+
+
+async def test_a_type_change_before_the_revision_does_not_stop_its_restore(service):
+    record = _record(2, {TITLE: "now"})
+    schemas = [
+        _schema(AT - timedelta(days=2), title="single_select"),
+        _schema(AT - timedelta(days=1)),
+    ]
+    later = [_row(2, before={TITLE: "first"}, after={TITLE: "now"})]
+    await _restore(service, record, later, revision=1, expected=2, schemas=schemas)
+    sent = service.update_record.await_args
+    assert sent is not None and sent.args[3].values == {TITLE: "first"}
 
 
 async def test_a_type_change_of_a_column_a_restore_leaves_alone_does_not_stop_it(service):
@@ -172,7 +203,11 @@ async def test_a_type_change_of_a_column_a_restore_leaves_alone_does_not_stop_it
         _row(3, "retype", before={OLD: "8d0c-option-id"}, after={OLD: "kept"}),
         _row(2, before={TITLE: "first"}, after={TITLE: "now"}),
     ]
-    await _restore(service, record, later, revision=1, expected=3)
+    schemas = [
+        _schema(AT - timedelta(days=1), old="single_select"),
+        _schema(AT + timedelta(hours=1)),
+    ]
+    await _restore(service, record, later, revision=1, expected=3, schemas=schemas)
     sent = service.update_record.await_args
     assert sent is not None
     assert sent.args[3].values == {TITLE: "first"}

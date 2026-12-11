@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -364,6 +372,32 @@ describe("TableCalendarView", () => {
     fireEvent.drop(day("2026-12-09"));
     expect(apiClient.patch).not.toHaveBeenCalled();
     hold();
+    fireEvent.drop(day("2026-12-10"));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {
+        expected_revision: 2,
+        values: { due: "2026-12-08", ends: "2026-12-10" },
+      }),
+    );
+  });
+
+  it("moves a month bar from the day under the pointer that held it", async () => {
+    // Codex on #3959: the bar kept its first day's copy, so a move counted from there.
+    mockRead({ records: [entry("a", "2026-12-07", { end: "2026-12-09", revision: 2 })] });
+    vi.mocked(apiClient.patch).mockResolvedValue(full("a", 3, "2026-12-08"));
+    renderCalendar();
+    await screen.findAllByRole("button", { name: "Record a" });
+    const chip = screen.getByRole("button", { name: "Record a" }).closest("[data-calendar-entry]")!;
+    // Three days, 300px: the pointer at 250 is over the last of them, December 9.
+    vi.spyOn(chip.parentElement!, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 300, 20),
+    );
+    const held = createEvent.dragStart(chip, {
+      dataTransfer: { setData: vi.fn(), effectAllowed: "none" },
+    });
+    // jsdom's drag events carry no pointer position of their own.
+    Object.defineProperty(held, "clientX", { value: 250 });
+    fireEvent(chip, held);
     fireEvent.drop(day("2026-12-10"));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {

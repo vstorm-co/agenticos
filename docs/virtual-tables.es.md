@@ -1,5 +1,5 @@
 ---
-source_sha: "8ca2c6d61c08"
+source_sha: "bf704214d093"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -412,8 +412,10 @@ cuyo nombre se hizo la escritura.
 `POST .../revisions/{revision}/restore` con `expected_revision` devuelve las celdas a
 como estaban en esa revisión. Es una actualización corriente en nombre de quien llama,
 así que requiere permiso de edición y escribe una revisión nueva. Las columnas
-calculadas y archivadas conservan sus valores actuales. Si la retención ya eliminó algún
-cambio posterior a esa revisión, la restauración se rechaza con `BAD_REQUEST`.
+calculadas y archivadas conservan sus valores actuales. Si la retención ya eliminó esa
+revisión o algún cambio posterior, o si una columna que se volvería a escribir cambió de
+tipo desde entonces, aunque la celda estuviera vacía, la restauración se rechaza con
+`BAD_REQUEST`.
 
 ### Comentarios { #comments }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "8ca2c6d61c08"
+source_sha: "bf704214d093"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -407,8 +407,9 @@ w historii, podają tylko członka, w którego imieniu działał zapis.
 `POST .../revisions/{revision}/restore` z `expected_revision` przywraca komórki do stanu
 z tej wersji. To zwykła aktualizacja w imieniu wywołującego, więc wymaga prawa edycji
 i zapisuje nową wersję. Kolumny wyliczane i zarchiwizowane zachowują obecne wartości.
-Gdy retencja usunęła już którąś zmianę od tej wersji, przywrócenie jest odrzucane
-z `BAD_REQUEST`.
+Gdy retencja usunęła już tę wersję albo którąś zmianę od niej, albo gdy kolumna, którą
+przywrócenie by zapisało, zmieniła od tego czasu typ, nawet gdy komórka była pusta,
+przywrócenie jest odrzucane z `BAD_REQUEST`.
 
 ### Komentarze { #comments }
 
