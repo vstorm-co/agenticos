@@ -27994,6 +27994,13 @@
         "showMore": "{count, plural, one {# tane daha göster} other {# tane daha göster}}",
         "organization": "Organizasyon"
       },
+      "comingUp": {
+        "loadFailed": "Temizliğin planları yüklenemedi.",
+        "empty": "Planlanan bir şey yok",
+        "emptyHint": "Temizlik, üzerinde işlem yapabileceğiniz hiçbir şey için duraklatma veya iptal duyurmadı.",
+        "thisWeek": "Bu hafta",
+        "later": "Daha sonra"
+      },
       "row": {
         "perMonth": "{amount}/ay",
         "firstSeen": "{reason}, ilk görülme {date}",

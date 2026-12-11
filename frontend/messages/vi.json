@@ -31155,6 +31155,13 @@
         "showMore": "{count, plural, other {Hiện thêm #}}",
         "organization": "Tổ chức"
       },
+      "comingUp": {
+        "loadFailed": "Không thể tải những gì Dọn dẹp dự định làm.",
+        "empty": "Không có gì được lên kế hoạch",
+        "emptyHint": "Dọn dẹp chưa thông báo tạm dừng hay thu hồi nào với những gì bạn có thể xử lý.",
+        "thisWeek": "Tuần này",
+        "later": "Sau đó"
+      },
       "row": {
         "perMonth": "{amount}/tháng",
         "firstSeen": "{reason}, phát hiện lần đầu {date}",

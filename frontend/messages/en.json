@@ -31155,6 +31155,13 @@
         "showMore": "{count, plural, other {Show # more}}",
         "organization": "The organization"
       },
+      "comingUp": {
+        "loadFailed": "What housekeeping plans could not be loaded.",
+        "empty": "Nothing planned",
+        "emptyHint": "Housekeeping has announced no pause or revocation on anything you may act on.",
+        "thisWeek": "This week",
+        "later": "Later"
+      },
       "row": {
         "perMonth": "{amount}/mo",
         "firstSeen": "{reason}, first seen {date}",

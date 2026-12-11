@@ -30541,6 +30541,13 @@
         "showMore": "{count, plural, one {# weiteren anzeigen} other {# weitere anzeigen}}",
         "organization": "Die Organisation"
       },
+      "comingUp": {
+        "loadFailed": "Was Aufräumen plant, konnte nicht geladen werden.",
+        "empty": "Nichts geplant",
+        "emptyHint": "Aufräumen hat für nichts, um das du dich kümmern kannst, eine Pause oder einen Widerruf angekündigt.",
+        "thisWeek": "Diese Woche",
+        "later": "Später"
+      },
       "row": {
         "perMonth": "{amount}/Monat",
         "firstSeen": "{reason}, zuerst gesehen am {date}",

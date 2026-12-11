@@ -202,6 +202,13 @@ describe("the Housekeeping page", () => {
         expect(within(figure("Coming up this week")).getByText("2")).toBeVisible(),
       );
       expect(await screen.findByText("2 things happen this week")).toBeVisible();
+
+      await userEvent.click(figure("Coming up this week"));
+      const week = await screen.findByRole("region", { name: "This week" });
+      expect(within(week).getAllByRole("listitem")).toHaveLength(2);
+      expect(
+        within(screen.getByRole("region", { name: "Later" })).getAllByRole("listitem"),
+      ).toHaveLength(1);
     },
   );
 

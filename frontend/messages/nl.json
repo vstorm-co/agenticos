@@ -31039,6 +31039,13 @@
         "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
         "organization": "De organisatie"
       },
+      "comingUp": {
+        "loadFailed": "Wat Opruimen plant, kon niet worden geladen.",
+        "empty": "Niets gepland",
+        "emptyHint": "Opruimen heeft geen pauze of intrekking aangekondigd voor iets waar jij iets mee kunt.",
+        "thisWeek": "Deze week",
+        "later": "Later"
+      },
       "row": {
         "perMonth": "{amount}/mnd",
         "firstSeen": "{reason}, voor het eerst gezien op {date}",

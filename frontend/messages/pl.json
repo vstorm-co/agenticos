@@ -30922,6 +30922,13 @@
         "showMore": "{count, plural, one {Pokaż jeszcze #} few {Pokaż jeszcze #} many {Pokaż jeszcze #} other {Pokaż jeszcze #}}",
         "organization": "Organizacja"
       },
+      "comingUp": {
+        "loadFailed": "Nie udało się wczytać planów porządków.",
+        "empty": "Nic nie zaplanowano",
+        "emptyHint": "Porządki nie zapowiedziały wstrzymania ani unieważnienia niczego, na co możesz zareagować.",
+        "thisWeek": "W tym tygodniu",
+        "later": "Później"
+      },
       "row": {
         "perMonth": "{amount}/mies.",
         "firstSeen": "{reason}, wykryto po raz pierwszy {date}",

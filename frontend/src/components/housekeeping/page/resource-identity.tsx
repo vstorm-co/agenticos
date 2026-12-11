@@ -14,13 +14,19 @@ import { scheduleText } from "@/lib/trigger-format";
 import { cadenceLabel } from "@/lib/watch-cadence";
 import { TYPE_ICONS } from "./sections";
 
+/** What a row needs to draw its resource: a suggestion and a planned action both carry it. */
+export type IdentifiedResource = Pick<
+  HousekeepingFinding,
+  "resource_type" | "resource_id" | "resource_name" | "identity"
+>;
+
 /**
  * How a suggestion's resource looks where it lives: the mark beside its name, and a
  * short tag after it where the type has one - a routine's schedule, a watch's cadence,
  * a key's prefix. A type without its own picture, or a read without one, takes its
  * type's icon.
  */
-export function useResourceIdentity(finding: HousekeepingFinding): {
+export function useResourceIdentity(finding: IdentifiedResource): {
   mark: ReactNode;
   tag: string | null;
 } {

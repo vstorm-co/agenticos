@@ -31039,6 +31039,13 @@
         "showMore": "{count, plural, one {Mostrar mais #} other {Mostrar mais #}}",
         "organization": "A organização"
       },
+      "comingUp": {
+        "loadFailed": "Não foi possível carregar o que a arrumação planeja.",
+        "empty": "Nada planejado",
+        "emptyHint": "A arrumação não anunciou nenhuma pausa ou revogação em algo sobre o qual você possa agir.",
+        "thisWeek": "Esta semana",
+        "later": "Mais tarde"
+      },
       "row": {
         "perMonth": "{amount}/mês",
         "firstSeen": "{reason}, visto pela primeira vez em {date}",

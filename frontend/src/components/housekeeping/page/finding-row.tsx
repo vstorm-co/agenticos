@@ -124,7 +124,7 @@ function ReasonChip({ finding }: { finding: HousekeepingFinding }) {
 }
 
 /** Whose the resource is; nothing for what the organization owns. */
-function OwnerAvatar({ owner }: { owner: HousekeepingOwner | null }) {
+export function OwnerAvatar({ owner }: { owner: HousekeepingOwner | null }) {
   const t = useTranslations("housekeeping.page.row");
   if (owner === null) return <span aria-hidden className="w-7" />;
   const name = owner.name ?? t("member");

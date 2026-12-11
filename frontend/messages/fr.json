@@ -29264,6 +29264,13 @@
         "showMore": "{count, plural, one {Afficher # de plus} other {Afficher # de plus}}",
         "organization": "L'organisation"
       },
+      "comingUp": {
+        "loadFailed": "Impossible de charger ce que le rangement prévoit.",
+        "empty": "Rien de prévu",
+        "emptyHint": "Le rangement n'a annoncé aucune pause ni révocation sur ce que vous pouvez gérer.",
+        "thisWeek": "Cette semaine",
+        "later": "Plus tard"
+      },
       "row": {
         "perMonth": "{amount}/mois",
         "firstSeen": "{reason}, repéré pour la première fois le {date}",
