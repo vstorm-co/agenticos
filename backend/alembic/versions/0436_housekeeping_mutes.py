@@ -25,9 +25,9 @@ def upgrade() -> None:
     op.create_table(
         "housekeeping_mutes",
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("organization_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("resource_type", sa.String(length=32), nullable=False),
         sa.Column("resource_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("organization_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -47,7 +47,11 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint(
-            "user_id", "resource_type", "resource_id", name=op.f("housekeeping_mutes_pkey")
+            "user_id",
+            "organization_id",
+            "resource_type",
+            "resource_id",
+            name=op.f("housekeeping_mutes_pkey"),
         ),
     )
     op.create_index(

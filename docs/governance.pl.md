@@ -1,5 +1,5 @@
 ---
-source_sha: "ee085c902e38"
+source_sha: "fb196aee0889"
 ---
 
 # Governance { #governance }
@@ -3118,6 +3118,10 @@ tygodniowego trendu i podsumowania oraz z podpowiedzi, które Architect jej
 wymienia. Karta Użycie zasobu mówi, że to wybrała, z przyciskiem **Cofnij**,
 który przywraca przypomnienia. Nikomu innemu widok się nie zmienia, a usunięcie
 jej konta usuwa ten wybór.
+
+Wybór obowiązuje w organizacji, w której go dokonano. Własne połączenie MCP
+ocenia organizacja, w której osoba ostatnio go użyła; gdy ta się zmieni,
+podpowiedź może wrócić.
 
 **Ukryte przez Ciebie**, ostatni widok w kontrolce przeglądu listy, zbiera to,
 co ta osoba tam ukryła: każdą odłożoną podpowiedź z dniem jej powrotu i

@@ -1172,7 +1172,11 @@ class HousekeepingService:
     async def unmute(self, ctx: AuthContext, resource_type: str, resource_id: UUID) -> None:
         """Remind the caller about a resource again."""
         if await housekeeping_repo.delete_mute(
-            self.db, user_id=ctx.subject_id, resource_type=resource_type, resource_id=resource_id
+            self.db,
+            user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
         ):
             await self._audit_personal(ctx, UNMUTED, resource_type, resource_id)
 

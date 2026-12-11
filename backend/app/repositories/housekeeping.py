@@ -1404,6 +1404,7 @@ async def set_mute(
         .on_conflict_do_nothing(
             index_elements=[
                 HousekeepingMute.user_id,
+                HousekeepingMute.organization_id,
                 HousekeepingMute.resource_type,
                 HousekeepingMute.resource_id,
             ]
@@ -1415,13 +1416,14 @@ async def set_mute(
 
 
 async def delete_mute(
-    db: AsyncSession, *, user_id: UUID, resource_type: str, resource_id: UUID
+    db: AsyncSession, *, user_id: UUID, organization_id: UUID, resource_type: str, resource_id: UUID
 ) -> bool:
     """Remove the mute; whether there was one."""
     removed = await db.execute(
         delete(HousekeepingMute)
         .where(
             HousekeepingMute.user_id == user_id,
+            HousekeepingMute.organization_id == organization_id,
             HousekeepingMute.resource_type == resource_type,
             HousekeepingMute.resource_id == resource_id,
         )

@@ -2954,6 +2954,10 @@ and digest, and the suggestions the Architect lists for them. Its Usage card
 tells them they chose this, with **Undo** to be reminded again. Nobody else's
 view changes, and deleting their account removes the choice.
 
+The choice holds in the organization it was made in. A person's own MCP
+connection is judged by the organization they last used it in; when that
+changes, the suggestion can come back.
+
 **Hidden by you**, the last view in a list's review control, gathers what that
 person hid there: each snoozed suggestion with the day it returns and **Remind me
 now**, and each resource they chose **Never** for, with **Undo**. Organization →

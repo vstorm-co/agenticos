@@ -1,5 +1,5 @@
 ---
-source_sha: "ee085c902e38"
+source_sha: "fb196aee0889"
 ---
 
 # Governance { #governance }
@@ -3336,6 +3336,10 @@ Bannern, den Zählern, dem Wochentrend und dem Digest sowie aus den Vorschlägen
 die der Architect ihr auflistet. Die Karte Nutzung der Ressource sagt ihr, dass
 sie das gewählt hat, mit **Rückgängig**, um wieder erinnert zu werden. Für alle
 anderen ändert sich nichts, und das Löschen ihres Kontos entfernt die Wahl.
+
+Die Wahl gilt in der Organisation, in der sie getroffen wurde. Eine eigene
+MCP-Verbindung beurteilt die Organisation, in der die Person sie zuletzt genutzt
+hat; wechselt diese, kann der Vorschlag wiederkommen.
 
 **Von dir ausgeblendet**, die letzte Ansicht im Prüfungsfilter einer Liste,
 sammelt, was diese Person dort ausgeblendet hat: jeden zurückgestellten Vorschlag

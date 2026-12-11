@@ -189,7 +189,8 @@ class HousekeepingMute(Base):
     """One person's choice never to be reminded about one resource, by any rule.
 
     Keyed on the resource rather than a finding, so it outlives the nightly pass
-    closing and reopening findings. Nobody else's view changes. No foreign key to
+    closing and reopening findings, and on the organization, since a person's own
+    MCP connection is judged wherever they last used it. Nobody else's view changes. No foreign key to
     the resource, which may live in any of a dozen tables.
     """
 
@@ -198,14 +199,14 @@ class HousekeepingMute(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    resource_type: Mapped[str] = mapped_column(String(32), primary_key=True)
-    resource_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     organization_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
+        primary_key=True,
         index=True,
     )
+    resource_type: Mapped[str] = mapped_column(String(32), primary_key=True)
+    resource_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

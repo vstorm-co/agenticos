@@ -1,5 +1,5 @@
 ---
-source_sha: "ee085c902e38"
+source_sha: "fb196aee0889"
 ---
 
 # Governance { #governance }
@@ -3148,6 +3148,10 @@ banners, sus recuentos, su tendencia semanal y su resumen, y de las sugerencias
 que el Architect le enumera. La tarjeta Usage del recurso le dice que lo eligió,
 con **Undo** para volver a recibir recordatorios. La vista de nadie más cambia,
 y eliminar su cuenta elimina la elección.
+
+La elección vale en la organización donde se hizo. Una conexión MCP propia la
+juzga la organización donde la persona la usó por última vez; si esta cambia, la
+sugerencia puede volver.
 
 **Hidden by you**, la última vista del control de revisión de una lista, reúne
 lo que esa persona ocultó allí: cada sugerencia pospuesta con el día en que
