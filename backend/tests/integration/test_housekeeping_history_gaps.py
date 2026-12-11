@@ -628,6 +628,57 @@ class TestWhatWasPlanned:
         [row] = await _actions(tenant.db, "housekeeping.key_revocation_planned")
         assert (row.details or {})["warned"] == [str(member.user_id)]
 
+    async def test_a_standing_warning_reads_the_day_its_key_is_revoked_now(
+        self, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=89)
+        policy = ApiKeyRevocationPolicy(tenant.db)
+        await policy.apply(tenant.org.id, now=NOW)
+        await _policy(tenant, days=100)
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=5))
+
+        [planned] = [item for item in await _history(tenant, member) if item.resource_id == key.id]
+        [coming] = (await HousekeepingService(tenant.db).planned_actions(member)).items
+        assert planned.kind == "revocation_planned"
+        assert planned.due_at == coming.due_at == NOW + timedelta(days=11)
+        [row] = await _actions(tenant.db, "housekeeping.key_revocation_planned")
+        assert (row.details or {})["due_at"] == (NOW + timedelta(days=7)).isoformat()
+
+    async def test_a_warning_given_again_leaves_the_first_with_the_day_it_named(
+        self, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=85)
+        policy = ApiKeyRevocationPolicy(tenant.db)
+        await policy.apply(tenant.org.id, now=NOW)
+        await _policy(tenant, days=200)
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=1))
+        await _policy(tenant, days=90)
+        await policy.apply(tenant.org.id, now=NOW + timedelta(days=2))
+        await _policy(tenant, days=95)
+
+        planned = [
+            item.due_at
+            for item in await _history(tenant, member)
+            if item.resource_id == key.id and item.kind == "revocation_planned"
+        ]
+        assert planned == [NOW + timedelta(days=10), NOW + timedelta(days=7)]
+
+    async def test_a_warning_the_policy_no_longer_backs_reads_the_day_it_named(
+        self, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=89)
+        await ApiKeyRevocationPolicy(tenant.db).apply(tenant.org.id, now=NOW)
+        await _policy(tenant, days=100, enabled=False)
+
+        [planned] = [item for item in await _history(tenant, member) if item.resource_id == key.id]
+        assert planned.due_at == NOW + timedelta(days=7)
+
     async def test_the_nightly_pass_records_a_pause_it_calls_off(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

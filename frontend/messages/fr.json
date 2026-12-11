@@ -10818,6 +10818,7 @@
         },
         "dueOn": "Prévu le {date}",
         "until": "Jusqu’au {date}",
+        "suggestedAgain": "Suggéré à nouveau le {date}",
         "retrying": "Nouvel essai lors du prochain passage nocturne",
         "pausePlannedFor": "Pause prévue le {date}",
         "pausedByHousekeeping": "Mis en pause par le rangement",

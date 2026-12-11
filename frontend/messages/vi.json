@@ -11355,6 +11355,7 @@
         },
         "dueOn": "Hạn: {date}",
         "until": "Đến {date}",
+        "suggestedAgain": "Được đề xuất lại vào {date}",
         "retrying": "Sẽ thử lại ở lượt chạy đêm tiếp theo",
         "pausePlannedFor": "Đã lên lịch tạm dừng vào {date}",
         "pausedByHousekeeping": "Đã tạm dừng bởi dọn dẹp",

@@ -180,6 +180,13 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
     t("until", {
       date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.until)),
     });
+  const again =
+    item.suggested_again_at &&
+    t("suggestedAgain", {
+      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+        new Date(item.suggested_again_at),
+      ),
+    });
   const who =
     item.actor_user_id === null
       ? t(item.system ? "bySystem" : "byPolicy")
@@ -211,6 +218,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
         {stopped && <span>{stopped}</span>}
         {due && <span>{due}</span>}
         {until && <span>{until}</span>}
+        {again && <span>{again}</span>}
         {settings.lines.map((line) => (
           <span key={line}>{line}</span>
         ))}

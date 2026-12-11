@@ -62,6 +62,7 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     change: null,
     before: null,
     after: null,
+    suggested_again_at: null,
     ...overrides,
   };
 }
@@ -271,6 +272,7 @@ describe("the housekeeping history", () => {
         resource_type: "routine",
         resource_name: "Daily digest",
         reason: "fires_more_than_read",
+        suggested_again_at: "2027-01-08T09:00:00Z",
         change: "schedule",
         before: { schedule_kind: "interval", interval_seconds: 86400, cron_expression: null },
         after: {
@@ -333,6 +335,10 @@ describe("the housekeeping history", () => {
     expect(within(sync).getByText("Resolved: Synced more often than searched")).toBeInTheDocument();
     expect(within(entry("Wiki")).getByText("Sync: Daily → By hand only")).toBeInTheDocument();
     expect(within(entry("Intranet")).getByText("Removed source Confluence")).toBeInTheDocument();
+    expect(
+      within(entry("Daily digest")).getByText("Suggested again Jan 8, 2027"),
+    ).toBeInTheDocument();
+    expect(within(sync).queryByText(/Suggested again/)).not.toBeInTheDocument();
     const promoted = entry("Promoted");
     expect(within(promoted).getByText("By Olivia Park")).toBeInTheDocument();
     expect(within(promoted).getByText("via automatic promotion")).toBeInTheDocument();

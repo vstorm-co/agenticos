@@ -19,9 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import add_details_hook
 from app.core.permissions import AuthContext, Perm
+from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
-from app.repositories import housekeeping_repo, user_repo
+from app.repositories import housekeeping_repo, organization_repo, user_repo
 from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, COUNTED, AuditTarget
 from app.schemas.housekeeping import (
     HousekeepingChange,
@@ -30,8 +31,10 @@ from app.schemas.housekeeping import (
     HousekeepingHistoryList,
     HousekeepingSettingChange,
     HousekeepingVia,
+    resolve_settings,
 )
 from app.services.api_key import MEMBER_LEFT, MEMBER_REMOVED
+from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
 
@@ -178,6 +181,20 @@ def entry(row: AppAdminAuditLog) -> _Entry:
 
 def _days(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _suggested_again(
+    findings: list[HousekeepingFinding], rule: str | None, at: datetime
+) -> datetime | None:
+    """When the same rule raised a suggestion on the resource again after that moment."""
+    return min(
+        (
+            finding.first_seen_at
+            for finding in findings
+            if finding.rule == rule and finding.first_seen_at > at
+        ),
+        default=None,
+    )
 
 
 def _suggested_then(
@@ -328,6 +345,49 @@ class _Why:
     params: dict[str, JsonValue] = field(default_factory=dict)
 
 
+async def _revocations_planned(
+    db: AsyncSession, organization_id: UUID, entries: list[_Entry], keys: list[ApiKey]
+) -> dict[UUID, datetime]:
+    """When each key whose warning still stands is now revoked, by the entry that warned it.
+
+    A limit raised by less than the warning week moves a standing revocation later
+    without warning again, so the entry reads the day the key is revoked now, as the
+    planned revocations do; an entry whose warning was withdrawn keeps the day it named.
+    """
+    planned = {
+        item.resource_id
+        for item in entries
+        if item.kind == "revocation_planned" and item.resource_id is not None
+    }
+    warned = [key for key in keys if key.id in planned and key.auto_revoke_warned_at is not None]
+    if not warned:
+        return {}
+    organization = await organization_repo.get_by_id(db, organization_id)
+    settings = (
+        None if organization is None else resolve_settings(organization.housekeeping_settings)
+    )
+    if settings is None or not settings.key_auto_revoke_policy.enabled:
+        return {}
+    kept = {
+        keep.resource_id
+        for keep in await housekeeping_repo.active_keeps(
+            db, organization_id=organization_id, now=datetime.now(UTC)
+        )
+        if keep.resource_type == "api_key"
+    }
+    newest = await housekeeping_repo.newest_entries(
+        db,
+        organization_id=organization_id,
+        action="housekeeping.key_revocation_planned",
+        target_ids=[key.id for key in warned],
+    )
+    return {
+        newest[str(key.id)]: dates[1]
+        for key in warned
+        if (dates := revocation(key, days=settings.key_auto_revoke_policy.days, kept=kept))
+    }
+
+
 def _why(
     item: _Entry,
     finding: HousekeepingFinding | None,
@@ -441,6 +501,7 @@ async def read_history(
     ):
         planned[(action.resource_type, action.resource_id)].append(action)
     names: dict[tuple[str, UUID], str | None] = {}
+    api_keys: list[ApiKey] = []
     for resource_type in sorted({resource_type for resource_type, _ in keys}):
         for row in await housekeeping_repo.resources(
             db,
@@ -449,6 +510,9 @@ async def read_history(
             ids=[resource_id for kind, resource_id in keys if kind == resource_type],
         ):
             names[(resource_type, row.id)] = getattr(row, "name", None)
+            if isinstance(row, ApiKey):
+                api_keys.append(row)
+    revoked_on = await _revocations_planned(db, ctx.organization_id, entries, api_keys)
     newest_recorded: dict[tuple[str, UUID], str] = {}
     for item in entries:
         recorded = _details(item.row).get("name")
@@ -510,9 +574,12 @@ async def read_history(
                     if item.kind == "settings_updated" and isinstance(fields, list)
                     else []
                 ),
-                due_at=_moment(details.get("due_at"))
-                if item.kind in ("pause_planned", "revocation_planned")
-                else None,
+                due_at=revoked_on.get(row.id)
+                or (
+                    _moment(details.get("due_at"))
+                    if item.kind in ("pause_planned", "revocation_planned")
+                    else None
+                ),
                 until=_moment(details.get("expires_at"))
                 if item.kind in ("kept", "keep_expired")
                 else _moment(details.get("until"))
@@ -527,6 +594,11 @@ async def read_history(
                 change=None if change is None else change.what,
                 before=None if change is None else change.before,
                 after=None if change is None else change.after,
+                suggested_again_at=_suggested_again(
+                    findings.get(key, []), _text(details.get("rule")), row.created_at
+                )
+                if item.kind == "resolved" and key
+                else None,
             )
         )
     return HousekeepingHistoryList(items=items, total=total)

@@ -1,5 +1,5 @@
 ---
-source_sha: "ae2de568a639"
+source_sha: "ee085c902e38"
 ---
 
 # Governance { #governance }
@@ -3220,7 +3220,10 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   (`housekeeping.policy_paused`) i unieważniony klucz.
 - Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z
   tym, kogo ostrzeżono (`housekeeping.pause_planned`,
-  `housekeeping.key_revocation_planned`).
+  `housekeeping.key_revocation_planned`). Dopóki ostrzeżenie klucza obowiązuje,
+  jego wpis podaje dzień, w którym klucz zostanie teraz unieważniony, ten sam,
+  który pokazuje strona kluczy API: limit podniesiony o mniej niż tydzień
+  przesuwa ten dzień bez drugiego ostrzeżenia.
 - Odwołane wstrzymanie i powód: zachowanie, ręczne wstrzymanie, ponowne użycie,
   archiwizacja lub usunięcie, brak podpowiedzi albo wyłączenie polityki. Każde
   zapisuje `housekeeping.pause_called_off`. Wycofane ostrzeżenie o kluczu, bo
@@ -3253,9 +3256,11 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   środowisko wypromowało automatycznie, przypisuje się temu, kto ją opublikował,
   „przez automatyczną promocję”; gdy nikt, wpisu nie ma. Wpis podaje, kto i co
   zmienił, z wartością przed i po, jeśli zmiana ją ma, oraz którą podpowiedź
-  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Wstrzymanie lub
-  archiwizacja, które rozwiązały podpowiedź, trafiają na listę raz, jako one
-  same.
+  rozwiązał. Każda zapisuje `housekeeping.finding_resolved`. Gdy późniejszy
+  nocny przebieg zgłosi tę samą podpowiedź ponownie, bo nowa wartość nadal
+  przekracza próg reguły, wpis dodaje „Zasugerowano ponownie” i dzień.
+  Wstrzymanie lub archiwizacja, które rozwiązały podpowiedź, trafiają na listę
+  raz, jako one same.
 - Przywrócenie lub wznowienie: zarchiwizowany zasób przywrócony, rutyna,
   synchronizacja, zestaw ewaluacji lub bot kanału włączone ponownie. Trafia na
   listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo

@@ -11136,6 +11136,7 @@
         },
         "dueOn": "Термін: {date}",
         "until": "До {date}",
+        "suggestedAgain": "Знову запропоновано {date}",
         "retrying": "Наступна спроба — під час наступного нічного проходу",
         "pausePlannedFor": "Призупинення заплановано на {date}",
         "pausedByHousekeeping": "Призупинено прибиранням",

@@ -7,6 +7,7 @@ a member reads only the entries they made.
 """
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -19,6 +20,7 @@ from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.housekeeping import HousekeepingFinding
 from app.repositories import agent_environment as agent_environment_repo
 from app.schemas.agent_trigger import TriggerUpdate
 from app.schemas.housekeeping import HousekeepingChange, HousekeepingHistoryItem, HousekeepingVia
@@ -364,6 +366,7 @@ class TestARetimedRoutine:
 
         assert routine.id not in await _flagged(tenant, "routine", "routine_cadence")
         [item] = await _resolved(tenant, tenant.owner)
+        assert item.suggested_again_at is None
         assert (item.resource_id, item.change, item.reason) == (
             routine.id,
             "schedule",
@@ -386,6 +389,21 @@ class TestARetimedRoutine:
         assert [item.change for item in await _resolved(tenant, tenant.owner)] == ["schedule"]
         await HousekeepingService(db).compute(tenant.org.id, now=NOW + timedelta(days=1))
         assert routine.id in await _flagged(tenant, "routine", "routine_cadence")
+        [again] = (
+            await db.scalars(
+                select(HousekeepingFinding).where(
+                    HousekeepingFinding.resource_id == routine.id,
+                    HousekeepingFinding.closed_at.is_(None),
+                )
+            )
+        ).all()
+        [item] = await _resolved(tenant, tenant.owner)
+        assert item.suggested_again_at == again.first_seen_at == NOW + timedelta(days=1)
+        fires = Decimal(str(again.params["fires"]))
+        a_month_every_three_days = Decimal(str(again.params["cost_30d"])) / fires * 10
+        assert again.estimated_monthly_usd == (
+            a_month_every_three_days * (1 - Decimal(3) / 7)
+        ).quantize(Decimal("0.000001"))
 
 
 async def test_deleting_the_source_a_base_was_flagged_for_records_it_by_name(

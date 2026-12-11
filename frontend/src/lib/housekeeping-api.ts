@@ -444,6 +444,8 @@ export interface HousekeepingHistoryItem {
   /** What that part was and is now, where the change has a value. */
   before: HousekeepingParam;
   after: HousekeepingParam;
+  /** For a change that settled a suggestion, when a later pass raised the same one again. */
+  suggested_again_at: string | null;
 }
 
 export interface HousekeepingHistoryPage {

@@ -1,5 +1,5 @@
 ---
-source_sha: "ae2de568a639"
+source_sha: "ee085c902e38"
 ---
 
 # Governance { #governance }
@@ -3442,7 +3442,10 @@ verlinkt.
   widerrufener Schlüssel.
 - Eine geplante Pause oder ein geplanter Widerruf, mit dem fälligen Tag und wer
   gewarnt wurde (`housekeeping.pause_planned`,
-  `housekeeping.key_revocation_planned`).
+  `housekeeping.key_revocation_planned`). Solange die Warnung eines Schlüssels
+  gilt, nennt sein Eintrag den Tag, an dem der Schlüssel jetzt widerrufen wird,
+  denselben, den die Seite der API-Schlüssel zeigt: Ein um weniger als eine
+  Woche angehobenes Limit verschiebt diesen Tag ohne zweite Warnung.
 - Eine abgesagte Pause und warum: behalten, von Hand pausiert, wieder genutzt,
   archiviert oder gelöscht, nicht mehr vorgeschlagen oder die Richtlinie
   ausgeschaltet. Jede schreibt `housekeeping.pause_called_off`. Eine
@@ -3479,8 +3482,11 @@ verlinkt.
   Hochstufung“, und ohne eine solche Person nicht gelistet. Der Eintrag nennt,
   wer was geändert hat, mit dem Wert davor und danach, wo es einen gibt, und
   welchen Vorschlag die Änderung erledigt hat. Jede schreibt
-  `housekeeping.finding_resolved`. Eine Pause oder ein Archivieren, die einen
-  Vorschlag erledigt haben, erscheinen einmal, als sie selbst.
+  `housekeeping.finding_resolved`. Bringt ein späterer nächtlicher Lauf
+  denselben Vorschlag erneut, weil der neue Wert die Grenze der Regel noch
+  überschreitet, ergänzt der Eintrag „Erneut vorgeschlagen am“ und den Tag. Eine
+  Pause oder ein Archivieren, die einen Vorschlag erledigt haben, erscheinen
+  einmal, als sie selbst.
 - Ein Wiederherstellen oder Fortsetzen: eine archivierte Ressource zurückgeholt,
   eine Routine, eine Synchronisierung, eine Eval-Suite oder ein Kanal-Bot wieder
   eingeschaltet. Es erscheint, wenn ein Eintrag dieser Liste dieselbe Ressource

@@ -1,5 +1,5 @@
 ---
-source_sha: "ae2de568a639"
+source_sha: "ee085c902e38"
 ---
 
 # Governance { #governance }
@@ -3247,6 +3247,9 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   que pausó (`housekeeping.policy_paused`) y una clave que revocó.
 - Una pausa o una revocación que planificó, con el día previsto y a quién se
   avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
+  Mientras el aviso de una clave sigue en pie, su entrada da el día en que la
+  clave se revoca ahora, el mismo que muestra la página de claves de API: un
+  límite subido menos de una semana mueve ese día sin un segundo aviso.
 - Una pausa que se canceló, y por qué: se conservó, se pausó a mano, se volvió a
   usar, se archivó o se borró, ya no se sugiere o se apagó la política. Cada una
   escribe `housekeeping.pause_called_off`. Un aviso sobre una clave retirado,
@@ -3279,9 +3282,11 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   un entorno promovió automáticamente se atribuye a quien la publicó, «vía
   promoción automática», y no aparece cuando nadie lo hizo. Dice quién hizo el
   cambio y qué cambió, con el valor de antes y el de después cuando lo hay, y
-  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Una
-  pausa o un archivado que resolvió una sugerencia aparece una vez, como sí
-  mismo.
+  qué sugerencia resolvió. Cada uno escribe `housekeeping.finding_resolved`. Si
+  una pasada nocturna posterior vuelve a plantear la misma sugerencia, porque el
+  nuevo valor sigue pasando el umbral de la regla, la entrada añade «Suggested
+  again» y el día. Una pausa o un archivado que resolvió una sugerencia aparece
+  una vez, como sí mismo.
 - Una restauración o una reanudación: un recurso archivado que vuelve, o una
   rutina, una sincronización, un conjunto de evaluación o un bot de canal que se
   enciende de nuevo. Aparece cuando una entrada de esta lista sacó antes de uso
