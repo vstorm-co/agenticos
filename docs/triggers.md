@@ -178,9 +178,13 @@ and you have a connection of your own to watch.
 
 A banner above the list counts the routines waiting for review and since when, with roughly what
 acting on them is worth a month to somebody who may see spending. **Review** opens the **To review** filter, which lists only them. Closing the banner hides it
-in this browser until the nightly pass raises a new suggestion. The run sheet of each routine has a
+in this browser until the nightly pass raises a new suggestion.
+
+The run sheet of each routine has a
 **Usage** card: when its results were last read and by whom, how often they were read in 60 days,
-how many times it ran and what that cost in 30 days, and the keep that holds back its suggestions.
+how many times it ran and what that cost in 30 days, the keep that holds back its suggestions, and
+the routine's suggestion with its **Review** menu. A watch's settings dialog has the same card for
+the watch.
 
 When the organization has switched on [the automatic pause](governance.md#housekeeping-auto-pause),
 a routine whose results nobody reads shows the day housekeeping will pause it, with **Keep it** and

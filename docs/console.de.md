@@ -1,5 +1,5 @@
 ---
-source_sha: "dc2f24096118"
+source_sha: "3c0e308ac532"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -298,7 +298,7 @@ Das persönliche Briefing richtet Titel und Quelle an den Aktionen aus. Discover
 
 Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Customize** verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
 
-**Aufräumen**, die letzte Karte im Band Needs attention und für jedes Mitglied verfügbar, zählt die [Aufräum-Vorschläge](governance.md#housekeeping-dashboard), mit denen Sie etwas tun dürfen, und was sie sparen würden, zeigt sie nach Typ und über die letzten acht Wochen, öffnet alle mit **Alle prüfen** in einer Tabelle und nimmt keinen Platz auf der Seite ein, solange es nichts zu prüfen gibt.
+**Aufräumen**, die letzte Karte im Band Needs attention und für jedes Mitglied verfügbar, zählt die [Aufräum-Vorschläge](governance.md#housekeeping-dashboard), mit denen Sie etwas tun dürfen, und was sie sparen würden, zeigt sie nach Typ und über die letzten acht Wochen, öffnet mit **Alle prüfen** die [Seite Aufräumen](governance.md#housekeeping-page) und nimmt keinen Platz auf der Seite ein, solange es nichts zu prüfen gibt.
 
 Die Ansicht der Organisation zeigt die Karten, die mit Daten antworten, in
 Gruppen. Der Rest - Integrationen, Kanäle, Routinen, Wissens-Sync, Abteilungen,

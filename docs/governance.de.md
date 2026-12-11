@@ -1,5 +1,5 @@
 ---
-source_sha: "159b38dc61f8"
+source_sha: "dcc5e8c0b7ca"
 ---
 
 # Governance { #governance }
@@ -3134,22 +3134,31 @@ Heute entstehen diese Vorschläge:
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
-[Aufräumen bei Routinen](triggers.md#housekeeping). Auf der Seite **Wissen**
+[Aufräumen bei Routinen](triggers.md#housekeeping).
+
+Auf der Seite **Wissen**
 zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
 Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion. Auf der Seite
-**Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag, und die
-Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat. In jeder Liste
+**Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag. Die
+Seite eines Skills zeigt über ihren Tabs seine Nutzung: wann ein Run ihn zuletzt
+geladen hat, mit dem Vorschlag zum Skill oder sonst zu einem seiner Forks, und
+dem Menü **Prüfen**. In jeder Liste
 ist **Zu prüfen** die letzte Option der Ansichtsauswahl neben der Suche und nennt,
 wie viele dort warten, gezählt wie im Banner.
+
+Der Banner jeder Liste hat außerdem **Alle Vorschläge**, das
+die [Seite Aufräumen](#housekeeping-page) öffnet.
 
 Auf der Seite
 **MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem
 Vorschlag denen, die sie verwalten, und die eigenen Verbindungen eines
 Mitglieds, jeweils auf der Karte ihres Servers, diesem Mitglied, unabhängig von seiner Rolle.
 Der Verbindungsdialog eines Servers sagt, wann jedes Konto zuletzt aufgerufen
-wurde, und markiert das eigene Konto des Lesers, das einen Vorschlag hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
-Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
-sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
+wurde, mit dem Vorschlag zum Konto und seinem Menü **Prüfen**, und markiert das
+eigene Konto des Lesers, das einen Vorschlag hat. Auf der Seite **Kanäle** grenzt
+**Zu prüfen** die Bot-Liste auf die Bots mit einem Vorschlag ein, und die
+Einstellungen eines Bots sagen, wann er zuletzt eine Nachricht bekam und in wie
+vielen Chats in 30 Tagen, mit seinem Vorschlag und dem Menü **Prüfen**.
 
 Die Modelle, die nichts genutzt hat, stehen im Reiter **KI und Dienste** der
 Organisation, im Banner, der sie zählt, mit **Löschen…** hinter dem
@@ -3165,8 +3174,8 @@ einem teuren Modell ist dort ebenfalls markiert, mit **Modelleinstellungen
 Run auf jedem kostet.
 
 Auf der Seite **Workflows** zeigt **Zu prüfen** die Workflows mit einem
-Vorschlag, und das Löschen eines davon über sein Menü **Prüfen** fragt nach
-seinem Namen. Die **Einstellungen** eines Workflows sagen, wann er zuletzt lief,
+Vorschlag, und das Löschen eines davon über sein Menü **Prüfen** bittet um
+Bestätigung. Die **Einstellungen** eines Workflows sagen, wann er zuletzt lief,
 wie viele Läufe er in 30 Tagen hatte, was den letzten gestartet hat und welche
 Agents und Tabellen seine veröffentlichte Version nutzt; genannt werden nur
 die, die du sehen darfst.
@@ -3176,7 +3185,7 @@ Auf der Seite **Eval-Runs** öffnen **Prüfen** im Banner und **Zu prüfen**
 der Runs weiter Runs zeigt. Sie listet die Suites mit einem Vorschlag, jede mit
 einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der Suite den
 Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs in 30 Tagen
-auf eine Änderung folgten.
+auf eine Änderung folgten, mit dem Vorschlag und seinem Menü **Prüfen**.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -3325,7 +3334,9 @@ anderen ändert sich nichts, und das Löschen ihres Kontos entfernt die Wahl.
 sammelt, was diese Person dort ausgeblendet hat: jeden zurückgestellten Vorschlag
 mit dem Tag seiner Rückkehr und **Jetzt erinnern**, und jede Ressource, für die
 sie **Nie** gewählt hat, mit **Rückgängig**. Organisation → **KI und Dienste**
-zeigt die Modelle, die eine Person ausgeblendet hat, auf dieselbe Weise.
+zeigt die Modelle, die eine Person ausgeblendet hat, auf dieselbe Weise. Der Tab
+**Ausgeblendet und behalten** der [Seite Aufräumen](#housekeeping-page) sammelt
+beides über alle Arten hinweg.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
 der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
@@ -3374,6 +3385,34 @@ neue Warnung.
 Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
 sie gehören, darf sie ändern.
 
+### Die Seite Aufräumen { #housekeeping-page }
+
+**Aufräumen**, unter **Überwachung** in der Seitenleiste, sammelt auf einer
+Seite, was das Aufräumen in der ganzen Organisation vorschlägt und plant. Jedes
+Mitglied kann sie öffnen, und sie zeigt nur, worum es sich kümmern darf. Oben
+stehen vier Zahlen, jede öffnet ihren Tab: wie viele Vorschläge auf Prüfung
+warten, was es im Monat sparen würde, sich um sie zu kümmern, wenn dir Beträge
+angezeigt werden, was das Aufräumen diese Woche tut und was ausgeblendet oder
+behalten ist. Solange Aufräumen ausgeschaltet ist, sagt die Seite das, mit einem
+Link zum Einschalten für alle, die die Einstellungen der Organisation verwalten.
+
+- **Zu prüfen** listet jeden offenen Vorschlag, gruppiert nach Typ, Eigentümer
+  oder Regel; die Gruppe mit der größten Ersparnis steht zuerst. Jede Zeile zeigt
+  die Ressource so wie ihre eigene Liste, mit Grund, Ersparnis, Eigentümer und
+  dem Menü **Prüfen**. Eine Gruppe zeigt drei Zeilen, bis du mehr anforderst, und
+  verlinkt auf ihre Liste. Über den Gruppen nennt eine Zeile, was diese Woche
+  passiert.
+- **Demnächst** listet jede Pause und jeden Schlüsselwiderruf, die das Aufräumen
+  geplant hat, erst diese Woche, dann später, jeweils mit dem Tag und
+  **Behalten**. Gezählt wird, was die Zahl oben zählt: alles, was du verwaltest,
+  die Schlüssel eines Mitglieds eingeschlossen für alle, die sie verwalten.
+- **Ausgeblendet und behalten** listet, was du zurückgestellt hast, mit dem Tag
+  seiner Rückkehr und **Jetzt erinnern**; wofür du **Nie** gewählt hast, mit
+  **Rückgängig**; und das Behalten von allem, worum du dich kümmern darfst, mit
+  Grund, Notiz, bis wann, wer es behalten hat und **Nicht mehr behalten**. Jeder
+  Name öffnet die Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
+- **Verlauf** ist unten beschrieben.
+
 ### Verlauf { #housekeeping-history }
 
 Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen entschieden
@@ -3402,9 +3441,9 @@ Der Tab grenzt die Liste auf einen Ressourcentyp ein und, für wen alles liest, 
 eine Person: `resource_type` und `actor_user_id` in der API. Keiner der Filter
 erweitert, was ein Mitglied liest.
 
-Jede Person findet ihren eigenen Teil auch im Aufräumen-Widget. Solange etwas
-auf Prüfung wartet, steht er unter **Verlauf** im Dialog **Alle prüfen** der
-Karte. Ist nichts mehr zu prüfen, nimmt die Karte auf dem Tab Organisation
+Jede Person findet ihren eigenen Teil auch über das Aufräumen-Widget. Solange
+etwas auf Prüfung wartet, öffnet **Alle prüfen** der Karte die Seite Aufräumen,
+auf der **Verlauf** ein Tab ist. Ist nichts mehr zu prüfen, nimmt die Karte auf dem Tab Organisation
 keinen Platz ein. Auf **Ich** bleibt die eigene Karte eines Mitglieds, mit einem
 Link **Verlauf**, solange sein Verlauf einen Eintrag aus den letzten sieben
 Tagen hat. Wer `org:settings` hat, liest ihn hier jederzeit vollständig. Ältere
@@ -3448,7 +3487,7 @@ werden. Unter der Summe stehen zwei Diagramme:
 
 - **Nach Typ**, ein Balken je Art, der größte zuerst. Jeder Balken öffnet den
   Filter Zu prüfen dieser Art. Ab der fünften Art teilen sich die kleinsten
-  einen Balken, und **Alle prüfen** listet sie auf.
+  einen Balken, und die Seite Aufräumen listet sie auf.
 - **Letzte 8 Wochen**, wie viele Ressourcen am Ende jeder Woche warteten. Wochen
   beginnen am Montag in Ihrer eigenen Zeitzone. Die aktuelle Woche ist die Summe
   darüber. Eine frühere Woche zählt, was an ihrem Ende offen war, auch
@@ -3460,11 +3499,9 @@ Ein Mitglied, das Beträge sehen darf, schaltet beide Diagramme gemeinsam
 zwischen **Anzahl** und **Ersparnis** um. Unter **Ersparnis** sagt eine Art,
 deren Vorschläge keinen Betrag nennen, das.
 
-**Alle prüfen** öffnet eine Tabelle aller Vorschläge, auf die Sie reagieren
-können, die größte Ersparnis zuerst und den ältesten, wo Beträge verborgen oder
-gleich sind, mit Ressource, Art, Vorschlag, Ersparnis, seit wann und einem Menü
-**Prüfen** je Zeile. Ist die Karte hoch genug, nennt sie außerdem die drei, die
-sich zuerst lohnen, einen je Ressource.
+**Alle prüfen** öffnet die [Seite Aufräumen](#housekeeping-page). Ist die Karte
+hoch genug, nennt sie außerdem die drei, die sich zuerst lohnen, einen je
+Ressource.
 
 Jedes Menü **Prüfen** bietet **Behalten…** und **Später erinnern** und, wo der
 Vorschlag eine rückgängig zu machende Aktion hat, diese Aktion, mit derselben

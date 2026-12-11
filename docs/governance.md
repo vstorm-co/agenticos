@@ -2778,21 +2778,29 @@ These suggestions are raised today:
 
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
-appears on the Routines page. On the **Knowledge** page, **To review** lists the
+appears on the Routines page.
+
+On the **Knowledge** page, **To review** lists the
 bases with a suggestion, and each base's page shows its usage and the suggested
 action. On the **Skills** page, **To review** lists the skills and forks with a
-suggestion, and a skill's page says when a run last loaded it. On every list,
-**To review** is the last option of the view select beside the search, and it
-says how many wait there, counted as the banner counts them.
+suggestion. A skill's page shows its usage above its tabs: when a run last
+loaded it, with the suggestion about the skill, or else about one of its forks,
+and the **Review** menu. On every list, **To review** is the last option of the
+view select beside the search, and it says how many wait there, counted as the
+banner counts them.
+
+Each list's banner also has **All suggestions**, which
+opens the [Housekeeping page](#housekeeping-page).
 
 On the **MCP
 servers** page, **To review** lists the organization's servers with a
 suggestion to whoever manages them, and a member's own connections, each on
 its server's card, to that member whatever their role. A server's connections
-dialog says when each account was last called, and marks the reader's own account
-that has a suggestion. On the **Channels** page, **To review** narrows the bot list to the bots
-with a suggestion, and a bot's settings say when it last had a message and in
-how many chats in 30 days.
+dialog says when each account was last called, with the account's suggestion and
+its **Review** menu, and marks the reader's own account that has a suggestion. On
+the **Channels** page, **To review** narrows the bot list to the bots with a
+suggestion, and a bot's settings say when it last had a message and in how many
+chats in 30 days, with its suggestion and **Review** menu.
 
 The models nothing has used are listed on the organization's **AI & services**
 tab, inside the banner counting them, with **Delete** behind the model's name.
@@ -2807,7 +2815,7 @@ model is marked there too, with **Open the model settings** in place of
 **Archive**; its Model panel shows both models and what a run costs on each.
 
 On the **Workflows** page, **To review** lists the workflows with a suggestion,
-and deleting one from its **Review** menu asks for its name. A workflow's
+and deleting one from its **Review** menu asks you to confirm. A workflow's
 **Settings** say when it last ran, how many runs it had in 30 days, what
 started the last one, and which agents and tables its published version uses,
 naming only those you may view.
@@ -2816,7 +2824,8 @@ On the **Eval runs** page, the banner's **Review** and **To review** open
 **Suites to review**, a page of its own at `/evals/suites`, so the runs page
 keeps listing runs. It lists the suites with a suggestion, each linked to its
 agent's Evals tab; there, the suite's row carries the suggestion, and its
-results say how many of its scheduled runs in 30 days followed a change.
+results say how many of its scheduled runs in 30 days followed a change, with
+the suggestion and its **Review** menu.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one
@@ -2943,7 +2952,9 @@ view changes, and deleting their account removes the choice.
 **Hidden by you**, the last view in a list's review control, gathers what that
 person hid there: each snoozed suggestion with the day it returns and **Remind me
 now**, and each resource they chose **Never** for, with **Undo**. Organization →
-**AI & services** shows the models a person hid the same way.
+**AI & services** shows the models a person hid the same way. The **Hidden and
+kept** tab of the [Housekeeping page](#housekeeping-page) gathers both across
+every type.
 
 Changing a threshold records `housekeeping.settings_updated` with the names of
 the types that changed. The routes are under `/api/v1/housekeeping`.
@@ -2985,6 +2996,32 @@ housekeeping's: switched back on while the suggestion still stands, it is warned
 about again on the next pass. Watches and personal knowledge bases
 are never paused: only their owner may change them.
 
+### The Housekeeping page { #housekeeping-page }
+
+**Housekeeping**, under **Monitoring** in the sidebar, gathers in one page what
+housekeeping suggests and plans across the organization. Every member can open
+it, and it lists only what they may act on. Four figures head it, each opening
+its tab: how many suggestions wait for review, what acting on them would save a
+month when amounts are shown to you, what housekeeping does this week, and what
+is hidden or kept. While housekeeping is off, the page says so, with a link to
+switch it on for whoever manages the organization's settings.
+
+- **To review** lists every open suggestion, grouped by type, by owner or by
+  rule; the group with the largest saving comes first. Each row draws the
+  resource as its own list does, with the reason, the saving, its owner and the
+  **Review** menu. A group shows three rows until you ask for more, and links to
+  its list. Above the groups, a line names what happens this week.
+- **Coming up** lists every pause and key revocation housekeeping has planned,
+  this week first and then later, each with the day and **Keep it**. It counts
+  what the figure counts: whatever you manage, a member's keys included for
+  whoever manages them.
+- **Hidden and kept** lists what you snoozed, with the day it returns and
+  **Remind me now**; what you chose **Never** for, with **Undo**; and the keeps
+  on what you may act on, with the reason, the note, until when, who kept it and
+  **Stop keeping**. Each name opens the resource's page, or its whole list where
+  it has none.
+- **History** is described below.
+
 ### History { #housekeeping-history }
 
 The **History** tab of the **Housekeeping** page lists what was decided and done
@@ -3010,8 +3047,9 @@ The tab narrows the list to one type of resource and, for whoever reads all of
 it, to one person: `resource_type` and `actor_user_id` in the API. Neither
 widens what a member reads.
 
-Everyone also finds their own part in the Housekeeping widget. While something
-waits for review, it is under **History** in the card's **Review all** dialog.
+Everyone also finds their own part from the Housekeeping widget. While something
+waits for review, the card's **Review all** opens the Housekeeping page, where
+**History** is a tab.
 With nothing left to review, the card takes no space on the Organization tab. On
 **Me**, a member's own card stays, with a **History** link, while their history
 has an entry from the last seven days. Whoever holds `org:settings` reads all of
@@ -3051,8 +3089,8 @@ suggestions you may see, with the monthly amount they would save when amounts
 are shown to you. Two charts sit under the total:
 
 - **By type**, one bar per type, the largest first. Each bar opens that type's
-  To review filter. Past four types, the smallest share one bar, and
-  **Review all** lists them.
+  To review filter. Past four types, the smallest share one bar, and the
+  Housekeeping page lists them.
 - **Last 8 weeks**, how many resources were waiting at the end of each week.
   Weeks start on Monday in your own time zone. This week is the total above.
   An earlier week counts what was open at its end, including suggestions you
@@ -3064,11 +3102,9 @@ A member who may see amounts switches both charts between **Count** and
 **Saving** together. In **Saving**, a type whose suggestions name no amount
 says so.
 
-**Review all** opens a table of every suggestion you may act on, the largest
-saving first and the oldest where amounts are hidden or equal, with the
-resource, its type, the suggestion, the saving, since when and a **Review**
-menu per row. When the card is tall enough, it also lists the three worth
-acting on first, one per resource.
+**Review all** opens the [Housekeeping page](#housekeeping-page). When the card
+is tall enough, it also lists the three worth acting on first, one per
+resource.
 
 Each **Review** menu offers **Keep it** and **Remind me later**, and an action
 that can be undone where the suggestion has one, through the same confirmation

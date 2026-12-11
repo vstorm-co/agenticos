@@ -1,5 +1,5 @@
 ---
-source_sha: "159b38dc61f8"
+source_sha: "dcc5e8c0b7ca"
 ---
 
 # Governance { #governance }
@@ -2934,21 +2934,29 @@ Dziś pojawiają się te podpowiedzi:
 
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
 wygląda na stronie Rutyny, opisuje
-[Porządki w rutynach](triggers.md#housekeeping). Na stronie **Wiedza** filtr
+[Porządki w rutynach](triggers.md#housekeeping).
+
+Na stronie **Wiedza** filtr
 **Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
 jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
-przejrzenia** pokazuje skille i forki z podpowiedzią, a strona skilla mówi,
-kiedy run ostatnio go wczytał. Na każdej liście **Do przejrzenia** jest ostatnią
-opcją listy widoków obok wyszukiwania i podaje, ile pozycji czeka, liczonych tak
-samo jak na banerze.
+przejrzenia** pokazuje skille i forki z podpowiedzią. Strona skilla pokazuje nad
+zakładkami jego użycie: kiedy run ostatnio go wczytał, z podpowiedzią dotyczącą
+skilla, a w przeciwnym razie jednego z jego forków, oraz menu **Przejrzyj**. Na
+każdej liście **Do przejrzenia** jest ostatnią opcją listy widoków obok
+wyszukiwania i podaje, ile pozycji czeka, liczonych tak samo jak na banerze.
+
+Baner każdej listy ma też **Wszystkie sugestie**, które
+otwiera [stronę Porządki](#housekeeping-page).
 
 Na stronie **Serwery MCP** filtr **Do
 przejrzenia** pokazuje serwery organizacji z podpowiedzią temu, kto nimi
 zarządza, a własne połączenia członka, każde na karcie swojego serwera, temu członkowi,
 niezależnie od jego roli. Okno połączeń serwera mówi, kiedy każde konto było
-ostatnio wywołane, i oznacza własne konto czytającego, które ma podpowiedź. Na stronie **Kanały** filtr **Do
-przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
-kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
+ostatnio wywołane, z podpowiedzią dotyczącą konta i jej menu **Przejrzyj**, i
+oznacza własne konto czytającego, które ma podpowiedź. Na stronie **Kanały**
+filtr **Do przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia
+bota mówią, kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni, z
+jego podpowiedzią i menu **Przejrzyj**.
 
 Modele, których nic nie użyło, są wymienione w zakładce **AI i usługi**
 organizacji, wewnątrz banera, który je liczy, z **Usuń…** po wpisaniu nazwy modelu.
@@ -2961,8 +2969,8 @@ oznaczony również, z **Otwórz ustawienia modelu** zamiast **Archiwizuj**; jeg
 panel Model pokazuje oba modele i koszt runu na każdym z nich.
 
 Na stronie **Workflow** filtr **Do przejrzenia** pokazuje workflowy z
-podpowiedzią, a usunięcie jednego z nich z menu **Przejrzyj** wymaga wpisania
-jego nazwy. **Ustawienia** workflow mówią, kiedy ostatnio się uruchomił, ile miał
+podpowiedzią, a usunięcie jednego z nich z menu **Przejrzyj** prosi o
+potwierdzenie. **Ustawienia** workflow mówią, kiedy ostatnio się uruchomił, ile miał
 przebiegów w 30 dni, co uruchomiło ostatni i których agentów oraz tabel używa
 jego opublikowana wersja, nazywając tylko te, które możesz zobaczyć.
 
@@ -2971,7 +2979,8 @@ Na stronie
 **Suity do przejrzenia**, osobną stronę pod `/evals/suites`, więc strona runów
 dalej pokazuje runy. Wymienia suity z podpowiedzią, każdą z linkiem do zakładki
 Evals jej agenta; tam wiersz suity niesie podpowiedź, a jej wyniki mówią, ile
-zaplanowanych runów w 30 dni poprzedziła zmiana.
+zaplanowanych runów w 30 dni poprzedziła zmiana, z podpowiedzią i jej menu
+**Przejrzyj**.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -3107,7 +3116,8 @@ jej konta usuwa ten wybór.
 co ta osoba tam ukryła: każdą odłożoną podpowiedź z dniem jej powrotu i
 przyciskiem **Przypomnij teraz** oraz każdy zasób, dla którego wybrała **Nigdy**,
 z przyciskiem **Cofnij**. Organizacja → **AI i usługi** pokazuje w ten sam sposób
-modele ukryte przez tę osobę.
+modele ukryte przez tę osobę. Zakładka **Ukryte i zachowane**
+[strony Porządki](#housekeeping-page) zbiera jedno i drugie dla wszystkich rodzajów.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
 rodzajów. Trasy są pod `/api/v1/housekeeping`.
@@ -3155,6 +3165,34 @@ gdy sugestia nadal obowiązuje, dostaje nowe ostrzeżenie przy następnym przebi
 Obserwacje i osobiste bazy wiedzy nigdy nie są wstrzymywane: zmieniać je może
 tylko ich właściciel.
 
+### Strona Porządki { #housekeeping-page }
+
+**Porządki**, w sekcji **Monitorowanie** paska bocznego, zbierają na jednej
+stronie to, co porządki podpowiadają i planują w całej organizacji. Może ją
+otworzyć każdy członek, a pokazuje mu tylko to, z czym może coś zrobić. Na górze
+są cztery liczby, każda otwiera swoją zakładkę: ile podpowiedzi czeka na
+przegląd, ile miesięcznie zaoszczędziłoby zajęcie się nimi, gdy kwoty są dla
+Ciebie widoczne, co porządki zrobią w tym tygodniu oraz co jest ukryte albo
+zachowane. Gdy porządki są wyłączone, strona o tym mówi, z linkiem do ich
+włączenia dla tego, kto zarządza ustawieniami organizacji.
+
+- **Do przejrzenia** pokazuje każdą otwartą podpowiedź, pogrupowaną według typu,
+  właściciela albo reguły; grupa z największą oszczędnością jest pierwsza. Każdy
+  wiersz pokazuje zasób tak jak jego własna lista, z powodem, oszczędnością,
+  właścicielem i menu **Przejrzyj**. Grupa pokazuje trzy wiersze, dopóki nie
+  poprosisz o więcej, i linkuje do swojej listy. Nad grupami jeden wiersz mówi,
+  co stanie się w tym tygodniu.
+- **Wkrótce** pokazuje każde wstrzymanie i unieważnienie klucza zaplanowane przez
+  porządki, najpierw w tym tygodniu, potem później, każde z dniem i **Zachowaj**.
+  Liczy to samo co liczba na górze: wszystko, czym zarządzasz, łącznie z kluczami
+  członków dla tego, kto nimi zarządza.
+- **Ukryte i zachowane** pokazuje to, co odłożyłeś, z dniem powrotu i
+  **Przypomnij teraz**; to, dla czego wybrałeś **Nigdy**, z **Cofnij**; oraz
+  zachowania tego, z czym możesz coś zrobić, z powodem, notatką, terminem, osobą,
+  która zachowała, i **Przestań zachowywać**. Każda nazwa otwiera stronę zasobu,
+  a gdy jej nie ma, całą jego listę.
+- **Historia** jest opisana niżej.
+
 ### Historia { #housekeeping-history }
 
 Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i zrobiono
@@ -3181,8 +3219,9 @@ Zakładka zawęża listę do jednego typu zasobu, a temu, kto czyta całość, t
 jednej osoby: w API to `resource_type` i `actor_user_id`. Żaden z tych filtrów nie
 poszerza tego, co czyta członek.
 
-Każdy znajduje też swoją część w widżecie Porządki. Dopóki coś czeka na
-przegląd, jest w zakładce **Historia** okna **Przejrzyj wszystkie** na karcie.
+Każdy znajduje też swoją część z poziomu widżetu Porządki. Dopóki coś czeka na
+przegląd, **Przejrzyj wszystkie** na karcie otwiera stronę Porządki, na której
+**Historia** jest zakładką.
 Gdy nie ma już nic do przejrzenia, karta na stronie Organizacja nie zajmuje
 miejsca. Na stronie **Ja** własna karta członka zostaje, z linkiem **Historia**,
 dopóki jego historia ma wpis z ostatnich siedmiu dni. Kto ma `org:settings`,
@@ -3223,7 +3262,7 @@ wykresy:
 
 - **Według typu**, jeden pasek na rodzaj, największy najpierw. Każdy pasek
   otwiera filtr Do przejrzenia tego rodzaju. Powyżej czterech rodzajów
-  najmniejsze dzielą jeden pasek, a **Przejrzyj wszystkie** je wymienia.
+  najmniejsze dzielą jeden pasek, a wymienia je strona Porządki.
 - **Ostatnie 8 tygodni**, ile zasobów czekało na koniec każdego tygodnia.
   Tygodnie zaczynają się w poniedziałek w Twojej strefie czasowej. Bieżący
   tydzień to suma powyżej. Wcześniejszy tydzień liczy to, co było otwarte na
@@ -3235,11 +3274,9 @@ Członek, który może widzieć kwoty, przełącza oba wykresy naraz między
 **Liczba** i **Oszczędność**. W **Oszczędność** rodzaj, którego podpowiedzi nie
 podają kwoty, mówi o tym.
 
-**Przejrzyj wszystkie** otwiera tabelę wszystkich podpowiedzi, z którymi możesz
-coś zrobić, największą oszczędność najpierw, a najstarszą, gdy kwoty są ukryte
-lub równe, z zasobem, jego rodzajem, podpowiedzią, oszczędnością, datą od kiedy
-i menu **Przejrzyj** w każdym wierszu. Gdy karta jest dość wysoka, wymienia też
-trzy, którymi warto zająć się najpierw, po jednej na zasób.
+**Przejrzyj wszystkie** otwiera [stronę Porządki](#housekeeping-page). Gdy karta
+jest dość wysoka, wymienia też trzy, którymi warto zająć się najpierw, po jednej
+na zasób.
 
 Każde menu **Przejrzyj** oferuje **Zachowaj…** i **Przypomnij później**, a tam,
 gdzie podpowiedź ma działanie, które da się cofnąć, także to działanie, z tym

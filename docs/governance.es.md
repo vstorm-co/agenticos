@@ -1,5 +1,5 @@
 ---
-source_sha: "159b38dc61f8"
+source_sha: "dcc5e8c0b7ca"
 ---
 
 # Governance { #governance }
@@ -2962,22 +2962,29 @@ Hoy se generan estas sugerencias:
 
 Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en
-[Limpieza de rutinas](triggers.md#housekeeping). En la página **Knowledge**,
+[Limpieza de rutinas](triggers.md#housekeeping).
+
+En la página **Knowledge**,
 **To review** muestra las bases con una sugerencia, y la página de cada base
 muestra su uso y la acción sugerida. En la página **Skills**, **To review**
-muestra los skills y forks con una sugerencia, y la página de un skill dice
-cuándo lo cargó un run por última vez. En cada lista, **To review** es la última
-opción del selector de vista junto a la búsqueda, e indica cuántos esperan allí,
-contados como los cuenta el banner.
+muestra los skills y forks con una sugerencia. La página de un skill muestra su
+uso sobre sus pestañas: cuándo lo cargó un run por última vez, con la sugerencia
+sobre el skill, o si no sobre uno de sus forks, y el menú **Review**. En cada
+lista, **To review** es la última opción del selector de vista junto a la
+búsqueda, e indica cuántos esperan allí, contados como los cuenta el banner.
+
+El banner de cada lista tiene además **All suggestions**, que
+abre la [página Housekeeping](#housekeeping-page).
 
 En la página **MCP servers**, **To
 review** muestra los servidores de la organización con una sugerencia a quien
 los gestiona, y las conexiones propias de un miembro, cada una en la tarjeta de su servidor, a
 ese miembro, sea cual sea su rol. El diálogo de conexiones de un servidor dice
-cuándo se llamó cada cuenta por última vez y marca la cuenta propia del lector
-que tiene una sugerencia. En la página **Channels**, **To review** reduce la lista de bots a los que
-tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
-mensaje y en cuántos chats en 30 días.
+cuándo se llamó cada cuenta por última vez, con su sugerencia y menú
+**Review**, y marca la cuenta propia del lector con sugerencia. En la página
+**Channels**, **To review** reduce la lista a los bots con sugerencia, y los
+ajustes de un bot dicen cuándo recibió el último mensaje y en cuántos chats en
+30 días, con su sugerencia y menú **Review**.
 
 Los modelos que nada ha usado aparecen en la pestaña **AI & services** de la
 organización, dentro del banner que los cuenta, con **Delete** tras escribir el
@@ -2993,7 +3000,7 @@ en lugar de **Archive**; su panel Model muestra ambos modelos y lo que cuesta un
 run en cada uno.
 
 En la página **Workflows**, **To review** muestra los workflows con una
-sugerencia, y eliminar uno desde su menú **Review** pide su nombre. La
+sugerencia, y eliminar uno desde su menú **Review** pide confirmación. La
 **Settings** de un workflow dice cuándo se ejecutó por última vez, cuántas
 ejecuciones tuvo en 30 días, qué inició la última y qué agents y tablas usa su
 versión publicada, nombrando solo los que puedes ver.
@@ -3003,7 +3010,7 @@ En la página **Eval runs**, **Review** del banner y **To review** abren
 runs sigue mostrando runs. Muestra las suites con una sugerencia, cada una
 enlazada a la pestaña Evals de su agent; allí la fila de la suite lleva la
 sugerencia, y sus resultados dicen cuántos de sus runs programados en 30 días
-siguieron a un cambio.
+siguieron a un cambio, con la sugerencia y su menú **Review**.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -3140,7 +3147,8 @@ y eliminar su cuenta elimina la elección.
 lo que esa persona ocultó allí: cada sugerencia pospuesta con el día en que
 vuelve y **Remind me now**, y cada recurso para el que eligió **Never**, con
 **Undo**. Organization → **AI & services** muestra del mismo modo los modelos
-que esa persona ocultó.
+que esa persona ocultó. La pestaña **Hidden and kept** de la
+[página Housekeeping](#housekeeping-page) reúne ambas cosas en todos los tipos.
 
 Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
 tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
@@ -3185,6 +3193,34 @@ ese día no es asunto de la limpieza: si se reactiva mientras la sugerencia sigu
 en pie, recibe un aviso nuevo en la siguiente pasada. Las vigilancias y las bases de conocimiento
 personales nunca se pausan: solo quien las posee puede cambiarlas.
 
+### La página Housekeeping { #housekeeping-page }
+
+**Housekeeping**, bajo **Monitoring** en la barra lateral, reúne en una página
+lo que la limpieza sugiere y planifica en toda la organización. Cualquier
+miembro puede abrirla, y solo muestra aquello sobre lo que puede actuar. La
+encabezan cuatro cifras, y cada una abre su pestaña: cuántas sugerencias esperan
+revisión, cuánto ahorraría al mes ocuparse de ellas cuando se te muestran
+importes, qué hace la limpieza esta semana y qué está oculto o conservado.
+Mientras la limpieza está apagada, la página lo dice, con un enlace para
+activarla para quien gestiona la configuración de la organización.
+
+- **To review** muestra cada sugerencia abierta, agrupada por tipo, por
+  propietario o por regla; primero va el grupo con mayor ahorro. Cada fila
+  muestra el recurso como lo hace su propia lista, con el motivo, el ahorro, su
+  propietario y el menú **Review**. Un grupo muestra tres filas hasta que pides
+  más, y enlaza con su lista. Sobre los grupos, una línea dice qué ocurre esta
+  semana.
+- **Coming up** muestra cada pausa y revocación de clave que la limpieza ha
+  planificado, primero esta semana y luego más adelante, cada una con el día y
+  **Keep it**. Cuenta lo que cuenta la cifra: todo lo que gestionas, incluidas
+  las claves de un miembro para quien las gestiona.
+- **Hidden and kept** muestra lo que pospusiste, con el día en que vuelve y
+  **Remind me now**; aquello para lo que elegiste **Never**, con **Undo**; y las
+  conservaciones de aquello sobre lo que puedes actuar, con el motivo, la nota,
+  hasta cuándo, quién lo conservó y **Dejar de conservar**. Cada nombre abre la
+  página del recurso, o su lista completa donde no la tiene.
+- **History** se describe más abajo.
+
 ### Historial { #housekeeping-history }
 
 La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
@@ -3211,9 +3247,9 @@ La pestaña reduce la lista a un tipo de recurso y, para quien lee todo, a una
 persona: `resource_type` y `actor_user_id` en la API. Ninguno amplía lo que lee
 un miembro.
 
-Cada persona encuentra además su parte en el widget Housekeeping. Mientras algo
-espera revisión, está en **History**, dentro del diálogo **Review all** de la
-tarjeta. Cuando no queda nada por revisar, la tarjeta no ocupa espacio en la
+Cada persona encuentra además su parte desde el widget Housekeeping. Mientras
+algo espera revisión, **Review all** de la tarjeta abre la página Housekeeping,
+donde **History** es una pestaña. Cuando no queda nada por revisar, la tarjeta no ocupa espacio en la
 pestaña Organization. En **Me**, la tarjeta propia de un miembro se mantiene,
 con un enlace **History**, mientras su historial tiene una entrada de los
 últimos siete días. Quien tiene `org:settings` lo lee entero aquí en cualquier
@@ -3256,7 +3292,7 @@ Bajo el total hay dos gráficos:
 
 - **By type**, una barra por tipo, la mayor primero. Cada barra abre el filtro
   To review de ese tipo. A partir del quinto tipo, los más pequeños comparten
-  una barra, y **Review all** los enumera.
+  una barra, y la página Housekeeping los enumera.
 - **Last 8 weeks**, cuántos recursos esperaban al final de cada semana. Las
   semanas empiezan el lunes en su propia zona horaria. La semana actual es el
   total de arriba. Una semana anterior cuenta lo que estaba abierto al final de
@@ -3269,11 +3305,9 @@ Un miembro que puede ver importes cambia ambos gráficos a la vez entre **Count*
 y **Saving**. En **Saving**, un tipo cuyas sugerencias no indican importe lo
 dice.
 
-**Review all** abre una tabla con todas las sugerencias sobre las que puede
-actuar, el mayor ahorro primero y la más antigua donde los importes están
-ocultos o empatan, con el recurso, su tipo, la sugerencia, el ahorro, desde
-cuándo y un menú **Review** por fila. Cuando la tarjeta es lo bastante alta,
-también lista las tres que conviene atender primero, una por recurso.
+**Review all** abre la [página Housekeeping](#housekeeping-page). Cuando la
+tarjeta es lo bastante alta, también lista las tres que conviene atender
+primero, una por recurso.
 
 Cada menú **Review** ofrece **Keep it** y **Remind me later** y, donde la
 sugerencia tiene una acción que se puede deshacer, esa acción, con la misma

@@ -1,5 +1,5 @@
 ---
-source_sha: "dc2f24096118"
+source_sha: "3c0e308ac532"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -310,7 +310,7 @@ El Briefing personal alinea cada título y origen con sus acciones. Discover apa
 
 Las tarjetas de calidad, como **Agents that need attention** e **Improvements waiting for you**, siguen disponibles en la vista de organización mediante **Customize**. Las decisiones, los permisos y los enlaces de mejora no cambian. El contador personal incluye aprobaciones propias de herramientas, preguntas pendientes del chat y propuestas abiertas de Inbox.
 
-**Housekeeping**, la última de la banda Needs attention y disponible para todo miembro, cuenta las [sugerencias de limpieza](governance.md#housekeeping-dashboard) sobre las que puede actuar y lo que ahorrarían, las muestra por tipo y en las últimas ocho semanas, abre todas en una tabla con **Review all** y no ocupa espacio en la página mientras no haya nada que revisar.
+**Housekeeping**, la última de la banda Needs attention y disponible para todo miembro, cuenta las [sugerencias de limpieza](governance.md#housekeeping-dashboard) sobre las que puede actuar y lo que ahorrarían, las muestra por tipo y en las últimas ocho semanas, abre la [página Housekeeping](governance.md#housekeeping-page) con **Review all** y no ocupa espacio en la página mientras no haya nada que revisar.
 
 La vista de la organización muestra las tarjetas que responden con datos,
 agrupadas en bandas. El resto - integraciones, canales, rutinas, sincronización

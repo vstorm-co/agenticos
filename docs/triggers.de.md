@@ -1,5 +1,5 @@
 ---
-source_sha: "f0e26b3197e1"
+source_sha: "4f1fc87e1093"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -197,10 +197,13 @@ Beobachtungen eingeschaltet hat und Sie eine eigene Verbindung zum Beobachten ha
 Ein Banner über der Liste zählt die Routinen, die auf Prüfung warten, und seit wann, und zeigt jemandem,
 der Ausgaben sehen darf, ungefähr, was es im Monat wert ist, sich um sie zu kümmern. **Prüfen** öffnet
 den Filter **Zu prüfen**, der nur sie auflistet. Wer das Banner schließt, blendet es in diesem Browser
-aus, bis der nächtliche Durchlauf einen neuen Vorschlag erzeugt. Das Lauf-Panel jeder Routine hat eine
+aus, bis der nächtliche Durchlauf einen neuen Vorschlag erzeugt.
+
+Das Lauf-Panel jeder Routine hat eine
 Karte **Nutzung**: wann und von wem ihre Ergebnisse zuletzt gelesen wurden, an wie vielen von 60 Tagen
-sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, und das Behalten, das ihre
-Vorschläge zurückhält.
+sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, das Behalten, das ihre
+Vorschläge zurückhält, und den Vorschlag zur Routine mit seinem Menü **Prüfen**. Der
+Einstellungsdialog einer Beobachtung hat dieselbe Karte für die Beobachtung.
 
 Hat die Organisation [das automatische Pausieren](governance.md#housekeeping-auto-pause)
 eingeschaltet, zeigt eine Routine, deren Ergebnisse niemand liest, den Tag, an dem das Aufräumen sie

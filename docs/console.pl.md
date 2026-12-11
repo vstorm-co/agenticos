@@ -1,5 +1,5 @@
 ---
-source_sha: "dc2f24096118"
+source_sha: "3c0e308ac532"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -294,7 +294,7 @@ Briefing wyrównuje tytuły i źródła z akcjami. Discover znajduje się bezpo�
 
 Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Customize**. Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje zgody na narzędzia użytkownika, pytania czekające na odpowiedź w czacie i otwarte propozycje Inbox.
 
-**Porządki**, ostatnia w pasie Needs attention i dostępna dla każdego członka, liczy [podpowiedzi porządkowe](governance.md#housekeeping-dashboard), z którymi możesz coś zrobić, i ile by oszczędziły, pokazuje je według rodzaju i w ostatnich ośmiu tygodniach, otwiera wszystkie w tabeli przyciskiem **Przejrzyj wszystkie**, a gdy nie ma nic do przejrzenia, nie zajmuje miejsca na stronie.
+**Porządki**, ostatnia w pasie Needs attention i dostępna dla każdego członka, liczy [podpowiedzi porządkowe](governance.md#housekeeping-dashboard), z którymi możesz coś zrobić, i ile by oszczędziły, pokazuje je według rodzaju i w ostatnich ośmiu tygodniach, otwiera [stronę Porządki](governance.md#housekeeping-page) przyciskiem **Przejrzyj wszystkie**, a gdy nie ma nic do przejrzenia, nie zajmuje miejsca na stronie.
 
 Widok organizacji pokazuje karty, które odpowiadają danymi, pogrupowane w pasy.
 Reszta - integracje, kanały, rutyny, synchronizacja wiedzy, działy, członkowie,
