@@ -153,8 +153,8 @@ export function DirectivePicker({
     setValue("");
     setLinksHere(false);
   };
+  // Insert stays disabled until a table is chosen, and for a chart a column to group by.
   const insert = () => {
-    if (!tableId) return;
     if (kind === "view")
       onInsert(
         directiveBlock({

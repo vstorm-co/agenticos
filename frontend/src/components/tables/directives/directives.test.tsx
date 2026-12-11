@@ -11,6 +11,8 @@ import { MarkdownInput } from "../markdown-input";
 import { TableDirectiveFences } from "./directive-fences";
 import { chartRows } from "./table-chart";
 
+const push = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return { ...actual, apiClient: { get: vi.fn(), post: vi.fn() } };
@@ -194,6 +196,36 @@ describe("a record document's blocks", () => {
     });
   });
 
+  it("opens a record from its title or anywhere on its row", async () => {
+    document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);
+    await userEvent.click(await screen.findByRole("button", { name: "Renewal" }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenLastCalledWith(expect.stringContaining(`${DEALS}/records/d1`));
+    await userEvent.click(screen.getByText("Pilot").closest("tr")!.lastElementChild!);
+    expect(push).toHaveBeenLastCalledWith(expect.stringContaining(`${DEALS}/records/d3`));
+  });
+
+  it("names a yes/no cell in words, and shows why the table could not be read", async () => {
+    const done = column(HOST, "Done", "boolean");
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === `/tables/${DEALS}`
+        ? Promise.resolve({ ...deals, columns: [done, ...deals.columns] })
+        : Promise.resolve({ items: [], total: 0 })) as never);
+    vi.mocked(apiClient.post).mockResolvedValue({
+      items: [{ ...records[0]!, values: { [HOST]: true, [NAME]: "Renewal" } }],
+      skip: 0,
+      limit: 10,
+      has_more: false,
+    });
+    const shown = document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);
+    expect(await screen.findByRole("button", { name: "True" })).toBeTruthy();
+    shown.unmount();
+
+    vi.mocked(apiClient.get).mockRejectedValue(new ApiError(500, "Tables are down", {}));
+    document(`\`\`\`table-view\ntable: ${DEALS}\n\`\`\`\n`);
+    expect(await screen.findByText("Tables are down")).toBeTruthy();
+  });
+
   it("lists a narrowed calendar's rows, since the calendar itself cannot be narrowed", async () => {
     // Codex on #3959: the calendar read every record of its view, not those linking here.
     const VIEW = "66666666-7777-4888-8999-aaaaaaaaaaaa";
@@ -295,6 +327,73 @@ describe("a record document's blocks", () => {
     });
   });
 
+  it("counts records under its own title, skipping a sum it cannot read, from the first 500", async () => {
+    const odd = { ...deal("d4", "Odd", "lost", 0), values: { [STAGE]: "lost", [AMOUNT]: "n/a" } };
+    vi.mocked(apiClient.post).mockResolvedValue({
+      items: [...records, odd],
+      skip: 0,
+      limit: 100,
+      has_more: true,
+    });
+    document(
+      `\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${STAGE}\nvalue: ${AMOUNT}\ntitle: Pipeline\n\`\`\`\n`,
+    );
+    expect((await screen.findByTestId("chart")).textContent).toBe("Pipeline: Won=750, Lost=100");
+    expect(screen.getByText("Drawn from the first 500 records.")).toBeTruthy();
+    expect(apiClient.post).toHaveBeenCalledTimes(5);
+  });
+
+  it("names a yes/no group in words", async () => {
+    const won = column(HOST, "Won", "boolean");
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === `/tables/${DEALS}`
+        ? Promise.resolve({ ...deals, columns: [...deals.columns, won] })
+        : Promise.resolve({ items: [], total: 0 })) as never);
+    vi.mocked(apiClient.post).mockResolvedValue({
+      items: [
+        { ...records[0]!, values: { [HOST]: true } },
+        { ...records[1]!, values: { [HOST]: false } },
+      ],
+      skip: 0,
+      limit: 100,
+      has_more: false,
+    });
+    document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${HOST}\n\`\`\`\n`);
+    expect((await screen.findByTestId("chart")).textContent).toBe(
+      "Records by Won: True=1, False=1",
+    );
+  });
+
+  it("says when its column is gone, when nothing is there, and when a read failed", async () => {
+    const gone = document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${HOST}\n\`\`\`\n`);
+    expect(await screen.findByText("A column this chart reads is gone or archived.")).toBeTruthy();
+    gone.unmount();
+
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      items: [],
+      skip: 0,
+      limit: 100,
+      has_more: false,
+    });
+    const empty = document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${STAGE}\n\`\`\`\n`);
+    expect(await screen.findByText("No records to show")).toBeTruthy();
+    empty.unmount();
+
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(500, "Records unavailable", {}));
+    const failed = document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${STAGE}\n\`\`\`\n`);
+    expect(await screen.findByText("Records unavailable")).toBeTruthy();
+    failed.unmount();
+
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(404, "Table not found", {}));
+    const hidden = document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${STAGE}\n\`\`\`\n`);
+    expect(await screen.findByText(/a table you cannot open/i)).toBeTruthy();
+    hidden.unmount();
+
+    vi.mocked(apiClient.get).mockRejectedValue(new ApiError(500, "Tables are down", {}));
+    document(`\`\`\`table-chart\ntable: ${DEALS}\ngroup: ${STAGE}\n\`\`\`\n`);
+    expect(await screen.findByText("Tables are down")).toBeTruthy();
+  });
+
   it("leaves an unknown or malformed block as the code it was written as", async () => {
     document("```table-board\ntable: x\n```\n\n```table-view\nlayout: list\n```\n");
     expect(await screen.findByText(/table: x/)).toBeTruthy();
@@ -360,6 +459,86 @@ describe("the / menu's live blocks", () => {
         `\`\`\`table-chart\ntable: ${DEALS}\ntype: bar\ngroup: ${STAGE}\nvalue: ${AMOUNT}\n\`\`\`\n`,
       ),
     );
+  });
+});
+
+describe("the / menu's pickers, choice by choice", () => {
+  function Editor() {
+    const [value, setValue] = useState("");
+    return (
+      <>
+        <MarkdownInput
+          id="doc"
+          aria-label="Document"
+          tableId={HOST}
+          value={value}
+          onValueChange={setValue}
+          onImageInserted={setValue}
+        />
+        <output data-testid="value">{value}</output>
+      </>
+    );
+  }
+  const open = async (command: string, title: string) => {
+    render(<Editor />, { wrapper });
+    await userEvent.type(screen.getByRole("textbox", { name: "Document" }), command);
+    await userEvent.click(screen.getByRole("button", { name: title }));
+    await userEvent.selectOptions(await screen.findByLabelText("Table"), DEALS);
+  };
+
+  it("writes a saved view's block", async () => {
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === `/tables/${DEALS}`) return Promise.resolve(deals);
+      if (url === `/tables/${DEALS}/views`)
+        return Promise.resolve({
+          items: [{ id: "v1", name: "Open deals", layout: "table", config: {} }],
+          total: 1,
+        });
+      return Promise.resolve({ items: [deals], total: 1 });
+    }) as never);
+    await open("/linked", "Linked view of a table");
+    await userEvent.selectOptions(await screen.findByLabelText("Saved view"), "v1");
+    await userEvent.click(screen.getByRole("button", { name: "Insert" }));
+    await waitFor(() => expect(screen.getByTestId("value").textContent).toContain(`view: v1`));
+  });
+
+  it("writes a titled pie chart", async () => {
+    await open("/chart", "Chart from a table");
+    await userEvent.selectOptions(screen.getByLabelText("Chart"), "pie");
+    await userEvent.type(screen.getByLabelText("Title (optional)"), "Pipeline");
+    await userEvent.click(screen.getByRole("button", { name: "Insert" }));
+    await waitFor(() => expect(screen.getByTestId("value").textContent).toContain("type: pie"));
+    expect(screen.getByTestId("value").textContent).toContain("title: Pipeline");
+  });
+
+  it("closes on Escape, writing nothing", async () => {
+    await open("/chart", "Chart from a table");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("value").textContent).toBe("/chart");
+  });
+
+  it("searches records to mention, naming one by a yes/no first column", async () => {
+    const done = column(NAME, "Done", "boolean");
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url === `/tables/${DEALS}`
+        ? Promise.resolve({ ...deals, columns: [done, stage] })
+        : Promise.resolve({ items: [deals], total: 1 })) as never);
+    vi.mocked(apiClient.post).mockResolvedValue({
+      items: [{ ...records[0]!, values: { [NAME]: true } }],
+      skip: 0,
+      limit: 10,
+      has_more: false,
+    });
+    await open("/mention", "Mention a record");
+    await userEvent.type(await screen.findByPlaceholderText("Search records"), "ren");
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenLastCalledWith(`/tables/${DEALS}/records/query`, {
+        search: "ren",
+        limit: 10,
+      }),
+    );
+    expect(await screen.findByRole("button", { name: "True" })).toBeTruthy();
   });
 });
 
