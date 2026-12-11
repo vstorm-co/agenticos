@@ -1014,7 +1014,7 @@ export function TableDetail({
               value={searchDraft}
               onChange={setSearchDraft}
               placeholder={t("search")}
-              className="min-w-0 max-sm:flex-1 max-sm:basis-40 sm:w-40 sm:flex-none max-sm:[&>input]:h-11"
+              className="min-w-0 max-sm:basis-full sm:w-40 sm:flex-none max-sm:[&>input]:h-11"
             />
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}
