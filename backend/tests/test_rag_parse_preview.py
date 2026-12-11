@@ -101,6 +101,7 @@ async def test_an_upload_not_to_be_indexed_is_stored_and_queues_nothing(
         scope="org",
         embedding_dim=1536,
         ingestion_config=IngestionConfig().model_dump(mode="json"),
+        archived_at=None,
     )
 
     accepted = await RAGDocumentService(session).dispatch_upload(
