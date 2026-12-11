@@ -2449,7 +2449,8 @@ description is dropped.
 
 The tag is one line: the model's answer is collapsed, `&`, `<` and `>` are
 escaped, invisible format characters are dropped, and it is cut with `…` after
-1,500 characters, or after the chunk size when chunks are smaller. A picture drawn twice is described in both places for one model
+the collection's chunk size, so a chunk holds its text and up to as much again of
+description. The preview shows up to 4,000 characters of it. A picture drawn twice is described in both places for one model
 call. A chunk's `image_count` is the number of descriptions in that chunk.
 Documents indexed before this change keep their `[Image: …]` lines until they are
 indexed again.
@@ -2513,8 +2514,8 @@ described.
 built-in prompt asks for everything the picture shows, small details included: its
 kind, all its text word for word, every value of a chart or table with its label
 and unit, how a diagram's parts connect, and what a photo shows. It asks for the
-most important first, in plain sentences, because the description is indexed as one
-line cut at 1,500 characters.
+most important first, in plain sentences, within 4,000 characters, because the
+description is indexed as one line cut at the chunk size.
 
 `image_description.min_image_area_percent` (default `0.5`, from `0` to `100`) skips
 pictures drawn smaller than that share of their page before they are described:

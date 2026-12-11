@@ -1,5 +1,5 @@
 ---
-source_sha: "0d74c9253c81"
+source_sha: "6c334f1c3f93"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2664,8 +2664,8 @@ descripción se descarta.
 
 La etiqueta es una sola línea: la respuesta del modelo se junta en una línea, `&`,
 `<` y `>` se escapan, los caracteres de formato invisibles se eliminan, y se corta
-con `…` tras 1500 caracteres, o tras el tamaño de chunk cuando los chunks son
-menores. Una imagen dibujada dos veces se describe en ambos
+con `…` tras el tamaño de chunk de la colección, así que un chunk guarda su texto
+y hasta otro tanto de descripción. La vista previa muestra hasta 4000 caracteres. Una imagen dibujada dos veces se describe en ambos
 lugares con una sola llamada al modelo. El `image_count` de un chunk es el número
 de descripciones que contiene. Los documentos indexados antes de este cambio
 conservan sus líneas `[Image: …]` hasta que se vuelven a indexar.
@@ -2734,7 +2734,8 @@ prompt integrado pide todo lo que muestra la imagen, incluidos los detalles
 pequeños: su tipo, todo su texto palabra por palabra, cada valor de un gráfico o
 una tabla con su etiqueta y unidad, cómo se conectan las partes de un diagrama y lo
 que muestra una foto. Pide lo más importante primero, en frases simples, porque la
-descripción se indexa como una sola línea cortada a los 1.500 caracteres.
+descripción se indexa como una sola línea cortada al tamaño de chunk; la
+descripción completa queda por debajo de 4000 caracteres.
 
 `image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
 omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa proporción

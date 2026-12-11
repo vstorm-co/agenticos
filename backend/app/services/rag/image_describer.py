@@ -27,6 +27,7 @@ from pydantic_ai.settings import ModelSettings
 
 from app.agents.capabilities.budget import record_ambient_usage
 from app.core.exceptions import ExternalServiceError
+from app.services.rag.models import DESCRIPTION_MAX_CHARS
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,8 @@ IMAGE_DESCRIPTION_PROMPT = (
     "colours, quantities and any visible condition or defect.\n"
     "Write only what is visible. Where something cannot be read, say so instead of "
     "guessing. Put the most important information first and keep the rest dense, "
-    "because a long description is cut at its end. Start directly with the "
+    f"within {DESCRIPTION_MAX_CHARS:,} characters, because a longer description is cut "
+    "at its end. Start directly with the "
     "description, without a preamble or a comment on image quality unless it hides "
     "content. Write plain sentences without Markdown, headings or lists: the "
     "description is stored as one line of text. Write in the language of the text in "
@@ -57,8 +59,9 @@ IMAGE_DESCRIPTION_PROMPT = (
 """What the model is asked about each picture unless a collection says otherwise.
 
 Exhaustive rather than brief, as a detail left out cannot be searched for; most
-important first, without Markdown, because `_pictures.description_tag` flattens a
-description to one line and cuts it at `DESCRIPTION_LIMIT` in the indexed text.
+important first, without Markdown and within `DESCRIPTION_MAX_CHARS`, because
+`_pictures.description_tag` flattens a description to one line and the indexed
+text keeps the collection's chunk size of it.
 """
 
 ALT_TEXT_LIMIT = 500

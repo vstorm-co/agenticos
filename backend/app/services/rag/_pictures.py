@@ -24,9 +24,6 @@ from app.services.rag._links import safe_url
 PICTURE_LABELS = {"picture": "Image"}
 """The label a preview's placeholder carries, by what the picture is."""
 
-DESCRIPTION_LIMIT = 1500
-"""The most characters of one picture's description that reach the indexed text."""
-
 _TOKEN = re.compile(r"<!-- agenticos:picture ([0-9a-fA-F-]+) -->")
 _WHITESPACE = re.compile(r"\s+")
 _ELLIPSIS = "…"
@@ -57,7 +54,7 @@ def description_tag(
     description: str,
     *,
     picture_id: str | None,
-    limit: int = DESCRIPTION_LIMIT,
+    limit: int,
     link: str | None = None,
 ) -> str:
     """The tag that carries a picture's description in indexed text, or `""` when it says nothing.
@@ -69,8 +66,8 @@ def description_tag(
     line, stripped of control and invisible format characters (a direction
     override, a zero-width space), and `&`, `<` and `>` are escaped, so a
     description can neither close its tag nor write a token. A description longer
-    than `limit` characters, :data:`DESCRIPTION_LIMIT` unless the chunks are
-    smaller, is cut and ends in an ellipsis; an escape is never cut in two.
+    than `limit` characters - the collection's chunk size - is cut and ends in an
+    ellipsis; an escape is never cut in two.
     """
     flat = _WHITESPACE.sub(" ", description)
     flat = "".join(
@@ -139,7 +136,7 @@ def place_pictures(
     return out, spans
 
 
-TAG_OVERHEAD = len(description_tag("x", picture_id=str(uuid.UUID(int=0)))) - 1
+TAG_OVERHEAD = len(description_tag("x", picture_id=str(uuid.UUID(int=0)), limit=1)) - 1
 """What a tag adds around its description, at its longest: the markup and an id."""
 
 

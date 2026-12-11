@@ -46,7 +46,7 @@ export const DEFAULT_IMAGE_PROMPT =
     "3. For a chart or table, give every value you can read with its label and unit, then the trends, highest and lowest values it shows. Write a table row by row as column: value pairs separated by semicolons.",
     "4. For a diagram, schematic or flow, name every element and say how the elements connect: what leads to what, in which direction, and with which label or value.",
     "5. For a photo or drawing, describe the objects, people, setting, positions, colours, quantities and any visible condition or defect.",
-    "Write only what is visible. Where something cannot be read, say so instead of guessing. Put the most important information first and keep the rest dense, because a long description is cut at its end. Start directly with the description, without a preamble or a comment on image quality unless it hides content. Write plain sentences without Markdown, headings or lists: the description is stored as one line of text. Write in the language of the text in the image, or in English when it has none.",
+    "Write only what is visible. Where something cannot be read, say so instead of guessing. Put the most important information first and keep the rest dense, within 4,000 characters, because a longer description is cut at its end. Start directly with the description, without a preamble or a comment on image quality unless it hides content. Write plain sentences without Markdown, headings or lists: the description is stored as one line of text. Write in the language of the text in the image, or in English when it has none.",
   ].join("\n");
 
 /**

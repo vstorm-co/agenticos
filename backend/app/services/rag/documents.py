@@ -52,7 +52,6 @@ from app.services.rag._liteparse_tags import (
     page_headings,
 )
 from app.services.rag._pictures import (
-    DESCRIPTION_LIMIT,
     PICTURE_LABELS,
     TAG_OVERHEAD,
     PictureStore,
@@ -94,6 +93,7 @@ from app.services.rag.image_describer import (
     ImageDescriptionFailed,
 )
 from app.services.rag.models import (
+    DESCRIPTION_MAX_CHARS,
     Document,
     DocumentImage,
     DocumentMetadata,
@@ -562,7 +562,9 @@ def _picture_record(page: DocumentPage, image: DocumentImage, fate: PictureFate)
         fate=fate,
         bbox=box,
         page_size=size,
-        description=image.description[:4000] if fate is PictureFate.DESCRIBED else "",
+        description=image.description[:DESCRIPTION_MAX_CHARS]
+        if fate is PictureFate.DESCRIBED
+        else "",
     )
 
 
@@ -2954,8 +2956,8 @@ class DocumentProcessor:
 
     @property
     def _description_limit(self) -> int:
-        """How much of one description reaches a chunk: never more than a chunk holds."""
-        return min(DESCRIPTION_LIMIT, self.settings.chunk_size)
+        """How much of one description reaches a chunk: as much as a chunk holds."""
+        return self.settings.chunk_size
 
     def for_document(
         self, *, description_cache: DescriptionCache, picture_store: PictureStore
@@ -3044,7 +3046,9 @@ class DocumentProcessor:
                             continue
                         total += 1
                         answer = answers[question]
-                        if answer is None or not description_tag(answer, picture_id=None):
+                        if answer is None or not description_tag(
+                            answer, picture_id=None, limit=self._description_limit
+                        ):
                             # An empty answer is not a failure, but it says nothing.
                             failed += answer is None
                             records[image.image_id] = _picture_record(

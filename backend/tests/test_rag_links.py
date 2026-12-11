@@ -221,9 +221,11 @@ async def test_a_word_hyperlink_to_a_web_address_is_a_markdown_link(tmp_path: Pa
 
 
 def test_a_picture_link_is_written_safe_and_escaped_on_its_tag() -> None:
-    assert description_tag("A chart.", picture_id=None, link='https://example.org/a"b<c>') == (
+    assert description_tag(
+        "A chart.", picture_id=None, limit=100, link='https://example.org/a"b<c>'
+    ) == (
         '<image_description link="https://example.org/a&quot;b%3Cc%3E">A chart.</image_description>'
     )
-    assert description_tag("A chart.", picture_id=None, link="javascript:alert(1)") == (
+    assert description_tag("A chart.", picture_id=None, limit=100, link="javascript:alert(1)") == (
         "<image_description>A chart.</image_description>"
     )

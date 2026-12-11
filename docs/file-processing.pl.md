@@ -1,5 +1,5 @@
 ---
-source_sha: "0d74c9253c81"
+source_sha: "6c334f1c3f93"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2593,8 +2593,9 @@ chunk ponad dwukrotność rozmiaru chunka, jest on cięty ponownie, między opis
 zawierał tylko obraz bez opisu, jest pomijany.
 
 Znacznik to jedna linia: odpowiedź modelu jest sklejana w jedną linię, `&`, `<` i
-`>` są zamieniane na encje, niewidoczne znaki formatujące są usuwane, a po 1500
-znakach, albo po rozmiarze chunka, gdy chunki są mniejsze, opis jest ucinany z `…`. Obraz narysowany dwa razy jest opisany w obu
+`>` są zamieniane na encje, niewidoczne znaki formatujące są usuwane, a po
+rozmiarze chunka opis jest ucinany z `…`, więc chunk mieści swój tekst i do drugiego
+tyle opisu. Podgląd pokazuje do 4000 znaków opisu. Obraz narysowany dwa razy jest opisany w obu
 miejscach za jedno wywołanie modelu. `image_count` chunka to liczba opisów w tym
 chunku. Dokumenty zaindeksowane przed tą zmianą zachowują linie `[Image: …]`, dopóki
 nie zostaną zaindeksowane ponownie.
@@ -2661,8 +2662,8 @@ nieopisany.
 Wbudowany prompt prosi o wszystko, co obraz pokazuje, łącznie z drobnymi
 szczegółami: jego rodzaj, cały tekst słowo w słowo, każdą wartość wykresu lub
 tabeli z etykietą i jednostką, połączenia części diagramu i to, co pokazuje
-zdjęcie. Prosi o najważniejsze na początku, zwykłymi zdaniami, bo opis trafia do
-indeksu jako jeden wiersz ucięty po 1500 znakach.
+zdjęcie. Prosi o najważniejsze na początku, zwykłymi zdaniami, w 4000 znaków, bo
+opis trafia do indeksu jako jeden wiersz ucięty po rozmiarze chunka.
 
 `image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`) pomija
 obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane: punktory,

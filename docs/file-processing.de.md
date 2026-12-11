@@ -1,5 +1,5 @@
 ---
-source_sha: "0d74c9253c81"
+source_sha: "6c334f1c3f93"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2770,8 +2770,9 @@ Embedding-Modell mit kurzer Eingabe liest. Ein Chunk, der nur ein Bild ohne
 Beschreibung enthielt, entfällt.
 
 Das Tag ist eine Zeile: Die Antwort des Modells wird zusammengezogen, `&`, `<` und
-`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach 1.500 Zeichen,
-oder nach der Chunk-Größe, wenn Chunks kleiner sind, wird sie mit `…` gekürzt. Ein zweimal gezeichnetes Bild wird an beiden Stellen
+`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach der Chunk-Größe
+wird sie mit `…` gekürzt, sodass ein Chunk seinen Text und bis zu noch einmal so
+viel Beschreibung hält. Die Vorschau zeigt bis zu 4.000 Zeichen davon. Ein zweimal gezeichnetes Bild wird an beiden Stellen
 beschrieben, für einen Modellaufruf. `image_count` eines Chunks ist die Zahl der
 Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
 `[Image: …]`-Zeilen, bis sie neu indiziert werden.
@@ -2841,7 +2842,8 @@ eingebaute Prompt verlangt alles, was das Bild zeigt, auch kleine Details: seine
 Art, seinen ganzen Text Wort für Wort, jeden Wert eines Diagramms oder einer Tabelle
 mit Beschriftung und Einheit, wie die Teile eines Schaubilds verbunden sind, und was
 ein Foto zeigt. Er verlangt das Wichtigste zuerst, in einfachen Sätzen, weil die
-Beschreibung als eine Zeile indexiert wird, die nach 1.500 Zeichen endet.
+Beschreibung als eine Zeile indexiert wird, die nach der Chunk-Größe endet; die
+ganze Beschreibung bleibt unter 4.000 Zeichen.
 
 `image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
 überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind, bevor
