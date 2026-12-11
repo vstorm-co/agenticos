@@ -84,6 +84,15 @@ describe("a suggestion's card", () => {
     );
   });
 
+  it("leaves the type out where the list is filtered to it", () => {
+    render(
+      <TooltipProvider>
+        <FindingCard row={row()} moneyVisible showOwner showType={false} />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("Every 6 hours").parentElement).toHaveTextContent(/^Every 6 hours$/);
+  });
+
   it("says when nothing is saved, and leaves money out for a reader who may not see it", () => {
     const unpriced = show(row({ saving: null }));
     expect(screen.getByText("no saving")).toBeInTheDocument();

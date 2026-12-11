@@ -77,10 +77,7 @@ export function HousekeepingPage() {
               ))}
             </TabsList>
             <TabsContent value="review" className="mt-4">
-              <ReviewTab
-                moneyVisible={summary.data.money_visible}
-                onSeeComingUp={() => select("coming-up")}
-              />
+              <ReviewTab moneyVisible={summary.data.money_visible} otherTypes={[]} />
             </TabsContent>
             <TabsContent value="coming-up" className="mt-4">
               <ComingUpTab />

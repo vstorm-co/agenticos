@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { HousekeepingFinding, HousekeepingSummaryItem } from "@/lib/housekeeping-api";
-import { groupFindings, parseGroupBy, sectionItems } from "./sections";
+import { groupFindings, parseGroupBy, resourceRows, sectionItems, sortRows } from "./sections";
 
 function finding(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
   return {
@@ -161,5 +161,44 @@ describe("the summary by section", () => {
         newest_since: "2026-11-04T00:00:00Z",
       },
     ]);
+  });
+});
+
+describe("one row per resource", () => {
+  it("leads with the largest saving, adds the savings, and keeps the soonest planned action", () => {
+    const plan = (due_at: string) => ({ kind: "pause" as const, warned_at: due_at, due_at });
+    const [row] = resourceRows([
+      finding({
+        id: "a",
+        estimated_monthly_usd: "1",
+        planned_action: plan("2026-12-20T00:00:00Z"),
+      }),
+      finding({
+        id: "b",
+        estimated_monthly_usd: "2",
+        planned_action: plan("2026-12-14T00:00:00Z"),
+      }),
+      finding({ id: "c", first_seen_at: "2026-10-01T00:00:00Z" }),
+      finding({ id: "d" }),
+    ]);
+    expect(row!.primary.id).toBe("b");
+    expect(row!.others.map((other) => other.id)).toEqual(["a", "c", "d"]);
+    expect(row!.saving).toBe("3");
+    expect(row!.planned?.due_at).toBe("2026-12-14T00:00:00Z");
+  });
+
+  it("prices nothing when no suggestion has a price", () => {
+    expect(resourceRows([finding({})])[0]!.saving).toBeNull();
+  });
+});
+
+describe("sorting by how long a resource has waited", () => {
+  it("dates a resource by its oldest suggestion", () => {
+    const rows = resourceRows([
+      finding({ id: "a1", resource_id: "a", first_seen_at: "2026-11-05T00:00:00Z" }),
+      finding({ id: "a2", resource_id: "a", first_seen_at: "2026-11-20T00:00:00Z" }),
+      finding({ id: "b1", resource_id: "b", first_seen_at: "2026-11-10T00:00:00Z" }),
+    ]);
+    expect(sortRows(rows, "waiting").map((row) => row.primary.id)).toEqual(["a1", "b1"]);
   });
 });

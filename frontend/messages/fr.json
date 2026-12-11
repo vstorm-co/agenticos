@@ -29311,16 +29311,6 @@
         "loadFailed": "Impossible de charger les suggestions.",
         "empty": "Rien à examiner",
         "emptyHint": "Le rangement n'a aucune suggestion sur laquelle vous pouvez agir. Ce que vous avez mis de côté se trouve dans Masqués et conservés.",
-        "groupBy": "Regrouper par",
-        "group": {
-          "type": "Type",
-          "owner": "Propriétaire",
-          "rule": "Règle"
-        },
-        "comingUp": "{count, plural, one {# action prévue cette semaine} other {# actions prévues cette semaine}}",
-        "seeComingUp": "Voir à venir",
-        "pauses": "{name} : pause le {date}",
-        "revokes": "{name} : révocation le {date}",
         "unnamed": "Ressource sans nom",
         "count": "{count, plural, one {# suggestion} other {# suggestions}}",
         "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mois",
@@ -29329,7 +29319,33 @@
         "organization": "L'organisation",
         "aMonth": "par mois",
         "noSaving": "aucune économie",
-        "moreReasons": "{count, plural, one {+# autre} other {+# autres}}"
+        "moreReasons": "{count, plural, one {+# autre} other {+# autres}}",
+        "biggestWins": "Les plus gros gains d'abord",
+        "biggestWinsCount": "{shown} sur {total} · économisent ou arrivent à échéance",
+        "all": "Toutes les suggestions",
+        "otherTypes": "Autres",
+        "countSaving": "{count} · {amount} par mois",
+        "dueThisWeek": "Échéance cette semaine",
+        "removeFilter": "Retirer le filtre {filter}",
+        "noMatch": "Aucune suggestion ne correspond à ces filtres",
+        "clearFilters": "Effacer les filtres",
+        "showOthers": "{count, plural, one {Afficher l'autre} other {Afficher les # autres}}",
+        "yours": "Vous",
+        "filters": {
+          "type": "Type",
+          "anyType": "Tous les types",
+          "owner": "Propriétaire",
+          "anyOwner": "Tous les propriétaires",
+          "reason": "Raison",
+          "anyReason": "Toutes les raisons",
+          "otherReason": "Autre raison"
+        },
+        "sort": {
+          "label": "Trier",
+          "saving": "Économie",
+          "waiting": "En attente depuis le plus longtemps",
+          "due": "Échéance"
+        }
       },
       "comingUp": {
         "loadFailed": "Impossible de charger ce que le rangement prévoit.",

@@ -1,34 +1,77 @@
 "use client";
 
-import { Broom, CalendarClock } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpDown, Broom, ChevronDown, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { SEGMENTED_CLASS, segment } from "@/components/dashboard/segmented";
+import { typeHref } from "@/components/dashboard/widgets/housekeeping-links";
+import { useMoney } from "@/components/providers/currency-provider";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import { useAllFindings, useComingUp } from "@/hooks/use-housekeeping-findings";
+import { Button } from "@/components/ui/button";
+import { FILTER_CONTROL } from "@/components/ui/control-styles";
+import { SearchInput } from "@/components/ui/list-controls";
+import { ListFilters } from "@/components/ui/list-filters";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAllFindings } from "@/hooks/use-housekeeping-findings";
+import { useTenantId } from "@/hooks/use-organizations";
 import { useUrlState } from "@/hooks/use-url-state";
-import { formatDate } from "@/lib/utils";
-import { HousekeepingNotice } from "../housekeeping-notice";
-import { GroupCard } from "./group-card";
-import { GROUP_BYS, groupFindings, parseGroupBy } from "./sections";
+import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
+import { FindingCard } from "./finding-card";
+import {
+  BIG_WINS_FROM,
+  OTHER_SECTIONS,
+  OWNED_BY_ORG,
+  SECTIONS,
+  SECTION_OF,
+  SORTS,
+  type Sort,
+  dueThisWeek,
+  isBigWin,
+  ownerKey,
+  parseSort,
+  resourceRows,
+  sectionOf,
+  sortRows,
+  typesOf,
+  type ResourceRow,
+} from "./sections";
+
+/** Every value of a filter, which the URL leaves out. */
+const ANY = "any";
 
 /**
- * The To review tab: what falls due this week above the list, then every open
- * suggestion the caller may act on in cards, by type unless `?group=` asks for owner
- * or rule. A suggestion they snoozed is under Hidden and kept instead.
+ * The To review tab: one card per resource with open suggestions the reader may act
+ * on, biggest wins first. `?type=` (the rail's bars), `?owner=`, `?reason=` and
+ * `?due=week` filter it and `?sort=` orders it; a suggestion the reader snoozed is
+ * under Hidden and kept instead.
  */
 export function ReviewTab({
   moneyVisible,
-  onSeeComingUp,
+  otherTypes,
 }: {
   moneyVisible: boolean;
-  onSeeComingUp: () => void;
+  /** The types the rail folds into its Other bar, which `?type=other` names. */
+  otherTypes: readonly HousekeepingResourceType[];
 }) {
   const t = useTranslations("housekeeping.page.review");
   const tc = useTranslations("common");
   const findings = useAllFindings();
-  const [groupParam, setGroup] = useUrlState("group");
-  const by = parseGroupBy(groupParam);
+  const [type, setType] = useUrlState("type");
+  const [owner, setOwner] = useUrlState("owner");
+  const [reason, setReason] = useUrlState("reason");
+  const [due, setDue] = useUrlState("due");
+  const [sortParam, setSort] = useUrlState("sort");
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   if (findings.isLoading) return <LoadingState variant="skeleton-list" rows={4} />;
   if (findings.error)
@@ -41,57 +84,351 @@ export function ReviewTab({
   const open = (findings.data ?? []).filter((finding) => finding.snoozed_until === null);
   if (open.length === 0)
     return <EmptyState icon={Broom} title={t("empty")} description={t("emptyHint")} />;
+
+  const all = resourceRows(open);
+  const types = typesOf(type, otherTypes);
+  const needle = query.trim().toLowerCase();
+  const matching = sortRows(
+    all.filter(
+      (row) =>
+        (types === null || types.includes(row.primary.resource_type)) &&
+        (owner === null || ownerKey(row) === owner) &&
+        (reason === null ||
+          [row.primary, ...row.others].some((finding) => finding.rule === reason)) &&
+        (due !== "week" || dueThisWeek(row)) &&
+        (needle === "" || row.primary.resource_name.toLowerCase().includes(needle)),
+    ),
+    parseSort(sortParam),
+  );
+  const filtered = type !== null || owner !== null || reason !== null || due !== null;
+  const wins = matching.filter((row) => isBigWin(row));
+  const leading =
+    !filtered &&
+    needle === "" &&
+    !showAll &&
+    matching.length > BIG_WINS_FROM &&
+    wins.length > 0 &&
+    wins.length < matching.length;
+  const shown = leading ? wins : matching;
+  const owners = new Set(shown.map(ownerKey));
+
+  function clear() {
+    setType(null);
+    setOwner(null);
+    setReason(null);
+    setDue(null);
+    setQuery("");
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <ComingUpStrip onSee={onSeeComingUp} />
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground" id="housekeeping-group-by">
-          {t("groupBy")}
-        </span>
-        <div className={SEGMENTED_CLASS} role="group" aria-labelledby="housekeeping-group-by">
-          {GROUP_BYS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={by === option}
-              className={segment(by === option)}
-              onClick={() => setGroup(option === "type" ? null : option)}
-            >
-              {t(`group.${option}`)}
-            </button>
-          ))}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Heading
+          rows={shown}
+          total={matching.length}
+          leading={leading}
+          type={type}
+          moneyVisible={moneyVisible}
+        />
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder={tc("search")}
+            className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+          />
+          <ListFilters compact active={Number(owner !== null) + Number(reason !== null)}>
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <TypeFilter
+                rows={all}
+                value={type}
+                onChange={setType}
+                hasOther={otherTypes.length > 0}
+              />
+              <OwnerFilter rows={all} value={owner} onChange={setOwner} />
+              <ReasonFilter rows={all} value={reason} onChange={setReason} />
+            </div>
+          </ListFilters>
+          <SortSelect
+            value={parseSort(sortParam)}
+            onChange={(next) => setSort(next === "saving" ? null : next)}
+          />
         </div>
       </div>
-      {groupFindings(open, by).map((group) => (
-        <GroupCard key={`${by}:${group.key}`} group={group} moneyVisible={moneyVisible} />
-      ))}
+      {(type !== null || due !== null) && (
+        <TypeLine
+          type={type}
+          due={due === "week"}
+          onClearType={() => setType(null)}
+          onClearDue={() => setDue(null)}
+        />
+      )}
+      {shown.length === 0 ? (
+        <EmptyState
+          icon={Broom}
+          title={t("noMatch")}
+          cta={{ label: t("clearFilters"), onClick: clear }}
+        />
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
+          {shown.map((row) => (
+            <FindingCard
+              key={row.primary.id}
+              row={row}
+              moneyVisible={moneyVisible}
+              showOwner={owners.size > 1}
+              showType={types === null || sectionOf(type) === null}
+            />
+          ))}
+        </div>
+      )}
+      {leading && (
+        <Button variant="outline" className="self-center" onClick={() => setShowAll(true)}>
+          {t("showOthers", { count: matching.length - wins.length })}
+          <ChevronDown aria-hidden className="size-4" />
+        </Button>
+      )}
     </div>
   );
 }
 
-/** This week's planned pauses and revocations, by name; nothing when none falls due. */
-function ComingUpStrip({ onSee }: { onSee: () => void }) {
-  const t = useTranslations("housekeeping.page.review");
+/** The list's title and what it adds up to: the biggest wins, one type's, or all of it. */
+function Heading({
+  rows,
+  total,
+  leading,
+  type,
+  moneyVisible,
+}: {
+  rows: readonly ResourceRow[];
+  total: number;
+  leading: boolean;
+  type: string | null;
+  moneyVisible: boolean;
+}) {
+  const t = useTranslations("housekeeping.page");
   const locale = useLocale();
-  const { thisWeek } = useComingUp();
-  if (thisWeek.length === 0) return null;
-  const names = thisWeek.map((action) =>
-    t(action.kind === "revoke" ? "revokes" : "pauses", {
-      name: action.resource_name || t("unnamed"),
-      date: formatDate(action.due_at, locale),
-    }),
-  );
+  const money = useMoney();
+  const section = sectionOf(type);
+  const saving = rows.reduce((sum, row) => sum + Number(row.saving ?? 0), 0);
+  const title = leading
+    ? t("review.biggestWins")
+    : section !== null
+      ? t(`sections.${section.key}`)
+      : type === OTHER_SECTIONS
+        ? t("review.otherTypes")
+        : t("review.all");
+  const caption = leading
+    ? t("review.biggestWinsCount", { shown: rows.length, total })
+    : moneyVisible
+      ? t("review.countSaving", {
+          count: rows.length,
+          amount: money.format(String(saving), locale),
+        })
+      : rows.length.toLocaleString(locale);
   return (
-    <HousekeepingNotice
-      icon={CalendarClock}
-      title={t("comingUp", { count: thisWeek.length })}
-      actions={
-        <button type="button" className="text-primary text-sm underline" onClick={onSee}>
-          {t("seeComingUp")}
-        </button>
-      }
-    >
-      {names.join(" · ")}
-    </HousekeepingNotice>
+    <h2 className="flex min-w-0 items-baseline gap-2">
+      <span className="text-base font-semibold">{title}</span>
+      <span className="text-muted-foreground truncate text-sm font-normal">{caption}</span>
+    </h2>
+  );
+}
+
+/** The picked type as a removable chip with its list's link, and the due filter's chip. */
+function TypeLine({
+  type,
+  due,
+  onClearType,
+  onClearDue,
+}: {
+  type: string | null;
+  due: boolean;
+  onClearType: () => void;
+  onClearDue: () => void;
+}) {
+  const t = useTranslations("housekeeping.page");
+  const orgId = useTenantId();
+  const section = sectionOf(type);
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {type !== null && (
+        <Chip
+          label={section ? t(`sections.${section.key}`) : t("review.otherTypes")}
+          onClear={onClearType}
+        />
+      )}
+      {due && <Chip label={t("review.dueThisWeek")} onClear={onClearDue} />}
+      {section !== null && (
+        <Link
+          href={typeHref(section.types[0], orgId)}
+          className="inline-flex items-center gap-1 underline underline-offset-2"
+        >
+          {t("review.openList", { list: t(`sections.${section.key}`) })}
+          <ArrowRight aria-hidden className="size-3.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function Chip({ label, onClear }: { label: string; onClear: () => void }) {
+  const t = useTranslations("housekeeping.page.review");
+  return (
+    <span className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--series-1)]/40 bg-[var(--series-1)]/10 pr-1 pl-3 text-[13px] font-medium">
+      {label}
+      <button
+        type="button"
+        aria-label={t("removeFilter", { filter: label })}
+        onClick={onClear}
+        className="hover:bg-muted grid size-5 place-items-center rounded-full"
+      >
+        <X aria-hidden className="size-3" />
+      </button>
+    </span>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string | null;
+  options: { value: string; label: string }[];
+  onChange: (value: string | null) => void;
+  className?: string;
+}) {
+  return (
+    <Select value={value ?? ANY} onValueChange={(next) => onChange(next === ANY ? null : next)}>
+      <SelectTrigger aria-label={label} className={cn(FILTER_CONTROL, "w-44", className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** The type filter, for where the rail's bars are folded away. */
+function TypeFilter({
+  rows,
+  value,
+  onChange,
+  hasOther,
+}: {
+  rows: readonly ResourceRow[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+  hasOther: boolean;
+}) {
+  const t = useTranslations("housekeeping.page");
+  const present = new Set(rows.map((row) => SECTION_OF[row.primary.resource_type].key));
+  return (
+    <FilterSelect
+      label={t("review.filters.type")}
+      value={value}
+      onChange={onChange}
+      className="@[62rem]/hk:hidden"
+      options={[
+        { value: ANY, label: t("review.filters.anyType") },
+        ...SECTIONS.filter((section) => present.has(section.key)).map((section) => ({
+          value: section.types[0],
+          label: t(`sections.${section.key}`),
+        })),
+        ...(hasOther ? [{ value: OTHER_SECTIONS, label: t("review.otherTypes") }] : []),
+      ]}
+    />
+  );
+}
+
+function OwnerFilter({
+  rows,
+  value,
+  onChange,
+}: {
+  rows: readonly ResourceRow[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const t = useTranslations("housekeeping.page");
+  const me = useAuthStore((state) => state.user?.id);
+  const names = new Map<string, string>();
+  for (const row of rows) {
+    const key = ownerKey(row);
+    const name =
+      key === OWNED_BY_ORG
+        ? t("review.organization")
+        : key === me
+          ? t("review.yours")
+          : (row.primary.owner?.name ?? t("row.member"));
+    names.set(key, name);
+  }
+  return (
+    <FilterSelect
+      label={t("review.filters.owner")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: ANY, label: t("review.filters.anyOwner") },
+        ...[...names].map(([key, name]) => ({ value: key, label: name })),
+      ]}
+    />
+  );
+}
+
+function ReasonFilter({
+  rows,
+  value,
+  onChange,
+}: {
+  rows: readonly ResourceRow[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const t = useTranslations("housekeeping.page");
+  const rules = new Set(rows.flatMap((row) => [row.primary, ...row.others].map((f) => f.rule)));
+  return (
+    <FilterSelect
+      label={t("review.filters.reason")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: ANY, label: t("review.filters.anyReason") },
+        ...[...rules].map((rule) => ({
+          value: rule,
+          label: t.has(`rules.${rule}`) ? t(`rules.${rule}`) : t("review.filters.otherReason"),
+        })),
+      ]}
+    />
+  );
+}
+
+function SortSelect({ value, onChange }: { value: Sort; onChange: (value: Sort) => void }) {
+  const t = useTranslations("housekeeping.page.review");
+  return (
+    <Select value={value} onValueChange={(next) => onChange(next as Sort)}>
+      <SelectTrigger
+        aria-label={t("sort.label")}
+        className={cn(FILTER_CONTROL, "w-auto border-transparent shadow-none")}
+      >
+        <ArrowUpDown aria-hidden className="size-3.5 opacity-70" />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {SORTS.map((sort) => (
+          <SelectItem key={sort} value={sort}>
+            {t(`sort.${sort}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

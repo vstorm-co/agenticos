@@ -216,7 +216,6 @@ describe("the Housekeeping page", () => {
       await waitFor(() =>
         expect(within(figure("Coming up this week")).getByText("2")).toBeVisible(),
       );
-      expect(await screen.findByText("2 things happen this week")).toBeVisible();
 
       await userEvent.click(figure("Coming up this week"));
       const week = await screen.findByRole("region", { name: "This week" });
@@ -296,12 +295,6 @@ describe("the Housekeeping page", () => {
     const link = screen.queryByRole("link", { name: "Switch it on" });
     if (linked) expect(link).toHaveAttribute("href", "/orgs/org-1/members?tab=governance");
     else expect(link).not.toBeInTheDocument();
-  });
-
-  it("opens Coming up from the strip naming this week's pauses", async () => {
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "See coming up" }));
-    expect(screen.getByRole("tab", { name: "Coming up" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("switches tab from the tab strip", async () => {

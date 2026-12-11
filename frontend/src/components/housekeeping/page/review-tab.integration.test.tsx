@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
-import type { HousekeepingFinding, PlannedPause } from "@/lib/housekeeping-api";
+import { TooltipProvider } from "@/components/ui";
+import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 import { ReviewTab } from "./review-tab";
 
 vi.mock("@/lib/api-client", async () => {
@@ -50,55 +53,90 @@ function finding(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
     evidence_as_of: "2026-12-01T00:00:00Z",
     first_seen_at: "2026-11-12T00:00:00Z",
     snoozed_until: null,
+    owner: { user_id: "me", name: "Olivia Owner" },
     ...overrides,
   };
 }
 
+function inDays(days: number) {
+  const at = new Date(Date.now() + days * DAY).toISOString();
+  return { kind: "pause" as const, warned_at: at, due_at: at };
+}
+
 let findings: HousekeepingFinding[];
-let planned: PlannedPause[];
 let failing: boolean;
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
 }
 
-function show(moneyVisible = true, onSeeComingUp = vi.fn()) {
-  render(<ReviewTab moneyVisible={moneyVisible} onSeeComingUp={onSeeComingUp} />, { wrapper });
-  return onSeeComingUp;
+function show(moneyVisible = true, otherTypes: HousekeepingResourceType[] = []) {
+  render(<ReviewTab moneyVisible={moneyVisible} otherTypes={otherTypes} />, { wrapper });
+}
+
+/** The names on the cards, in the order they are drawn. */
+function cards() {
+  return screen
+    .getAllByTestId("housekeeping-card")
+    .map((card) => within(card).getAllByRole("link")[0]!.textContent);
+}
+
+/** Sixteen unpriced keys with nothing planned: enough rows to lead with the wins. */
+function manyKeys() {
+  return Array.from({ length: 16 }, (_, index) =>
+    finding({
+      id: `k${index}`,
+      resource_type: "api_key",
+      resource_id: `k${index}`,
+      resource_name: `Key ${index}`,
+      rule: "api_key_unused",
+      reason_key: "unused",
+      params: { days: 100 },
+      identity: { prefix: `sk-${index}` },
+    }),
+  );
 }
 
 beforeEach(() => {
   url.params = new URLSearchParams();
   failing = false;
-  planned = [];
+  useAuthStore.setState({ user: { id: "me" } as User });
   findings = [
     finding({
-      id: "agent",
+      id: "writer",
       resource_id: "a1",
       resource_name: "Quarterly writer",
       estimated_monthly_usd: "3",
       owner: { user_id: "ana", name: "Ana Nowak" },
-      identity: { slug: "quarterly-writer", has_avatar: false, avatar_color: 2 },
     }),
     finding({
-      id: "routine",
+      id: "writer-model",
+      resource_id: "a1",
+      resource_name: "Quarterly writer",
+      rule: "agent_expensive_model",
+      reason_key: "expensive_model",
+      estimated_monthly_usd: "0.5",
+      first_seen_at: "2026-10-01T00:00:00Z",
+      owner: { user_id: "ana", name: "Ana Nowak" },
+    }),
+    finding({
+      id: "triage",
       resource_type: "routine",
       resource_id: "r1",
       resource_name: "Ticket triage",
       rule: "routine_cadence",
       reason_key: "fires_more_than_read",
-      params: { fires: 28, read_days: 6 },
+      params: { fires: 28, read_every_days: 6 },
       estimated_monthly_usd: "5.79",
-      identity: {
-        schedule_kind: "interval",
-        interval_seconds: 6 * 3600,
-        cron_expression: null,
-        active: true,
-      },
+      identity: { schedule_kind: "interval", interval_seconds: 6 * 3600 },
     }),
     finding({
-      id: "paused",
+      id: "kpi",
       resource_type: "routine",
       resource_id: "r2",
       resource_name: "KPI pull",
@@ -106,49 +144,24 @@ beforeEach(() => {
       reason_key: "paused_long",
       params: { days: 45 },
       identity: { active: false },
+      planned_action: inDays(3),
     }),
-    ...["k1", "k2", "k3", "k4", "k5"].map((id, index) =>
-      finding({
-        id,
-        resource_type: "api_key",
-        resource_id: id,
-        resource_name: `Key ${index + 1}`,
-        rule: "api_key_unused",
-        reason_key: "unused",
-        params: { days: 100 },
-        identity: { prefix: `sk-${id}` },
-        owner: { user_id: "bo", name: null },
-      }),
-    ),
     finding({
-      id: "bot",
-      resource_type: "channel_bot",
-      resource_id: "b1",
-      resource_name: "Help desk",
-      rule: "bot_unused",
-      reason_key: "no_message",
-      identity: { platform: "telegram" },
+      id: "vault",
+      resource_type: "secret",
+      resource_id: "s1",
+      resource_name: "OLD_TOKEN",
+      rule: "secret_unreferenced",
+      reason_key: "unreferenced",
+      owner: null,
     }),
     finding({ id: "snoozed", resource_name: "Snoozed one", snoozed_until: "2026-12-30T00:00:00Z" }),
-    finding({
-      id: "nameless",
-      resource_type: "routine",
-      resource_id: "r3",
-      resource_name: "",
-      rule: "routine_unread",
-      reason_key: "output_unread",
-    }),
   ];
-  vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
-    const params = (options?.params ?? {}) as Record<string, string>;
+  vi.mocked(apiClient.get).mockImplementation(async (path) => {
     if (path === "/housekeeping/findings") {
       if (failing) throw new Error("down");
-      const items = findings.filter(
-        (item) => !params.resource_type || item.resource_type === params.resource_type,
-      );
-      return { items, total: items.length, as_of: null, enabled: true };
+      return { items: findings, total: findings.length };
     }
-    if (path === "/housekeeping/planned-actions") return { items: planned };
     throw new Error(`unexpected read ${String(path)}`);
   });
 });
@@ -156,127 +169,186 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.mocked(apiClient.get).mockReset();
+  useAuthStore.setState({ user: null });
 });
 
 describe("the To review tab", () => {
-  it("groups the suggestions into sections, the largest saving first", async () => {
+  it("draws one card per resource, the largest saving first, its other suggestions as more", async () => {
     show();
     await screen.findByText("Ticket triage");
-    const headings = screen
-      .getAllByRole("button", { expanded: true })
-      .concat(screen.getAllByRole("button", { expanded: false }))
-      .map((button) => button.textContent);
-    expect(headings[0]).toMatch(/^Routines3 suggestions · \$5\.79\/mo/);
-    expect(headings[1]).toMatch(/^Agents1 suggestion · \$3\.00\/mo/);
-    expect(screen.getByRole("link", { name: "Open Routines" })).toHaveAttribute(
-      "href",
-      "/routines?show=review",
+    expect(cards()).toEqual(["Ticket triage", "Quarterly writer", "KPI pull", "OLD_TOKEN"]);
+    const writer = screen.getAllByTestId("housekeeping-card")[1]!;
+    expect(within(writer).getByText("$3.50")).toBeVisible();
+    expect(within(writer).getByText("+1 more")).toBeVisible();
+    expect(within(writer).getByRole("link", { name: "review writer" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
+      "All suggestions4 · $9.29 a month",
     );
     expect(screen.queryByText("Snoozed one")).not.toBeInTheDocument();
   });
 
-  it("folds a section that saves nothing until it is opened, and shows three rows, then more", async () => {
+  it("names owners only when the cards have more than one", async () => {
     show();
-    const keys = await screen.findByRole("button", { name: /^API keys/ });
-    expect(keys).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("Key 1")).not.toBeInTheDocument();
-
-    await userEvent.click(keys);
-    expect(screen.getByText("Key 1")).toBeVisible();
-    expect(screen.queryByText("Key 4")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
-    expect(screen.getByText("Key 5")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Show \d more/ })).not.toBeInTheDocument();
+    await screen.findByText("Ticket triage");
+    expect(screen.getAllByText("Olivia")).toHaveLength(2);
+    expect(screen.getByText("The organization")).toBeVisible();
+    cleanup();
+    findings = findings.filter((each) => each.owner?.user_id === "me");
+    show();
+    await screen.findByText("Ticket triage");
+    expect(screen.queryByText("Olivia")).not.toBeInTheDocument();
   });
 
-  it("opens every section for a reader who may not see spending, and shows no amounts", async () => {
-    show(false);
-    await screen.findByText("Key 1");
-    expect(screen.queryByRole("button", { expanded: false })).not.toBeInTheDocument();
-    expect(screen.queryByText(/\/mo/)).not.toBeInTheDocument();
-  });
-
-  it("draws each resource as it looks where it lives", async () => {
-    show(false);
-    const routine = (await screen.findByText("Ticket triage")).closest("li")!;
-    expect(within(routine).getByText("Every 6 hours")).toBeVisible();
-    expect(within(screen.getByText("KPI pull").closest("li")!).getByText("Paused")).toBeVisible();
-    expect(within(screen.getByText("Key 1").closest("li")!).getByText("sk-k1")).toBeVisible();
-    const agent = screen.getByText("Quarterly writer").closest("li")!;
-    expect(agent.querySelector("[data-agent-avatar='a1']")).not.toBeNull();
-    expect(within(agent).getByText("Owned by Ana Nowak")).toBeInTheDocument();
-    expect(
-      within(screen.getByText("Key 1").closest("li")!).getByText("Owned by Member"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Quarterly writer")).toHaveAttribute("href", "/agents/a1");
-    expect(within(agent).getByRole("link", { name: "review agent" })).toHaveAttribute(
-      "href",
-      "/agents/a1",
+  it("leads with what saves money or falls due past fifteen cards, then shows the others", async () => {
+    findings = [...findings, ...manyKeys()];
+    show();
+    await screen.findByText("Ticket triage");
+    expect(cards()).toEqual(["Ticket triage", "Quarterly writer", "KPI pull"]);
+    expect(screen.getByRole("heading", { name: /Biggest wins first/ })).toHaveTextContent(
+      "3 of 20 · save money or fall due",
     );
+    await userEvent.click(screen.getByRole("button", { name: "Show the other 17" }));
+    expect(cards()).toHaveLength(20);
+    expect(screen.queryByRole("button", { name: /Show the other/ })).not.toBeInTheDocument();
   });
 
-  it("names a routine nobody named, and marks it as saving nothing", async () => {
+  it("shows everything a search matches, wins or not", async () => {
+    findings = [...findings, ...manyKeys()];
     show();
-    const row = (await screen.findByText("Unnamed routine")).closest("li")!;
-    expect(within(row).getByText("—")).toBeVisible();
+    await userEvent.type(await screen.findByRole("textbox"), "key 1");
+    expect(cards()).toEqual(["Key 1", ...Array.from({ length: 6 }, (_, i) => `Key ${10 + i}`)]);
   });
 
-  it("dates each reason by when it was first seen", async () => {
+  it("filters to the type the rail picked, with a chip, its list and no type word", async () => {
+    url.params = new URLSearchParams("type=routine");
     show();
-    const row = (await screen.findByText("Quarterly writer")).closest("li")!;
-    expect(within(row).getByTitle(/first seen/)).toBeInTheDocument();
+    await screen.findByText("Ticket triage");
+    expect(cards()).toEqual(["Ticket triage", "KPI pull"]);
+    expect(screen.getByRole("heading", { name: /Routines/ })).toHaveTextContent(
+      "Routines2 · $5.79 a month",
+    );
+    expect(screen.getByRole("link", { name: "Open Routines" })).toHaveAttribute(
+      "href",
+      "/routines?show=review",
+    );
+    expect(screen.getByText("Every 6 hours").parentElement).toHaveTextContent(/^Every 6 hours$/);
+    await userEvent.click(screen.getByRole("button", { name: "Remove the Routines filter" }));
+    expect(cards()).toHaveLength(4);
+  });
+
+  it("filters to the types the rail folds into Other", async () => {
+    url.params = new URLSearchParams("type=other");
+    show(true, ["secret"]);
+    await screen.findByText("OLD_TOKEN");
+    expect(cards()).toEqual(["OLD_TOKEN"]);
+    expect(screen.getByRole("heading", { name: /Other/ })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /^Open / })).not.toBeInTheDocument();
+  });
+
+  it("filters to what falls due this week, and clears it", async () => {
+    url.params = new URLSearchParams("due=week");
+    show();
+    await screen.findByText("KPI pull");
+    expect(cards()).toEqual(["KPI pull"]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove the Falls due this week filter" }),
+    );
+    expect(cards()).toHaveLength(4);
+  });
+
+  it("filters by owner and by reason", async () => {
+    show();
+    await screen.findByText("Ticket triage");
+    await userEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Owner" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Any owner",
+      "Ana Nowak",
+      "You",
+      "The organization",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Ana Nowak" }));
+    expect(cards()).toEqual(["Quarterly writer"]);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Owner" }));
+    await userEvent.click(screen.getByRole("option", { name: "Any owner" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Reason" }));
+    await userEvent.click(
+      screen.getByRole("option", { name: "Rarely used agent on a costly model" }),
+    );
+    expect(cards()).toEqual(["Quarterly writer"]);
+  });
+
+  it("picks a type in the filters where the rail's bars are folded away", async () => {
+    show(true, ["secret"]);
+    await screen.findByText("Ticket triage");
+    await userEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Any type",
+      "Agents",
+      "Routines",
+      "Vault",
+      "Other",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Agents" }));
+    expect(cards()).toEqual(["Quarterly writer"]);
+  });
+
+  it("names an owner nobody named, and a reason this console does not know", async () => {
+    findings = [
+      finding({ id: "x", resource_id: "x", rule: "new_rule", owner: { user_id: "z", name: null } }),
+    ];
+    show();
+    await screen.findByText("Name");
+    await userEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Owner" }));
+    expect(screen.getByRole("option", { name: "Member" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("combobox", { name: "Reason" }));
+    expect(screen.getByRole("option", { name: "Another reason" })).toBeInTheDocument();
   });
 
   it.each([
-    ["owner", ["Ana Nowak", "Member", "The organization"]],
-    ["rule", ["Routine runs more often than it is read", "Agent nobody uses"]],
-  ])("groups by %s from the control, and keeps the choice in the link", async (by, titles) => {
+    ["waiting", ["Quarterly writer", "Ticket triage", "KPI pull", "OLD_TOKEN"]],
+    ["due", ["KPI pull", "Ticket triage", "Quarterly writer", "OLD_TOKEN"]],
+  ])("sorts by %s", async (sort, order) => {
+    url.params = new URLSearchParams(`sort=${sort}`);
     show();
     await screen.findByText("Ticket triage");
-    await userEvent.click(screen.getByRole("button", { name: by === "owner" ? "Owner" : "Rule" }));
-    for (const title of titles)
-      expect(screen.getByRole("button", { name: new RegExp(`^${title}`) })).toBeVisible();
-    expect(window.location.search).toContain(`group=${by}`);
-    await userEvent.click(screen.getByRole("button", { name: "Type" }));
-    expect(screen.getByRole("button", { name: /^Routines/ })).toBeVisible();
+    expect(cards()).toEqual(order);
   });
 
-  it("names what falls due this week above the list, and opens Coming up", async () => {
-    planned = [
-      {
-        id: "p1",
-        kind: "pause",
-        resource_type: "routine",
-        resource_id: "r1",
-        resource_name: "Ticket triage",
-        warned_at: new Date().toISOString(),
-        due_at: new Date(Date.now() + 2 * DAY).toISOString(),
-        done_at: null,
-        source_ids: [],
-      },
-      {
-        id: "p2",
-        kind: "revoke",
-        resource_type: "api_key",
-        resource_id: "k1",
-        resource_name: "",
-        warned_at: new Date().toISOString(),
-        due_at: new Date(Date.now() + 5 * DAY).toISOString(),
-        done_at: null,
-        source_ids: [],
-      },
-    ];
-    const onSee = show();
-    expect(await screen.findByText("2 things happen this week")).toBeVisible();
-    expect(
-      screen.getByText(/Ticket triage pauses on .* · Unnamed resource is revoked on/),
-    ).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "See coming up" }));
-    expect(onSee).toHaveBeenCalledOnce();
+  it("changes the sort", async () => {
+    show();
+    await screen.findByText("Ticket triage");
+    await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
+    await userEvent.click(screen.getByRole("option", { name: "Due date" }));
+    expect(cards()[0]).toBe("KPI pull");
+    await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
+    await userEvent.click(screen.getByRole("option", { name: "Saving" }));
+    expect(cards()[0]).toBe("Ticket triage");
   });
 
-  it("says when nothing waits for review", async () => {
-    findings = [finding({ id: "snoozed", snoozed_until: "2026-12-30T00:00:00Z" })];
+  it("says when nothing matches, and clears every filter", async () => {
+    url.params = new URLSearchParams("type=routine&owner=ana&reason=x&due=week");
+    show();
+    expect(await screen.findByText("No suggestion matches these filters")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(cards()).toHaveLength(4);
+  });
+
+  it("shows no amounts to a reader who may not see spending", async () => {
+    show(false);
+    await screen.findByText("Ticket triage");
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
+      "All suggestions4",
+    );
+  });
+
+  it("says when there is nothing to review", async () => {
+    findings = [];
     show();
     expect(await screen.findByText("Nothing to review")).toBeVisible();
   });

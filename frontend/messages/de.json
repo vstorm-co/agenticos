@@ -30588,16 +30588,6 @@
         "loadFailed": "Die Vorschläge konnten nicht geladen werden.",
         "empty": "Nichts zu prüfen",
         "emptyHint": "Aufräumen hat keinen Vorschlag, um den du dich kümmern kannst. Was du zurückgestellt hast, findest du unter Ausgeblendet und behalten.",
-        "groupBy": "Gruppieren nach",
-        "group": {
-          "type": "Typ",
-          "owner": "Eigentümer",
-          "rule": "Regel"
-        },
-        "comingUp": "{count, plural, one {Diese Woche passiert # Sache} other {Diese Woche passieren # Dinge}}",
-        "seeComingUp": "Demnächst ansehen",
-        "pauses": "{name} wird am {date} pausiert",
-        "revokes": "{name} wird am {date} widerrufen",
         "unnamed": "Unbenannte Ressource",
         "count": "{count, plural, one {# Vorschlag} other {# Vorschläge}}",
         "countAndSaving": "{count, plural, one {# Vorschlag} other {# Vorschläge}} · {amount}/Monat",
@@ -30606,7 +30596,33 @@
         "organization": "Die Organisation",
         "aMonth": "pro Monat",
         "noSaving": "keine Ersparnis",
-        "moreReasons": "{count, plural, other {+# weitere}}"
+        "moreReasons": "{count, plural, other {+# weitere}}",
+        "biggestWins": "Größte Gewinne zuerst",
+        "biggestWinsCount": "{shown} von {total} · sparen Geld oder werden fällig",
+        "all": "Alle Vorschläge",
+        "otherTypes": "Sonstige",
+        "countSaving": "{count} · {amount} pro Monat",
+        "dueThisWeek": "Diese Woche fällig",
+        "removeFilter": "Filter {filter} entfernen",
+        "noMatch": "Kein Vorschlag passt zu diesen Filtern",
+        "clearFilters": "Filter zurücksetzen",
+        "showOthers": "{count, plural, other {Die anderen # zeigen}}",
+        "yours": "Du",
+        "filters": {
+          "type": "Typ",
+          "anyType": "Jeder Typ",
+          "owner": "Eigentümer",
+          "anyOwner": "Jeder Eigentümer",
+          "reason": "Grund",
+          "anyReason": "Jeder Grund",
+          "otherReason": "Anderer Grund"
+        },
+        "sort": {
+          "label": "Sortieren",
+          "saving": "Ersparnis",
+          "waiting": "Am längsten wartend",
+          "due": "Fälligkeit"
+        }
       },
       "comingUp": {
         "loadFailed": "Was Aufräumen plant, konnte nicht geladen werden.",

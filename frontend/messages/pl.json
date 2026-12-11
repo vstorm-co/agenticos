@@ -30969,16 +30969,6 @@
         "loadFailed": "Nie udało się wczytać sugestii.",
         "empty": "Nic do przejrzenia",
         "emptyHint": "Porządki nie mają sugestii, na które możesz zareagować. To, co odłożono, znajdziesz w zakładce Ukryte i zachowane.",
-        "groupBy": "Grupuj według",
-        "group": {
-          "type": "Typ",
-          "owner": "Właściciel",
-          "rule": "Reguła"
-        },
-        "comingUp": "{count, plural, one {W tym tygodniu stanie się # rzecz} few {W tym tygodniu staną się # rzeczy} many {W tym tygodniu stanie się # rzeczy} other {W tym tygodniu stanie się # rzeczy}}",
-        "seeComingUp": "Zobacz, co wkrótce",
-        "pauses": "{name}: wstrzymanie {date}",
-        "revokes": "{name}: unieważnienie {date}",
         "unnamed": "Zasób bez nazwy",
         "count": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}}",
         "countAndSaving": "{count, plural, one {# sugestia} few {# sugestie} many {# sugestii} other {# sugestii}} · {amount}/mies.",
@@ -30987,7 +30977,33 @@
         "organization": "Organizacja",
         "aMonth": "miesięcznie",
         "noSaving": "bez oszczędności",
-        "moreReasons": "{count, plural, one {+# więcej} few {+# więcej} many {+# więcej} other {+# więcej}}"
+        "moreReasons": "{count, plural, one {+# więcej} few {+# więcej} many {+# więcej} other {+# więcej}}",
+        "biggestWins": "Największe zyski najpierw",
+        "biggestWinsCount": "{shown} z {total} · oszczędzają lub mają termin",
+        "all": "Wszystkie sugestie",
+        "otherTypes": "Inne",
+        "countSaving": "{count} · {amount} miesięcznie",
+        "dueThisWeek": "Termin w tym tygodniu",
+        "removeFilter": "Usuń filtr: {filter}",
+        "noMatch": "Żadna sugestia nie pasuje do tych filtrów",
+        "clearFilters": "Wyczyść filtry",
+        "showOthers": "{count, plural, one {Pokaż pozostałą #} few {Pokaż pozostałe #} many {Pokaż pozostałe #} other {Pokaż pozostałe #}}",
+        "yours": "Ty",
+        "filters": {
+          "type": "Typ",
+          "anyType": "Dowolny typ",
+          "owner": "Właściciel",
+          "anyOwner": "Dowolny właściciel",
+          "reason": "Powód",
+          "anyReason": "Dowolny powód",
+          "otherReason": "Inny powód"
+        },
+        "sort": {
+          "label": "Sortuj",
+          "saving": "Oszczędność",
+          "waiting": "Najdłużej czekające",
+          "due": "Termin"
+        }
       },
       "comingUp": {
         "loadFailed": "Nie udało się wczytać planów porządków.",

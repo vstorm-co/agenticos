@@ -31202,16 +31202,6 @@
         "loadFailed": "Không thể tải các đề xuất.",
         "empty": "Không có gì cần xem lại",
         "emptyHint": "Dọn dẹp không có đề xuất nào bạn có thể xử lý. Những gì bạn đã gác lại nằm trong Đã ẩn và giữ lại.",
-        "groupBy": "Nhóm theo",
-        "group": {
-          "type": "Loại",
-          "owner": "Chủ sở hữu",
-          "rule": "Quy tắc"
-        },
-        "comingUp": "{count, plural, other {# việc diễn ra trong tuần này}}",
-        "seeComingUp": "Xem mục sắp diễn ra",
-        "pauses": "{name} sẽ tạm dừng vào {date}",
-        "revokes": "{name} sẽ bị thu hồi vào {date}",
         "unnamed": "Tài nguyên chưa đặt tên",
         "count": "{count, plural, other {# đề xuất}}",
         "countAndSaving": "{count, plural, other {# đề xuất}} · {amount}/tháng",
@@ -31220,7 +31210,33 @@
         "organization": "Tổ chức",
         "aMonth": "mỗi tháng",
         "noSaving": "không tiết kiệm",
-        "moreReasons": "{count, plural, other {+# nữa}}"
+        "moreReasons": "{count, plural, other {+# nữa}}",
+        "biggestWins": "Lợi ích lớn nhất trước",
+        "biggestWinsCount": "{shown}/{total} · tiết kiệm tiền hoặc sắp đến hạn",
+        "all": "Tất cả đề xuất",
+        "otherTypes": "Khác",
+        "countSaving": "{count} · {amount} mỗi tháng",
+        "dueThisWeek": "Đến hạn tuần này",
+        "removeFilter": "Bỏ bộ lọc {filter}",
+        "noMatch": "Không có đề xuất nào khớp bộ lọc này",
+        "clearFilters": "Xóa bộ lọc",
+        "showOthers": "{count, plural, other {Hiện # mục còn lại}}",
+        "yours": "Bạn",
+        "filters": {
+          "type": "Loại",
+          "anyType": "Mọi loại",
+          "owner": "Chủ sở hữu",
+          "anyOwner": "Mọi chủ sở hữu",
+          "reason": "Lý do",
+          "anyReason": "Mọi lý do",
+          "otherReason": "Lý do khác"
+        },
+        "sort": {
+          "label": "Sắp xếp",
+          "saving": "Tiết kiệm",
+          "waiting": "Chờ lâu nhất",
+          "due": "Ngày đến hạn"
+        }
       },
       "comingUp": {
         "loadFailed": "Không thể tải những gì Dọn dẹp dự định làm.",

@@ -28041,16 +28041,6 @@
         "loadFailed": "Öneriler yüklenemedi.",
         "empty": "İncelenecek bir şey yok",
         "emptyHint": "Temizliğin üzerinde işlem yapabileceğiniz bir önerisi yok. Kenara koyduklarınız Gizlenen ve tutulan sekmesinde.",
-        "groupBy": "Gruplandır",
-        "group": {
-          "type": "Tür",
-          "owner": "Sahip",
-          "rule": "Kural"
-        },
-        "comingUp": "{count, plural, one {Bu hafta # şey olacak} other {Bu hafta # şey olacak}}",
-        "seeComingUp": "Yakında olanları gör",
-        "pauses": "{name}: {date} tarihinde duraklatılacak",
-        "revokes": "{name}: {date} tarihinde iptal edilecek",
         "unnamed": "Adsız kaynak",
         "count": "{count, plural, one {# öneri} other {# öneri}}",
         "countAndSaving": "{count, plural, one {# öneri} other {# öneri}} · {amount}/ay",
@@ -28059,7 +28049,33 @@
         "organization": "Organizasyon",
         "aMonth": "aylık",
         "noSaving": "tasarruf yok",
-        "moreReasons": "{count, plural, other {+# daha}}"
+        "moreReasons": "{count, plural, other {+# daha}}",
+        "biggestWins": "Önce en büyük kazançlar",
+        "biggestWinsCount": "{total} içinden {shown} · tasarruf sağlar veya vadesi gelir",
+        "all": "Tüm öneriler",
+        "otherTypes": "Diğer",
+        "countSaving": "{count} · aylık {amount}",
+        "dueThisWeek": "Bu hafta vadesi gelen",
+        "removeFilter": "{filter} filtresini kaldır",
+        "noMatch": "Bu filtrelerle eşleşen öneri yok",
+        "clearFilters": "Filtreleri temizle",
+        "showOthers": "{count, plural, other {Diğer #'i göster}}",
+        "yours": "Siz",
+        "filters": {
+          "type": "Tür",
+          "anyType": "Her tür",
+          "owner": "Sahip",
+          "anyOwner": "Her sahip",
+          "reason": "Neden",
+          "anyReason": "Her neden",
+          "otherReason": "Başka bir neden"
+        },
+        "sort": {
+          "label": "Sırala",
+          "saving": "Tasarruf",
+          "waiting": "En uzun bekleyen",
+          "due": "Vade tarihi"
+        }
       },
       "comingUp": {
         "loadFailed": "Temizliğin planları yüklenemedi.",

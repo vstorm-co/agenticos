@@ -31086,16 +31086,6 @@
         "loadFailed": "De suggesties konden niet worden geladen.",
         "empty": "Niets te beoordelen",
         "emptyHint": "Opruimen heeft geen suggestie waar jij iets mee kunt. Wat je hebt uitgesteld, vind je onder Verborgen en behouden.",
-        "groupBy": "Groeperen op",
-        "group": {
-          "type": "Type",
-          "owner": "Eigenaar",
-          "rule": "Regel"
-        },
-        "comingUp": "{count, plural, one {Deze week gebeurt # ding} other {Deze week gebeuren # dingen}}",
-        "seeComingUp": "Bekijk binnenkort",
-        "pauses": "{name} wordt gepauzeerd op {date}",
-        "revokes": "{name} wordt ingetrokken op {date}",
         "unnamed": "Naamloze resource",
         "count": "{count, plural, one {# suggestie} other {# suggesties}}",
         "countAndSaving": "{count, plural, one {# suggestie} other {# suggesties}} · {amount}/mnd",
@@ -31104,7 +31094,33 @@
         "organization": "De organisatie",
         "aMonth": "per maand",
         "noSaving": "geen besparing",
-        "moreReasons": "{count, plural, other {+# meer}}"
+        "moreReasons": "{count, plural, other {+# meer}}",
+        "biggestWins": "Grootste winst eerst",
+        "biggestWinsCount": "{shown} van {total} · besparen geld of vervallen",
+        "all": "Alle suggesties",
+        "otherTypes": "Overig",
+        "countSaving": "{count} · {amount} per maand",
+        "dueThisWeek": "Vervalt deze week",
+        "removeFilter": "Filter {filter} verwijderen",
+        "noMatch": "Geen suggestie past bij deze filters",
+        "clearFilters": "Filters wissen",
+        "showOthers": "{count, plural, other {Toon de andere #}}",
+        "yours": "Jij",
+        "filters": {
+          "type": "Type",
+          "anyType": "Elk type",
+          "owner": "Eigenaar",
+          "anyOwner": "Elke eigenaar",
+          "reason": "Reden",
+          "anyReason": "Elke reden",
+          "otherReason": "Andere reden"
+        },
+        "sort": {
+          "label": "Sorteren",
+          "saving": "Besparing",
+          "waiting": "Langst wachtend",
+          "due": "Vervaldatum"
+        }
       },
       "comingUp": {
         "loadFailed": "Wat Opruimen plant, kon niet worden geladen.",

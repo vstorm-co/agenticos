@@ -31086,16 +31086,6 @@
         "loadFailed": "Não foi possível carregar as sugestões.",
         "empty": "Nada para revisar",
         "emptyHint": "A arrumação não tem sugestões sobre as quais você possa agir. O que você deixou de lado está em Ocultos e mantidos.",
-        "groupBy": "Agrupar por",
-        "group": {
-          "type": "Tipo",
-          "owner": "Proprietário",
-          "rule": "Regra"
-        },
-        "comingUp": "{count, plural, one {# coisa acontece esta semana} other {# coisas acontecem esta semana}}",
-        "seeComingUp": "Ver o que vem em breve",
-        "pauses": "{name}: pausa em {date}",
-        "revokes": "{name}: revogação em {date}",
         "unnamed": "Recurso sem nome",
         "count": "{count, plural, one {# sugestão} other {# sugestões}}",
         "countAndSaving": "{count, plural, one {# sugestão} other {# sugestões}} · {amount}/mês",
@@ -31104,7 +31094,33 @@
         "organization": "A organização",
         "aMonth": "por mês",
         "noSaving": "sem economia",
-        "moreReasons": "{count, plural, one {+# outra} other {+# outras}}"
+        "moreReasons": "{count, plural, one {+# outra} other {+# outras}}",
+        "biggestWins": "Maiores ganhos primeiro",
+        "biggestWinsCount": "{shown} de {total} · economizam ou vencem",
+        "all": "Todas as sugestões",
+        "otherTypes": "Outros",
+        "countSaving": "{count} · {amount} por mês",
+        "dueThisWeek": "Vence esta semana",
+        "removeFilter": "Remover o filtro {filter}",
+        "noMatch": "Nenhuma sugestão corresponde a estes filtros",
+        "clearFilters": "Limpar filtros",
+        "showOthers": "{count, plural, one {Mostrar a outra} other {Mostrar as outras #}}",
+        "yours": "Você",
+        "filters": {
+          "type": "Tipo",
+          "anyType": "Qualquer tipo",
+          "owner": "Proprietário",
+          "anyOwner": "Qualquer proprietário",
+          "reason": "Motivo",
+          "anyReason": "Qualquer motivo",
+          "otherReason": "Outro motivo"
+        },
+        "sort": {
+          "label": "Ordenar",
+          "saving": "Economia",
+          "waiting": "Esperando há mais tempo",
+          "due": "Data de vencimento"
+        }
       },
       "comingUp": {
         "loadFailed": "Não foi possível carregar o que a arrumação planeja.",

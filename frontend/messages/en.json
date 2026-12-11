@@ -31202,16 +31202,6 @@
         "loadFailed": "The suggestions could not be loaded.",
         "empty": "Nothing to review",
         "emptyHint": "Housekeeping has no suggestion you may act on. Look under Hidden and kept for what you set aside.",
-        "groupBy": "Group by",
-        "group": {
-          "type": "Type",
-          "owner": "Owner",
-          "rule": "Rule"
-        },
-        "comingUp": "{count, plural, one {# thing happens this week} other {# things happen this week}}",
-        "seeComingUp": "See coming up",
-        "pauses": "{name} pauses on {date}",
-        "revokes": "{name} is revoked on {date}",
         "unnamed": "Unnamed resource",
         "count": "{count, plural, one {# suggestion} other {# suggestions}}",
         "countAndSaving": "{count, plural, one {# suggestion} other {# suggestions}} · {amount}/mo",
@@ -31220,7 +31210,33 @@
         "organization": "The organization",
         "aMonth": "a month",
         "noSaving": "no saving",
-        "moreReasons": "{count, plural, other {+# more}}"
+        "moreReasons": "{count, plural, other {+# more}}",
+        "biggestWins": "Biggest wins first",
+        "biggestWinsCount": "{shown} of {total} · save money or fall due",
+        "all": "All suggestions",
+        "otherTypes": "Other",
+        "countSaving": "{count} · {amount} a month",
+        "dueThisWeek": "Falls due this week",
+        "removeFilter": "Remove the {filter} filter",
+        "noMatch": "No suggestion matches these filters",
+        "clearFilters": "Clear filters",
+        "showOthers": "{count, plural, other {Show the other #}}",
+        "yours": "You",
+        "filters": {
+          "type": "Type",
+          "anyType": "Any type",
+          "owner": "Owner",
+          "anyOwner": "Any owner",
+          "reason": "Reason",
+          "anyReason": "Any reason",
+          "otherReason": "Another reason"
+        },
+        "sort": {
+          "label": "Sort",
+          "saving": "Saving",
+          "waiting": "Waiting longest",
+          "due": "Due date"
+        }
       },
       "comingUp": {
         "loadFailed": "What housekeeping plans could not be loaded.",

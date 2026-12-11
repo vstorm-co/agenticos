@@ -47,6 +47,7 @@ export function ResourceCard({
   badge,
   action,
   urgent = false,
+  showType = true,
 }: {
   resource: CardResource;
   href: string;
@@ -57,6 +58,8 @@ export function ResourceCard({
   badge?: ReactNode;
   action: ReactNode;
   urgent?: boolean;
+  /** False where the list is filtered to one type, which then need not be named. */
+  showType?: boolean;
 }) {
   const tTypes = useTranslations("teams.housekeeping.history.types");
   const t = useTranslations("housekeeping.page.review");
@@ -77,14 +80,12 @@ export function ResourceCard({
               {resource.resource_name || t("unnamed")}
             </Link>
             <span className="text-muted-foreground block truncate text-[12.5px]">
-              {tTypes(resource.resource_type)}
+              {showType && tTypes(resource.resource_type)}
+              {showType && tag !== null && " · "}
               {tag !== null && (
-                <>
-                  {" · "}
-                  <span className={cn(resource.resource_type === "api_key" && "font-mono")}>
-                    {tag}
-                  </span>
-                </>
+                <span className={cn(resource.resource_type === "api_key" && "font-mono")}>
+                  {tag}
+                </span>
               )}
             </span>
           </div>
@@ -128,10 +129,12 @@ export function FindingCard({
   row,
   moneyVisible,
   showOwner,
+  showType = true,
 }: {
   row: ResourceRow;
   moneyVisible: boolean;
   showOwner: boolean;
+  showType?: boolean;
 }) {
   const t = useTranslations("housekeeping.page.review");
   const tWidget = useTranslations("dashboard.widgets.housekeeping");
@@ -146,6 +149,7 @@ export function FindingCard({
       resource={primary}
       href={href}
       showOwner={showOwner}
+      showType={showType}
       urgent={isUrgent(planned)}
       aside={
         moneyVisible &&

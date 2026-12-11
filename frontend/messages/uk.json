@@ -30971,16 +30971,6 @@
         "loadFailed": "Не вдалося завантажити пропозиції.",
         "empty": "Нічого переглядати",
         "emptyHint": "Немає пропозицій, з якими ви можете щось зробити. Те, що ви відклали, є в розділі «Приховані й збережені».",
-        "groupBy": "Групувати за",
-        "group": {
-          "type": "Тип",
-          "owner": "Власник",
-          "rule": "Правило"
-        },
-        "comingUp": "{count, plural, one {Цього тижня станеться # подія} few {Цього тижня стануться # події} many {Цього тижня станеться # подій} other {Цього тижня станеться # події}}",
-        "seeComingUp": "Переглянути, що незабаром",
-        "pauses": "{name}: призупинення {date}",
-        "revokes": "{name}: відкликання {date}",
         "unnamed": "Ресурс без назви",
         "count": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}}",
         "countAndSaving": "{count, plural, one {# пропозиція} few {# пропозиції} many {# пропозицій} other {# пропозиції}} · {amount}/міс.",
@@ -30989,7 +30979,33 @@
         "organization": "Організація",
         "aMonth": "на місяць",
         "noSaving": "без економії",
-        "moreReasons": "{count, plural, one {+ще #} few {+ще #} many {+ще #} other {+ще #}}"
+        "moreReasons": "{count, plural, one {+ще #} few {+ще #} many {+ще #} other {+ще #}}",
+        "biggestWins": "Спершу найбільші вигоди",
+        "biggestWinsCount": "{shown} з {total} · заощаджують або мають термін",
+        "all": "Усі пропозиції",
+        "otherTypes": "Інше",
+        "countSaving": "{count} · {amount} на місяць",
+        "dueThisWeek": "Термін цього тижня",
+        "removeFilter": "Прибрати фільтр: {filter}",
+        "noMatch": "Жодна пропозиція не відповідає цим фільтрам",
+        "clearFilters": "Очистити фільтри",
+        "showOthers": "{count, plural, one {Показати ще #} few {Показати решту #} many {Показати решту #} other {Показати решту #}}",
+        "yours": "Ви",
+        "filters": {
+          "type": "Тип",
+          "anyType": "Будь-який тип",
+          "owner": "Власник",
+          "anyOwner": "Будь-який власник",
+          "reason": "Причина",
+          "anyReason": "Будь-яка причина",
+          "otherReason": "Інша причина"
+        },
+        "sort": {
+          "label": "Сортувати",
+          "saving": "Економія",
+          "waiting": "Найдовше чекають",
+          "due": "Термін"
+        }
       },
       "comingUp": {
         "loadFailed": "Не вдалося завантажити заплановане.",
