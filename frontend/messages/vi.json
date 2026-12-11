@@ -31186,15 +31186,8 @@
       "loadFailed": "Không thể tải Dọn dẹp.",
       "off": "Dọn dẹp đang tắt nên không có đề xuất hay kế hoạch nào.",
       "switchOn": "Bật lên",
-      "summary": {
-        "toReview": "Cần xem lại",
-        "couldSave": "Có thể tiết kiệm / tháng",
-        "comingUp": "Sắp diễn ra tuần này",
-        "hiddenAndKept": "Đã ẩn và giữ lại"
-      },
       "tabs": {
         "review": "Cần xem lại",
-        "comingUp": "Sắp diễn ra",
         "hidden": "Đã ẩn và giữ lại",
         "history": "Lịch sử"
       },
@@ -31314,6 +31307,9 @@
         "setAside": "Đã để sang bên",
         "open": "Mở",
         "nothingSetAside": "Bạn chưa tạm ẩn, tắt nhắc hay giữ lại gì."
+      },
+      "header": {
+        "rules": "Quy tắc và công tắc"
       }
     }
   },

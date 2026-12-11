@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui";
 import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
-import { ReviewTab } from "./review-tab";
+import { ReviewTab, useReviewFilters } from "./review-tab";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -75,8 +75,20 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+function Tab({
+  moneyVisible,
+  otherTypes,
+}: {
+  moneyVisible: boolean;
+  otherTypes: HousekeepingResourceType[];
+}) {
+  return (
+    <ReviewTab filters={useReviewFilters()} moneyVisible={moneyVisible} otherTypes={otherTypes} />
+  );
+}
+
 function show(moneyVisible = true, otherTypes: HousekeepingResourceType[] = []) {
-  render(<ReviewTab moneyVisible={moneyVisible} otherTypes={otherTypes} />, { wrapper });
+  render(<Tab moneyVisible={moneyVisible} otherTypes={otherTypes} />, { wrapper });
 }
 
 /** The names on the cards, in the order they are drawn. */

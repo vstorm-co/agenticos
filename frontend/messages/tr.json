@@ -28025,15 +28025,8 @@
       "loadFailed": "Temizlik yüklenemedi.",
       "off": "Temizlik kapalı, bu yüzden hiçbir şey önerilmiyor veya planlanmıyor.",
       "switchOn": "Aç",
-      "summary": {
-        "toReview": "İncelenecek",
-        "couldSave": "Olası tasarruf / ay",
-        "comingUp": "Bu hafta planlanan",
-        "hiddenAndKept": "Gizlenen ve tutulan"
-      },
       "tabs": {
         "review": "İncelenecek",
-        "comingUp": "Yakında",
         "hidden": "Gizlenen ve tutulan",
         "history": "Geçmiş"
       },
@@ -28153,6 +28146,9 @@
         "setAside": "Kenara ayrılan",
         "open": "Aç",
         "nothingSetAside": "Hiçbir şeyi ertelemediniz, susturmadınız veya tutmadınız."
+      },
+      "header": {
+        "rules": "Kurallar ve anahtarlar"
       }
     }
   },

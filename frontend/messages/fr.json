@@ -29295,15 +29295,8 @@
       "loadFailed": "Impossible de charger le rangement.",
       "off": "Le rangement est désactivé : rien n'est suggéré ni planifié.",
       "switchOn": "L'activer",
-      "summary": {
-        "toReview": "À examiner",
-        "couldSave": "Économie possible / mois",
-        "comingUp": "Prévu cette semaine",
-        "hiddenAndKept": "Masqués et conservés"
-      },
       "tabs": {
         "review": "À examiner",
-        "comingUp": "À venir",
         "hidden": "Masqués et conservés",
         "history": "Historique"
       },
@@ -29423,6 +29416,9 @@
         "setAside": "Mis de côté",
         "open": "Ouvrir",
         "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé."
+      },
+      "header": {
+        "rules": "Règles et réglages"
       }
     }
   },

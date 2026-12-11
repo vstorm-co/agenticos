@@ -48,6 +48,41 @@ import {
 /** Every value of a filter, which the URL leaves out. */
 const ANY = "any";
 
+/** To review's filters and order, kept in the URL and shared with the page's rail. */
+export interface ReviewFilters {
+  type: string | null;
+  setType: (type: string | null) => void;
+  owner: string | null;
+  setOwner: (owner: string | null) => void;
+  reason: string | null;
+  setReason: (reason: string | null) => void;
+  due: string | null;
+  setDue: (due: string | null) => void;
+  sort: Sort;
+  setSort: (sort: Sort) => void;
+}
+
+/** `?type=`, `?owner=`, `?reason=`, `?due=` and `?sort=`, the default sort left out. */
+export function useReviewFilters(): ReviewFilters {
+  const [type, setType] = useUrlState("type");
+  const [owner, setOwner] = useUrlState("owner");
+  const [reason, setReason] = useUrlState("reason");
+  const [due, setDue] = useUrlState("due");
+  const [sort, setSort] = useUrlState("sort");
+  return {
+    type,
+    setType,
+    owner,
+    setOwner,
+    reason,
+    setReason,
+    due,
+    setDue,
+    sort: parseSort(sort),
+    setSort: (next) => setSort(next === "saving" ? null : next),
+  };
+}
+
 /**
  * The To review tab: one card per resource with open suggestions the reader may act
  * on, biggest wins first. `?type=` (the rail's bars), `?owner=`, `?reason=` and
@@ -55,9 +90,11 @@ const ANY = "any";
  * under Hidden and kept instead.
  */
 export function ReviewTab({
+  filters,
   moneyVisible,
   otherTypes,
 }: {
+  filters: ReviewFilters;
   moneyVisible: boolean;
   /** The types the rail folds into its Other bar, which `?type=other` names. */
   otherTypes: readonly HousekeepingResourceType[];
@@ -65,11 +102,7 @@ export function ReviewTab({
   const t = useTranslations("housekeeping.page.review");
   const tc = useTranslations("common");
   const findings = useAllFindings();
-  const [type, setType] = useUrlState("type");
-  const [owner, setOwner] = useUrlState("owner");
-  const [reason, setReason] = useUrlState("reason");
-  const [due, setDue] = useUrlState("due");
-  const [sortParam, setSort] = useUrlState("sort");
+  const { type, setType, owner, setOwner, reason, setReason, due, setDue, sort, setSort } = filters;
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
@@ -98,7 +131,7 @@ export function ReviewTab({
         (due !== "week" || dueThisWeek(row)) &&
         (needle === "" || row.primary.resource_name.toLowerCase().includes(needle)),
     ),
-    parseSort(sortParam),
+    sort,
   );
   const filtered = type !== null || owner !== null || reason !== null || due !== null;
   const wins = matching.filter((row) => isBigWin(row));
@@ -149,10 +182,7 @@ export function ReviewTab({
               <ReasonFilter rows={all} value={reason} onChange={setReason} />
             </div>
           </ListFilters>
-          <SortSelect
-            value={parseSort(sortParam)}
-            onChange={(next) => setSort(next === "saving" ? null : next)}
-          />
+          <SortSelect value={sort} onChange={setSort} />
         </div>
       </div>
       {(type !== null || due !== null) && (

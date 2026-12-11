@@ -31070,15 +31070,8 @@
       "loadFailed": "Opruimen kon niet worden geladen.",
       "off": "Opruimen staat uit, dus er wordt niets voorgesteld of gepland.",
       "switchOn": "Inschakelen",
-      "summary": {
-        "toReview": "Te beoordelen",
-        "couldSave": "Mogelijke besparing / maand",
-        "comingUp": "Deze week gepland",
-        "hiddenAndKept": "Verborgen en behouden"
-      },
       "tabs": {
         "review": "Te beoordelen",
-        "comingUp": "Binnenkort",
         "hidden": "Verborgen en behouden",
         "history": "Geschiedenis"
       },
@@ -31198,6 +31191,9 @@
         "setAside": "Opzijgezet",
         "open": "Openen",
         "nothingSetAside": "Je hebt niets uitgesteld, gedempt of behouden."
+      },
+      "header": {
+        "rules": "Regels en schakelaars"
       }
     }
   },

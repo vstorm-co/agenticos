@@ -30953,15 +30953,8 @@
       "loadFailed": "Nie udało się wczytać porządków.",
       "off": "Porządki są wyłączone, więc nic nie jest proponowane ani planowane.",
       "switchOn": "Włącz je",
-      "summary": {
-        "toReview": "Do przejrzenia",
-        "couldSave": "Możliwa oszczędność / mies.",
-        "comingUp": "W tym tygodniu",
-        "hiddenAndKept": "Ukryte i zachowane"
-      },
       "tabs": {
         "review": "Do przejrzenia",
-        "comingUp": "Wkrótce",
         "hidden": "Ukryte i zachowane",
         "history": "Historia"
       },
@@ -31081,6 +31074,9 @@
         "setAside": "Odłożone",
         "open": "Otwórz",
         "nothingSetAside": "Nic nie zostało odłożone, wyciszone ani zachowane."
+      },
+      "header": {
+        "rules": "Reguły i przełączniki"
       }
     }
   },

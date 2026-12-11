@@ -30572,15 +30572,8 @@
       "loadFailed": "Aufräumen konnte nicht geladen werden.",
       "off": "Aufräumen ist ausgeschaltet, daher wird nichts vorgeschlagen oder geplant.",
       "switchOn": "Einschalten",
-      "summary": {
-        "toReview": "Zu prüfen",
-        "couldSave": "Mögliche Ersparnis / Monat",
-        "comingUp": "Diese Woche geplant",
-        "hiddenAndKept": "Ausgeblendet und behalten"
-      },
       "tabs": {
         "review": "Zu prüfen",
-        "comingUp": "Demnächst",
         "hidden": "Ausgeblendet und behalten",
         "history": "Verlauf"
       },
@@ -30700,6 +30693,9 @@
         "setAside": "Zurückgestellt",
         "open": "Öffnen",
         "nothingSetAside": "Du hast nichts zurückgestellt, stummgeschaltet oder behalten."
+      },
+      "header": {
+        "rules": "Regeln und Schalter"
       }
     }
   },

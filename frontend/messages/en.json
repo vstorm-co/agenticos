@@ -31186,15 +31186,8 @@
       "loadFailed": "Housekeeping could not be loaded.",
       "off": "Housekeeping is off, so nothing is suggested or planned.",
       "switchOn": "Switch it on",
-      "summary": {
-        "toReview": "To review",
-        "couldSave": "Could save / month",
-        "comingUp": "Coming up this week",
-        "hiddenAndKept": "Hidden and kept"
-      },
       "tabs": {
         "review": "To review",
-        "comingUp": "Coming up",
         "hidden": "Hidden and kept",
         "history": "History"
       },
@@ -31314,6 +31307,9 @@
         "setAside": "Set aside",
         "open": "Open",
         "nothingSetAside": "You have snoozed, muted or kept nothing."
+      },
+      "header": {
+        "rules": "Rules and switches"
       }
     }
   },
