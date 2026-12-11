@@ -347,14 +347,7 @@ def _as_history(
         if (voice := voices.get(row.id)) is not None:
             # What the person told that agent stays attributed to the person.
             history.extend({"role": "user", "content": text} for text in _human_inputs(row))
-            evidence = (
-                _tool_history_note(row, _answered_questions(row), include_details=True)
-                if include_tool_details
-                else ""
-            )
-            history.append(
-                {"role": "user", "content": f"{voice}\n\n{evidence}" if evidence else voice}
-            )
+            history.append({"role": "user", "content": voice})
             continue
         # Rebuild the assistant's spoken sequence around human answers, instead
         # of moving every answer before the text that originally asked for it.
@@ -737,7 +730,9 @@ class ConversationService:
         """The recent window, which is what every surface read before #49."""
         rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
         spoken = await self._spoken(rows, conversation)
-        voices = await self._voices(rows, conversation, answering_agent_id)
+        voices = await self._voices(
+            rows, conversation, answering_agent_id, include_tool_details=include_tools
+        )
         late = await self._read_since(rows)
         history: list[ModelMessage] = list(
             build_message_history(
@@ -840,6 +835,8 @@ class ConversationService:
         rows: Sequence[Message],
         conversation: Conversation | None,
         answering_agent_id: UUID | None,
+        *,
+        include_tool_details: bool = False,
     ) -> dict[UUID, str]:
         """Other agents' answers, as the agent about to answer reads them.
 
@@ -872,9 +869,19 @@ class ConversationService:
             said = _said(row)
             # Keep tool-only rows in this map so they cannot restore tool
             # availability for a different agent.
-            voices[row.id] = (
-                f"[{name}, another agent in this chat, said:]\n{said}" if said.strip() else ""
+            voice = f"[{name}, another agent in this chat, said:]\n{said}" if said.strip() else ""
+            evidence = (
+                _tool_history_note(row, _answered_questions(row), include_details=True)
+                if include_tool_details
+                else ""
             )
+            if evidence:
+                voice = (
+                    f"{voice}\n\n{evidence}"
+                    if voice
+                    else f"[{name}, another agent in this chat, recorded tool calls:]\n{evidence}"
+                )
+            voices[row.id] = voice
         return voices
 
     async def _spoken(

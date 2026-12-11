@@ -39,6 +39,7 @@ from app.agents.capabilities.approval import ApprovalGate
 from app.agents.deps import AgentDeps
 from app.agents.ephemeral_media import dump_messages
 from app.agents.voice import AnswerUnknownTools
+from app.db.models.agent import Agent as AgentRow
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.repositories import agent_repo, conversation_repo, conversation_share_repo
 from app.schemas.conversation import HistoryCheckpointFrontier
@@ -176,8 +177,9 @@ async def test_local_discovery_and_tool_evidence_survive_two_stored_turns(
 
 
 @pytest.mark.parametrize("scope", ["project", "shared"])
+@pytest.mark.parametrize("source_text", ["", "Found another record."])
 async def test_console_followup_reuses_a_tool_from_the_shared_transcript(
-    thread: StoredThread, monkeypatch: pytest.MonkeyPatch, scope: str
+    thread: StoredThread, monkeypatch: pytest.MonkeyPatch, scope: str, source_text: str
 ) -> None:
     if scope == "project":
         thread.conversation.project_id = uuid4()
@@ -185,7 +187,14 @@ async def test_console_followup_reuses_a_tool_from_the_shared_transcript(
         monkeypatch.setattr(conversation_share_repo, "has_edit_share", AsyncMock(return_value=True))
     await thread.save([ModelResponse(parts=[TextPart("CHECKPOINT_ONLY")])])
     answering_agent_id = uuid4()
-    monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
+    source_agent_id = uuid4()
+    monkeypatch.setattr(
+        agent_repo,
+        "get_many",
+        AsyncMock(
+            return_value={source_agent_id: AgentRow(id=source_agent_id, name="Record Finder")}
+        ),
+    )
     call = ToolCall(
         tool_call_id="previous-lookup",
         tool_name="lookup_record",
@@ -212,8 +221,8 @@ async def test_console_followup_reuses_a_tool_from_the_shared_transcript(
                     id=uuid4(),
                     role="assistant",
                     ordinal=3,
-                    agent_id=uuid4(),
-                    content="Found another record.",
+                    agent_id=source_agent_id,
+                    content=source_text,
                     tool_calls=[
                         ToolCall(
                             tool_call_id="another-lookup",
@@ -237,7 +246,14 @@ async def test_console_followup_reuses_a_tool_from_the_shared_transcript(
     encoded = ModelMessagesTypeAdapter.dump_json(history).decode()
     assert "RECORD_ARGUMENT" in encoded
     assert "RECORDED_RESULT" in encoded
-    assert "OTHER_AGENT_RESULT" in encoded
+    label = "said" if source_text else "recorded tool calls"
+    assert any(
+        part.content.startswith(f"[Record Finder, another agent in this chat, {label}:]")
+        and "OTHER_AGENT_RESULT" in part.content
+        for message in history
+        for part in message.parts
+        if isinstance(part, UserPromptPart) and isinstance(part.content, str)
+    )
     assert "CHECKPOINT_ONLY" not in encoded
     assert [
         part.tools_added
