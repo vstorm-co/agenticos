@@ -103,6 +103,44 @@ describe("SprintHeader", () => {
     expect(screen.getByText("On plan")).toBeInTheDocument();
   });
 
+  it("counts records in a sprint with no dates, no work yet and too many records to count", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ moved: [], failed: [] });
+    header({
+      ...RUNNING,
+      next_sprint: null,
+      day: null,
+      days: null,
+      unit: "records",
+      total: 0,
+      done: 0,
+      burndown: [],
+      assignees: [{ user_id: "u9", total: 0, done: 0 }],
+      capped: true,
+    });
+
+    const sprint = screen.getByRole("region", { name: "Sprint" });
+    expect(within(sprint).getByText(/Day 1 of 1/)).toBeInTheDocument();
+    expect(within(sprint).getByText("0 of 0 records done")).toBeInTheDocument();
+    expect(within(sprint).getByText(/records/, { selector: "span" })).toBeInTheDocument();
+    expect(within(sprint).getByRole("img", { name: "Burndown, 0 left" })).toBeInTheDocument();
+    expect(within(sprint).getByText("On plan")).toBeInTheDocument();
+    // Someone no longer in the organization still has their share named.
+    expect(within(sprint).getByText("A former member")).toBeInTheDocument();
+    expect(within(sprint).getByText("Counts the first 500 records")).toBeInTheDocument();
+
+    // With no next sprint, unfinished work goes back to the backlog.
+    await userEvent.click(within(sprint).getByRole("button", { name: "Complete sprint" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("combobox")).toHaveTextContent("Backlog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/tables/t1/views/v1/sprint/complete",
+        expect.objectContaining({ move_to: null }),
+      ),
+    );
+  });
+
   it("says when no sprint runs, and when the next one starts", () => {
     header({ ...RUNNING, sprint: null, open_records: [], burndown: [], assignees: [] });
 

@@ -86,6 +86,64 @@ describe("KanbanSettings", () => {
     expect(onChange).toHaveBeenLastCalledWith({ column_limits: {} });
   });
 
+  it("leaves an unchanged limit unsaved", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <KanbanSettings
+        columns={COLUMNS}
+        groupColumn={STATUS}
+        config={{ column_limits: { todo: 3 } }}
+        onChange={onChange}
+      />,
+      { wrapper },
+    );
+    await user.click(screen.getByLabelText("To do"));
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("empties a limit's field when the saved limit is dropped", () => {
+    const { rerender } = render(
+      <KanbanSettings
+        columns={COLUMNS}
+        groupColumn={STATUS}
+        config={{ column_limits: { todo: 3 } }}
+        onChange={vi.fn()}
+      />,
+      { wrapper },
+    );
+    rerender(
+      <KanbanSettings columns={COLUMNS} groupColumn={STATUS} config={{}} onChange={vi.fn()} />,
+    );
+    expect(screen.getByLabelText("To do")).toHaveDisplayValue("");
+  });
+
+  it("ticks no done lane on a board with none live, and drops a sprint link never saved", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const parked: ColumnDef = { ...STATUS, options: [STATUS.options[1]!] };
+    vi.mocked(apiClient.get).mockResolvedValue({ id: "sprints", name: "Sprints", columns: [] });
+    render(
+      <KanbanSettings
+        columns={[...COLUMNS, { ...column("sprint", "Sprint", "link"), link_table_id: "sprints" }]}
+        groupColumn={parked}
+        config={{}}
+        onChange={onChange}
+      />,
+      { wrapper },
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Sprint column" }));
+    await user.click(screen.getByRole("option", { name: "Sprint" }));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await user.click(screen.getByRole("combobox", { name: "Sprint column" }));
+    await user.click(screen.getByRole("option", { name: "None" }));
+
+    expect(screen.queryByRole("combobox", { name: "Starts on" })).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("runs the board in sprints once the link, both dates and a done lane are chosen", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
