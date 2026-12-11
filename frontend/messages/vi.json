@@ -31192,7 +31192,8 @@
           "saving": "Tiết kiệm",
           "waiting": "Chờ lâu nhất",
           "due": "Ngày đến hạn"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, other {Thêm # đề xuất: {list}}}"
       },
       "hidden": {
         "loadFailed": "Không thể tải những gì bạn đã gác lại.",

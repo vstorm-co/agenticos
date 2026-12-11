@@ -29301,7 +29301,8 @@
           "saving": "Économie",
           "waiting": "En attente depuis le plus longtemps",
           "due": "Échéance"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}"
       },
       "hidden": {
         "loadFailed": "Impossible de charger ce que vous avez mis de côté.",

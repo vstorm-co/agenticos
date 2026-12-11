@@ -30578,7 +30578,8 @@
           "saving": "Ersparnis",
           "waiting": "Am längsten wartend",
           "due": "Fälligkeit"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {# weiterer Vorschlag: {list}} other {# weitere Vorschläge: {list}}}"
       },
       "hidden": {
         "loadFailed": "Was du zurückgestellt hast, konnte nicht geladen werden.",

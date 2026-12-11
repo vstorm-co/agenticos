@@ -30959,7 +30959,8 @@
           "saving": "Oszczędność",
           "waiting": "Najdłużej czekające",
           "due": "Termin"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {# inna sugestia: {list}} few {# inne sugestie: {list}} many {# innych sugestii: {list}} other {# innej sugestii: {list}}}"
       },
       "hidden": {
         "loadFailed": "Nie udało się wczytać tego, co odłożono.",

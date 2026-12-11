@@ -28031,7 +28031,8 @@
           "saving": "Tasarruf",
           "waiting": "En uzun bekleyen",
           "due": "Vade tarihi"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}"
       },
       "hidden": {
         "loadFailed": "Kenara koyduklarınız yüklenemedi.",

@@ -30961,7 +30961,8 @@
           "saving": "Економія",
           "waiting": "Найдовше чекають",
           "due": "Термін"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {Ще # пропозиція: {list}} few {Ще # пропозиції: {list}} many {Ще # пропозицій: {list}} other {Ще # пропозиції: {list}}}"
       },
       "hidden": {
         "loadFailed": "Не вдалося завантажити те, що ви відклали.",

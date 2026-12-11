@@ -31076,7 +31076,8 @@
           "saving": "Besparing",
           "waiting": "Langst wachtend",
           "due": "Vervaldatum"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}"
       },
       "hidden": {
         "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",

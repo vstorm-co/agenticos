@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui";
@@ -126,6 +126,21 @@ describe("a suggestion's card", () => {
     );
     const more = screen.getByText("+1 more");
     fireEvent.pointerMove(more, { pointerType: "mouse" });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Nobody reads the output");
+  });
+
+  it("names the other suggestions to a keyboard and a screen reader", async () => {
+    show(
+      row({
+        others: [
+          finding({ id: "f2", rule: "routine_unread", reason_key: "output_unread", params: {} }),
+        ],
+      }),
+    );
+    const more = screen.getByRole("button", {
+      name: "1 more suggestion: Nobody reads the output",
+    });
+    act(() => more.focus());
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Nobody reads the output");
   });
 

@@ -31076,7 +31076,8 @@
           "saving": "Economia",
           "waiting": "Esperando há mais tempo",
           "due": "Data de vencimento"
-        }
+        },
+        "moreReasonsNamed": "{count, plural, one {Mais # sugestão: {list}} other {Mais # sugestões: {list}}}"
       },
       "hidden": {
         "loadFailed": "Não foi possível carregar o que você deixou de lado.",

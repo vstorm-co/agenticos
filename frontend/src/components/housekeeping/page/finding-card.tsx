@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { resourceHref } from "@/components/dashboard/widgets/housekeeping-links";
 import { HousekeepingRowActions } from "@/components/dashboard/widgets/housekeeping-row-actions";
 import { useMoney } from "@/components/providers/currency-provider";
-import { Badge } from "@/components/ui/badge";
+import { badgeVariants } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTenantId } from "@/hooks/use-organizations";
@@ -171,10 +171,18 @@ export function FindingCard({
             <span className="min-w-0">{label(primary)}</span>
             {others.length > 0 && (
               <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge variant="secondary" className="h-5 px-1.5 text-[11px] font-medium">
-                    {t("moreReasons", { count: others.length })}
-                  </Badge>
+                <TooltipTrigger
+                  type="button"
+                  aria-label={t("moreReasonsNamed", {
+                    count: others.length,
+                    list: new Intl.ListFormat(locale).format(others.map(label)),
+                  })}
+                  className={cn(
+                    badgeVariants({ variant: "secondary" }),
+                    "focus-visible:ring-ring h-5 px-1.5 text-[11px] font-medium focus-visible:ring-2 focus-visible:outline-none",
+                  )}
+                >
+                  {t("moreReasons", { count: others.length })}
                 </TooltipTrigger>
                 <TooltipContent className="flex flex-col gap-0.5">
                   {others.map((other) => (
