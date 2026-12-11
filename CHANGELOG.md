@@ -43,6 +43,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- LiteParse's table tidying joins two columns only when one is a header over nothing and the other values under no header. It joined any two columns no row filled both of, so a sparse table's blank-headed credit column moved under Debit.
+- A tagged PDF's heading read by LiteParse goes to the line LiteParse wrote as a heading when an earlier paragraph repeats its words, instead of to that paragraph. LiteParse's figure alternative text is cut to 500 characters where it is read, as PyMuPDF's is.
+- PyMuPDF stops matching box-like paths to the text lines around them at the page's million-comparison bound, and skips paths too tall to sit behind a line: a page of thousands of tall boxes over thousands of lines held an ingest worker for seconds.
+- A knowledge base document's preview shows a picture whose description tag carries a link, instead of the tag as text.
+- Clicking Next and then Previous in a knowledge base's documents before the first page loads ends on the page clicked last.
+- A knowledge base's Sync tab scrolls inside its card, so a long list of sources or an open run log is no longer cut off at the bottom.
 - LiteParse no longer marks words as highlighted, or as a warning, under a fill or in a colour whose alpha is zero: a fully transparent yellow box over a line painted nothing, yet its words were indexed between `==`.
 - A tagged PDF's alternative text is cut to its 500 characters where it is read, once. A figure's `/Alt` of megabytes was hashed whole into the cache key of every picture it applied to, holding an ingest worker for seconds per picture.
 - A picture's tag carries its link only when the link is at most 300 characters. The tag is embedded whole, and a longer address took a chunk past what the chunk bound allowed for, which a model with a small input limit refused.

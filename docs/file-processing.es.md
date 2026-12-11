@@ -1,5 +1,5 @@
 ---
-source_sha: "9b6686f0f0de"
+source_sha: "77d93d1db6f9"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -869,7 +869,7 @@ adivinada por el aspecto del texto:
 
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. Una celda de tabla escrita en varias líneas las conserva, unidas con `<br>`, cuando sus líneas contienen exactamente el texto de la celda; una celda sin bordes cuyo recuadro no alcanza una línea partida conserva la única línea de LiteParse. Una columna vacía de una tabla sin bordes desaparece, y un encabezado que LiteParse puso en una columna aparte de sus valores vuelve a unirse a ellos; un encabezado que nombra ambas columnas las mantiene separadas. `text` conserva la rejilla espacial. |
+| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. Una celda de tabla escrita en varias líneas las conserva, unidas con `<br>`, cuando sus líneas contienen exactamente el texto de la celda; una celda sin bordes cuyo recuadro no alcanza una línea partida conserva la única línea de LiteParse. Una columna vacía de una tabla sin bordes desaparece, y un encabezado que LiteParse puso en una columna aparte de sus valores vuelve a unirse a ellos; solo se une un encabezado sobre nada junto a valores sin encabezado, así que el debe y el haber de una tabla dispersa siguen siendo dos columnas. `text` conserva la rejilla espacial. |
 | `liteparse_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la misma regla. Nunca se usa la eliminación propia de LiteParse: también quita líneas del cuerpo cerca de la parte superior de la página. `false` conserva todas las líneas. |
 | `auto_ocr` | `true` | Ejecuta la comprobación barata de capa de texto de LiteParse por documento y aplica OCR solo a lo que lo necesita. El OCR domina el coste de un parseo. |
 | `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. Los paquetes se leen donde apunta `TESSDATA_PREFIX` o, si no, de la carpeta de apt o de Homebrew; LiteParse nunca descarga ninguno, así que el OCR funciona sin acceso a internet. |

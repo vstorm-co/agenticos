@@ -12,6 +12,7 @@ from typing import Any
 import pymupdf
 import pytest
 
+from app.services.rag import _figures
 from app.services.rag._figures import (
     Box,
     Figure,
@@ -476,6 +477,24 @@ def test_code_chips_on_neighbouring_lines_of_a_sentence_are_not_a_figure() -> No
     chips = [rect(130, 299, 290, 313, 0.0), rect(298, 315, 386, 329, 0.0)]
 
     assert find(paths=chips, lines=lines) == []
+
+
+def test_code_chips_past_the_pages_work_bound_are_read_as_drawings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Matching boxes to the lines around them stops at the page's bound; the chips
+    # not looked at by then are what they would be without the search.
+    lines = [
+        *prose(50),
+        text(50, 300, "The page calls agenticos.onData(render), which runs", 1),
+        text(50, 316, "with the first data and on every refresh;", 1),
+        text(300, 316, "agenticos.data", 1),
+        text(390, 316, "is a Promise", 1),
+    ]
+    chips = [rect(130, 299, 290, 313, 0.0), rect(298, 315, 386, 329, 0.0)]
+    monkeypatch.setattr(_figures, "PAGE_WORK", 0)
+
+    assert [f.box for f in find(paths=chips, lines=lines)] == [(130, 299, 386, 329)]
 
 
 def test_boxes_holding_their_labels_and_a_legend_swatch_stay_a_figure() -> None:

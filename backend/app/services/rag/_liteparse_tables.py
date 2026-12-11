@@ -142,10 +142,11 @@ def markdown_with_tidy_columns(markdown: str) -> str:
     """`markdown` with each table's empty columns dropped and split columns joined.
 
     A column empty in every row, the header's included, goes. Two neighbouring
-    columns of which no row fills both, the header's included, are one column the
-    layout split, and are joined. A header naming both keeps them apart, so a sparse
-    table - ticks under days - keeps every column. A table whose rows differ in
-    length is left as written.
+    columns are one column the layout split, and are joined, when one holds a
+    header over nothing and the other values under no header: LiteParse set the
+    header apart from its values. Any other pair stays apart, even when no row fills
+    both - a sparse table's debit and credit columns are two columns. A table whose
+    rows differ in length is left as written.
     """
     lines = markdown.split("\n")
     out: list[str] = []
@@ -173,7 +174,7 @@ def _tidy(table: list[str]) -> list[str]:
     c = 0
     while c + 1 < len(columns):
         left, right = columns[c], columns[c + 1]
-        if any(a and b for a, b in zip(left, right, strict=True)):
+        if not (_header_only(left) and not right[0]) and not (_header_only(right) and not left[0]):
             c += 1
         else:
             columns[c] = [a or b for a, b in zip(left, right, strict=True)]
@@ -183,6 +184,11 @@ def _tidy(table: list[str]) -> list[str]:
     tidied = [[column[r] for column in columns] for r in range(len(rows))]
     header, *body = (_line(row) for row in tidied)
     return [header, "|" + "---|" * len(columns), *body]
+
+
+def _header_only(column: Sequence[str]) -> bool:
+    """Whether a column is a header with nothing under it."""
+    return bool(column[0]) and not any(column[1:])
 
 
 def _cells(line: str) -> list[str]:

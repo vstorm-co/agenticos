@@ -24,7 +24,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from app.services.rag._structure import HEADING_LEVELS
+from app.services.rag._structure import HEADING_LEVELS, alt_hint
 
 if TYPE_CHECKING:
     from liteparse.types import ParsedPage, StructureTreeElement
@@ -103,8 +103,11 @@ def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> 
     """`markdown` with the tree's headings in place of LiteParse's.
 
     Each tree heading is matched to the first line after the previous match whose
-    words are its words. A heading line nothing matched is written as a paragraph.
-    Code blocks and table rows are left alone.
+    words are its words. Where more lines than headings have those words - a
+    paragraph repeating a heading's - the lines LiteParse already wrote as
+    headings are the ones that may match, so an earlier paragraph does not take a
+    later heading's place. A heading line nothing matched is written as a
+    paragraph. Code blocks and table rows are left alone.
     """
     lines = markdown.split("\n")
     # Each heading's place among `headings`, by its words, so a line looks its
@@ -112,7 +115,7 @@ def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> 
     places: dict[str, list[int]] = {}
     for index, heading in enumerate(headings):
         places.setdefault(heading.words, []).append(index)
-    start = 0
+    read: list[tuple[int, re.Match[str] | None, str, str]] = []
     fenced = False
     for k, line in enumerate(lines):
         if line.lstrip().startswith("```"):
@@ -121,8 +124,11 @@ def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> 
             continue
         shaped = _HEADING_LINE.match(line)
         body = shaped.group(2) if shaped else line
-        words = _words(body)
-        same = places.get(words, []) if words else []
+        read.append((k, shaped, body, _words(body)))
+    allowed = _candidates(read, places)
+    start = 0
+    for k, shaped, body, words in read:
+        same = places.get(words, []) if words and k in allowed else []
         later = bisect.bisect_left(same, start)
         if later < len(same):
             heading = headings[same[later]]
@@ -133,12 +139,32 @@ def markdown_with_headings(markdown: str, headings: Sequence[TaggedHeading]) -> 
     return "\n".join(lines)
 
 
+def _candidates(
+    read: Sequence[tuple[int, re.Match[str] | None, str, str]], places: dict[str, list[int]]
+) -> set[int]:
+    """The lines that may take a tree heading: per heading's words, the shaped ones first."""
+    by_words: dict[str, list[tuple[int, bool]]] = {}
+    for k, shaped, _, words in read:
+        if words in places:
+            by_words.setdefault(words, []).append((k, shaped is not None))
+    allowed: set[int] = set()
+    for words, found in by_words.items():
+        wanted = len(places[words])
+        if len(found) <= wanted:
+            allowed.update(k for k, _ in found)
+            continue
+        shaped = [k for k, is_heading in found if is_heading]
+        rest = [k for k, is_heading in found if not is_heading]
+        allowed.update((shaped + rest)[:wanted])
+    return allowed
+
+
 def figure_alts(page: ParsedPage) -> list[str | None]:
     """Each `Figure` element's alternative text on `page`, in the tree's order."""
     if page.structure_tree is None:
         return []
     return [
-        " ".join(element.alt_text.split()) or None if element.alt_text else None
+        alt_hint(element.alt_text) or None if element.alt_text else None
         for element in _elements(page.structure_tree.roots)
         if element.type == "Figure"
     ]

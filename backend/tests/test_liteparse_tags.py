@@ -15,6 +15,7 @@ from app.services.rag._liteparse_tags import (
     markdown_with_headings,
     page_headings,
 )
+from app.services.rag._structure import ALT_TEXT_LIMIT
 
 
 def _item(text: str, mcid: int | None) -> TextItem:
@@ -104,12 +105,14 @@ def test_tree_headings_replace_liteparses_and_the_rest_become_paragraphs() -> No
         [
             "Peanut noodle salad **Contains peanuts**",
             "# Contains peanuts",
-            "###### Method",
+            # Two lines say "Method" for one tree heading: the one LiteParse wrote
+            # as a heading takes it.
+            "Method",
             "```",
             "# Method",
             "```",
             "| Method |",
-            "Method",
+            "###### Method",
             "Serves four.",
             "## C#",
         ]
@@ -193,3 +196,18 @@ def test_pictures_in_two_columns_get_no_alt_text_the_order_could_swap() -> None:
     grid = [(50, 100), (300, 100), (50, 400), (300, 400)]
 
     assert _pictures_with_alts(grid, ["A", "B", "C", "D"]) == [None] * 4
+
+
+def test_a_figures_alt_text_is_cut_where_it_is_read() -> None:
+    # Hashed into every placement's cache key, so cut once, here.
+    [alt] = figure_alts(_page([_element("Figure", alt="word   " * 200_000)]))
+
+    assert alt == ("word " * ALT_TEXT_LIMIT)[:ALT_TEXT_LIMIT]
+
+
+def test_a_paragraph_repeating_a_headings_words_leaves_the_heading_to_its_line() -> None:
+    headings = [TaggedHeading(1, "summary")]
+
+    assert markdown_with_headings("Summary\n\n# Summary", headings) == "Summary\n\n# Summary"
+    # With no line written as a heading, the first one is still the heading.
+    assert markdown_with_headings("Summary\n\nSummary", headings) == "# Summary\n\nSummary"

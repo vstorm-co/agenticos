@@ -259,6 +259,13 @@ class TestTidyColumns:
 
         assert markdown_with_tidy_columns(written) == written
 
+    def test_a_sparse_column_with_no_header_stays_apart_from_one_with_values(self) -> None:
+        # No row fills both, but Debit holds a value: these are two columns, and
+        # joining them would put Bob's 20 under Debit.
+        table = "| Name | Debit | |\n|---|---|---|\n| Alice | 10 | |\n| Bob | | 20 |"
+
+        assert markdown_with_tidy_columns(table) == table
+
     def test_an_escaped_pipe_stays_inside_its_cell(self) -> None:
         written = "\n".join(
             [

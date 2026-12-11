@@ -65,6 +65,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
+from app.services.rag._text_layer import PAGE_WORK
+
 type Box = tuple[float, float, float, float]
 
 _STROKE_FLOOR = 1.0
@@ -609,8 +611,15 @@ def _text_backgrounds(paths: Sequence[Path], lines: Sequence[Line], ink: float) 
     closer to it than its own height. An engine may give the words on the background
     a line of their own, as LiteParse does for a change of font. A diagram's box holds
     its label without a sentence running on beside it; a legend's swatch holds no text.
+
+    A path two of the page's tallest lines tall holds no background and is not looked
+    at. The lines looked at for the rest stop at `PAGE_WORK`: a page of thousands of
+    boxes over thousands of lines keeps the backgrounds found by then, and its other
+    boxes are read as drawings.
     """
     grid = _Grid([ln.box for ln in lines], ink)
+    tallest = max((ln.size for ln in lines), default=0.0)
+    work = 0
 
     def row(b: Box, i: int) -> bool:
         ln = lines[i].box
@@ -619,9 +628,13 @@ def _text_backgrounds(paths: Sequence[Path], lines: Sequence[Line], ink: float) 
     found: set[int] = set()
     for k, path in enumerate(paths):
         b = path.box
-        if not path.boxlike:
+        if not path.boxlike or _h(b) >= 2 * tallest:
             continue
-        near = [i for i in grid.near(_grow(b, max(_h(b), ink))) if row(b, i)]
+        reach = grid.near(_grow(b, max(_h(b), ink)))
+        work += len(reach)
+        if work > PAGE_WORK:
+            break
+        near = [i for i in reach if row(b, i)]
         held = [
             i
             for i in near
