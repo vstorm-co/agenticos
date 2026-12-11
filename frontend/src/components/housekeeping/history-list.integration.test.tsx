@@ -599,6 +599,19 @@ describe("the housekeeping history", () => {
     expect(within(days[2]!).getAllByRole("listitem")).toHaveLength(2);
   });
 
+  it("names yesterday the day after the clocks change", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 26, 9, 0));
+    try {
+      answer([item({ resource_name: "Before", at: new Date(2026, 9, 25, 12, 0).toISOString() })]);
+      render(<HousekeepingHistoryList />, { wrapper });
+      await screen.findByText("Before");
+      expect(screen.getByRole("region")).toHaveAttribute("aria-label", "Yesterday");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("draws the actor's avatar, housekeeping's mark, and each resource as a chip", async () => {
     answer([
       item(),

@@ -184,7 +184,9 @@ function dayOf(iso: string): number {
 function Feed({ items }: { items: readonly HousekeepingHistoryItem[] }) {
   const t = useTranslations("housekeeping.page.history");
   const locale = useLocale();
-  const today = dayOf(new Date().toISOString());
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
   const days = new Map<number, HousekeepingHistoryItem[]>();
   for (const item of items) {
     const day = dayOf(item.at);
@@ -193,7 +195,7 @@ function Feed({ items }: { items: readonly HousekeepingHistoryItem[] }) {
   const label = (day: number) =>
     day === today
       ? t("today")
-      : day === today - DAY_MS
+      : day === yesterday
         ? t("yesterday")
         : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(day));
   return (
@@ -213,8 +215,6 @@ function Feed({ items }: { items: readonly HousekeepingHistoryItem[] }) {
     </div>
   );
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Who an entry names as having done it: the reader, a member, or housekeeping itself. */
 function Actor({ item }: { item: HousekeepingHistoryItem }) {
