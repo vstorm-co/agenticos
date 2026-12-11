@@ -119,6 +119,7 @@ class AutoPause:
         warned = paused = closed = 0
         planned: set[Key] = set()
         called_off: dict[str, list[HousekeepingPlannedAction]] = {}
+        failed: list[dict[str, JsonValue]] = []
         for action in actions:
             key = (action.resource_type, action.resource_id)
             finding = findings.get(key)
@@ -143,8 +144,11 @@ class AutoPause:
                 continue
             planned.add(key)
             if action.done_at is None and finding is not None and now >= action.due_at:
-                await self._pause(action, finding)
-                paused += 1
+                failure = await self._try_pause(action, finding)
+                if failure is None:
+                    paused += 1
+                else:
+                    failed.append(failure)
         new: list[HousekeepingPlannedAction] = []
         if settings.auto_pause.enabled:
             new = await self._warn(findings, planned)
@@ -160,6 +164,16 @@ class AutoPause:
             )
         for action in new:
             await self._audit_planned(action)
+        for failure in failed:
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action="housekeeping.policy_pause_failed",
+                target_type=str(failure["resource_type"]),
+                target_id=str(failure["resource_id"]),
+                details=failure,
+            )
         if warned or paused or closed:
             logger.info(
                 "housekeeping_policy_applied",
@@ -236,6 +250,43 @@ class AutoPause:
         if use.unused_since > self.as_of - timedelta(days=threshold.days):
             return "used"
         return "waiting"
+
+    async def _try_pause(
+        self, action: HousekeepingPlannedAction, finding: HousekeepingFinding
+    ) -> dict[str, JsonValue] | None:
+        """Pause it in a savepoint of its own; what failed, for the audit, or None once paused.
+
+        One resource that cannot be paused must not undo the rest of the pass. Its planned
+        action stays open, so the next pass tries again; the owners and admins are told.
+        """
+        row = self.rows[(action.resource_type, action.resource_id)]
+        failure: dict[str, JsonValue] = {
+            "rule": action.rule,
+            "name": row.name,
+            "resource_type": action.resource_type,
+            "resource_id": str(action.resource_id),
+        }
+        try:
+            async with self.db.begin_nested():
+                await self._pause(action, finding)
+        except Exception as exc:
+            logger.exception(
+                "housekeeping_pause_failed",
+                extra={
+                    "organization_id": str(self.organization_id),
+                    "resource_type": failure["resource_type"],
+                    "resource_id": failure["resource_id"],
+                },
+            )
+            await NotificationService(self.db).housekeeping_failed(
+                organization_id=self.organization_id,
+                resource_kind="routine" if isinstance(row, AgentTrigger) else "knowledge_base",
+                resource_id=UUID(str(failure["resource_id"])),
+                resource_name=str(failure["name"]),
+                at=self.now,
+            )
+            return failure | {"error": type(exc).__name__}
+        return None
 
     async def _pause(self, action: HousekeepingPlannedAction, finding: HousekeepingFinding) -> None:
         from app.services.agent_trigger import AgentTriggerService

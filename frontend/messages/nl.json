@@ -11242,7 +11242,9 @@
           "resumed": "Hervat",
           "pause_planned": "Pauze gepland",
           "revocation_planned": "Intrekking gepland",
-          "revocation_withdrawn": "Intrekking afgeblazen"
+          "revocation_withdrawn": "Intrekking afgeblazen",
+          "pause_failed": "Pauzeren mislukt",
+          "revoke_failed": "Intrekken mislukt"
         },
         "types": {
           "agent": "Agent",
@@ -11274,6 +11276,7 @@
           "later": "De intrekking schoof meer dan een week op"
         },
         "dueOn": "Gepland op {date}",
+        "retrying": "Nieuwe poging bij de volgende nachtelijke ronde",
         "resolvedWhy": "Opgelost: {why}",
         "alsoStopped": "Ook gestopt: {list}",
         "switchedOn": "Opruimen ingeschakeld",
@@ -12956,7 +12959,9 @@
       "resolved": "Afgehandeld: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Opruimen heeft de routine ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat hem als hij nog nodig is.} other {Opruimen heeft de geplande synchronisaties van ‘{name}’ gepauzeerd, zoals aangekondigd. Hervat ze als ze nog nodig zijn.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {hij is met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {de uitvoer is weer gelezen} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {ze zijn met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {hij is weer doorzocht} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.}}",
-      "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}."
+      "housekeepingPauseFailed": "Opruimen kon {kind, select, routine {de routine ‘{name}’} other {de geplande synchronisaties van ‘{name}’}} niet pauzeren. Het probeert het bij de volgende ronde opnieuw.",
+      "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}.",
+      "apiKeyRevokeFailed": "Opruimen kon de API-sleutel ‘{key}’ niet intrekken. Het probeert het bij de volgende ronde opnieuw."
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"

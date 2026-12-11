@@ -433,6 +433,8 @@ HousekeepingHistoryKind = Literal[
     "pause_planned",
     "revocation_planned",
     "revocation_withdrawn",
+    "pause_failed",
+    "revoke_failed",
 ]
 
 

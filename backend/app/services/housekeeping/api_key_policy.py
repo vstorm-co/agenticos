@@ -87,8 +87,10 @@ class ApiKeyRevocationPolicy:
         The organization's housekeeping lock comes first, as for a Keep, so a Keep
         recorded during the pass is either read here or waits for it. The owners'
         user rows follow, and every key row is locked and written before the first
-        revocation is audited: `record_audit` holds the organization's audit chain
-        lock to the end of the transaction, so nothing may be locked after it.
+        entry is audited, as are the owners' and admins' rows told of a revocation that
+        failed: `record_audit` holds the organization's audit chain lock to the end of
+        the transaction, so nothing may be locked after it. A revocation that fails is
+        audited and retried on the next pass without undoing the rest.
         """
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
@@ -162,6 +164,23 @@ class ApiKeyRevocationPolicy:
                     warned += 1
             elif now >= _due(unused_since, warned_at, days=policy.days):
                 due.append(key)
+        named = {key.id: {"name": key.name, "prefix": key.prefix} for key in due}
+        keys = ApiKeyService(self.db)
+        revocation = await keys.revoke_unused(due)
+        audience = (
+            await notices.hold_housekeeping_failure_audience(organization_id)
+            if revocation.failed
+            else []
+        )
+        for key_id in revocation.failed:
+            await notices.housekeeping_failed(
+                organization_id=organization_id,
+                resource_kind="api_key",
+                resource_id=key_id,
+                resource_name=named[key_id]["name"],
+                at=now,
+                recipients=audience,
+            )
         for action, key, details in trail:
             await record_audit(
                 self.db,
@@ -172,7 +191,18 @@ class ApiKeyRevocationPolicy:
                 target_id=str(key.id),
                 details={"name": key.name, "prefix": key.prefix, **details},
             )
-        revoked = await ApiKeyService(self.db).revoke_unused(due, days=policy.days)
+        revoked = revocation.revoked
+        await keys.audit_unused(revoked, days=policy.days)
+        for key_id, error in revocation.failed.items():
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action="housekeeping.key_revoke_failed",
+                target_type="api_key",
+                target_id=str(key_id),
+                details={**named[key_id], "error": error},
+            )
         for key in revoked:
             await notices.api_key_revocation(
                 key, unused_days=(now - (key.last_used_at or key.created_at)).days

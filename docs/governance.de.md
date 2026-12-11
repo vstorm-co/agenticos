@@ -1,5 +1,5 @@
 ---
-source_sha: "79d402c8e106"
+source_sha: "2df8528e92d1"
 ---
 
 # Governance { #governance }
@@ -3398,6 +3398,11 @@ eine Karte **Verlauf**, die dorthin verlinkt.
   zurückgenommene Warnung zu einem Schlüssel, weil er behalten oder wieder
   genutzt wurde, die Richtlinie aus ist oder der Widerruf mehr als eine Woche
   wegrückte, schreibt `housekeeping.key_revocation_withdrawn`.
+- Eine Pause oder ein Widerruf, der nicht gelang und beim nächsten Durchlauf
+  erneut versucht wird: `housekeeping.policy_pause_failed` oder
+  `housekeeping.key_revoke_failed`, mit der Klasse des Fehlers und nie seiner
+  Meldung. Der Rest des Durchlaufs geht trotzdem weiter, und die Eigentümer und
+  Administratoren der Organisation werden benachrichtigt.
 - Ein Archivieren, Löschen, Pausieren, Ausschalten, Widerrufen oder ein geänderter
   Zeitplan an einer Ressource, die da einen offenen Vorschlag oder eine geplante
   Pause hatte, gleich über welche Schaltfläche. Der Eintrag zeigt den Grund des Vorschlags. Das Archivieren

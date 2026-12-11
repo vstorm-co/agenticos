@@ -1,5 +1,5 @@
 ---
-source_sha: "79d402c8e106"
+source_sha: "2df8528e92d1"
 ---
 
 # Governance { #governance }
@@ -3206,6 +3206,11 @@ tarjeta **Historial** que enlaza con ella.
   escribe `housekeeping.pause_called_off`. Un aviso sobre una clave retirado,
   porque se conservó o se volvió a usar, se apagó la política o la revocación se
   alejó más de una semana, escribe `housekeeping.key_revocation_withdrawn`.
+- Una pausa o una revocación que no pudo hacer y que intentará de nuevo en su
+  siguiente pasada: `housekeeping.policy_pause_failed` o
+  `housekeeping.key_revoke_failed`, con la clase del error y nunca su mensaje. El
+  resto de la pasada sigue adelante, y se avisa a los propietarios y
+  administradores de la organización.
 - Un archivado, borrado, pausa, apagado, revocación o cambio de horario de un
   recurso que tenía una sugerencia o una pausa planificada abierta en ese
   momento, con el botón que sea.

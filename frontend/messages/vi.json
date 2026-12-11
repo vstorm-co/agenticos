@@ -11319,7 +11319,9 @@
           "resumed": "Đã tiếp tục",
           "pause_planned": "Đã lên kế hoạch tạm dừng",
           "revocation_planned": "Đã lên kế hoạch thu hồi",
-          "revocation_withdrawn": "Đã hủy thu hồi"
+          "revocation_withdrawn": "Đã hủy thu hồi",
+          "pause_failed": "Không thể tạm dừng",
+          "revoke_failed": "Không thể thu hồi"
         },
         "types": {
           "agent": "Agent",
@@ -11351,6 +11353,7 @@
           "later": "Việc thu hồi đã lùi xa hơn một tuần"
         },
         "dueOn": "Hạn: {date}",
+        "retrying": "Sẽ thử lại ở lượt chạy đêm tiếp theo",
         "resolvedWhy": "Đã giải quyết: {why}",
         "alsoStopped": "Cũng đã dừng {list}",
         "switchedOn": "Đã bật dọn dẹp",
@@ -13033,7 +13036,9 @@
       "resolved": "Đã xử lý: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Dọn dẹp đã tạm dừng tác vụ định kỳ “{name}” như đã báo trước. Hãy tiếp tục nếu bạn vẫn cần nó.} other {Dọn dẹp đã tạm dừng các lần đồng bộ theo lịch của “{name}” như đã báo trước. Hãy tiếp tục nếu bạn vẫn cần chúng.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Dọn dẹp sẽ không tạm dừng tác vụ định kỳ “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {nó đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {kết quả của nó đã được đọc lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.} other {Dọn dẹp sẽ không tạm dừng các lần đồng bộ theo lịch của “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {chúng đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {nó đã được tìm kiếm lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.}}",
-      "apiKeyRevocationCalledOff": "Khóa API “{key}” của bạn sẽ không bị thu hồi nữa: {reason, select, kept {ai đó đã giữ lại nó} used {nó đã được dùng lại} policy_off {tự động thu hồi đã bị tắt} other {việc thu hồi đã lùi hơn một tuần}}."
+      "housekeepingPauseFailed": "Dọn dẹp không thể tạm dừng {kind, select, routine {tác vụ định kỳ “{name}”} other {các lần đồng bộ đã lên lịch của “{name}”}}. Sẽ thử lại ở lượt chạy tiếp theo.",
+      "apiKeyRevocationCalledOff": "Khóa API “{key}” của bạn sẽ không bị thu hồi nữa: {reason, select, kept {ai đó đã giữ lại nó} used {nó đã được dùng lại} policy_off {tự động thu hồi đã bị tắt} other {việc thu hồi đã lùi hơn một tuần}}.",
+      "apiKeyRevokeFailed": "Dọn dẹp không thể thu hồi khóa API “{key}”. Sẽ thử lại ở lượt chạy tiếp theo."
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"

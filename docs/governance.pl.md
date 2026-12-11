@@ -1,5 +1,5 @@
 ---
-source_sha: "79d402c8e106"
+source_sha: "2df8528e92d1"
 ---
 
 # Governance { #governance }
@@ -3177,6 +3177,11 @@ niej.
   zapisuje `housekeeping.pause_called_off`. Wycofane ostrzeżenie o kluczu, bo
   klucz zachowano lub znów go użyto, wyłączono politykę albo unieważnienie
   przesunęło się o ponad tydzień, zapisuje `housekeeping.key_revocation_withdrawn`.
+- Wstrzymanie lub unieważnienie, którego nie udało się wykonać i które zostanie
+  ponowione przy następnym przebiegu: `housekeeping.policy_pause_failed` lub
+  `housekeeping.key_revoke_failed`, z klasą błędu, nigdy z jego treścią. Reszta
+  przebiegu i tak się wykonuje, a właściciele i administratorzy organizacji
+  dostają powiadomienie.
 - Archiwizacja, usunięcie, wstrzymanie, wyłączenie, unieważnienie lub zmiana
   harmonogramu zasobu, który miał wtedy otwartą podpowiedź lub zaplanowane
   wstrzymanie, niezależnie od przycisku. Pokazuje powód podpowiedzi. Archiwizacja agenta mówi też, co

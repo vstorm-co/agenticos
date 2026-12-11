@@ -197,6 +197,30 @@ describe("wordedSummary", () => {
     ).toBe(
       "Your API key “CI deploy” will no longer be revoked: its revocation moved more than a week away.",
     );
+    expect(say({ wording: "api_key_revoke_failed", key_name: "CI deploy" })).toBe(
+      "Housekeeping could not revoke the API key “CI deploy”. It will try again on its next pass.",
+    );
+  });
+
+  it("words a pause housekeeping could not make", () => {
+    expect(
+      say({
+        wording: "housekeeping_pause_failed",
+        resource_kind: "routine",
+        resource_name: "Digest",
+      }),
+    ).toBe(
+      "Housekeeping could not pause the routine “Digest”. It will try again on its next pass.",
+    );
+    expect(
+      say({
+        wording: "housekeeping_pause_failed",
+        resource_kind: "knowledge_base",
+        resource_name: "Handbook",
+      }),
+    ).toBe(
+      "Housekeeping could not pause the scheduled syncs of “Handbook”. It will try again on its next pass.",
+    );
   });
 
   it("words ingestion and syncs", () => {
@@ -508,6 +532,8 @@ describe("every locale", () => {
       reason: "used",
     },
     { wording: "api_key_revocation_called_off", key_name: "CI", reason: "kept" },
+    { wording: "api_key_revoke_failed", key_name: "CI" },
+    { wording: "housekeeping_pause_failed", resource_kind: "routine", resource_name: "Digest" },
     { wording: "housekeeping_digest", org_name: "Acme", count: "2", saving: "3" },
     { wording: "housekeeping_digest_org", org_name: "Acme", count: "1" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },

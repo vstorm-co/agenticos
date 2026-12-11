@@ -11242,7 +11242,9 @@
           "resumed": "Retomado",
           "pause_planned": "Pausa planejada",
           "revocation_planned": "Revogação planejada",
-          "revocation_withdrawn": "Revogação cancelada"
+          "revocation_withdrawn": "Revogação cancelada",
+          "pause_failed": "Não foi possível pausar",
+          "revoke_failed": "Não foi possível revogar"
         },
         "types": {
           "agent": "Agent",
@@ -11274,6 +11276,7 @@
           "later": "A revogação passou para mais de uma semana depois"
         },
         "dueOn": "Previsto para {date}",
+        "retrying": "Nova tentativa na próxima passagem noturna",
         "resolvedWhy": "Resolvido: {why}",
         "alsoStopped": "Também parou {list}",
         "switchedOn": "Arrumação ativada",
@@ -12956,7 +12959,9 @@
       "resolved": "Resolvido: {text}",
       "housekeepingPauseDone": "{kind, select, routine {A arrumação pausou a rotina “{name}”, como avisou. Retome-a se ainda for precisa.} other {A arrumação pausou as sincronizações agendadas de “{name}”, como avisou. Retome-as se ainda forem precisas.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {A arrumação já não vai pausar a rotina “{name}”: {reason, select, kept {alguém a manteve} paused {foi pausada à mão} policy_off {a pausa automática foi desligada} used {os resultados voltaram a ser lidos} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.} other {A arrumação já não vai pausar as sincronizações agendadas de “{name}”: {reason, select, kept {alguém a manteve} paused {foram pausadas à mão} policy_off {a pausa automática foi desligada} used {voltou a ser pesquisada} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.}}",
-      "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}."
+      "housekeepingPauseFailed": "A arrumação não conseguiu pausar {kind, select, routine {a rotina “{name}”} other {as sincronizações agendadas de “{name}”}}. Tentará de novo na próxima passagem.",
+      "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}.",
+      "apiKeyRevokeFailed": "A arrumação não conseguiu revogar a chave de API “{key}”. Tentará de novo na próxima passagem."
     },
     "needsAttention": "Requer atenção",
     "repeated": "Repetido {count} vezes"

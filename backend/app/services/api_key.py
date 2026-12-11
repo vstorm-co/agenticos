@@ -11,6 +11,7 @@ logged, audited or returned again; refusals name the key by its prefix at most.
 """
 
 import hashlib
+import logging
 import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -49,6 +50,8 @@ from app.schemas.api_key import (
 from app.schemas.change_event import ChangeSurface
 from app.services.email_confirmation import require_confirmed_address
 from app.services.security_notice import queue_security_notice
+
+logger = logging.getLogger(__name__)
 
 KEY_PREFIX = "aos_"
 """What every organization key starts with - so a secret scanner, a log scrubber
@@ -119,6 +122,20 @@ def _read(key: ApiKey, issuer_email: str, now: datetime) -> ApiKeyRead:
         revoked_at=key.revoked_at,
         created_at=key.created_at,
     )
+
+
+@dataclass(frozen=True)
+class UnusedRevocation:
+    """What `ApiKeyService.revoke_unused` revoked, and the class of what stopped the rest.
+
+    Attributes:
+        revoked: The keys now revoked.
+        failed: Each key left unrevoked, by id, with the class of the exception; never
+            its message, which may carry what an upstream said.
+    """
+
+    revoked: list[ApiKey]
+    failed: dict[UUID, str]
 
 
 @dataclass(frozen=True)
@@ -383,25 +400,36 @@ class ApiKeyService:
         issuer = await user_repo.get_by_id(self.db, key.user_id)
         return _read(key, issuer.email if issuer is not None else "", now)
 
-    async def revoke_unused(self, keys: Sequence[ApiKey], *, days: int) -> list[ApiKey]:
+    async def revoke_unused(self, keys: Sequence[ApiKey]) -> UnusedRevocation:
         """Revoke keys for their organization's unused-key policy, all in one organization.
 
-        Every key is written before the first audit entry: the entry's chain lock is
-        held to the end of the transaction, so a batch audits last. The entries name
-        the policy and no person: nobody asked for these.
+        Writes only, each in a savepoint of its own, so one key that cannot be revoked
+        does not undo the others. The caller audits with `audit_unused` once its own
+        row work is done: the entry's chain lock is held to the end of the transaction.
         """
         now = datetime.now(UTC)
-        revoked = [
-            await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
-            for key in keys
-        ]
+        revoked: list[ApiKey] = []
+        failed: dict[UUID, str] = {}
+        for key in keys:
+            key_id = key.id
+            try:
+                async with self.db.begin_nested():
+                    revoked.append(
+                        await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
+                    )
+            except Exception as exc:
+                logger.exception("api_key_revoke_unused_failed", extra={"api_key_id": str(key_id)})
+                failed[key_id] = type(exc).__name__
+        return UnusedRevocation(revoked=revoked, failed=failed)
+
+    async def audit_unused(self, revoked: Sequence[ApiKey], *, days: int) -> None:
+        """Audit what `revoke_unused` revoked. The entries name the policy and no person."""
         for key in revoked:
             await self._audit_revoked(
                 key,
                 actor_user_id=None,
                 policy={"policy": "housekeeping.key_auto_revoke_policy", "unused_days": days},
             )
-        return revoked
 
     async def _audit_revoked(
         self,

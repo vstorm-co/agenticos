@@ -437,6 +437,8 @@ describe("the housekeeping history", () => {
       item({ kind: "revocation_withdrawn", resource_name: "Deploy key", reason: "later" }),
       item({ kind: "revocation_withdrawn", resource_name: "Odd key", reason: "unknown" }),
       item({ kind: "pause_called_off", resource_name: "Stale base", reason: "waiting" }),
+      item({ kind: "pause_failed", resource_name: "Broken digest", actor_user_id: null }),
+      item({ kind: "revoke_failed", resource_name: "Stuck key", actor_user_id: null }),
     ]);
 
     render(<HousekeepingHistoryList />, { wrapper });
@@ -453,5 +455,14 @@ describe("the housekeeping history", () => {
     expect(
       within(entry("Stale base")).getByText("Its suggestion no longer applies"),
     ).toBeInTheDocument();
+    for (const [name, title] of [
+      ["Broken digest", "Couldn't pause"],
+      ["Stuck key", "Couldn't revoke"],
+    ] as const) {
+      expect(within(entry(name)).getByText(title)).toBeInTheDocument();
+      expect(
+        within(entry(name)).getByText("It will try again on the next nightly pass"),
+      ).toBeInTheDocument();
+    }
   });
 });

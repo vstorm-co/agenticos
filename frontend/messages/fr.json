@@ -10782,7 +10782,9 @@
           "resumed": "Repris",
           "pause_planned": "Pause planifiée",
           "revocation_planned": "Révocation planifiée",
-          "revocation_withdrawn": "Révocation annulée"
+          "revocation_withdrawn": "Révocation annulée",
+          "pause_failed": "Mise en pause impossible",
+          "revoke_failed": "Révocation impossible"
         },
         "types": {
           "agent": "Agent",
@@ -10814,6 +10816,7 @@
           "later": "Sa révocation a été repoussée de plus d’une semaine"
         },
         "dueOn": "Prévu le {date}",
+        "retrying": "Nouvel essai lors du prochain passage nocturne",
         "resolvedWhy": "Résolu : {why}",
         "alsoStopped": "A aussi arrêté {list}",
         "switchedOn": "Rangement activé",
@@ -12379,7 +12382,9 @@
       "resolved": "Résolu : {text}",
       "housekeepingPauseDone": "{kind, select, routine {Le rangement a mis en pause la routine « {name} », comme annoncé. Reprenez-la si elle est encore utile.} other {Le rangement a mis en pause les synchronisations planifiées de « {name} », comme annoncé. Reprenez-les si elles sont encore utiles.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Le rangement ne mettra plus en pause la routine « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elle a été mise en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {ses résultats ont été relus} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.} other {Le rangement ne mettra plus en pause les synchronisations planifiées de « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elles ont été mises en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {elle a de nouveau été interrogée} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.}}",
-      "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}."
+      "housekeepingPauseFailed": "Le rangement n’a pas pu mettre en pause {kind, select, routine {la routine « {name} »} other {les synchronisations planifiées de « {name} »}}. Il réessaiera lors de son prochain passage.",
+      "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}.",
+      "apiKeyRevokeFailed": "Le rangement n’a pas pu révoquer la clé API « {key} ». Il réessaiera lors de son prochain passage."
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"

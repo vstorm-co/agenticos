@@ -3006,6 +3006,10 @@ it.
   `housekeeping.pause_called_off`. A key's warning withdrawn, because the key
   was kept or used again, the policy was switched off or the revocation moved
   more than a week away, writes `housekeeping.key_revocation_withdrawn`.
+- A pause or revocation it could not make, which it tries again on its next
+  pass: `housekeeping.policy_pause_failed` or `housekeeping.key_revoke_failed`,
+  with the class of the error and never its message. The rest of the pass still
+  goes ahead, and the organization's owners and admins are notified.
 - An archive, delete, pause, switch-off, revocation or schedule change made on a
   resource while it had a suggestion or a planned pause open, whichever button
   made it. It shows the

@@ -10,7 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.core.audit as audit_module
 from app.core.audit import set_api_key
 from app.core.permissions import AuthContext
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.notification import Notification
+from app.repositories import api_key as api_key_repo
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import (
     HousekeepingHistoryItem,
@@ -20,6 +24,7 @@ from app.schemas.housekeeping import (
 )
 from app.schemas.sync_source import SyncSourceUpdate
 from app.services.agent_registry import AgentRegistryService
+from app.services.agent_trigger import AgentTriggerService
 from app.services.channel_bot import ChannelBotService
 from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
 from app.services.knowledge_base import KnowledgeBaseService
@@ -27,6 +32,7 @@ from app.services.sync_source import SyncSourceService
 from app.services.watches import WatchService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
 from tests.integration.test_housekeeping_access import _key, _policy
+from tests.integration.test_housekeeping_auto_pause import _actions as _planned_actions
 from tests.integration.test_housekeeping_auto_pause import _pass, _switch, _unread
 from tests.integration.test_housekeeping_channels import _bot
 from tests.integration.test_housekeeping_history import _audit, _suggest
@@ -594,3 +600,86 @@ class TestWhatWasPlanned:
         )
         [planned] = await _actions(db, "housekeeping.pause_planned")
         assert (planned.details or {})["warned"] == [str(routine.created_by_user_id)]
+
+
+async def _told(db: AsyncSession, wording: str) -> list[Notification]:
+    rows = await db.scalars(select(Notification))
+    return [row for row in rows if (row.render_context or {}).get("wording") == wording]
+
+
+class TestAFailure:
+    async def test_a_pause_that_fails_is_listed_and_retried_without_undoing_the_rest(
+        self, db: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        broken = await _unread(tenant)
+        fine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        pause = AgentTriggerService.pause_unread
+
+        async def pause_unless_broken(self: AgentTriggerService, trigger: AgentTrigger) -> None:
+            if trigger.id == broken.id:
+                raise RuntimeError("secret provider detail")
+            await pause(self, trigger)
+
+        monkeypatch.setattr(AgentTriggerService, "pause_unread", pause_unless_broken)
+
+        await _pass(tenant, 7)
+
+        await db.refresh(broken)
+        await db.refresh(fine)
+        assert (broken.is_active, fine.is_active) == (True, False)
+        [action] = await _planned_actions(db, broken.id)
+        assert (action.done_at, action.closed_at) == (None, None)
+        [row] = await _actions(db, "housekeeping.policy_pause_failed")
+        assert row.details == {
+            "rule": "routine_unread",
+            "name": broken.name,
+            "resource_type": "routine",
+            "resource_id": str(broken.id),
+            "error": "RuntimeError",
+        }
+        failed = [i for i in await _history(tenant, tenant.owner) if i.kind == "pause_failed"]
+        assert [(i.resource_id, i.actor_user_id, i.system) for i in failed] == [
+            (broken.id, None, False)
+        ]
+        [note] = await _told(db, "housekeeping_pause_failed")
+        assert note.recipient_user_id == tenant.owner.user_id
+        assert "secret provider detail" not in str(note.render_context) + str(row.details)
+
+    async def test_a_revocation_that_fails_is_listed_and_retried_without_undoing_the_rest(
+        self, db: AsyncSession, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        await _policy(tenant, days=90)
+        broken = await _key(tenant, used_days=85)
+        fine = await _key(tenant, used_days=85)
+        policy = ApiKeyRevocationPolicy(db)
+        await policy.apply(tenant.org.id, now=NOW)
+        update = api_key_repo.update
+
+        async def update_unless_broken(
+            db: AsyncSession, *, key: ApiKey, update_data: dict[str, object]
+        ) -> ApiKey:
+            if key.id == broken.id and "revoked_at" in update_data:
+                raise RuntimeError("secret detail")
+            return await update(db, key=key, update_data=update_data)
+
+        monkeypatch.setattr(api_key_repo, "update", update_unless_broken)
+
+        result = await policy.apply(tenant.org.id, now=NOW + timedelta(days=8))
+
+        assert result.revoked == 1
+        await db.refresh(broken)
+        await db.refresh(fine)
+        assert (broken.revoked_at, broken.auto_revoke_warned_at) == (None, NOW)
+        assert fine.revoked_at is not None
+        [row] = await _actions(db, "housekeeping.key_revoke_failed")
+        assert row.details == {
+            "name": broken.name,
+            "prefix": broken.prefix,
+            "error": "RuntimeError",
+        }
+        failed = [i for i in await _history(tenant, tenant.owner) if i.kind == "revoke_failed"]
+        assert [(i.resource_id, i.resource_name) for i in failed] == [(broken.id, broken.name)]
+        [note] = await _told(db, "api_key_revoke_failed")
+        assert note.render_context == {"wording": "api_key_revoke_failed", "key_name": broken.name}

@@ -7222,7 +7222,9 @@
           "resumed": "Wznowiono",
           "pause_planned": "Zaplanowano wstrzymanie",
           "revocation_planned": "Zaplanowano unieważnienie",
-          "revocation_withdrawn": "Odwołano unieważnienie"
+          "revocation_withdrawn": "Odwołano unieważnienie",
+          "pause_failed": "Nie udało się wstrzymać",
+          "revoke_failed": "Nie udało się unieważnić"
         },
         "types": {
           "agent": "Agent",
@@ -7254,6 +7256,7 @@
           "later": "Unieważnienie przesunęło się o ponad tydzień"
         },
         "dueOn": "Termin: {date}",
+        "retrying": "Kolejna próba przy następnym nocnym przebiegu",
         "resolvedWhy": "Rozwiązano: {why}",
         "alsoStopped": "Zatrzymano też: {list}",
         "switchedOn": "Włączono porządki",
@@ -13853,7 +13856,9 @@
       "resolved": "Rozwiązane: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Porządki wstrzymały rutynę „{name}”, tak jak uprzedzały. Wznów ją, jeśli jest nadal potrzebna.} other {Porządki wstrzymały zaplanowane synchronizacje „{name}”, tak jak uprzedzały. Wznów je, jeśli są nadal potrzebne.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Porządki nie wstrzymają już rutyny „{name}”: {reason, select, kept {ktoś ją zachował} paused {wstrzymano ją ręcznie} policy_off {automatyczne wstrzymywanie wyłączono} used {jej wyniki znów ktoś przeczytał} gone {zarchiwizowano ją lub usunięto} other {podpowiedź już jej nie dotyczy}}.} other {Porządki nie wstrzymają już zaplanowanych synchronizacji „{name}”: {reason, select, kept {ktoś ją zachował} paused {wstrzymano je ręcznie} policy_off {automatyczne wstrzymywanie wyłączono} used {znów ją ktoś przeszukał} gone {zarchiwizowano ją lub usunięto} other {podpowiedź już jej nie dotyczy}}.}}",
-      "apiKeyRevocationCalledOff": "Twój klucz API „{key}” nie zostanie już unieważniony: {reason, select, kept {ktoś go zachował} used {znów go użyto} policy_off {automatyczne unieważnianie wyłączono} other {jego unieważnienie przesunęło się o ponad tydzień}}."
+      "housekeepingPauseFailed": "Porządkom nie udało się wstrzymać {kind, select, routine {rutyny „{name}”} other {zaplanowanych synchronizacji „{name}”}}. Spróbują ponownie przy następnym przebiegu.",
+      "apiKeyRevocationCalledOff": "Twój klucz API „{key}” nie zostanie już unieważniony: {reason, select, kept {ktoś go zachował} used {znów go użyto} policy_off {automatyczne unieważnianie wyłączono} other {jego unieważnienie przesunęło się o ponad tydzień}}.",
+      "apiKeyRevokeFailed": "Porządkom nie udało się unieważnić klucza API „{key}”. Spróbują ponownie przy następnym przebiegu."
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"

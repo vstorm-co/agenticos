@@ -310,6 +310,7 @@ function useWhy(): (item: HousekeepingHistoryItem) => string | null {
       return reason && KEEP_REASONS.includes(reason) ? tKeep(`reasons.${reason}`) : null;
     if (kind === "pause_called_off")
       return reason && CALL_OFF_REASONS.includes(reason) ? t(`calledOff.${reason}`) : null;
+    if (kind === "pause_failed" || kind === "revoke_failed") return t("retrying");
     if (kind === "revocation_withdrawn")
       return reason && WITHDRAWN_REASONS.includes(reason)
         ? t(`revocationWithdrawn.${reason}`)

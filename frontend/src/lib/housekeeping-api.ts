@@ -324,7 +324,9 @@ export type HousekeepingHistoryKind =
   | "resumed"
   | "pause_planned"
   | "revocation_planned"
-  | "revocation_withdrawn";
+  | "revocation_withdrawn"
+  | "pause_failed"
+  | "revoke_failed";
 
 /** An API key (its prefix), an in-app assistant, an AI client, or a routine (its name). */
 export interface HousekeepingVia {

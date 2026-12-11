@@ -621,7 +621,9 @@
       "resolved": "Çözüldü: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Temizlik, uyardığı gibi “{name}” rutinini duraklattı. Hâlâ gerekiyorsa sürdürün.} other {Temizlik, uyardığı gibi “{name}” için zamanlanmış eşitlemeleri duraklattı. Hâlâ gerekiyorsa sürdürün.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Temizlik artık “{name}” rutinini duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldı} policy_off {otomatik duraklatma kapatıldı} used {çıktısı yeniden okundu} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.} other {Temizlik artık “{name}” için zamanlanmış eşitlemeleri duraklatmayacak: {reason, select, kept {biri onu sakladı} paused {elle duraklatıldılar} policy_off {otomatik duraklatma kapatıldı} used {yeniden arama yapıldı} gone {arşivlendi veya silindi} other {öneri artık geçerli değil}}.}}",
-      "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}."
+      "housekeepingPauseFailed": "Temizlik {kind, select, routine {“{name}” rutinini} other {“{name}” için zamanlanmış eşitlemeleri}} duraklatamadı. Bir sonraki çalışmasında yeniden deneyecek.",
+      "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}.",
+      "apiKeyRevokeFailed": "Temizlik “{key}” API anahtarını iptal edemedi. Bir sonraki çalışmasında yeniden deneyecek."
     },
     "repeated": "{count} kez tekrarlandı"
   },
@@ -13669,7 +13671,9 @@
           "resumed": "Sürdürüldü",
           "pause_planned": "Duraklatma planlandı",
           "revocation_planned": "İptal planlandı",
-          "revocation_withdrawn": "İptalden vazgeçildi"
+          "revocation_withdrawn": "İptalden vazgeçildi",
+          "pause_failed": "Duraklatılamadı",
+          "revoke_failed": "İptal edilemedi"
         },
         "types": {
           "agent": "Agent",
@@ -13701,6 +13705,7 @@
           "later": "İptali bir haftadan daha ileri kaydı"
         },
         "dueOn": "Tarih: {date}",
+        "retrying": "Bir sonraki gece çalışmasında yeniden denenecek",
         "resolvedWhy": "Çözüldü: {why}",
         "alsoStopped": "Ayrıca durduruldu: {list}",
         "switchedOn": "Temizlik açıldı",

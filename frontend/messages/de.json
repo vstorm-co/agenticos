@@ -11158,7 +11158,9 @@
           "resumed": "Fortgesetzt",
           "pause_planned": "Pause geplant",
           "revocation_planned": "Widerruf geplant",
-          "revocation_withdrawn": "Widerruf abgesagt"
+          "revocation_withdrawn": "Widerruf abgesagt",
+          "pause_failed": "Pausieren fehlgeschlagen",
+          "revoke_failed": "Widerruf fehlgeschlagen"
         },
         "types": {
           "agent": "Agent",
@@ -11190,6 +11192,7 @@
           "later": "Sein Widerruf rückte mehr als eine Woche weg"
         },
         "dueOn": "Fällig am {date}",
+        "retrying": "Neuer Versuch beim nächsten nächtlichen Durchlauf",
         "resolvedWhy": "Erledigt: {why}",
         "alsoStopped": "Außerdem gestoppt: {list}",
         "switchedOn": "Aufräumen eingeschaltet",
@@ -12684,7 +12687,9 @@
       "resolved": "Erledigt: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Das Aufräumen hat die Routine „{name}“ pausiert, wie angekündigt. Setze sie fort, wenn sie noch gebraucht wird.} other {Das Aufräumen hat die geplanten Synchronisierungen von „{name}“ pausiert, wie angekündigt. Setze sie fort, wenn sie noch gebraucht werden.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurde von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {ihre Ergebnisse wurden wieder gelesen} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurden von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {sie wurde wieder durchsucht} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.}}",
-      "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}."
+      "housekeepingPauseFailed": "Das Aufräumen konnte {kind, select, routine {die Routine „{name}“} other {die geplanten Synchronisierungen von „{name}“}} nicht pausieren. Es versucht es beim nächsten Durchlauf erneut.",
+      "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}.",
+      "apiKeyRevokeFailed": "Das Aufräumen konnte den API-Schlüssel „{key}“ nicht widerrufen. Es versucht es beim nächsten Durchlauf erneut."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"

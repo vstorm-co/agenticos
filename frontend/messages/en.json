@@ -11358,7 +11358,9 @@
           "resumed": "Resumed",
           "pause_planned": "Pause planned",
           "revocation_planned": "Revocation planned",
-          "revocation_withdrawn": "Revocation called off"
+          "revocation_withdrawn": "Revocation called off",
+          "pause_failed": "Couldn't pause",
+          "revoke_failed": "Couldn't revoke"
         },
         "types": {
           "agent": "Agent",
@@ -11390,6 +11392,7 @@
           "later": "Its revocation moved more than a week away"
         },
         "dueOn": "Due {date}",
+        "retrying": "It will try again on the next nightly pass",
         "resolvedWhy": "Resolved: {why}",
         "alsoStopped": "Also stopped {list}",
         "switchedOn": "Turned housekeeping on",
@@ -13072,7 +13075,9 @@
       "resolved": "Resolved: {text}",
       "housekeepingPauseDone": "{kind, select, routine {Housekeeping paused the routine “{name}”, as it warned. Resume it if it is still needed.} other {Housekeeping paused the scheduled syncs of “{name}”, as it warned. Resume them if they are still needed.}}",
       "housekeepingPauseCalledOff": "{kind, select, routine {Housekeeping will no longer pause the routine “{name}”: {reason, select, kept {somebody kept it} paused {it was paused by hand} policy_off {automatic pausing was switched off} used {its output was read again} gone {it was archived or deleted} other {its suggestion no longer applies}}.} other {Housekeeping will no longer pause the scheduled syncs of “{name}”: {reason, select, kept {somebody kept it} paused {they were paused by hand} policy_off {automatic pausing was switched off} used {it was searched again} gone {it was archived or deleted} other {its suggestion no longer applies}}.}}",
-      "apiKeyRevocationCalledOff": "Your API key “{key}” will no longer be revoked: {reason, select, kept {somebody kept it} used {it was used again} policy_off {automatic revocation was switched off} other {its revocation moved more than a week away}}."
+      "housekeepingPauseFailed": "Housekeeping could not pause {kind, select, routine {the routine “{name}”} other {the scheduled syncs of “{name}”}}. It will try again on its next pass.",
+      "apiKeyRevocationCalledOff": "Your API key “{key}” will no longer be revoked: {reason, select, kept {somebody kept it} used {it was used again} policy_off {automatic revocation was switched off} other {its revocation moved more than a week away}}.",
+      "apiKeyRevokeFailed": "Housekeeping could not revoke the API key “{key}”. It will try again on its next pass."
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"

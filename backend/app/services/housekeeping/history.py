@@ -45,6 +45,8 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     "housekeeping.pause_planned": "pause_planned",
     "housekeeping.key_revocation_planned": "revocation_planned",
     "housekeeping.key_revocation_withdrawn": "revocation_withdrawn",
+    "housekeeping.policy_pause_failed": "pause_failed",
+    "housekeeping.key_revoke_failed": "revoke_failed",
     "housekeeping.pause_called_off": "pause_called_off",
 }
 
