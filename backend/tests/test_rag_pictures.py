@@ -3,6 +3,7 @@
 import pytest
 
 from app.services.rag._pictures import (
+    LINK_LIMIT,
     TAG_OVERHEAD,
     bounded_paragraphs,
     description_tag,
@@ -191,10 +192,21 @@ def test_a_description_is_cut_to_a_smaller_limit_when_asked() -> None:
     assert tag == f"<image_description>{('word ' * 8).rstrip()}…</image_description>"
 
 
-def test_the_overhead_is_what_a_tag_with_an_id_adds() -> None:
-    tag = description_tag("abc", picture_id=A, limit=LIMIT)
+def test_the_overhead_is_what_a_tag_with_an_id_and_the_longest_link_adds() -> None:
+    link = "https://example.org/" + "a" * (LINK_LIMIT - len("https://example.org/"))
+    tag = description_tag("abc", picture_id=A, limit=LIMIT, link=link)
 
     assert len(tag) - len("abc") == TAG_OVERHEAD
+
+
+def test_a_link_too_long_for_the_tag_is_left_out() -> None:
+    # The whole tag is embedded: a link of two thousand characters would take an
+    # embedding model's input past what the chunk bound allowed for.
+    link = "https://example.org/" + "a" * LINK_LIMIT
+
+    assert description_tag("A chart.", picture_id=A, limit=LIMIT, link=link) == (
+        f'<image_description id="{A}">A chart.</image_description>'
+    )
 
 
 def test_text_within_the_bound_stays_one_piece() -> None:

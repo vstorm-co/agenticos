@@ -24,10 +24,10 @@ from pydantic_ai.exceptions import (
 )
 
 from app.core.exceptions import AppException, BadRequestError
+from app.services.rag._structure import ALT_TEXT_LIMIT
 from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
-    ALT_TEXT_LIMIT,
     BaseImageDescriber,
     DeferredDescriber,
     DescriptionDeferred,

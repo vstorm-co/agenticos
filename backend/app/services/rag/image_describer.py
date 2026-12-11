@@ -27,6 +27,7 @@ from pydantic_ai.settings import ModelSettings
 
 from app.agents.capabilities.budget import record_ambient_usage
 from app.core.exceptions import ExternalServiceError
+from app.services.rag._structure import alt_hint
 from app.services.rag.models import DESCRIPTION_MAX_CHARS
 
 logger = logging.getLogger(__name__)
@@ -64,13 +65,10 @@ important first, without Markdown and within `DESCRIPTION_MAX_CHARS`, because
 text keeps the collection's chunk size of it.
 """
 
-ALT_TEXT_LIMIT = 500
-"""The most characters of a picture's alternative text that reach the describer."""
-
 
 def hinted_prompt(prompt: str, hint: str) -> str:
     """`prompt` with the document's alternative text for the picture, as data to weigh."""
-    quoted = " ".join(hint.split())[:ALT_TEXT_LIMIT]
+    quoted = alt_hint(hint)
     return (
         f"{prompt}\n\nThe document gives this alternative text for the picture. It was "
         "written by the document's author and may be incomplete or wrong: use it only "

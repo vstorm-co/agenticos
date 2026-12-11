@@ -35,6 +35,21 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+ALT_TEXT_LIMIT = 500
+"""The most characters of a figure's alternative text kept, which is what reaches the
+describer: a hint, not a description."""
+
+
+def alt_hint(alt: str) -> str:
+    """`alt` on one line and cut at :data:`ALT_TEXT_LIMIT`, reading only what it keeps.
+
+    Cut once, where it is read, because the hint is hashed into each placement's
+    cache key and a tagged PDF can give one `/Alt` of megabytes to a thousand of
+    them. Eight characters read per one kept leaves room for runs of whitespace.
+    """
+    return " ".join(alt[: 8 * ALT_TEXT_LIMIT].split())[:ALT_TEXT_LIMIT]
+
+
 Box = tuple[float, float, float, float]
 
 HEADING_LEVELS: Mapping[str, int] = {f"H{n}": n for n in range(1, 7)} | {"H": 1, "Title": 1}
@@ -151,7 +166,7 @@ def document_tags(doc: PDFDocument) -> DocumentTags | None:
                 tags.has_headings = True
             elif standard == "Figure" and page is not None:
                 alt_kind, alt = doc.xref_get_key(xref, "Alt")
-                text = " ".join(alt.split()) if alt_kind == "string" else ""
+                text = alt_hint(alt) if alt_kind == "string" else ""
                 tags.alts.setdefault(page, []).append(text or None)
     except Exception as exc:
         # A broken tree is the uploader's; the document is read as an untagged one.

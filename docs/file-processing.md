@@ -2486,7 +2486,8 @@ names the setting; see [Configuration](configuration.md).
 A picture can carry two things its document says about it. A **link** drawn over
 it, at least half of the link's area on the picture, as a web page links a
 thumbnail to its full-size file, is written on the tag as `link="https://…"` by the
-[link rule](#links-in-indexed-text). A page whose pictures and links would take
+[link rule](#links-in-indexed-text), when it is at most 300 characters: the tag is
+embedded whole, so a longer one is left out. A page whose pictures and links would take
 more than a million comparisons to match gives no picture a link.
 
 A tagged PDF's **alternative text** for a figure (`/Alt`, at most 500 characters)

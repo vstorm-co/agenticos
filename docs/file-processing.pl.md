@@ -1,5 +1,5 @@
 ---
-source_sha: "50d473116cb1"
+source_sha: "9b6686f0f0de"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2632,7 +2632,8 @@ nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
 Obraz może nieść dwie rzeczy, które mówi o nim jego dokument. **Link** narysowany
 na nim, z co najmniej połową obszaru linku na obrazie, tak jak strona internetowa
 łączy miniaturę z plikiem w pełnym rozmiarze, jest zapisywany w znaczniku jako
-`link="https://…"` według [reguły linków](#links-in-indexed-text). Strona,
+`link="https://…"` według [reguły linków](#links-in-indexed-text), gdy ma najwyżej
+300 znaków: znacznik jest embedowany w całości, więc dłuższy link jest pomijany. Strona,
 której obrazy i linki wymagałyby ponad miliona porównań, nie daje linku żadnemu
 obrazowi.
 

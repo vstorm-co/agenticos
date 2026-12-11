@@ -1,5 +1,5 @@
 ---
-source_sha: "50d473116cb1"
+source_sha: "9b6686f0f0de"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2703,8 +2703,9 @@ documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor 
 Una imagen puede llevar dos cosas que su documento dice de ella. Un **enlace**
 dibujado encima, con al menos la mitad de su área sobre la imagen, como una página
 web enlaza una miniatura con el archivo a tamaño completo, se escribe en la
-etiqueta como `link="https://…"` según la [regla de enlaces](#links-in-indexed-text).
-Una página cuyas imágenes y enlaces necesitarían más de un millón de
+etiqueta como `link="https://…"` según la [regla de enlaces](#links-in-indexed-text),
+si tiene como mucho 300 caracteres: la etiqueta se embebe entera, así que uno más
+largo se omite. Una página cuyas imágenes y enlaces necesitarían más de un millón de
 comparaciones no da enlace a ninguna imagen.
 
 El **texto alternativo** de un PDF etiquetado para una figura (`/Alt`, 500

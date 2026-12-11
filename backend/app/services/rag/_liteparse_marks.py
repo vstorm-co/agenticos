@@ -93,13 +93,18 @@ class _PageMarks:
 
 
 def _argb(colour: str | None) -> int | None:
-    """`0xRRGGBB` from LiteParse's `aarrggbb` colour, or None when it is not one."""
+    """`0xRRGGBB` from LiteParse's `aarrggbb` colour, or None when it is not one.
+
+    None too when its alpha is zero: a fill or a text colour that paints nothing
+    marks nothing, whatever its RGB says. A translucent one still paints.
+    """
     if colour is None or len(colour) != 8:
         return None
     try:
-        return int(colour[2:], 16)
+        alpha, rgb = int(colour[:2], 16), int(colour[2:], 16)
     except ValueError:
         return None
+    return None if alpha == 0 else rgb
 
 
 def _page_marks(page: ParsedPage) -> _PageMarks:

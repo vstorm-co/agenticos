@@ -24,6 +24,12 @@ from app.services.rag._links import safe_url
 PICTURE_LABELS = {"picture": "Image"}
 """The label a preview's placeholder carries, by what the picture is."""
 
+LINK_LIMIT = 300
+"""The longest link, as written in a tag, a description tag carries.
+
+The tag is embedded whole, attributes included, so its length counts against
+what an embedding model reads; a longer link is left out of the tag."""
+
 _TOKEN = re.compile(r"<!-- agenticos:picture ([0-9a-fA-F-]+) -->")
 _WHITESPACE = re.compile(r"\s+")
 _ELLIPSIS = "…"
@@ -62,8 +68,8 @@ def description_tag(
     `<image_description id="..." link="...">...</image_description>` on one line,
     the id naming the stored picture an agent can open and the link the address the
     picture links to in its document (a full-size file, the page it shows), written
-    only when `safe_url` allows it. The text is collapsed to a single
-    line, stripped of control and invisible format characters (a direction
+    only when `safe_url` allows it and it is at most :data:`LINK_LIMIT` long. The
+    text is collapsed to a single line, stripped of control and invisible format characters (a direction
     override, a zero-width space), and `&`, `<` and `>` are escaped, so a
     description can neither close its tag nor write a token. A description longer
     than `limit` characters - the collection's chunk size - is cut and ends in an
@@ -87,8 +93,9 @@ def description_tag(
         body = "".join(units)
     named = f' id="{picture_id}"' if picture_id else ""
     url = safe_url(link) if link else None
-    if url is not None:
-        named += f' link="{html.escape(url, quote=True)}"'
+    written = None if url is None else html.escape(url, quote=True)
+    if written is not None and len(written) <= LINK_LIMIT:
+        named += f' link="{written}"'
     return f"<image_description{named}>{body}</image_description>"
 
 
@@ -136,8 +143,18 @@ def place_pictures(
     return out, spans
 
 
-TAG_OVERHEAD = len(description_tag("x", picture_id=str(uuid.UUID(int=0)), limit=1)) - 1
-"""What a tag adds around its description, at its longest: the markup and an id."""
+TAG_OVERHEAD = (
+    len(
+        description_tag(
+            "x",
+            picture_id=str(uuid.UUID(int=0)),
+            limit=1,
+            link="https://" + "a" * (LINK_LIMIT - len("https://")),
+        )
+    )
+    - 1
+)
+"""What a tag adds around its description, at its longest: the markup, an id and a link."""
 
 
 def bounded_paragraphs(text: str, bound: int) -> list[str]:

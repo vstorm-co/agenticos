@@ -12,7 +12,14 @@ import pymupdf
 import pytest
 
 from app.services.rag import _structure
-from app.services.rag._structure import DocumentTags, Heading, document_tags, page_tags
+from app.services.rag._structure import (
+    ALT_TEXT_LIMIT,
+    DocumentTags,
+    Heading,
+    alt_hint,
+    document_tags,
+    page_tags,
+)
 
 _CORPUS = Path(__file__).parent / "fixtures" / "pdf_corpus" / "pdf"
 _FLAGS = pymupdf.TEXTFLAGS_BLOCKS
@@ -53,6 +60,28 @@ def test_figures_take_the_alt_text_of_the_trees_figures_in_order() -> None:
         "Map room",
         "Visitors per month, January to June",
     ]
+
+
+def test_a_figures_alt_text_is_cut_where_it_is_read() -> None:
+    # Hashed into every placement's cache key: a megabyte of it on a figure must
+    # not be carried, and hashed, a thousand times over.
+    with _open("museum-guide") as doc:
+        figure = next(
+            xref
+            for xref in range(1, doc.xref_length())
+            if doc.xref_get_key(xref, "S") == ("name", "/Figure")
+        )
+        doc.xref_set_key(figure, "Alt", f"({'word   ' * 200_000})")
+        tags = document_tags(doc)
+
+    assert tags is not None
+    [long] = [alt for alts in tags.alts.values() for alt in alts if alt and alt.startswith("word")]
+    assert long == ("word " * ALT_TEXT_LIMIT)[:ALT_TEXT_LIMIT]
+
+
+def test_an_alt_hint_is_one_line_of_at_most_the_limit() -> None:
+    assert alt_hint("  A map\n of  the hall ") == "A map of the hall"
+    assert len(alt_hint("x" * 10 * ALT_TEXT_LIMIT)) == ALT_TEXT_LIMIT
 
 
 def test_an_untagged_document_has_no_tree() -> None:

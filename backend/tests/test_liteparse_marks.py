@@ -312,17 +312,18 @@ def test_a_bold_block_keeps_its_own_emphasis_and_gains_the_sign() -> None:
     assert markdown_with_marks(f"**{_WHISK}**", page) == f"**⚠ {_WHISK}**"
 
 
-@pytest.mark.parametrize("colour", ["ff2f5496", None, "red", "ffzzzzzz"])
+@pytest.mark.parametrize("colour", ["ff2f5496", None, "red", "ffzzzzzz", "00ff0000"])
 def test_other_colours_and_unreadable_ones_are_text(colour: str | None) -> None:
     page = _page(_WHISK, [_two_items(_WHISK)], _whisk((colour, colour)), [])
 
     assert markdown_with_marks(_WHISK, page) == _WHISK
 
 
-def test_words_on_a_highlighters_fill_are_highlighted() -> None:
+@pytest.mark.parametrize("colour", ["ffffff00", "80ffff00"], ids=["opaque", "translucent"])
+def test_words_on_a_highlighters_fill_are_highlighted(colour: str) -> None:
     page = _drawn(
         _page(_WHISK, [_two_items(_WHISK)], _whisk((None, None)), []),
-        _fill((78, 8, 52, 14), "ffffff00"),
+        _fill((78, 8, 52, 14), colour),
     )
 
     assert markdown_with_marks(_WHISK, page) == "Whisk it ==do not== leave"
@@ -335,8 +336,9 @@ def test_words_on_a_highlighters_fill_are_highlighted() -> None:
         _fill((78, 8, 52, 14), "ffffff00", fill=False),
         _fill((78, 0, 52, 40), "ffffff00"),
         _fill((78, 8, 52, 14), None),
+        _fill((78, 8, 52, 14), "00ffff00"),
     ],
-    ids=["grey", "stroke-only", "taller-than-two-lines", "no-colour"],
+    ids=["grey", "stroke-only", "taller-than-two-lines", "no-colour", "transparent"],
 )
 def test_a_fill_that_is_no_highlight_marks_nothing(shape: VectorShape) -> None:
     page = _drawn(_page(_WHISK, [_two_items(_WHISK)], _whisk((None, None)), []), shape)
