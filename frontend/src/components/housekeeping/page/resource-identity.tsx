@@ -8,11 +8,16 @@ import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
 import { ConnectorIcon } from "@/components/rag/connector-icon";
+import { RESOURCE_ICONS } from "@/components/ui/resource-icon";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { ResourceIconName } from "@/types/resource-icons";
 import { scheduleText } from "@/lib/trigger-format";
 import { cadenceLabel } from "@/lib/watch-cadence";
 import { TYPE_ICONS } from "./sections";
+
+/** How many of a knowledge base's connectors its mark stacks. */
+const MAX_SOURCES = 3;
 
 /** What a row needs to draw its resource: a suggestion and a planned action both carry it. */
 export type IdentifiedResource = Pick<
@@ -35,17 +40,17 @@ export function useResourceIdentity(finding: IdentifiedResource): {
   const identity = finding.identity ?? {};
   const name = finding.resource_name;
   const fallback = <TypeMark icon={TYPE_ICONS[finding.resource_type]} />;
-  const paused = identity.paused === true ? tTriggers("paused") : null;
+  const paused = identity.active === false ? tTriggers("paused") : null;
 
   switch (finding.resource_type) {
     case "agent":
       return {
-        mark: identity.agent_slug ? (
+        mark: identity.slug ? (
           <AgentAvatar
             agentId={finding.resource_id}
-            slug={identity.agent_slug}
+            slug={identity.slug}
             hasAvatar={identity.has_avatar === true}
-            colorSlot={identity.color_slot ?? undefined}
+            colorSlot={identity.avatar_color ?? undefined}
             size="sm"
           />
         ) : (
@@ -99,34 +104,58 @@ export function useResourceIdentity(finding: IdentifiedResource): {
       return {
         mark: (
           <McpServerIcon
-            icon={identity.mcp_icon}
+            icon={identity.icon}
             name={name}
-            url={identity.mcp_url ?? undefined}
-            category={identity.mcp_category ?? undefined}
+            url={identity.server_url}
             className="size-6"
           />
         ),
         tag: null,
       };
     case "knowledge_base": {
-      const source = identity.source_type;
+      const sources = [...new Set(identity.source_types ?? [])].slice(0, MAX_SOURCES);
       return {
-        mark: source ? <ConnectorIcon type={source} size="sm" className="size-6" /> : fallback,
+        mark:
+          sources.length > 0 ? (
+            <span className="flex shrink-0 -space-x-1.5">
+              {sources.map((source) => (
+                <ConnectorIcon
+                  key={source}
+                  type={source}
+                  size="sm"
+                  className="ring-card size-6 ring-2"
+                />
+              ))}
+            </span>
+          ) : (
+            fallback
+          ),
         tag: null,
       };
     }
+    case "workflow":
+      return {
+        mark:
+          identity.icon && identity.icon in RESOURCE_ICONS ? (
+            <TypeMark icon={RESOURCE_ICONS[identity.icon as ResourceIconName]} own />
+          ) : (
+            fallback
+          ),
+        tag: null,
+      };
     case "api_key":
-      return { mark: <TypeMark icon={KeyRound} />, tag: identity.key_prefix ?? null };
+      return { mark: <TypeMark icon={KeyRound} />, tag: identity.prefix ?? null };
     default:
       return { mark: fallback, tag: null };
   }
 }
 
-function TypeMark({ icon: Icon }: { icon: LucideIcon }) {
+/** A mark in a muted tile: the type's icon, or `own` for one the resource chose. */
+function TypeMark({ icon: Icon, own = false }: { icon: LucideIcon; own?: boolean }) {
   return (
     <span
       aria-hidden
-      data-type-mark
+      data-type-mark={own ? undefined : ""}
       className="bg-muted text-muted-foreground grid size-6 shrink-0 place-items-center rounded-md"
     >
       <Icon className="size-3.5" />

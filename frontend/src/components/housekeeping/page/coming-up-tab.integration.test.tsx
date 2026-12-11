@@ -58,7 +58,7 @@ beforeEach(() => {
       resource_id: "kb1",
       resource_name: "Old wiki",
       due_at: new Date(Date.now() + 12 * DAY).toISOString(),
-      identity: { source_type: "upload" },
+      identity: { source_types: [] },
     }),
     planned({
       id: "triage",
@@ -72,7 +72,7 @@ beforeEach(() => {
       resource_id: "k1",
       resource_name: "",
       due_at: new Date(Date.now() + 1 * DAY).toISOString(),
-      identity: { key_prefix: "sk-mine" },
+      identity: { prefix: "sk-mine" },
       owner: { user_id: "me", name: null },
     }),
     planned({

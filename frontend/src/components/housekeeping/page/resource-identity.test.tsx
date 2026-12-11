@@ -6,7 +6,7 @@ import { useResourceIdentity } from "./resource-identity";
 
 function finding(
   resourceType: HousekeepingFinding["resource_type"],
-  identity: HousekeepingIdentity,
+  identity: HousekeepingIdentity | null,
 ): HousekeepingFinding {
   return {
     id: "f",
@@ -44,9 +44,20 @@ function identify(of: HousekeepingFinding) {
 }
 
 describe("how a resource looks on the Housekeeping page", () => {
+  it("stacks each of a knowledge base's connectors once, three at most", () => {
+    const { container } = render(
+      <Probe
+        of={finding("knowledge_base", {
+          source_types: ["gdrive", "web", "gdrive", "s3", "notion"],
+        })}
+      />,
+    );
+    expect(container.querySelectorAll(".ring-card")).toHaveLength(3);
+  });
+
   it.each([
-    ["watch", { cadence_minutes: 60, paused: false }, "Every hour"],
-    ["watch", { cadence_minutes: 1440, paused: true }, "Paused"],
+    ["watch", { cadence_minutes: 60, active: true }, "Every hour"],
+    ["watch", { cadence_minutes: 1440, active: false }, "Paused"],
     ["watch", {}, ""],
     ["routine", { schedule_kind: "cron", cron_expression: "0 8 * * *" }, "Daily at 08:00 (UTC)"],
     [
@@ -55,32 +66,35 @@ describe("how a resource looks on the Housekeeping page", () => {
       "Daily at 08:00 (Europe/Warsaw)",
     ],
     ["routine", {}, ""],
-    ["api_key", { key_prefix: "sk-abc" }, "sk-abc"],
-    ["api_key", {}, ""],
+    ["api_key", { prefix: "sk-abc" }, "sk-abc"],
+    ["api_key", null, ""],
   ] as const)("tags a %s by what it does", (type, identity, tag) => {
-    expect(identify(finding(type, identity as HousekeepingIdentity)).tag).toBe(tag);
+    expect(identify(finding(type, identity as HousekeepingIdentity | null)).tag).toBe(tag);
   });
 
   it.each([
-    ["agent", { agent_slug: "writer", has_avatar: true, color_slot: 3 }],
+    ["agent", { slug: "writer", has_avatar: true, avatar_color: 3 }],
+    ["agent", { slug: "plain" }],
     ["channel_bot", { platform: "slack" }],
     ["model_profile", { provider: "anthropic" }],
-    ["mcp_connection", { mcp_url: "https://mcp.example.com", mcp_icon: null }],
-    ["mcp_connection", { mcp_icon: "github", mcp_category: "developer" }],
-    ["mcp_connection", {}],
-    ["knowledge_base", { source_type: "gdrive" }],
+    ["mcp_connection", { server_url: "https://mcp.example.com", icon: null }],
+    ["mcp_connection", null],
+    ["knowledge_base", { source_types: ["gdrive", "web", "gdrive", "s3", "notion"] }],
+    ["workflow", { icon: "compass" }],
   ] as const)("draws a %s in its own mark", (type, identity) => {
-    expect(identify(finding(type, identity as HousekeepingIdentity)).ownMark).toBe(true);
+    expect(identify(finding(type, identity as HousekeepingIdentity | null)).ownMark).toBe(true);
   });
 
   it.each([
     ["agent", {}],
     ["channel_bot", {}],
-    ["model_profile", {}],
-    ["knowledge_base", { source_type: null }],
-    ["workflow", {}],
+    ["model_profile", null],
+    ["knowledge_base", { source_types: [] }],
+    ["workflow", null],
+    ["knowledge_base", {}],
+    ["workflow", { icon: "not-an-icon" }],
     ["eval_suite", {}],
   ] as const)("draws a %s without its own picture in its type's icon", (type, identity) => {
-    expect(identify(finding(type, identity as HousekeepingIdentity)).ownMark).toBe(false);
+    expect(identify(finding(type, identity as HousekeepingIdentity | null)).ownMark).toBe(false);
   });
 });

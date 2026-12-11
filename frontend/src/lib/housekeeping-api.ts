@@ -124,31 +124,29 @@ export interface HousekeepingOwner {
 /** What draws a resource as itself on the Housekeeping page; each type fills its own fields. */
 export interface HousekeepingIdentity {
   /** An agent's handle, picture and colour, for `AgentAvatar`. */
-  agent_slug?: string | null;
+  slug?: string | null;
   has_avatar?: boolean | null;
-  color_slot?: number | null;
-  /** A routine's schedule. */
+  avatar_color?: number | null;
+  /** A routine's schedule, and whether it or a watch is switched on. */
   schedule_kind?: ScheduleKind | null;
   interval_seconds?: number | null;
   cron_expression?: string | null;
   time_zone?: string | null;
-  /** Whether a routine or a watch is switched off. */
-  paused?: boolean | null;
+  active?: boolean | null;
   /** How often a watch checks. */
   cadence_minutes?: number | null;
   /** A channel bot's chat platform. */
   platform?: string | null;
   /** A model's provider. */
   provider?: string | null;
-  /** An MCP server's address and its catalog entry's key, mark and category. */
-  mcp_url?: string | null;
-  mcp_catalog_key?: string | null;
-  mcp_icon?: string | null;
-  mcp_category?: string | null;
-  /** The connector a knowledge base first syncs from, or `upload` when it has none. */
-  source_type?: string | null;
+  /** An MCP server's address, its catalog entry and the mark the catalog names. */
+  server_url?: string | null;
+  catalog_key?: string | null;
+  icon?: string | null;
+  /** The connectors a knowledge base syncs from, none for uploads alone. */
+  source_types?: string[] | null;
   /** The start of an API key, as its list shows it. */
-  key_prefix?: string | null;
+  prefix?: string | null;
 }
 
 /** One open suggestion about one resource. */
@@ -172,7 +170,7 @@ export interface HousekeepingFinding {
   /** What housekeeping will do to the resource by itself, and when, unless somebody acts. */
   planned_action?: HousekeepingPlanned | null;
   owner?: HousekeepingOwner | null;
-  identity?: HousekeepingIdentity;
+  identity?: HousekeepingIdentity | null;
 }
 
 /** A pause or revocation housekeeping announced on a resource and has not carried out yet. */
@@ -230,6 +228,11 @@ export interface HousekeepingKeep {
   decided_by_user_id: string | null;
   /** Set where a keep is read back; null when its author was erased or elsewhere. */
   decided_by_name: string | null;
+  /** The kept resource's name and parent, set on the keeps list. */
+  resource_name?: string;
+  parent_id?: string | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
 }
 
 /** The query naming one resource type, or none for every type. */
@@ -339,7 +342,7 @@ export interface PlannedPause {
   /** The agent a routine belongs to: its route needs it. */
   parent_id?: string | null;
   owner?: HousekeepingOwner | null;
-  identity?: HousekeepingIdentity;
+  identity?: HousekeepingIdentity | null;
 }
 
 /** Every pause and revocation announced on what the caller may act on, whatever its type. */
@@ -460,6 +463,9 @@ export interface HousekeepingMute {
   resource_id: string;
   resource_name: string;
   muted_at: string;
+  parent_id?: string | null;
+  owner?: HousekeepingOwner | null;
+  identity?: HousekeepingIdentity | null;
 }
 
 /** The caller's own Never choices on one type of resource or on all, the latest first. */
