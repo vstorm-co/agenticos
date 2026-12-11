@@ -252,7 +252,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
         </div>
         {failure && <ErrorState description={getErrorMessage(failure, errors)} />}
         <div
-          className="-mx-2 h-[min(22rem,45dvh)] min-h-0 space-y-0.5 overflow-y-auto px-2"
+          className="-mx-2 max-h-[min(22rem,45dvh)] min-h-32 space-y-0.5 overflow-y-auto px-2"
           aria-busy={candidates.isLoading}
         >
           {!candidates.isLoading && !failure && filtered.length === 0 && (
