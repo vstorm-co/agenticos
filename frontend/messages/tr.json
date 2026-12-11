@@ -4268,8 +4268,6 @@
         "viewSaved": "Görünüm kaydedildi.",
         "loadingMore": "Daha fazla kayıt yükleniyor…",
         "truncated": "Tablo görünümünde ilk 10.000 kayıt arasında gezinebilirsiniz. Diğerlerine ulaşmak için filtreleyin veya arayın.",
-        "recordCount": "{count, plural, one {# kayıt} other {# kayıt}}",
-        "recordCountCapped": "{count, number}+ kayıt",
         "export": "Dışa aktar",
         "import": "İçe aktar",
         "more": "Diğer işlemler",

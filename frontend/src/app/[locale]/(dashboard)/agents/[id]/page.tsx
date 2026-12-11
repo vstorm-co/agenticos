@@ -134,6 +134,7 @@ import { gapStatus } from "@/lib/knowledge-gap-status";
 import { AttentionDot } from "@/components/agents/attention-dot";
 import { ImproveButton, ImproveLink } from "@/components/agents/improve-link";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import {
@@ -312,6 +313,7 @@ function AgentBuilderPage({ params }: PageProps) {
     setAvatar,
     setColor,
   } = useAgent(id);
+  const access = useAudienceAccess(agent?.visibility, agent?.shared_groups);
   const { environments } = useAgentEnvironments(id);
   const promotion = useGuardedPromotion(id, environments);
   const { agents, clone, archive, unarchive, remove } = useAgents();
@@ -1282,6 +1284,7 @@ function AgentBuilderPage({ params }: PageProps) {
               )}
             </StatusRing>
           }
+          access={access}
           title={
             <span className="truncate" title={agent.name}>
               {agent.name}

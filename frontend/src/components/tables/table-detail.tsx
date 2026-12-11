@@ -824,25 +824,12 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           descriptionMode="summary"
           description={table.description ?? undefined}
           breadcrumbs={[{ label: tp("title"), href: ROUTES.TABLES }, { label: table.name }]}
-          // Facts about the table, under its name rather than among the controls.
-          badges={
-            <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-              <VisibilityIcon aria-hidden="true" className="size-3.5" />
-              {taskBoard
-                ? tTasks(`scope.${taskBoard.scope_kind}`)
-                : t(`visibility.${table.visibility}`)}
-              {matching && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    {t(matching.capped ? "recordCountCapped" : "recordCount", {
-                      count: matching.count,
-                    })}
-                  </span>
-                </>
-              )}
-            </span>
-          }
+          access={{
+            icon: VisibilityIcon,
+            label: taskBoard
+              ? tTasks(`scope.${taskBoard.scope_kind}`)
+              : t(`visibility.${table.visibility}`),
+          }}
           secondaryActions={secondaryActions}
           actions={primaryAction}
         />

@@ -20,7 +20,7 @@ import { ProjectFiles } from "@/components/projects/project-files";
 import { ProjectTasks } from "@/components/projects/project-tasks";
 import { ProjectSettings } from "@/components/projects/project-settings";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
-import { AudienceChip } from "@/components/sharing/audience-chip";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import { ErrorState, LoadingState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -46,6 +46,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const tNav = useTranslations("nav");
   const tTasks = useTranslations("durableTasks");
   const { project, isLoading, error } = useProject(id);
+  const access = useAudienceAccess(project?.visibility, project?.shared_groups);
   const chatCount = useProjectChatCount(id) ?? project?.chat_count;
   // "Chats 0" over "No chats yet" said it twice.
   const chatsCounted = project !== undefined && (chatCount ?? 0) > 0;
@@ -71,29 +72,20 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           // Projects" read as a page about the list.
           { label: project?.name ?? "" },
         ]}
-        title={
-          <span className="flex items-center gap-3">
-            {project ? (
-              <ProjectAvatar name={project.name} size="lg" />
-            ) : (
-              <Skeleton className="size-10 rounded-xl" />
-            )}
-            {(project && splitLeadingEmoji(project.name).rest) ?? (
-              <span
-                aria-hidden
-                className="bg-muted inline-block h-7 w-48 animate-pulse rounded-md"
-              />
-            )}
-          </span>
-        }
-        description={project?.description ?? undefined}
-        badges={
+        icon={
           project ? (
-            <AudienceChip visibility={project.visibility} groups={project.shared_groups} />
+            <ProjectAvatar name={project.name} size="lg" />
           ) : (
-            <Skeleton className="h-5 w-20" />
+            <Skeleton className="size-10 rounded-xl" />
           )
         }
+        access={access}
+        title={
+          (project && splitLeadingEmoji(project.name).rest) ?? (
+            <span aria-hidden className="bg-muted inline-block h-7 w-48 animate-pulse rounded-md" />
+          )
+        }
+        description={project?.description ?? undefined}
         secondaryActions={
           project && (
             <>

@@ -9474,8 +9474,6 @@
         "viewSaved": "Vue enregistrée.",
         "loadingMore": "Chargement d’autres enregistrements…",
         "truncated": "La grille défile sur les 10 000 premiers enregistrements. Filtrez ou recherchez pour atteindre les autres.",
-        "recordCount": "{count, plural, one {# enregistrement} other {# enregistrements}}",
-        "recordCountCapped": "{count, number}+ enregistrements",
         "export": "Exporter",
         "import": "Importer",
         "more": "Plus d’actions",

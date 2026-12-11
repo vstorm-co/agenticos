@@ -9925,8 +9925,6 @@
         "viewSaved": "Visualização salva.",
         "loadingMore": "Carregando mais registros…",
         "truncated": "A grade percorre os primeiros 10.000 registros. Filtre ou pesquise para acessar os demais.",
-        "recordCount": "{count, plural, one {# registro} other {# registros}}",
-        "recordCountCapped": "{count, number}+ registros",
         "export": "Exportar",
         "import": "Importar",
         "more": "Mais ações",

@@ -10002,8 +10002,6 @@
         "viewSaved": "Đã lưu chế độ xem.",
         "loadingMore": "Đang tải thêm bản ghi…",
         "truncated": "Lưới cuộn qua 10.000 bản ghi đầu tiên. Hãy lọc hoặc tìm kiếm để đến phần còn lại.",
-        "recordCount": "{count, plural, other {# bản ghi}}",
-        "recordCountCapped": "{count, number}+ bản ghi",
         "export": "Xuất",
         "import": "Nhập",
         "more": "Thao tác khác",

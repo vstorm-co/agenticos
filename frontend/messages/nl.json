@@ -9925,8 +9925,6 @@
         "viewSaved": "Weergave opgeslagen.",
         "loadingMore": "Meer records laden…",
         "truncated": "Het raster scrolt door de eerste 10.000 records. Filter of zoek om de rest te bereiken.",
-        "recordCount": "{count, plural, one {# record} other {# records}}",
-        "recordCountCapped": "{count, number}+ records",
         "export": "Exporteren",
         "import": "Importeren",
         "more": "Meer acties",

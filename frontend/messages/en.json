@@ -10041,8 +10041,6 @@
         "viewSaved": "View saved.",
         "loadingMore": "Loading more records…",
         "truncated": "The grid scrolls through the first 10,000 records. Filter or search to reach the rest.",
-        "recordCount": "{count, plural, one {# record} other {# records}}",
-        "recordCountCapped": "{count, number}+ records",
         "export": "Export",
         "import": "Import",
         "more": "More actions",
