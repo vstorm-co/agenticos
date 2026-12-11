@@ -14,6 +14,7 @@ import pymupdf
 import pytest
 
 from app.services.rag._pictures import picture_token
+from app.services.rag._pymupdf_page import reading_slot
 from app.services.rag.documents import PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
@@ -275,3 +276,31 @@ async def test_a_figure_whose_column_has_no_text_goes_last(tmp_path: Path) -> No
     assert document.pages[0].content == (
         f"Text only on the left.\n\n{picture_token(figure.image_id)}"
     )
+
+
+class TestReadingSlot:
+    """Where a rendered picture reads among the page's blocks (`_reading_slot`)."""
+
+    @staticmethod
+    def block(
+        y0: float, y1: float, number: int
+    ) -> tuple[float, float, float, float, str, int, int]:
+        return (72.0, y0, 400.0, y1, "text", number, 0)
+
+    def test_text_drawn_on_the_picture_does_not_decide_where_it_reads(self) -> None:
+        # Heading, caption, paragraph, then a label left inside the drawing, which
+        # the file drew last of all.
+        heading, caption, paragraph = (
+            self.block(110, 123, 0),
+            self.block(328, 338, 1),
+            self.block(430, 443, 2),
+        )
+        label = (117.0, 277.0, 226.0, 290.0, "RS", 3, 0)
+        blocks = [heading, caption, paragraph, label]
+
+        assert reading_slot(blocks, (72.0, 147.0, 435.0, 306.0), 842.0) == 1
+
+    def test_the_picture_reads_after_the_text_above_it_when_none_is_below(self) -> None:
+        blocks = [self.block(110, 123, 0), self.block(130, 140, 1)]
+
+        assert reading_slot(blocks, (72.0, 147.0, 435.0, 306.0), 842.0) == 2

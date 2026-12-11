@@ -117,3 +117,9 @@ it("bounds the permission matrix while keeping other organization forms scrollab
   expect(rootClasses("/orgs/org-id/retention")).not.toContain("min-h-0");
   expect(rootClasses("/orgs/org-id/directory")).not.toContain("min-h-0");
 });
+
+it("bounds a knowledge base's page so its documents scroll inside their card", () => {
+  expect(rootClasses("/en/rag/kb-1")).toContain("min-h-0");
+  expect(rootClasses("/pl/rag/kb-1/")).toContain("min-h-0");
+  expect(rootClasses("/en/rag")).not.toContain("min-h-0");
+});

@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 
 import { BrandIcon } from "@/components/icons/brand-icon";
 import { brandForUrl, consolePageIcon, isAppLink, offsiteUrl } from "@/lib/link-brands";
+import { remarkBreakTags } from "@/lib/markdown-breaks";
 import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function pictureAddress(src: string, organizationId: string | null): stri
 const REMARK_PLUGINS: Options["remarkPlugins"] = [
   remarkGfm,
   [remarkMath, { singleDollarTextMath: false }],
+  remarkBreakTags,
 ];
 const REHYPE_PLUGINS = [rehypeKatex, rehypeHighlight];
 const PROMPT_PLUGINS = [rehypeHighlight, rehypePromptVariables];

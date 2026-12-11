@@ -1,5 +1,5 @@
 ---
-source_sha: "821a563608ce"
+source_sha: "db2d44a8cb51"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -625,6 +625,17 @@ tworzenia embeddingów, a podgląd pokazuje każdy plik obok tego, czym się sta
 chunk po ponumerowanym chunku. **Indeksuj** wysyła paczkę dalej; zamknięcie
 podglądu zostawia pliki zapisane, do zaindeksowania później z listy dokumentów.
 
+Dokument otwarty z listy otwiera to samo okno dla tego jednego pliku, więc plik
+wygląda tak samo przed zaindeksowaniem i po nim: zaindeksowany dokument pokazuje
+chunki z indeksu obok oryginału, a przycisk **JSON** same rekordy; zapisany plik
+można tam nadal sparsować i zaindeksować. Sparsowany tekst zaimportowany bez
+pliku pokazuje tylko tekst i jego rekordy.
+
+Zakładka **Szukaj** bazy wiedzy zadaje jej pytanie tak, jak przeszukuje ją
+podpięty agent: dziesięć najbliższych chunków, każdy z plikiem, stroną i
+wynikiem, a słowa z zapytania są zaznaczone. Kliknięcie pliku wyniku otwiera
+ten dokument.
+
 Oryginał PDF-a jest pokazany jako jego strony, rysowane przez API, a nie w
 przeglądarkowym podglądzie PDF, więc obie strony przewijają się razem:
 przewinięcie jednej pokazuje w drugiej to samo miejsce tej samej strony. Każdy
@@ -668,8 +679,9 @@ chunki zapisane przy indeksowaniu mogą być pocięte w innych miejscach.
 `.txt` i `.md` czyta wbudowany czytnik tekstu niezależnie od tego, jaki parser
 ma kolekcja. Każdy inny format trafia do parsera kolekcji, a zestaw idzie za nim.
 `.docx` trafia do parsera, gdy ten czyta Worda, a w przeciwnym razie do
-wbudowanego czytnika Worda, który zachowuje nagłówki i tabele (jako tabele
-markdown) w kolejności dokumentu:
+wbudowanego czytnika Worda, który zachowuje nagłówki, tabele (jako tabele
+markdown) i hiperłącza do adresów internetowych (jako linki markdown) w kolejności
+dokumentu:
 
 | Parser | Czyta dodatkowo | Wymaga |
 |--------|-----------|-------|
@@ -744,23 +756,46 @@ pierwsza linia należąca do samej strony to zatrzymuje, więc linia sekcji powt
 pod nagłówkiem zmieniającym się co stronę zostaje. Pierwsza strona, na której jest
 powtarzająca się linia, ją zachowuje, więc nazwa, którą niesie tylko nagłówek,
 zostaje w dokumencie raz; linia będąca samym numerem strony znika ze wszystkich
-stron. Obrócona strona zostaje bez zmian. Linia LiteParse jest usuwana tylko tam,
-gdzie słowo w słowo pasuje do początku lub końca strony; w przeciwnym razie zostaje.
+stron.
+
+PyMuPDF zostawia obróconą stronę bez zmian; LiteParse czyta ją tak, jak się ją
+widzi, i reguła działa. Linia LiteParse jest usuwana tylko tam, gdzie słowo w słowo
+pasuje do początku lub końca strony; w przeciwnym razie zostaje.
 
 #### Co PyMuPDF czyta z tekstu strony { #what-pymupdf-reads-from-a-pages-text }
 
 PyMuPDF zapisuje strukturę, którą PDF deklaruje o swoim tekście, nigdy strukturę
 zgadywaną z wyglądu tekstu:
 
-- **Nagłówki** (tylko `markdown`) pochodzą z konspektu PDF, czyli jego zakładek.
-  Wpis konspektu staje się nagłówkiem `#` na swoim poziomie, na linii, którą
-  wskazuje, gdy ta linia zawiera tytuł wpisu. PDF bez konspektu nie dostaje
-  nagłówków; rozmiar czcionki nie służy do ich zgadywania.
+- **Nagłówki** (tylko `markdown`) pochodzą z tego, co PDF mówi o sobie. PDF
+  otagowany, jaki eksportują Word, LibreOffice i Chrome, wskazuje swoje nagłówki w
+  drzewie struktury (`H1` do `H6`), a te linie stają się nagłówkami na swoim
+  poziomie. PDF, którego drzewo nie wskazuje żadnego nagłówka, korzysta z
+  konspektu, czyli zakładek: wpis staje się nagłówkiem `#` na swoim poziomie, na
+  linii, którą wskazuje, gdy ta linia zawiera tytuł wpisu. PDF bez jednego i
+  drugiego nie dostaje nagłówków; rozmiar czcionki nie służy do ich zgadywania.
 - **Wyróżnienia** (tylko `markdown`): pogrubienie i kursywa są zapisywane jako
   `**pogrubienie**` i `*kursywa*`, a tekst pod adnotacją wyróżnienia jako
   `==wyróżnienie==`.
-- **Listy**: linia zaczynająca się od znaku punktora jest elementem listy, `- ` w
-  `markdown` i `• ` w `text`. Listy nie są zagnieżdżane.
+- **Kolor** (tylko `markdown`): tekst wydrukowany wyraźną czerwienią lub
+  pomarańczem jest ostrzeżeniem, `**⚠ Contains peanuts**`. Tekst niebieski, szary
+  i blady nim nie jest, więc niebieskie nagłówki Worda zostają bez zmian. Jasny,
+  wyraźnie kolorowy prostokąt wypełniony za linią, jak rysują wyróżnienie Pages i
+  znacznik `<mark>` strony internetowej, to `==wyróżnienie==`; zacieniony akapit
+  lub blok kodu jest wyższy niż linia i nim nie jest, a zacienione komórki tabeli
+  zostają przy tabeli.
+- **Listy**: linia zaczynająca się od znaku punktora albo z małym kołem, okręgiem
+  lub kwadratem narysowanym tuż przed nią, jak listę drukuje Chrome, jest elementem
+  listy, `- ` w `markdown` i `• ` w `text`. Dotyczy to też litery `o` w czcionce
+  Courier, którą Word oznacza drugi poziom, oraz punktorów Wingdings i Symbol,
+  których używa niżej, niezależnie od tego, czy punktor stoi osobno, czy w tej samej
+  linii co tekst. Linie numerowane `1.` albo `1)` są listą numerowaną, gdy strona
+  numeruje linię o jeden wcześniej albo później w tej samej kolumnie; pojedyncza
+  linia, która tylko zaczyna się od liczby, zostaje tekstem. Element, którego
+  punktor albo numer stoi dalej w prawo niż element powyżej, jest pod nim
+  zagnieżdżony, z wcięciem równym szerokości znacznika rodzica; linia innego tekstu
+  między dwiema listami zaczyna poziomy od nowa. Narysowane punktory są czytane tam,
+  gdzie czytane są rysunki strony: w wyjściu `markdown` albo z włączonymi obrazami.
 - **Przypisy**: przypis, do którego prowadzi link z odwołania, trafia zaraz za
   akapit, który go cytuje, jako `[^1]` i `[^1]: treść` w `markdown` oraz `[1]` w
   `text`. Eksporty z Worda nie mają takich linków, więc ich przypisy zostają na
@@ -771,20 +806,50 @@ zgadywaną z wyglądu tekstu:
 - **Ligatury** czyta się jako ich litery: `ﬂoor` to `floor`, a `Konﬁguration` to
   `Konfiguration`, więc wyszukiwanie słowa je znajduje. `ß`, umlauty i `œ` są
   literami, nie ligaturami, i zostają.
+- **Tekst narysowany dwa razy** w tym samym miejscu, jak niektóre narzędzia
+  udają pogrubienie albo cień, czyta się raz. Te same słowa w innym miejscu strony
+  zostają.
+- **Znaki niewidoczne**: spacje o zerowej szerokości, łączniki słów, znaczniki
+  kolejności bajtów i miękkie dywizy wewnątrz słowa są pomijane, więc słowo
+  znajduje się tak, jak się je wpisuje. Łączniki i rozłączniki zerowej szerokości
+  zostają, bo zapisuje się nimi perski i emoji. Spacja, która nie przesuwa pozycji
+  pisania, tak jak niektóre programy rysują w PDF spację zerowej szerokości,
+  również nie rozdziela słowa.
+- **Przenoszenie wyrazów**: słowo, które skład podzielił na końcu linii dywizem
+  (U+2010, jak drukują Chrome i Word) albo miękkim dywizem, znów jest jednym
+  słowem, gdy następna linia zaczyna się małą literą. Zwykły `-` w tym miejscu
+  często należy do słowa (`self-service`) i zostaje.
+- **Rozstrzelenie**: nagłówek złożony rozstrzelonymi wersalikami,
+  `Q U A R T E R L Y`, czyta się `QUARTERLY`. Liczą się co najmniej cztery
+  pojedyncze litery z rzędu, oddalone najwyżej o 0,6 em; szersza przerwa między
+  nimi rozdziela dwa słowa.
+- **Kolejność rysowania**: strona, którą plik rysuje w innej kolejności, niż się
+  ją czyta, od dolnej linii albo słowo po słowie, czyta się od góry do dołu. Słowa
+  na jednej linii bazowej, które się nawzajem ciągną, stają się jedną linią, a
+  linie i bloki biegnące w kolumnie w górę są układane od góry. Strona narysowana
+  w kolejności czytania z wyjątkiem jednego bloku zachowuje swoją kolejność, a
+  kolumny swoją.
 - **Linki internetowe** (tylko `markdown`) są zapisywane jako `[etykieta](url)` na
   znakach, których środek leży w obszarze linku, a link zawinięty na dwie linie
-  jest jednym linkiem. Zapisywane są tylko adresy `http`, `https` i `mailto`; każdy
-  inny link zachowuje swój tekst. Link w tabeli lub nagłówku zachowuje tylko tekst.
-  Wynik `text` zachowuje słowa bez adresu.
+  jest jednym linkiem. Zapisywane są tylko adresy, na które pozwala
+  [reguła linków](#links-in-indexed-text); każdy inny link zachowuje swój tekst.
+  Link w tabeli lub nagłówku zachowuje tylko tekst. Wynik `text` zachowuje słowa
+  bez adresu.
+- **Granica dopasowywania**: dopasowanie powyższych znaczników (nagłówków, linków,
+  przypisów, punktorów, podświetleń) do linii strony kosztuje mniej więcej ich
+  iloczyn, więc strona wydaje na nie najwyżej milion porównań. Rodzaj znacznika,
+  który przekroczyłby tę granicę, na przykład tysiące otagowanych nagłówków na
+  jednej stronie, nie jest tam dopasowywany, a jego linie czytają się jak zwykły
+  tekst.
 
 ### Opcje LiteParse { #liteparse-options }
 
 | Ustawienie | Domyślnie | Uwagi |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. Komórka tabeli zapisana w kilku wierszach zachowuje je, połączone `<br>`, gdy jej wiersze zawierają dokładnie tekst komórki; komórka bez obramowania, której ramka pomija zawinięty wiersz, zachowuje jeden wiersz z LiteParse. `text` zachowuje siatkę przestrzenną. |
+| `liteparse_output_format` | `markdown` | Odtwarza nagłówki, tabele i listy — czyli to, po czym dzieli strategia chunkowania `markdown`. Komórka tabeli zapisana w kilku wierszach zachowuje je, połączone `<br>`, gdy jej wiersze zawierają dokładnie tekst komórki; komórka bez obramowania, której ramka pomija zawinięty wiersz, zachowuje jeden wiersz z LiteParse. Pusta kolumna tabeli bez obramowania znika, a nagłówek, który LiteParse wstawił do innej kolumny niż jego wartości, wraca do nich; łączony jest tylko nagłówek nad niczym obok wartości bez nagłówka, więc kolumny debetu i kredytu rzadkiej tabeli zostają dwiema. `text` zachowuje siatkę przestrzenną. |
 | `liteparse_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki według tej samej reguły. Własne usuwanie LiteParse nigdy nie jest używane: usuwa ono też linie treści blisko góry strony. `false` zostawia każdą linię. |
 | `auto_ocr` | `true` | Uruchamia tanie sprawdzenie warstwy tekstowej LiteParse dla każdego dokumentu i OCR-uje tylko to, co tego potrzebuje. OCR dominuje w koszcie parsowania. |
-| `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. |
+| `ocr_language` | `eng` | Kody Tesseracta — trzy litery, łączone przez `+` dla kilku (`eng+pol`). Język bez zainstalowanej paczki nie przeczyta nic; dodaj `tesseract-ocr-<lang>` do Dockerfile'a. Paczki są czytane stamtąd, gdzie wskazuje `TESSDATA_PREFIX`, a w przeciwnym razie z katalogu apt lub Homebrew; LiteParse nigdy żadnej nie pobiera, więc OCR działa bez dostępu do internetu. |
 | `liteparse_dpi` | `150` | Wyżej czyta blade skany, ale wolniej. |
 | `max_pages` | `1000` | Ustawienie, które ogranicza koszt jednego dokumentu; `parse_timeout_seconds` ogranicza tylko czas oczekiwania. |
 
@@ -797,7 +862,41 @@ linku, gdy jego środek leży w obszarze linku.
 Akapit zmienia się tylko tam, gdzie jego słowa dokładnie odpowiadają jego tekstowi,
 więc akapit, którego nie da się dopasować, zachowuje tekst bez linków. Kropka lub
 przecinek po linku zostaje poza nim, tak jak GitHub kończy autolink. Zapisywane są
-tylko adresy `http`, `https` i `mailto`. Linki w tabelach nie są zapisywane.
+tylko adresy, na które pozwala [reguła linków](#links-in-indexed-text). Linki w
+tabelach nie są zapisywane. Strona, której słowa i linki (lub podświetlenia)
+wymagałyby ponad miliona porównań, nie dostaje ani jednych, ani drugich, a szukanie
+akapitów do oznaczenia kończy się po 20 milionach znaków, więc spreparowana strona
+nie zatrzyma parsowania.
+
+Ostrzeżenia i wyróżnienia podlegają regule PyMuPDF, na podstawie tego, co LiteParse
+zapisuje o stronie: linia przeczytana w czerwieni lub pomarańczu to `**⚠ …**`, a
+słowa na wypełnieniu w kolorze zakreślacza to `==…==`. LiteParse nadaje linii kolor
+jej pierwszego znaku, więc kolorowe zdanie wewnątrz czarnej linii nie jest
+oznaczane.
+
+Strona obrócona przez `/Rotate` o ćwierć albo pół obrotu jest czytana tak, jak
+się ją widzi; sam LiteParse czyta ją tak, jak jest zapisana, z odwróconymi liniami
+albo słowami w kolumnach. LiteParse zapisuje tekst nad linią, na przykład nad
+krawędzią komórki tabeli, jako `<u>`; podkreślenie nie jest zapisywane, tak jak
+nie zapisuje go PyMuPDF.
+
+W otagowanym PDF nagłówki z drzewa struktury zastępują te, które LiteParse ocenia po
+rozmiarze i grubości czcionki: linia, którą drzewo wskazuje jako nagłówek, dostaje
+poziom z drzewa, a linia nagłówka, której drzewo nie wskazuje, staje się akapitem.
+PDF, którego drzewo nie wskazuje żadnego nagłówka, zachowuje nagłówki LiteParse.
+
+Znane ograniczenia LiteParse, które zapisuje [korpus PDF](testing.md#the-pdf-corpus),
+każde z własnego wyniku silnika: tekst złożony czcionką Symbol (µ, α, Ω, °) zostaje
+jako kody z obszaru prywatnego; dwie tabele obok siebie są czytane jako jedna;
+ostatnia kolumna tabeli bez obramowania może przesunąć się pod tekst za nią;
+element listy drugiego poziomu jest zapisywany w linii za swoim rodzicem; strona,
+która jest tylko obrazem, nie daje obrazu przy wyłączonym OCR, więc tak czytany
+skan jest odrzucany; a eksport z Chrome może dostać zbędne znaczniki `<sup>` wokół
+słów.
+
+[Benchmark parsowania](parsing-eval.md) odnotowuje więcej: strona utworzona
+cyfrowo z niewidoczną kopią OCR jej tekstu jest czytana dwa razy, a dwie kolumny
+przerwane tabelą są czytane przez tabelę w złej kolejności.
 
 ### Opcje Docling { #docling-options }
 
@@ -914,6 +1013,43 @@ kończy. **Test** woła `/health` i zgłasza wersję, którą serwer poda.
 | `max_pages` | `1000` | Wysyłane jako `options.max_pages`; strony ponad limit są odrzucane. |
 | `parse_timeout_seconds` | `600` | Jak długo platforma czeka na odpowiedź. |
 
+### Koszt parsowania { #parse-cost }
+
+Ile parsowanie kosztuje workera, zmierzone na dwóch PDF-ach tej witryny wydrukowanych
+przez Chrome: referencji capabilities (112 stron tekstu, tabel i kodu) i stronie z
+ekranami (80 stron, 122 zrzuty ekranu, 44 MB). Każda liczba to mediana z trzech
+parsowań, każde w nowym procesie, na AMD Ryzen 5 5600G pod WSL, z PyMuPDF 1.28.2 i
+LiteParse 2.21.5, bez OCR. Przy włączonym opisywaniu opisywacz odpowiadał od razu,
+więc czas jest czasem samego parsera; wywołanie modelu dla każdego obrazu dochodzi do
+niego.
+
+| Dokument | Parser | Opisywanie | Czas na stronę | Szczyt pamięci | Obrazy |
+|----------|--------|------------|----------------|----------------|--------|
+| Tekst, 112 stron | PyMuPDF | wył. | 75 ms | 275 MB | - |
+| Tekst, 112 stron | PyMuPDF | wł. | 80 ms | 280 MB | 7 |
+| Tekst, 112 stron | LiteParse | wył. | 15 ms | 320 MB | - |
+| Tekst, 112 stron | LiteParse | wł. | 25 ms | 350 MB | 11 |
+| Zrzuty ekranu, 80 stron | PyMuPDF | wył. | 7,5 ms | 335 MB | - |
+| Zrzuty ekranu, 80 stron | PyMuPDF | wł. | 290 ms | 860 MB | 122 |
+| Zrzuty ekranu, 80 stron | LiteParse | wył. | 3 ms | 325 MB | - |
+| Zrzuty ekranu, 80 stron | LiteParse | wł. | 45 ms | 385 MB | 122 |
+
+Szczyt pamięci obejmuje około 210 MB, które proces workera zajmuje, zanim otworzy
+plik.
+
+W porównaniu z wydaniem sprzed czytania tabel, nagłówków i rysunków (1.118.1) strony
+tekstu w PyMuPDF kosztują 75 ms zamiast 57, a zrzuty ekranu z opisywaniem 290 ms na
+stronę i 860 MB zamiast 165 ms i 680 MB: PyMuPDF rysuje teraz to, co leży na każdym
+obrazie, i renderuje nachodzące na siebie obrazy jako jeden. Dzięki temu do modelu
+trafia 122 obrazów zamiast 202, a wywołanie modelu trwa znacznie dłużej niż render,
+który zastępuje. Przy wyłączonym opisywaniu praca z obrazami jest pomijana, a
+LiteParse czyta kolory, kształty i drzewo struktury strony za około 40 MB więcej.
+
+Pomiar znalazł dwa koszty, oba poprawione przed wydaniem: odczyt figur otagowanego
+PDF kopiował każdy obraz (12 s dla 80 zrzutów ekranu, teraz 0,2 s), a chipy z kodem
+na stronie internetowej były opisywane jako obrazy (163 wywołania modelu dla
+referencji capabilities w LiteParse, teraz 11).
+
 ### Konfiguracja chunkowania { #chunking-configuration }
 
 Per kolekcja, obok parsera:
@@ -959,6 +1095,17 @@ powrót karetki zamienia się w nowy wiersz, a NUL, tabulator pionowy i reszta
 kategorii Unicode `Cc` poza tabulatorem i nowym wierszem są odrzucane. Spacje
 niełamliwe, znaki z obszaru prywatnego i wcięcia zostają. `markdown` zachowuje
 każdą linię dokładnie tak, jak została zapisana.
+
+#### Linki w indeksowanym tekście { #links-in-indexed-text }
+
+Jedna reguła decyduje, które adresy linków trafiają do indeksowanego tekstu
+dokumentu: `http`, `https` i `mailto`, najwyżej 2048 znaków. Warstwy linków PyMuPDF
+i LiteParse, link obrazu i hiperłącza dokumentu Word są zapisywane według niej, a
+każda strona markdown, czy napisał ją Docling, LlamaParse, czy jest to przesłany
+plik `.md`, jest do niej doprowadzana przed chunkowaniem: link lub odwołanie do
+obrazu z każdym innym adresem (`javascript:`, `data:`, `file:`, ścieżka względna
+wobec dokumentu, którego nikt nie ma) zachowuje samą etykietę. Fragmenty i bloki
+kodu zostają tak, jak zostały zapisane.
 
 #### Według struktury dokumentu { #by-document-structure }
 
@@ -2356,6 +2503,13 @@ odczytany przez nią obraz to wywołanie modelu rozliczane na jego klucz; prompt
 temperatura, reasoning i minimalny rozmiar obrazu czekają w jej **Ustawieniach
 modelu**.
 
+Nowa baza wiedzy startuje z włączonymi **Opisuj obrazy** i **Czytaj zeskanowane
+strony (OCR)**, bo baza bez nich pomija w indeksie podpisy diagramów i słowa
+skanów. Model nie jest wybierany za nikogo: żaden profil nie mówi, że czyta
+obrazy, więc Create czeka, z informacją pod pickerem, aż model zostanie wybrany
+albo oba przełączniki wyłączone. Baza wiedzy utworzona przez API bez konfiguracji
+ingestii nie czyta ani jednego, ani drugiego.
+
 Picker jest ten sam, którego używa builder agentów, więc provider, model i jego
 klucz da się zdefiniować bez wychodzenia z dialogu — wdrożenie bez żadnego
 profilu modelu nie jest ślepą uliczką. Czego nie oferuje, to usunięcie profilu:
@@ -2380,17 +2534,28 @@ razem z własnym wynikiem. Identyczne bajty obrazu są opisywane raz na dokument
 PyMuPDF renderuje też jako obraz rysunek, który strona składa z linii i kształtów,
 na przykład schemat połączeń albo schemat blokowy. Wiersz tekstu wewnątrz rysunku,
 który jest sam w swoim kształcie, na przykład nazwa pola, idzie razem z rysunkiem i
-znika z tekstu; akapit wewnątrz rysunku i tekst tuż obok niego są renderowane razem
-z rysunkiem i zostają tekstem.
+znika z tekstu, podobnie jak etykiety stojące obok siebie w jednym rzędzie i etykieta,
+którą PDF łączy z nimi tuż obok rysunku, na przykład napięcie podpisane za strzałką.
+
+Akapit wewnątrz rysunku, rząd komórek wydzielony jego liniami, na przykład w tabelce
+rysunkowej, i tekst tuż obok niego są renderowane razem z rysunkiem i zostają tekstem.
 
 Tabela, którą PyMuPDF tam znajdzie, jest uznawana za linie rysunku tylko wtedy, gdy
 jej komórki przecinają linie krzywe lub ukośne, jak zaciski na schemacie połączeń;
 tabela z haczykiem albo zaokrąglonym obramowaniem zostaje tabelą. Obramowanie tabeli
 i ramka wokół obrazu nie są rysunkami, podobnie jak ramka wokół sekcji tekstu, także
 podzielona na wiersze tak, jak edytor tekstu eksportuje obramowane pole: jej
-nagłówek i akapity zostają tekstem. Części jednego rysunku, których obszary na
+nagłówek i akapity zostają tekstem. Tabela odczytana przez LiteParse zostaje
+tabelą, także gdy jej komórki są cieniowane lub scalone w pionie.
+
+Części jednego rysunku, których obszary na
 siebie nachodzą, są jednym rysunkiem, renderowanym raz. Obrócona strona nie jest
-przeszukiwana pod kątem rysunków.
+przeszukiwana pod kątem rysunków, podobnie jak strona, której kształty i linie
+wymagałyby ponad miliona porównań.
+
+Kształt narysowany pod słowami biegnącego tekstu, jak strona internetowa rysuje chip
+z kodem albo zakreślenie o prostych lub zaokrąglonych rogach, jest tłem tekstu, a
+nie rysunkiem.
 
 #### Co PyMuPDF opisuje zamiast obrazu { #what-pymupdf-describes-for-a-picture }
 
@@ -2435,15 +2600,16 @@ chunk ponad dwukrotność rozmiaru chunka, jest on cięty ponownie, między opis
 zawierał tylko obraz bez opisu, jest pomijany.
 
 Znacznik to jedna linia: odpowiedź modelu jest sklejana w jedną linię, `&`, `<` i
-`>` są zamieniane na encje, niewidoczne znaki formatujące są usuwane, a po 1500
-znakach, albo po rozmiarze chunka, gdy chunki są mniejsze, opis jest ucinany z `…`. Obraz narysowany dwa razy jest opisany w obu
+`>` są zamieniane na encje, niewidoczne znaki formatujące są usuwane, a po
+rozmiarze chunka opis jest ucinany z `…`, więc chunk mieści swój tekst i do drugiego
+tyle opisu. Podgląd pokazuje do 4000 znaków opisu. Obraz narysowany dwa razy jest opisany w obu
 miejscach za jedno wywołanie modelu. `image_count` chunka to liczba opisów w tym
 chunku. Dokumenty zaindeksowane przed tą zmianą zachowują linie `[Image: …]`, dopóki
 nie zostaną zaindeksowane ponownie.
 
 | Parser | Jak znajdowane jest miejsce |
 |--------|-----------------------------|
-| PyMuPDF | Z geometrii strony, w obu formatach wyjścia: przed pierwszym tekstem poniżej górnej krawędzi obrazu w jego własnej kolumnie, z pominięciem nagłówków i stopek, a gdy takiego nie ma, za ostatnim tekstem nad nim. Obraz, w którego kolumnie nie ma tekstu, zachowuje kolejność samego PyMuPDF, a rysunek trafia wtedy na koniec strony. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
+| PyMuPDF | Z geometrii strony, w obu formatach wyjścia: przed pierwszym tekstem poniżej górnej krawędzi obrazu w jego własnej kolumnie, z pominięciem nagłówków, stopek i tekstu narysowanego na samym obrazie, a gdy takiego nie ma, za ostatnim tekstem nad nim. Obraz, w którego kolumnie nie ma tekstu, zachowuje kolejność samego PyMuPDF, a rysunek trafia wtedy na koniec strony. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
 | LiteParse, `markdown` | Z odwołań LiteParse do obrazów (`![](img_p1_1.png)`). Odwołanie wewnątrz akapitu, wiersza tabeli lub bloku kodu stawia opis za tym blokiem. Żadne odwołanie nie trafia do chunka, przy opisie włączonym i wyłączonym. |
 | LiteParse, `text` | Z bloków rycin LiteParse dopasowanych do linii, które zapisał. Na stronie z kilkoma kolumnami opis trafia za pas kolumn, a strona, której nie da się dopasować, dostaje opisy na końcu. |
 | Docling | Z obrazów, które przychodzą w wyniku Doclinga. |
@@ -2463,6 +2629,28 @@ i trzyma w pamięci więcej: około 90 MB dla 40-stronicowego dokumentu z 30 obr
 Worker odrzuca wynik większy niż `DOCLING_MAX_RESULT_MB` (domyślnie 256) i podaje
 nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
 
+Obraz może nieść dwie rzeczy, które mówi o nim jego dokument. **Link** narysowany
+na nim, z co najmniej połową obszaru linku na obrazie, tak jak strona internetowa
+łączy miniaturę z plikiem w pełnym rozmiarze, jest zapisywany w znaczniku jako
+`link="https://…"` według [reguły linków](#links-in-indexed-text), gdy ma najwyżej
+300 znaków: znacznik jest embedowany w całości, więc dłuższy link jest pomijany. Strona,
+której obrazy i linki wymagałyby ponad miliona porównań, nie daje linku żadnemu
+obrazowi.
+
+**Tekst alternatywny** otagowanego PDF dla figury (`/Alt`, najwyżej 500 znaków)
+trafia do modelu razem z obrazem jako opis autora, który może być błędny; opisem
+nadal jest odpowiedź modelu. PyMuPDF dopasowuje tekst alternatywny do obrazu po
+położeniu, LiteParse po kolejności, gdy strona ma tyle samo otagowanych figur co
+obrazów, a obrazy stoją w jednej kolumnie albo w jednym rzędzie; obrazy obok
+siebie w kilku rzędach nie dostają go wcale, bo kolejność drzewa pasowałaby do
+nich na dwa sposoby.
+
+Strona PyMuPDF, której obrazy i otagowane figury wymagałyby
+ponad miliona porównań, nie daje tekstu alternatywnego żadnemu obrazowi.
+
+Opis jest zapamiętywany dla obrazu razem z jego tekstem alternatywnym,
+więc ten sam obraz z innym tekstem alternatywnym jest opisywany od nowa.
+
 #### Gdy obrazu nie da się opisać { #when-a-picture-cannot-be-described }
 
 | Co poszło nie tak | Co się dzieje |
@@ -2480,6 +2668,13 @@ to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, lic
 nieopisany.
 
 #### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
+
+`image_description.prompt` to pytanie, które model dostaje przy każdym obrazie.
+Wbudowany prompt prosi o wszystko, co obraz pokazuje, łącznie z drobnymi
+szczegółami: jego rodzaj, cały tekst słowo w słowo, każdą wartość wykresu lub
+tabeli z etykietą i jednostką, połączenia części diagramu i to, co pokazuje
+zdjęcie. Prosi o najważniejsze na początku, zwykłymi zdaniami, w 4000 znaków, bo
+opis trafia do indeksu jako jeden wiersz ucięty po rozmiarze chunka.
 
 `image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`) pomija
 obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane: punktory,

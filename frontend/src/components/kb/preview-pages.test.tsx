@@ -154,6 +154,26 @@ describe("PreviewChunk", () => {
     expect(readKBDocumentPage).not.toHaveBeenCalled();
   });
 
+  it("reads a description whose picture links somewhere as a picture too", async () => {
+    vi.mocked(readKBDocumentPicture).mockResolvedValue(new Blob(["png"], { type: "image/png" }));
+    const id = "5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17";
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={`<image_description id="${id}" link="https://example.org/a?b=1&amp;c=2">A pump.</image_description>`}
+        pageNum={1}
+        pictures={[]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    const figure = screen.getByText("A pump.").closest("figure")!;
+    await waitFor(() => expect(within(figure).getByRole("img")).toBeVisible());
+    expect(screen.queryByText(/image_description/)).toBeNull();
+  });
+
   it("still reads a description indexed before pictures were kept", () => {
     render(
       <PreviewChunk

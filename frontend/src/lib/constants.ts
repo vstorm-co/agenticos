@@ -35,7 +35,6 @@ export const ROUTES = {
   CHANNELS: "/channels",
   RAG: "/rag",
   RAG_DETAIL: (id: string) => `/rag/${id}`,
-  RAG_SEARCH: "/rag?tab=search",
   ADMIN: "/admin",
   ADMIN_USERS: "/admin/users",
   ADMIN_ORGANIZATIONS: "/admin/organizations",

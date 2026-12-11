@@ -23,7 +23,7 @@ test("phone knowledge base shows every section without scrolling the tabs", asyn
     has: page.getByRole("tab", { name: "Sync sources", exact: true }),
   });
   const tabs = sections.getByRole("tab");
-  await expect(tabs).toHaveCount(3);
+  await expect(tabs).toHaveCount(4);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const bounds = await sections.boundingBox();

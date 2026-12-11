@@ -39,6 +39,20 @@ class DocumentImage(BaseModel):
             "space as the page's `page_size`; None when the parser does not report placements."
         ),
     )
+    alt_text: str | None = Field(
+        default=None,
+        description=(
+            "The alternative text the document's author gave the picture (a tagged PDF's "
+            "`Figure`), handed to the describer as a hint; None when it has none."
+        ),
+    )
+    link: str | None = Field(
+        default=None,
+        description=(
+            "The web address the picture links to (a full-size file, the page it shows), "
+            "written beside its description; None when it links nowhere."
+        ),
+    )
 
 
 SkipReason = Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"]
@@ -184,6 +198,12 @@ class PictureFate(StrEnum):
     """Not described on its own: `PictureRecord.reason` says why."""
 
 
+DESCRIPTION_MAX_CHARS = 4000
+"""The longest picture description kept: what the built-in prompt asks the model to
+stay within, and what a preview shows. The indexed text takes the collection's
+chunk size of it."""
+
+
 class PictureRecord(BaseModel):
     """One picture a parse found: where it is drawn and what the model said about it.
 
@@ -196,7 +216,7 @@ class PictureRecord(BaseModel):
     fate: PictureFate
     bbox: tuple[float, float, float, float] | None = None
     page_size: tuple[float, float] | None = None
-    description: str = Field(default="", max_length=4000)
+    description: str = Field(default="", max_length=DESCRIPTION_MAX_CHARS)
     scan: bool = Field(
         default=False,
         description="The whole page, a scan with no text layer, rather than a picture on it.",

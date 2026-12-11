@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
@@ -313,6 +313,23 @@ describe("the Architect widget", () => {
     expect(document.querySelector("iframe")).toBeNull();
     expect(chat()).toHaveAttribute("data-prompt", expect.stringMatching(/new agent/));
     expect(screen.queryByText(/Want a new agent/)).toBeNull();
+  });
+
+  it("speaks as a small card: who speaks and the ×, the sentence, then its two answers", () => {
+    render(<AssistantWidget />);
+    lookAtThePage();
+    const bubble = screen.getByRole("status", { name: "Architect" });
+
+    const [name, sentence, answers] = Array.from(bubble.children);
+    expect(name).toHaveTextContent("Architect");
+    expect(
+      within(name as HTMLElement).getByRole("button", { name: "Don't show tips on this page" }),
+    ).toBeVisible();
+    expect(sentence).toHaveTextContent(/Want a new agent/);
+    // The sentence is not clipped to a line between the controls.
+    expect(sentence).not.toHaveClass("line-clamp-2");
+    const buttons = within(answers as HTMLElement).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual(["Not now", expect.any(String)]);
   });
 
   it("lets a bubble fade when nobody answers it, and holds it while the pointer rests on it", () => {

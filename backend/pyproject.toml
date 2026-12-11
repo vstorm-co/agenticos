@@ -108,7 +108,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "openpyxl>=3.1.0",
     "llama-cloud>=2.18.0",
-    "liteparse>=2.21.5",
+    "liteparse>=2.23.3",
     # `html.parse` reads markup with bs4's standard-library parser and picks
     # elements with soupsieve. Both already ship through `pydantic-ai-slim`'s
     # web-fetch extra; declared here so a release of it cannot drop them.
@@ -500,7 +500,7 @@ ignore = [
 "../loadtest/**" = ["T201"]
 # The retrieval evaluation is the same kind of console tool: it prints its progress
 # and the report a run produces, and nothing under `app/` imports it.
-"../evals/**" = ["T201"]
+"../evals/**" = ["T201", "S311", "RUF001"]  # reports print; synthetic data: seeded random, any script
 # Postgres cannot parameterise an identifier, so a table name must be
 # interpolated. `_validate_collection_name` rejects anything but
 # [a-zA-Z0-9_] before it reaches a query, and every *value* is bound. This is
@@ -1050,12 +1050,16 @@ include = [
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
+    # Boxes on a page: the PDF readers' shared measure of where things sit.
+    "app/services/rag/_geometry.py",
     # Where a picture's description sits in a page and the line that carries it.
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
     "app/services/rag/_liteparse_pictures.py",
-    # The web links in a page LiteParse wrote as markdown.
-    "app/services/rag/_liteparse_links.py",
+    # The web links, warnings and highlights in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_marks.py",
+    # A tagged PDF's headings and figure alt text, for a page LiteParse read.
+    "app/services/rag/_liteparse_tags.py",
     # The line breaks in the table cells of a page LiteParse wrote as markdown.
     "app/services/rag/_liteparse_tables.py",
     # Running headers and footers: the shared rule, and LiteParse's side of it.
@@ -1066,8 +1070,14 @@ include = [
     "app/services/rag/_picture_regions.py",
     # Drawn figures and picture groups on a page LiteParse read, and their labels.
     "app/services/rag/_liteparse_figures.py",
-    # A PyMuPDF page's text blocks: Symbol fonts, outline headings, emphasis, bullets, footnotes.
+    # A PyMuPDF page's text blocks: Symbol fonts, headings, emphasis, bullets, footnotes.
     "app/services/rag/_text_layer.py",
+    # A PyMuPDF page's blocks in reading order when the file draws them in another.
+    "app/services/rag/_stream_order.py",
+    # A tagged PDF's structure tree as PyMuPDF reads it: headings, figures' alt text.
+    "app/services/rag/_structure.py",
+    # Which link addresses reach a document's indexed text.
+    "app/services/rag/_links.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
@@ -2221,12 +2231,16 @@ include = [
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
+    # Boxes on a page: the PDF readers' shared measure of where things sit.
+    "app/services/rag/_geometry.py",
     # Where a picture's description sits in a page and the line that carries it.
     "app/services/rag/_pictures.py",
     # Where LiteParse's and Docling's pictures sit in a page, as tokens.
     "app/services/rag/_liteparse_pictures.py",
-    # The web links in a page LiteParse wrote as markdown.
-    "app/services/rag/_liteparse_links.py",
+    # The web links, warnings and highlights in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_marks.py",
+    # A tagged PDF's headings and figure alt text, for a page LiteParse read.
+    "app/services/rag/_liteparse_tags.py",
     # The line breaks in the table cells of a page LiteParse wrote as markdown.
     "app/services/rag/_liteparse_tables.py",
     # Running headers and footers: the shared rule, and LiteParse's side of it.
@@ -2237,8 +2251,14 @@ include = [
     "app/services/rag/_picture_regions.py",
     # Drawn figures and picture groups on a page LiteParse read, and their labels.
     "app/services/rag/_liteparse_figures.py",
-    # A PyMuPDF page's text blocks: Symbol fonts, outline headings, emphasis, bullets, footnotes.
+    # A PyMuPDF page's text blocks: Symbol fonts, headings, emphasis, bullets, footnotes.
     "app/services/rag/_text_layer.py",
+    # A PyMuPDF page's blocks in reading order when the file draws them in another.
+    "app/services/rag/_stream_order.py",
+    # A tagged PDF's structure tree as PyMuPDF reads it: headings, figures' alt text.
+    "app/services/rag/_structure.py",
+    # Which link addresses reach a document's indexed text.
+    "app/services/rag/_links.py",
     # A PDF original's pages, measured and drawn for the upload preview.
     "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
