@@ -600,6 +600,8 @@ describe("the housekeeping history", () => {
   });
 
   it("names yesterday the day after the clocks change", async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "Europe/Warsaw";
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 9, 26, 9, 0));
     try {
@@ -609,6 +611,8 @@ describe("the housekeeping history", () => {
       expect(screen.getByRole("region")).toHaveAttribute("aria-label", "Yesterday");
     } finally {
       vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
     }
   });
 

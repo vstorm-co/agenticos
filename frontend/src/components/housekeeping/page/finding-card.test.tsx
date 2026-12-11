@@ -74,7 +74,10 @@ describe("a suggestion's card", () => {
     expect(within(card).getByText(/Routine/)).toHaveTextContent("Routine · Every 6 hours");
     expect(within(card).getByText("$5.79")).toBeInTheDocument();
     expect(within(card).getByText("a month")).toBeInTheDocument();
-    expect(within(card).getByText("Runs more often than it is read")).toBeInTheDocument();
+    expect(within(card).getByText("Runs more often than it is read")).toHaveAttribute(
+      "title",
+      "Runs more often than it is read",
+    );
     expect(
       within(card).getByText("Ran 120 times in 30 days; its results are read about every 10 days."),
     ).toBeInTheDocument();

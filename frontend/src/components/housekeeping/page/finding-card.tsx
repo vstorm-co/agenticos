@@ -101,7 +101,9 @@ export function ResourceCard({
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-semibold">
               {typeof reason.title === "string" ? (
-                <span className="min-w-0 truncate">{reason.title}</span>
+                <span className="min-w-0 truncate" title={reason.title}>
+                  {reason.title}
+                </span>
               ) : (
                 reason.title
               )}
@@ -170,7 +172,9 @@ export function FindingCard({
         icon: <RuleIcon rule={primary.rule} className="size-3" />,
         title: (
           <>
-            <span className="min-w-0 truncate">{label(primary)}</span>
+            <span className="min-w-0 truncate" title={label(primary)}>
+              {label(primary)}
+            </span>
             {others.length > 0 && (
               <Tooltip>
                 <TooltipTrigger
