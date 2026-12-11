@@ -28312,7 +28312,9 @@
     "consoleChanged": "{count, plural, one {Kuruluşunuzun varsayılanlarından # değişiklik} other {Kuruluşunuzun varsayılanlarından # değişiklik}}",
     "passwordTitle": "Parola",
     "accountMoreTitle": "Diğer hesap ayarları",
-    "accountMoreSummary": "Her yerden çıkış, güvenlik etkinliği, engellenen üyeler, mobil uygulama ve ipuçları"
+    "accountMoreSummary": "Her yerden çıkış, güvenlik etkinliği, engellenen üyeler, mobil uygulama ve ipuçları",
+    "deploymentConsoleTitle": "Konsolun sundukları",
+    "deploymentConsoleSummary": "{count, plural, =0 {Gezinme, galeriler, sohbet girişi, maliyetler ve hatırlatmalar: hepsi açık} one {Herkes için # şey kapalı} other {Herkes için # şey kapalı}}"
   },
   "notificationPresets": {
     "label": "Size ulaşanlar",
@@ -28322,5 +28324,19 @@
     "allHint": "Her olay gelen kutunuzda, e-postada ve telefonunuzda.",
     "importantHint": "Her şey gelen kutunuzda kalır; e-posta ve telefon yalnızca sizi bekleyen ya da bozulan bir şey olduğunda.",
     "customHint": "Her olayı ve kanalı kendiniz seçin."
+  },
+  "roleSummary": {
+    "title": "Her rol ne yapabilir",
+    "description": "Her üyenin bu kuruluşta bir rolü vardır; paylaşım tek bir ajan veya tabloda daha fazlasını verebilir.",
+    "yours": "Buradaki rolünüz {role}. Paylaşım size tek bir ajan veya tabloda daha fazlasını verebilir.",
+    "you": "Siz",
+    "owner": "Kuruluşu silmek dahil her şey.",
+    "admin": "Kuruluşu yönetir: üyeler, ayarlar, bağlantılar, bütçeler ve tüm ajanlar. Silemez.",
+    "builder": "Her ajanı, iş akışını ve tabloyu görür ve çalıştırır; yalnızca kendisininkini ve paylaşılanları düzenler.",
+    "operator": "İşlerin yürümesini sağlar: ajanları ve iş akışlarını çalıştırır, onaylara karar verir, çalıştırmaları okur. Bir şey kurmaz.",
+    "member": "Kendi ajanlarını, tablolarını ve iş akışlarını kurar; paylaşılanları kullanır.",
+    "viewer": "Paylaşılanları okur. Hiçbir şeyi çalıştırmaz veya değiştirmez.",
+    "matrixTitle": "İzinleri göster",
+    "matrixSummary": "{count} izin, rol rol, aramayla"
   }
 }

@@ -140,7 +140,8 @@ describe("deployment settings loading", () => {
     expect(Array.from(container.querySelectorAll("input,textarea,button[role=combobox]"))).toEqual(
       inputs,
     );
-    expect(container.querySelector("[inert]")).toBeNull();
+    // Loaded, nothing is held inert but a folded card a person has not opened.
+    expect(container.querySelector("[inert] #app-name")).toBeNull();
     expect(screen.queryByRole("status", { name: /loading/i })).not.toBeInTheDocument();
     const name = container.querySelector<HTMLInputElement>("#app-name");
     if (name === null) throw new Error("missing name input");

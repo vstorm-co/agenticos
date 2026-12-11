@@ -17,7 +17,7 @@ import { ConsoleNavigationSelection } from "@/components/settings/console-naviga
 import { ConsoleNoticeControls } from "@/components/settings/console-notice-controls";
 import { CONFIGURABLE_NAVIGATION_GROUPS } from "@/lib/nav-sections";
 import { ChatHomeControls } from "@/components/settings/chat-home-controls";
-import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
+import { SectionCard, SettingsFold, SettingsRow } from "@/components/settings/settings-section";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
 import { DictationAudioCard } from "@/components/admin/dictation-audio-card";
 import { DomainListField } from "@/components/admin/domain-list-field";
@@ -45,6 +45,10 @@ import {
 } from "@/hooks/use-deployment-settings";
 import { fieldProblems, getErrorMessage } from "@/lib/api-error";
 import { BUILT_IN_BRANDING, type NoticeLevel, type SignupMode } from "@/lib/branding";
+
+const CONFIGURABLE_NAVIGATION_KEYS = CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
+  group.items.map((item) => item.labelKey),
+);
 
 const SIGNUP_MODES: readonly SignupMode[] = ["open", "invite_only", "closed"];
 const NOTICE_LEVELS: readonly NoticeLevel[] = ["info", "warning", "critical"];
@@ -82,6 +86,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
   const mfa = useTranslations("auth.mfa");
   const verified = useAuthStore((state) => state.user?.mfa_verified === true);
   const experience = useTranslations("consoleExperience");
+  const tf = useTranslations("settingsFold");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const signInProviders = useSignInProviders();
@@ -230,6 +235,19 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
   };
 
   const busy = uploadImage.isPending || clearImage.isPending;
+  const availability = draft.console_availability;
+  // What the folded console card says unopened: how much is switched off for everyone.
+  const switchedOff =
+    (availability?.navigation
+      ? CONFIGURABLE_NAVIGATION_KEYS.filter((key) => !availability.navigation?.includes(key)).length
+      : 0) +
+    [
+      availability?.desktop_install_prompt,
+      availability?.product_notices,
+      draft.chat_costs_available,
+      draft.onboarding_reminders_available,
+      ...Object.values({ ...settings?.chat_home_available, ...edits.chat_home_available }),
+    ].filter((value) => value === false).length;
   const confirmationRefusal = fieldProblems(save.error).find(
     (problem) => problem.field === "email_confirmation_required",
   )?.message;
@@ -253,91 +271,6 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         }}
         identity={
           <>
-            <SectionCard
-              framed
-              title={experience("presentation.deploymentTitle")}
-              description={experience("presentation.deploymentHint")}
-              action={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={save.isPending || isLoading}
-                  data-tour="deployment-console-navigation"
-                  onClick={() =>
-                    set("console_availability", { ...draft.console_availability, navigation: null })
-                  }
-                >
-                  {experience("presentation.resetNavigation")}
-                </Button>
-              }
-            >
-              <SettingsRow>
-                <ConsoleNavigationSelection
-                  value={draft.console_availability?.navigation}
-                  allowed={CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
-                    group.items.map((item) => item.labelKey),
-                  )}
-                  disabled={save.isPending || isLoading}
-                  onChange={(navigation) =>
-                    set("console_availability", { ...draft.console_availability, navigation })
-                  }
-                />
-              </SettingsRow>
-              <SettingsRow>
-                <ConsoleNoticeControls
-                  mode="availability"
-                  value={draft.console_availability ?? undefined}
-                  disabled={save.isPending || isLoading}
-                  onChange={(changes) =>
-                    set("console_availability", { ...draft.console_availability, ...changes })
-                  }
-                />
-              </SettingsRow>
-            </SectionCard>
-            <SectionCard
-              framed
-              title={experience("title")}
-              description={experience("deploymentHint")}
-            >
-              <ChatHomeControls
-                mode="availability"
-                value={{ ...settings?.chat_home_available, ...edits.chat_home_available }}
-                disabled={save.isPending || isLoading}
-                onChange={(field, value) =>
-                  set("chat_home_available", { ...edits.chat_home_available, [field]: value })
-                }
-              />
-              {/* One switch each: rows of the chat-home card, not cards of their own. */}
-              <SettingsRow
-                className="mt-4"
-                tour="deployment-chat-costs"
-                htmlFor="deployment-chat-costs"
-                label={experience("costs.available")}
-                description={experience("costs.deploymentHint")}
-                control={
-                  <Switch
-                    id="deployment-chat-costs"
-                    checked={draft.chat_costs_available !== false}
-                    disabled={save.isPending || isLoading}
-                    onCheckedChange={(value) => set("chat_costs_available", value)}
-                  />
-                }
-              />
-              <SettingsRow
-                htmlFor="deployment-reminders"
-                label={experience("remindersEnabled")}
-                description={experience("remindersDeploymentHint")}
-                control={
-                  <Switch
-                    id="deployment-reminders"
-                    checked={draft.onboarding_reminders_available !== false}
-                    disabled={save.isPending || isLoading}
-                    onCheckedChange={(value) => set("onboarding_reminders_available", value)}
-                  />
-                }
-              />
-            </SectionCard>
             <SectionCard
               framed
               title={t("brandingIdentity")}
@@ -435,6 +368,98 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
             </SectionCard>
+            <SettingsFold
+              tour="deployment-console-expand"
+              title={tf("deploymentConsoleTitle")}
+              summary={tf("deploymentConsoleSummary", { count: switchedOff })}
+            >
+              <SectionCard
+                framed
+                title={experience("presentation.deploymentTitle")}
+                description={experience("presentation.deploymentHint")}
+                action={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={save.isPending || isLoading}
+                    data-tour="deployment-console-navigation"
+                    onClick={() =>
+                      set("console_availability", {
+                        ...draft.console_availability,
+                        navigation: null,
+                      })
+                    }
+                  >
+                    {experience("presentation.resetNavigation")}
+                  </Button>
+                }
+              >
+                <SettingsRow>
+                  <ConsoleNavigationSelection
+                    value={draft.console_availability?.navigation}
+                    allowed={CONFIGURABLE_NAVIGATION_KEYS}
+                    disabled={save.isPending || isLoading}
+                    onChange={(navigation) =>
+                      set("console_availability", { ...draft.console_availability, navigation })
+                    }
+                  />
+                </SettingsRow>
+                <SettingsRow>
+                  <ConsoleNoticeControls
+                    mode="availability"
+                    value={draft.console_availability ?? undefined}
+                    disabled={save.isPending || isLoading}
+                    onChange={(changes) =>
+                      set("console_availability", { ...draft.console_availability, ...changes })
+                    }
+                  />
+                </SettingsRow>
+              </SectionCard>
+              <SectionCard
+                framed
+                title={experience("title")}
+                description={experience("deploymentHint")}
+              >
+                <ChatHomeControls
+                  mode="availability"
+                  value={{ ...settings?.chat_home_available, ...edits.chat_home_available }}
+                  disabled={save.isPending || isLoading}
+                  onChange={(field, value) =>
+                    set("chat_home_available", { ...edits.chat_home_available, [field]: value })
+                  }
+                />
+                {/* One switch each: rows of the chat-home card, not cards of their own. */}
+                <SettingsRow
+                  className="mt-4"
+                  tour="deployment-chat-costs"
+                  htmlFor="deployment-chat-costs"
+                  label={experience("costs.available")}
+                  description={experience("costs.deploymentHint")}
+                  control={
+                    <Switch
+                      id="deployment-chat-costs"
+                      checked={draft.chat_costs_available !== false}
+                      disabled={save.isPending || isLoading}
+                      onCheckedChange={(value) => set("chat_costs_available", value)}
+                    />
+                  }
+                />
+                <SettingsRow
+                  htmlFor="deployment-reminders"
+                  label={experience("remindersEnabled")}
+                  description={experience("remindersDeploymentHint")}
+                  control={
+                    <Switch
+                      id="deployment-reminders"
+                      checked={draft.onboarding_reminders_available !== false}
+                      disabled={save.isPending || isLoading}
+                      onCheckedChange={(value) => set("onboarding_reminders_available", value)}
+                    />
+                  }
+                />
+              </SectionCard>
+            </SettingsFold>
           </>
         }
         access={

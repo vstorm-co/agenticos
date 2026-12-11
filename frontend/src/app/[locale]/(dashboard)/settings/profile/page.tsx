@@ -32,6 +32,7 @@ export default function ProfileSettingsPage() {
         <ProfileIdentitySettings unifiedSave />
         <AppearanceSettings />
         <SettingsFold
+          tour="personal-console-expand"
           title={t("consoleTitle")}
           summary={
             changes === null

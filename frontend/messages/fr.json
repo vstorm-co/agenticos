@@ -29573,7 +29573,9 @@
     "consoleChanged": "{count, plural, one {# modification par rapport à votre organisation} other {# modifications par rapport à votre organisation}}",
     "passwordTitle": "Mot de passe",
     "accountMoreTitle": "Autres paramètres du compte",
-    "accountMoreSummary": "Déconnexion partout, activité de sécurité, membres bloqués, application mobile et astuces"
+    "accountMoreSummary": "Déconnexion partout, activité de sécurité, membres bloqués, application mobile et astuces",
+    "deploymentConsoleTitle": "Ce que propose la console",
+    "deploymentConsoleSummary": "{count, plural, =0 {Navigation, galeries, accueil du chat, coûts et rappels : tout est activé} one {# élément désactivé pour tous} other {# éléments désactivés pour tous}}"
   },
   "notificationPresets": {
     "label": "Ce qui vous parvient",
@@ -29583,5 +29585,19 @@
     "allHint": "Chaque événement dans votre boîte, par e-mail et sur votre téléphone.",
     "importantHint": "Tout reste dans votre boîte ; e-mail et téléphone seulement quand quelque chose vous attend ou échoue.",
     "customHint": "Choisissez vous-même chaque événement et canal."
+  },
+  "roleSummary": {
+    "title": "Ce que peut chaque rôle",
+    "description": "Chaque membre a un rôle dans cette organisation ; un partage peut donner plus sur un agent ou une table.",
+    "yours": "Votre rôle ici est {role}. Un partage peut vous donner plus sur un agent ou une table.",
+    "you": "Vous",
+    "owner": "Tout, y compris supprimer l’organisation.",
+    "admin": "Gère l’organisation : membres, paramètres, connexions, budgets et tous les agents. Ne peut pas la supprimer.",
+    "builder": "Voit et lance chaque agent, workflow et table ; ne modifie que les siens et ce qui lui est partagé.",
+    "operator": "Fait tourner l’ensemble : lance agents et workflows, décide des approbations, lit les exécutions. Ne construit rien.",
+    "member": "Construit ses propres agents, tables et workflows, et utilise ce qui lui est partagé.",
+    "viewer": "Lit ce qui lui est partagé. Ne lance ni ne modifie rien.",
+    "matrixTitle": "Afficher les permissions",
+    "matrixSummary": "{count} permissions, rôle par rôle, avec recherche"
   }
 }

@@ -31419,7 +31419,9 @@
     "consoleChanged": "{count, plural, one {# alteração em relação à sua organização} other {# alterações em relação à sua organização}}",
     "passwordTitle": "Palavra-passe",
     "accountMoreTitle": "Mais definições da conta",
-    "accountMoreSummary": "Terminar sessão em todo o lado, atividade de segurança, membros bloqueados, app móvel e dicas"
+    "accountMoreSummary": "Terminar sessão em todo o lado, atividade de segurança, membros bloqueados, app móvel e dicas",
+    "deploymentConsoleTitle": "O que a consola oferece",
+    "deploymentConsoleSummary": "{count, plural, =0 {Navegação, galerias, início do chat, custos e lembretes: tudo ativo} one {# item desativado para todos} other {# itens desativados para todos}}"
   },
   "notificationPresets": {
     "label": "O que lhe chega",
@@ -31429,5 +31431,19 @@
     "allHint": "Cada evento na caixa de entrada, por e-mail e no telemóvel.",
     "importantHint": "Tudo fica na caixa de entrada; e-mail e telemóvel só quando algo precisa de si ou falha.",
     "customHint": "Escolha cada evento e canal."
+  },
+  "roleSummary": {
+    "title": "O que cada função pode fazer",
+    "description": "Cada membro tem uma função nesta organização; uma partilha pode dar mais num agente ou tabela.",
+    "yours": "A sua função aqui é {role}. Uma partilha pode dar-lhe mais num agente ou tabela.",
+    "you": "Você",
+    "owner": "Tudo, incluindo eliminar a organização.",
+    "admin": "Gere a organização: membros, definições, ligações, orçamentos e todos os agentes. Não a pode eliminar.",
+    "builder": "Vê e executa todos os agentes, fluxos e tabelas; edita só os seus e o que lhe é partilhado.",
+    "operator": "Mantém tudo a funcionar: executa agentes e fluxos, decide aprovações, lê execuções. Não constrói nada.",
+    "member": "Constrói os seus agentes, tabelas e fluxos e usa o que lhe é partilhado.",
+    "viewer": "Lê o que lhe é partilhado. Não executa nem altera nada.",
+    "matrixTitle": "Mostrar permissões",
+    "matrixSummary": "{count} permissões, função a função, com pesquisa"
   }
 }

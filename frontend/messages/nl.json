@@ -31419,7 +31419,9 @@
     "consoleChanged": "{count, plural, one {# wijziging ten opzichte van je organisatie} other {# wijzigingen ten opzichte van je organisatie}}",
     "passwordTitle": "Wachtwoord",
     "accountMoreTitle": "Meer accountinstellingen",
-    "accountMoreSummary": "Overal afmelden, beveiligingsactiviteit, geblokkeerde leden, de mobiele app en tips"
+    "accountMoreSummary": "Overal afmelden, beveiligingsactiviteit, geblokkeerde leden, de mobiele app en tips",
+    "deploymentConsoleTitle": "Wat de console biedt",
+    "deploymentConsoleSummary": "{count, plural, =0 {Navigatie, galerijen, chatstart, kosten en herinneringen: alles aan} one {# ding uitgezet voor iedereen} other {# dingen uitgezet voor iedereen}}"
   },
   "notificationPresets": {
     "label": "Wat je bereikt",
@@ -31429,5 +31431,19 @@
     "allHint": "Elke gebeurtenis in je inbox, per e-mail en op je telefoon.",
     "importantHint": "Alles blijft in je inbox; e-mail en telefoon alleen als iets op jou wacht of misgaat.",
     "customHint": "Kies zelf elke gebeurtenis en elk kanaal."
+  },
+  "roleSummary": {
+    "title": "Wat elke rol mag",
+    "description": "Elk lid heeft één rol in deze organisatie; delen kan meer geven op één agent of tabel.",
+    "yours": "Je rol hier is {role}. Delen kan je meer geven op één agent of tabel.",
+    "you": "Jij",
+    "owner": "Alles, ook de organisatie verwijderen.",
+    "admin": "Leidt de organisatie: leden, instellingen, verbindingen, budgetten en elke agent. Kan haar niet verwijderen.",
+    "builder": "Ziet en start elke agent, workflow en tabel; bewerkt alleen eigen en gedeelde.",
+    "operator": "Houdt alles draaiende: start agents en workflows, beslist goedkeuringen, leest runs. Bouwt niets.",
+    "member": "Bouwt eigen agents, tabellen en workflows en gebruikt wat met hen gedeeld is.",
+    "viewer": "Leest wat met hen gedeeld is. Start en wijzigt niets.",
+    "matrixTitle": "Rechten tonen",
+    "matrixSummary": "{count} rechten, rol per rol, met zoeken"
   }
 }

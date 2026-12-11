@@ -30849,7 +30849,9 @@
     "consoleChanged": "{count, plural, one {# Abweichung von den Vorgaben Ihrer Organisation} other {# Abweichungen von den Vorgaben Ihrer Organisation}}",
     "passwordTitle": "Passwort",
     "accountMoreTitle": "Weitere Kontoeinstellungen",
-    "accountMoreSummary": "Überall abmelden, Sicherheitsaktivität, blockierte Mitglieder, mobile App und Tipps"
+    "accountMoreSummary": "Überall abmelden, Sicherheitsaktivität, blockierte Mitglieder, mobile App und Tipps",
+    "deploymentConsoleTitle": "Was die Konsole anbietet",
+    "deploymentConsoleSummary": "{count, plural, =0 {Navigation, Galerien, Chat-Start, Kosten und Erinnerungen: alles an} one {# Sache für alle ausgeschaltet} other {# Dinge für alle ausgeschaltet}}"
   },
   "notificationPresets": {
     "label": "Was Sie erreicht",
@@ -30859,5 +30861,19 @@
     "allHint": "Jedes Ereignis im Posteingang, per E-Mail und auf dem Telefon.",
     "importantHint": "Alles bleibt im Posteingang; E-Mail und Telefon nur, wenn etwas Sie braucht oder ausfällt.",
     "customHint": "Wählen Sie jedes Ereignis und jeden Kanal selbst."
+  },
+  "roleSummary": {
+    "title": "Was jede Rolle darf",
+    "description": "Jedes Mitglied hat in dieser Organisation eine Rolle; Freigaben können bei einem einzelnen Agenten oder einer Tabelle mehr erlauben.",
+    "yours": "Ihre Rolle hier ist {role}. Freigaben können Ihnen bei einem einzelnen Agenten oder einer Tabelle mehr erlauben.",
+    "you": "Sie",
+    "owner": "Alles, einschließlich des Löschens der Organisation.",
+    "admin": "Führt die Organisation: Mitglieder, Einstellungen, Verbindungen, Budgets und alle Agenten. Kann sie nicht löschen.",
+    "builder": "Sieht und startet jeden Agenten, Workflow und jede Tabelle; bearbeitet nur Eigenes und Freigegebenes.",
+    "operator": "Hält alles am Laufen: startet Agenten und Workflows, entscheidet Freigaben, liest Läufe. Baut nichts.",
+    "member": "Baut eigene Agenten, Tabellen und Workflows und nutzt, was freigegeben wurde.",
+    "viewer": "Liest, was freigegeben wurde. Startet und ändert nichts.",
+    "matrixTitle": "Berechtigungen anzeigen",
+    "matrixSummary": "{count} Berechtigungen, Rolle für Rolle, mit Suche"
   }
 }

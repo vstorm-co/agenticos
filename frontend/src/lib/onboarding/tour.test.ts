@@ -891,7 +891,7 @@ it("gives subscription settings their own help instead of hunting for the old pr
 
 it("opens configuration panels for optional help without expanding the required first-run tour", () => {
   expect(TOUR_STEPS.find((step) => step.id === "personal-console-navigation")).toMatchObject({
-    activate: "personal-console-navigation-open",
+    activate: ["personal-console-expand", "personal-console-navigation-open"],
     optional: true,
   });
   expect(stepsForPage("/projects/project-1", () => true)).toContainEqual(

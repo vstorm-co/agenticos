@@ -31535,7 +31535,9 @@
     "consoleChanged": "{count, plural, one {# change from your organization's defaults} other {# changes from your organization's defaults}}",
     "passwordTitle": "Password",
     "accountMoreTitle": "More account settings",
-    "accountMoreSummary": "Signing out everywhere, security activity, blocked members, the mobile app and tips"
+    "accountMoreSummary": "Signing out everywhere, security activity, blocked members, the mobile app and tips",
+    "deploymentConsoleTitle": "What the console offers",
+    "deploymentConsoleSummary": "{count, plural, =0 {Navigation, galleries, chat home, costs and reminders: all on} one {# thing switched off for everyone} other {# things switched off for everyone}}"
   },
   "notificationPresets": {
     "label": "What reaches you",
@@ -31545,5 +31547,19 @@
     "allHint": "Every event in your inbox, by email and on your phone.",
     "importantHint": "Everything stays in your inbox; email and your phone only when something needs you or breaks.",
     "customHint": "Choose each event and channel yourself."
+  },
+  "roleSummary": {
+    "title": "What each role can do",
+    "description": "Each member has one role in this organization; sharing can give more on a single agent or table.",
+    "yours": "Your role here is {role}. Sharing can give you more on a single agent or table.",
+    "you": "You",
+    "owner": "Everything, including deleting the organization.",
+    "admin": "Runs the organization: members, settings, connections, budgets and every agent. Cannot delete it.",
+    "builder": "Sees and runs every agent, workflow and table; edits only their own and what is shared with them.",
+    "operator": "Keeps things running: runs agents and workflows, decides approvals and reads runs. Builds nothing.",
+    "member": "Builds their own agents, tables and workflows, and uses what is shared with them.",
+    "viewer": "Reads what is shared with them. Runs and changes nothing.",
+    "matrixTitle": "Show permissions",
+    "matrixSummary": "{count} permissions, role by role, with search"
   }
 }

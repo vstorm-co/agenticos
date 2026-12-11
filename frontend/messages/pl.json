@@ -31302,7 +31302,9 @@
     "consoleChanged": "{count, plural, one {# zmiana względem ustawień organizacji} few {# zmiany względem ustawień organizacji} many {# zmian względem ustawień organizacji} other {# zmiany względem ustawień organizacji}}",
     "passwordTitle": "Hasło",
     "accountMoreTitle": "Więcej ustawień konta",
-    "accountMoreSummary": "Wylogowanie wszędzie, aktywność bezpieczeństwa, zablokowane osoby, aplikacja mobilna i podpowiedzi"
+    "accountMoreSummary": "Wylogowanie wszędzie, aktywność bezpieczeństwa, zablokowane osoby, aplikacja mobilna i podpowiedzi",
+    "deploymentConsoleTitle": "Co oferuje konsola",
+    "deploymentConsoleSummary": "{count, plural, =0 {Nawigacja, galerie, start czatu, koszty i przypomnienia: wszystko włączone} one {# rzecz wyłączona dla wszystkich} few {# rzeczy wyłączone dla wszystkich} many {# rzeczy wyłączonych dla wszystkich} other {# rzeczy wyłączonej dla wszystkich}}"
   },
   "notificationPresets": {
     "label": "Co do Ciebie trafia",
@@ -31312,5 +31314,19 @@
     "allHint": "Każde zdarzenie w skrzynce, mailem i na telefonie.",
     "importantHint": "Wszystko zostaje w skrzynce; mail i telefon tylko wtedy, gdy coś na Ciebie czeka albo się psuje.",
     "customHint": "Sam wybierasz każde zdarzenie i kanał."
+  },
+  "roleSummary": {
+    "title": "Co może każda rola",
+    "description": "Każdy członek ma w tej organizacji jedną rolę; udostępnienie może dać więcej przy pojedynczym agencie lub tabeli.",
+    "yours": "Twoja rola tutaj to {role}. Udostępnienie może dać Ci więcej przy pojedynczym agencie lub tabeli.",
+    "you": "Ty",
+    "owner": "Wszystko, łącznie z usunięciem organizacji.",
+    "admin": "Prowadzi organizację: członkowie, ustawienia, połączenia, budżety i wszyscy agenci. Nie może jej usunąć.",
+    "builder": "Widzi i uruchamia każdego agenta, przepływ i tabelę; edytuje tylko swoje i to, co mu udostępniono.",
+    "operator": "Pilnuje, żeby wszystko działało: uruchamia agentów i przepływy, decyduje o zgodach, czyta przebiegi. Niczego nie buduje.",
+    "member": "Buduje własnych agentów, tabele i przepływy oraz korzysta z tego, co mu udostępniono.",
+    "viewer": "Czyta to, co mu udostępniono. Niczego nie uruchamia ani nie zmienia.",
+    "matrixTitle": "Pokaż uprawnienia",
+    "matrixSummary": "{count, plural, one {# uprawnienie} few {# uprawnienia} many {# uprawnień} other {# uprawnienia}}, rola po roli, z wyszukiwaniem"
   }
 }

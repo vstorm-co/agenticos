@@ -319,11 +319,14 @@ export function SettingsFold({
   title,
   summary,
   defaultOpen = false,
+  tour,
   children,
 }: {
   title: string;
   summary: ReactNode;
   defaultOpen?: boolean;
+  /** `data-tour` of the toggle, for a tour step whose target is folded inside. */
+  tour?: string;
   children: ReactNode;
 }) {
   const panelId = useId();
@@ -339,6 +342,7 @@ export function SettingsFold({
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
+          data-tour={tour}
           onClick={() => setOpen(!open)}
           data-press-feedback="quiet"
           className="hover:bg-foreground/[0.03] focus-visible:outline-ring flex w-full items-center gap-4 rounded-xl px-(--card-pad) py-3.5 text-start transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"

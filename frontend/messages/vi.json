@@ -31535,7 +31535,9 @@
     "consoleChanged": "{count, plural, other {# thay đổi so với mặc định của tổ chức}}",
     "passwordTitle": "Mật khẩu",
     "accountMoreTitle": "Cài đặt tài khoản khác",
-    "accountMoreSummary": "Đăng xuất mọi nơi, hoạt động bảo mật, thành viên bị chặn, ứng dụng di động và mẹo"
+    "accountMoreSummary": "Đăng xuất mọi nơi, hoạt động bảo mật, thành viên bị chặn, ứng dụng di động và mẹo",
+    "deploymentConsoleTitle": "Những gì bảng điều khiển cung cấp",
+    "deploymentConsoleSummary": "{count, plural, =0 {Điều hướng, thư viện, trang chat, chi phí và nhắc nhở: tất cả đều bật} other {# mục đã tắt cho mọi người}}"
   },
   "notificationPresets": {
     "label": "Những gì đến với bạn",
@@ -31545,5 +31547,19 @@
     "allHint": "Mọi sự kiện trong hộp thư, qua email và trên điện thoại.",
     "importantHint": "Mọi thứ vẫn ở hộp thư; email và điện thoại chỉ khi có việc cần bạn hoặc có sự cố.",
     "customHint": "Tự chọn từng sự kiện và kênh."
+  },
+  "roleSummary": {
+    "title": "Mỗi vai trò làm được gì",
+    "description": "Mỗi thành viên có một vai trò trong tổ chức này; chia sẻ có thể cho thêm quyền trên một tác tử hoặc bảng.",
+    "yours": "Vai trò của bạn ở đây là {role}. Chia sẻ có thể cho bạn thêm quyền trên một tác tử hoặc bảng.",
+    "you": "Bạn",
+    "owner": "Mọi thứ, kể cả xóa tổ chức.",
+    "admin": "Điều hành tổ chức: thành viên, cài đặt, kết nối, ngân sách và mọi tác tử. Không thể xóa tổ chức.",
+    "builder": "Xem và chạy mọi tác tử, quy trình và bảng; chỉ sửa của mình và những gì được chia sẻ.",
+    "operator": "Giữ mọi thứ vận hành: chạy tác tử và quy trình, quyết định phê duyệt, đọc lượt chạy. Không xây dựng gì.",
+    "member": "Xây dựng tác tử, bảng và quy trình của mình, và dùng những gì được chia sẻ.",
+    "viewer": "Đọc những gì được chia sẻ. Không chạy hay thay đổi gì.",
+    "matrixTitle": "Hiện quyền",
+    "matrixSummary": "{count} quyền, theo từng vai trò, có tìm kiếm"
   }
 }
