@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
@@ -14,6 +15,8 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelSession
 from app.db.models.conversation import Conversation, Message
+from app.db.models.eval_run import EvalRunCase, EvalRunCaseJudgeRun
+from app.db.models.eval_suite import EvalSuiteResult
 from app.db.models.housekeeping import READ_DAYS_STARTED, HousekeepingReadDay
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.resource_last_use import UsageAggregation
@@ -486,6 +489,38 @@ class TestOtherTypes:
 
         assert item.usage is not None
         assert item.monthly_cost_usd == Decimal(2)
+
+    async def test_a_suite_month_whose_grading_lost_its_price_has_no_total(
+        self, tenant: Tenant
+    ) -> None:
+        db = tenant.db
+        suites = Suites(db, tenant)
+        suite = await suites.suite()
+        await suites.ran(suite, days_ago=2, after_change=False, cost="1")
+        result = await db.scalar(
+            select(EvalSuiteResult).where(EvalSuiteResult.suite_id == suite.id)
+        )
+        assert result is not None
+        result.created_at = NOW - timedelta(days=2)
+        case = await db.scalar(
+            select(EvalRunCase).where(EvalRunCase.eval_run_id == result.eval_run_id)
+        )
+        assert case is not None
+        db.add(
+            EvalRunCaseJudgeRun(
+                agent_run_id=uuid.uuid4(),
+                eval_run_case_id=case.id,
+                organization_id=tenant.org.id,
+            )
+        )
+        await db.flush()
+
+        item = await _item(tenant, tenant.owner, "eval_suite", suite.id)
+
+        assert item.monthly_costs is not None
+        *earlier, current = item.monthly_costs
+        assert (current.kept, current.cost_usd) == (False, None)
+        assert all(month.kept for month in earlier)
 
     async def test_the_newest_history_entries_come_with_a_total(self, tenant: Tenant) -> None:
         agent = await tenant.agent(archived_days=200)

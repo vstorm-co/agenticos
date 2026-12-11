@@ -81,7 +81,8 @@ MONTH_RETENTION: Final[dict[str, tuple[RetentionClass, ...]]] = {
 """The types with a monthly cost, and the classes whose sweep leaves a month's total short.
 
 A workflow's retained spend outlives its runs, ingestion spend is never swept, and an
-eval suite's results keep the runs they started.
+eval suite's results keep the runs they started; a month whose grading lost a price to
+run retention is not kept.
 """
 
 
@@ -204,11 +205,13 @@ class ActivityReader:
         for _ in range(FULL_MONTHS):
             months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
         since = datetime.combine(months[0], time(), tzinfo=self.zone)
-        spent = await self._cost(since=since, grain="month")
+        spent, short = await self._spend(since=since, grain="month")
         cutoff = await self._cutoff(classes)
         costs = []
         for month in months:
-            kept = cutoff is None or datetime.combine(month, time(), tzinfo=self.zone) >= cutoff
+            kept = month not in short and (
+                cutoff is None or datetime.combine(month, time(), tzinfo=self.zone) >= cutoff
+            )
             costs.append(
                 MonthCost(
                     month=month,
@@ -221,7 +224,8 @@ class ActivityReader:
 
     async def spent_since(self, since: datetime) -> Decimal:
         """What a model profile's or a channel bot's runs spent since `since`."""
-        return sum((await self._cost(since=since, grain="month")).values(), Decimal(0))
+        spent, _ = await self._spend(since=since, grain="month")
+        return sum(spent.values(), Decimal(0))
 
     async def _series_start(
         self, series: Series, *, since: datetime, read_floor: datetime | None
@@ -315,7 +319,10 @@ class ActivityReader:
                 )
                 return {day: Bucket(count=len(ids)) for day, ids in runs.items()}
 
-    async def _cost(self, *, since: datetime, grain: Grain) -> dict[date, Decimal]:
+    async def _spend(
+        self, *, since: datetime, grain: Grain
+    ) -> tuple[dict[date, Decimal], set[date]]:
+        """What each bucket spent, and the buckets missing a price retention removed."""
         db, subject = self.db, self.subject
         org, rid, zone = subject.organization_id, subject.resource_id, zone_name(self.zone)
         match subject.resource_type:
@@ -336,15 +343,19 @@ class ActivityReader:
                 runs = await activity_repo.suite_runs(
                     db, organization_id=org, suite_id=rid, since=since, grain=grain, zone=zone
                 )
-                return {
-                    day: await housekeeping_repo.eval_runs_cost(
+                spends = {
+                    day: await housekeeping_repo.eval_runs_spend(
                         db, organization_id=org, eval_run_ids=ids
                     )
                     for day, ids in runs.items()
                 }
+                return (
+                    {day: cost for day, (cost, _) in spends.items()},
+                    {day for day, (_, short) in spends.items() if short},
+                )
             case _:
                 spent = await self._primary(since=since, grain=grain)
-        return {day: bucket.cost for day, bucket in spent.items()}
+        return {day: bucket.cost for day, bucket in spent.items()}, set()
 
     async def _figures(self, since: datetime, *, failed: int) -> ActivityFigures:
         org, rid = self.subject.organization_id, self.subject.resource_id
