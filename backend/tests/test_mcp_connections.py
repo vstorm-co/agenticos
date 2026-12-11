@@ -7723,6 +7723,12 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def list_record_comments() -> str:
         return "comments"
 
+    def list_apps() -> str:
+        return "apps"
+
+    def get_app() -> str:
+        return "app"
+
     inner = FunctionToolset(
         [
             get_my_agenda,
@@ -7731,6 +7737,8 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
             list_agents,
             read_project_file,
             list_record_comments,
+            list_apps,
+            get_app,
         ]
     )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
@@ -7747,3 +7755,6 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     assert ("agenticos_read_project_file" in named) is read_alone
     # A record's comments are for who may open its table, not for the room.
     assert ("agenticos_list_record_comments" in named) is read_alone
+    # An app's public link is a bearer key to it (Codex Security on #3959).
+    assert ("agenticos_list_apps" in named) is read_alone
+    assert ("agenticos_get_app" in named) is read_alone

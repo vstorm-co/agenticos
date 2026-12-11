@@ -15,7 +15,9 @@ UNGATED: frozenset[str] = frozenset(
 
 PERSONAL_READERS: frozenset[str] = frozenset(
     {
+        "get_app",
         "get_my_agenda",
+        "list_apps",
         "list_my_chat_accounts",
         "list_pending_approvals",
         "list_project_files",
@@ -25,7 +27,8 @@ PERSONAL_READERS: frozenset[str] = frozenset(
 )
 """Reads of what the acting person may see and the room may not: their own day,
 accounts and waiting calls, the files of projects they belong to, and the
-comments on records in tables they may open. Offered only where they alone read the
+comments on records in tables they may open, and the apps they may open, whose
+public links are bearer keys to them. Offered only where they alone read the
 answer, never in a room or a chat others read. The approval
 queue is the organization's for a decider and their own calls' arguments for anyone
 else; a project's files are its members', and a room's readers are not checked

@@ -807,6 +807,20 @@ async def test_chat_apps_are_listed_without_their_settings(server: FastMCP, api:
     }
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("tool", ["archive_app", "restore_app"])
+async def test_an_action_on_an_app_answers_without_its_public_link(
+    server: FastMCP, api: MagicMock, tool: str
+) -> None:
+    """Codex Security on #3959: the link is a bearer key, and the answer can reach a
+    chat others read."""
+    api.request.return_value = {"id": str(APP), "title": "Board", "public_url": "https://x/k"}
+
+    result = await server.call_tool(tool, {"artifact_id": str(APP)})
+
+    assert result.structured_content == {"id": str(APP), "title": "Board"}
+
+
 async def test_a_view_config_is_checked_before_the_api_is_called(
     server: FastMCP, api: MagicMock
 ) -> None:

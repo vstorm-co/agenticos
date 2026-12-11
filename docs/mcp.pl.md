@@ -1,5 +1,5 @@
 ---
-source_sha: "5dd780ac0da5"
+source_sha: "c94acea07553"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1531,8 +1531,8 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `list_project_resources` | dostęp do projektu |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | prawo edycji projektu |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | prawo udostępniania zasobu; nigdy sekretu, połączenia MCP ani źródła zdarzeń |
-| `list_apps`, `get_app`, `list_app_versions` | dostęp do aplikacji |
-| `archive_app`, `restore_app` | prawo edycji aplikacji |
+| `list_apps`, `get_app`, `list_app_versions` | dostęp do aplikacji. `list_apps` i `get_app` zwracają publiczny link aplikacji, więc są niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu. |
+| `archive_app`, `restore_app` | prawo edycji aplikacji. Odpowiedź pomija publiczny link. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` na agencie |
 | `archive_workflow`, `restore_workflow` | `workflows:edit` na workflow |
 | `remove_knowledge_document`, `remove_knowledge_source` | prawo edycji bazy wiedzy |

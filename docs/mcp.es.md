@@ -1,5 +1,5 @@
 ---
-source_sha: "5dd780ac0da5"
+source_sha: "c94acea07553"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1579,8 +1579,8 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `list_project_resources` | acceso al proyecto |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | acceso de edición al proyecto |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | el derecho a compartir el recurso; nunca un secreto, una conexión MCP ni una fuente de eventos |
-| `list_apps`, `get_app`, `list_app_versions` | acceso a la app |
-| `archive_app`, `restore_app` | acceso de edición a la app |
+| `list_apps`, `get_app`, `list_app_versions` | acceso a la app. `list_apps` y `get_app` responden con el enlace público de una app, así que no se ofrecen en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `archive_app`, `restore_app` | acceso de edición a la app. La respuesta omite el enlace público. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` sobre el agent |
 | `archive_workflow`, `restore_workflow` | `workflows:edit` sobre el workflow |
 | `remove_knowledge_document`, `remove_knowledge_source` | acceso de edición a la base de conocimiento |

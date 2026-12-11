@@ -62,6 +62,12 @@ MemberRole = Literal["admin", "builder", "operator", "member", "viewer"]
 _BOT_FIELDS = ("id", "platform", "name", "is_active")
 
 
+def _without_link(app: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """An app as an action on it answers, without its public link: the link is a bearer
+    key to the app, and an action's answer can reach a chat others read."""
+    return {key: value for key, value in app.items() if key != "public_url"}
+
+
 def repeat_task_prompt(task_id: UUID, due_in_days: int | None) -> str:
     """The routine's instruction: one copy_task call, naming the task by its id alone.
 
@@ -523,11 +529,11 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
 
     async def archive_app(artifact_id: UUID) -> dict[str, JsonValue]:
         """Archive an app: it leaves lists and its links stop answering. Needs edit access."""
-        return await call("POST", f"/artifacts/{artifact_id}/archive")
+        return _without_link(await call("POST", f"/artifacts/{artifact_id}/archive"))
 
     async def restore_app(artifact_id: UUID) -> dict[str, JsonValue]:
         """Restore an archived app and its links. Needs edit access."""
-        return await call("POST", f"/artifacts/{artifact_id}/unarchive")
+        return _without_link(await call("POST", f"/artifacts/{artifact_id}/unarchive"))
 
     async def archive_agent(agent_id: UUID) -> dict[str, JsonValue]:
         """Archive an agent: it stops answering everywhere and leaves lists. Needs `agents:edit` on it."""

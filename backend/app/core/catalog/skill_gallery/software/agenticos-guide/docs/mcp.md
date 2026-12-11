@@ -1476,8 +1476,8 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `list_project_resources` | access to the project |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source |
-| `list_apps`, `get_app`, `list_app_versions` | access to the app |
-| `archive_app`, `restore_app` | edit access to the app |
+| `list_apps`, `get_app`, `list_app_versions` | access to the app. `list_apps` and `get_app` answer with an app's public link, so they are not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `archive_app`, `restore_app` | edit access to the app. The answer leaves out the public link. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` on the agent |
 | `archive_workflow`, `restore_workflow` | `workflows:edit` on the workflow |
 | `remove_knowledge_document`, `remove_knowledge_source` | edit access to the knowledge base |
