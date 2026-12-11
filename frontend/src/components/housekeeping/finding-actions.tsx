@@ -49,41 +49,9 @@ interface FindingActionsProps {
  */
 export function FindingActions({ finding, actions, plannedPause }: FindingActionsProps) {
   const t = useTranslations("housekeeping");
-  const tErrors = useTranslations("errors");
-  const { snooze, unsnooze, mute, unmute } = useHousekeepingDecisions();
-  const [keeping, setKeeping] = useState(false);
+  const { remindLater, neverRemind, keeping, setKeeping, keepDialog } =
+    useFindingDecisions(finding);
   const planned = announced(finding, plannedPause);
-
-  async function undo(undoing: Promise<void>) {
-    try {
-      await undoing;
-    } catch (error) {
-      toast.error(getErrorMessage(error, tErrors));
-    }
-  }
-
-  async function remindLater(duration: SnoozeDuration) {
-    try {
-      await snooze.mutateAsync({ findingId: finding.id, duration });
-      toast.success(t("snoozed"), {
-        action: { label: t("undo"), onClick: () => void undo(unsnooze.mutateAsync(finding.id)) },
-      });
-    } catch (error) {
-      toast.error(getErrorMessage(error, tErrors));
-    }
-  }
-
-  async function neverRemind() {
-    try {
-      const resource = { resourceType: finding.resource_type, resourceId: finding.resource_id };
-      await mute.mutateAsync(resource);
-      toast.success(t("muted"), {
-        action: { label: t("undo"), onClick: () => void undo(unmute.mutateAsync(resource)) },
-      });
-    } catch (error) {
-      toast.error(getErrorMessage(error, tErrors));
-    }
-  }
 
   return (
     <ReviewScope>
@@ -133,14 +101,65 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
           </DropdownMenuSub>
         </DropdownMenuContent>
       </DropdownMenu>
-      {keeping && (
-        <KeepDialog
-          resourceType={finding.resource_type}
-          resourceId={finding.resource_id}
-          personal={finding.personal}
-          onClose={() => setKeeping(false)}
-        />
-      )}
+      {keeping && keepDialog}
     </ReviewScope>
   );
+}
+
+/**
+ * What every suggestion offers after its own actions - Keep it, Remind me later and
+ * Never - each with the toast and Undo the Review menu shows. The keep dialog is
+ * returned to be mounted while `keeping`.
+ */
+export function useFindingDecisions(finding: HousekeepingFinding) {
+  const t = useTranslations("housekeeping");
+  const tErrors = useTranslations("errors");
+  const { snooze, unsnooze, mute, unmute } = useHousekeepingDecisions();
+  const [keeping, setKeeping] = useState(false);
+
+  async function undo(undoing: Promise<void>) {
+    try {
+      await undoing;
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  async function remindLater(duration: SnoozeDuration) {
+    try {
+      await snooze.mutateAsync({ findingId: finding.id, duration });
+      toast.success(t("snoozed"), {
+        action: { label: t("undo"), onClick: () => void undo(unsnooze.mutateAsync(finding.id)) },
+      });
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  async function neverRemind() {
+    try {
+      const resource = { resourceType: finding.resource_type, resourceId: finding.resource_id };
+      await mute.mutateAsync(resource);
+      toast.success(t("muted"), {
+        action: { label: t("undo"), onClick: () => void undo(unmute.mutateAsync(resource)) },
+      });
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  return {
+    remindLater,
+    neverRemind,
+    keeping,
+    setKeeping,
+    keepDialog: (
+      <KeepDialog
+        resourceType={finding.resource_type}
+        resourceId={finding.resource_id}
+        personal={finding.personal}
+        onClose={() => setKeeping(false)}
+      />
+    ),
+  };
 }

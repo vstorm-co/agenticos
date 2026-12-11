@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -24,6 +24,19 @@ interface RowActionsProps {
   finding: HousekeepingFinding;
   /** Opening the resource where it lives, offered after the row's own actions. */
   open: FindingAction;
+  /**
+   * What draws the actions; the Review menu by default. The detail panel draws the same
+   * list as rows, so the two cannot offer different actions for one suggestion.
+   */
+  render?: (actions: FindingAction[]) => ReactNode;
+}
+
+type Draw = (actions: FindingAction[]) => ReactNode;
+
+interface SubProps {
+  finding: HousekeepingFinding;
+  open: FindingAction;
+  draw: Draw;
 }
 
 /**
@@ -45,66 +58,68 @@ const ARCHIVED_IN_DIALOG = new Set([
  * confirmations as the resource's own tab; a delete, a revocation, a schedule change
  * or anything about keys and models keeps Open, which goes to where that is decided.
  */
-export function HousekeepingRowActions({ finding, open }: RowActionsProps) {
+export function HousekeepingRowActions({ finding, open, render }: RowActionsProps) {
   const reason = finding.reason_key;
+  const draw: Draw =
+    render ?? ((actions) => <FindingActions finding={finding} actions={actions} />);
   switch (finding.resource_type) {
     case "agent":
       return AGENT_OPEN_ONLY.has(reason) ? (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       ) : (
-        <AgentActions finding={finding} />
+        <AgentActions draw={draw} finding={finding} />
       );
     case "workflow":
       return reason === "no_run" ? (
-        <WorkflowActions finding={finding} open={open} />
+        <WorkflowActions draw={draw} finding={finding} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "routine":
       return finding.parent_id && (reason === "output_unread" || reason === "paused_long") ? (
-        <RoutineActions finding={finding} agentId={finding.parent_id} open={open} />
+        <RoutineActions draw={draw} finding={finding} agentId={finding.parent_id} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "watch":
       return reason === "output_unread" || reason === "paused_long" ? (
-        <WatchActions finding={finding} open={open} />
+        <WatchActions draw={draw} finding={finding} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "knowledge_base":
       return reason === "not_searched" && !finding.params.is_default ? (
-        <DialogArchiveActions finding={finding} open={open} />
+        <DialogArchiveActions draw={draw} finding={finding} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "skill":
     case "mcp_connection":
       return ARCHIVED_IN_DIALOG.has(`${finding.resource_type}:${reason}`) ? (
-        <DialogArchiveActions finding={finding} open={open} />
+        <DialogArchiveActions draw={draw} finding={finding} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "skill_fork":
       return reason === "fork_unused" ? (
-        <ForkActions finding={finding} open={open} />
+        <ForkActions draw={draw} finding={finding} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "channel_bot":
       return reason === "no_message" ? (
-        <BotActions finding={finding} open={open} />
+        <BotActions draw={draw} finding={finding} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     case "eval_suite":
       return finding.parent_id && reason === "schedule_unchanged" ? (
-        <SuiteActions finding={finding} agentId={finding.parent_id} open={open} />
+        <SuiteActions draw={draw} finding={finding} agentId={finding.parent_id} open={open} />
       ) : (
-        <FindingActions finding={finding} actions={[open]} />
+        draw([open])
       );
     default:
-      return <FindingActions finding={finding} actions={[open]} />;
+      return draw([open]);
   }
 }
 
@@ -122,16 +137,13 @@ function useRefreshSuggestions() {
 }
 
 /** An agent's own name links to it on the row, so its menu offers Archive alone. */
-function AgentActions({ finding }: { finding: HousekeepingFinding }) {
+function AgentActions({ finding, draw }: { finding: HousekeepingFinding; draw: Draw }) {
   const archiveLabel = useArchiveLabel();
   const refresh = useRefreshSuggestions();
   const [archiving, setArchiving] = useState(false);
   return (
     <>
-      <FindingActions
-        finding={finding}
-        actions={[{ key: "archive", label: archiveLabel, onSelect: () => setArchiving(true) }]}
-      />
+      {draw([{ key: "archive", label: archiveLabel, onSelect: () => setArchiving(true) }])}
       {archiving && (
         <ArchiveAgentDialog
           agent={{ id: finding.resource_id, name: finding.resource_name }}
@@ -145,26 +157,21 @@ function AgentActions({ finding }: { finding: HousekeepingFinding }) {
   );
 }
 
-function WorkflowActions({ finding, open }: RowActionsProps) {
+function WorkflowActions({ finding, open, draw }: SubProps) {
   const archiveLabel = useArchiveLabel();
   const { archive } = useWorkflowActions();
   const refresh = useRefreshSuggestions();
-  return (
-    <FindingActions
-      finding={finding}
-      actions={[
-        {
-          key: "archive",
-          label: archiveLabel,
-          onSelect: () => archive.mutate(finding.resource_id, { onSuccess: refresh }),
-        },
-        open,
-      ]}
-    />
-  );
+  return draw([
+    {
+      key: "archive",
+      label: archiveLabel,
+      onSelect: () => archive.mutate(finding.resource_id, { onSuccess: refresh }),
+    },
+    open,
+  ]);
 }
 
-function RoutineActions({ finding, agentId, open }: RowActionsProps & { agentId: string }) {
+function RoutineActions({ finding, agentId, open, draw }: SubProps & { agentId: string }) {
   const t = useTranslations("housekeeping.actions");
   const { setActive, archive } = useTriggers(agentId);
   const refresh = useRefreshSuggestions();
@@ -189,10 +196,10 @@ function RoutineActions({ finding, agentId, open }: RowActionsProps & { agentId:
     },
     open,
   ];
-  return <FindingActions finding={finding} actions={actions} />;
+  return draw(actions);
 }
 
-function WatchActions({ finding, open }: RowActionsProps) {
+function WatchActions({ finding, open, draw }: SubProps) {
   const t = useTranslations("housekeeping.actions");
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
@@ -228,10 +235,10 @@ function WatchActions({ finding, open }: RowActionsProps) {
     },
     open,
   ];
-  return <FindingActions finding={finding} actions={actions} />;
+  return draw(actions);
 }
 
-function DialogArchiveActions({ finding, open }: RowActionsProps) {
+function DialogArchiveActions({ finding, open, draw }: SubProps) {
   const archiveLabel = useArchiveLabel();
   const refresh = useRefreshSuggestions();
   const [archiving, setArchiving] = useState(false);
@@ -243,13 +250,7 @@ function DialogArchiveActions({ finding, open }: RowActionsProps) {
   };
   return (
     <>
-      <FindingActions
-        finding={finding}
-        actions={[
-          { key: "archive", label: archiveLabel, onSelect: () => setArchiving(true) },
-          open,
-        ]}
-      />
+      {draw([{ key: "archive", label: archiveLabel, onSelect: () => setArchiving(true) }, open])}
       {archiving && finding.resource_type === "knowledge_base" && (
         <ArchiveKBDialog kb={target} open onOpenChange={onOpenChange} />
       )}
@@ -268,60 +269,45 @@ function DialogArchiveActions({ finding, open }: RowActionsProps) {
   );
 }
 
-function ForkActions({ finding, open }: RowActionsProps) {
+function ForkActions({ finding, open, draw }: SubProps) {
   const t = useTranslations("housekeeping.actions");
   const archiveFork = useSkillForkArchive();
-  return (
-    <FindingActions
-      finding={finding}
-      actions={[
-        {
-          key: "archive",
-          label: t("archiveFork"),
-          onSelect: () =>
-            archiveFork.mutate({
-              skillId: String(finding.params.skill_id),
-              forkId: finding.resource_id,
-            }),
-        },
-        open,
-      ]}
-    />
-  );
+  return draw([
+    {
+      key: "archive",
+      label: t("archiveFork"),
+      onSelect: () =>
+        archiveFork.mutate({
+          skillId: String(finding.params.skill_id),
+          forkId: finding.resource_id,
+        }),
+    },
+    open,
+  ]);
 }
 
-function BotActions({ finding, open }: RowActionsProps) {
+function BotActions({ finding, open, draw }: SubProps) {
   const t = useTranslations("housekeeping.actions");
   const { setActive } = useChannelBots(false);
-  return (
-    <FindingActions
-      finding={finding}
-      actions={[
-        {
-          key: "deactivate",
-          label: t("deactivate"),
-          onSelect: () => setActive.mutate({ botId: finding.resource_id, isActive: false }),
-        },
-        open,
-      ]}
-    />
-  );
+  return draw([
+    {
+      key: "deactivate",
+      label: t("deactivate"),
+      onSelect: () => setActive.mutate({ botId: finding.resource_id, isActive: false }),
+    },
+    open,
+  ]);
 }
 
-function SuiteActions({ finding, agentId, open }: RowActionsProps & { agentId: string }) {
+function SuiteActions({ finding, agentId, open, draw }: SubProps & { agentId: string }) {
   const t = useTranslations("housekeeping.actions");
   const { pause } = useSuiteReview();
-  return (
-    <FindingActions
-      finding={finding}
-      actions={[
-        {
-          key: "pause",
-          label: t("pause"),
-          onSelect: () => pause.mutate({ agentId, suiteId: finding.resource_id }),
-        },
-        open,
-      ]}
-    />
-  );
+  return draw([
+    {
+      key: "pause",
+      label: t("pause"),
+      onSelect: () => pause.mutate({ agentId, suiteId: finding.resource_id }),
+    },
+    open,
+  ]);
 }
