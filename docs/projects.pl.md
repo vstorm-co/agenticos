@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "abc23bedee41"
+source_sha: "cf00e8c0cbb3"
 ---
 
 # Projekty { #projects }
@@ -230,6 +230,9 @@ który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
 - Menu **…** pliku lub folderu pozwala zmienić nazwę, przenieść lub usunąć.
   Przeciągnij element na folder albo na **Pliki projektu**, aby przenieść go do
   katalogu głównego. Istniejący element docelowy nie zostanie nadpisany.
+- Wybierz **Pliki projektu**, aby obok drzewa zobaczyć zawartość głównego
+  folderu. Otwórz tam folder, aby zobaczyć, co zawiera, albo plik, aby go
+  przeczytać; ścieżka nad listą prowadzi z powrotem w górę.
 - **Edytuj plik** otwiera cały plik tekstowy UTF-8 do 1 MiB. Zapisz zmiany lub
   potwierdź ich odrzucenie przed zamknięciem. Zapis odrzuca wersję zmienioną od
   otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję.

@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "abc23bedee41"
+source_sha: "cf00e8c0cbb3"
 ---
 
 # Proyectos { #projects }
@@ -242,6 +242,9 @@ el sitio.
 - El menú **…** de un archivo o carpeta permite cambiar el nombre, mover o
   eliminar. Arrastra un elemento a una carpeta o a **Archivos del proyecto** para
   moverlo a la raíz. Nunca se sobrescribe un destino existente.
+- Selecciona **Archivos del proyecto** para ver la carpeta raíz junto al árbol.
+  Abre allí una carpeta para ver su contenido o un archivo para leerlo; la ruta
+  sobre la lista lleva de vuelta hacia arriba.
 - **Editar archivo** abre archivos de texto UTF-8 completos de hasta 1 MiB.
   Guarda los cambios o confirma que quieres descartarlos antes de cerrar. Si el
   archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo.

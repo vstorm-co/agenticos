@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "abc23bedee41"
+source_sha: "cf00e8c0cbb3"
 ---
 
 # Projekte { #projects }
@@ -243,6 +243,9 @@ neben einer Ansicht, die Markdown, PDFs, Bilder, Tabellen und Code direkt öffne
   verschieben oder löschen. Ziehe einen Eintrag auf einen Ordner oder auf
   **Projektdateien**, um ihn ins Stammverzeichnis zu verschieben. Ein bestehendes
   Ziel wird nie überschrieben.
+- Wähle **Projektdateien**, um den obersten Ordner neben dem Baum aufzulisten.
+  Öffne dort einen Ordner, um seinen Inhalt zu sehen, oder eine Datei, um sie zu
+  lesen; der Pfad über der Liste führt wieder nach oben.
 - **Datei bearbeiten** öffnet vollständige UTF-8-Textdateien bis 1 MiB. Speichere
   Änderungen oder bestätige das Verwerfen vor dem Schließen. Wurde die Datei
   seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut.

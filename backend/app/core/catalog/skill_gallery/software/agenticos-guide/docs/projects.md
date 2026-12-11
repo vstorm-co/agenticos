@@ -228,6 +228,9 @@ that opens Markdown, PDFs, images, spreadsheets and code in place.
 - Use the **…** menu on a file or folder to rename, move or delete it. Drag an
   entry onto a folder to move it, or onto **Project files** to move it to the root.
   An existing destination is never overwritten.
+- Select **Project files** to list the top folder beside the tree. Open a folder
+  there to see what it holds, a file to read it, and use the path above the
+  listing to go back up.
 - **Edit file** opens a complete UTF-8 text file up to 1 MiB. Save your changes or
   confirm discarding them before closing. Saving refuses a revision that changed
   since the editor opened; reopen the file to review the newer version.

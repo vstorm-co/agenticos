@@ -922,3 +922,46 @@ it("opens a selected project file in the full-screen reader on a phone", async (
   expect(screen.getByRole("button", { name: "brief.md" })).toHaveFocus();
   expect(document.body.style.overflow).not.toBe("hidden");
 });
+
+it("lists a folder beside the tree once the top of the project's files is clicked", async () => {
+  const files = listing([
+    file("notes", { is_dir: true }),
+    file("notes/plan.md"),
+    file("notes/drafts", { is_dir: true }),
+    file("notes/drafts/one.md"),
+    file("brief.md"),
+  ]);
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={files}
+      isLoading={false}
+      error={null}
+      onMove={vi.fn()}
+    />,
+  );
+  // Nothing chosen yet: the pane waits for a file.
+  expect(screen.getByText("Pick a file to read it here.")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Project files" }));
+  expect(screen.queryByText("Pick a file to read it here.")).toBeNull();
+  // The tree's rows and the pane's tiles both name the folder now.
+  expect(screen.getAllByRole("button", { name: /^notes/ })).toHaveLength(2);
+  expect(screen.getByText("2 files")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "notes 2 files" }));
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "drafts 1 file" })).toBeInTheDocument();
+
+  // The breadcrumb leads back up; the tree's own top row does the same.
+  const [, crumb] = screen.getAllByRole("button", { name: "Project files" });
+  if (!crumb) throw new Error("Missing breadcrumb");
+  await userEvent.click(crumb);
+  expect(
+    screen.getByRole("button", { name: "Project files", current: "location" }),
+  ).toBeInTheDocument();
+  const brief = screen.getAllByRole("button", { name: "brief.md" }).at(-1);
+  if (!brief) throw new Error("Missing file tile");
+  await userEvent.click(brief);
+  expect(screen.queryByRole("button", { name: "Project files", current: "location" })).toBeNull();
+});
