@@ -150,6 +150,23 @@ class TestCaptionBuffer:
         assert buffer.add("r1", "Ann", "Hello, how are you?", 8.0) == []
         assert buffer.due(20.0) == []
 
+    @pytest.mark.parametrize(
+        ("growing", "added"),
+        [
+            (["你好", "你好世界", "你好世界\uff0c我们开始吧"], "我们开始吧"),
+            (["こんにちは", "こんにちは皆さん", "こんにちは皆さん、始めましょう"], "始めましょう"),
+            (["สวัสดี", "สวัสดีครับ", "สวัสดีครับ เริ่มกันเลย"], "เริ่มกันเลย"),
+        ],
+    )
+    def test_a_row_growing_in_a_script_without_spaces_settles_once(self, growing, added):
+        buffer = CaptionBuffer()
+        for now, text in enumerate(growing[:-1], start=1):
+            assert buffer.add("r1", "Ann", text, float(now)) == []
+
+        assert texts(buffer.flush()) == [growing[-2]]
+        buffer.add("r1", "Ann", growing[-1], 10.0)
+        assert texts(buffer.flush()) == [added]
+
     def test_the_same_words_said_again_in_a_new_row_are_kept(self):
         """Yes / I agree / Yes: three things said, not one remembered and two dropped."""
         buffer = CaptionBuffer()

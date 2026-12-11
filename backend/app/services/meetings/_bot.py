@@ -214,21 +214,47 @@ PRESSED_SECONDS = 1.0
 NOTICE_SECONDS = 5.0
 
 
+_UNSPACED = (
+    "CJK ",
+    "HIRAGANA",
+    "KATAKANA",
+    "HALFWIDTH KATAKANA",
+    "THAI",
+    "LAO",
+    "KHMER",
+    "MYANMAR",
+)
+"""Scripts written without spaces between words, by the start of their characters' names."""
+
+
+def _alone(char: str) -> bool:
+    """A character of a script with no spaces between its words, which counts as a word of its own.
+
+    Without this, "你好" growing into "你好世界" would be one word becoming another,
+    and every update of a growing Chinese or Japanese row a new sentence.
+    """
+    return unicodedata.name(char, "").startswith(_UNSPACED)
+
+
 def _words(text: str) -> list[str]:
     folded = unicodedata.normalize("NFKC", text).casefold()
-    return "".join(ch if ch.isalnum() else " " for ch in folded).split()
+    return "".join(
+        f" {ch} " if _alone(ch) else ch if ch.isalnum() else " " for ch in folded
+    ).split()
 
 
 def _after_words(text: str, count: int) -> str:
     """`text` from its `count`+1-th word on, as the call wrote it; empty when it has no more."""
     seen, in_word = 0, False
     for at, char in enumerate(text):
-        alnum = any(part.isalnum() for part in unicodedata.normalize("NFKC", char))
-        if alnum and not in_word:
-            if seen == count:
-                return text[at:]
-            seen += 1
-        in_word = alnum
+        for part in unicodedata.normalize("NFKC", char):
+            alone = _alone(part)
+            starts = alone or (part.isalnum() and not in_word)
+            if starts:
+                if seen == count:
+                    return text[at:]
+                seen += 1
+            in_word = part.isalnum() and not alone
     return ""
 
 

@@ -92,16 +92,20 @@ async def get_by_request_key(db: AsyncSession, request_key: UUID) -> Meeting | N
     return result.scalar_one_or_none()
 
 
-async def active_for_url(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, url: str
+async def active_for_call(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, call: str
 ) -> Meeting | None:
-    """The member's bot already in (or on its way into) this exact call, if any."""
+    """The member's bot already in (or on its way into) this call, if any.
+
+    `call` is a canonical meeting link without its query: a link that differs
+    only there - another `authuser` - is the same call.
+    """
     result = await db.execute(
         select(Meeting)
         .where(
             Meeting.organization_id == organization_id,
             Meeting.user_id == user_id,
-            Meeting.url == url,
+            func.split_part(Meeting.url, "?", 1) == call,
             Meeting.status.in_(_ACTIVE),
         )
         .order_by(Meeting.created_at.desc())

@@ -159,10 +159,14 @@ class TestSending:
         with pytest.raises(ConflictError):
             await join(db, await second_member(db, world.ctx), key=key)
 
-    async def test_the_member_already_in_a_call_is_not_sent_twice(self, db, world):
+    @pytest.mark.parametrize(
+        "again", [LINK, f"{LINK}?authuser=0", "https://meet.google.com/ABC-DEFG-HIJ?pli=1#x"]
+    )
+    async def test_the_member_already_in_a_call_is_not_sent_twice(self, db, world, again):
+        """Another account selector or a tracking parameter in the link is still the same call."""
         first = await join(db, world.ctx)
 
-        assert (await join(db, world.ctx, url=f"{LINK}")).id == first.id
+        assert (await join(db, world.ctx, url=again)).id == first.id
 
     async def test_the_organizations_limit_of_bots_in_calls_is_enforced(self, db, world):
         await join(db, world.ctx, url=LINK)

@@ -85,8 +85,11 @@ class MeetingService:
             raise BadRequestError(
                 message="That is not a Google Meet meeting link, such as https://meet.google.com/abc-defg-hij"
             )
-        same_call = await meeting_repo.active_for_url(
-            self.db, organization_id=ctx.organization_id, user_id=user_id, url=link
+        same_call = await meeting_repo.active_for_call(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            call=link.split("?", 1)[0],
         )
         if same_call is not None:
             return same_call
