@@ -260,6 +260,22 @@ describe("whole-channel changes", () => {
     expect(result.current.isEnabled("run_completed", "email")).toBe(true);
   });
 
+  it("applies a preset as one write of exactly its pairs", async () => {
+    const result = await hook(list);
+    vi.mocked(api.updateNotificationPreferences).mockImplementation(async (items) => items);
+    const preset: NotificationPreference[] = [
+      { event_type: "run_completed", channel: "email", enabled: false },
+      { event_type: "run_failed", channel: "email", enabled: true },
+    ];
+
+    await act(async () => {
+      await result.current.applyPreset(preset);
+    });
+
+    expect(api.updateNotificationPreferences).toHaveBeenCalledWith(preset);
+    await waitFor(() => expect(result.current.isEnabled("run_completed", "email")).toBe(false));
+  });
+
   it("cancels the list read before merging", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const cancelSpy = vi.spyOn(client, "cancelQueries");

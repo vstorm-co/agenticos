@@ -97,6 +97,7 @@ import * as rag from "./rag/[[...path]]/route";
 import * as ratings from "./ratings/[[...path]]/route";
 import * as roles from "./roles/[[...path]]/route";
 import * as runs from "./runs/[[...path]]/route";
+import * as runRequests from "./run-requests/[[...path]]/route";
 import * as triggerTemplates from "./trigger-templates/[[...path]]/route";
 import * as sandboxConnections from "./sandbox-connections/[[...path]]/route";
 import * as sandboxWorkspaces from "./sandbox-workspaces/[[...path]]/route";
@@ -328,6 +329,17 @@ describe("the proxied route mounts", () => {
     expect(Object.keys(workflowLogs)).toEqual(["GET"]);
     const response = await workflowLogs.GET(
       new NextRequest("http://localhost:3000/api/workflow-logs"),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("mounts a queued run's outcome as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(runRequests)).toEqual(["GET"]);
+    const response = await runRequests.GET(
+      new NextRequest("http://localhost:3000/api/run-requests/r1"),
     );
 
     expect(response.status).toBe(401);

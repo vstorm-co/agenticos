@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -29,9 +29,9 @@ export function useToggleReaction(message: ChatMessage): ((emoji: string) => voi
   const savedId = message.persistedId ?? (message.isTemporaryId ? undefined : message.id);
   const conversationId = message.conversationId;
 
-  const toggle = useCallback(
-    (emoji: string) => {
-      if (!savedId || !conversationId) return;
+  return useMemo(() => {
+    if (!savedId || !conversationId || message.isStreaming) return null;
+    return (emoji: string) => {
       const name = me?.full_name || me?.email || "";
       // What is on screen now, after any click still saving - not this render's copy.
       const current =
@@ -65,9 +65,6 @@ export function useToggleReaction(message: ChatMessage): ((emoji: string) => voi
           },
         ),
       );
-    },
-    [savedId, conversationId, me, message.id, updateMessage, tErrors],
-  );
-
-  return savedId && conversationId && !message.isStreaming ? toggle : null;
+    };
+  }, [savedId, conversationId, message.isStreaming, me, message.id, updateMessage, tErrors]);
 }

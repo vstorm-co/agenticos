@@ -37,11 +37,10 @@ export function DraftSegment({
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const prose = field.format === "text" || field.format === "markdown";
-  const save = async () => {
-    if (editing === null || onCorrect === undefined) return;
+  const save = async (text: string, correct: (text: string) => Promise<boolean>) => {
     setSaving(true);
     try {
-      const learns = await onCorrect(editing);
+      const learns = await correct(text);
       toast.success(tDrafts(learns ? "savedAndLearning" : "saved"));
       setEditing(null);
     } catch (error) {
@@ -50,7 +49,8 @@ export function DraftSegment({
       setSaving(false);
     }
   };
-  if (editing !== null) {
+  // The editor opens only from Edit, which is offered only with `onCorrect`.
+  if (editing !== null && onCorrect) {
     return (
       <div
         data-draft-segment
@@ -71,7 +71,7 @@ export function DraftSegment({
             type="button"
             size="sm"
             disabled={saving || editing.trim() === ""}
-            onClick={() => void save()}
+            onClick={() => void save(editing, onCorrect)}
           >
             {tDrafts("save")}
           </Button>

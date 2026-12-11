@@ -2016,6 +2016,39 @@ describe("on a phone", () => {
     expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
   });
 
+  it("leaves a two-finger touch, a stray move and a tremble alone", () => {
+    item({ conversationId: "c-1" });
+
+    // Two fingers are a pinch: no press starts.
+    fireEvent.touchStart(row(), {
+      touches: [
+        { clientX: 10, clientY: 100 },
+        { clientX: 60, clientY: 100 },
+      ],
+    });
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+    // A move with no touch begun on the message, and one with no finger, do nothing.
+    fireEvent.touchMove(row(), touchAt(90));
+    fireEvent.touchStart(row(), touchAt(10));
+    fireEvent.touchMove(row(), { touches: [] });
+    // A finger trembling within a few pixels is still a press.
+    fireEvent.touchMove(row(), touchAt(12, 102));
+    act(() => vi.advanceTimersByTime(500));
+    expect(screen.getByRole("dialog", { name: "Message actions" })).toBeInTheDocument();
+  });
+
+  it("lets go of a pull brought back under the threshold before the finger lifts", () => {
+    item({ conversationId: "c-1" });
+
+    fireEvent.touchStart(row(), touchAt(10));
+    fireEvent.touchMove(row(), touchAt(30));
+    fireEvent.touchMove(row(), touchAt(90));
+    fireEvent.touchMove(row(), touchAt(30));
+    fireEvent.touchEnd(row());
+    expect(useChatStore.getState().replyTo).toBeNull();
+  });
+
   it("offers nothing before the streamed turn finishes", () => {
     item({ isStreaming: true });
 

@@ -73,6 +73,19 @@ describe("planProgress", () => {
     expect(steps.map((step) => step.status)).toEqual(["completed", "completed", "pending"]);
   });
 
+  it("compares list arguments in order, so a reordered list is a changed argument", () => {
+    const listed = readOperatorPlan({
+      plan: {
+        ...PLAN,
+        steps: [{ ...PLAN.steps[1], arguments: { ...ARGS, days: ["mon", "fri"] } }],
+      },
+    })!;
+    const same = call("agenticos_create_routine", { ...ARGS, days: ["mon", "fri"] });
+    const swapped = call("agenticos_create_routine", { ...ARGS, days: ["fri", "mon"] });
+    expect(planProgress(listed, [same], never)[0]?.status).toBe("completed");
+    expect(planProgress(listed, [swapped], never)[0]?.status).toBe("pending");
+  });
+
   it("leaves a step whose call changed an argument pending", () => {
     const changed = call("agenticos_create_routine", { ...ARGS, prompt: "Other" });
     expect(planProgress(plan, [changed], never)[1]?.status).toBe("pending");

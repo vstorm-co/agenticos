@@ -27,11 +27,16 @@ vi.mock("./memory-object-library", () => ({
 }));
 
 const objectState = vi.hoisted(() => ({ count: 1 }));
+const getMemoryObjects = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/memory-api", () => ({ getMemoryObjects }));
 // The workspace asks whether any object exists before it offers the Objects tab.
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({
-    data: { items: Array.from({ length: objectState.count }, () => ({})), next_cursor: null },
-  }),
+  useQuery: ({ queryFn }: { queryFn: () => unknown }) => {
+    queryFn();
+    return {
+      data: { items: Array.from({ length: objectState.count }, () => ({})), next_cursor: null },
+    };
+  },
 }));
 vi.mock("./my-claims", () => ({ MyClaims: () => <p>memory-list</p> }));
 vi.mock("./memory-operations", () => ({ MemoryOperations: () => <p>rule-and-backfill</p> }));
@@ -49,6 +54,8 @@ describe("memory workspace", () => {
     const user = userEvent.setup();
     render(<MyMemory />);
     expect(useAgents).toHaveBeenCalledWith({ includeArchived: true, enabled: false });
+    // Whether the Objects tab is worth offering is read from the library on screen.
+    expect(getMemoryObjects).toHaveBeenCalledWith("personal", "", "all", null);
     const memories = screen.getByRole("tab", { name: "memories" });
     const notes = screen.getByRole("tab", { name: "notes" });
     expect(memories).toHaveAttribute("aria-selected", "true");

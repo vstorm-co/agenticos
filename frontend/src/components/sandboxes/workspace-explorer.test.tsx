@@ -923,6 +923,30 @@ it("opens a selected project file in the full-screen reader on a phone", async (
   expect(document.body.style.overflow).not.toBe("hidden");
 });
 
+it("falls back to the top of the files when the folder on screen is moved away", async () => {
+  const before = listing([
+    file("notes", { is_dir: true }),
+    file("notes/plan.md"),
+    file("brief.md"),
+  ]);
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    isLoading: false,
+    error: null,
+    onMove: vi.fn(),
+  };
+  const { rerender } = render(<FileExplorer {...props} files={before} />);
+  await userEvent.click(screen.getByRole("button", { name: "Project files" }));
+  await userEvent.click(screen.getByRole("button", { name: "notes 1 file" }));
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
+
+  rerender(<FileExplorer {...props} files={listing([file("brief.md")])} />);
+  expect(
+    screen.getByRole("button", { name: "Project files", current: "location" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "notes", current: "location" })).toBeNull();
+});
+
 it("lists a folder beside the tree once the top of the project's files is clicked", async () => {
   const files = listing([
     file("notes", { is_dir: true }),
@@ -952,6 +976,15 @@ it("lists a folder beside the tree once the top of the project's files is clicke
   await userEvent.click(screen.getByRole("button", { name: "notes 2 files" }));
   expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "drafts 1 file" })).toBeInTheDocument();
+  // One level deeper, the crumb of the folder above leads back to it.
+  await userEvent.click(screen.getByRole("button", { name: "drafts 1 file" }));
+  expect(screen.getByRole("button", { name: "drafts", current: "location" })).toBeInTheDocument();
+  const parent = screen
+    .getAllByRole("button", { name: "notes", current: false })
+    .find((button) => button.previousElementSibling?.tagName.toLowerCase() === "svg");
+  if (!parent) throw new Error("Missing parent crumb");
+  await userEvent.click(parent);
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
 
   // The breadcrumb leads back up; the tree's own top row does the same.
   const [, crumb] = screen.getAllByRole("button", { name: "Project files" });

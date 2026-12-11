@@ -57,8 +57,8 @@ export function useMessageTouch({ onLongPress, onReply, towards }: MessageTouchI
 
   const onTouchStart = useCallback(
     (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
-      const touch = event.touches[0] as Touch | undefined;
+      // A second finger is a pinch, never a gesture on the message.
+      const touch = event.touches.length === 1 ? event.touches[0] : undefined;
       if (touch === undefined) return;
       const target = event.target instanceof Element ? event.target : null;
       start.current = {

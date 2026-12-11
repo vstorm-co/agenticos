@@ -95,6 +95,10 @@ describe("SuggestionRows", () => {
     await userEvent.click(detail);
     expect(detail).not.toHaveClass("line-clamp-1");
     expect(detail).toHaveAttribute("aria-expanded", "true");
+    // Pressed again, it folds back to its one line.
+    await userEvent.click(detail);
+    expect(detail).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(detail);
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Title selected" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Done" }));
@@ -220,6 +224,21 @@ it("opens the working chat without marking its draft as completed", async () => 
   );
   await userEvent.click(screen.getByRole("button", { name: "More actions for Title draft" }));
   expect(screen.getByRole("menuitem", { name: "Open conversation" })).toHaveAttribute(
+    "href",
+    `/chat?id=${chat}`,
+  );
+  expect(state.accept).not.toHaveBeenCalled();
+});
+
+it("opens the working chat from a dense row, beside taking the suggestion", async () => {
+  const chat = "00000000-0000-4000-8000-000000000124";
+  render(
+    <SuggestionRows
+      items={[item("draft", { kind: "finding", payload: { conversation_id: chat } })]}
+      dense
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Open conversation" })).toHaveAttribute(
     "href",
     `/chat?id=${chat}`,
   );

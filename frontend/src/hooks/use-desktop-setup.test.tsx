@@ -180,4 +180,11 @@ it("reads the model from AgenticOS while the Architect is off", () => {
   env.agents = [{ id: "starter", status: "published", can_run: true, is_starter: true }];
   rerender();
   expect(model()).toMatchObject({ state: "ready", href: undefined });
+  env.agentLoading = true;
+  rerender();
+  expect(model()?.state).toBe("checking");
+  env.agentLoading = false;
+  env.agentError = new Error("down");
+  rerender();
+  expect(model()?.state).toBe("error");
 });

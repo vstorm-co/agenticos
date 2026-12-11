@@ -58,6 +58,7 @@ describe("parseDirective", () => {
     ["a limit that is no number", "table-view", `table: ${T}\nlimit: ten`],
     ["a chart without its group", "table-chart", `table: ${T}`],
     ["an unknown chart type", "table-chart", `table: ${T}\ngroup: ${C}\ntype: radar`],
+    ["a chart with a key it does not know", "table-chart", `table: ${T}\ngroup: ${C}\nstack: yes`],
     ["a value that is no id", "table-chart", `table: ${T}\ngroup: ${C}\nvalue: amount`],
   ])("leaves %s to render as code", (_, language, source) => {
     expect(parseDirective(language, source)).toBeNull();
