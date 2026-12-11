@@ -152,3 +152,71 @@ def test_publishing_holds_housekeeping_before_anything_it_audits() -> None:
     assert any(line < first for line in _holds(freeze)), (
         f"{_where(path, freeze.lineno)} _freeze() audits before calling {HOLD}()."
     )
+
+
+NOTICES = frozenset(
+    {"housekeeping_failed", "housekeeping_pause_settled", "housekeeping_pause_planned"}
+)
+"""What the nightly passes write to a person: each key-shares the recipient's user row."""
+
+
+@cache
+def _reaching(path: Path, names: frozenset[str]) -> frozenset[str]:
+    """`names`, and every private helper in `path` that calls one, however indirectly.
+
+    Helpers resolve in their own module: a private name says nothing across modules.
+    """
+    found = set(names)
+    while True:
+        more = {
+            function.name
+            for function in _functions(dict(_parsed())[path])
+            if function.name.startswith("_")
+            and function.name not in found
+            and any(_name(call) in found for call in _calls(function))
+        }
+        if not more:
+            return frozenset(found)
+        found |= more
+
+
+def _calls_to(path: Path, node: ast.AST, names: frozenset[str]) -> list[int]:
+    return [call.lineno for call in _calls(node) if _name(call) in _reaching(path, names)]
+
+
+def _passes() -> list[tuple[Path, Function]]:
+    """Functions in housekeeping that both notify somebody and audit."""
+    return [
+        (path, function)
+        for path, tree in _parsed()
+        if path.is_relative_to(HOUSEKEEPING)
+        for function in _functions(tree)
+        if _calls_to(path, function, NOTICES)
+        and _calls_to(path, function, frozenset({"record_audit"}))
+    ]
+
+
+def test_the_sweep_finds_the_nightly_pause_pass() -> None:
+    assert "apply" in {function.name for _, function in _passes()}
+
+
+def test_each_pass_writes_its_notices_before_its_first_audit_entry() -> None:
+    """A notice after an audit entry key-shares a user row while the audit chain lock is
+    held, the reverse of a change that locks its audience first. A loop counts as both
+    orders, and so does a call to a helper that itself notifies and audits."""
+    for path, function in _passes():
+        first_audit = min(_calls_to(path, function, frozenset({"record_audit"})))
+        late = [line for line in _calls_to(path, function, NOTICES) if line > first_audit]
+        assert not late, (
+            f"{_where(path, late[0])} {function.name}() writes a notice after its audit entry "
+            f"at line {first_audit}. Write every notice first."
+        )
+        for loop in ast.walk(function):
+            if not isinstance(loop, ast.For | ast.AsyncFor | ast.While):
+                continue
+            audits = _calls_to(path, loop, frozenset({"record_audit"}))
+            notices = _calls_to(path, loop, NOTICES)
+            assert not (audits and notices), (
+                f"{_where(path, loop.lineno)} {function.name}() notifies and audits in one "
+                "loop, so each pass after the first notifies under the audit chain lock."
+            )
