@@ -31,7 +31,7 @@ from app.services.rag._figures import (
     ruling_tables,
     touching,
 )
-from app.services.rag.documents import _figure_paths
+from app.services.rag._pymupdf_page import figure_paths
 
 PAGE: Box = (0.0, 0.0, 600.0, 800.0)
 BODY = 12.0
@@ -531,7 +531,7 @@ def test_touching_reports_the_drawings_whose_ink_reaches_a_box() -> None:
 
 def mupdf_page(page: pymupdf.Page) -> tuple[Box, list[Path], list[Line], list[Table], list[Box]]:
     """The rule's inputs read from a PyMuPDF page."""
-    paths = _figure_paths(page.get_drawings())
+    paths = figure_paths(page.get_drawings())
     lines = []
     for number, block in enumerate(page.get_text("dict")["blocks"]):
         for ln in block.get("lines", ()):
@@ -590,7 +590,7 @@ def test_pdf_rounded_rectangle_is_box_like_and_a_circle_is_not() -> None:
     page.draw_circle((300, 600), 80, color=(0, 0, 0), width=1)
     page.draw_oval((100, 700, 500, 780), color=(0, 0, 0), width=1)
 
-    assert [p.boxlike for p in _figure_paths(page.get_drawings())] == [True, False, False]
+    assert [p.boxlike for p in figure_paths(page.get_drawings())] == [True, False, False]
 
 
 def test_pdf_rounded_frame_round_text_is_not_a_figure() -> None:
@@ -884,7 +884,7 @@ def test_pdf_frame_filled_as_a_ring_is_box_like_and_two_boxes_in_one_path_are_no
     ring.commit()
     apart.commit()
 
-    assert [p.boxlike for p in _figure_paths(page.get_drawings())] == [True, False]
+    assert [p.boxlike for p in figure_paths(page.get_drawings())] == [True, False]
 
 
 def _rounded(x0: float, y0: float, x1: float, y1: float, r: float) -> list[tuple[Any, ...]]:
@@ -927,4 +927,4 @@ def test_pdf_corner_drawn_in_several_curves_is_one_arc() -> None:
     chip = path(*_rounded(10, 10, 100, 40, 2))
     unknown = path(*_rounded(10, 10, 100, 40, 2), ("x", pymupdf.Point(50, 20)))
 
-    assert [p.boxlike for p in _figure_paths([chip, unknown])] == [True, False]
+    assert [p.boxlike for p in figure_paths([chip, unknown])] == [True, False]

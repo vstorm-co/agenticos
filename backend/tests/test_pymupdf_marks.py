@@ -10,15 +10,15 @@ import pymupdf
 import pytest
 
 from app.services.rag import _figures, _text_layer
-from app.services.rag._structure import Figure, PageTags
-from app.services.rag._text_layer import WebLink
-from app.services.rag.documents import (
-    _highlight_fills,
-    _with_alt_text,
-    _with_links,
+from app.services.rag._pymupdf_page import (
+    highlight_fills,
     picture_link,
     picture_links,
+    with_alt_text,
+    with_links,
 )
+from app.services.rag._structure import Figure, PageTags
+from app.services.rag._text_layer import WebLink
 from app.services.rag.models import DocumentImage
 
 _LINE = _figures.Line(
@@ -42,7 +42,7 @@ def _fill(
 
 
 def test_a_highlighters_fill_behind_a_line_is_a_highlight() -> None:
-    assert _highlight_fills([_fill((150, 98, 220, 112))], [_LINE], []) == [(150, 98, 220, 112)]
+    assert highlight_fills([_fill((150, 98, 220, 112))], [_LINE], []) == [(150, 98, 220, 112)]
 
 
 @pytest.mark.parametrize(
@@ -61,13 +61,13 @@ def test_a_highlighters_fill_behind_a_line_is_a_highlight() -> None:
     ids=["grey", "no-fill", "not-rgb", "faint", "invisible", "flat", "too-tall", "below", "beside"],
 )
 def test_other_fills_are_no_highlight(drawing: dict[str, Any]) -> None:
-    assert _highlight_fills([drawing], [_LINE], []) == []
+    assert highlight_fills([drawing], [_LINE], []) == []
 
 
 def test_a_shaded_cell_is_left_to_its_table() -> None:
     table = (90.0, 90.0, 400.0, 200.0)
 
-    assert _highlight_fills([_fill((150, 98, 220, 112))], [_LINE], [table]) == []
+    assert highlight_fills([_fill((150, 98, 220, 112))], [_LINE], [table]) == []
 
 
 def test_a_picture_takes_the_alt_text_of_the_figure_it_sits_in() -> None:
@@ -78,7 +78,7 @@ def test_a_picture_takes_the_alt_text_of_the_figure_it_sits_in() -> None:
         figures=(Figure((9.0, 9.0, 51.0, 51.0), "Main hall"), Figure((0, 0, 600, 800), None))
     )
 
-    _with_alt_text([inside, outside, unplaced], tags)
+    with_alt_text([inside, outside, unplaced], tags)
 
     assert [inside.alt_text, outside.alt_text, unplaced.alt_text] == ["Main hall", None, None]
 
@@ -95,7 +95,7 @@ def test_pictures_take_no_alt_text_past_the_pages_work_bound(
     )
     monkeypatch.setattr(_text_layer, "PAGE_WORK", 3)
 
-    _with_alt_text([inside, other], tags)
+    with_alt_text([inside, other], tags)
 
     assert [inside.alt_text, other.alt_text] == [None, None]
 
@@ -105,7 +105,7 @@ def test_a_picture_takes_the_link_drawn_over_it() -> None:
     unplaced = DocumentImage()
     link = WebLink((10.0, 10.0, 110.0, 40.0), "https://example.org/full.png")
 
-    _with_links([linked, unplaced], [link])
+    with_links([linked, unplaced], [link])
 
     assert [linked.link, unplaced.link] == ["https://example.org/full.png", None]
 

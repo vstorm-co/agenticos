@@ -14,7 +14,8 @@ import pymupdf
 import pytest
 
 from app.services.rag._pictures import picture_token
-from app.services.rag.documents import PyMuPDFParser, _reading_slot
+from app.services.rag._pymupdf_page import reading_slot
+from app.services.rag.documents import PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
 
@@ -297,9 +298,9 @@ class TestReadingSlot:
         label = (117.0, 277.0, 226.0, 290.0, "RS", 3, 0)
         blocks = [heading, caption, paragraph, label]
 
-        assert _reading_slot(blocks, (72.0, 147.0, 435.0, 306.0), 842.0) == 1
+        assert reading_slot(blocks, (72.0, 147.0, 435.0, 306.0), 842.0) == 1
 
     def test_the_picture_reads_after_the_text_above_it_when_none_is_below(self) -> None:
         blocks = [self.block(110, 123, 0), self.block(130, 140, 1)]
 
-        assert _reading_slot(blocks, (72.0, 147.0, 435.0, 306.0), 842.0) == 2
+        assert reading_slot(blocks, (72.0, 147.0, 435.0, 306.0), 842.0) == 2
