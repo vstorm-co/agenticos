@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronRight, Search } from "lucide-react";
 
 import { ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
 import {
-  Badge,
+  Button,
   DataTable,
   EntityAvatar,
   ListCard,
@@ -24,6 +24,8 @@ import {
 import { ADMIN_ORG_SORT_KEYS, useAdminOrganizations, useUrlSort } from "@/hooks";
 import type { AdminOrgKind } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
+import { ROUTES } from "@/lib/constants";
+import { useRouter } from "@/lib/locale-navigation";
 import { formatDate } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -84,6 +86,14 @@ export default function AdminOrganizationsPage() {
     kind,
   });
 
+  // The tenant's own admin page (#1245) existed with nothing in the list leading
+  // to it; a row opens it the way a user row opens that user.
+  const router = useRouter();
+  const openOrganization = useCallback(
+    (org: AdminOrganization) => router.push(`${ROUTES.ADMIN_ORGANIZATIONS}/${org.id}`),
+    [router],
+  );
+
   const columns = useMemo<Column<AdminOrganization>[]>(
     () => [
       {
@@ -103,29 +113,41 @@ export default function AdminOrganizationsPage() {
               ariaHidden
               className="shrink-0"
             />
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span title={org.name} className="text-foreground truncate font-medium">
+            <div className="min-w-0">
+              <p title={org.name} className="text-foreground truncate text-sm font-medium">
                 {org.name}
-              </span>
-              <span className="text-muted-foreground block w-full truncate font-mono text-xs sm:hidden">
-                {org.slug}
-              </span>
-              {/* A personal workspace is usually named "Personal" already. */}
-              {org.is_personal && org.name !== t("personal") && (
-                <Badge variant="outline" className="text-xs">
-                  {t("personal")}
-                </Badge>
-              )}
+              </p>
+              {/* The slug under the name, the way a user's address sits under
+                  theirs, rather than a column of its own. A personal workspace
+                  is usually named "Personal" already, so the word is added
+                  only when the name does not say it. */}
+              <p className="text-muted-foreground truncate text-xs">
+                <span className="font-mono">{org.slug}</span>
+                {org.is_personal && org.name !== t("personal") && <> · {t("personal")}</>}
+              </p>
             </div>
           </div>
         ),
       },
       {
-        key: "slug",
+        key: "owner",
         hideBelow: "sm",
-        header: t("slug"),
-        sortable: true,
-        cell: (org) => <span className="text-muted-foreground font-mono text-xs">{org.slug}</span>,
+        header: t("owner"),
+        // Who to ask about this tenant. An organization whose last owner left
+        // is the state only the deployment admin can fix, so it is marked.
+        cell: (org) =>
+          org.owner_email ? (
+            <div className="min-w-0">
+              <p className="text-foreground truncate text-sm">
+                {org.owner_name || org.owner_email.split("@")[0]}
+              </p>
+              <p title={org.owner_email} className="text-muted-foreground truncate text-xs">
+                {org.owner_email}
+              </p>
+            </div>
+          ) : (
+            <span className="text-warning text-xs">{t("noOwner")}</span>
+          ),
       },
       {
         key: "members",
@@ -147,17 +169,34 @@ export default function AdminOrganizationsPage() {
         key: "created_at",
         hideBelow: "sm",
         header: t("created"),
-        align: "right",
-        className: "pr-5",
         sortable: true,
         cell: (org) => (
-          <span className="text-muted-foreground text-xs">
+          <span className="text-muted-foreground text-sm whitespace-nowrap">
             {formatDate(org.created_at, locale)}
           </span>
         ),
       },
+      {
+        key: "open",
+        header: "",
+        align: "right",
+        className: "w-0 px-1 sm:pe-5",
+        cell: (org) => (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("inspect", { name: org.name })}
+            onClick={(event) => {
+              event.stopPropagation();
+              openOrganization(org);
+            }}
+          >
+            <ChevronRight className="rtl:rotate-180" aria-hidden />
+          </Button>
+        ),
+      },
     ],
-    [t, locale],
+    [t, locale, openOrganization],
   );
 
   return (
@@ -211,6 +250,7 @@ export default function AdminOrganizationsPage() {
           getRowKey={(org) => org.id}
           loading={isLoading && organizations.length === 0}
           skeletonRows={4}
+          onRowClick={openOrganization}
           sort={sort}
           onSort={setSort}
           error={

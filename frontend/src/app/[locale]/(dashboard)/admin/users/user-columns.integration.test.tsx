@@ -161,7 +161,7 @@ it("marks an account whose address is not confirmed, and only that one", async (
   });
   render(<AdminUsersPage />, { wrapper });
   const unconfirmed = await screen.findByRole("row", { name: /ada@example.com/ });
-  expect(within(unconfirmed).getByText("Unconfirmed")).toBeInTheDocument();
+  expect(within(unconfirmed).getByText(/Unconfirmed/)).toBeInTheDocument();
   const confirmed = screen.getByRole("row", { name: /kacper@example.com/ });
-  expect(within(confirmed).queryByText("Unconfirmed")).toBeNull();
+  expect(within(confirmed).queryByText(/Unconfirmed/)).toBeNull();
 });
