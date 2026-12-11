@@ -420,7 +420,7 @@ export function useHousekeepingItem(
   const orgId = useTenantId();
   return useQuery({
     queryKey: qk.housekeeping.item(orgId, resourceType ?? "", resourceId ?? ""),
-    queryFn: () => getHousekeepingItem(resourceType as HousekeepingResourceType, resourceId ?? ""),
+    queryFn: () => getHousekeepingItem(resourceType!, resourceId!),
     enabled: orgId !== null && resourceType !== null && resourceId !== null,
     placeholderData: keepPreviousData,
     retry: false,
