@@ -638,14 +638,14 @@ describe("organization settings tabs", () => {
         .map((item) => item.textContent),
     ).toEqual([
       "Members",
-      "Roles",
+      "AI & services",
       "Groups",
       "Directory",
-      "Reports",
       "Budget and approvals",
       "Security",
       "Data retention",
-      "AI & services",
+      "Reports",
+      "Roles",
     ]);
     await userEvent.click(screen.getByRole("link", { name: "AI & services" }));
     const expand = screen.getByRole("button", {
@@ -844,7 +844,7 @@ describe("organization settings tabs", () => {
         within(screen.getByRole("navigation", { name: "Organizations" }))
           .getAllByRole("link")
           .map((item) => item.textContent),
-      ).toEqual(["Members", "Roles", "Groups"]);
+      ).toEqual(["Members", "Groups", "Roles"]);
     },
   );
 });
