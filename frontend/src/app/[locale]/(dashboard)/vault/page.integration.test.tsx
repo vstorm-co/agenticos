@@ -392,7 +392,7 @@ describe("keys nothing refers to", () => {
     state.findings = [unreferenced()];
   });
 
-  it("marks a key nothing uses and deletes it only once its name is typed", async () => {
+  it("marks a key nothing uses and deletes it after a plain confirmation", async () => {
     render(<VaultPage />, { wrapper: TooltipProvider });
 
     expect(screen.getByText("Nothing uses it")).toBeVisible();
@@ -405,9 +405,8 @@ describe("keys nothing refers to", () => {
       ),
     ).toBeVisible();
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
 
-    await userEvent.type(within(dialog).getByRole("textbox"), "Main key");
     await userEvent.click(confirm);
     expect(state.remove).toHaveBeenCalledWith(
       "s1",

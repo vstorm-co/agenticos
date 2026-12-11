@@ -1,5 +1,5 @@
 ---
-source_sha: "ab127e3b404b"
+source_sha: "f0e26b3197e1"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -179,7 +179,7 @@ Podpowiedź widać na wierszu rutyny jako plakietkę z powodem. Jej menu **Przej
 samego wiersza dla tego powodu - **Zmień częstotliwość** otwiera edytor harmonogramu na proponowanym
 rytmie, **Uruchamiaj tylko ręcznie** wstrzymuje rutynę, **Zamień na obserwację** otwiera nową
 obserwację z zadaniem rutyny i pasującym odstępem i wstrzymuje rutynę, gdy obserwacja powstanie, a
-**Usuń** prosi o wpisanie nazwy - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
+**Usuń** prosi o potwierdzenie - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
 później**.
 
 Menu widzi tylko ktoś, kto może działać na rutynie, a szacowaną oszczędność tylko ktoś, kto może

@@ -44,7 +44,6 @@ function DeleteArchivedSkill({
       title={t("title", { name: finding.resource_name })}
       description={t("skillDescription")}
       confirmLabel={t("confirm")}
-      confirmText={finding.resource_name}
       destructive
       loading={remove.isPending}
       onConfirm={async () => {

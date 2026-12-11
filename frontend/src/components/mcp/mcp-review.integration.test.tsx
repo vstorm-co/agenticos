@@ -159,15 +159,14 @@ describe("the MCP servers to review", () => {
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 
-  it("deletes a server archived long only once its name is typed", async () => {
+  it("deletes a server archived long after a plain confirmation", async () => {
     render(<Suggestions />, { wrapper });
     await review("Old tracker", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old tracker?" });
     expect(within(dialog).getByText(/credential and tool selection/)).toBeVisible();
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox"), "Old tracker");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
     await userEvent.click(confirm);
 
     expect(apiClient.delete).toHaveBeenCalledWith("/mcp-connections/c3");
@@ -180,7 +179,6 @@ describe("the MCP servers to review", () => {
     await review("Old tracker", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old tracker?" });
-    await userEvent.type(within(dialog).getByRole("textbox"), "Old tracker");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(toast.error).toHaveBeenCalledWith("An agent binds this server");
@@ -238,7 +236,6 @@ describe("one's own connections to review", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Delete Old mail?" });
     expect(within(dialog).getByText(/No routine or watch of yours uses it/)).toBeVisible();
-    await userEvent.type(within(dialog).getByRole("textbox"), "Old mail");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(apiClient.delete).toHaveBeenCalledWith("/me/mcp-connections/p2");

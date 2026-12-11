@@ -42,7 +42,6 @@ export function DeleteBotDialog({ bot, pending, onConfirm, onClose }: DeleteBotD
       title={t("title", { name: bot.name })}
       description={t("botDescription")}
       confirmLabel={t("confirm")}
-      confirmText={bot.name}
       destructive
       loading={pending}
       onConfirm={onConfirm}

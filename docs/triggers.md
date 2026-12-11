@@ -169,7 +169,7 @@ A suggestion shows on the routine's row as a badge naming the reason. Its **Revi
 row's own actions for that reason - **Change frequency** opens the schedule editor on the proposed
 cadence, **Run only by hand** pauses the routine, **Switch to a watch** opens a new watch with the
 routine's task and a matching interval and pauses the routine once the watch is created, and
-**Delete** asks you to type the name - and two that every suggestion has: **Keep it** and **Remind
+**Delete** asks you to confirm - and two that every suggestion has: **Keep it** and **Remind
 me later**.
 
 The menu shows only to somebody who may act on the routine, and the estimated saving only to

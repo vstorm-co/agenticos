@@ -351,7 +351,6 @@ function RoutineResults({
         title={th("delete.title", { name: deletingWatch?.title ?? "" })}
         description={th("delete.watchDescription")}
         confirmLabel={th("delete.confirm")}
-        confirmText={deletingWatch?.title}
         destructive
         onConfirm={() => {
           const watch = deletingWatch;

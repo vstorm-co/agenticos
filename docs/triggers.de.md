@@ -1,5 +1,5 @@
 ---
-source_sha: "ab127e3b404b"
+source_sha: "f0e26b3197e1"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -187,7 +187,7 @@ enthält die eigenen Aktionen der Zeile für diesen Grund - **Häufigkeit änder
 Zeitplan-Editor mit dem vorgeschlagenen Takt, **Nur von Hand ausführen** pausiert die Routine, **In
 eine Beobachtung umwandeln** öffnet eine neue Beobachtung mit der Aufgabe der Routine und einem
 passenden Intervall und pausiert die Routine, sobald die Beobachtung angelegt ist, und **Löschen**
-verlangt, den Namen einzutippen - sowie zwei, die jeder Vorschlag hat: **Behalten** und **Später
+fragt nach einer Bestätigung - sowie zwei, die jeder Vorschlag hat: **Behalten** und **Später
 erinnern**.
 
 Das Menü sieht nur, wer auf die Routine einwirken darf, und die geschätzte Ersparnis nur, wer

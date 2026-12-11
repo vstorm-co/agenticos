@@ -225,15 +225,14 @@ describe("the skills to review", () => {
     expect(screen.queryByRole("menuitem", { name: "Delete…" })).toBeNull();
   });
 
-  it("deletes a skill archived long only once its name is typed", async () => {
+  it("deletes a skill archived long after a plain confirmation", async () => {
     render(<Review search="" onOpen={vi.fn()} />, { wrapper });
     await review("legacy", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete legacy?" });
     expect(within(dialog).getByText(/versions and forks/)).toBeVisible();
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox"), "legacy");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
     await userEvent.click(confirm);
 
     expect(apiClient.delete).toHaveBeenCalledWith("/skills/s3");
@@ -246,7 +245,6 @@ describe("the skills to review", () => {
     await review("legacy", "Delete…");
 
     const dialog = await screen.findByRole("dialog", { name: "Delete legacy?" });
-    await userEvent.type(within(dialog).getByRole("textbox"), "legacy");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(toast.error).toHaveBeenCalledWith("Agents use this skill");

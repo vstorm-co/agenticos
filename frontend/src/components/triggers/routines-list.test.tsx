@@ -436,7 +436,7 @@ it("pauses and archives a watch from its review menu", async () => {
   expect(state.archiveWatch).toHaveBeenCalledWith("monitor");
 });
 
-it("deletes a long-archived watch only once its name is typed", async () => {
+it("deletes a long-archived watch after a plain confirmation", async () => {
   state.archived = true;
   state.findings = { gone: { id: "f3", reason_key: "archived_long" } };
   state.removeWatch.mockResolvedValue(undefined);
@@ -445,8 +445,7 @@ it("deletes a long-archived watch only once its name is typed", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Delete…" }));
   const confirm = await screen.findByRole("button", { name: "Delete" });
-  expect(confirm).toBeDisabled();
-  await userEvent.type(screen.getByRole("textbox"), "Old mail");
+  expect(screen.queryByRole("textbox")).toBeNull();
   await userEvent.click(confirm);
 
   expect(state.removeWatch).toHaveBeenCalledWith("gone");

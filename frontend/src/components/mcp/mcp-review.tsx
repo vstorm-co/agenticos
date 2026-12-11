@@ -42,7 +42,6 @@ function DeleteArchivedServer({
       title={t("title", { name: finding.resource_name })}
       description={t(finding.personal ? "personalServerDescription" : "serverDescription")}
       confirmLabel={t("confirm")}
-      confirmText={finding.resource_name}
       destructive
       loading={remove.isPending}
       onConfirm={async () => {

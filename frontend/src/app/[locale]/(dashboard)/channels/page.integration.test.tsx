@@ -981,7 +981,7 @@ describe("reviewing bots", () => {
     );
   });
 
-  it("deletes a bot off for long only once its name is typed", async () => {
+  it("deletes a bot off for long after a plain confirmation", async () => {
     findings = [stale];
     serve([off]);
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
@@ -993,8 +993,7 @@ describe("reviewing bots", () => {
     const dialog = await screen.findByRole("dialog", { name: "Delete Old desk?" });
     expect(within(dialog).getByText(/conversations stay for as long as retention/)).toBeVisible();
     const confirm = within(dialog).getByRole("button", { name: "Delete" });
-    expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox"), "Old desk");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
     await userEvent.click(confirm);
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/channels/bots/b2"));

@@ -1,5 +1,5 @@
 ---
-source_sha: "ab127e3b404b"
+source_sha: "f0e26b3197e1"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -184,7 +184,7 @@ Una sugerencia aparece en la fila de la rutina como una etiqueta con el motivo. 
 reúne las acciones propias de la fila para ese motivo - **Cambiar frecuencia** abre el editor de
 horarios con la cadencia propuesta, **Ejecutar solo a mano** pausa la rutina, **Cambiar a una
 vigilancia** abre una vigilancia nueva con la tarea de la rutina y un intervalo equivalente y pausa
-la rutina en cuanto se crea la vigilancia, y **Borrar** pide escribir el nombre - y dos que tiene
+la rutina en cuanto se crea la vigilancia, y **Borrar** pide confirmación - y dos que tiene
 toda sugerencia: **Conservar** y **Recordar más tarde**.
 
 El menú solo lo ve quien puede actuar sobre la rutina, y el ahorro estimado solo quien puede ver el

@@ -1444,7 +1444,7 @@ describe("TriggersPanel housekeeping", () => {
     expect(screen.queryByRole("menuitem", { name: "Switch to a watch" })).toBeNull();
   });
 
-  it("deletes a long-archived routine only once its name is typed", async () => {
+  it("deletes a long-archived routine after a plain confirmation", async () => {
     const user = userEvent.setup();
     const archived = trigger({ name: "Old digest", is_active: false, archived_at: "2026-01-01" });
     serveFinding("archived_long", { days: 200 }, archived);
@@ -1455,8 +1455,7 @@ describe("TriggersPanel housekeeping", () => {
     await user.click(await screen.findByRole("button", { name: "Review" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete…" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Delete Old digest?" }));
-    expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
-    await user.type(dialog.getByRole("textbox"), "Old digest");
+    expect(dialog.queryByRole("textbox")).toBeNull();
     await user.click(dialog.getByRole("button", { name: "Delete" }));
 
     await waitFor(() =>

@@ -59,7 +59,6 @@ export function ModelFindingActions({ finding }: { finding: HousekeepingFinding 
           title={t("delete.title", { name: finding.resource_name })}
           description={t("delete.modelDescription")}
           confirmLabel={t("delete.confirm")}
-          confirmText={finding.resource_name}
           destructive
           loading={deleteProfile.isPending}
           onConfirm={() =>

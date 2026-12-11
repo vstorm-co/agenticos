@@ -551,7 +551,6 @@ export function TriggerRow({
         title={th("delete.title", { name: trigger.name ?? trigger.agent_name ?? "" })}
         description={th("delete.routineDescription")}
         confirmLabel={th("delete.confirm")}
-        confirmText={trigger.name ?? trigger.agent_name ?? undefined}
         destructive
         onConfirm={() => remove.mutate(trigger.id)}
       />

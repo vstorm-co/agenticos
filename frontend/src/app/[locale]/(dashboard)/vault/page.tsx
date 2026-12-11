@@ -277,7 +277,6 @@ export default function VaultPage() {
           title={common("deleteNamedConfirm", { name: deleting.name })}
           description={t("deleteUnreferenced")}
           confirmLabel={common("delete")}
-          confirmText={deleting.name}
           destructive
           loading={removeSecret.isPending}
           onConfirm={() => removeSecret.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
