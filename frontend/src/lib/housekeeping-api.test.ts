@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import {
+  ANY_HISTORY,
+  getHousekeepingItem,
   getHousekeepingSummary,
+  listHousekeepingHistory,
   getHousekeepingWeekly,
   getResourceUsage,
   keepResource,
@@ -94,6 +97,26 @@ describe("deciding about a suggestion", () => {
       duration: "1w",
     });
     expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze");
+  });
+});
+
+describe("reading one resource", () => {
+  it("asks for its detail panel by type and id", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({});
+    await getHousekeepingItem("routine", "r1");
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/items/routine/r1");
+  });
+
+  it("narrows the history to a resource only together with its type", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    await listHousekeepingHistory(0, 5, false, { ...ANY_HISTORY, resource: "r1" });
+    await listHousekeepingHistory(0, 5, false, { ...ANY_HISTORY, type: "routine", resource: "r1" });
+
+    const base = { skip: "0", limit: "5", own: "false" };
+    expect(apiClient.get).toHaveBeenNthCalledWith(1, "/housekeeping/history", { params: base });
+    expect(apiClient.get).toHaveBeenNthCalledWith(2, "/housekeeping/history", {
+      params: { ...base, resource_type: "routine", resource_id: "r1" },
+    });
   });
 });
 

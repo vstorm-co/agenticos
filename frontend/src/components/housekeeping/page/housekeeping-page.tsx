@@ -28,7 +28,7 @@ import { HiddenTab } from "./hidden-tab";
 import { HousekeepingRail } from "./housekeeping-rail";
 import { ReviewTab, useReviewFilters, type ReviewFilters } from "./review-tab";
 import { RAIL_TYPES, SECTION_OF, resourceRows, sectionItems } from "./sections";
-import { COMING_UP_TAB, parsePageTab, type PageTab } from "./tabs";
+import { COMING_UP_TAB, itemRef, parseItemRef, parsePageTab, type PageTab } from "./tabs";
 
 /**
  * Monitoring → Housekeeping: everything unused across the organization that the
@@ -122,6 +122,7 @@ function Body({
 }) {
   const t = useTranslations("housekeeping.page");
   const counts = useTabCounts();
+  const [resourceParam, setResource] = useUrlState("resource");
   const otherTypes = foldTypes(sectionItems(summary.items), measure, RAIL_TYPES).rest.flatMap(
     (item) => SECTION_OF[item.resource_type].types,
   );
@@ -157,7 +158,11 @@ function Body({
                 <HiddenTab />
               </TabsContent>
               <TabsContent value="history">
-                <HousekeepingHistoryList own={own} />
+                <HousekeepingHistoryList
+                  own={own}
+                  resource={parseItemRef(resourceParam)}
+                  onResource={(next) => setResource(next && itemRef(next.type, next.id))}
+                />
               </TabsContent>
             </div>
             <HousekeepingRail

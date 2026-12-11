@@ -453,13 +453,17 @@ export interface HousekeepingHistoryPage {
   total: number;
 }
 
-/** Narrows the history to what one person did, or to one type of resource; null for any. */
+/**
+ * Narrows the history to what one person did, to one type of resource, or to one resource
+ * of that type; null for any. `resource` is read only with `type`.
+ */
 export interface HousekeepingHistoryFilters {
   actor: string | null;
   type: HousekeepingResourceType | null;
+  resource: string | null;
 }
 
-export const ANY_HISTORY: HousekeepingHistoryFilters = { actor: null, type: null };
+export const ANY_HISTORY: HousekeepingHistoryFilters = { actor: null, type: null, resource: null };
 
 export async function listHousekeepingHistory(
   skip: number,
@@ -474,8 +478,118 @@ export async function listHousekeepingHistory(
       own: String(own),
       ...(filters.actor === null ? {} : { actor_user_id: filters.actor }),
       ...(filters.type === null ? {} : { resource_type: filters.type }),
+      ...(filters.type === null || filters.resource === null
+        ? {}
+        : { resource_id: filters.resource }),
     },
   });
+}
+
+/** What one series of a resource's activity counts. */
+export type ActivityMeasure =
+  | "runs"
+  | "fires"
+  | "opened_days"
+  | "read_days"
+  | "syncs"
+  | "search_days"
+  | "uses"
+  | "messages"
+  | "calls"
+  | "eval_runs";
+
+/** Why a resource's activity starts later than the window does. */
+export type ActivityGap = "created" | "retention" | "tracking_started";
+
+/** One Monday-started week; a week not kept has null counts, never zero. */
+export interface ActivityWeek {
+  week_start: string;
+  kept: boolean;
+  primary: number | null;
+  secondary: number | null;
+  /** An agent's runs on the model its cost suggestion is about. */
+  flagged: number | null;
+  cost_usd: string | null;
+}
+
+/** A dated event drawn across the chart; it may fall before the window. */
+export interface ActivityMarker {
+  kind: "last_used" | "model_change";
+  at: string;
+  /** For a model change, the label of the model the agent moved to. */
+  model_label: string | null;
+}
+
+/** A resource's activity over the last 13 weeks, oldest first. */
+export interface HousekeepingActivity {
+  primary: ActivityMeasure;
+  secondary: ActivityMeasure | null;
+  weeks: ActivityWeek[];
+  /** The first week whose data is complete. */
+  series_start: string;
+  gap_reason: ActivityGap | null;
+  /** For a skill, the agents that used it most. */
+  top_agents: { agent_id: string; uses: number }[] | null;
+  markers: ActivityMarker[];
+  figures: { failed: number | null; callers: number | null; people: number | null };
+}
+
+/** What a resource spent in one calendar month; null where retention cut into it. */
+export interface MonthCost {
+  month: string;
+  cost_usd: string | null;
+  kept: boolean;
+  /** The current month, so far. */
+  partial: boolean;
+}
+
+export type TimelineKind =
+  | "created"
+  | "first_published"
+  | "last_used"
+  | "last_changed"
+  | "suggestion_raised"
+  | "action_planned"
+  | "kept_until"
+  | "expires";
+
+export interface HousekeepingTimelineEvent {
+  kind: TimelineKind;
+  at: string;
+  actor_user_id: string | null;
+}
+
+/**
+ * Everything the Housekeeping detail panel shows about one resource. Every amount is
+ * null for a caller who may not see spending.
+ */
+export interface HousekeepingItem {
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  name: string;
+  identity: HousekeepingIdentity;
+  owner: HousekeepingOwner | null;
+  parent_id: string | null;
+  created_at: string | null;
+  muted: boolean;
+  suggestions: HousekeepingFinding[];
+  planned_action: PlannedPause | null;
+  keep: HousekeepingKeep | null;
+  /** Null for a resource without per-day records: an API key, a secret, a skill fork. */
+  activity: HousekeepingActivity | null;
+  monthly_cost_usd: string | null;
+  monthly_costs: MonthCost[] | null;
+  timeline: HousekeepingTimelineEvent[];
+  history: HousekeepingHistoryItem[];
+  history_total: number;
+  usage: ResourceUsage | null;
+}
+
+export async function getHousekeepingItem(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+): Promise<HousekeepingItem> {
+  return apiClient.get<HousekeepingItem>(`/housekeeping/items/${resourceType}/${resourceId}`);
 }
 
 export async function getHousekeepingSummary(): Promise<HousekeepingSummary> {

@@ -191,6 +191,44 @@ describe("the housekeeping history", () => {
     expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", { params: PLAIN });
   });
 
+  it("narrows to the one resource a link names, until its chip or the type is changed", async () => {
+    const id = "6f1c2a4e-0000-4000-8000-000000000001";
+    const onResource = vi.fn();
+    answer([item({ resource_type: "routine", resource_id: id, resource_name: "Nightly sync" })]);
+    const { rerender } = render(
+      <HousekeepingHistoryList resource={{ type: "routine", id }} onResource={onResource} />,
+      { wrapper },
+    );
+    await screen.findAllByText("Nightly sync");
+
+    expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", {
+      params: { ...PLAIN, resource_type: "routine", resource_id: id },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Remove the Nightly sync filter" }));
+    expect(onResource).toHaveBeenLastCalledWith(null);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Agent" }));
+    expect(onResource).toHaveBeenCalledTimes(2);
+    rerender(<HousekeepingHistoryList resource={null} onResource={onResource} />);
+    expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", {
+      params: { ...PLAIN, resource_type: "agent" },
+    });
+  });
+
+  it("names a linked resource by its type while none of its entries is on the page", async () => {
+    answer([]);
+    render(
+      <HousekeepingHistoryList
+        resource={{ type: "watch", id: "6f1c2a4e-0000-4000-8000-000000000002" }}
+      />,
+      { wrapper },
+    );
+    expect(
+      await screen.findByRole("button", { name: "Remove the Watch filter" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers no one to filter by before an organization is chosen", async () => {
     state.tenant = null;
     render(<HousekeepingHistoryList />, { wrapper });

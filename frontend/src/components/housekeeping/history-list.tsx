@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Broom } from "lucide-react";
+import { Broom, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
@@ -36,25 +36,11 @@ import { Perm } from "@/types/permissions";
 import { ARCHIVE_STOP_ORDER } from "@/components/agents/archive-impact";
 import { useReasonLabel } from "./finding-badge";
 import { type IdentifiedResource, useResourceIdentity } from "./page/resource-identity";
+import { ITEM_TYPES, type ItemRef } from "./page/tabs";
 
 const KEEP_REASONS = ["seasonal", "used_outside_platform", "other"];
 const CALL_OFF_REASONS = ["kept", "paused", "policy_off", "used", "gone", "waiting"];
 const WITHDRAWN_REASONS = ["kept", "used", "policy_off", "later"];
-const TYPES: readonly HousekeepingResourceType[] = [
-  "agent",
-  "workflow",
-  "routine",
-  "watch",
-  "knowledge_base",
-  "skill",
-  "skill_fork",
-  "mcp_connection",
-  "channel_bot",
-  "api_key",
-  "secret",
-  "eval_suite",
-  "model_profile",
-];
 const ANY = "any";
 
 /**
@@ -64,19 +50,32 @@ const ANY = "any";
  * else reads what they did, and what the policy did on its own to their keys, routines
  * and knowledge bases.
  */
-export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
+export function HousekeepingHistoryList({
+  own = false,
+  resource = null,
+  onResource,
+}: {
+  own?: boolean;
+  /** One resource to list the entries of, as the detail panel's link names it. */
+  resource?: ItemRef | null;
+  onResource?: (resource: ItemRef | null) => void;
+}) {
   const t = useTranslations("teams.housekeeping.history");
   const tPage = useTranslations("housekeeping.page.history");
   const tc = useTranslations("common");
   const { can } = usePermissions();
   const [page, setPage] = useState(0);
-  const [filters, setFilters] = useState<HousekeepingHistoryFilters>(ANY_HISTORY);
+  const [chosen, setFilters] = useState<HousekeepingHistoryFilters>(ANY_HISTORY);
+  const filters =
+    resource === null ? chosen : { ...chosen, type: resource.type, resource: resource.id };
   const history = useHousekeepingHistory(page, HISTORY_PAGE_SIZE, own, filters);
   const total = history.data?.total ?? 0;
   const narrow = (next: Partial<HousekeepingHistoryFilters>) => {
-    setFilters({ ...filters, ...next });
+    if (resource !== null && "type" in next) onResource?.(null);
+    setFilters({ ...filters, resource: null, ...next });
     setPage(0);
   };
+  const named = history.data?.items.find((item) => item.resource_id === resource?.id);
 
   let body;
   if (history.isLoading) body = <LoadingState variant="pending" />;
@@ -92,7 +91,7 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
   else
     body = (
       <>
-        <Feed items={history.data.items} />
+        <HistoryFeed items={history.data.items} />
         <Pager
           page={page}
           pageCount={Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE))}
@@ -128,7 +127,7 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ANY}>{t("anyType")}</SelectItem>
-            {TYPES.map((type) => (
+            {ITEM_TYPES.map((type) => (
               <SelectItem key={type} value={type}>
                 {t(`types.${type}`)}
               </SelectItem>
@@ -139,6 +138,19 @@ export function HousekeepingHistoryList({ own = false }: { own?: boolean }) {
           <PersonFilter actor={filters.actor} onChange={(actor) => narrow({ actor })} />
         )}
       </div>
+      {resource !== null && (
+        <ResourceFilter
+          resource={{
+            resource_type: resource.type,
+            resource_id: resource.id,
+            resource_name: named?.resource_name ?? "",
+          }}
+          onClear={() => {
+            onResource?.(null);
+            setPage(0);
+          }}
+        />
+      )}
       {body}
     </div>
   );
@@ -174,6 +186,34 @@ function PersonFilter({
   );
 }
 
+/** The one resource the list is narrowed to, as a chip that removes the narrowing. */
+function ResourceFilter({
+  resource,
+  onClear,
+}: {
+  resource: IdentifiedResource;
+  onClear: () => void;
+}) {
+  const t = useTranslations("teams.housekeeping.history");
+  const tReview = useTranslations("housekeeping.page.review");
+  const name = resource.resource_name || t(`types.${resource.resource_type}`);
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--series-1)]/40 bg-[var(--series-1)]/10 pr-1 pl-1.5 text-[13px] font-medium">
+        <ResourceChip resource={resource} />
+        <button
+          type="button"
+          aria-label={tReview("removeFilter", { filter: name })}
+          onClick={onClear}
+          className="hover:bg-muted grid size-5 place-items-center rounded-full"
+        >
+          <X aria-hidden className="size-3" />
+        </button>
+      </span>
+    </div>
+  );
+}
+
 /** When a day began in the reader's own time zone, for the feed's day breaks. */
 function dayOf(iso: string): number {
   const at = new Date(iso);
@@ -181,7 +221,14 @@ function dayOf(iso: string): number {
 }
 
 /** The entries under a header row for each day: Today, Yesterday, then the date. */
-function Feed({ items }: { items: readonly HousekeepingHistoryItem[] }) {
+export function HistoryFeed({
+  items,
+  plainResource = false,
+}: {
+  items: readonly HousekeepingHistoryItem[];
+  /** Name the resource as text rather than as a chip, where the whole list is about it. */
+  plainResource?: boolean;
+}) {
   const t = useTranslations("housekeeping.page.history");
   const locale = useLocale();
   const now = new Date();
@@ -207,7 +254,7 @@ function Feed({ items }: { items: readonly HousekeepingHistoryItem[] }) {
           </h3>
           <ul className="divide-border divide-y border-b last:border-b-0">
             {entries.map((item) => (
-              <HistoryRow key={item.id} item={item} />
+              <HistoryRow key={item.id} item={item} plainResource={plainResource} />
             ))}
           </ul>
         </section>
@@ -252,7 +299,13 @@ function ResourceChip({ resource }: { resource: IdentifiedResource }) {
   );
 }
 
-function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
+function HistoryRow({
+  item,
+  plainResource,
+}: {
+  item: HousekeepingHistoryItem;
+  plainResource: boolean;
+}) {
   const t = useTranslations("teams.housekeeping.history");
   const tPage = useTranslations("housekeeping.page.history");
   const tTime = useTranslations("time");
@@ -299,7 +352,12 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
           {tPage.rich(`sentence.${sentence}`, {
             actor: () => <span className="font-semibold">{actor}</span>,
             resource: () =>
-              item.resource_type !== null && (
+              item.resource_type !== null &&
+              (plainResource ? (
+                <span className="font-medium">
+                  {item.resource_name || t(`types.${item.resource_type}`)}
+                </span>
+              ) : (
                 <ResourceChip
                   resource={{
                     resource_type: item.resource_type,
@@ -307,7 +365,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
                     resource_name: item.resource_name ?? "",
                   }}
                 />
-              ),
+              )),
           })}
           {[via, stopped]
             .filter((tag): tag is string => Boolean(tag))
