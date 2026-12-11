@@ -79,7 +79,7 @@ beforeEach(() => {
       resource_name: "Quarterly writer",
       estimated_monthly_usd: "3",
       owner: { user_id: "ana", name: "Ana Nowak" },
-      identity: { slug: "quarterly-writer", has_avatar: false, avatar_color: 2 },
+      identity: { agent_slug: "quarterly-writer", has_avatar: false, color_slot: 2 },
     }),
     finding({
       id: "routine",
@@ -94,7 +94,7 @@ beforeEach(() => {
         schedule_kind: "interval",
         interval_seconds: 6 * 3600,
         cron_expression: null,
-        active: true,
+        paused: false,
       },
     }),
     finding({
@@ -105,7 +105,7 @@ beforeEach(() => {
       rule: "routine_paused",
       reason_key: "paused_long",
       params: { days: 45 },
-      identity: { active: false },
+      identity: { paused: true },
     }),
     ...["k1", "k2", "k3", "k4", "k5"].map((id, index) =>
       finding({
@@ -116,7 +116,7 @@ beforeEach(() => {
         rule: "api_key_unused",
         reason_key: "unused",
         params: { days: 100 },
-        identity: { prefix: `sk-${id}` },
+        identity: { key_prefix: `sk-${id}` },
         owner: { user_id: "bo", name: null },
       }),
     ),

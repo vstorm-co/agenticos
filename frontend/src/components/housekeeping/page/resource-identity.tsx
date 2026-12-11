@@ -29,17 +29,17 @@ export function useResourceIdentity(finding: HousekeepingFinding): {
   const identity = finding.identity ?? {};
   const name = finding.resource_name;
   const fallback = <TypeMark icon={TYPE_ICONS[finding.resource_type]} />;
-  const paused = identity.active === false ? tTriggers("paused") : null;
+  const paused = identity.paused === true ? tTriggers("paused") : null;
 
   switch (finding.resource_type) {
     case "agent":
       return {
-        mark: identity.slug ? (
+        mark: identity.agent_slug ? (
           <AgentAvatar
             agentId={finding.resource_id}
-            slug={identity.slug}
+            slug={identity.agent_slug}
             hasAvatar={identity.has_avatar === true}
-            colorSlot={identity.avatar_color ?? undefined}
+            colorSlot={identity.color_slot ?? undefined}
             size="sm"
           />
         ) : (
@@ -93,23 +93,24 @@ export function useResourceIdentity(finding: HousekeepingFinding): {
       return {
         mark: (
           <McpServerIcon
-            icon={identity.icon}
+            icon={identity.mcp_icon}
             name={name}
-            url={identity.server_url}
+            url={identity.mcp_url ?? undefined}
+            category={identity.mcp_category ?? undefined}
             className="size-6"
           />
         ),
         tag: null,
       };
     case "knowledge_base": {
-      const source = identity.source_types?.[0];
+      const source = identity.source_type;
       return {
         mark: source ? <ConnectorIcon type={source} size="sm" className="size-6" /> : fallback,
         tag: null,
       };
     }
     case "api_key":
-      return { mark: <TypeMark icon={KeyRound} />, tag: identity.prefix ?? null };
+      return { mark: <TypeMark icon={KeyRound} />, tag: identity.key_prefix ?? null };
     default:
       return { mark: fallback, tag: null };
   }
