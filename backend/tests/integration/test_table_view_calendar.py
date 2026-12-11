@@ -843,6 +843,29 @@ async def test_a_one_off_routine_is_run_rather_than_moved_from_the_calendar(db):
     assert item.run.can_move is False and item.run.task_id is None
 
 
+async def test_a_one_off_routine_stays_its_creators_on_a_shared_calendar(db):
+    """Codex on #3959: a colleague who sees the agent still sees no one-shot of yours."""
+    _tables, views, ctx, owner, org, table = await _setup(db)
+    agent = await _agent(db, org.id, owner.id)
+    await _routine(db, agent, owner.id, one_shot=True, name="Call the bank")
+    view = await views.create_view(
+        ctx,
+        table.id,
+        TableViewCreate(
+            name="Plan",
+            kind="calendar",
+            visibility="shared",
+            config=_config(table, layers=[CalendarRunsLayer()]),
+        ),
+    )
+
+    mine = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
+    assert [item.title for item in mine.layers[0].items] == ["Call the bank"]
+    colleague = await _member(db, org.id, role="owner")
+    theirs = await views.read_calendar(colleague, table.id, view.id, start=_MONTH, end=_NEXT)
+    assert theirs.layers[0].items == []
+
+
 async def test_scheduled_before_hides_routines_of_another_organization(db):
     _tables, views, ctx, owner, org, table = await _setup(db)
     stranger = await make_user(db)

@@ -13,6 +13,7 @@ from sqlalchemy import (
     case,
     cast,
     column,
+    exists,
     false,
     func,
     literal,
@@ -37,6 +38,7 @@ from app.db.models.agent_trigger import (
 )
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
+from app.db.models.task_board import TaskLink
 from app.schemas.agent_trigger import (
     GithubFilteredEvent,
     TriggerAttemptReason,
@@ -354,8 +356,10 @@ async def scheduled_before(
     """Active clock-fired triggers the caller may see that next fire before `before`, soonest first.
 
     One-shot triggers are included, unlike `list_for_organization`: a task's scheduled
-    agent work is one, and a calendar shows it. Visibility is the agent listing's own
-    (`_visible_agent`), so a calendar never shows a routine the Routines page hides.
+    agent work is one, and a calendar shows it, leaving the task's own visibility to
+    the caller. Any other one-shot is its creator's alone, as on the agent's page.
+    Visibility is the agent listing's own (`_visible_agent`), so a calendar never
+    shows a routine the Routines page hides.
     """
     result = await db.execute(
         select(AgentTrigger, Agent)
@@ -366,6 +370,11 @@ async def scheduled_before(
             AgentTrigger.trigger_type == TriggerType.SCHEDULE.value,
             AgentTrigger.next_fire_at.is_not(None),
             AgentTrigger.next_fire_at < before,
+            or_(
+                AgentTrigger.one_shot.is_(False),
+                AgentTrigger.created_by_user_id == user_id,
+                exists().where(TaskLink.trigger_id == AgentTrigger.id),
+            ),
             *_visible_agent(user_id=user_id, see_all=see_all, shared_ids=shared_ids),
         )
         .order_by(AgentTrigger.next_fire_at, AgentTrigger.id)
