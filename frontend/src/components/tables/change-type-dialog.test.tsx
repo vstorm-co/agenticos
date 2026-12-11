@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -154,6 +154,37 @@ describe("ChangeTypeDialog", () => {
     expect(screen.getByText("Reading the values…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change type" })).toBeDisabled();
     expect(screen.getByText("Somebody changed the columns first")).toBeInTheDocument();
+  });
+
+  it("starts over for another column, sends nothing before a type and closes on Cancel", async () => {
+    const user = userEvent.setup();
+    state.preview = previewOf({});
+    const onChange = vi.fn();
+    const onOpenChange = vi.fn();
+    const dialog = (column: ColumnDef) => (
+      <ChangeTypeDialog
+        table={table}
+        column={column}
+        onOpenChange={onOpenChange}
+        onChange={onChange}
+        isSaving={false}
+        error={null}
+      />
+    );
+    const { rerender } = render(dialog(placed));
+    // Enter in the form before a type is chosen sends nothing.
+    fireEvent.submit(screen.getByRole("combobox", { name: "New type" }).closest("form")!);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("combobox", { name: "New type" }));
+    await user.click(screen.getByRole("option", { name: "Date" }));
+    expect(state.asked.at(-1)).not.toBeNull();
+
+    rerender(dialog(note));
+    expect(state.asked.at(-1)).toBeNull();
+    expect(screen.getByRole("button", { name: "Change type" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("stays closed without a column", () => {

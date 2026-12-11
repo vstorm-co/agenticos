@@ -133,6 +133,74 @@ describe("KanbanSettings", () => {
     });
   });
 
+  it("saves a limit on Enter and sums the cards by a number", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <KanbanSettings columns={COLUMNS} groupColumn={STATUS} config={{}} onChange={onChange} />,
+      { wrapper },
+    );
+    await user.type(screen.getByLabelText("To do"), "5{Enter}");
+    expect(onChange).toHaveBeenLastCalledWith({ column_limits: { todo: 5 } });
+    await user.click(screen.getByRole("combobox", { name: "Sum" }));
+    await user.click(screen.getByRole("option", { name: "Points" }));
+    expect(onChange).toHaveBeenLastCalledWith({ card_sum_field: "points" });
+  });
+
+  it("changes a running sprint's done lanes and person, and stops running in sprints", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const DONE = {
+      ...STATUS,
+      options: [...STATUS.options, { id: "done", label: "Done", archived: false }],
+    };
+    const sprintLink: ColumnDef = {
+      ...column("sprint", "Sprint", "link"),
+      link_table_id: "sprints",
+    };
+    vi.mocked(apiClient.get).mockResolvedValue({
+      id: "sprints",
+      name: "Sprints",
+      columns: [column("starts", "Sprint start", "date"), column("ends", "Sprint end", "date")],
+    });
+    const sprint = {
+      link_field: "sprint",
+      start_field: "starts",
+      end_field: "ends",
+      done_lanes: ["done"],
+      assignee_field: null,
+    };
+    const settings = (config: Parameters<typeof KanbanSettings>[0]["config"]) => (
+      <KanbanSettings
+        columns={[...COLUMNS, sprintLink]}
+        groupColumn={DONE}
+        config={config}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(settings({ sprint }), { wrapper });
+
+    await user.click(screen.getByRole("checkbox", { name: "To do" }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      sprint: { ...sprint, done_lanes: ["done", "todo"] },
+    });
+    await user.click(screen.getByRole("checkbox", { name: "Done" }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      sprint: { ...sprint, done_lanes: ["done", "todo"].filter((lane) => lane !== "done") },
+    });
+    await user.click(screen.getByRole("combobox", { name: "Person" }));
+    await user.click(screen.getByRole("option", { name: "Owner" }));
+    expect(onChange.mock.lastCall?.[0].sprint.assignee_field).toBe("owner");
+
+    // Saved elsewhere meanwhile, the settings follow what was saved.
+    rerender(settings({ sprint: { ...sprint, done_lanes: [] } }));
+    expect(screen.getByRole("checkbox", { name: "Done" })).not.toBeChecked();
+
+    await user.click(screen.getByRole("combobox", { name: "Sprint column" }));
+    await user.click(screen.getByRole("option", { name: "None" }));
+    expect(onChange).toHaveBeenLastCalledWith({ sprint: null });
+  });
+
   it("says a board needs a link to sprints before it can run in them", () => {
     render(
       <KanbanSettings columns={COLUMNS} groupColumn={STATUS} config={{}} onChange={vi.fn()} />,

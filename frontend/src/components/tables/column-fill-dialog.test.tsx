@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -253,6 +253,12 @@ describe("ColumnFillDialog", () => {
     const { onSave } = open(filled);
     await userEvent.click(screen.getByRole("button", { name: "Stop filling" }));
     expect(onSave).toHaveBeenCalledWith(filled, null);
+  });
+
+  it("saves nothing when the form is sent before it is ready", () => {
+    const { onSave } = open(base);
+    fireEvent.submit(screen.getByLabelText("Instruction").closest("form")!);
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it("shows a refused save", () => {

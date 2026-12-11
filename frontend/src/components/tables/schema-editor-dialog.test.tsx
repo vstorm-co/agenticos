@@ -218,6 +218,10 @@ describe("SchemaEditorDialog", () => {
     expect(screen.getByText("does not convert")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
+    // Ticked and unticked again, the cells are kept and the save waits once more.
+    await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -507,6 +511,29 @@ describe("SchemaEditorDialog", () => {
     await user.click(screen.getByRole("option", { name: "Single select" }));
 
     expect(screen.getByRole("button", { name: /add option/i })).toBeInTheDocument();
+  });
+
+  it("gives a new autonumber column the prefix typed for it", async () => {
+    const onSave = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <SchemaEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        table={table({ columns: [] })}
+        onSave={onSave}
+        isSaving={false}
+        error={null}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /add column/i }));
+    await user.type(screen.getByRole("textbox", { name: "Column label" }), "Ticket");
+    await user.click(screen.getByRole("combobox", { name: "Column type" }));
+    await user.click(screen.getByRole("option", { name: "Automatic number" }));
+    await user.type(screen.getByRole("textbox", { name: "Prefix" }), "TK");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSave.mock.calls[0]?.[0][0]).toMatchObject({ type: "autonumber", prefix: "TK" });
   });
 
   it("shows field-level errors from the server beside the offending row", () => {

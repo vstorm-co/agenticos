@@ -148,6 +148,25 @@ describe("SprintHeader", () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.warning).toHaveBeenCalledWith(expect.stringMatching(/^1 record changed/));
   });
+
+  it("says what moved, and why a refused completion moved nothing", async () => {
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ moved: ["r2"], failed: [] })
+      .mockRejectedValueOnce(new Error("The sprint changed"));
+    const user = userEvent.setup();
+    header(RUNNING);
+
+    await user.click(screen.getByRole("button", { name: "Complete sprint" }));
+    let dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(toast.warning).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Complete sprint" }));
+    dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The sprint changed"));
+  });
 });
 
 describe("a board run in sprints", () => {
