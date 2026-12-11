@@ -2497,6 +2497,9 @@ to the picture by place, LiteParse by order when a page has as many tagged figur
 as pictures and they stand in one column or one row; pictures side by side in
 several rows get none, as the tree's order could match them either way.
 
+A PyMuPDF page whose pictures and tagged figures would take more than a million comparisons
+to match gives no picture its alt text.
+
 A description is kept for the picture and its alt text together, so
 the same picture under other alt text is described again.
 

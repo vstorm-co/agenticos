@@ -1,5 +1,5 @@
 ---
-source_sha: "77d93d1db6f9"
+source_sha: "db2d44a8cb51"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2715,6 +2715,9 @@ PyMuPDF empareja el texto alternativo con la imagen por su posición, LiteParse 
 el orden cuando una página tiene tantas figuras etiquetadas como imágenes y estas
 están en una columna o una fila; las imágenes lado a lado en varias filas no
 reciben ninguno, ya que el orden del árbol podría encajar de dos maneras.
+
+Una página de PyMuPDF cuyas imágenes y figuras etiquetadas necesitarían más de un
+millón de comparaciones no da texto alternativo a ninguna imagen.
 
 Una descripción se guarda para la imagen y su texto alternativo juntos, así que la
 misma imagen con otro texto alternativo se describe de nuevo.

@@ -1,5 +1,5 @@
 ---
-source_sha: "77d93d1db6f9"
+source_sha: "db2d44a8cb51"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2824,6 +2824,9 @@ den Alternativtext dem Bild nach seiner Lage zu, LiteParse nach der Reihenfolge,
 wenn eine Seite gleich viele getaggte Abbildungen wie Bilder hat und diese in einer
 Spalte oder einer Reihe stehen; Bilder nebeneinander in mehreren Reihen bekommen
 keinen, da die Reihenfolge des Baums auf zwei Arten passen könnte.
+
+Eine PyMuPDF-Seite, deren Bilder und getaggte Abbildungen mehr als eine Million
+Vergleiche bräuchten, gibt keinem Bild seinen Alternativtext.
 
 Eine Beschreibung wird für das Bild und seinen Alternativtext zusammen aufbewahrt,
 dasselbe Bild mit anderem Alternativtext wird also neu beschrieben.

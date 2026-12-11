@@ -1273,16 +1273,20 @@ def _page_marks(
 
 
 def _with_alt_text(images: Sequence[DocumentImage], structure: _structure.PageTags) -> None:
-    """Give each picture the alternative text of the tagged figure it sits in."""
+    """Give each picture the alternative text of the tagged figure it sits in.
+
+    Every picture is compared with every figure that has alternative text, so a
+    page where that would take more than `PAGE_WORK` comparisons gives none: its
+    pictures are described without a hint, as an untagged document's are.
+    """
+    figures = [figure for figure in structure.figures if figure.alt]
+    if len(images) * len(figures) > _text_layer.PAGE_WORK:
+        return
     for image in images:
         if image.bbox is None:
             continue
         figure = next(
-            (
-                figure
-                for figure in structure.figures
-                if figure.alt and _holds_centre(_grown(figure.box, 2.0), image.bbox)
-            ),
+            (f for f in figures if _holds_centre(_grown(f.box, 2.0), image.bbox)),
             None,
         )
         if figure is not None:

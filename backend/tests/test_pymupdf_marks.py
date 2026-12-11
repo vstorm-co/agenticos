@@ -9,7 +9,7 @@ from typing import Any
 import pymupdf
 import pytest
 
-from app.services.rag import _figures
+from app.services.rag import _figures, _text_layer
 from app.services.rag._structure import Figure, PageTags
 from app.services.rag._text_layer import WebLink
 from app.services.rag.documents import (
@@ -81,6 +81,23 @@ def test_a_picture_takes_the_alt_text_of_the_figure_it_sits_in() -> None:
     _with_alt_text([inside, outside, unplaced], tags)
 
     assert [inside.alt_text, outside.alt_text, unplaced.alt_text] == ["Main hall", None, None]
+
+
+def test_pictures_take_no_alt_text_past_the_pages_work_bound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Every picture against every figure with alternative text: a page of a
+    # thousand pictures under fifty thousand figure tags is not matched at all.
+    inside = DocumentImage(bbox=(10.0, 10.0, 50.0, 50.0))
+    other = DocumentImage(bbox=(200.0, 200.0, 250.0, 250.0))
+    tags = PageTags(
+        figures=(Figure((9.0, 9.0, 51.0, 51.0), "Main hall"), Figure((0, 0, 1, 1), "Map"))
+    )
+    monkeypatch.setattr(_text_layer, "PAGE_WORK", 3)
+
+    _with_alt_text([inside, other], tags)
+
+    assert [inside.alt_text, other.alt_text] == [None, None]
 
 
 def test_a_picture_takes_the_link_drawn_over_it() -> None:

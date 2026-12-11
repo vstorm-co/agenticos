@@ -1,5 +1,5 @@
 ---
-source_sha: "77d93d1db6f9"
+source_sha: "db2d44a8cb51"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2644,6 +2644,9 @@ położeniu, LiteParse po kolejności, gdy strona ma tyle samo otagowanych figur
 obrazów, a obrazy stoją w jednej kolumnie albo w jednym rzędzie; obrazy obok
 siebie w kilku rzędach nie dostają go wcale, bo kolejność drzewa pasowałaby do
 nich na dwa sposoby.
+
+Strona PyMuPDF, której obrazy i otagowane figury wymagałyby
+ponad miliona porównań, nie daje tekstu alternatywnego żadnemu obrazowi.
 
 Opis jest zapamiętywany dla obrazu razem z jego tekstem alternatywnym,
 więc ten sam obraz z innym tekstem alternatywnym jest opisywany od nowa.
