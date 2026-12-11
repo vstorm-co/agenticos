@@ -5,16 +5,16 @@ The notice that a routine was archived or restored with its agent went out as
 checks on `notifications` and `notification_preferences`; the downgrade deletes
 its rows first.
 
-Revision ID: 0435_routine_moved_with_agent
-Revises: 0434_housekeeping_digest
+Revision ID: 0449_routine_moved_with_agent
+Revises: 0448_housekeeping_digest
 """
 
 from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0435_routine_moved_with_agent"
-down_revision: str | None = "0434_housekeeping_digest"
+revision: str = "0449_routine_moved_with_agent"
+down_revision: str | None = "0448_housekeeping_digest"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

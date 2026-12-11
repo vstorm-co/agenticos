@@ -16,8 +16,8 @@ with no use and `tracked_since` set to now: "unused" is counted from the deploy,
 never from before it. The watermark is set to now, so the first daily pass reads
 from here less its margin.
 
-Revision ID: 0419_resource_last_uses
-Revises: 0418_routine_archive
+Revision ID: 0433_resource_last_uses
+Revises: 0432_routine_archive
 """
 
 from collections.abc import Sequence
@@ -28,8 +28,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0419_resource_last_uses"
-down_revision: str | None = "0418_routine_archive"
+revision: str = "0433_resource_last_uses"
+down_revision: str | None = "0432_routine_archive"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

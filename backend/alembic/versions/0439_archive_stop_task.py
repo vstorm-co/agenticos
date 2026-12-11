@@ -5,16 +5,16 @@ beside the routines and watches it turned off, so `agent_archive_stops.kind`
 admits `task`. Downgrading deletes those records first: the narrower check
 would refuse them.
 
-Revision ID: 0425_archive_stop_task
-Revises: 0424_mcp_connection_archive
+Revision ID: 0439_archive_stop_task
+Revises: 0438_mcp_connection_archive
 """
 
 from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0425_archive_stop_task"
-down_revision: str | None = "0424_mcp_connection_archive"
+revision: str = "0439_archive_stop_task"
+down_revision: str | None = "0438_mcp_connection_archive"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

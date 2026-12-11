@@ -24,8 +24,8 @@ Each index is read from the catalog before it is built: a valid one is kept with
 taking the lock, an invalid one a failed concurrent build left is rebuilt, and one a
 concurrent build is still making stops the upgrade, so the build can finish.
 
-Revision ID: 0437_housekeeping_detail_indexes
-Revises: 0436_housekeeping_mutes
+Revision ID: 0451_housekeeping_detail_indexes
+Revises: 0450_housekeeping_mutes
 Create Date: 2026-12-11
 """
 
@@ -37,8 +37,8 @@ from sqlalchemy.engine import Connection
 
 from alembic import op
 
-revision: str = "0437_housekeeping_detail_indexes"
-down_revision: str | Sequence[str] | None = "0436_housekeeping_mutes"
+revision: str = "0451_housekeeping_detail_indexes"
+down_revision: str | Sequence[str] | None = "0450_housekeeping_mutes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

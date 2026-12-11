@@ -8,8 +8,8 @@ cannot be told apart from ones started by a command and stay unmarked, so a
 source's schedule is judged only on runs from after this revision.
 `housekeeping_read_days` also records the days a knowledge base was searched.
 
-Revision ID: 0427_housekeeping_knowledge
-Revises: 0426_housekeeping_routines
+Revision ID: 0441_housekeeping_knowledge
+Revises: 0440_housekeeping_routines
 """
 
 from collections.abc import Sequence
@@ -19,8 +19,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0427_housekeeping_knowledge"
-down_revision: str | None = "0426_housekeeping_routines"
+revision: str = "0441_housekeeping_knowledge"
+down_revision: str | None = "0440_housekeeping_routines"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

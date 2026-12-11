@@ -9,8 +9,8 @@ a later one by hand. Sources already off get the migration time, as routines did
 The warning's notification type joins the checks on `notifications` and
 `notification_preferences`; the downgrade deletes its rows first.
 
-Revision ID: 0433_housekeeping_auto_pause
-Revises: 0432_personal_mcp_tracking
+Revision ID: 0447_housekeeping_auto_pause
+Revises: 0446_personal_mcp_tracking
 """
 
 from collections.abc import Sequence
@@ -20,8 +20,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0433_housekeeping_auto_pause"
-down_revision: str | None = "0432_personal_mcp_tracking"
+revision: str = "0447_housekeeping_auto_pause"
+down_revision: str | None = "0446_personal_mcp_tracking"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

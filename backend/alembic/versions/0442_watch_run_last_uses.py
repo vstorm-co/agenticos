@@ -8,8 +8,8 @@ less its margin; this backfill reads the watch runs before that. It moves a last
 use only forward, so it is safe to run again, and the downgrade leaves the copy
 as it is: an older last use is never more correct than this one.
 
-Revision ID: 0428_watch_run_last_uses
-Revises: 0427_housekeeping_knowledge
+Revision ID: 0442_watch_run_last_uses
+Revises: 0441_housekeeping_knowledge
 """
 
 from collections.abc import Sequence
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0428_watch_run_last_uses"
-down_revision: str | None = "0427_housekeeping_knowledge"
+revision: str = "0442_watch_run_last_uses"
+down_revision: str | None = "0441_housekeeping_knowledge"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

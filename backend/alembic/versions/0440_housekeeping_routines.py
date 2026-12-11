@@ -9,8 +9,8 @@ No backfill: fingerprints and read days start with the first runs and the first
 nightly pass after the upgrade. The upgrade records that instant in
 `usage_aggregations`, so "read every ~N days" divides only by the days recorded.
 
-Revision ID: 0426_housekeeping_routines
-Revises: 0425_archive_stop_task
+Revision ID: 0440_housekeeping_routines
+Revises: 0439_archive_stop_task
 """
 
 from collections.abc import Sequence
@@ -20,8 +20,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0426_housekeeping_routines"
-down_revision: str | None = "0425_archive_stop_task"
+revision: str = "0440_housekeeping_routines"
+down_revision: str | None = "0439_archive_stop_task"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

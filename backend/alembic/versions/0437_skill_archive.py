@@ -3,8 +3,8 @@
 An archived skill keeps its versions, forks, resources and history. It is
 read-only, agents that bind it do not load it, and it is restored as it was.
 
-Revision ID: 0423_skill_archive
-Revises: 0422_housekeeping
+Revision ID: 0437_skill_archive
+Revises: 0436_housekeeping
 """
 
 from collections.abc import Sequence
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0423_skill_archive"
-down_revision: str | None = "0422_housekeeping"
+revision: str = "0437_skill_archive"
+down_revision: str | None = "0436_housekeeping"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

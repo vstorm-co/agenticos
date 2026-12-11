@@ -5,8 +5,8 @@ the time it went off. Bots already off carry the upgrade's date: nothing says
 when they were switched off, and the later date offers none of them for deletion
 early.
 
-Revision ID: 0429_channel_bot_deactivated_at
-Revises: 0428_watch_run_last_uses
+Revision ID: 0443_channel_bot_deactivated_at
+Revises: 0442_watch_run_last_uses
 """
 
 from collections.abc import Sequence
@@ -15,8 +15,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0429_channel_bot_deactivated_at"
-down_revision: str | None = "0428_watch_run_last_uses"
+revision: str = "0443_channel_bot_deactivated_at"
+down_revision: str | None = "0442_watch_run_last_uses"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -8,8 +8,8 @@ it turned off - never one a person had already paused - so the agent's page can
 offer to turn those, and only those, on again. Agents archived before this
 revision have nothing recorded: what they stopped was never written down.
 
-Revision ID: 0420_agent_archive_stops
-Revises: 0419_resource_last_uses
+Revision ID: 0434_agent_archive_stops
+Revises: 0433_resource_last_uses
 """
 
 from collections.abc import Sequence
@@ -19,8 +19,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0420_agent_archive_stops"
-down_revision: str | None = "0419_resource_last_uses"
+revision: str = "0434_agent_archive_stops"
+down_revision: str | None = "0433_resource_last_uses"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

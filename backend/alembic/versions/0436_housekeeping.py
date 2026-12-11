@@ -12,8 +12,8 @@ kept only in the audit log. The backfill takes the latest `agent.archived` /
 migration time where none exists, so such a row waits the full threshold rather
 than being flagged on the first night.
 
-Revision ID: 0422_housekeeping
-Revises: 0421_knowledge_base_archive
+Revision ID: 0436_housekeeping
+Revises: 0435_knowledge_base_archive
 """
 
 from collections.abc import Sequence
@@ -23,8 +23,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0422_housekeeping"
-down_revision: str | None = "0421_knowledge_base_archive"
+revision: str = "0436_housekeeping"
+down_revision: str | None = "0435_knowledge_base_archive"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

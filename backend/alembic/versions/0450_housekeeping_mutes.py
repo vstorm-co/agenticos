@@ -4,8 +4,8 @@
 it, so the choice survives the nightly pass closing and reopening findings. It
 goes with the person and with the organization.
 
-Revision ID: 0436_housekeeping_mutes
-Revises: 0435_routine_moved_with_agent
+Revision ID: 0450_housekeeping_mutes
+Revises: 0449_routine_moved_with_agent
 """
 
 from collections.abc import Sequence
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0436_housekeeping_mutes"
-down_revision: str | None = "0435_routine_moved_with_agent"
+revision: str = "0450_housekeeping_mutes"
+down_revision: str | None = "0449_routine_moved_with_agent"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

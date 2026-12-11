@@ -6,8 +6,8 @@ last change: nothing says what changed before, and counting the first run after
 the upgrade as following a change suggests nothing early. Results already
 recorded are left unknown and never counted.
 
-Revision ID: 0431_eval_suite_changes
-Revises: 0430_api_key_revocation_warning
+Revision ID: 0445_eval_suite_changes
+Revises: 0444_api_key_revocation_warning
 """
 
 from collections.abc import Sequence
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0431_eval_suite_changes"
-down_revision: str | None = "0430_api_key_revocation_warning"
+revision: str = "0445_eval_suite_changes"
+down_revision: str | None = "0444_api_key_revocation_warning"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

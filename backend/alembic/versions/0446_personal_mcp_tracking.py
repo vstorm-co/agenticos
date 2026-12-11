@@ -6,16 +6,16 @@ personal connection was used, so its "unused since" never reaches further back
 than this instant. Written once and never moved, so running it again keeps the
 first value.
 
-Revision ID: 0432_personal_mcp_tracking
-Revises: 0431_eval_suite_changes
+Revision ID: 0446_personal_mcp_tracking
+Revises: 0445_eval_suite_changes
 """
 
 from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0432_personal_mcp_tracking"
-down_revision: str | None = "0431_eval_suite_changes"
+revision: str = "0446_personal_mcp_tracking"
+down_revision: str | None = "0445_eval_suite_changes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

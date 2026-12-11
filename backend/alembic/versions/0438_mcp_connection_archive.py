@@ -3,8 +3,8 @@
 An archived connection keeps its credential, tools and history. Nothing uses
 it, its name stays taken, and a restore returns it to its previous state.
 
-Revision ID: 0424_mcp_connection_archive
-Revises: 0423_skill_archive
+Revision ID: 0438_mcp_connection_archive
+Revises: 0437_skill_archive
 """
 
 from collections.abc import Sequence
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0424_mcp_connection_archive"
-down_revision: str | None = "0423_skill_archive"
+revision: str = "0438_mcp_connection_archive"
+down_revision: str | None = "0437_skill_archive"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
