@@ -1,5 +1,5 @@
 ---
-source_sha: "d4e8b27f099c"
+source_sha: "4e10922e621c"
 ---
 
 # Governance { #governance }
@@ -3421,13 +3421,17 @@ verlinkt.
   den Grund des Vorschlags oder die Pause, wenn sie offen war: „Pause geplant
   für 17. Dez.“, nach ihr „Vom Aufräumen pausiert“. Das Archivieren eines Agents
   nennt auch, was mit ihm gestoppt wurde, etwa „Außerdem gestoppt: 3 Routinen
-  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nicht.
+  und 1 Kanalbindung“. Später erinnern ist persönlich und erscheint nicht. Der
+  Eintrag hält unter `housekeeping` in seinen Details die ID und die Regel des
+  Vorschlags oder der geplanten Pause fest und bleibt so gelistet, wenn der
+  Vorschlag mit dem Konto seiner Person gelöscht wird.
 - Ein Schlüssel, der widerrufen wurde, weil die Person die Organisation
   verlassen hat oder aus ihr entfernt wurde, unter denselben Bedingungen: Jeder
   Schlüssel, den eine Entfernung widerruft, schreibt `api_key.revoked` mit dem
   Grund `member_removed`, mit der Person, die entfernt hat, „durch Entfernen der
-  Person aus der Organisation“, oder ohne Person, wenn eine Verzeichnis- oder
-  Discord-Synchronisierung es tat.
+  Person aus der Organisation“ (ist sie selbst gegangen: „durch Verlassen der
+  Organisation“, mit dem Grund `member_left`), oder ohne Person, wenn eine
+  Verzeichnis- oder Discord-Synchronisierung es tat.
 - Eine Änderung außerhalb von **Prüfen**, die einen Vorschlag erledigt hat: ein
   anderes Modell veröffentlicht, ein Synchronisierungs- oder Routinen-Zeitplan
   geändert, eine Synchronisationsquelle gelöscht, eine Bindung entfernt, ein

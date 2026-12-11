@@ -11,7 +11,7 @@ was used.
 import json
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from pydantic import JsonValue, TypeAdapter
@@ -30,7 +30,7 @@ from app.schemas.housekeeping import (
     HousekeepingSettingChange,
     HousekeepingVia,
 )
-from app.services.api_key import MEMBER_REMOVED
+from app.services.api_key import MEMBER_LEFT, MEMBER_REMOVED
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
 
@@ -181,6 +181,46 @@ def _suggested_then(
     return open_then[-1] if open_then else None
 
 
+async def counted(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    action: str,
+    target_id: str | None,
+    details: dict[str, object],
+) -> dict[str, JsonValue] | None:
+    """What a resource action about to be audited acted on, for its entry to record.
+
+    The suggestion open on the resource, or the pause planned for it: its id and rule,
+    which History reads once the suggestion is gone - deleting a person's account
+    erases the suggestions about their resources, never the entries about what was done to
+    them. `None` for an action History does not list, or one nothing was open on.
+    """
+    spec = RESOURCE_ACTIONS.get(action)
+    if spec is None:
+        return None
+    target = spec.target
+    if target.only_if is not None:
+        key, value = target.only_if
+        if json.dumps(details.get(key)) != value:
+            return None
+    resource_id = target_id if target.id_key is None else details.get(target.id_key)
+    if not isinstance(resource_id, str):
+        return None
+    acted_on = await housekeeping_repo.open_then(
+        db,
+        organization_id=organization_id,
+        resource_type=target.resource_type,
+        resource_id=resource_id,
+        at=datetime.now(UTC),
+    )
+    if isinstance(acted_on, HousekeepingFinding):
+        return {"finding_id": str(acted_on.id), "rule": acted_on.rule}
+    if isinstance(acted_on, HousekeepingPlannedAction):
+        return {"planned_action_id": str(acted_on.id), "rule": acted_on.rule}
+    return None
+
+
 def _planned_then(
     planned: list[HousekeepingPlannedAction], at: datetime
 ) -> HousekeepingPlannedAction | None:
@@ -211,12 +251,16 @@ def _acting_routine(details: dict[str, object]) -> UUID | None:
     return _uuid(trigger.get("id")) if isinstance(trigger, dict) else None
 
 
-def _via(details: dict[str, object], routines: dict[UUID, str | None]) -> HousekeepingVia | None:
+def _via(
+    action: str, details: dict[str, object], routines: dict[UUID, str | None]
+) -> HousekeepingVia | None:
     """What the actor acted through, from what the audit log folded into the entry."""
     if details.get("via") == "promotion":
         return HousekeepingVia(kind="promotion")
-    if details.get("reason") == MEMBER_REMOVED:
+    if action == "api_key.revoked" and details.get("reason") == MEMBER_REMOVED:
         return HousekeepingVia(kind="member_removed")
+    if action == "api_key.revoked" and details.get("reason") == MEMBER_LEFT:
+        return HousekeepingVia(kind="member_left")
     routine = _acting_routine(details)
     if routine is not None:
         return HousekeepingVia(kind="routine", label=routines.get(routine))
@@ -428,7 +472,7 @@ async def read_history(
                 kind=item.kind,
                 actor_user_id=row.actor_user_id,
                 actor_name=None if actor is None else actor.full_name,
-                via=_via(details, routines),
+                via=_via(row.action, details, routines),
                 system=row.actor_user_id is None
                 and row.action not in HOUSEKEEPING_ACTIONS
                 and item.kind != "revoked_by_policy",

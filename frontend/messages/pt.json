@@ -11218,7 +11218,8 @@
           "ai_client": "via um cliente de IA",
           "routine": "{label, select, none {via uma rotina} other {via rotina {label}}}",
           "promotion": "via promoção automática",
-          "member_removed": "ao remover o titular da organização"
+          "member_removed": "ao remover o titular da organização",
+          "member_left": "ao sair da organização"
         },
         "byFormer": "Por um ex-membro",
         "open": "Abrir histórico",

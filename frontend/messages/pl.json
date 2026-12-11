@@ -7198,7 +7198,8 @@
           "ai_client": "przez klienta AI",
           "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}",
           "promotion": "przez automatyczną promocję",
-          "member_removed": "przez usunięcie właściciela z organizacji"
+          "member_removed": "przez usunięcie właściciela z organizacji",
+          "member_left": "przez odejście z organizacji"
         },
         "byFormer": "Przez byłego członka",
         "open": "Otwórz historię",

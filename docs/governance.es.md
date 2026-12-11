@@ -1,5 +1,5 @@
 ---
-source_sha: "d4e8b27f099c"
+source_sha: "4e10922e621c"
 ---
 
 # Governance { #governance }
@@ -3227,12 +3227,16 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
   cuando era eso lo abierto: «Pausa planificada para el 17 dic.», y una vez
   hecha «Pausado por la limpieza». El archivado de un agente dice además qué se
   detuvo con él, por ejemplo «También se detuvieron 3 rutinas y 1 vínculo de
-  canal». Recordar más tarde es personal y no aparece.
+  canal». Recordar más tarde es personal y no aparece. La entrada guarda en sus
+  detalles, bajo `housekeeping`, el id y la regla de la sugerencia o de la pausa
+  planificada, así que sigue en la lista cuando la sugerencia se borra con la
+  cuenta de su titular.
 - Una clave revocada porque su titular dejó la organización o fue quitado de
   ella, en los mismos términos: cada clave que revoca una baja escribe
   `api_key.revoked` con el motivo `member_removed`, a nombre de quien hizo la
-  baja, «al quitar a su titular de la organización», o de nadie cuando lo hizo
-  una sincronización del directorio o de Discord.
+  baja, «al quitar a su titular de la organización» (si se fue por su cuenta:
+  «al salir de la organización», con el motivo `member_left`), o de nadie cuando
+  lo hizo una sincronización del directorio o de Discord.
 - Un cambio hecho fuera de **Review** que resolvió una sugerencia: otro modelo
   publicado, un horario de sincronización o de rutina cambiado, una fuente de
   sincronización borrada, un vínculo quitado, un watch pausado. Una versión que

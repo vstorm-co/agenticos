@@ -11295,7 +11295,8 @@
           "ai_client": "qua một ứng dụng AI",
           "routine": "{label, select, none {qua một tác vụ định kỳ} other {qua tác vụ định kỳ {label}}}",
           "promotion": "qua thăng cấp tự động",
-          "member_removed": "khi xóa người giữ khỏi tổ chức"
+          "member_removed": "khi xóa người giữ khỏi tổ chức",
+          "member_left": "khi rời khỏi tổ chức"
         },
         "byFormer": "Bởi một cựu thành viên",
         "open": "Mở lịch sử",

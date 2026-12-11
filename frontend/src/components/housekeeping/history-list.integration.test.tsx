@@ -306,6 +306,12 @@ describe("the housekeeping history", () => {
         via: { kind: "member_removed", label: null },
       }),
       item({
+        kind: "revoked",
+        resource_type: "api_key",
+        resource_name: "Quitter's key",
+        via: { kind: "member_left", label: null },
+      }),
+      item({
         ...resolved,
         resource_name: "Promoted",
         change: "deployed",
@@ -332,6 +338,9 @@ describe("the housekeeping history", () => {
     expect(within(promoted).getByText("via automatic promotion")).toBeInTheDocument();
     expect(
       within(entry("Leaver's key")).getByText("by removing its holder from the organization"),
+    ).toBeInTheDocument();
+    expect(
+      within(entry("Quitter's key")).getByText("by leaving the organization"),
     ).toBeInTheDocument();
     expect(within(promoted).getByText("Deployed a new version")).toBeInTheDocument();
 

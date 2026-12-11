@@ -3025,11 +3025,15 @@ audit entries do, and nothing deletes those yet ([Retention](#retention)).
   open: "Pause planned for Dec 17", or "Paused by housekeeping" once it was
   made. An agent's archive also says what went with it, for example "Also
   stopped 3 routines and 1 channel binding". Remind me later is personal and is
-  not listed.
+  not listed. The entry records the suggestion's id and rule, or the planned
+  pause's, under `housekeeping` in its details, so it stays listed after the
+  suggestion is erased with its owner's account.
 - A key revoked because its holder left or was removed from the organization, on
   the same terms: each key a removal revokes writes `api_key.revoked` with the
   reason `member_removed`, named as whoever removed them, "by removing its
-  holder from the organization", or nobody when a directory or Discord sync did.
+  holder from the organization" ("by leaving the organization" when they left,
+  with the reason `member_left`), or nobody when a directory or Discord sync
+  did.
 - A change made outside **Review** that settled a suggestion: a new model
   published, a sync or routine schedule changed, a sync source deleted, a
   binding dropped, a watch paused. A version an environment promoted

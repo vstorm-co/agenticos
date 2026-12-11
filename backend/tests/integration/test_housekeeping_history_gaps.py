@@ -4,7 +4,7 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.core.audit as audit_module
@@ -14,8 +14,13 @@ from app.db.models.agent import AgentStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.housekeeping import HousekeepingKeep, HousekeepingPlannedAction
+from app.db.models.housekeeping import (
+    HousekeepingFinding,
+    HousekeepingKeep,
+    HousekeepingPlannedAction,
+)
 from app.db.models.notification import Notification
+from app.db.models.user import User
 from app.repositories import api_key as api_key_repo
 from app.repositories import housekeeping_repo, member_repo
 from app.schemas.housekeeping import (
@@ -93,7 +98,9 @@ class TestDeletes:
         await WatchService(db).delete(tenant.owner, watch.id)
 
         [row] = await _actions(db, "watch.deleted")
-        assert row.details == {"name": title}
+        assert row.details is not None
+        assert row.details["name"] == title
+        assert row.details["housekeeping"]["rule"] == "routine_paused"
         [item] = await _history(tenant, tenant.owner)
         assert (item.kind, item.resource_type, item.resource_name) == ("deleted", "watch", title)
 
@@ -814,6 +821,24 @@ class TestAMemberRemoved:
         )
         assert item.reason == "api_key_unused"
 
+    async def test_one_who_leaves_is_named_as_leaving(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member)
+        await _suggest(tenant, "api_key", key.id, rule="api_key_unused")
+        assert member.user_id is not None
+
+        await MemberService(db).leave(tenant.org.id, member.user_id)
+
+        [row] = await _actions(db, "api_key.revoked")
+        assert row.details is not None and row.details["reason"] == "member_left"
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.actor_user_id, item.via) == (
+            member.user_id,
+            HousekeepingVia(kind="member_left"),
+        )
+
     async def test_a_sync_that_removes_them_names_nobody(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -834,4 +859,77 @@ class TestAMemberRemoved:
             None,
             True,
             HousekeepingVia(kind="member_removed"),
+        )
+
+
+class TestAnAccountDeleted:
+    async def test_keeps_the_entries_counted_about_its_resources_and_erases_its_suggestions(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        assert member.user_id is not None
+        routine = await tenant.routine(await tenant.agent())
+        finding = await housekeeping_repo.add_finding(
+            db,
+            organization_id=tenant.org.id,
+            resource_type="routine",
+            resource_id=routine.id,
+            rule="routine_unread",
+            reason_key="unread",
+            params={"days": 40},
+            estimated_monthly_usd=None,
+            owner_user_id=member.user_id,
+            evidence_as_of=_days_ago(10),
+            now=_days_ago(10),
+        )
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=routine.agent_id,
+            details={"trigger_id": str(routine.id)},
+        )
+        [row] = await _actions(db, "agent.trigger_paused")
+        assert row.details is not None and row.details["housekeeping"] == {
+            "finding_id": str(finding.id),
+            "rule": "routine_unread",
+        }
+
+        routine_id = routine.id
+        await db.execute(delete(User).where(User.id == member.user_id))
+
+        assert (
+            await db.scalar(
+                select(HousekeepingFinding.id).where(HousekeepingFinding.id == finding.id)
+            )
+            is None
+        )
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_id) == ("paused", routine_id)
+
+    async def test_an_action_with_nothing_open_records_nothing(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await tenant.routine(await tenant.agent())
+
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=routine.agent_id,
+            details={"trigger_id": str(routine.id)},
+        )
+        await _audit(
+            tenant,
+            "agent.trigger_paused",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=routine.agent_id,
+        )
+
+        assert all(
+            row.details is None or "housekeeping" not in row.details
+            for row in await _actions(db, "agent.trigger_paused")
         )

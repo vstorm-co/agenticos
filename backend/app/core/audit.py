@@ -243,6 +243,20 @@ async def record_audit(
     acting_trigger = _acting_trigger.get()
     if acting_trigger is not None:
         details = {**(details or {}), "via_trigger": acting_trigger}
+    if organization_id is not None:
+        # Imported here: housekeeping reads the audit log, and this module sits below it.
+        from app.repositories.housekeeping import COUNTED
+        from app.services.housekeeping.history import counted
+
+        acted_on = await counted(
+            db,
+            organization_id=organization_id,
+            action=action,
+            target_id=None if target_id is None else str(target_id),
+            details=details or {},
+        )
+        if acted_on is not None:
+            details = {**(details or {}), COUNTED: acted_on}
     # Before reading the head, not after: a lock taken afterwards serializes
     # nothing, because the head both writers read is already the same stale one.
     await hold_subject(db, LockScope.AUDIT_CHAIN_PER_ORG, organization_id or _DEPLOYMENT_CHAIN)
