@@ -303,6 +303,26 @@ def test_each_change_calls_off_a_pause_before_its_first_audit_entry() -> None:
                 )
 
 
+def test_a_source_change_holds_housekeeping_before_it_writes_the_source() -> None:
+    """Auto-pause writes a base's sources while it holds the housekeeping lock, so a
+    change that wrote the source row first and then waited for that lock would close
+    the cycle the other way round."""
+    path = APP_ROOT / "services" / "sync_source.py"
+    for name in ("update_source", "delete_source"):
+        [function] = [f for f in _functions(dict(_parsed())[path]) if f.name == name]
+        write = min(
+            call.lineno
+            for call in _calls(function)
+            if isinstance(call.func, ast.Attribute)
+            and isinstance(call.func.value, ast.Name)
+            and call.func.value.id == "sync_source_repo"
+            and call.func.attr in {"update", "delete"}
+        )
+        assert any(line < write for line in _holds(function)), (
+            f"{_where(path, write)} {name}() writes the source before calling {HOLD}()."
+        )
+
+
 ARCHIVE = APP_ROOT / "services" / "agent_archive.py"
 
 
