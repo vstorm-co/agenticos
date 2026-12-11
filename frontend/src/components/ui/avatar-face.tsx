@@ -21,6 +21,9 @@ import { cn } from "@/lib/utils";
 
 import styles from "./avatar-face.module.css";
 
+/** What an agent's run is doing for the person looking, drawn as a pose or a motion. */
+export type AvatarMood = "working" | "waiting" | "stopped" | "done";
+
 export interface AvatarFaceProps {
   /** The stable id the face is generated from, so one entity keeps its face. */
   seed: string;
@@ -28,6 +31,8 @@ export interface AvatarFaceProps {
   colorSlot?: number | null;
   /** Draws the face mid-thought, for an agent that is working right now. */
   thinking?: boolean;
+  /** Working, waiting on the person, stopped, or done with an unopened result. */
+  mood?: AvatarMood;
   /** Omit the backdrop for compact agent portraits in chat. */
   background?: boolean;
   /**
@@ -77,6 +82,7 @@ export function AvatarFace({
   seed,
   colorSlot,
   thinking = false,
+  mood,
   background = true,
   alive = false,
   className,
@@ -117,6 +123,7 @@ export function AvatarFace({
         "mo-avatar h-full w-full",
         styles.face,
         thinking && cn(styles.thinking, "mo-always"),
+        mood && cn(styles[mood], (mood === "working" || mood === "waiting") && "mo-always"),
         alive && styles.alive,
         className,
       )}

@@ -73,7 +73,8 @@ interface FileViewerProps {
    * A knowledge base document's *parsed* text is the example and the reason this
    * exists: what the ingestion pipeline extracted, beside what a human sees, is the
    * comparison that dialog is for - and it is ingestion, which nothing else here
-   * knows or should learn about.
+   * knows or should learn about. A tab valued `preview` takes the place of the
+   * file's own preview, for a surface that shows the file better than this does.
    */
   extraTabs?: ViewerTab[];
   onClose: () => void;
@@ -131,10 +132,13 @@ export function FileViewer({ file, access, navigation, extraTabs = [], onClose }
     }
   }
 
+  const ownPreview = extraTabs.find((tab) => tab.value === "preview");
   const tabs: ViewerTab[] = [
-    { value: "preview", label: t("preview"), content: null },
-    ...(hasSourceView(kind) ? [{ value: "source", label: t("source"), content: null }] : []),
-    ...extraTabs,
+    ownPreview ?? { value: "preview", label: t("preview"), content: null },
+    ...(ownPreview === undefined && hasSourceView(kind)
+      ? [{ value: "source", label: t("source"), content: null }]
+      : []),
+    ...extraTabs.filter((tab) => tab !== ownPreview),
   ];
   const extra = extraTabs.find((tab) => tab.value === view);
   const position = strip && t("fileOfTotal", { index: strip.index + 1, total: strip.names.length });

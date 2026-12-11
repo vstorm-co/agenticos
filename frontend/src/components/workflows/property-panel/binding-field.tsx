@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 import { Input, Label, Textarea } from "@/components/ui";
+import { JsonProblemMessage } from "@/components/ui/json-problem-message";
 import { SchemaForm } from "@/components/agents/schema-form";
 import { availableSourceNodes, isDynamic } from "@/components/workflows/validation";
 import { carriesField, droppedField, observedFits } from "@/lib/workflows/field-drag";
@@ -168,6 +169,16 @@ export function BindingField({
       names={names}
       label={t("dataSourceRead", { field: label })}
       pressed={reads}
+      current={
+        current?.candidate ??
+        (binding?.source.kind === "node_output"
+          ? {
+              nodeId: binding.source.node_id,
+              port: binding.source.port,
+              fieldPath: binding.source.field_path,
+            }
+          : undefined)
+      }
       onPick={(candidate) => bindTo(candidate, [])}
     />
   );
@@ -387,7 +398,8 @@ function JsonLiteral({
   onChange: (value: unknown) => void;
 }) {
   const t = useTranslations("workflows");
-  const [invalid, setInvalid] = useState(false);
+  // The text that did not parse: it is what the message points into.
+  const [invalid, setInvalid] = useState<string | null>(null);
   return (
     <div className="space-y-1.5">
       <div className="flex min-h-6 items-center justify-between gap-2">
@@ -408,19 +420,24 @@ function JsonLiteral({
         onBlur={(event) => {
           const text = event.target.value.trim();
           if (text === "") {
-            setInvalid(false);
+            setInvalid(null);
             onChange(undefined);
             return;
           }
           try {
             onChange(JSON.parse(text));
-            setInvalid(false);
+            setInvalid(null);
           } catch {
-            setInvalid(true);
+            setInvalid(text);
           }
         }}
       />
-      {invalid && <p className="text-destructive text-xs">{t("bindingJsonInvalid")}</p>}
+      {invalid !== null && (
+        <>
+          <JsonProblemMessage text={invalid} />
+          <p className="text-muted-foreground text-xs">{t("bindingJsonInvalid")}</p>
+        </>
+      )}
       {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
     </div>
   );

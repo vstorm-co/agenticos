@@ -241,6 +241,43 @@ async def count_by_agent(
     return {agent_id: count for agent_id, count in result.all() if agent_id is not None}
 
 
+async def lock_for_agent_admission(
+    db: AsyncSession, *, conversation_id: UUID, organization_id: UUID
+) -> Conversation | None:
+    """Serialize reservations against other prompts and assistant message writes."""
+    return await db.scalar(
+        select(Conversation)
+        .where(
+            Conversation.id == conversation_id,
+            Conversation.organization_id == organization_id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def answering_agents(db: AsyncSession, conversation_id: UUID) -> list[UUID]:
+    """The agents that have answered in a conversation, in the order each first did.
+
+    A conversation is not had with one agent: a person may bring another in with
+    `@`, and one agent may pass the turn to another, so this is who takes part.
+    Unscoped by organization for the reason `get_recent_messages` is: callers pass
+    a conversation they have already resolved inside one.
+    """
+    first = func.min(Message.ordinal).label("first")
+    result = await db.execute(
+        select(Message.agent_id, first)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not(None),
+        )
+        .group_by(Message.agent_id)
+        .order_by(first)
+    )
+    return [agent_id for agent_id, _ in result.all() if agent_id is not None]
+
+
 async def get_conversation_by_id(
     db: AsyncSession,
     conversation_id: UUID,
@@ -896,6 +933,21 @@ async def unread_ids(
         )
     )
     return set(result.scalars().all())
+
+
+async def read_times(
+    db: AsyncSession, *, user_id: UUID, conversation_ids: Collection[UUID]
+) -> dict[UUID, datetime]:
+    """When this reader last opened each of these conversations; unopened ones are absent."""
+    if not conversation_ids:
+        return {}
+    result = await db.execute(
+        select(ConversationLastRead.conversation_id, ConversationLastRead.read_at).where(
+            ConversationLastRead.user_id == user_id,
+            ConversationLastRead.conversation_id.in_(list(conversation_ids)),
+        )
+    )
+    return dict(result.tuples().all())
 
 
 async def set_favourite(
@@ -2757,7 +2809,7 @@ async def create_message(
     )
 
     if message.guardrail_refused:
-        await _invalidate_refused_history(db, conversation_id, message.ordinal)
+        await _invalidate_history_from(db, conversation_id, message.ordinal)
     return message
 
 
@@ -2902,9 +2954,35 @@ async def link_message_to_run(
     )
 
 
-async def _invalidate_refused_history(
-    db: AsyncSession, conversation_id: UUID, ordinal: int
-) -> None:
+async def forget_history_from_file(db: AsyncSession, file_id: UUID) -> None:
+    """Drop a checkpoint that covers the message this file was sent with (#3986).
+
+    A document parser connection can settle a file after its turn: the checkpoint
+    saved then holds the "still being read" briefing, and only the transcript path
+    adds what the read came to. The revision moves too, so a run in flight cannot
+    store a checkpoint built before the read settled (Codex on #3991).
+    """
+    await _forget_history_from(
+        db,
+        Message.id == select(ChatFile.message_id).where(ChatFile.id == file_id).scalar_subquery(),
+    )
+
+
+async def forget_history_from_message(db: AsyncSession, message_id: UUID) -> None:
+    """`forget_history_from_file` for a message whose files are linked only now: an
+    API or channel turn records them with its transcript, after the model answered."""
+    await _forget_history_from(db, Message.id == message_id)
+
+
+async def _forget_history_from(db: AsyncSession, sent_as: ColumnElement[bool]) -> None:
+    sent = (
+        await db.execute(select(Message.conversation_id, Message.ordinal).where(sent_as))
+    ).one_or_none()
+    if sent is not None:
+        await _invalidate_history_from(db, sent.conversation_id, sent.ordinal)
+
+
+async def _invalidate_history_from(db: AsyncSession, conversation_id: UUID, ordinal: int) -> None:
     covered = Conversation.summary_ordinal >= ordinal
     await db.execute(
         sql_update(Conversation)
@@ -2928,7 +3006,7 @@ async def _mark_refused(db: AsyncSession, predicate: ColumnElement[bool]) -> Non
     for conversation_id, ordinal in rows.all():
         earliest[conversation_id] = min(earliest.get(conversation_id, ordinal), ordinal)
     for conversation_id, ordinal in earliest.items():
-        await _invalidate_refused_history(db, conversation_id, ordinal)
+        await _invalidate_history_from(db, conversation_id, ordinal)
 
 
 async def mark_run_messages_refused(db: AsyncSession, *, run_id: UUID) -> None:
@@ -2988,6 +3066,34 @@ async def delete_message(db: AsyncSession, message_id: UUID) -> bool:
         await db.flush()
         return True
     return False
+
+
+async def answer_segments(db: AsyncSession, message: Message) -> list[Message]:
+    """The rows one answer is drawn from: every segment its run wrote for the same agent.
+
+    A run that calls tools between texts writes several assistant rows, and the
+    console shows them as one answer. Anything other than a run's answer is itself.
+    """
+    if message.role != "assistant" or message.run_id is None:
+        return [message]
+    rows = await db.scalars(
+        select(Message)
+        .where(
+            Message.conversation_id == message.conversation_id,
+            Message.run_id == message.run_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not_distinct_from(message.agent_id),
+        )
+        .order_by(Message.ordinal)
+    )
+    return list(rows)
+
+
+async def remove_message_from_history(db: AsyncSession, message: Message) -> None:
+    """Delete a message, and the checkpoint that would still replay it to the model."""
+    await _invalidate_history_from(db, message.conversation_id, message.ordinal)
+    await db.delete(message)
+    await db.flush()
 
 
 async def get_tool_call_by_id(db: AsyncSession, tool_call_id: UUID) -> ToolCall | None:

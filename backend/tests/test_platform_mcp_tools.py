@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any, ClassVar
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
@@ -2624,6 +2625,54 @@ async def test_routine_chat_mode_reaches_the_public_api(tool: str, server: FastM
         arguments["routine_id"] = str(RUN)
     await server.call_tool(tool, arguments)
     assert api.request.await_args.kwargs["json"]["chat_mode"] == "shared"
+
+
+class TestTheServerIsNamedForTheDeployment:
+    """What a connected client (Claude, Cursor) lists this server as."""
+
+    def test_it_is_the_product_until_told_otherwise(self) -> None:
+        from app.services.platform_mcp import build_platform_mcp
+
+        assert build_platform_mcp(MagicMock())[0].name == "AgenticOS"
+        assert build_platform_mcp(MagicMock(), name="Acme AI")[0].name == "Acme AI"
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("app_name", "served_as"), [(None, "AgenticOS"), ("Acme AI", "Acme AI")]
+    )
+    async def test_serving_reads_the_name_the_deployment_was_given(
+        self, app_name: str | None, served_as: str
+    ) -> None:
+        from contextlib import asynccontextmanager
+
+        from app.services import platform_mcp
+
+        @asynccontextmanager
+        async def no_database() -> AsyncIterator[MagicMock]:
+            yield MagicMock()
+
+        @asynccontextmanager
+        async def lifespan(_app: object) -> AsyncIterator[None]:
+            yield
+
+        starlette = MagicMock()
+        starlette.router.lifespan_context = lifespan
+        row = MagicMock(app_name=app_name) if app_name is not None else None
+        state = MagicMock()
+        with (
+            patch.object(platform_mcp, "get_db_context", no_database),
+            patch(
+                "app.services.deployment_settings.deployment_settings_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch.object(
+                platform_mcp, "build_platform_mcp", return_value=(MagicMock(), starlette)
+            ) as build,
+        ):
+            async with platform_mcp.serve_platform_mcp(MagicMock(), state):
+                assert state.platform_mcp is starlette
+
+        assert build.call_args.kwargs == {"name": served_as}
 
 
 @pytest.mark.security

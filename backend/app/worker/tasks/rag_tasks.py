@@ -5,7 +5,7 @@ import hashlib
 import json
 import logging
 import tempfile
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
@@ -41,6 +42,7 @@ from app.services.embedding_resolution import (
     ResolvedEmbeddings,
     embeddings_for_collection,
 )
+from app.services.file_storage import get_file_storage
 from app.services.ingestion_config import (
     IngestionConfig,
     IngestionConfigService,
@@ -60,6 +62,7 @@ from app.services.rag.documents import DocumentProcessor
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.filters import Source
+from app.services.rag.image_describer import DescriptionKey
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.models import IngestionResult, IngestionStatus
 from app.services.rag.provenance import iso_doc_date
@@ -74,7 +77,13 @@ from app.services.sync_source import (
     sync_fingerprint,
 )
 from app.worker.attempt import is_final_attempt
-from app.worker.jobs import IngestDocument, SyncCollection, SyncConnectorSource, sync_source_key
+from app.worker.jobs import (
+    IngestDocument,
+    ParseDocument,
+    SyncCollection,
+    SyncConnectorSource,
+    sync_source_key,
+)
 
 if TYPE_CHECKING:
     from app.services.integrations import AccountToken
@@ -375,6 +384,106 @@ async def ingest_document(job: IngestDocument) -> dict[str, Any]:
             _discard_scratch(job.filepath)
 
 
+async def parse_document(job: ParseDocument) -> dict[str, Any]:
+    """Parse a stored original for its preview: the snapshot, never the vectors.
+
+    Reads the document with the settings on its row, as an index would, and
+    writes each chunk as a line of the parsed-text snapshot the document's
+    Parsed view reads. Nothing is sent to a model: the pictures and scanned
+    pages one would read are marked as pending, and indexing reads them.
+    A failure is put on the row, summarized, and the job is not retried: the
+    person who asked parses it again. The scratch copy goes in every case.
+    """
+    logger.info("Parsing for a preview: %s", job.source_path)
+    try:
+        return await _run_preview(job)
+    except Exception as exc:
+        logger.exception("Preview parse failed for %s", job.source_path)
+        await _fail_preview(job, failure_summary(exc, stage=IngestionStage.PARSE), settling=False)
+        raise
+    finally:
+        _discard_scratch(job.filepath)
+
+
+async def _run_preview(job: ParseDocument) -> dict[str, Any]:
+    from app.services.rag.parsed_snapshot import ParsedSnapshotChunk, check_preview_snapshot
+    from app.services.rag_document import RAGDocumentService
+
+    rag_document_id = str(job.rag_document_id)
+    async with get_worker_db_context() as db:
+        try:
+            record = await RAGDocumentService(db).get_document(rag_document_id)
+        except NotFoundError:
+            logger.info("Document %s was deleted before its preview", rag_document_id)
+            return {"status": "deleted", "filename": job.source_path}
+        organization_id = record.organization_id
+        storage_path = record.storage_path if settings.FILE_STORAGE_BACKEND == "s3" else None
+        processor = await IngestionConfigService(db).build_processor(
+            organization_id,
+            IngestionConfig.model_validate(record.ingestion_config),
+            defer_model=True,
+        )
+
+    ledger = SpendLedger(organization_id=organization_id)
+    try:
+        async with rag_scratch.parse_source(
+            Path(job.filepath), storage_path=storage_path
+        ) as file_path:
+            with metered_by(ledger):
+                document = await processor.process_file(file_path)
+    finally:
+        await _record_embedding_spend(
+            ledger, organization_id=organization_id, rag_document_id=job.rag_document_id
+        )
+
+    lines = [
+        ParsedSnapshotChunk(
+            page_num=chunk.page_num, chunk_num=chunk.chunk_num, content=chunk.chunk_content
+        ).model_dump_json()
+        for chunk in document.chunked_pages or []
+    ]
+    check_preview_snapshot(lines)
+    storage = get_file_storage()
+    snapshot = await storage.save(
+        f"rag/{job.collection_name}/_parsed",
+        f"{rag_document_id}.jsonl",
+        "\n".join(lines).encode(),
+    )
+    async with get_worker_db_context() as db:
+        recorded = await RAGDocumentService(db).complete_parse(
+            rag_document_id,
+            dispatch=job.dispatch,
+            parsed_content_path=snapshot,
+            pictures=document.pictures,
+        )
+    if not recorded:
+        # Deleted, indexed or parsed again while this ran: the row points at
+        # no snapshot of this run's, so the file is nobody's.
+        await storage.delete(snapshot)
+        return {"status": "ended", "filename": job.source_path}
+    logger.info("Preview parse complete: %s (%d chunks)", job.source_path, len(lines))
+    return {"status": "parsed", "filename": job.source_path, "chunks": len(lines)}
+
+
+async def _fail_preview(job: ParseDocument, error_message: str, *, settling: bool) -> None:
+    """Put a preview's failure on its row, if the row is still waiting for this job.
+
+    `settling` is the queue's settler calling: a failure to write is raised so
+    the job's end stays owed, as `_fail_document` does for an ingest.
+    """
+    from app.services.rag_document import RAGDocumentService
+
+    try:
+        async with get_worker_db_context() as db:
+            await RAGDocumentService(db).fail_parse(
+                str(job.rag_document_id), dispatch=job.dispatch, error_message=error_message
+            )
+    except SQLAlchemyError:
+        if settling:
+            raise
+        logger.exception("Could not record the failed preview of %s", job.rag_document_id)
+
+
 def _discard_scratch(filepath: str) -> None:
     """Remove a job's scratch copy; `discard` logs a failed unlink rather than raising."""
     from app.services import rag_scratch
@@ -510,6 +619,92 @@ class _DocumentParserTasks:
             )
 
 
+class _DocumentDescriptionCache:
+    """Where one document's picture descriptions are kept, in sessions of their own.
+
+    One session to read before the pictures are described, one to write each
+    answer as it arrives and one to drop what the document no longer holds, never
+    one held open across the model calls.
+    """
+
+    def __init__(self, rag_document_id: str) -> None:
+        self._id = rag_document_id
+
+    async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                return await RAGDocumentService(db).cached_image_descriptions(
+                    self._id, key, digests
+                )
+        except SQLAlchemyError as exc:
+            # The cache only saves cost: without it, every picture is described.
+            logger.warning(
+                "Could not read the kept picture descriptions of %s (%s)",
+                self._id,
+                type(exc).__name__,
+            )
+            return {}
+
+    async def save(
+        self, key: DescriptionKey, found: Mapping[str, str], current: Collection[str]
+    ) -> None:
+        """Keep the answers; a document deleted mid-parse, or a database error, is noted, not failed.
+
+        The worker session commits when it exits, so a foreign key violation can
+        surface there as well as in the write: the catch is around the whole
+        block.
+        """
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                await RAGDocumentService(db).remember_image_descriptions(
+                    self._id, key, found, current
+                )
+        except IntegrityError:
+            logger.info("Document %s was deleted while its pictures were described", self._id)
+        except SQLAlchemyError as exc:
+            # The cache only saves cost: a failed write must never change how the
+            # document ends, a refusal into a retry least of all.
+            logger.warning(
+                "Could not keep the picture descriptions of %s (%s)", self._id, type(exc).__name__
+            )
+
+
+class _DocumentPictures:
+    """Where one document's described pictures are stored, each in a session of its own."""
+
+    def __init__(self, rag_document_id: str) -> None:
+        self._id = rag_document_id
+
+    async def keep(self, digest: str, data: bytes, mime_type: str, page_num: int) -> str | None:
+        """Store a picture; `None` for a document deleted mid-parse, whose tags then carry no id.
+
+        Not a cache: a storage or database error fails the document, which a retry
+        parses again with its descriptions already kept.
+        """
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                return await RAGDocumentService(db).keep_picture(
+                    self._id, digest, data, mime_type=mime_type, page_num=page_num
+                )
+        except IntegrityError:
+            logger.info("Document %s was deleted while its pictures were stored", self._id)
+            return None
+
+    async def retain(self, digests: Collection[str]) -> None:
+        from app.services.file_storage import delete_files_best_effort
+        from app.services.rag_document import RAGDocumentService
+
+        async with get_worker_db_context() as db:
+            dropped = await RAGDocumentService(db).retain_pictures(self._id, digests)
+        await delete_files_best_effort(dropped)
+
+
 async def _run_ingestion(
     rag_document_id: str,
     collection_name: str,
@@ -556,6 +751,8 @@ async def _run_ingestion(
             organization_id,
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
+            description_cache=_DocumentDescriptionCache(rag_document_id),
+            picture_store=_DocumentPictures(rag_document_id),
         )
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization
@@ -677,6 +874,7 @@ async def _run_ingestion(
                 vector_document_id=result.document_id,
                 chunk_count=result.chunk_count,
                 replaced_document_id=result.replaced_document_id,
+                warnings=result.warnings,
                 attempt=attempt,
             )
             if not recorded:
@@ -873,6 +1071,11 @@ async def _run_sync(
                     embedding_model=embedding_model,
                 )
 
+                # Each file's pictures are kept under its own row.
+                ingester.processor = processor.for_document(
+                    description_cache=_DocumentDescriptionCache(row_id),
+                    picture_store=_DocumentPictures(row_id),
+                )
                 with metered_by(ledger):
                     result = await ingester.ingest_file(
                         filepath=filepath,
@@ -920,6 +1123,10 @@ async def _run_sync(
                         ingested += 1
                 else:
                     failed += 1
+                    if result.model_unusable:
+                        # Every later file would meet the same refusal.
+                        policy_failure = result.error_message
+                        break
             except Exception as e:
                 logger.warning("Sync file error %s: %s", filepath.name, e)
                 failed += 1
@@ -1220,6 +1427,7 @@ async def _settle_document_row(
                     vector_document_id=result.document_id,
                     chunk_count=result.chunk_count,
                     replaced_document_id=result.replaced_document_id,
+                    warnings=result.warnings,
                     attempt=1,
                 ):
                     await documents.discard_untracked(
@@ -1909,6 +2117,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                         cancelled = True
                         break
                     row_id: str | None = None
+                    unusable_model: str | None = None
                     try:
                         # `sync_mode` used to reach one argument here and nothing
                         # else, so a scheduled source re-embedded every file every
@@ -2005,6 +2214,11 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             sync_source_id=UUID(source_id),
                         )
 
+                        # Each file's pictures are kept under its own row.
+                        ingester.processor = processor.for_document(
+                            description_cache=_DocumentDescriptionCache(row_id),
+                            picture_store=_DocumentPictures(row_id),
+                        )
                         with metered_by(ledger):
                             result = await ingester.ingest_file(
                                 filepath=local_path,
@@ -2067,6 +2281,8 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 ingested += 1
                         else:
                             failed += 1
+                            if result.model_unusable:
+                                unusable_model = result.error_message
                     except SourceCredentialRefused, SourceChangedDuringSync:
                         # Not a per-file problem: every later file would fail the same
                         # way. The outer handler records it once and removes nothing.
@@ -2110,6 +2326,11 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             )
                         if isinstance(e, EmbeddingBudgetError):
                             raise
+                    if unusable_model is not None:
+                        # Every later file would meet the same refusal: the run
+                        # ends here and its log names the cause.
+                        notes.append(unusable_model)
+                        break
 
             await _rename_skipped(ingester, collection_name, skipped_names)
             if kept:
@@ -2395,6 +2616,21 @@ async def settle_lost_ingest(job: IngestDocument, reason: str) -> None:
             error_message=_stopped(reason),
             attempt=job.attempt,
             settling=True,
+        )
+    finally:
+        _discard_scratch(job.filepath)
+
+
+async def settle_lost_parse(job: ParseDocument, reason: str) -> None:
+    """A preview whose job ended for good without the handler saying so.
+
+    A child killed for its memory cannot mark its row, which would stay
+    `parsing` and refuse both a new parse and an index.
+    """
+    try:
+        logger.warning("Preview parse stopped before completion: %s", reason)
+        await _fail_preview(
+            job, "The parse stopped before completion. Parse the document again.", settling=True
         )
     finally:
         _discard_scratch(job.filepath)

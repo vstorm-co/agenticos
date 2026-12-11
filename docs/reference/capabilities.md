@@ -120,7 +120,7 @@ across the sandbox boundary.
 
 | id | Name | Category | Tools | Scope | Key | Voice |
 |---|---|---|---|---|---|---|
-| `knowledge` | Knowledge search | knowledge | `search_documents` | `knowledge:read` | — | as-is |
+| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
 | `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
@@ -345,6 +345,24 @@ ingested earlier needs no re-ingestion.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+`view_picture` — *Open a picture from a document, to look at it and show it to the
+user.*
+
+A described picture reaches the index as
+`<image_description id="…">…</image_description>` inside the chunk where it stood.
+When the tag carries an `id`, the model can pass it to `view_picture`: the picture
+comes back to the model as an image and shows in the chat under its document name
+and page. The same scope as the search applies - a picture from a collection the
+agent is not bound to is reported as not found. A picture that is not PNG, JPEG,
+GIF or WebP is refused, and the run's file quota applies, reserved before the
+picture is read. One run opens at most 8 pictures, and none larger than 10 MiB.
+
+To put a picture into text it writes - an answer, a table cell, an email - the
+model writes `![caption](picture:<id>)` with the same id, without opening it. The
+console draws it for a reader who can read the knowledge base. Written into a
+table's rich text column, the picture is copied into the table, so the table's
+readers see it under the table's grants.
 
 `default_top_k` applies only when the model does not ask for a number itself.
 
@@ -1065,6 +1083,25 @@ A hosted browser
 Steel or one of your own - with the binding's secret as its key, added to the
 address's query under `hosted_key_param` (`apiKey` by default).
 
+Some services hand out one complete address with the key already in it, such as
+`wss://browser.example.com/connect/br_123?token=…`, under a query parameter of their
+own. Split it before saving: the address without the key goes in `hosted_url`, the
+parameter's name in `hosted_key_param`, and the key's value in the vault, stored for
+that address - a key added from the binding's form is. The browse puts it back
+together when it connects. An address that still carries its key parameter is
+refused at publish, because the key would otherwise sit in the spec, its YAML export
+and every version of it.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # the token, stored for the address below
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
+
 A hosted browser never
 starts with a person's kept sign-ins: its address is the agent's author's choice,
 not an operator's. Each browse gets a browser context of its own there too, and a
@@ -1309,7 +1346,10 @@ retain the selection; a later ordinary chat turn starts without it.
 `ls`, `read_file`, `glob`, `grep` — *reading.*
 `write_file`, `edit_file`, `execute` — *writing and running.*
 `present_file` — *showing a file a script saved under the answer as a card with
-**Open** and **Download**, where it already is: nothing is copied or rewritten.*
+**Open** and **Download**, where it already is: nothing is copied or rewritten.
+The file must sit in the workspace's own folders, the ones the file browser lists;
+one under `/tmp` or a toolchain folder such as `node_modules` is refused with a
+request to copy it into the workspace first.*
 
 A workspace that survives between turns. `code_execution` computes and forgets;
 this remembers, and on a container-backed backend it has a real shell. An agent
@@ -2247,9 +2287,12 @@ the YAML export and the permission model can all see it.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Use other accessible agents |
+| `delegate_without_asking` | false | Delegate routine work without asking |
 | `share_with_delegates` | none | capability ids this agent is itself bound to, except `subagents` |
 
-`allow_any_agent` optionally resolves other runnable published agents in this organization at interactive-run start, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, honors use grants and API-key ceilings, and does not widen anonymous or unattended runs. It is off by default; large catalogs increase setup work and context.
+`allow_any_agent` optionally resolves other runnable published agents in this organization at the start of each run, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, and honors use grants and API-key ceilings. Routines and watches use their reviewed delegates. Anonymous and publisher-fallback runs get no catalog. It is off by default; large catalogs increase setup work and context.
+
+`delegate_without_asking` lets the agent hand routine work to a fitting delegate without asking the person first; its reply says who did what. Decisions that are the person's still come back to them, and an action that needs approval still waits for it. The built-in AgenticOS agent ships with it on, which is what makes it a chief of staff; turn it off on its Delegation card to have it ask before every hand-off.
 
 **The mode is the author's decision, not the model's.**
 

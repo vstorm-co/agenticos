@@ -67,6 +67,9 @@ vi.mock("@/hooks/use-artifacts", () => ({
 const IDLE_ACTIONS = {
   pending: null,
   paused: [],
+  agentRuns: [],
+  answered: () => {},
+  dismiss: () => {},
   cancel: () => {},
   confirm: async () => {},
   onLoad: () => {},
@@ -1936,6 +1939,33 @@ describe("what a page can run, in the viewer", () => {
     expect(screen.getByRole("menuitem", { name: "Archive deals" })).toHaveAttribute(
       "href",
       "/workflows/w2/runs",
+    );
+  });
+
+  it("links an agent the page runs to the agent (#3898)", async () => {
+    const agent = {
+      kind: "agent",
+      workflow_id: null,
+      agent_id: "ag1",
+      name: "Reviewer",
+      label: "Review",
+      fields: [],
+    };
+    useArtifactViewMock.mockReturnValue({
+      ...STATIC_VIEW,
+      data: { ...STATIC_VIEW.data, actions_enabled: true, actions: [ACTIONS[0], agent] },
+    });
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Run" }));
+    expect(screen.getByText("Agents and workflows this page runs")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Reviewer" })).toHaveAttribute(
+      "href",
+      "/agents/ag1",
+    );
+    expect(screen.getByRole("menuitem", { name: "Send report" })).toHaveAttribute(
+      "href",
+      "/workflows/w1/runs",
     );
   });
 

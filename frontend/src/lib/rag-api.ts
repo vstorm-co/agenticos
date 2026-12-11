@@ -10,7 +10,13 @@
 import { apiClient } from "./api-client";
 import { saveBlob, type FileAccess } from "./file-access";
 import { qk } from "./query-keys";
-import type { IngestionOverride, KBDocument, KBDocumentList, KBParsedContent } from "@/types";
+import type {
+  IngestionOverride,
+  KBDocument,
+  KBDocumentList,
+  KBDocumentPage,
+  KBParsedContent,
+} from "@/types";
 import type { JsonSchema } from "@/types/agents";
 
 /** Narrowing-only business filters (FA-039). None of these can widen access:
@@ -100,6 +106,63 @@ export async function findKBDocument(kbId: string, filename: string): Promise<KB
  * The counterpart of the download URL above - original bytes there, what the
  * parser made of them here. 404 when no parsed content is available.
  */
+/** One knowledge base document, as the listing shows it. */
+export async function getKBDocument(kbId: string, docId: string): Promise<KBDocument> {
+  return apiClient.get<KBDocument>(`/kb/${kbId}/documents/${docId}`);
+}
+
+/**
+ * Parse a stored original for a preview, without indexing it.
+ *
+ * The file is read with the settings it was uploaded with; the result is the
+ * parsed-text snapshot `getParsedKBDocument` serves, and nothing reaches the
+ * vector store until `indexKBDocument`. Refused (400) while a parse is running.
+ */
+export async function parseKBDocument(docId: string): Promise<void> {
+  await apiClient.post(`/rag/documents/${docId}/parse`);
+}
+
+/** Index a stored original with the settings it was uploaded with. */
+export async function indexKBDocument(docId: string): Promise<void> {
+  await apiClient.post(`/rag/documents/${docId}/retry`);
+}
+
+/** The pages of a document's PDF original, in points; none for any other file. */
+export async function getKBDocumentPages(kbId: string, docId: string): Promise<KBDocumentPage[]> {
+  const { pages } = await apiClient.get<{ pages: KBDocumentPage[] }>(
+    `/kb/${kbId}/documents/${docId}/pages`,
+  );
+  return pages;
+}
+
+/**
+ * One page of a document's PDF original, drawn `width` pixels wide.
+ *
+ * Read as bytes rather than pointed at by an `<img>`: an image request cannot
+ * carry the active organization's header.
+ */
+export async function readKBDocumentPage(
+  kbId: string,
+  docId: string,
+  pageNum: number,
+  width: number,
+): Promise<Blob> {
+  const response = await apiClient.raw(
+    `/kb/${kbId}/documents/${docId}/pages/${pageNum}?width=${width}`,
+  );
+  return response.blob();
+}
+
+/** A picture whose description was indexed, by the id its `image_description` tag carries. */
+export async function readKBDocumentPicture(
+  kbId: string,
+  docId: string,
+  pictureId: string,
+): Promise<Blob> {
+  const response = await apiClient.raw(`/kb/${kbId}/documents/${docId}/pictures/${pictureId}`);
+  return response.blob();
+}
+
 export async function getParsedKBDocument(kbId: string, docId: string): Promise<KBParsedContent> {
   return apiClient.get<KBParsedContent>(`/kb/${kbId}/documents/${docId}/parsed`);
 }

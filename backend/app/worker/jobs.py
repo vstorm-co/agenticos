@@ -167,6 +167,31 @@ class ChannelMessage(Payload):
     metadata: dict[str, JsonValue] = Field(default_factory=dict)
 
 
+class ChannelPress(Payload):
+    """A press on an approval or a question, to continue its run in the chat's queue.
+
+    The press as the platform reported it, acknowledged before it was queued. Its
+    acknowledgement and form handles are left out: Discord's is the interaction's
+    own bearer token, and settling a prompt needs neither. `server_url` is the
+    bot's Matrix server, so erasing a person finds their queued presses.
+    """
+
+    organization_id: UUID
+    bot_id: UUID
+    authorization_generation: UUID
+    prompt_id: UUID
+    platform: str = Field(max_length=32)
+    platform_user_id: str = Field(max_length=255)
+    server_url: str = ""
+    platform_chat_id: str = Field(max_length=512)
+    value: str = Field(max_length=256)
+    platform_username: str | None = None
+    message_id: str | None = None
+    prompt_text: str | None = Field(default=None, max_length=8 * 1024, repr=False)
+    delivery_id: str | None = None
+    locale: str = "en"
+
+
 class EmailDelivery(Payload):
     organization_id: UUID
     bot_id: UUID
@@ -282,6 +307,34 @@ class IngestDocument(Payload):
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
 
 
+class ReadChatFile(Payload):
+    """Read a chat attachment's text with its organization's (or agent's) document parser.
+
+    `read_by` is the reader the file was set to when this was queued and `read_id` this
+    read's own name on the row; a turn that switched the file to another reader, or
+    queued another read, meanwhile owns the row, and this read settles nothing.
+    """
+
+    file_id: UUID
+    organization_id: UUID
+    read_by: str
+    read_id: UUID
+
+
+class ParseDocument(Payload):
+    """Parse a stored original for a preview: its snapshot, never its vectors.
+
+    `dispatch` is the row's `parse_dispatch` when this job was queued; only this
+    job may settle that parse.
+    """
+
+    rag_document_id: UUID
+    dispatch: UUID
+    collection_name: str
+    filepath: str
+    source_path: str
+
+
 class SyncCollection(Payload):
     sync_log_id: UUID
     source: str
@@ -319,6 +372,7 @@ class FireTrigger(Payload):
     event_source_id: UUID | None = Field(
         default=None, exclude_if=lambda source_id: source_id is None
     )
+    event_prompt_key: str | None = Field(default=None, exclude_if=lambda key: key is None)
     claimed_at: datetime | None = None
     """The `fire_in_flight_since` the scheduled claim stamped - its claim ticket."""
     manual: bool = Field(default=False, exclude_if=lambda manual: not manual)
@@ -330,9 +384,25 @@ class DeliverRoutineAnswer(Payload):
     run_id: UUID
 
 
+class NotifyWebChatCompletion(Payload):
+    organization_id: UUID
+    run_id: UUID
+
+
 class ConversationTaskJob(Payload):
     task_id: UUID
     organization_id: UUID
+
+
+class ContinueWebChat(Payload):
+    """A web chat run whose last parked call a person decided: continue it as them."""
+
+    organization_id: UUID
+    run_id: UUID
+    decider_user_id: UUID
+    impersonator_id: UUID | None
+    approval_id: UUID
+    """The decision that queued this, so a run that moved on since is left alone."""
 
 
 class RunAgent(Payload):
@@ -356,6 +426,16 @@ class RunAgent(Payload):
     """Transient claim metadata, never stored: a worker may steer only its own live attempt."""
     steer_target: UUID | None = Field(default=None, exclude_if=lambda target: target is None)
     """The compatible attempt running when this message arrived. Otherwise a normal turn."""
+    app_task_id: UUID | None = Field(default=None, exclude_if=lambda task: task is None)
+    """The App task an App's agent action ran for (#3898); its status follows the run."""
+    app_submission_id: UUID | None = Field(
+        default=None, exclude_if=lambda submission: submission is None
+    )
+    """The task's submission this run is: only the latest one sets the task's status."""
+    artifact_id: UUID | None = Field(default=None, exclude_if=lambda artifact: artifact is None)
+    """The App whose agent action asked for this run: the only page that may read it."""
+    parks_questions: bool = Field(default=False, exclude_if=lambda parks: not parks)
+    """Park on an `ask_user` question for the person to answer later, as an App's run does."""
 
 
 class AdvanceImprovement(Payload):
@@ -689,6 +769,27 @@ INGEST_DOCUMENT = Task(
     priority=Priority.INTERACTIVE,
     cancellable=False,
 )
+# One attempt: a preview is asked for by somebody watching it, and a failed one
+# is parsed again from the console rather than behind their back.
+PARSE_DOCUMENT = Task(
+    kind="parse-document",
+    payload_type=ParseDocument,
+    pool=Pool.INGEST,
+    max_attempts=1,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    cancellable=False,
+)
+# Two attempts, as ingestion: a parser that is down may be up for the second, and a
+# person is waiting on the file in the composer either way.
+READ_CHAT_FILE = Task(
+    kind="read-chat-file",
+    payload_type=ReadChatFile,
+    pool=Pool.INGEST,
+    max_attempts=2,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+)
 SYNC_COLLECTION = Task(
     kind="sync-collection",
     payload_type=SyncCollection,
@@ -800,6 +901,31 @@ RETURN_CONVERSATION_TASK = Task(
 # One attempt: a run a worker died under has already spent, and a second would
 # run the agent again - its model calls and its tools' side effects with it. The
 # caller reads `failed` and decides; that is what idempotency keys are for.
+# Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
+# the agent twice: the continuation claims the parked run and goes ahead only
+# while it still waits on this decision. A worker that died before the run moved
+# on leaves it waiting, and the second attempt continues it; one that died after
+# leaves it `running`, for the stale-run sweep, and the second attempt does nothing.
+# An attempt that fails before the run moved on rolls back, so the same holds.
+CONTINUE_WEB_CHAT = Task(
+    kind="continue-web-chat",
+    payload_type=ContinueWebChat,
+    pool=Pool.AGENT,
+    max_attempts=2,
+    timeout=timedelta(hours=3),
+    priority=Priority.INTERACTIVE,
+)
+
+NOTIFY_WEB_CHAT_COMPLETION = Task(
+    kind="notify-web-chat-completion",
+    payload_type=NotifyWebChatCompletion,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+
+
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1252,6 +1378,18 @@ PROCESS_CHANNEL_MESSAGE = Task(
     retry_refusal="Send a new message after checking the run; an interrupted action may already have executed",
 )
 
+# The same queue as the chat's messages: a press that continues a run must not
+# run beside a turn of the same conversation (#3934).
+PROCESS_CHANNEL_PRESS = Task(
+    kind="process-channel-press",
+    payload_type=ChannelPress,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    retry_refusal="Press the button again after checking the run; an approved action may already have executed",
+)
+
 PROCESS_CHANNEL_DELIVERY = Task(
     kind="process-channel-delivery",
     payload_type=ChannelDelivery,
@@ -1325,6 +1463,7 @@ TASKS: dict[str, TaskKind] = {
         SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
+        PROCESS_CHANNEL_PRESS,
         PROCESS_CHANNEL_DELIVERY,
         PROCESS_EMAIL_DELIVERY,
         PROCESS_WHATSAPP_DELIVERY,
@@ -1343,6 +1482,8 @@ TASKS: dict[str, TaskKind] = {
         EXPIRE_APP_TASK_SCRATCH,
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
+        PARSE_DOCUMENT,
+        READ_CHAT_FILE,
         SYNC_COLLECTION,
         SYNC_SOURCE,
         FIRE_TRIGGER,
@@ -1351,6 +1492,8 @@ TASKS: dict[str, TaskKind] = {
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
+        CONTINUE_WEB_CHAT,
+        NOTIFY_WEB_CHAT_COMPLETION,
         RUN_AGENT,
         RUN_EVAL,
         RUN_AUTHORING,

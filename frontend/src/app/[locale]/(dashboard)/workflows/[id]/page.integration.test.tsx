@@ -170,33 +170,26 @@ vi.mock("@/components/workflows/canvas", () => ({
   LiveRun: ({
     runId,
     onClose,
-    onStale,
+    onContinued,
     children,
   }: {
     runId: string;
     onClose: () => void;
-    onStale: () => void;
+    onContinued: (runId: string) => void;
     children: ReactNode;
   }) => (
     <div data-testid="live-run" data-run={runId}>
       <button type="button" onClick={onClose}>
         hide
       </button>
-      <button type="button" onClick={onStale}>
-        edit
+      <button type="button" onClick={() => onContinued("run-2")}>
+        continue
       </button>
       {children}
     </div>
   ),
   LiveRunStop: ({ runId }: { runId: string }) => (
     <div data-testid="live-run-stop" data-run={runId} />
-  ),
-  StaleRun: ({ runId, onClose }: { runId: string; onClose: () => void }) => (
-    <div data-testid="stale-run" data-run={runId}>
-      <button type="button" onClick={onClose}>
-        dismiss
-      </button>
-    </div>
   ),
 }));
 vi.mock("@/components/workflows/node-editor", () => ({
@@ -349,24 +342,17 @@ describe("the workflow editor page permission gate", () => {
     expect(screen.getByTestId("canvas")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "hide" }));
     expect(screen.queryByTestId("live-run")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("stale-run")).not.toBeInTheDocument();
     expect(screen.queryByTestId("live-run-stop")).not.toBeInTheDocument();
   });
 
-  it("keeps a way back to a run an edit ended, until the next run or a dismissal", async () => {
+  it("shows the run a Continue started in place of the one it continued", async () => {
     state.canEdit = true;
     await renderPage();
     await userEvent.click(await screen.findByTestId("run-button"));
-    await userEvent.click(screen.getByRole("button", { name: "edit" }));
+    await userEvent.click(screen.getByRole("button", { name: "continue" }));
 
-    expect(screen.queryByTestId("live-run")).not.toBeInTheDocument();
-    expect(screen.getByTestId("stale-run")).toHaveAttribute("data-run", "run-1");
-    // The next run takes its place.
-    await userEvent.click(screen.getByTestId("run-button"));
-    expect(screen.queryByTestId("stale-run")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "edit" }));
-    await userEvent.click(screen.getByRole("button", { name: "dismiss" }));
-    expect(screen.queryByTestId("stale-run")).not.toBeInTheDocument();
+    expect(screen.getByTestId("live-run")).toHaveAttribute("data-run", "run-2");
+    expect(screen.getByTestId("live-run-stop")).toHaveAttribute("data-run", "run-2");
   });
 
   it("lets an editor switch to the read-only editor and back", async () => {

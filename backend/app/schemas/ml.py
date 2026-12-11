@@ -26,8 +26,8 @@ if TYPE_CHECKING:
 
 ParserLiteral = Literal["liteparse", "pymupdf"]
 
-ChunkingLiteral = Literal["recursive", "fixed", "markdown"]
-"""The three strategies the splitter implements.
+ChunkingLiteral = Literal["recursive", "fixed", "markdown", "structured"]
+"""The four strategies the splitter implements.
 
 A closed set rather than a described string, because `_create_splitter` treats
 anything it does not recognise as `recursive` - so `markdownn` would answer 200

@@ -35,7 +35,7 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
         className={size}
       />
     );
-  if (item.kind === "agent")
+  if (item.kind === "agent" || item.kind === "participant")
     return (
       <AgentAvatar
         agentId={item.id}

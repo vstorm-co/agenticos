@@ -307,6 +307,10 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   await page.locator('[id$="-add-model-id"]:visible').click();
   await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
   await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
+  // The model list is a modal popover: until it has closed, the rest of the
+  // dialog is hidden from the accessibility tree, and a role query below would
+  // read the connection settings as absent.
+  await expect(page.getByPlaceholder("Search models…")).toBeHidden();
 
   // The key picker only appears once a provider has more than one key stored -
   // with exactly one there is nothing to decide. The seed's is the one stored for

@@ -84,6 +84,49 @@ describe("AgentVersionPicker", () => {
     expect(onChange).toHaveBeenCalledWith({ agent_id: "a1", version_id: "v2" });
   });
 
+  it("offers the live version first and writes a live pin without a version", async () => {
+    const onChange = mount({ agent_id: "a1", version_id: "v1" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Version" }));
+    const options = screen.getAllByRole("option");
+    expect(options[0]).toHaveTextContent("Always the live version");
+    await userEvent.click(options[0] as HTMLElement);
+    expect(onChange).toHaveBeenCalledWith({ agent_id: "a1", follow_live: true });
+    expect(onChange.mock.calls[0]?.[0]).not.toHaveProperty("version_id");
+  });
+
+  it("cannot follow the live version of an agent that has published nothing", async () => {
+    mount({ agent_id: "a2", version_id: "v1" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Version" }));
+    expect(screen.getByRole("option", { name: "Always the live version" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("writes a fixed version without follow_live, also from a live pin", async () => {
+    const onChange = mount({ agent_id: "a1", follow_live: true });
+    await userEvent.click(screen.getByRole("combobox", { name: "Version" }));
+    await userEvent.click(screen.getByRole("option", { name: /^Version 1/ }));
+    expect(onChange).toHaveBeenCalledWith({ agent_id: "a1", version_id: "v1" });
+    expect(onChange.mock.calls[0]?.[0]).not.toHaveProperty("follow_live");
+  });
+
+  it("shows a live pin as chosen, with no version warning or repair button", () => {
+    mount({ agent_id: "a1", follow_live: true });
+    expect(screen.getByRole("combobox", { name: "Version" })).toHaveTextContent(
+      "Always the live version",
+    );
+    expect(screen.queryByRole("button", { name: "Use published version" })).toBeNull();
+    expect(screen.queryByText(/Pick a version to pin/)).toBeNull();
+  });
+
+  it("still defaults a newly chosen agent to its current version, pinned", async () => {
+    const onChange = mount({ agent_id: "a2", follow_live: true });
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
+    await userEvent.click(screen.getByRole("option", { name: /Support/ }));
+    expect(onChange).toHaveBeenCalledWith({ agent_id: "a1", version_id: "v2" });
+  });
+
   it("keeps a pinned agent visible when it names no agent the caller can see", () => {
     mount({ agent_id: "gone", version_id: "v9" });
 

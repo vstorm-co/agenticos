@@ -10,6 +10,7 @@ from rank_bm25 import BM25Okapi
 from app.agents.capabilities.budget import assert_ambient_budget
 from app.core.exceptions import BadRequestError
 from app.db.vector_tables import VectorScope
+from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.config import RAGSettings
 from app.services.rag.filters import (
     RetrievalFilters,
@@ -175,7 +176,11 @@ class RetrievalService(BaseRetrievalService):
         if not all_results:
             return []
 
-        corpus = [r.content.lower().split() for r in all_results]
+        # Every result, with the rules' marker or without and in either dialect: no
+        # stored score has to agree, and a text chunk only loses a backslash here.
+        corpus = [
+            embedding_text(r.content, EMBEDDING_TEXT_VERSION).lower().split() for r in all_results
+        ]
         bm25 = BM25Okapi(corpus)
         query_tokens = query.lower().split()
         bm25_scores = bm25.get_scores(query_tokens)

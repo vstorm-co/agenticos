@@ -1,5 +1,5 @@
 ---
-source_sha: "765fb350f554"
+source_sha: "e7b11069c1c6"
 ---
 
 # Koncepcje { #concepts }
@@ -335,8 +335,9 @@ używany_ potrafi odróżnić run bez nadzoru od runa człowieka. Każde odpalen
 osobny run w **Aktywności** (Activity), a jego odpowiedzi zbierają się w jednej rozmowie będącej
 dziennikiem runów, którą trigger otwiera raz — zawczasu, w momencie utworzenia
 triggera, więc jest klikalną pozycją, zanim jeszcze kiedykolwiek się odpali.
-Trigger może też publikować każdą odpowiedź na kanale albo w czacie grupowym Teams,
-w którym jest bot jego organizacji ([Microsoft Teams](channels.md#microsoft-teams)).
+Trigger może też zlecić botowi Teams swojego agenta publikowanie każdej odpowiedzi
+na kanale zespołu albo w czacie grupowym, w którym jest jego twórca
+([Microsoft Teams](channels.md#microsoft-teams)).
 
 ### Dwa sposoby odpalania { #two-ways-to-fire }
 

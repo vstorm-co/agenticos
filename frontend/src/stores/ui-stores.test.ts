@@ -60,17 +60,25 @@ describe("the two sidebars", () => {
     expect(useSidebarStore.getState().isCollapsed).toBe(false);
   });
 
-  it("remembers the collapse and the open groups, never the drawer", () => {
+  it("remembers both desktop sidebar preferences and the open groups, never the drawer", () => {
     // A preference that resets on every load is one nobody sets twice - but
     // restoring `isOpen` would open a drawer over a page somebody just
     // loaded, so it is the one thing not persisted.
-    useSidebarStore.setState({ isOpen: true, isCollapsed: true, openGroups: [], closedGroups: [] });
+    useSidebarStore.setState({
+      isOpen: true,
+      isCollapsed: true,
+      chatNavigationExpanded: false,
+      openGroups: [],
+      closedGroups: [],
+    });
     useSidebarStore.getState().toggleGroup("connections");
+    useSidebarStore.getState().toggleChatNavigation();
 
     const persisted = JSON.parse(window.localStorage.getItem("agenticos.sidebar") ?? "{}");
 
     expect(persisted.state).toEqual({
       isCollapsed: true,
+      chatNavigationExpanded: true,
       openGroups: ["connections"],
       closedGroups: [],
     });

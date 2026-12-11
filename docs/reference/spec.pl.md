@@ -1,5 +1,5 @@
 ---
-source_sha: "e285fa042b05"
+source_sha: "b95a126fde07"
 ---
 
 # Spec agenta { #the-agent-spec }
@@ -20,6 +20,12 @@ systemową, którą zna platforma (data i godzina, zalogowana osoba i jej
 [grupy](../departments.md), organizacja, agent, kanał), albo jedną z własnych `variables` agenta. `time_zone` decyduje,
 który zegar czyta `{{current_time}}`. Publikacja odrzuca nazwę, która nie jest
 żadną z nich.
+
+`{{platform_name}}` to nazwa ustawiona w Admin → Settings → Identity albo `AgenticOS`,
+gdy żadnej nie ustawiono, a `{{channel}}` nazywa nią konsolę webową („the AgenticOS
+console”). Zobacz, [dokąd trafia nazwa wdrożenia](../deployment.md#identity). Agent, który
+definiuje własną zmienną `platform_name`, zachowuje jej wartość: nazwa stała się
+zmienną systemową dopiero wtedy, gdy agenci mogli już ją definiować.
 
 `{{language}}` to zapisany język konta osoby, w imieniu której działa run, podany jako nazwa języka (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese lub Ukrainian). Gdy run nie ma osoby albo obsługiwanej preferencji, wartością jest English; runy bez nadzoru nie przejmują języka autora publikacji.
 

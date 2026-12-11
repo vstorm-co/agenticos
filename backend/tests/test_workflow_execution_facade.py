@@ -1398,6 +1398,79 @@ class TestNodeRunRead:
         )
         assert node_run_read(row, [parked, woken]).attempts == 1
 
+    @pytest.mark.parametrize(("status", "shown"), [("waiting", True), ("succeeded", False)])
+    def test_a_parked_agent_step_names_the_run_it_waits_on_while_it_waits(self, status, shown):
+        """The run view lists that run's pending calls beside the step (#3938)."""
+        agent_run_id = uuid.uuid4()
+        row = NodeRun(
+            id=uuid.uuid4(),
+            node_instance_id=uuid.uuid4(),
+            scope_path=[],
+            status=status,
+            waiting_reason="approval" if status == "waiting" else None,
+            waiting_agent_run_id=agent_run_id,
+        )
+
+        assert node_run_read(row, []).waiting_agent_run_id == (agent_run_id if shown else None)
+
+    def test_a_step_a_stored_output_stood_in_for_says_so_from_its_first_poll(self):
+        row = NodeRun(
+            id=uuid.uuid4(),
+            node_instance_id=uuid.uuid4(),
+            scope_path=[],
+            status="running",
+            waiting_reason=None,
+        )
+
+        def attempt(no: int, stand_in: str | None) -> NodeAttempt:
+            return NodeAttempt(
+                node_run_id=row.id,
+                attempt_no=no,
+                status="in_flight",
+                retry_guarantee="idempotent",
+                stand_in=stand_in,
+                cost=Decimal(0),
+            )
+
+        assert node_run_read(row, [attempt(1, "reused")]).stand_in == "reused"
+        assert node_run_read(row, [attempt(1, "pinned")]).stand_in == "pinned"
+        assert node_run_read(row, [attempt(1, None)]).stand_in is None
+        assert node_run_read(row, []).stand_in is None
+        # A try that really ran after a stand-in is the step's latest word.
+        assert node_run_read(row, [attempt(1, "reused"), attempt(2, None)]).stand_in is None
+
+    def test_the_agent_run_of_a_step_is_the_latest_one_any_try_linked(self):
+        """Parked tries are not tries, but their agent run is the step's still."""
+        row = NodeRun(
+            id=uuid.uuid4(),
+            node_instance_id=uuid.uuid4(),
+            scope_path=[],
+            status="succeeded",
+            waiting_reason=None,
+        )
+        first, second = uuid.uuid4(), uuid.uuid4()
+
+        def attempt(no: int, agent_run_id: uuid.UUID | None, parked: bool = False) -> NodeAttempt:
+            return NodeAttempt(
+                node_run_id=row.id,
+                attempt_no=no,
+                status="completed",
+                retry_guarantee="idempotent",
+                result={"status": "waiting"} if parked else {"status": "completed"},
+                agent_run_id=agent_run_id,
+                cost=Decimal(0),
+            )
+
+        assert node_run_read(row, []).agent_run_id is None
+        assert node_run_read(row, [attempt(1, None)]).agent_run_id is None
+        assert node_run_read(row, [attempt(1, first, parked=True)]).agent_run_id == first
+        assert (
+            node_run_read(
+                row, [attempt(1, first), attempt(2, second), attempt(3, None)]
+            ).agent_run_id
+            == second
+        )
+
     def test_a_step_needing_attention_shows_its_last_tries_status_and_a_late_output(self):
         row = NodeRun(
             id=uuid.uuid4(),

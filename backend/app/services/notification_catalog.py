@@ -41,6 +41,7 @@ class ContentGate(enum.Enum):
     WORKFLOWS_VIEW = "workflows_view"
     SHARED_CONVERSATION = "shared_conversation"
     CHANNELS_MANAGE = "channels_manage"
+    MEMBERS_MANAGE = "members_manage"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
     HOUSEKEEPING_RESOURCE = "housekeeping_resource"
     HOUSEKEEPING_DIGEST = "housekeeping_digest"
@@ -88,6 +89,9 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names resources, and for owners and admins the organization's part and amounts:
     # shown only while the reader still holds the standing it was written for.
     NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
+    # Names who reported what kind of message, never the message: only someone who may
+    # still decide reports is shown the row.
+    NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
 }
 
 # `security_event`, `configuration_changed` and `background_task_paused` bypass

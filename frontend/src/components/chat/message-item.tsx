@@ -28,11 +28,14 @@ import { TURN_ACTION } from "./turn-action";
 import { SkillShortcut } from "./skill-shortcut";
 import { TurnShortcuts } from "./turn-shortcuts";
 import { RatingButtons } from "./rating-buttons";
+import { BlockedFold } from "./blocked-fold";
+import { ReportMessage } from "./report-message";
 import { RunFailedNotice } from "./run-failed-notice";
 import { useChatStore, useFilePreviewStore, useWorkingStore } from "@/stores";
 import { useMcpToolServers } from "@/hooks";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
+import { AnswerContext } from "./answer-context";
 import {
   Bot,
   CornerUpLeft,
@@ -254,7 +257,7 @@ export const MessageItem = memo(function MessageItem({
     </div>
   );
 
-  return (
+  const row = (
     <div
       // The anchor the turn rail scrolls to. On the row rather than on a wrapper
       // of its own, so the rail lands on the top of the turn and not on a box
@@ -408,14 +411,18 @@ export const MessageItem = memo(function MessageItem({
         {message.replyTo && !isUser && (
           <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
         )}
-        <MessageBody
-          message={message}
-          isUser={isUser}
-          mcpServers={mcpServers}
-          agents={agents}
-          endsTurn={endsTurn}
-          onCiteClick={onCiteClick}
-        />
+        <AnswerContext
+          value={isUser ? null : { messageId: message.id, sources, cite: onCiteClick }}
+        >
+          <MessageBody
+            message={message}
+            isUser={isUser}
+            mcpServers={mcpServers}
+            agents={agents}
+            endsTurn={endsTurn}
+            onCiteClick={onCiteClick}
+          />
+        </AnswerContext>
 
         {!isUser && message.runFailed && endsTurn && (
           <RunFailedNotice
@@ -653,11 +660,22 @@ export const MessageItem = memo(function MessageItem({
                 }}
               />
             )}
+            {/* An agent's answer or a teammate's words, once saved: the reader's own
+                turns are not theirs to report. */}
+            {(!isUser || teammate) && !message.isTemporaryId && message.conversationId && (
+              <ReportMessage
+                conversationId={message.conversationId}
+                messageId={message.id}
+                author={teammate ? { id: teammate.user_id, name: teammate.name } : null}
+              />
+            )}
           </div>
         )}
       </div>
     </div>
   );
+  // A teammate the reader blocked: folded away until the reader asks to see it.
+  return teammate ? <BlockedFold authorId={teammate.user_id}>{row}</BlockedFold> : row;
 });
 
 /**

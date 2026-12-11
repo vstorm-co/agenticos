@@ -1300,7 +1300,14 @@
     "waitingForAdministrator": "Waiting for an administrator: {bot}",
     "noteForAdministrator": "Note for the administrator",
     "noteForAdministratorPlaceholder": "Why {bot} should answer customers with this agent",
-    "sendRequest": "Send request"
+    "sendRequest": "Send request",
+    "attachmentReader": "Reading chat attachments",
+    "attachmentReaderBuiltin": "Built-in reader",
+    "attachmentReaderNone": "Don't read: the agent gets the file only",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "A parser server that is no longer available",
+    "attachmentReaderOrganization": "As the organization reads them",
+    "attachmentReaderHint": "What reads documents attached in this agent's chats, instead of the organization's choice. A parser server is checked when the agent is published."
   },
   "auth": {
     "mfa": {
@@ -1910,7 +1917,10 @@
       "modelAndApprovals": "Model and approvals",
       "contextUsed": "Context used",
       "reconnecting": "Reconnecting…",
-      "callOff": "Turn on calls on its Voice card"
+      "callOff": "Turn on calls on its Voice card",
+      "attachmentReading": "Reading…",
+      "attachmentReadFailed": "Could not be read",
+      "waitingForAttachments": "Waiting for attachments to be read"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2078,6 +2088,7 @@
       "workedFor": "Worked for {duration} · {count, plural, =1 {1 step} other {# steps}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s}}",
+      "elapsedHours": "{hours}h{minutes, plural, =0 {} other { #m}}",
       "stopped": "Stopped{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
       "stoppedAfter": "Stopped after {duration}{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
       "activityCount": "{count, plural, one {# action} other {# actions}}",
@@ -2178,7 +2189,6 @@
       "messageDelegate": "Message Delegate",
       "moreEntries": "and {count, plural, =1 {1 more} other {# more}} - open the raw view for all of them",
       "noArguments": "No arguments",
-      "technicalDetails": "Technical details",
       "noContext": "No context files are attached to this agent.",
       "noSkills": "No skills are attached to this agent.",
       "noRelevantDocuments": "No relevant documents found",
@@ -2199,6 +2209,15 @@
       "removeStep": "Remove Step",
       "removingStep": "Removing a step",
       "result": "Result",
+      "showRaw": "Show raw",
+      "showFormatted": "Show formatted",
+      "input": "Input",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "showMoreCount": "Show {count} more",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "fieldCount": "{count, plural, one {# field} other {# fields}}",
+      "rowDetails": "Row details",
       "errorResult": "Error",
       "runPython": "Run Python",
       "running": "Running…",
@@ -2440,8 +2459,13 @@
       "selectedExecutionTarget": "Command target selected",
       "transferringProjectFile": "Transferring project file…",
       "transferredProjectFile": "Project file transferred",
+      "passingTheTurn": "Passing the turn",
+      "passedTheTurn": "Passed the turn",
       "presentingFile": "Showing file…",
       "presentedFile": "File shown",
+      "openingPicture": "Opening a picture",
+      "documentPicture": "Document picture",
+      "documentPictureFrom": "{document}, page {page}",
       "approveArchiveSkillFork": "Archive fork {fork} of skill {skill}",
       "approveDeactivateChannelBot": "Switch off channel bot {bot}",
       "approveArchiveWatch": "Archive your watch {watch}"
@@ -2569,11 +2593,12 @@
       "kind": {
         "mcp": "MCP servers",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Specialists it delegates to",
         "collection": "Knowledge bases",
         "skill": "Skills",
         "context": "Context files",
         "member": "People",
+        "participant": "Bring into this chat",
         "project": "Projects",
         "conversation": "Chats"
       },
@@ -3138,7 +3163,97 @@
       "shared": "Shared with you"
     },
     "runFailedNoAnswer": "The agent did not answer.",
-    "viewRun": "View run"
+    "viewRun": "View run",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Thinking",
+      "waitingApproval": "Needs your approval",
+      "waitingAnswer": "Has a question for you",
+      "stopped": "Stopped",
+      "done": "Answer ready",
+      "forAgent": "For {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {# more agent} other {# more agents}}",
+      "showFewer": "Show fewer",
+      "pin": "Pin {name}",
+      "unpin": "Unpin {name}",
+      "runsOf": "{name}'s runs",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Channel",
+        "delegation": "Delegated",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Idle",
+        "thinking": "Thinking",
+        "working": "Working",
+        "waiting": "Waiting for you",
+        "stopped": "Stopped",
+        "done": "Answer ready"
+      },
+      "newChatWith": "New chat with {name}",
+      "approveAction": "Approve: {action}",
+      "approveVia": "{action} · asked by {name}",
+      "moreApprovals": "{count, plural, one {# more call waits after this one} other {# more calls wait after this one}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "answerInChat": "Answer in chat",
+      "answerPlaceholder": "Your answer",
+      "answerLabel": "Answer {name}",
+      "send": "Send",
+      "answerSent": "Sent. {name} carries on.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Its browser or screen is open",
+      "watchScreen": "Watch {name}'s screen",
+      "watch": "Watch the screen"
+    },
+    "markdown": {
+      "drawing": "Drawing…",
+      "diagram": "Diagram",
+      "showSource": "Show source",
+      "openSource": "Open in sources"
+    },
+    "moderation": {
+      "report": "Report",
+      "titleMember": "Report this message",
+      "titleAgent": "Report this answer",
+      "description": "People who manage members in this organization will review it. The person you report is not told who reported them.",
+      "reasonLabel": "What is wrong with it?",
+      "reasons": {
+        "offensive": "Offensive",
+        "harassment": "Harassment",
+        "harmful": "Harmful or dangerous",
+        "spam": "Spam",
+        "other": "Something else"
+      },
+      "noteLabel": "Details",
+      "blockAuthor": "Block {name}",
+      "submit": "Send report",
+      "reported": "Reported. Thank you.",
+      "reportedAndBlocked": "Reported, and {name} is blocked.",
+      "reportFailed": "Could not send the report.",
+      "hiddenBlocked": "A message from a member you blocked.",
+      "showAnyway": "Show",
+      "reasonPlaceholder": "Choose a reason",
+      "noteHint": "Optional. Only the people who review reports see it.",
+      "blockHint": "Their messages are hidden from you in this organization. They are not told."
+    },
+    "aiConsent": {
+      "title": "Your messages are processed by AI",
+      "body": "What you write in chats, and the files you attach, is sent to these AI providers so that the agents can answer:",
+      "noProviders": "This organization has not configured an AI provider yet.",
+      "notSold": "They process it only to answer you. Your organization controls this data; you can delete your chats and your account in Settings.",
+      "agree": "Agree and continue",
+      "failed": "Could not save your answer.",
+      "checking": "Checking your AI processing consent…",
+      "loadFailed": "Could not check whether you agreed to AI processing.",
+      "retry": "Try again",
+      "required": "Agree to AI processing below before sending."
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -4675,7 +4790,6 @@
     "cancel": "Cancel",
     "cancel2": "Cancel",
     "cancel3": "Cancel",
-    "changeProvider": "Change provider",
     "characterCount": "{count, plural, =1 {1 character} other {# characters}}",
     "characters": "Characters",
     "charactersEachPieceRepeats": "Characters each piece repeats from the one before it, so a sentence split across a boundary is still findable.",
@@ -4689,18 +4803,17 @@
     "chunkingMarkdownHint": "Split on headings, so a chunk stays inside one section.",
     "chunkingRecursive": "Recursive",
     "chunkingRecursiveHint": "Split on paragraphs, then sentences, then words - whatever fits.",
-    "chunkingSummary": "{size, plural, =1 {1 character} other {# characters}}, {overlap, number} overlapping · {strategy}",
+    "chunkingStructured": "By document structure",
+    "chunkingStructuredHint": "Keeps headings, tables, lists and code whole, and splits a long one along its rows, items or lines.",
     "chunks": "Chunks",
     "create": "Create",
     "createKnowledgeBase": "Create knowledge base",
     "creating": "Creating...",
     "chooseKey": "Choose a key",
     "describeImages": "Describe images",
-    "describedByModelIndexed": "Described by a model and indexed",
     "descriptionOptional": "Description (optional)",
     "dimensions": "{count, plural, =1 {1 dimension} other {# dimensions}}",
     "edit": "Edit",
-    "embeddingDimensions": "· {count, plural, =1 {1 dimension} other {# dimensions}}",
     "embeddingProvider": "Embedding provider",
     "embeddings": "Embeddings",
     "embeddingsKeyName": "{provider} (embeddings)",
@@ -4717,15 +4830,10 @@
     "formatTextHint": "Keeps the page's spatial grid, so a table stays aligned but carries no structure.",
     "frozenAtCreationCollection": "Frozen at creation: the collection's vectors are produced by this model and cannot be re-indexed under another one later. The key decides whose account pays for embedding.",
     "howDocumentsAreParsed": "How documents are parsed",
-    "howDocumentsAreRead": "How documents are read",
     "howFinelyPageRendered": "How finely a page is rendered before OCR reads it. Higher recovers faint scans and costs time.",
     "howHardModelThinks": "How hard the model thinks before describing an image. A level a provider does not have maps to its closest one.",
     "howLongLiteparseMay": "How long LiteParse may spend on one document before it is abandoned.",
     "howVariedEachDescription": "How varied each description is. Left alone the parameter is not sent at all, which is not the same as sending zero - reasoning models reject it outright.",
-    "images": "Images",
-    "ingestionRecordedNote": "What this collection was indexed with, recorded when it was created. It cannot be changed - vectors written by two different models are not comparable, so a collection that needs another one is a new collection.",
-    "ingestionSettings": "Ingestion settings",
-    "ingestionSettingsDescription": "How documents added to <mono>{name}</mono> are read from here on. Nothing already indexed is re-parsed.",
     "integrationAddedTo": "Added to {name}",
     "integrationRemoved": "Integration removed",
     "integrationSaved": "Integration saved - use it in a knowledge base to start syncing",
@@ -4751,8 +4859,6 @@
     "name": "Name",
     "nameCopy": "Name for the copy",
     "noParsedContentShow": "No parsed content to show",
-    "notDescribedPictureTable": "Not described - a picture of a table is not searchable",
-    "notRead": "Not read",
     "notRequested": "Not requested",
     "applyUploadSettings": "Apply",
     "nothingHereYetAdd": "Nothing here yet. Add one to connect a source before you know which knowledge bases will need it.",
@@ -4794,8 +4900,6 @@
     "problemWholeBetween": "A whole number between {min} and {max}.",
     "productDocs": "Product docs",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "A move is tested against chunks already stored: if the new provider returns the same vectors, nothing already indexed changes - the next request just goes to the new provider.",
-    "readAsImages": "Read as images",
     "readScannedPages": "Read scanned pages (OCR)",
     "reasoning": "Reasoning",
     "remove": "Remove",
@@ -4808,10 +4912,8 @@
     "reusableIntegrations": "Integrations",
     "save": "Save",
     "saving": "Saving…",
-    "scannedPages": "Scanned pages",
     "selectKnowledgeBase": "Select a knowledge base…",
     "sendPicturesInsideDocument": "Send the pictures inside a document to a model and index what it says about them. Needs a model profile with a working key, which is checked when this is saved.",
-    "servedBy": "served by {provider}",
     "strategy": "Strategy",
     "temperature": "Temperature",
     "tierAgentic": "Agentic",
@@ -4860,7 +4962,10 @@
     "builtInTesseract": "Built-in Tesseract",
     "createKbDescription": "Agents search it once it is added to them or picked in chat.",
     "whoCanSearchIt": "Who can search it",
-    "parsingDetails": "Chunking, OCR and images",
+    "parsingDetails": "Chunking and parsing details",
+    "readByModel": "Read by a model",
+    "readByModelHint": "Pictures and scanned pages are sent to this model. Each one is a model call, billed to the model's key.",
+    "modelSettings": "Model settings",
     "moreOptions": "More options",
     "citedFileGone": "This file is no longer in its knowledge base - it was deleted or replaced after it was cited.",
     "embeddingEndpoint": "Endpoint",
@@ -4873,17 +4978,10 @@
     "apiStyleLiteparse": "LiteParse",
     "apiStyleDocling": "Docling Serve",
     "doclingAddressExample": "http://docling:5001",
-    "documentParserServer": "Document parser (Docling)",
+    "documentParserServer": "Document parser",
     "testConnection": "Test connection",
-    "doclingTestOk": "Docling Serve {version} answered.",
-    "doclingTestKeyRefused": "Docling Serve refused the key.",
-    "doclingTestKeyRequired": "This Docling Serve requires a key. Choose one above.",
-    "doclingTestUnreachable": "Nothing answered at this address.",
-    "doclingTestNotDocling": "Something answered, but it is not Docling Serve.",
     "parserDocling": "Docling",
     "parserDoclingHint": "Your own Docling Serve. Keeps layout, tables and pages.",
-    "doclingConnection": "Docling connection",
-    "doclingConnectionHint": "The Docling Serve this collection converts through. It is the collection's own: an upload cannot choose another.",
     "doclingLanguages": "OCR languages",
     "doclingLanguagesHint": "Two-letter codes such as “de” or “en”, up to {max}. Leave empty to use Docling's default. Press Enter to add one.",
     "doclingLanguagePlaceholder": "de, en",
@@ -4935,10 +5033,132 @@
     "blockedRunTest": "Run the test first; saving unlocks once it passes.",
     "deploymentWideCollection": "Every organization (deployment-wide)",
     "deploymentWideCollectionHint": "Belongs to the deployment, not to an organization: every organization can search it. It can only use deployment-wide connections and keyless providers, and no Vault keys.",
-    "editDetails": "Edit details",
     "editDetailsBody": "Rename the knowledge base or change its description. Nothing already indexed changes.",
     "endpointPrice": "Price (USD per 1M tokens)",
-    "endpointPriceHint": "What this endpoint charges for the model, if nobody publishes a price for it - a self-hosted model, or a gateway's own name. 0 if it is free. Without a price, an organization with a monthly dollar budget cannot embed through a model with no published price."
+    "endpointPriceHint": "What this endpoint charges for the model, if nobody publishes a price for it - a self-hosted model, or a gateway's own name. 0 if it is free. Without a price, an organization with a monthly dollar budget cannot embed through a model with no published price.",
+    "pymupdfOutputFormat": "Output format",
+    "pymupdfFormatMarkdown": "Markdown",
+    "pymupdfFormatMarkdownHint": "Tables, and text that cannot be misread as formatting.",
+    "pymupdfFormatText": "Plain text",
+    "pymupdfFormatTextHint": "Text only, as earlier versions produced it. For simple documents.",
+    "removeHeadersFooters": "Remove headers and footers",
+    "removeHeadersFootersHint": "Drops text repeated at the top or bottom of most pages, page numbers included. The first page it is on keeps it.",
+    "minimumPictureSize": "Minimum picture size",
+    "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described.",
+    "minimumPictureSizeUnit": "% of the page",
+    "maximumPictureSize": "Maximum picture size",
+    "maximumPictureSizeHint": "Pictures covering more than this share of a page with its own text are not described, such as full-page backgrounds and scans behind their text. A page that is only a picture keeps it. 100 describes them all.",
+    "problemMaxAboveMin": "Must be greater than the minimum picture size.",
+    "problemPercentBetween": "A number between {min} and {max}.",
+    "imageSizePreviewTitle": "An A4 page with familiar pictures drawn to scale",
+    "imageSizeEveryKept": "every picture is described",
+    "imageSizeAbout": "about {cm} × {cm} cm on A4 ({pt} pt)",
+    "imageSizeKept": "described",
+    "imageSizeSkipped": "skipped",
+    "imageSizeItem_bullet": "Bullet ({width} × {height} pt)",
+    "imageSizeItem_icon": "Icon ({width} × {height} pt)",
+    "imageSizeItem_warning": "Warning sign ({width} × {height} pt)",
+    "imageSizeItem_photo": "Photo ({width} × {height} pt)",
+    "imageSizeEveryLargeKept": "every large picture is described",
+    "imageSizeAboutShare": "about {width} × {height} cm of an A4 page",
+    "imageSizeItem_halfPage": "Half-page figure ({width} × {height} pt)",
+    "imageSizeItem_fullPage": "Full-page diagram ({width} × {height} pt)",
+    "imageSizeItem_background": "Full-bleed background or scan ({width} × {height} pt)",
+    "previewTitle": "Add documents to {name}",
+    "previewDescription": "The files are stored but not searchable yet. Parse them to see how each one reads and splits into chunks, then index them.",
+    "previewFiles": "Files in this upload",
+    "previewOriginal": "Original",
+    "previewParsedTitle": "Parsed and chunked",
+    "previewUploading": "Uploading…",
+    "previewUploadFailed": "Upload failed",
+    "previewNotParsed": "Not parsed yet",
+    "previewNotParsedHint": "Parse the file to see the text and chunks the index would get.",
+    "previewParsing": "Parsing…",
+    "previewParsingHint": "Large PDFs, OCR and picture descriptions can take a few minutes.",
+    "previewParseFailed": "Parse failed",
+    "previewParse": "Parse",
+    "previewParseAgain": "Parse again",
+    "previewParseAll": "Parse all",
+    "previewIndex": "{count, plural, =1 {Index 1 file} other {Index # files}}",
+    "previewIndexQueued": "{count, plural, =1 {Indexing 1 file} other {Indexing # files}}",
+    "previewCloseHint": "Closing keeps the files stored. You can index them later from the document list.",
+    "previewPageImage": "Page {number} of the original",
+    "previewPicture_described": "Described by the model",
+    "previewPicture_failed": "The model could not describe it",
+    "previewPicture_too_small": "Too small to describe",
+    "previewPicture_too_large": "Too large to describe",
+    "previewDescribedByModel": "Described by a model",
+    "previewDescribedBy": "Described by {model}",
+    "previewUnreadPictures": "Pictures not read",
+    "previewPicturesOff": "Pictures in this file are not read: describing pictures is off for this knowledge base. Turn it on in the settings, then parse again.",
+    "previewOpenSettings": "Open settings",
+    "previewPicturesDescribedBy": "Pictures described: {described} of {total}, by {model}",
+    "previewPicturesDescribed": "Pictures described: {described} of {total}",
+    "documentSideBySide": "Original and parsed",
+    "previewPageOf": "page {page} / {total}",
+    "previewPicturePending": "Picture {number} · described when indexed",
+    "previewPicturesWaiting": "{count, plural, =1 {1 picture waits for indexing} other {# pictures wait for indexing}}",
+    "previewPicturesWaitingHint": "A model describes them when you index. Parsing sends nothing to a model.",
+    "previewPicturesWaitingHintBy": "{model} describes them when you index. Parsing sends nothing to a model.",
+    "previewTooSmall": "{count} too small",
+    "previewTooLarge": "{count} too large",
+    "previewSkipped": "{count, plural, =1 {1 not described on its own} other {# not described on their own}}",
+    "previewPictureSkipped_grouped": "{number, plural, =0 {Described together with the pictures it overlaps} other {Described together with picture #, as one picture}}",
+    "previewPictureSkipped_duplicate": "{number, plural, =0 {The same picture placed again} other {The same picture as picture #, described once}}",
+    "previewPictureSkipped_hidden": "{number, plural, =0 {Covered by a picture laid over it} other {Covered by picture #, laid over it}}",
+    "previewPictureSkipped_folded": "{number, plural, =0 {Shown inside another picture, described there} other {Shown inside picture #, described there}}",
+    "previewPictureSkipped_clipped": "Cut away: nothing of it shows on the page",
+    "previewPictureSkipped_unreadable": "Could not be read from the file",
+    "previewPicturesSkipped_too_small": "{count, plural, =1 {1 picture skipped, too small} other {# pictures skipped, too small}}",
+    "previewPicturesSkipped_too_large": "{count, plural, =1 {1 picture skipped, too large} other {# pictures skipped, too large}}",
+    "previewPicturesSkipped_failed": "{count, plural, =1 {1 picture the model could not describe} other {# pictures the model could not describe}}",
+    "previewPicture_pending": "Described when the document is indexed",
+    "previewScanPending": "Scanned page, read when the document is indexed",
+    "previewScansPending": "Scanned pages: {count}. A model reads them when the document is indexed.",
+    "previewScansPendingBy": "Scanned pages: {count}. {model} reads them when the document is indexed.",
+    "previewNoPictures": "Describing pictures is on. The parser found no pictures in this file.",
+    "previewClose": "Close",
+    "previewRemove": "Remove {name}",
+    "chunkNumber": "Chunk {number}",
+    "editKnowledgeBase": "Edit knowledge base",
+    "whoCanSearchItLocked": "Set when the knowledge base was created. Use Share to give people or groups access.",
+    "parsingAppliesFromNow": "Applies to documents added from now on. Nothing already indexed is parsed again.",
+    "previewStoredPicture": "The picture this describes",
+    "apiStyleVision": "Vision model (OpenAI-compatible)",
+    "apiStyleMarkdown": "Markdown server",
+    "visionAddressExample": "http://vllm:8000/v1",
+    "markdownAddressExample": "http://mineru:8000",
+    "visionModelExample": "rednote-hilab/dots.ocr",
+    "visionModel": "Model",
+    "visionModelHint": "The model as the server names it. The test checks that the server serves it.",
+    "parserTestOk": "The server answered.",
+    "parserTestOkVersion": "The server answered (version {version}).",
+    "parserTestKeyRefused": "The server refused the key.",
+    "parserTestKeyRequired": "This server requires a key. Choose one above.",
+    "parserTestUnreachable": "Nothing answered at this address.",
+    "parserTestModelMissing": "The server answered, but it does not serve this model.",
+    "parserTestWrongServer": "Something answered, but not the server this connection is for.",
+    "parserTestNotDocling": "Something answered, but it is not Docling Serve.",
+    "parserTestNotVision": "Something answered, but not as an OpenAI-compatible model server.",
+    "parserTestNotMarkdown": "Something answered, but not with the Markdown contract.",
+    "parserConnection": "Parser server",
+    "parserConnectionHint": "The server this collection's parser converts through. It is the collection's own: an upload cannot choose another.",
+    "parserVision": "Vision model",
+    "parserVisionHint": "A vision model on your own server (dots.ocr, olmOCR, Qwen-VL) reads each page as a picture. Best for scans, handwriting and complex layouts.",
+    "parserMarkdown": "Markdown server",
+    "parserMarkdownHint": "Any server answering the Markdown contract, such as MinerU or Marker: it gets the file and returns Markdown pages.",
+    "scannedPagesVision": "The model reads every page as a picture, scanned or not, so there is nothing to switch on.",
+    "scannedPagesMarkdown": "Asks the server to run OCR on pages with no text layer. Whether it can depends on the server.",
+    "markdownOcrLanguageHint": "Sent to the server as its OCR language, such as “eng” or “eng+pol”.",
+    "visionPrompt": "Page prompt",
+    "visionPromptHint": "What the model is asked for each page. Leave empty for the built-in prompt; a model trained on a prompt of its own (dots.ocr, olmOCR) reads best with that one.",
+    "visionPromptPlaceholder": "Convert this page to Markdown…",
+    "visionResolutionDpi": "Page resolution (DPI)",
+    "visionResolutionHint": "How finely each page is drawn before the model reads it. Higher reads small print better and costs more tokens.",
+    "whereVisionStops": "Where the model stops. Every page is one model call, so this is what bounds the cost of one document.",
+    "howLongVisionMay": "How long the platform waits for the model on one document.",
+    "whereMarkdownStops": "Where the server stops. This is what bounds the cost of one document.",
+    "howLongMarkdownMay": "How long the platform waits for the server on one document."
   },
   "knowledgeBases": {
     "active": "Active",
@@ -4946,7 +5166,6 @@
     "deleted": "Knowledge base deleted",
     "description": "Manage your document collections used for AI retrieval.",
     "documentRemoved": "Document removed",
-    "embeddingsSaved": "Embedding provider updated",
     "failedCloneIntegration": "Failed to clone integration",
     "failedDelete": "Failed to delete knowledge base",
     "failedDeleteDocument": "Failed to delete document",
@@ -4956,7 +5175,6 @@
     "failedTriggerSync": "Failed to trigger sync",
     "failedUpdate": "Failed to update knowledge base",
     "inactive": "Inactive",
-    "ingestionSaved": "Ingestion settings saved",
     "integrationCloned": "Integration cloned to this knowledge base",
     "namePlaceholder": "Product docs",
     "scopeApp": "App-wide",
@@ -5621,6 +5839,7 @@
     "subscriptions": "Subscriptions",
     "eventSources": "Event sources",
     "more": "More",
+    "reports": "Reports",
     "housekeeping": "Housekeeping"
   },
   "navigation": {
@@ -5732,6 +5951,10 @@
       "agent-availability": {
         "title": "Put it to work",
         "body": "Availability is where a published agent goes live - a web chat, an embed on your site, Slack or Telegram - and where you decide who to share it with."
+      },
+      "agent-background": {
+        "title": "Work it does on its own",
+        "body": "Background lists the agent's routines and watches, what they last did, and anything that stopped or keeps failing - the work it does with nobody at the keyboard."
       },
       "agent-history": {
         "title": "Every version, kept",
@@ -6054,8 +6277,8 @@
         "body": "The collection's name, scope and controls sit up top - refresh it, drop in files, change how they're read, or remove it."
       },
       "kb-ingestion": {
-        "title": "How documents are read",
-        "body": "The parser, chunking and embedding model behind this collection - what turns your files into something searchable. Change it, and new uploads follow the new settings."
+        "title": "Edit the knowledge base",
+        "body": "Its name, the embedding provider, key and address, and how documents are parsed. The model stays as created; parsing changes apply to new uploads."
       },
       "kb-sync": {
         "title": "Keep it in step",
@@ -6560,7 +6783,7 @@
       },
       "workflow-logs": {
         "title": "Its log",
-        "body": "The lines this workflow's steps wrote with a quick log, newest first. Narrow them by step, outcome or time, search the message, and add test runs. A line opens the run that wrote it."
+        "body": "The lines this workflow's steps wrote with a quick log, newest first. Narrow them by step, outcome or time, search the message, and hide test runs. A line opens the run that wrote it."
       },
       "workflow-log-alerts": {
         "title": "Its alerts",
@@ -6613,6 +6836,10 @@
       "inbox-questions": {
         "title": "Questions waiting for you",
         "body": "Find questions an agent is waiting for you to answer. Open the chat to reply."
+      },
+      "inbox-workflow-questions": {
+        "title": "Questions from workflows",
+        "body": "Choose Answer to open the waiting step’s form on its run page."
       },
       "inbox-filters": {
         "title": "What came to you on its own",
@@ -6846,6 +7073,10 @@
         "title": "Two ways agents remember",
         "body": "Memories holds facts, preferences and decisions. Notes holds longer files and checklists. Search the whole store, then open an entry to see its source and manage its use."
       },
+      "routine-event-prompt": {
+        "title": "Event fields",
+        "body": "Insert sample fields in the message where you want the event values to appear."
+      },
       "routine-advanced": {
         "title": "Keep the defaults or fine-tune",
         "body": "Routine and watch forms start with standard execution and notification settings. Expand Advanced options to choose a version, environment, budget or delivery policy."
@@ -6989,6 +7220,10 @@
       "workflow-run-id": {
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
+      },
+      "workflow-run-approvals": {
+        "title": "Decide what the run waits on",
+        "body": "The approvals this run's steps and its agents wait on that you may decide. Deciding one here lets the run go on."
       },
       "workflow-run-questions": {
         "title": "Answer the agent",
@@ -7170,6 +7405,10 @@
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
       },
+      "org-reports": {
+        "title": "Reported messages",
+        "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
+      },
       "channels-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the bots nobody has messaged for a while, and bots switched off long ago. Review shows them; nothing changes until you act."
@@ -7324,7 +7563,9 @@
         "cancelled": "Cancelled",
         "notReached": "Not reached",
         "starting": "Starting",
-        "switchedOff": "Switched off"
+        "switchedOff": "Switched off",
+        "reused": "Reused",
+        "pinned": "Pinned"
       },
       "startRun": "Start a run",
       "startRunTitle": "Start a run",
@@ -7334,9 +7575,13 @@
       "modeReal": "Published version",
       "startRunInput": "Input (JSON)",
       "startRunInputInvalid": {
-        "notJson": "This is not valid JSON.",
         "notObject": "The input has to be a JSON object."
       },
+      "startRunJsonHint": "Add input fields to the trigger to fill in a form instead of JSON.",
+      "startRunKeepInput": "Keep this input for test runs",
+      "startRunKeepInputHint": "Test draft reuses these values until you change them.",
+      "startRunKeepInputFiles": "Input with files can't be kept.",
+      "startRunSaving": "Saving the draft…",
       "cancel": "Cancel",
       "runColumns": {
         "id": "Run ID",
@@ -7510,13 +7755,18 @@
       "runDraft": "Test draft",
       "runHint": "Runs the draft, not the published version (Ctrl or Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# step pinned} other {# steps pinned}}",
-      "runPinnedHint": "These steps won't run in a test: they hand on their pinned test data instead. {steps}",
+      "runPinnedHint": "Pinned steps don't run in a test. They use their pinned data.",
+      "runPinnedEdited": "Some pinned steps were edited after pinning",
+      "runChangeTestInput": "Change test input",
       "runNeedsSteps": "Add a step first",
       "runBlockedByProblems": "{count, plural, one {Fix # problem first} other {Fix # problems first}}",
       "liveRunTitle": "Test run",
       "liveRunSteps": "{count, plural, one {# step done} other {# steps done}}",
       "liveRunOpen": "Open run",
       "liveRunClose": "Hide the run",
+      "liveRunChanged": "Draft changed since last run",
+      "liveRunContinue": "Continue",
+      "liveRunContinueHint": "Run the draft from the failed step",
       "activeOn": "Active",
       "activeOff": "Paused",
       "activeHintOn": "Its trigger starts runs on its own. Switch off to pause it.",
@@ -7551,6 +7801,8 @@
       "runModeTest": "Draft (test)",
       "runModeStep": "Step test",
       "runModeStepNamed": "Step test · {step}",
+      "runModeContinued": "Draft (test) · continued",
+      "runModeContinuedNamed": "Draft (test) · continued from {step}",
       "runModeReal": "Published",
       "runFilterAnyStatus": "Any status",
       "runFilterAnyMode": "Any version",
@@ -7590,7 +7842,9 @@
       "logFilterAnyOutcome": "Any outcome",
       "logFilterSince": "Written",
       "logFilterAnySince": "Any time",
-      "logIncludeTest": "Include test runs",
+      "logIncludeTest": "Test runs",
+      "logLastRun": "Last run only",
+      "logLastRunValue": "Last run",
       "logTest": "test",
       "logPinned": "pinned",
       "logsEmpty": "Nothing logged yet",
@@ -7666,7 +7920,11 @@
       "stepFailRun": "Fail the run",
       "stepResolved": "Step resolved",
       "runStepFinishedLate": "Finished after the run stopped.",
+      "runStepWaitingApproval": "Waiting for a decision",
+      "runStepWaitingQuestion": "Waiting for an answer",
       "runRetryOf": "Retry of <run>{id}</run>",
+      "runReusedFrom": "Reused from <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# step reused} other {# steps reused}}",
       "runCopyId": "Copy full ID for run {id}",
       "runStartedBy": "Started by {trigger}",
       "runDebug": "Debug in editor",
@@ -7718,7 +7976,6 @@
         "other": "{trigger} · <run>{name}</run>"
       },
       "runOpenCalled": "Open run {id}",
-      "liveRunStale": "The graph changed since the last test run.",
       "moreActions": "More",
       "statusArchived": "Archived",
       "statusNeverPublished": "Draft, not published",
@@ -7840,6 +8097,8 @@
       "replySharedMailbox": "Shared Outlook mailbox (optional)",
       "startRunListHint": "One item per line. Blank lines are ignored.",
       "runQuestionsTitle": "Your agent needs an answer to continue",
+      "runApprovalsTitle": "Waiting on your decision",
+      "runApprovalsFailed": "The approvals could not be loaded.",
       "runQuestionsFailed": "The questions could not be loaded.",
       "runQuestionsRetry": "Try again",
       "startRunSchema": "Expected input schema",
@@ -8310,6 +8569,7 @@
       "discardVersionChanged": "A newer version was published. Review it before discarding the draft.",
       "speechUseOrganizationDefaults": "Use organization defaults",
       "speechOrganizationDefaultsHint": "Inherit the organization’s provider, model, voice and key together. Turn off to configure this agent’s own voice.",
+      "background": "Background",
       "filterToReview": "To review",
       "nothingToReview": "Nothing to review",
       "nothingToReviewDescription": "Housekeeping suggests no agent to archive or delete right now.",
@@ -8685,7 +8945,6 @@
       "filedUnder": "Filed under {unit}",
       "filedUnderNext": "The next files you add are filed under <strong>{unit}</strong>.",
       "groupRelatedDocumentsInto": "Documents an agent answers from. Create a base, upload files into it, then add it to an agent - from the base's page or in the agent's Builder.",
-      "howDocumentsAreRead": "How documents are read",
       "images": "+ images",
       "imagesDescribedBy": "Images described by {model}",
       "integrations": "Integrations",
@@ -8757,7 +9016,6 @@
       "uploadOptions": "Upload options",
       "uploadWithDifferentSettings": "Upload with different settings…",
       "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
-      "editDetails": "Edit details",
       "restore": "Restore",
       "archiveKnowledgeBase": "Archive knowledge base",
       "archivedTitle": "This knowledge base is archived",
@@ -9179,6 +9437,7 @@
       "stepApprovalsCounted": "{count, plural, one {# waiting} other {# waiting}}",
       "stepApprovalExpires": "expires {at}",
       "stepApprovalNamed": "{count, plural, one {# named approver} other {# named approvers}}",
+      "stepApprovalReview": "Review proposal",
       "stepApprovalProposal": "Proposal",
       "stepApprovalRestore": "Restore original",
       "stepApprovalShowChanges": "Show changes",
@@ -9361,6 +9620,8 @@
       "prefAnnouncementTrigger": "A deployment admin sends a message to a chosen audience across the deployment.",
       "prefWorkflowNotification": "Workflow notifications",
       "prefWorkflowNotificationTrigger": "A workflow you can see sends you a message from one of its steps.",
+      "prefWorkflowInputRequested": "Workflow approvals and questions",
+      "prefWorkflowInputRequestedTrigger": "A workflow waits on your decision or an agent step asks you a question.",
       "prefWorkflowLogAlert": "Workflow log alerts",
       "prefWorkflowLogAlertTrigger": "A workflow you can see crosses an alert threshold on its log.",
       "prefArtifactOwnerChanged": "Page ownership changes",
@@ -9517,6 +9778,8 @@
       "prefChannelBindingRequestedTrigger": "Someone asks to bind an agent to a public WhatsApp line, change its environment or lift its pause. Sent to people who manage channels.",
       "prefChannelBindingDecided": "Binding decisions",
       "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line.",
+      "prefContentReported": "Reported messages",
+      "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
       "prefApiKeyRevocation": "Unused API keys",
       "prefApiKeyRevocationTrigger": "An API key of yours is about to be revoked, or was revoked, because nobody used it."
     },
@@ -10235,6 +10498,7 @@
     "cancelled": "Cancelled",
     "done": "Done",
     "error": "Failed",
+    "picturesNotDescribed": "Pictures not described: {failed} of {total}",
     "processing": "Processing",
     "running": "Running",
     "stored": "Stored · not indexed"
@@ -11277,6 +11541,12 @@
       },
       "starterAgentMissing": "This role does nothing right now: the AgenticOS starter agent it is recorded under is missing, unpublished or renamed. Publish it again under the agenticos handle."
     },
+    "agentsPerChat": "Agents in one chat",
+    "agentsPerChatDescription": "How many agents people can bring into one chat with @, counting the one it started with. Each answers as itself and reads what the others said.",
+    "agentsPerChatOne": "1 · only the agent it started with",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "One chat can now have up to {count} agents",
+    "agentsPerChatFailed": "Could not change how many agents one chat can have",
     "housekeeping": {
       "title": "Housekeeping",
       "description": "Suggests what to clean up: archiving what nobody has used for a while, deleting what has stayed archived, pausing routines and syncs whose results nobody reads, and running them less often. With automatic pause on, housekeeping pauses some of them itself after a week's notice. Each rule has its own threshold and can be switched off.",
@@ -11398,7 +11668,16 @@
     "routineTrustHint": "When this is on, someone who may decide approvals can let a schedule routine follow its agent: organization accounts, tools and sources the agent gains later are used without a new review. Their personal accounts still need review, and they are notified when access grows. Off by default.",
     "routineTrustAllowed": "Routines may now trust their agent",
     "routineTrustForbidden": "Routines can no longer trust their agent",
-    "routineTrustFailed": "Could not change whether routines may trust their agent"
+    "routineTrustFailed": "Could not change whether routines may trust their agent",
+    "attachmentReader": "Reading chat attachments",
+    "attachmentReaderBuiltin": "Built-in reader",
+    "attachmentReaderNone": "Don't read: the agent gets the file only",
+    "attachmentReaderConnection": "{name} · {style}",
+    "attachmentReaderMissing": "A parser server that is no longer available",
+    "attachmentReaderDescription": "What turns a PDF, Word file or spreadsheet attached in a chat into text the agent reads.",
+    "attachmentReaderHint": "A parser server reads in the background, and Send waits until the file is read. An agent can choose its own reader in its settings.",
+    "attachmentReaderSaved": "Chat attachments reader saved.",
+    "attachmentReaderFailed": "The chat attachments reader could not be saved."
   },
   "theme": {
     "darkMode": "Dark mode",
@@ -11718,8 +11997,8 @@
     },
     "runAsMe": "Run as me",
     "runAsCreator": "Runs as the person who made it",
-    "runAsMeScheduleHint": "Each run uses your memory and your own connections - your mailbox, your calendar - as your own chat does. It can save notes for you; it never searches your past conversations.",
-    "runAsMeEventHint": "Each run uses your memory and your own connections, as your own chat does. It reads your notes but never saves any, because what an event carries came from outside; it never searches your past conversations.",
+    "runAsMeScheduleHint": "Each run uses your memory and your own connections - your mailbox, your calendar - as your own chat does. It can save notes for you; it never searches your past conversations. Turned off, it runs as the agent: only the agent's own access, nothing of yours.",
+    "runAsMeEventHint": "Each run uses your memory and your own connections, as your own chat does. It reads your notes but never saves any, because what an event carries came from outside; it never searches your past conversations. Turned off, it runs as the agent: only the agent's own access, nothing of yours.",
     "runAsCreatorOthersHint": "Each run uses their memory and their own connections. Only they can turn this on, and changing the message, the environment, the filter or the Teams channel turns it off.",
     "limitsCreatorOnly": "While this routine runs as the person who made it, only they can resume it, change its end date or raise its limits. Clear \"Runs as the person who made it\" first to do that.",
     "actsAsCreator": "As its creator",
@@ -11786,6 +12065,18 @@
     "editDescriptionSchedule": "Change the message, cadence or environment.",
     "editDescriptionEvent": "Change the message, filter or environment. To point at a different source, delete this and create a new one.",
     "prompt": "Message",
+    "eventPrompt": {
+      "title": "Event fields",
+      "enable": "Use inline event fields",
+      "help": "Insert a field at the cursor or type a reference such as {example}.",
+      "search": "Search event fields",
+      "noFields": "No matching event fields.",
+      "more": "Show more fields",
+      "insert": "Insert {reference}",
+      "preview": "Preview with sample",
+      "previewResult": "Composed prompt",
+      "previewFailed": "Couldn't preview this prompt. Check your field references and try again."
+    },
     "promptHelp": "What the agent is told each time it fires.",
     "promptPlaceholder": "Summarise what changed since yesterday.",
     "nameLabel": "Name",
@@ -11850,8 +12141,10 @@
     "environmentFollows": "follows publishes",
     "environmentBehind": "{count, plural, =1 {1 version behind} other {# versions behind}}",
     "teamsPost": "Also post the answer to Teams",
-    "teamsPostHint": "Each fire's answer goes to this channel or group chat as a new message.",
+    "teamsPostHint": "Each fire's answer is posted as a new message by the agent's bot, in a channel it is in or a group chat you are both in.",
+    "teamsPostRunsAsYou": "The bot posts each answer as a new message. The routine runs as you, so an answer can include your memory and results from your own connections. Turn off Run as me to post only what the agent can reach.",
     "teamsPostNowhere": "Don't post",
+    "teamsPostCurrent": "The conversation set before",
     "teamsPostUnnamedChannel": "A Teams channel",
     "teamsPostUnnamedGroup": "A Teams group chat",
     "environmentCaptionDefault": "Fires run whatever the default environment points at when they fire.",
@@ -12947,9 +13240,11 @@
     },
     "kind": {
       "approvalRequested": "{agent} is waiting on your approval",
+      "approvalRequestedInWorkflow": "{agent} is waiting on your approval in {workflow}",
       "budgetExceeded": "{agent} stopped: {scope, select, agent {its monthly budget} group {a department's monthly budget} department {the {department} department's monthly budget} organization {the organization's monthly budget} other {a spending limit}} is used up ({spent} spent of {limit})",
       "budgetWarning": "{group} has used {share}% of its {limit} monthly budget.",
       "workflowApproval": "Approval needed: {title}",
+      "workflowQuestion": "{agent} asks you a question in {workflow}",
       "runCompleted": "{agent} finished a run.",
       "routineFinished": "{routine} finished.",
       "routineFinishedExcerpt": "{routine}: {excerpt}",
@@ -13253,6 +13548,9 @@
     "conditionWrite": "Write it as an expression",
     "dataSourceButton": "Data",
     "dataSourceWhole": "everything it hands on",
+    "dataSourceSearch": "Search steps and fields",
+    "dataSourceNoMatch": "Nothing matches.",
+    "dataSourceFieldFolds": "Fields of {field}",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
     "dataSourceClear": "Type {field} instead",
@@ -13330,7 +13628,7 @@
     "openScopeLabel": "Open loop body",
     "bindingPathLabel": "Field inside it",
     "bindingPathPlaceholder": "for example record_id or fields.Email",
-    "bindingJsonInvalid": "This is not valid JSON, so it was not saved.",
+    "bindingJsonInvalid": "Not saved.",
     "validationTriggerNotEntry": "Use one trigger of each unattended kind.",
     "triggerHintManual": "Start it with Run - at the editor's top right - or from its runs page. Declare fields to be asked for them when it starts.",
     "dataValueSetOnce": "Set once per run and never overwritten: later steps read this value but cannot change it. To change it, add a step that builds a new value from it.",
@@ -13480,6 +13778,16 @@
     "quickLogNoOutputs": "Pick at least one output.",
     "quickLogNoPorts": "This step has no outputs, so it writes a line when it fails.",
     "quickLogMark": "Writes a log line",
+    "quickLogInsert": "Insert a value",
+    "quickLogSuggestions": "Values you can use",
+    "quickLogStep": "Step name",
+    "quickLogOutcome": "Port it left by",
+    "quickLogOutput": "Whole output",
+    "quickLogInput": "Whole input",
+    "quickLogError": "Error",
+    "quickLogInputField": "Input · {type}",
+    "quickLogField": "Output · {type}",
+    "quickLogFieldUntyped": "Output",
     "menuSwitchOff": "Switch off",
     "menuResetSize": "Reset size",
     "menuSwitchOn": "Switch on",
@@ -13595,16 +13903,16 @@
     "stepTestInsideALoop": "A step inside a loop runs once per item; test the loop instead",
     "stepTestWriteTitle": "Test a step that writes?",
     "stepTestWriteDescription": "Testing it really does what it does: records are written and messages are sent, just as in a real run.",
-    "stepPin": "Keep as test data",
-    "stepPinWrite": "Set test data",
-    "stepPinEdit": "Edit test data",
-    "stepUnpin": "Remove test data",
-    "stepPinnedHint": "Test data: test runs hand this on without running the step. Published versions always run it.",
-    "stepPinEditor": "Test data as JSON",
+    "stepPin": "Pin step",
+    "stepPinWrite": "Pin data",
+    "stepPinEdit": "Edit pinned data",
+    "stepUnpin": "Unpin step",
+    "stepPinEdited": "Edited since pinned",
+    "stepPinnedHint": "Test runs use this data instead of running the step. Published versions always run it.",
+    "stepPinEditor": "Pinned data as JSON",
     "stepPinSave": "Save",
     "stepPinCancel": "Cancel",
-    "stepPinNotJson": "This is not valid JSON.",
-    "stepPinNotObject": "Test data is a JSON object, in braces.",
+    "stepPinNotObject": "Pinned data must be a JSON object.",
     "stepPinTooLarge": "Test data may take at most {limit} bytes.",
     "stepHasPinnedData": "Has pinned data: test runs use it instead of running the step",
     "dataDragHint": "Drag a field onto a parameter to use it there.",
@@ -13612,7 +13920,9 @@
     "bindingDropUnreachable": "This step cannot read that one: it does not always run before it.",
     "validationBindingTemplateNotText": "A template makes text, and this field does not take text.",
     "templateUnknown": "{placeholder} names nothing this step can read.",
-    "templatePreview": "Preview:",
+    "templatePreview": "Preview",
+    "templatePreviewMore": "Show more",
+    "templatePreviewLess": "Show less",
     "templateSuggestions": "Values from earlier steps",
     "triggerHintCall": "Another workflow's Run a workflow step starts this one with its input, checked against this input contract. The steps after it read the input as payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -13780,6 +14090,12 @@
     "nodeSummaryAnd": " and ",
     "nodeSummaryOr": " or ",
     "cardAgentVersion": "{name} · v{version}",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Always the live version",
+    "stepOpenAgentRun": "Open agent run",
+    "stepErrorReference": "Error reference",
+    "stepErrorReferenceCopy": "Copy the error reference",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Publishing gives this workflow a public page with these fields. Each answer starts a run as you; Trigger shows the link. The steps after it read the answers as payload.",
     "formPage": {
@@ -14070,7 +14386,9 @@
       "runsOf": "Runs of these workflows",
       "task": "Task",
       "savedInProject": "Files are saved in {project}, folder {folder}, where its members see them.",
-      "savedPersonal": "A personal task: only you see its files."
+      "savedPersonal": "A personal task: only you see its files.",
+      "whyAgent": "The page “{page}” asks this agent to work as you, with your access and your budget. Check what it will send before you go on.",
+      "runsOfAgents": "Agents and workflows this page runs"
     },
     "openLinkTitle": "Open this link?",
     "openLinkWhy": "The app wants to open another site in a new tab. Check the address before you go on.",
@@ -14355,7 +14673,27 @@
       "aWorkflow": "a workflow",
       "notSaved": "The results of {workflow} could not be saved",
       "saveAgain": "Save again",
-      "savingAgain": "Saving…"
+      "savingAgain": "Saving…",
+      "conversation": "Conversation"
+    },
+    "agentRun": {
+      "title": "Run of {name}",
+      "status": {
+        "queued": "Waiting to start",
+        "running": "Working",
+        "awaiting_answer": "Has a question for you",
+        "awaiting_approval": "Waiting for an approval",
+        "completed": "Done",
+        "failed": "Did not finish"
+      },
+      "openConversation": "Open conversation",
+      "close": "Close",
+      "answerFailed": "Your answer was not sent. Try again.",
+      "results": "Files it presented",
+      "open": "Open",
+      "download": "Download",
+      "downloadNamed": "Download {name}",
+      "downloadFailed": "The file could not be downloaded."
     }
   },
   "tables": {
@@ -16155,6 +16493,10 @@
         "title": "Let delegates ask questions",
         "description": "Lets a delegate ask the person waiting a question instead of guessing. Works only for a sync delegation, and only for the specialists this agent was given. A question is not an approval and cannot grant one."
       },
+      "delegate_without_asking": {
+        "title": "Delegate routine work without asking",
+        "description": "Lets this agent hand routine work to a fitting delegate without asking first, saying in its reply who did what. It still asks for decisions that are the person's to make, and approval-gated actions still wait for approval."
+      },
       "allow_dynamic": {
         "title": "Let the agent create specialists",
         "description": "Lets this agent write its own specialists while it runs. Each is instructions and one of your models, with no tools or knowledge, spends from this run's budget and is gone after the reply. Gate `create_agent` to see each one first."
@@ -16177,7 +16519,7 @@
       },
       "allow_any_agent": {
         "title": "Use other accessible agents",
-        "description": "Offer the current published versions of other agents this person may run in this organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. The catalog is resolved at the start of each interactive run; unattended work stays limited to reviewed pins. Large catalogs increase setup time and context."
+        "description": "Offer the current published versions of other agents this person may run in this organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. The catalog is resolved for interactive member runs. Routines use their reviewed delegates. Large catalogs increase setup time and context."
       }
     },
     "system_reminders": {
@@ -17522,7 +17864,6 @@
       "string_list": "List of text"
     },
     "invalid": {
-      "notJson": "This is not valid JSON.",
       "notObject": "The schema must describe an object: \"type\": \"object\"."
     },
     "agentsOwn": "As the agent answers",
@@ -17765,6 +18106,14 @@
     "openWorkingChat": "Open conversation",
     "preferences": "Inbox preferences",
     "preferencesDescription": "Choose which automatic suggestions reach your Inbox.",
+    "workflowQuestions": {
+      "title": "Workflow questions waiting for you",
+      "failed": "Workflow questions could not be loaded.",
+      "open": "Answer a question in {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent step",
+      "answer": "Answer"
+    },
     "questions": {
       "title": "Questions waiting for you",
       "open": "Open chat: {conversation}, question from {agent}",
@@ -20897,13 +21246,8 @@
     "organizations": "Your organizations",
     "agent": "Who answers",
     "tryExample": "Try this task",
-    "exampleHint": "These are fictional materials. Edit them if you like, then run the task.",
-    "demoHint": "This is a recorded demonstration. Connecting AI lets you run it on your own material.",
     "material": "Material and question",
-    "recordedExample": "Recorded example result",
-    "demoNotRun": "This example was written in advance. No AI was called, your edits have not been processed, and no successful run has been recorded.",
     "run": "Run this task",
-    "runNotice": "Running sends this material to the model configured for the selected agent and may incur provider charges. It uses the organization's agent and spending limits.",
     "back": "Back to getting started",
     "connectTitle": "Connect AI and prepare your first task",
     "connectHint": "Choose a shared chat model or add an available provider. A consumer subscription does not automatically include API usage. Your provider sets the price.",
@@ -21096,9 +21440,7 @@
     },
     "preferences": {
       "languageTitle": "Which language feels natural?",
-      "languageHint": "Choose the language for your workspace. You can change it anytime.",
       "appearanceTitle": "Make the app feel like yours.",
-      "appearanceHint": "Pick a style and a color mode. Your choice applies right away.",
       "position": "{current} of {total}",
       "continue": "Continue",
       "finish": "Continue to setup"
@@ -21164,31 +21506,55 @@
       "keys": "Press 1–{last} to choose",
       "saveFailed": "I couldn't save that ({reason}). Want to try again?",
       "steps": {
+        "usage": "Who it's for",
         "company": "Company",
         "language": "Language",
-        "role": "Role",
+        "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "First task",
+        "task": "Chat",
         "access": "Sign-up",
         "mfa": "Two-step sign-in",
         "landing": "Newcomers",
-        "team": "Team"
+        "team": "Team",
+        "name": "Name",
+        "job": "Your role",
+        "work": "Your work",
+        "hours": "Working hours"
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
-        "language": "Now a few things about you. Which language should we use?",
-        "role": "Got it. What will you mostly do here?",
-        "ai": "Now the important part: how should your agents reach a model?",
+        "company": "Now your company: what is it called?",
+        "language": "First: which language should we use?",
+        "role": "Last question: what will you mostly do here?",
+        "ai": "Next, the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
-        "task": "All set. Want to try a first task together?",
+        "task": "That's everything, thank you. AgenticOS is waiting for you in the chat.",
         "skipped": "Skipped for now",
         "typing": "AgenticOS is typing",
         "access": "Thanks. Who should be able to create an account here?",
         "mfa": "Should everyone sign in with a second step, like an authenticator app?",
         "landing": "Where should new people start when they join?",
-        "team": "Want to invite your team now?"
+        "team": "Want to invite your team now?",
+        "greeting": "Hi! I'll set this up with you in a few quick questions.",
+        "greetingNamed": "Hi {name}! I'll set this up with you in a few quick questions.",
+        "name": "What should your teammates and agents call you?",
+        "job": "Tell me a little about yourself. What's your role?",
+        "work": "What are you working on these days? A sentence or two is plenty.",
+        "hours": "And when do you usually work?",
+        "usage": "Who are you setting this up for: a company, or just yourself?"
+      },
+      "composer": {
+        "choose": "Choose an answer above",
+        "waiting": "AgenticOS is typing…"
+      },
+      "usage": {
+        "hint": "Just yourself skips the company's name, the sign-up rules and the invitations. You can add a company later.",
+        "label": "Who it's for",
+        "company": "A company",
+        "companyHint": "Name it, invite people, choose how they sign in",
+        "personal": "Just me",
+        "personalHint": "No company and no invitations. Nobody else can sign up"
       },
       "company": {
         "hint": "It names the workspace your team joins. You can change it later.",
@@ -21250,16 +21616,15 @@
         "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
       },
       "task": {
-        "hint": "Pick an example and I’ll open it in the chat.",
-        "label": "First task examples",
-        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list. New accounts join by invitation until you change it there.",
-        "dashboard": "Go to the dashboard",
-        "open": "Try it",
-        "preparing": "Preparing your agent…",
-        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and we’ll try a first task together.",
-        "ownModel": "Your {model} subscription answers your own chats, so pick an example to try it. Teammates’ agents need a shared model; add one from Finish setup on the dashboard.",
-        "connect": "Connect AI",
-        "failed": "Something went wrong: {reason}"
+        "hint": "Ask it anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
+        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list.",
+        "laterTeam": "Two-step verification and the budget wait on the dashboard’s Finish setup list.",
+        "invitationOnly": "New accounts join by invitation until you change it there.",
+        "preparing": "Preparing AgenticOS…",
+        "noModel": "One thing is missing: no AI model is connected yet, so AgenticOS can't answer. The chat shows how to connect one: your own subscription, a provider key or a local model.",
+        "ownModel": "Your {model} subscription answers your own chats. Teammates' agents need a shared model; add one from Finish setup on the dashboard.",
+        "failed": "Something went wrong: {reason}",
+        "openChat": "Go to the chat"
       },
       "chapters": {
         "deployment": "Deployment",
@@ -21316,30 +21681,8 @@
         "noAi": "One thing is left: no model is connected yet, so agents cannot answer. Change AI below to use your own subscription, a provider key or a local model.",
         "waitForAi": "This is what we chose. No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
         "back": "Back to the summary"
-      }
-    },
-    "member": {
-      "title": "Get started in {workspace}",
-      "steps": {
-        "name": "Name",
-        "language": "Language",
-        "role": "Role",
-        "ai": "AI",
-        "task": "First task"
-      },
-      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
-      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
-      "chat": {
-        "name": "First: what should your teammates call you?",
-        "language": "Which language should we use?",
-        "role": "Got it. What will you mostly do here?",
-        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
-        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
-        "task": "All set. Want to try a first task?",
-        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
       },
       "name": {
-        "hint": "Teammates and agents see it. You can change it later in your profile.",
         "label": "Your name",
         "placeholder": "Alex Morgan",
         "send": "Send",
@@ -21352,7 +21695,74 @@
           "email": "That looks like an email address. I need your name, like Alex Morgan. What should we call you?",
           "url": "That looks like a web address. I need your name. What should we call you?",
           "server": "I couldn't save that name. The server said: “{reason}”. Could you try again?"
+        },
+        "hint": "Teammates and agents see it. You can change it later in your profile."
+      },
+      "skipQuestion": "Skip this question",
+      "job": {
+        "hint": "Every agent reads it at the start of a conversation, so you never have to explain it again.",
+        "label": "Your role",
+        "placeholder": "Head of sales at Northwind",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't catch that. What's your role? You can also skip the question.",
+          "long": "That's {count} characters, and this field holds at most {max}. What's the short version?",
+          "server": "I couldn't save that. The server said: “{reason}”. Could you try again?"
         }
+      },
+      "work": {
+        "hint": "Projects, clients, topics: whatever you would otherwise explain at the start of every chat.",
+        "label": "What you work on",
+        "placeholder": "Enterprise deals in the Nordics; weekly pipeline reviews with the CFO.",
+        "send": "Send",
+        "enter": "Enter sends, Shift+Enter starts a new line",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't catch that. What are you working on? You can also skip the question.",
+          "long": "That's {count} characters, and this field holds at most {max}. Could you shorten it a little?",
+          "server": "I couldn't save that. The server said: “{reason}”. Could you try again?"
+        }
+      },
+      "hours": {
+        "hint": "Agents plan around your hours and time zone; nothing is held back or moved.",
+        "label": "Working hours",
+        "zone": "Your time zone",
+        "usualHint": "The usual working week",
+        "own": "Set my own days and hours",
+        "ownHint": "Pick the days, then when you start and finish",
+        "varies": "It varies",
+        "variesHint": "Agents won't assume a schedule",
+        "back": "Back",
+        "save": "Save my hours"
+      }
+    },
+    "member": {
+      "title": "Get started in {workspace}",
+      "steps": {
+        "name": "Name",
+        "language": "Language",
+        "role": "Focus",
+        "ai": "AI",
+        "task": "Chat",
+        "job": "Your role",
+        "work": "Your work",
+        "hours": "Working hours"
+      },
+      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
+      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
+      "chat": {
+        "name": "What should your teammates call you?",
+        "language": "Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
+        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
+        "task": "That's everything, thank you. Your agents are waiting in the chat.",
+        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
+      },
+      "name": {
+        "hint": "Teammates and agents see it. You can change it later in your profile."
       },
       "role": {
         "hint": "This sets your sidebar. You can change it any time from the sidebar."
@@ -21366,12 +21776,10 @@
         "continue": "Continue"
       },
       "task": {
-        "hint": "Pick an example and I'll open it in the chat.",
-        "hintWaiting": "Meanwhile, the dashboard shows what's shared with you.",
+        "hint": "Ask anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
+        "hintWaiting": "The chat says what is still missing, and you can look around in the meantime.",
         "hintConnect": "The chat is where you connect a model; your agents answer once one is there.",
         "chat": "Go to the chat",
-        "connect": "Connect AI in the chat",
-        "dashboard": "Go to the dashboard",
         "failed": "Something went wrong: {reason}"
       }
     }
@@ -21735,7 +22143,7 @@
     "node": {
       "agent_run": {
         "name": "Run an agent",
-        "description": "Run a published agent from the catalog at a pinned version and use its answer."
+        "description": "Run a published agent from the catalog - at a pinned version, or at whichever version is live when the step runs - and use its answer."
       },
       "ai_classify": {
         "name": "Classify",
@@ -21780,6 +22188,10 @@
       "convert_json_to_csv": {
         "name": "JSON to CSV",
         "description": "Convert a JSON list of flat objects into a CSV file."
+      },
+      "convert_markdown_to_email": {
+        "name": "Markdown to email",
+        "description": "Turn Markdown into an email body, its table and document images attached inline."
       },
       "convert_pdf_to_png": {
         "name": "PDF pages to images",
@@ -22638,7 +23050,7 @@
       "agent_run": {
         "config": {
           "agent": {
-            "description": "An agent from the catalog, and the published version this step runs."
+            "description": "An agent from the catalog, and the version this step runs: a fixed one or always the live one."
           },
           "inline": {
             "description": "An agent configured in this step - model, instructions, capabilities, knowledge and MCP servers - versioned with the workflow."
@@ -22994,6 +23406,13 @@
           },
           "file__byte_size": {
             "title": "Byte Size"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },
@@ -31537,5 +31956,79 @@
     "reviewSources": "Review this routine's sources before it can run again. <link>Open the routine</link>",
     "resumed": "Turned back on",
     "deleted": "Deleted"
+  },
+  "agentBackground": {
+    "issuesTitle": "Needs attention",
+    "unnamedRoutine": "Unnamed routine",
+    "recentTitle": "Recent background runs",
+    "recentEmpty": "Nothing has run on its own yet",
+    "recentEmptyHint": "Runs from this agent's routines and watches show here.",
+    "routineRun": "Routine run",
+    "watchRun": "Watch check",
+    "issue": {
+      "routineStopped": "{name} stopped itself after repeated failures",
+      "routineSetup": "{name} needs setting up before it can run",
+      "routineBudget": "{name} has spent its monthly budget",
+      "routineFailing": "{name} failed on its last run",
+      "watchStopped": "Watch {name} has stopped",
+      "watchFailing": "Watch {name} failed on its last check",
+      "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
+    }
+  },
+  "moderation": {
+    "reportsTitle": "Reported messages",
+    "reportsDescription": "Messages members reported as objectionable. Remove a message to delete it for everyone, or dismiss the report.",
+    "statusLabel": "Status",
+    "status": {
+      "open": "Open",
+      "dismissed": "Dismissed",
+      "content_removed": "Removed"
+    },
+    "failedLoad": "Could not load this list.",
+    "empty": {
+      "open": "No open reports.",
+      "dismissed": "No dismissed reports.",
+      "content_removed": "No removed messages."
+    },
+    "anAgent": "An agent",
+    "formerMember": "A former member",
+    "authorBlocked": "Author blocked",
+    "reportedBy": "Reported by {name} · {ago}",
+    "dismiss": "Dismiss",
+    "removeMessage": "Remove message",
+    "removeTitle": "Remove this message?",
+    "removeDescription": "It is deleted from the chat for everyone, and every open report about it is closed. This cannot be undone.",
+    "dismissed": "Report dismissed.",
+    "removed": "Message removed.",
+    "decideFailed": "Could not save the decision.",
+    "blockedTitle": "Blocked members",
+    "blockedDescription": "You do not see messages from the people you blocked in this organization. They are not told.",
+    "noBlocked": "You have not blocked anyone.",
+    "blockedOn": "{email} · blocked {ago}",
+    "unblock": "Unblock",
+    "unblocked": "{name} is unblocked.",
+    "unblockFailed": "Could not unblock this member.",
+    "reasons": {
+      "offensive": "Offensive",
+      "harassment": "Harassment",
+      "harmful": "Harmful or dangerous",
+      "spam": "Spam",
+      "other": "Something else"
+    },
+    "reportCount": "{count, plural, one {# report} other {# reports}}",
+    "emptyHint": "When a member reports a message, it appears here.",
+    "retry": "Try again",
+    "noteQuoted": "“{note}”",
+    "loadMore": "Load more"
+  },
+  "jsonProblem": {
+    "singleQuote": "Line {line}, column {column}: use double quotes, not single quotes.",
+    "unquotedKey": "Line {line}, column {column}: put the field name in double quotes.",
+    "unquotedValue": "Line {line}, column {column}: put text values in double quotes.",
+    "trailingComma": "Line {line}, column {column}: remove the comma after the last item.",
+    "missingComma": "Line {line}, column {column}: a comma is missing before this.",
+    "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
+    "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
+    "format": "Format JSON"
   }
 }

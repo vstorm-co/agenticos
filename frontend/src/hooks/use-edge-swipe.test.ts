@@ -1,28 +1,36 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EDGE, PULL, useEdgeSwipe } from "./use-edge-swipe";
+import { EDGE, SETTLE_MS, SLOP, useEdgeSwipe } from "./use-edge-swipe";
 
 const haptic = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/mobile/haptics", () => ({ haptic }));
 
+/** One finger at (x, y), at `t` ms - the timestamps set the release's speed. */
 function touch(
   type: "touchstart" | "touchmove",
   x: number,
   y: number,
+  t = 0,
   target: EventTarget = document.body,
 ) {
-  fingers(type, [{ clientX: x, clientY: y }], target);
+  fingers(type, [{ clientX: x, clientY: y }], t, target);
 }
 
 function fingers(
   type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
   touches: { clientX: number; clientY: number }[],
+  t = 0,
   target: EventTarget = document.body,
 ) {
   const event = new Event(type, { bubbles: true }) as TouchEvent;
   Object.defineProperty(event, "touches", { value: touches });
+  Object.defineProperty(event, "timeStamp", { value: t });
   target.dispatchEvent(event);
+}
+
+function lift(t = 0) {
+  fingers("touchend", [], t);
 }
 
 function phone(matches: boolean) {
@@ -31,39 +39,161 @@ function phone(matches: boolean) {
   );
 }
 
+const root = document.documentElement;
+const state = () => root.getAttribute("data-edge-drawer");
+const offset = () => root.style.getPropertyValue("--edge-drawer-offset");
+
+/** A drawer the hook can measure: 300px wide. */
+function drawer(): HTMLElement {
+  const panel = document.createElement("div");
+  panel.setAttribute("data-edge-drawer-panel", "");
+  panel.getBoundingClientRect = () => new DOMRect(0, 0, 300, 800);
+  document.body.append(panel);
+  return panel;
+}
+
 describe("useEdgeSwipe", () => {
-  beforeEach(() => phone(true));
+  beforeEach(() => {
+    phone(true);
+    vi.useFakeTimers();
+  });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     haptic.mockClear();
     document.body.innerHTML = "";
   });
 
-  it("opens the drawer on a swipe in from the left edge, with a tick", () => {
+  it("opens the drawer as soon as a pull from the left edge takes, with a tick", () => {
     const open = vi.fn();
     renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
     touch("touchstart", EDGE - 4, 300);
-    touch("touchmove", EDGE - 4 + PULL + 4, 310);
+    touch("touchmove", EDGE - 4 + SLOP + 2, 302, 16);
     expect(open).toHaveBeenCalledOnce();
     expect(haptic).toHaveBeenCalledWith("selection");
+    expect(state()).toBe("drag");
   });
 
-  it("leaves a drag that starts away from the edge, or mostly up and down, to the page", () => {
-    const open = vi.fn();
-    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
-    touch("touchstart", EDGE + 40, 300);
-    touch("touchmove", EDGE + 40 + PULL * 2, 300);
+  it("keeps the drawer's edge under the finger, and the overlay as strong as it is out", () => {
+    drawer();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close: vi.fn() }));
     touch("touchstart", 4, 300);
-    touch("touchmove", 4 + PULL + 4, 300 + PULL);
-    expect(open).not.toHaveBeenCalled();
+    touch("touchmove", 20, 300, 16);
+    touch("touchmove", 150, 300, 300);
+    expect(offset()).toBe("-150px");
+    expect(root.style.getPropertyValue("--edge-drawer-progress")).toBe("0.5");
+    touch("touchmove", 500, 300, 600);
+    expect(offset()).toBe("0px");
   });
 
-  it("closes the open drawer on a swipe back to the left", () => {
+  it("finishes opening past half way, and lets the page have the drawer back", () => {
+    const panel = drawer();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 20, 300, 16);
+    touch("touchmove", 200, 300, 1000);
+    lift(1100);
+    expect(state()).toBe("settle");
+    expect(offset()).toBe("0px");
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(state()).toBeNull();
+    expect(offset()).toBe("");
+    expect(panel).toHaveAttribute("data-edge-settled");
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("springs back shut short of half way, closing once it has", () => {
+    drawer();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 20, 300, 16);
+    touch("touchmove", 100, 300, 1000);
+    lift(1100);
+    expect(offset()).toBe("-300px");
+    expect(close).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(close).toHaveBeenCalledOnce();
+    vi.runAllTimers();
+  });
+
+  it("finishes a flung gesture whichever way it was heading, however far it got", () => {
+    drawer();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 20, 300, 16);
+    // 60px in 20ms: well past the fling speed.
+    touch("touchmove", 80, 300, 36);
+    lift(40);
+    expect(offset()).toBe("0px");
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("pushes the open drawer back to the left with the finger, and shuts it", () => {
+    drawer();
     const close = vi.fn();
     renderHook(() => useEdgeSwipe({ isOpen: true, open: vi.fn(), close }));
     touch("touchstart", 200, 300);
-    touch("touchmove", 200 - PULL - 4, 305);
+    touch("touchmove", 200 - SLOP - 2, 302, 16);
+    touch("touchmove", 20, 300, 1000);
+    expect(offset()).toBe("-180px");
+    lift(1100);
+    vi.advanceTimersByTime(SETTLE_MS);
     expect(close).toHaveBeenCalledOnce();
+    vi.runAllTimers();
+    expect(state()).toBeNull();
+  });
+
+  it("cleans up a closed drawer when its document has no animation frame", () => {
+    const target = document.implementation.createHTMLDocument();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: true, open: vi.fn(), close, target }));
+    touch("touchstart", 200, 300, 0, target.body);
+    touch("touchmove", 20, 300, 16, target.body);
+    fingers("touchend", [], 20, target.body);
+    vi.advanceTimersByTime(SETTLE_MS);
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(target.documentElement.getAttribute("data-edge-drawer")).toBeNull();
+  });
+
+  it("leaves a drag away from the edge, mostly vertical, or the wrong way, to the page", () => {
+    const open = vi.fn();
+    const close = vi.fn();
+    const { rerender } = renderHook(({ isOpen }) => useEdgeSwipe({ isOpen, open, close }), {
+      initialProps: { isOpen: false },
+    });
+    touch("touchstart", EDGE + 40, 300);
+    touch("touchmove", EDGE + 140, 300);
+    touch("touchstart", 4, 300);
+    touch("touchmove", 4 + SLOP + 4, 300 + SLOP * 2);
+    touch("touchstart", 20, 300);
+    touch("touchmove", 0, 300);
+    rerender({ isOpen: true });
+    touch("touchstart", 100, 300);
+    touch("touchmove", 200, 300);
+    lift();
+    vi.runAllTimers();
+    expect(open).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    expect(state()).toBeNull();
+  });
+
+  it("keeps following a drag after opening the drawer rerenders its caller", () => {
+    drawer();
+    const open = vi.fn();
+    const { rerender } = renderHook(
+      ({ isOpen }) => useEdgeSwipe({ isOpen, open, close: vi.fn() }),
+      { initialProps: { isOpen: false } },
+    );
+    touch("touchstart", 4, 300);
+    touch("touchmove", 20, 300, 16);
+    rerender({ isOpen: true });
+    touch("touchmove", 120, 300, 300);
+    expect(offset()).toBe("-180px");
   });
 
   it("lets the canvas and anything scrolled sideways keep their own drag", () => {
@@ -75,8 +205,8 @@ describe("useEdgeSwipe", () => {
     Object.defineProperty(code, "scrollLeft", { value: 40 });
     document.body.append(canvas, code);
     for (const target of [canvas, code]) {
-      touch("touchstart", 4, 300, target);
-      touch("touchmove", 4 + PULL + 4, 300, target);
+      touch("touchstart", 4, 300, 0, target);
+      touch("touchmove", 4 + SLOP * 4, 300, 16, target);
     }
     expect(open).not.toHaveBeenCalled();
   });
@@ -86,7 +216,7 @@ describe("useEdgeSwipe", () => {
     const open = vi.fn();
     renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
     touch("touchstart", 4, 300);
-    touch("touchmove", 4 + PULL + 4, 300);
+    touch("touchmove", 4 + SLOP * 4, 300);
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -96,29 +226,82 @@ describe("useEdgeSwipe", () => {
     for (const end of ["touchend", "touchcancel"] as const) {
       touch("touchstart", 4, 300);
       fingers(end, []);
-      touch("touchmove", 4 + PULL + 4, 300);
+      touch("touchmove", 4 + SLOP * 4, 300);
     }
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("leaves a two-finger gesture to the page", () => {
+  it("leaves a two-finger gesture to the page, and ignores a new touch while settling", () => {
+    drawer();
     const open = vi.fn();
     renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
     fingers("touchstart", [
       { clientX: 4, clientY: 300 },
       { clientX: 60, clientY: 300 },
     ]);
-    touch("touchmove", 4 + PULL + 4, 300);
+    touch("touchmove", 4 + SLOP * 4, 300);
     fingers("touchstart", []);
-    touch("touchmove", 4 + PULL + 4, 300);
+    touch("touchmove", 4 + SLOP * 4, 300);
     expect(open).not.toHaveBeenCalled();
+
+    touch("touchstart", 4, 300);
+    touch("touchmove", 200, 300, 1000);
+    lift(1100);
+    touch("touchstart", 4, 300);
+    touch("touchmove", 60, 300, 1200);
+    expect(state()).toBe("settle");
+  });
+
+  it("settles the drawer when a second finger lands in the middle of a drag", () => {
+    drawer();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 20, 300, 16);
+    touch("touchmove", 100, 300, 1000);
+    fingers(
+      "touchstart",
+      [
+        { clientX: 100, clientY: 300 },
+        { clientX: 220, clientY: 500 },
+      ],
+      1100,
+    );
+    expect(state()).toBe("settle");
+    expect(offset()).toBe("-300px");
+    lift(1200);
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(close).toHaveBeenCalledOnce();
+    vi.runAllTimers();
+    expect(state()).toBeNull();
+    expect(offset()).toBe("");
+  });
+
+  it("settles at once under reduced motion, and lets go of the root on unmount", () => {
+    drawer();
+    root.setAttribute("data-motion", "reduce");
+    const close = vi.fn();
+    const { unmount } = renderHook(() => useEdgeSwipe({ isOpen: true, open: vi.fn(), close }));
+    touch("touchstart", 200, 300);
+    touch("touchmove", 20, 300, 1000);
+    lift(1100);
+    vi.advanceTimersByTime(0);
+    expect(close).toHaveBeenCalledOnce();
+    root.removeAttribute("data-motion");
+
+    touch("touchstart", 200, 300);
+    touch("touchmove", 100, 300, 2000);
+    expect(state()).toBe("drag");
+    unmount();
+    expect(state()).toBeNull();
+    expect(offset()).toBe("");
   });
 
   it("listens to nothing without a document, as on the server", () => {
     const open = vi.fn();
     renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn(), target: null }));
     touch("touchstart", 4, 300);
-    touch("touchmove", 4 + PULL + 4, 300);
+    touch("touchmove", 4 + SLOP * 4, 300);
     expect(open).not.toHaveBeenCalled();
   });
 });

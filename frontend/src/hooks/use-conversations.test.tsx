@@ -11,6 +11,7 @@ import {
   type ConversationQuery,
 } from "./use-conversations";
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import * as invalidation from "@/lib/coalesced-invalidation";
 import { qk } from "@/lib/query-keys";
 import {
@@ -562,7 +563,7 @@ describe("the conversation named in the address bar", () => {
       currentCost: { input_tokens: 1, output_tokens: 2, cost_usd: "4.00", cost_is_partial: false },
     });
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
-      if (path.includes("/messages")) throw new Error("404");
+      if (path.includes("/messages")) throw new ApiError(404, "Not found");
       return { items: [], total: 0 };
     });
 
@@ -573,7 +574,30 @@ describe("the conversation named in the address bar", () => {
     expect(useConversationStore.getState().currentConversationId).toBeNull();
     expect(useConversationStore.getState().currentMessages).toEqual([]);
     expect(useConversationStore.getState().currentCost).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
   });
+
+  it.each([
+    ["a server error", new ApiError(503, "Unavailable")],
+    ["a request that never answered", new TypeError("Failed to fetch")],
+  ])(
+    "keeps the linked id through %s, which says nothing about the conversation",
+    async (_, failure) => {
+      window.history.replaceState({}, "", "/chat?id=c-9");
+      const result = await hook();
+      vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+        if (path.includes("/messages")) throw failure;
+        return { items: [], total: 0 };
+      });
+
+      await act(async () => {
+        await result.current.fetchConversations();
+      });
+
+      expect(new URLSearchParams(window.location.search).get("id")).toBe("c-9");
+      expect(result.current.error).not.toBeNull();
+    },
+  );
 
   it("drops a linked thread that arrives after somebody else has signed in", async () => {
     // Same race as a select, through the other door: the address bar's `?id=`

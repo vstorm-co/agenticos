@@ -1,5 +1,5 @@
 ---
-source_sha: "7b0d98240610"
+source_sha: "e8fe70a5fbab"
 ---
 
 # Architektura { #architecture }
@@ -947,10 +947,11 @@ Upload (POST /files/upload)
 
 ### Wybór parsera { #parser-selection }
 
-Załączniki czatu są czytane przez PyMuPDF i nie da się tego skonfigurować:
-załącznik nie należy do żadnej kolekcji, więc nie ma zapisanej konfiguracji,
-z której można by odczytać wybór parsera. Wybór parsera dotyczy kolekcji wiedzy,
-gdzie jest ustawieniem per kolekcja.
+Załącznik czatu czyta czytnik wybrany przez organizację, chyba że spec agenta
+wskazuje inny: czytniki wbudowane, połączenie parsera dokumentów (Docling Serve,
+model wizyjny albo serwer Markdown) albo brak. Połączenie czyta w zadaniu w tle,
+a tura na nie czeka. Kolekcja wiedzy wybiera parser we własnej konfiguracji
+ingestii. Zob. [Kto czyta załącznik](file-processing.md#who-reads-an-attachment).
 
 ### Przechowywanie { #storage }
 
@@ -1068,7 +1069,7 @@ opracowany przykład.
 Operacje telefoniczne również wymagają trwałej granicy: `telephony.runtime.dial`, przyjęcie połączenia, przekierowanie i zakończenie zatwierdzają zamiar przed wywołaniem operatora. Niepewny wynik zachowuje zamiar dla podpisanych callbacków i sprzątania, bez ponownego wybierania numeru. Przyjęcie strumienia zatwierdza jednorazową rezerwację przed otwarciem sesji modelu.
 
 
-Przyjęcie wiadomości z kanału także zatwierdza transakcję przed przygotowaniem runu: `ChannelMessageRouter._route_inner` zapisuje identity, sesję i rozmowę po sprawdzeniu dostępu oraz limitu. Klucz platformowego MCP powstaje w osobnej transakcji i wskazuje tę rozmowę; sam flush nie zapewnia jej widoczności. Nieudany commit zatrzymuje przygotowanie.
+Przyjęcie wiadomości z kanału także zatwierdza transakcję przed przygotowaniem runu: `ChannelMessageRouter._route_inner` zapisuje identity, sesję i rozmowę po sprawdzeniu dostępu oraz limitu. Klucz platformowego MCP powstaje w osobnej transakcji i wskazuje tę rozmowę; sam flush nie zapewnia jej widoczności. Nieudany commit zatrzymuje przygotowanie. Zapisane załączniki wiadomości są zatwierdzane jeszcze raz przed runem, bo tura czyta je we własnych sesjach, podczas gdy parser dokumentów czyta je w tle.
 
 
 Osobiste sesje programistyczne również przekraczają granice skutków zewnętrznych: `PersonalCodingSessionFactory` zatwierdza własność prywatnego obszaru przed pracą z poświadczeniem, a następnie początkowe źródła i audyt przed zadaniem natywnym. Chronione przed anulowaniem sprzątanie końcowe zatwierdza zachowanie sesji albo kolejkę usunięcia kontenera także po błędzie lub anulowaniu zadania. Zmiana zgody konta i usunięcie właściciela kolejkują sprzątanie we własnej transakcji przed kaskadowym usunięciem konta i obszaru. Rollback zachowuje metadane sesji i obowiązek usunięcia zasobów.

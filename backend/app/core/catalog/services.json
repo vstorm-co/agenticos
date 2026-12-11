@@ -63,6 +63,15 @@
     "icon": ""
   },
   {
+    "id": "document_parser",
+    "label": "Document parser (Markdown)",
+    "category": "other",
+    "kind": "api_key",
+    "help_url": "https://vstorm-co.github.io/agenticos/file-processing/#markdown-http",
+    "description": "Key for a document parser that answers the Markdown contract, sent as a Bearer token.",
+    "icon": ""
+  },
+  {
     "id": "elevenlabs",
     "label": "ElevenLabs",
     "category": "other",

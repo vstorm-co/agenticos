@@ -2351,6 +2351,81 @@ class TestTheThreadAModelIsGivenBack:
         message.context_used_tokens = used
         return message
 
+    async def test_a_file_read_after_its_turn_is_given_with_that_turn(self, monkeypatch):
+        """The stored briefing said the text was not ready; a later turn that does
+        not attach the file again still gets it (Codex on #3991)."""
+        from app.services.attachments import STILL_BEING_READ
+
+        conversation = MockConversation()
+        waited = self._row("user", "Summarise it")
+        waited.attachment_context = (
+            f"\n---\nAttached file: scan.pdf (1 KB, pdf)\n{STILL_BEING_READ}"
+            " [read by connection:one]"
+            "\n---\nAttached file: memo.pdf\nIts text follows."
+        )
+        plain = self._row("user", "And this?")
+        plain.attachment_context = "\n---\nAttached file: memo.pdf\nIts text follows."
+        late = [
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="# Lease",
+            ),
+            # Another run read it since with a reader this agent does not use
+            # (Codex on #3991).
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="scan.pdf",
+                read_by="connection:two",
+                read_status="ready",
+                parsed_content="other reader",
+            ),
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="memo.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="twice",
+            ),
+            SimpleNamespace(
+                message_id=None,
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="lost",
+            ),
+            SimpleNamespace(
+                message_id=uuid4(),
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="elsewhere",
+            ),
+        ]
+        read = AsyncMock(return_value=late)
+        monkeypatch.setattr(
+            conversation_repo, "get_conversation_by_id", AsyncMock(return_value=conversation)
+        )
+        monkeypatch.setattr(
+            conversation_repo,
+            "get_recent_messages",
+            AsyncMock(return_value=[waited, self._row("assistant", "Not ready yet."), plain]),
+        )
+
+        with patch("app.services.conversation.chat_file_repo.settled_since_sent", new=read):
+            history = await ConversationService(AsyncMock()).model_history(
+                conversation.id, limit=50
+            )
+
+        first = history[0].parts[0].content
+        assert "The document parser has since read scan.pdf." in first
+        assert "# Lease" in first
+        assert "twice" not in first and "lost" not in first and "elsewhere" not in first
+        assert "other reader" not in first
+        assert list(read.await_args.args[1]) == [waited.id]
+
     async def test_a_conversation_with_no_summary_is_read_from_its_transcript(self, monkeypatch):
         conversation = MockConversation()
         monkeypatch.setattr(

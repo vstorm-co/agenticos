@@ -1,0 +1,196 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { AlertTriangle, CalendarClock } from "lucide-react";
+
+import { RunStatusBadge } from "@/components/agents/status-badge";
+import { ListCard, ListCardEmpty } from "@/components/ui";
+import { useRuns } from "@/hooks/use-runs";
+import { useTriggers } from "@/hooks/use-triggers";
+import { useWatches } from "@/hooks/use-watches";
+import { ROUTES } from "@/lib/constants";
+import { timeAgo } from "@/lib/utils";
+import type { Watch } from "@/lib/watches-api";
+import type { Trigger } from "@/types/triggers";
+import type { AgentRun, RunStatus } from "@/types/runs";
+
+/** How many of the latest unattended runs the card lists. */
+export const RECENT_BACKGROUND_RUNS = 8;
+
+/** Ended on something somebody may need to look at; a cancel was somebody's choice. */
+const PROBLEMS: RunStatus[] = ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"];
+
+/** Seven days back, to the minute: one key per minute instead of one per render. */
+function weekAgo(): string {
+  const minute = 60_000;
+  return new Date(Math.floor(Date.now() / minute) * minute - 7 * 24 * 60 * minute).toISOString();
+}
+
+export type BackgroundIssue =
+  | {
+      kind: "routineStopped" | "routineSetup" | "routineBudget" | "routineFailing";
+      trigger: Trigger;
+    }
+  | { kind: "watchStopped" | "watchFailing"; watch: Watch }
+  | { kind: "runsFailed"; count: number };
+
+/**
+ * What in an agent's unattended work wants a person: a routine or a watch that
+ * stopped, cannot run, ran out of budget or keeps failing, and the runs that
+ * ended on a problem this week.
+ */
+export function backgroundIssues(
+  triggers: Trigger[],
+  watches: Watch[],
+  failedRuns: number,
+): BackgroundIssue[] {
+  const issues: BackgroundIssue[] = [];
+  for (const trigger of triggers) {
+    if (trigger.auto_stopped_at) issues.push({ kind: "routineStopped", trigger });
+    else if (trigger.setup_required) issues.push({ kind: "routineSetup", trigger });
+    else if (trigger.paused_for_budget) issues.push({ kind: "routineBudget", trigger });
+    else if ((trigger.consecutive_failures ?? 0) > 0)
+      issues.push({ kind: "routineFailing", trigger });
+  }
+  for (const watch of watches) {
+    if (watch.auto_stopped_at || watch.stopped) issues.push({ kind: "watchStopped", watch });
+    else if ((watch.consecutive_failures ?? 0) > 0) issues.push({ kind: "watchFailing", watch });
+  }
+  if (failedRuns > 0) issues.push({ kind: "runsFailed", count: failedRuns });
+  return issues;
+}
+
+/**
+ * What an agent does with nobody at the keyboard, on its page's Background tab:
+ * what needs attention first, then the routines and watches (`children`, the
+ * `TriggersPanel`), then its latest unattended runs.
+ *
+ * Every run the reader may see, not only their own: the agent's page answers
+ * "what is this agent doing", where the chat sidebar answers "what is it doing
+ * for me".
+ */
+export function BackgroundWork({
+  agentId,
+  canViewRuns,
+  children,
+}: {
+  agentId: string;
+  canViewRuns: boolean;
+  /** The routines and watches themselves, between what needs attention and what ran. */
+  children?: ReactNode;
+}) {
+  const t = useTranslations("agentBackground");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  const { triggers } = useTriggers(agentId);
+  const { watches } = useWatches();
+  const since = weekAgo();
+  const scheduled = useRuns(agentId, { enabled: canViewRuns, surface: "schedule" });
+  const proactive = useRuns(agentId, { enabled: canViewRuns, surface: "proactive" });
+  const failed = useRuns(agentId, {
+    enabled: canViewRuns,
+    surface: "schedule",
+    statuses: PROBLEMS,
+    startedFrom: since,
+  });
+
+  const mine = watches.filter((watch) => watch.agent_id === agentId);
+  const issues = backgroundIssues(triggers, mine, canViewRuns ? failed.total : 0);
+  const routineName = new Map(triggers.map((trigger) => [trigger.id, trigger.name]));
+  const runs: AgentRun[] = [...scheduled.runs, ...proactive.runs]
+    .sort((a, b) => Date.parse(b.started_at ?? "") - Date.parse(a.started_at ?? ""))
+    .slice(0, RECENT_BACKGROUND_RUNS);
+  const loading = scheduled.isLoading || proactive.isLoading;
+
+  const issueText = (issue: BackgroundIssue): string => {
+    switch (issue.kind) {
+      case "runsFailed":
+        return t("issue.runsFailed", { count: issue.count });
+      case "watchStopped":
+      case "watchFailing":
+        return t(`issue.${issue.kind}`, { name: issue.watch.title });
+      default:
+        return t(`issue.${issue.kind}`, { name: issue.trigger.name ?? t("unnamedRoutine") });
+    }
+  };
+
+  return (
+    <div className="space-y-4" data-agent-background data-tour="agent-background">
+      {issues.length > 0 && (
+        <section
+          aria-labelledby="background-issues"
+          className="border-warning/40 bg-warning/5 rounded-xl border p-4"
+        >
+          <h3 id="background-issues" className="flex items-center gap-2 text-sm font-medium">
+            <AlertTriangle className="text-warning-ink size-4" aria-hidden />
+            {t("issuesTitle")}
+          </h3>
+          <ul className="text-muted-foreground mt-2 list-disc space-y-1 pl-6 text-sm">
+            {issues.map((issue, index) => (
+              <li key={index}>
+                {issue.kind === "runsFailed" ? (
+                  <Link
+                    className="underline-offset-2 hover:underline"
+                    href={`${ROUTES.RUNS}?agent=${agentId}`}
+                  >
+                    {issueText(issue)}
+                  </Link>
+                ) : (
+                  issueText(issue)
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {children}
+      {canViewRuns && (
+        <ListCard
+          title={t("recentTitle")}
+          counted={loading ? null : undefined}
+          empty={!loading && runs.length === 0}
+        >
+          {!loading && runs.length === 0 ? (
+            <ListCardEmpty
+              icon={CalendarClock}
+              title={t("recentEmpty")}
+              description={t("recentEmptyHint")}
+            />
+          ) : (
+            <ul className="divide-y">
+              {runs.map((run) => (
+                <li key={run.id}>
+                  <Link
+                    href={`${ROUTES.RUNS}?run=${run.id}`}
+                    className="hover:bg-muted/60 flex items-center gap-3 px-4 py-2.5 text-sm"
+                    data-background-run={run.id}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">
+                        {(run.trigger_id && routineName.get(run.trigger_id)) ||
+                          (run.surface === "proactive" ? t("watchRun") : t("routineRun"))}
+                      </span>
+                      {run.preview && (
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {run.preview}
+                        </span>
+                      )}
+                    </span>
+                    <RunStatusBadge status={run.status} />
+                    {run.started_at && (
+                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                        {timeAgo(run.started_at, tTime, locale)}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ListCard>
+      )}
+    </div>
+  );
+}

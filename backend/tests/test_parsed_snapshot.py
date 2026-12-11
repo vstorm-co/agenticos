@@ -123,3 +123,18 @@ def test_exact_ten_thousand_chunk_boundary(tmp_path: Path) -> None:
         file.write(line)
     with pytest.raises(BadRequestError, match="10,000"):
         list(snapshots.snapshot_file_chunks(path))
+
+
+def test_a_preview_snapshot_is_checked_against_the_readers_bounds(monkeypatch) -> None:
+    line = snapshots.ParsedSnapshotChunk(page_num=0, chunk_num=0, content="x").model_dump_json()
+    snapshots.check_preview_snapshot([line] * snapshots.MAX_SNAPSHOT_CHUNKS)
+
+    with pytest.raises(BadRequestError, match="10,001 chunks"):
+        snapshots.check_preview_snapshot([line] * (snapshots.MAX_SNAPSHOT_CHUNKS + 1))
+    monkeypatch.setattr(snapshots, "MAX_SNAPSHOT_LINE_BYTES", len(line))
+    with pytest.raises(BadRequestError, match="1 MiB"):
+        snapshots.check_preview_snapshot([line])
+    monkeypatch.setattr(snapshots, "MAX_SNAPSHOT_LINE_BYTES", 1024)
+    monkeypatch.setattr(snapshots, "MAX_SNAPSHOT_BYTES", len(line) + 1)
+    with pytest.raises(BadRequestError, match="256 MiB"):
+        snapshots.check_preview_snapshot([line, line])

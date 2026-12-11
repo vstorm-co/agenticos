@@ -85,6 +85,14 @@ class TestNarrowing:
         assert called["filters"].created_from.isoformat() == "2026-08-01T00:00:00+00:00"
         assert called["filters"].created_to.isoformat() == "2026-08-06T23:59:59+00:00"
 
+    async def test_the_calls_some_runs_parked_on(self):
+        """A workflow run's page asks for its agent steps' calls (#3938)."""
+        first, second = uuid4(), uuid4()
+        called = await _called_with(f"?run_id={first}&run_id={second}")
+
+        assert called["filters"].run_ids == [first, second]
+        assert (await _called_with(""))["filters"].run_ids is None
+
 
 class TestWhatIsRefused:
     @pytest.mark.parametrize("query", ["?status=maybe", "?created_from=whenever"])

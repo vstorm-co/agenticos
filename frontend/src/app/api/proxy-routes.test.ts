@@ -29,11 +29,15 @@ import * as audit from "./audit/[[...path]]/route";
 import * as catalog from "./catalog/[[...path]]/route";
 import * as phone from "./phone/[[...path]]/route";
 import * as channels from "./channels/[[...path]]/route";
+import * as contentReports from "./content-reports/[[...path]]/route";
+import * as myBlocks from "./users/me/blocks/[[...path]]/route";
+import * as myAiProcessing from "./users/me/ai-processing/[[...path]]/route";
 import * as personalModelKeys from "./personal-model-keys/[[...path]]/route";
 import * as codingAccounts from "./coding-accounts/[[...path]]/route";
 import * as subscriptionAccounts from "./subscription-accounts/[[...path]]/route";
 import * as context from "./context/[[...path]]/route";
 import * as conversations from "./conversations/[[...path]]/route";
+import * as fileInfo from "./files/[id]/info/route";
 import * as datasets from "./datasets/[[...path]]/route";
 import * as authoring from "./authoring/[[...path]]/route";
 import * as evalRuns from "./eval-runs/[[...path]]/route";
@@ -160,6 +164,9 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["browser-sign-ins", browserSignIns],
   ["catalog", catalog],
   ["channels", channels],
+  ["content-reports", contentReports],
+  ["users/me/blocks", myBlocks],
+  ["users/me/ai-processing", myAiProcessing],
   ["context", context],
   ["conversations", conversations],
   ["datasets", datasets],
@@ -271,6 +278,13 @@ describe("the proxied route mounts", () => {
     );
     expect(response.status).toBe(401);
   });
+  it("limits an attachment's state to session-authenticated reads", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(fileInfo)).toEqual(["GET"]);
+    const response = await fileInfo.GET(new NextRequest("http://localhost/api/files/f1/info"));
+    expect(response.status).toBe(401);
+  });
+
   it("limits organization currency to session-authenticated reads", async () => {
     const { NextRequest } = await import("next/server");
     expect(Object.keys(orgCurrency)).toEqual(["GET"]);

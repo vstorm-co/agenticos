@@ -1,5 +1,5 @@
 ---
-source_sha: "7b0d98240610"
+source_sha: "e8fe70a5fbab"
 ---
 
 # Arquitectura { #architecture }
@@ -960,10 +960,12 @@ Upload (POST /files/upload)
 
 ### Elección del parser { #parser-selection }
 
-Los adjuntos del chat se leen con PyMuPDF y no son configurables: un adjunto no
-pertenece a ninguna colección, así que no hay configuración guardada de la que leer
-una elección de parser. La elección del parser aplica a las colecciones de
-conocimiento, donde es un ajuste por colección.
+Un adjunto del chat lo lee el lector que eligió su organización, salvo que la
+spec del agent indique otro: los lectores integrados, una conexión de parser de
+documentos (Docling Serve, un modelo de visión o un servidor Markdown) o ninguno.
+Una conexión lee en una tarea en segundo plano y el turno la espera. Una colección
+de conocimiento elige su parser en su propia configuración de ingesta. Ver
+[Quién lee un adjunto](file-processing.md#who-reads-an-attachment).
 
 ### Almacenamiento { #storage }
 
@@ -1081,7 +1083,7 @@ dice cómo encontrar los documentos, publicado al asistente como JSON Schema.
 Los efectos telefónicos también requieren una frontera duradera: `telephony.runtime.dial`, la admisión entrante, transferencia y finalización confirman su intención antes de llamar al proveedor. La aceptación incierta conserva esa intención para callbacks firmados y limpieza, sin volver a marcar. La admisión de audio confirma su reserva de un solo uso antes de abrir la sesión del modelo.
 
 
-La admisión del canal también confirma su transacción antes de preparar el run: `ChannelMessageRouter._route_inner` guarda la identidad, la sesión y la conversación después de comprobar el acceso y los límites. La credencial MCP de la plataforma se crea en una transacción independiente y referencia esa conversación; un flush no la hace visible allí. Si falla el commit, la preparación no comienza.
+La admisión del canal también confirma su transacción antes de preparar el run: `ChannelMessageRouter._route_inner` guarda la identidad, la sesión y la conversación después de comprobar el acceso y los límites. La credencial MCP de la plataforma se crea en una transacción independiente y referencia esa conversación; un flush no la hace visible allí. Si falla el commit, la preparación no comienza. Los adjuntos guardados del mensaje se confirman de nuevo antes del run, porque el turno los lee en sesiones propias mientras un parser de documentos los lee en segundo plano.
 
 
 Las sesiones personales de coding también cruzan límites de efectos externos: `PersonalCodingSessionFactory` confirma la propiedad del espacio privado antes de usar credenciales, y después el código inicial y la auditoría antes de la tarea nativa. La limpieza final protegida de cancelación confirma la conservación o la limpieza remota en cola incluso si la tarea falla o se cancela. Cambiar el consentimiento o eliminar al propietario encola la limpieza en su propia transacción antes del borrado en cascada de cuenta y espacio. Un rollback conserva los metadatos y la obligación de limpieza.

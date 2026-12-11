@@ -78,6 +78,8 @@ def _ingest_result(status: IngestionStatus = IngestionStatus.DONE) -> MagicMock:
         error_message=None,
         message="",
         refused=False,
+        model_unusable=False,
+        warnings=None,
     )
 
 
@@ -266,6 +268,43 @@ class TestASyncsEngine:
         ingest.assert_awaited_once()
         settle.assert_awaited_once()
         assert sync.complete_sync.call_args.kwargs["status"] == "error"
+        assert ledger.leaked == 0
+
+    async def test_an_unusable_description_model_stops_directory_sync_and_names_it(
+        self, tmp_path, caplog
+    ):
+        """Every later file would meet the same refusal, so the run ends at the
+        first, as it does when the embedding budget refuses."""
+        refusal = "The image description model cannot be used (ModelAuthenticationError)"
+        ledger = EngineLedger()
+        for name in ["one.md", "must-not-run.md"]:
+            (tmp_path / name).write_text("body")
+        sync = MagicMock(
+            get_sync_log=AsyncMock(return_value=MagicMock(status="running")),
+            complete_sync=AsyncMock(),
+        )
+        documents = MagicMock(create_document=AsyncMock(return_value=MagicMock(id=uuid.uuid4())))
+        refused = _ingest_result(IngestionStatus.ERROR)
+        refused.refused = True
+        refused.model_unusable = True
+        refused.error_message = refusal
+
+        ingest = AsyncMock(return_value=refused)
+        async with _worker(ledger, ingest=ingest):
+            with (
+                patch("app.services.rag_sync.RAGSyncService", return_value=sync),
+                patch("app.services.rag_document.RAGDocumentService", return_value=documents),
+                patch.object(rag_tasks, "_settle_document_row", new=AsyncMock()) as settle,
+            ):
+                answer = await rag_tasks._run_sync(
+                    str(uuid.uuid4()), "local", "docs", "full", str(tmp_path)
+                )
+        assert answer["status"] == "error"
+        assert answer["message"] == refusal
+        assert answer["failed"] == 1
+        ingest.assert_awaited_once()
+        settle.assert_awaited_once()
+        assert sync.complete_sync.call_args.kwargs["error_message"] == refusal
         assert ledger.leaked == 0
 
     async def test_a_sync_of_a_path_that_does_not_exist_builds_no_engine(self, tmp_path: Path):

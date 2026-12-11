@@ -1,5 +1,5 @@
 ---
-source_sha: "4f1fc87e1093"
+source_sha: "f4faed3e1eef"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -359,10 +359,36 @@ ponowić je po minucie, o ile podpis przejdzie kontrolę świeżości. Liczone j
 zgadza, więc nikt bez sekretu go nie wyczerpie - i to ono powstrzymuje wyciekły
 sekret albo przekaźnik w pętli przed wydaniem budżetu w jedno popołudnie.
 
-**To, co przyszło, to dane, nigdy polecenia.** Wiadomość runa to twój prompt, a
-potem zdarzenie w bloku `<event_content>`, który mówi modelowi, by czytał je jako
-dane. Issue, mail czy nazwę pliku pisze ten, kto je wysłał, a zdanie w nich, które
-brzmi jak rozkaz, nadal jest częścią zdarzenia.
+**Wartości zdarzenia są traktowane jako dane.** Domyślnie wiadomość runa
+zawiera Twój prompt, a potem zdarzenie w bloku `<event_content>`. Issue, mail
+lub nazwę pliku pisze nadawca. Zdanie, które brzmi jak rozkaz, pozostaje
+częścią zdarzenia.
+
+Podczas tworzenia lub edycji rutyny zdarzeniowej otwórz **Pola zdarzenia** pod
+polem **Wiadomość**. Wybierz **Lub wklej przykładowy JSON** lub **Nasłuchuj
+zdarzenia**, jeśli rutyna korzysta ze współdzielonego źródła webhook. Przy
+zdarzeniach pobieranych przez konektor użyj próbki danych, które konektor
+przekazuje rutynie. Ustaw kursor w wiadomości albo zaznacz tekst do zastąpienia.
+Wybierz pole. Edytor wstawi odwołanie, na przykład `{{ issue.title }}`,
+i włączy **Użyj pól zdarzenia w wiadomości**.
+
+Włącz **Użyj pól zdarzenia w wiadomości**, aby wpisywać odwołania. Użyj indeksu
+dla elementu tablicy, jak w `{{ items[0].name }}`, oraz cudzysłowu dla kluczy
+dosłownych, jak w `{{ issue["short title"] }}`. Wiadomość może zawierać do
+20 odwołań. To samo pole można wykorzystać wielokrotnie. Wyłącz **Użyj pól
+zdarzenia w wiadomości**, aby zachować podwójne nawiasy klamrowe w zapisanej
+postaci.
+
+**Podgląd z próbką** składa prompt tylko z wiadomości i danych próbki.
+Przy dostarczeniu zdarzenia odwołania są zastępowane tekstem,
+liczbą, wartością logiczną lub null. Każda wartość jest oznaczona jako dane
+zdarzenia. Brakujące pola, obiekty, tablice i zbyt duże wartości są oznaczane
+jako niedostępne. Rutyna zapisuje wiadomość i wybrane ustawienie. Po zmianie
+źródła dodaj nową próbkę, aby sprawdzić odwołania. **Uruchom teraz** używa
+wiadomości w zapisanej postaci.
+
+W API triggerów opcja `event_prompt_template: true` włącza odwołania. Przy
+wyłączonej opcji rutyna używa wiadomości w zapisanej postaci.
 
 ## Rotowanie sekretu i edytowanie filtra { #rotating-the-secret-and-editing-the-filter }
 

@@ -31,6 +31,13 @@ from app.core.sanitize import (
 SmtpTlsMode = Literal["auto", "implicit", "starttls"]
 """How an encrypted SMTP connection is opened: chosen by the port, or forced."""
 
+PRODUCT_NAME = "AgenticOS"
+"""The product's own name where the backend shows one, until an operator renames the deployment.
+
+Resolved through `DeploymentSettingsService.app_name_or`, which prefers the name set
+under Admin -> Settings -> Identity.
+"""
+
 
 def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) -> bool:
     """Whether a parsed entry names *host*: exactly, by suffix, or by a network holding it."""
@@ -248,6 +255,33 @@ class Settings(BaseSettings):
     # (#1591 review).
     CHAT_TURN_INLINE_MAX_BYTES: int = Field(default=20 * 1024 * 1024, gt=0)
 
+    # A chat attachment read by a document parser connection (#3986) is read in the
+    # background; a turn whose agent needs its text waits up to this long for it,
+    # then goes on and tells the model the file is still being read. Short, because
+    # the turn holds its transaction while it waits, and the console does not send
+    # a message until its files are read: a wait here is an API client that did not
+    # poll, or an agent that reads differently from the organization. The page and
+    # time limits bound one read the way a collection's `max_pages` and
+    # `parse_timeout_seconds` bound a parse.
+    CHAT_ATTACHMENT_READ_WAIT_SECONDS: int = Field(default=120, ge=0, le=900)
+    CHAT_ATTACHMENT_READ_MAX_PAGES: int = Field(default=300, ge=1, le=10000)
+    CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS: int = Field(default=1800, ge=10, le=3600)
+    # How many attachments one person may send to a parser connection per minute.
+    # A read is queued at upload, before any run admits it, and a vision model's
+    # read is up to `CHAT_ATTACHMENT_READ_MAX_PAGES` paid calls: this bounds what
+    # one member's uploads queue and spend. One past it is not queued; it fails
+    # with the reason, and the person's next message about it is the retry.
+    CHAT_ATTACHMENT_READS_PER_MINUTE: int = Field(default=20, gt=0)
+    # The same for a whole organization: a hosted page's visitors upload as its
+    # publisher from many addresses, so a per-person bound alone does not cap what
+    # an organization's connection is sent.
+    CHAT_ATTACHMENT_ORG_READS_PER_MINUTE: int = Field(default=60, gt=0)
+    # Extensions a chat accepts beyond the built-in formats, comma-separated and
+    # without dots (`bin,parquet`). They are stored as files and nothing reads
+    # them: an agent with a workspace gets them under `uploads/`, and one without
+    # is told it cannot open them.
+    CHAT_EXTRA_UPLOAD_EXTENSIONS: str = ""
+
     # A published artifact is one self-contained page, and these bound it. The
     # size is per version: a report with its charts and a library inlined fits
     # in a few megabytes, and a page past this one is an export, which belongs in
@@ -327,6 +361,11 @@ class Settings(BaseSettings):
     # at the transcription client's own 25 MB, which is the smallest engine
     # ceiling behind this surface and so the first one a larger file would meet.
     ML_MAX_UPLOAD_SIZE_MB: int = 25
+    # The most of one Docling result a worker reads when pictures are described:
+    # they come base64-encoded in the body, twice, and the whole body is parsed in
+    # memory (several times its size). A 40-page document with 30 pictures is about
+    # 90 MB. Past this the document is refused with this setting named.
+    DOCLING_MAX_RESULT_MB: int = Field(default=256, ge=1)
     # How many documents this worker parses at once for the ML services. The
     # rate limit counts starts and cannot see what is still running, so without
     # this a minute's allowance of OCR calls is that many recognitions in flight,

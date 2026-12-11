@@ -1,5 +1,5 @@
 ---
-source_sha: "3b9f8076bd0d"
+source_sha: "64f55dac93e5"
 ---
 
 # Governance { #governance }
@@ -337,10 +337,12 @@ Historia o długości 500 000 tokenów to połowa modelu z kontekstem 1M i **390
 modelu ze 128K, a to drugie to żądanie, które provider odrzuca wprost. Udział
 zamrożony razem z odczytem dalej pokazywałby „50%”.
 
-Dlatego mianownik jest rozstrzygany tam, gdzie znany jest wybór modelu, z okna
-zapisanego w profilu modelu i ze stojącego za nim rejestru cen. Gdy żadne z nich
-nie potrafi tego powiedzieć, **udział nie jest rysowany w ogóle** — procent
-liczony względem założonego okna to zgadywanie podane jako pomiar.
+Konsola oblicza wykorzystanie na podstawie okna aktywnego modelu. Jawna wartość
+`context_window` w **Długich rozmowach** określa okno kompaktowania agenta.
+Po wybraniu innego profilu konsola stosuje mniejszą z dwóch wartości: tego
+ustawienia i okna zapisanego w profilu. Jeśli wybrany profil nie ma zapisanego
+okna, konsola pomija procent. Dla opublikowanego modelu brakującą wartość
+profilu może uzupełnić rejestr cen.
 
 Ta zmiana modelu jest też tym, do czego służy kompaktowanie. Jego progiem jest
 **ułamek rozstrzygany na każde żądanie** względem modelu, do którego to żądanie
@@ -1752,17 +1754,27 @@ Pięć właściwości, które warto znać:
   profil modelu, capability wyrzucona przy wdrożeniu, cofnięte współdzielenie
   połączenia MCP. Spec jest składany, zanim run opuści kolejkę zatwierdzeń, więc
   odmowa w tym miejscu odrzuca _próbę_: decyzja pozostaje w mocy, a wznawianie
-  znów działa, gdy zadziała spec. Run zadany na czacie, którego nikt nie kontynuował,
-  kończy siatka bezpieczeństwa około godziny po ostatniej decyzji.
+  znów działa, gdy zadziała spec. Run zadany na kanale, którego nikt nie kontynuował,
+  kończy siatka bezpieczeństwa około godziny po ostatniej decyzji, a run z czatu
+  webowego 15 minut po niej.
 - **Kto kontynuuje run zadany na czacie.** Decyzja osoby w konsoli, w czacie webowym
   albo przez API kontynuuje run na jego czacie, jako ona, i odpowiedź trafia tam;
   decyzja klucza jest zapisywana i niczego nie kontynuuje. Kontynuacja może zginąć
   albo zostać odrzucona, wtedy run czeka w `awaiting_approval` bez niczego
-  oczekującego. Cogodzinna siatka bezpieczeństwa kończy taki run kanałowy
+  oczekującego. Siatka bezpieczeństwa, co pięć minut, kończy taki run kanałowy
   `STRANDED_AFTER` (godzinę) po ostatniej decyzji i raz mówi o tym czatowi - nie,
-  gdy decyzja jest starsza niż 7 dni, ani gdy czat już o tym usłyszał. Obejmuje
-  tylko runy kanałowe. Zob.
+  gdy decyzja jest starsza niż 7 dni, ani gdy czat już o tym usłyszał. Zob.
   [Rozstrzygnięte poza czatem](channels.md#decided-outside-the-chat).
+- **Run z czatu webowego kontynuuje zadanie w kolejce.** Decyzja kolejkuje zadanie
+  `continue-web-chat` we własnej transakcji, z drugą próbą na wypadek, gdyby worker
+  zatrzymał się pod pierwszą, na przykład przy wdrożeniu. Druga próba rusza tylko
+  wtedy, gdy run nadal czeka na tę decyzję. Run z czatu webowego, który wciąż czeka
+  `STRANDED_WEB_AFTER` (15 minut) po ostatniej decyzji, gdy to zadanie już się
+  zakończyło i zostawiło go zaparkowanego, zostaje zakończony, a
+  rozmowa dostaje jako odpowiedź runu "A decision was recorded, but the run could
+  not continue.". Gdy kontynuowany run się kończy, osoba, która pytała, dostaje
+  powiadomienie w skrzynce i na kanałach włączonych dla ukończonych i nieudanych
+  runów, bo karta, w której podjęła decyzję, jest wtedy często zamknięta.
 - **Rozstrzygniętego zatwierdzenia nie da się rozstrzygnąć drugi raz.** Druga
   decyzja zostaje odrzucona — łącznie z decyzją przychodzącą sekundę po tym, jak
   wywołanie zabrało przemiatanie wygasających.
@@ -1933,7 +1945,7 @@ decyzja trafia do śladu audytowego jak każda inna.
 Zatwierdzenie czeka na człowieka, a niektóre czekają wiecznie: recenzent odszedł,
 o narzędzie poproszono w piątek, nikt nie wiedział, że to on ma rozstrzygnąć. Nic
 w ścieżce żądania nie może takiego zatwierdzenia zakończyć — całe założenie jest
-takie, że żadne żądanie nie nadchodzi — więc godzinne przemiatanie odrzuca przez
+takie, że żadne żądanie nie nadchodzi — więc przemiatanie co pięć minut odrzuca przez
 upływ czasu wszystko, co dalej jest oczekujące po `APPROVAL_EXPIRY_HOURS`
 (domyślnie trzy dni, co obejmuje weekend).
 
@@ -2089,6 +2101,18 @@ puste, prośbę dostaje aktywny członek, który uruchomił workflow, albo aktyw
 właściciel workflowu przy automatycznym uruchomieniu. Gdy żadna z tych osób
 nie jest dostępna, prośbę dostają członkowie z `approvals:decide`. Osoby,
 które mogą zdecydować, widzą powiadomienie i prośbę w Inboxie.
+
+W preferencjach powiadomień każdej osoby te powiadomienia to **Zatwierdzenia i pytania
+w przepływach** (Workflow approvals and questions), osobno od **Workflow notifications**.
+Można je dostawać e-mailem, pushem lub w połączonym czacie, a wiadomości z kroków
+zostawić w konsoli. Zatwierdzenie w runie uruchomionym z publicznego linku jest
+zgłaszane tylko w konsoli, żeby link nie mógł wysyłać zatwierdzającym e-maili ani
+wiadomości w czacie.
+
+Wywołanie narzędzia, na którym zatrzymał się agent w kroku
+agenta, jest zgłaszane jak każde zatwierdzenie agenta, do odbiorców zatwierdzeń
+agenta, a powiadomienie podaje workflow, który na nie czeka. Pytanie z kroku agenta
+trafia do osoby, w imieniu której działa run.
 
 Krok `editable` pokazuje też zatwierdzającemu propozycję, na przykład przygotowaną
 odpowiedź, którą może zmienić przed zatwierdzeniem. Wpis audytu zapisuje, czy krok
@@ -2439,6 +2463,35 @@ tych zmian, a także ostrzejszy próg, jest zapisywana jako
 `agent.environment_guards_changed`. Zmiana oceniania datasetu jest zapisywana
 jako `dataset.scoring_changed`, z nazwami zmienionych części zamiast ich
 treści, a utworzenie sędziego datasetu jako `dataset.judge_created`.
+
+## Zgłoszone wiadomości { #reported-messages }
+
+Każdy, kto może czytać czat, może zgłosić w nim wiadomość: odpowiedź agenta albo
+wiadomość napisaną przez członka zespołu. Flaga pod wiadomością otwiera krótki
+formularz z powodem (obraźliwe, nękanie, szkodliwe lub niebezpieczne, spam, coś
+innego) i opcjonalną notatką. Wiadomość członka zespołu można zgłosić z
+zaznaczonym **Zablokuj**. Nie da się zgłosić własnych wiadomości ani wiadomości
+systemowych.
+
+- **Kto decyduje.** Każdy, czyja rola ma `members:manage`, dostaje powiadomienie
+  `content_reported`. Powiadomienie podaje zgłaszającego, powód i to, czy autor
+  został zablokowany. Nigdy nie cytuje wiadomości, a zgłoszona osoba nie dostaje
+  informacji. Zgłoszenia są w **Członkowie → Zgłoszenia**, z filtrem statusu.
+- **Odrzuć albo usuń.** **Odrzuć** zostawia wiadomość i zamyka zgłoszenie.
+  **Usuń wiadomość** usuwa ją z czatu u wszystkich i zamyka każde otwarte
+  zgłoszenie jej dotyczące. Wiadomości, której run jeszcze trwa, nie da się
+  usunąć, dopóki run się nie skończy. Zgłoszenie zachowuje pierwsze 500 znaków
+  wiadomości, więc decyzję da się sprawdzić także po usunięciu.
+- **Blokowanie.** Blokada należy do jednej osoby w jednej organizacji.
+  Wiadomości zablokowanego członka zwijają się do jednej linii u osoby, która go
+  zablokowała. Ta osoba nadal może otworzyć każdą z nich, a zablokowany członek
+  nie dostaje informacji. Blokady są w **Ustawienia → Konto i bezpieczeństwo →
+  Zablokowane osoby**, każda z przyciskiem **Odblokuj**.
+- **Audyt.** `content.reported`, `content.report_dismissed` i `content.removed`
+  trafiają do logu audytu. Każde zgłoszenie odrywa moderatorów od pracy, więc
+  jedna osoba może domyślnie złożyć 10 na godzinę. Limit wyznacza
+  `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, ten sam co dla próśb o
+  udostępnienie strony.
 
 ## Audyt { #audit }
 

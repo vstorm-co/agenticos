@@ -35,6 +35,8 @@ from app.schemas.agent_trigger import (
     TriggerDispatchRead,
     TriggerFilteredEventRead,
     TriggerList,
+    TriggerPromptPreview,
+    TriggerPromptPreviewRequest,
     TriggerRead,
     TriggerUpdate,
 )
@@ -184,6 +186,14 @@ async def create_trigger(
     a relay for. Every other read uses `TriggerRead`, which has no such field.
     """
     return await service.create(ctx, agent_id, data)
+
+
+@router.post("/{agent_id}/triggers/preview-event-prompt", response_model=TriggerPromptPreview)
+async def preview_event_prompt(
+    agent_id: UUID, data: TriggerPromptPreviewRequest, ctx: Auth, service: AgentTriggerSvc
+) -> Any:
+    """Render inline event references against a caller-supplied JSON sample."""
+    return await service.preview_event_prompt(ctx, agent_id, data)
 
 
 @router.post(

@@ -288,3 +288,44 @@ def test_streamed_word_xml_bounds_nesting_even_without_text():
     data = _word_package(_word_body("<x>" * 128 + "</x>" * 128))
     with pytest.raises(_documents.DocumentTooLarge):
         _documents.docx_text(data)
+
+
+def _pdf_with_shared_resources(*, draw_on_second: bool) -> bytes:
+    import pymupdf
+
+    pixels = bytes(range(256)) * 12
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, 32, 32, pixels, False)
+    with pymupdf.open() as doc:
+        first = doc.new_page()
+        xref = first.insert_image(pymupdf.Rect(10, 10, 110, 110), stream=pixmap.tobytes("png"))
+        second = doc.new_page()
+        if draw_on_second:
+            second.insert_image(pymupdf.Rect(10, 10, 110, 110), xref=xref)
+        else:
+            resources = int(doc.xref_get_key(second.xref, "Resources")[1].split()[0])
+            doc.xref_set_key(resources, "XObject", f"<</Listed {xref} 0 R>>")
+        return bytes(doc.tobytes())
+
+
+def test_a_page_whose_resources_list_a_picture_it_never_draws_is_not_scanned() -> None:
+    result = _documents.pdf_text(_pdf_with_shared_resources(draw_on_second=False))
+
+    assert result.scanned_pages == (1,)
+
+
+def test_a_textless_page_that_draws_a_picture_is_scanned() -> None:
+    result = _documents.pdf_text(_pdf_with_shared_resources(draw_on_second=True))
+
+    assert result.scanned_pages == (1, 2)
+
+
+def test_pdf_text_reads_a_ligature_as_its_letters():
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        doc.new_page().insert_htmlbox(
+            pymupdf.Rect(72, 72, 400, 200), "<p>Lifts on every floor.</p>"
+        )
+        data = doc.tobytes()
+
+    assert _documents.pdf_text(data).pages == ("Lifts on every floor.",)

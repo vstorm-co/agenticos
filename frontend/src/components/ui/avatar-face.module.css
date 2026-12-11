@@ -32,6 +32,55 @@
   animation: avatar-bob 2.6s ease-in-out infinite;
 }
 
+/* An agent at work, for the person it works for (`mood`). Working bounces,
+   quicker than thinking's bob; waiting sways and looks straight out, at the
+   person it waits on; stopped slumps with its eyes down; done squints, pleased.
+   The last two are poses rather than motion, so they hold under reduced motion
+   too, where the ring round the face says the rest. */
+.working .bob {
+  animation: avatar-work 0.9s ease-in-out infinite;
+}
+
+.waiting .bob {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: avatar-sway 2.4s ease-in-out infinite;
+}
+
+.stopped .bob {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  transform: rotate(-9deg) translateY(2px);
+}
+
+.stopped .eyes {
+  transform: translateY(12%) scaleY(0.6);
+}
+
+.done .eyes {
+  transform: translateY(8%) scaleY(0.3);
+}
+
+@keyframes avatar-work {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.04, 0.96);
+  }
+}
+
+@keyframes avatar-sway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
 /* The eyes follow the pointer (`useBlobGaze` writes the variables, in face
    units). Eased, so a fast pointer is followed rather than tracked. */
 .gaze {
