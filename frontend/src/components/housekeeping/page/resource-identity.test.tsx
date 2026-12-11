@@ -163,6 +163,16 @@ describe("how a resource looks on the Housekeeping page", () => {
     expect(row.container.querySelector("[data-agent-avatar]")).toBeNull();
   });
 
+  it("wears the face of the agent a watch runs as, and none for a watch without one", () => {
+    state.agents = [{ id: "agent-1", slug: "support" }];
+    const watch = render(
+      <Probe of={{ ...finding("watch", {}), parent_id: "agent-1" }} size="lg" />,
+    );
+    expect(watch.container.querySelector('[data-agent-avatar="agent-1"]')).not.toBeNull();
+    const alone = render(<Probe of={{ ...finding("watch", {}), parent_id: null }} size="lg" />);
+    expect(alone.container.querySelector("[data-agent-avatar]")).toBeNull();
+  });
+
   it("draws the tile alone when the agent is not in the list or may not be listed", () => {
     state.agents = [{ id: "agent-1", slug: "support" }];
     const gone = render(<Probe of={{ ...finding("routine", {}), parent_id: "other" }} size="lg" />);

@@ -60,7 +60,7 @@ export type IdentifiedResource = Pick<
  * short tag after it where the type has one - a routine's schedule, a watch's cadence,
  * a key's prefix. A type without its own picture, or a read without one, takes its
  * type's icon, on a tile tinted with the type's colour at the card's size. A routine
- * at that size also wears the face of the agent it runs as in its corner.
+ * or a watch at that size also wears the face of the agent it runs as in its corner.
  */
 export function useResourceIdentity(
   finding: IdentifiedResource,
@@ -81,6 +81,15 @@ export function useResourceIdentity(
     />
   );
   const paused = identity.active === false ? tTriggers("paused") : null;
+  const runsAs =
+    size === "lg" && finding.parent_id ? (
+      <span className="relative shrink-0">
+        {fallback}
+        <RunsAs agentId={finding.parent_id} />
+      </span>
+    ) : (
+      fallback
+    );
 
   switch (finding.resource_type) {
     case "agent":
@@ -101,15 +110,7 @@ export function useResourceIdentity(
       };
     case "routine":
       return {
-        mark:
-          size === "lg" && finding.parent_id ? (
-            <span className="relative shrink-0">
-              {fallback}
-              <RunsAs agentId={finding.parent_id} />
-            </span>
-          ) : (
-            fallback
-          ),
+        mark: runsAs,
         tag:
           paused ??
           (identity.schedule_kind
@@ -126,7 +127,7 @@ export function useResourceIdentity(
       };
     case "watch":
       return {
-        mark: fallback,
+        mark: runsAs,
         tag:
           paused ??
           (identity.cadence_minutes ? cadenceLabel(identity.cadence_minutes, tCadence) : null),
