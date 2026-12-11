@@ -7,7 +7,8 @@ it. Three kinds count:
   speech-to-text key or a model profile's key;
 - history: a record that a run, a voice call or an ML call was paid with it;
 - a document: an agent spec, a workflow graph, a routine, a watch, a
-  conversation task or an organization setting naming its id anywhere, matched
+  conversation task, a knowledge base's ingestion settings or an organization
+  setting naming its id anywhere, matched
   as text, so a field added later - a native runtime's Gemini key in a
   routine's local target, say - is covered without a change here.
 
@@ -74,7 +75,14 @@ HISTORY: tuple[InstrumentedAttribute[UUID | None], ...] = (
 """Every column recording that something was paid with a secret."""
 
 type _Scanned = (
-    Agent | AgentVersion | Workflow | WorkflowVersion | AgentTrigger | Watch | ConversationTask
+    Agent
+    | AgentVersion
+    | Workflow
+    | WorkflowVersion
+    | AgentTrigger
+    | Watch
+    | ConversationTask
+    | KnowledgeBase
 )
 
 DOCUMENT_MODELS: tuple[type[_Scanned], ...] = (
@@ -85,6 +93,7 @@ DOCUMENT_MODELS: tuple[type[_Scanned], ...] = (
     AgentTrigger,
     Watch,
     ConversationTask,
+    KnowledgeBase,
 )
 """Rows of the organization whose JSON may name a secret by id, in any field."""
 

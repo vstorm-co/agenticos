@@ -812,6 +812,7 @@ class TestUnreferencedSecrets:
             "version_spec",
             "workflow_graph",
             "embedding",
+            "ingestion",
             "run",
             "organization",
             "routine_native_runtime",
@@ -833,7 +834,8 @@ class TestUnreferencedSecrets:
         elif where == "workflow_graph":
             workflow = await tenant.workflow()
             workflow.draft_graph = {"nodes": [{"config": {"smtp_secret_id": str(secret.id)}}]}
-        elif where == "embedding":
+        elif where in ("embedding", "ingestion"):
+            parser = {"pdf_parser": "llamaparse", "llamaparse_secret_id": str(secret.id)}
             db.add(
                 KnowledgeBase(
                     name="Handbook",
@@ -845,7 +847,8 @@ class TestUnreferencedSecrets:
                     organization_id=tenant.org.id,
                     owner_user_id=tenant.owner.user_id,
                     visibility="org",
-                    embedding_secret_id=secret.id,
+                    embedding_secret_id=secret.id if where == "embedding" else None,
+                    ingestion_config=parser if where == "ingestion" else {},
                 )
             )
         elif where == "run":
