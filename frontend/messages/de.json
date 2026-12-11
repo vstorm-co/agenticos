@@ -17581,7 +17581,14 @@
       "kind": "Ressourcentyp",
       "addSelected": "Auswahl hinzufügen ({count})",
       "filterHint": "Wähle ein Projekt, um diesen Katalog zu filtern.",
-      "noMatches": "Keine passenden Ressourcen."
+      "noMatches": "Keine passenden Ressourcen.",
+      "kinds": {
+        "agent": "Agents",
+        "workflow": "Workflows",
+        "app": "Apps",
+        "table": "Tabellen"
+      },
+      "added": "Hinzugefügt"
     },
     "runs": {
       "title": "Workflow-Läufe",

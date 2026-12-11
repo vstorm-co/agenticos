@@ -2,7 +2,17 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { Bot, Database, Layers, LayoutTemplate, Plus, Star, Unlink, Workflow } from "lucide-react";
+import {
+  Bot,
+  Check,
+  Database,
+  Layers,
+  LayoutTemplate,
+  Plus,
+  Star,
+  Unlink,
+  Workflow,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -16,11 +26,9 @@ import {
   ListCard,
   ListCardEmpty,
   SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from "@/components/ui";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ResourceIcon } from "@/components/ui/resource-icon";
@@ -28,7 +36,7 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { useProjectResources, useProjectResourceCandidates } from "@/hooks/use-project-resources";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getErrorMessage } from "@/lib/api-error";
-import { DIALOG_FILL, DIALOG_BROAD } from "@/lib/dialog-sizes";
+import { DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import type {
@@ -195,83 +203,110 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
     >
       <DialogContent
         dismissible={!resources.add.isPending}
-        className={cn(DIALOG_BROAD, DIALOG_FILL)}
+        className={cn(DIALOG_FORM, DIALOG_COLUMN)}
       >
         <DialogHeader>
           <DialogTitle>{t("add")}</DialogTitle>
           <DialogDescription>{t("hint")}</DialogDescription>
         </DialogHeader>
-        <Select
-          value={kind}
-          onValueChange={(value) => {
-            const next = kinds.find((item) => item === value);
-            if (next) {
-              setKind(next);
-              setSelected([]);
-            }
-          }}
-        >
-          <SelectTrigger aria-label={t("kind")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {allowed.map((item) => (
-              <SelectItem key={item} value={item}>
-                <span className="inline-flex items-center gap-2">
-                  <ResourceMark kind={item} compact />
-                  {t(item)}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={t("search")}
-          className="shrink-0"
-        />
+        {/* The kinds as one row of tabs beside the search: a full-width
+            dropdown over a short search box read as two forms. */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {allowed.length > 1 && (
+            <Tabs
+              value={kind}
+              onValueChange={(value) => {
+                const next = kinds.find((item) => item === value);
+                if (next) {
+                  setKind(next);
+                  setSelected([]);
+                }
+              }}
+            >
+              <TabsList
+                aria-label={t("kind")}
+                className="bg-foreground/[0.04] h-9 gap-0.5 rounded-lg p-0.5 shadow-none"
+              >
+                {allowed.map((item) => {
+                  const Icon = icons[item];
+                  return (
+                    <TabsTrigger
+                      key={item}
+                      value={item}
+                      className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                    >
+                      <Icon aria-hidden className="size-3.5" />
+                      {t(`kinds.${item}`)}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </Tabs>
+          )}
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={t("search")}
+            className="min-w-40 flex-1"
+          />
+        </div>
         {failure && <ErrorState description={getErrorMessage(failure, errors)} />}
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-busy={candidates.isLoading}>
+        <div
+          className="-mx-2 h-[min(22rem,45dvh)] min-h-0 space-y-0.5 overflow-y-auto px-2"
+          aria-busy={candidates.isLoading}
+        >
           {!candidates.isLoading && !failure && filtered.length === 0 && (
             <p className="text-muted-foreground py-8 text-center text-sm">{t("noMatches")}</p>
           )}
           {candidates.isLoading ? (
             <LoadingState variant="skeleton-list" rows={3} />
           ) : (
-            filtered.map((item) => (
-              <label
-                key={item.id}
-                className="hover:bg-muted flex min-h-16 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5"
-              >
-                <Checkbox
-                  aria-label={item.name}
-                  aria-describedby={`${descriptionPrefix}-${kind}-${item.id}`}
-                  checked={linked.has(item.id) || selected.includes(item.id)}
-                  disabled={
-                    linked.has(item.id) ||
-                    resources.add.isPending ||
-                    (!selected.includes(item.id) && selected.length >= 100)
-                  }
-                  onCheckedChange={(checked) =>
-                    setSelected((ids) =>
-                      checked === true ? [...ids, item.id] : ids.filter((id) => id !== item.id),
-                    )
-                  }
-                />
-                <ResourceMark kind={kind} item={item} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{item.name}</span>
-                  <span
-                    id={`${descriptionPrefix}-${kind}-${item.id}`}
-                    title={item.description || t(kind)}
-                    className="text-muted-foreground mt-0.5 line-clamp-2 text-xs"
-                  >
-                    {item.description || t(kind)}
+            filtered.map((item) => {
+              const added = linked.has(item.id);
+              return (
+                <label
+                  key={item.id}
+                  className={cn(
+                    "flex min-h-14 items-center gap-3 rounded-lg px-2 py-2",
+                    added ? "cursor-default" : "hover:bg-muted cursor-pointer",
+                  )}
+                >
+                  {added ? (
+                    // Already in the project: a mark rather than a box nobody can untick.
+                    <Check className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                  ) : (
+                    <Checkbox
+                      aria-label={item.name}
+                      aria-describedby={`${descriptionPrefix}-${kind}-${item.id}`}
+                      checked={selected.includes(item.id)}
+                      disabled={
+                        resources.add.isPending ||
+                        (!selected.includes(item.id) && selected.length >= 100)
+                      }
+                      onCheckedChange={(checked) =>
+                        setSelected((ids) =>
+                          checked === true ? [...ids, item.id] : ids.filter((id) => id !== item.id),
+                        )
+                      }
+                    />
+                  )}
+                  <ResourceMark kind={kind} item={item} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{item.name}</span>
+                    <span
+                      id={`${descriptionPrefix}-${kind}-${item.id}`}
+                      title={item.description || t(kind)}
+                      className="text-muted-foreground mt-0.5 line-clamp-1 text-xs"
+                    >
+                      {item.description || t(kind)}
+                    </span>
                   </span>
-                </span>
-              </label>
-            ))
+                  {added && (
+                    <span className="text-muted-foreground shrink-0 text-xs">{t("added")}</span>
+                  )}
+                </label>
+              );
+            })
           )}
         </div>
         <DialogFooter>
@@ -295,15 +330,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
   );
 }
 
-function ResourceMark({
-  kind,
-  item,
-  compact = false,
-}: {
-  kind: ProjectResourceKind;
-  item?: ResourceCandidate;
-  compact?: boolean;
-}) {
+function ResourceMark({ kind, item }: { kind: ProjectResourceKind; item?: ResourceCandidate }) {
   if (kind === "agent" && item?.slug)
     return (
       <AgentAvatar
@@ -315,22 +342,14 @@ function ResourceMark({
       />
     );
   if (kind === "workflow" || kind === "table")
-    return (
-      <ResourceIcon
-        kind={kind}
-        className={compact ? "size-6 [&_svg]:size-3.5" : "size-9 [&_svg]:size-4"}
-      />
-    );
+    return <ResourceIcon kind={kind} className="size-9 [&_svg]:size-4" />;
   const Icon = icons[kind];
   return (
     <span
-      className={cn(
-        "bg-muted text-muted-foreground grid shrink-0 place-items-center rounded-xl",
-        compact ? "size-6" : "size-9",
-      )}
+      className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-xl"
       aria-hidden
     >
-      <Icon className={compact ? "size-3.5" : "size-4"} />
+      <Icon className="size-4" />
     </span>
   );
 }

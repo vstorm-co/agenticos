@@ -17948,7 +17948,14 @@
       "kind": "Loại tài nguyên",
       "addSelected": "Thêm mục đã chọn ({count})",
       "filterHint": "Chọn dự án để lọc danh mục này.",
-      "noMatches": "Không có tài nguyên phù hợp."
+      "noMatches": "Không có tài nguyên phù hợp.",
+      "kinds": {
+        "agent": "Tác tử",
+        "workflow": "Quy trình",
+        "app": "Ứng dụng",
+        "table": "Bảng"
+      },
+      "added": "Đã thêm"
     },
     "runs": {
       "title": "Lần chạy workflow",

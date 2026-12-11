@@ -17987,7 +17987,14 @@
       "kind": "Resource type",
       "addSelected": "Add selected ({count})",
       "filterHint": "Choose a project to filter this catalog.",
-      "noMatches": "No matching resources."
+      "noMatches": "No matching resources.",
+      "kinds": {
+        "agent": "Agents",
+        "workflow": "Workflows",
+        "app": "Apps",
+        "table": "Tables"
+      },
+      "added": "Added"
     },
     "runs": {
       "title": "Workflow runs",

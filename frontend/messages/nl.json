@@ -17871,7 +17871,14 @@
       "kind": "Brontype",
       "addSelected": "Selectie toevoegen ({count})",
       "filterHint": "Kies een project om deze catalogus te filteren.",
-      "noMatches": "Geen overeenkomende resources."
+      "noMatches": "Geen overeenkomende resources.",
+      "kinds": {
+        "agent": "Agents",
+        "workflow": "Workflows",
+        "app": "Apps",
+        "table": "Tabellen"
+      },
+      "added": "Toegevoegd"
     },
     "runs": {
       "title": "Workflow-runs",

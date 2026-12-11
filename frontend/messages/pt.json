@@ -17871,7 +17871,14 @@
       "kind": "Tipo de recurso",
       "addSelected": "Adicionar seleção ({count})",
       "filterHint": "Escolha um projeto para filtrar este catálogo.",
-      "noMatches": "Nenhum recurso correspondente."
+      "noMatches": "Nenhum recurso correspondente.",
+      "kinds": {
+        "agent": "Agentes",
+        "workflow": "Workflows",
+        "app": "Apps",
+        "table": "Tabelas"
+      },
+      "added": "Adicionado"
     },
     "runs": {
       "title": "Execuções de workflows",

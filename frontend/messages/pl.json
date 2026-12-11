@@ -13833,7 +13833,14 @@
       "kind": "Typ zasobu",
       "addSelected": "Dodaj wybrane ({count})",
       "filterHint": "Wybierz projekt, aby przefiltrować ten katalog.",
-      "noMatches": "Brak pasujących zasobów."
+      "noMatches": "Brak pasujących zasobów.",
+      "kinds": {
+        "agent": "Agenci",
+        "workflow": "Workflowy",
+        "app": "Aplikacje",
+        "table": "Tabele"
+      },
+      "added": "Dodano"
     },
     "runs": {
       "title": "Runy workflowów",

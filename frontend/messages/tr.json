@@ -15325,7 +15325,14 @@
       "kind": "Kaynak türü",
       "addSelected": "Seçilenleri ekle ({count})",
       "filterHint": "Bu kataloğu filtrelemek için bir proje seçin.",
-      "noMatches": "Eşleşen kaynak yok."
+      "noMatches": "Eşleşen kaynak yok.",
+      "kinds": {
+        "agent": "Ajanlar",
+        "workflow": "İş akışları",
+        "app": "Uygulamalar",
+        "table": "Tablolar"
+      },
+      "added": "Eklendi"
     },
     "runs": {
       "title": "Workflow çalıştırmaları",
