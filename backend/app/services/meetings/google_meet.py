@@ -50,6 +50,10 @@ _MEET_PATH = re.compile(
 `new` is refused, because it would start a call nobody else is in."""
 
 
+_MAX_URL = 2048
+"""The longest link a meeting row stores."""
+
+
 def meet_url(url: str) -> str | None:
     """The meeting link in one canonical form, or `None` when `url` is not one.
 
@@ -74,7 +78,9 @@ def meet_url(url: str) -> str | None:
     code, alias = match.groups()
     path = f"/{code.lower()}" if code else f"/lookup/{alias}"
     query = urlencode([(key, value) for key, value in parse_qsl(parts.query) if key != "hl"])
-    return urlunsplit(("https", _MEET_HOST, path, query, ""))
+    canonical = urlunsplit(("https", _MEET_HOST, path, query, ""))
+    # Re-encoding can grow a query past what the meetings.url column holds.
+    return canonical if len(canonical) <= _MAX_URL else None
 
 
 def force_english_ui(url: str) -> str:
@@ -383,7 +389,7 @@ class GoogleMeetBot(MeetingBot):
         attempts += 1
         applied = await self._pick_language(language)
         if applied or attempts >= _LANGUAGE_ATTEMPTS:
-            await self.page.evaluate(_OBSERVER_JS)
+            await self._observe()
             self._language_applied = applied
             await self.sink.captions(on=True, language_applied=applied)
             return True, "", attempts

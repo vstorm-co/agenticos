@@ -1,5 +1,5 @@
 ---
-source_sha: "7a7ea1e98fc4"
+source_sha: "56351653f5ef"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2098,10 +2098,9 @@ gospodarz zwykle musi go wpuścić.
 spotkania: rozmowa jest transkrybowana z napisów dla osoby, która go wysłała,
 dźwięk nie jest nagrywany, a gość nie będzie mówił. `chat_notice_sent` w jego
 stanie ma wartość true dopiero, gdy czat pokazuje tę wiadomość. Jeśli gospodarz
-wyłączył czat, pozostaje false. Bot, który wszedł jako konto członka, wychodzi
-wtedy, zanim cokolwiek zapisze (`no_chat_notice`), bo imię członka nikomu nie
-mówi, że słucha bot. Gość zostaje, bo jego nazwa mówi, czym jest, a członek sam
-informuje uczestników.
+wyłączył czat, pozostaje false, a bot wychodzi wtedy, zanim cokolwiek zapisze
+(`no_chat_notice`): ani imię członka, ani nazwa gościa nie muszą mówić
+uczestnikom, że słucha bot.
 
 **Kiedy wychodzi.** Gość wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty,
 gdy prosi o to `meet_leave` i po `max_duration_minutes`. Wychodzi też dwie minuty

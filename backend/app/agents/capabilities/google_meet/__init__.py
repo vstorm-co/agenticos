@@ -33,6 +33,8 @@ __all__ = ["GoogleMeet"]
         CapabilityToolInfo(
             id="meet_leave",
             description="Call the notetaker out of the meeting.",
+            # It ends a stay another run may have started, so a reviewed routine asks first.
+            side_effecting=True,
         ),
         CapabilityToolInfo(
             id="meet_delete",

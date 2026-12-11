@@ -69,7 +69,7 @@ class MeetingLeaveReason(enum.StrEnum):
     REAPED = "reaped"
     """The process holding the call stopped; the sweep closed the row."""
     NO_CHAT_NOTICE = "no_chat_notice"
-    """In as the member's account, whose name tells nobody a bot is listening, and the chat took no notice."""
+    """The call's chat did not show the transcription notice, so the bot left before any caption."""
 
 
 class Meeting(Base, TimestampMixin):

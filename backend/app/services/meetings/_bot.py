@@ -94,8 +94,8 @@ class BotSettings:
 
 
 NO_CHAT_NOTICE_ERROR = (
-    "The bot joined as the member's account but its transcription notice did not appear in the call's "
-    "chat - the host may have turned chat off - so it left without transcribing. If chat is on, "
+    "The bot's transcription notice did not appear in the call's chat - the host may have turned "
+    "chat off - so it left without transcribing. If chat is on, "
     "send it again; otherwise ask the host to allow chat messages first."
 )
 
@@ -106,8 +106,8 @@ class BotOutcome:
     error: str | None = None
 
 
-DRAIN_JS = "window.__agenticosMeetDrain ? window.__agenticosMeetDrain() : []"
-"""What every platform's caption observer queued since the last read."""
+DRAIN_JS = "window.__agenticosMeetDrain ? window.__agenticosMeetDrain() : null"
+"""What every platform's caption observer queued since the last read; null in a document without one."""
 
 _FIND_JS = r"""
 ((spec) => {
@@ -354,7 +354,7 @@ class CaptionBuffer:
             held.released = []
         if speaker:
             held.speaker, held.named = speaker, True
-        if text != held.text:
+        if text != held.text or handed_over:
             held.text, held.words, held.changed = text, words, now
         if held.since is None and cut(held.released, words) < len(words):
             held.since = now
@@ -438,6 +438,8 @@ class MeetingBot:
     _gone_since: float | None = None
     """When the page stopped showing the call without saying how it ended."""
     _stop_read_at: float = float("-inf")
+    _observing: bool = False
+    """The caption observer was installed, so a document without it was reloaded under the bot."""
 
     platform_name: ClassVar[str]
     """How participants know the platform, in the chat notice."""
@@ -556,7 +558,7 @@ class MeetingBot:
             if asked_to_wait:
                 await self.sink.waiting()
             if self.observes_from_start():
-                await self.page.evaluate(self.observer_js)
+                await self._observe()
             outcome = await self._attend(started, waiting=asked_to_wait)
         except PageGone:
             outcome = BotOutcome(MeetingLeaveReason.PAGE_CLOSED)
@@ -695,9 +697,9 @@ class MeetingBot:
                     await self.sink.admitted(as_account=as_account)
                     sent = await self._post_notice()
                     await self.sink.noticed(sent=sent)
-                    # A guest's name says a notetaker is there; the member's own name
-                    # does not, so without the notice it leaves before any caption.
-                    if as_account and not sent:
+                    # The notice is the one sure word that a bot listens: neither the
+                    # member's name nor a guest name the agent chose need say so.
+                    if not sent:
                         return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
                 elif now >= lobby_deadline:
                     return BotOutcome(
@@ -802,6 +804,9 @@ class MeetingBot:
         """Take what the observer reported into the buffer; true when it reported any caption."""
         heard = False
         queued = await self.page.evaluate(DRAIN_JS)
+        if queued is None and self._observing:
+            # The page was reloaded: its new document has no observer until it is put back.
+            await self._observe()
         for entry in queued if isinstance(queued, list) else ():
             if isinstance(entry, dict):
                 row, speaker, text = entry.get("row"), entry.get("speaker"), entry.get("text")
@@ -810,6 +815,10 @@ class MeetingBot:
                     self._unsent.extend(self.buffer.add(row, speaker, text, now))
         self._unsent.extend(self.buffer.due(now))
         return heard
+
+    async def _observe(self) -> None:
+        await self.page.evaluate(self.observer_js)
+        self._observing = True
 
     def _take_unsent(self) -> list[CaptionLine]:
         lines, self._unsent = self._unsent, []

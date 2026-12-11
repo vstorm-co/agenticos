@@ -147,10 +147,8 @@ class GoogleMeetTools:
         `joined_as_account` is true when Google Meet let it in as the member's Google
         account, false when as a guest, and null until it is let in.
         `chat_notice_sent` is false when the call's chat did not show the bot's
-        transcription notice - the host may have turned chat off. A bot in as the
-        member's account then leaves at once (`no_chat_notice`), since its name tells
-        nobody it is a bot; a guest stays, and the member should tell the
-        participants themselves.
+        transcription notice - the host may have turned chat off. The bot then
+        leaves at once, having transcribed nothing (`no_chat_notice`).
 
         Args:
             meeting_id: The meeting meet_join returned. Defaults to the newest one from this conversation.

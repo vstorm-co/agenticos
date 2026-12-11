@@ -44,6 +44,8 @@ class FakePage(meeting_fakes.FakePage):
     joins: set[str] = field(
         default_factory=lambda: {p(t) for t in (gm._JOIN_NOW, gm._ASK_TO_JOIN, *gm._JOIN_HERE_TOO)}
     )
+    notice: bool | None = True
+    """Whether the call's chat shows the notice, or `None` to post it through the chat panel this page draws."""
 
 
 def bot(
@@ -64,7 +66,15 @@ def bot(
         caption_language=language,
         signed_in=signed_in,
     )
-    return GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
+    made = GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
+    if page.notice is not None:
+        posted = page.notice
+
+        async def post_notice() -> bool:
+            return posted
+
+        made._post_notice = post_notice
+    return made
 
 
 class TestLinks:
@@ -106,6 +116,8 @@ class TestLinks:
             "https://meet.google.com/lookup/../abc-defg-hij",
             "https://meet.google.com/abc-defg-hij/extra",
             "https://[",
+            # Each `ę` re-encodes as six characters, past what a meeting row stores.
+            "https://meet.google.com/abc-defg-hij?x=" + "ę" * 400,
         ],
     )
     def test_anything_but_an_existing_meeting_is_refused(self, url):
@@ -355,6 +367,18 @@ class TestCaptionBuffer:
 
         assert [(line.speaker, line.text) for line in buffer.flush()] == [("Bob", "Yes I agree")]
 
+    def test_a_row_handed_over_with_the_same_words_waits_for_the_new_speaker_to_finish(self):
+        """Bob opens with the very word Ann's row ended on; it settles from when he said it."""
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "Yes", 1.0)
+        assert texts(buffer.due(6.0)) == ["Yes"]
+
+        buffer.add("r1", "Bob", "Yes", 8.0)
+        assert buffer.due(9.0) == []
+        buffer.add("r1", "Bob", "Yes I agree", 10.0)
+
+        assert [(line.speaker, line.text) for line in buffer.due(14.0)] == [("Bob", "Yes I agree")]
+
     def test_a_row_handed_over_mid_sentence_releases_the_first_speaker_s_words_as_theirs(self):
         buffer = CaptionBuffer()
         buffer.add("r1", "Ann", "We ship on Friday", 1.0)
@@ -431,6 +455,23 @@ class TestJoining:
         ]
         assert page.ran.count("observer") == 1
         assert page.ran[-1] == "leave"
+
+    async def test_a_page_reloaded_under_the_bot_gets_its_observer_back(self):
+        """A new document has no observer; captions said after the reload are still read."""
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, toolbar=True)
+
+        def reload() -> None:
+            page.observing = False
+            page.queue = [{"row": "r9", "speaker": "Ann", "text": "After the reload"}]
+
+        clock.at(20, reload)
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=60).run()
+
+        assert [line.text for line in sink.lines] == ["After the reload"]
+        assert page.ran.count("observer") == 2
 
     async def test_ask_to_join_waits_in_the_lobby_then_leaves_when_the_call_ends(self):
         clock = Clock()
@@ -972,6 +1013,7 @@ class TestLeaving:
                 page.shown.discard(p(gm._CLOSE_NOTICE))
 
         page.on_click[p(gm._CLOSE_NOTICE)] = close
+        with_chat(page)
         page.on_click[p(gm._CAPTIONS_PANEL)] = reveal(page, gm._TURN_CAPTIONS_ON)
         page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
             page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
@@ -1133,7 +1175,14 @@ POSTED = gm._text(f"^\\s*{re.escape(NOTICE)}\\s*$")
 
 def chat_page(*, chat_on: bool = True, shows_posted: bool = True) -> FakePage:
     """A call whose chat panel opens on its toolbar button, and whose chat may be off."""
-    page = FakePage(shown={p(gm._JOIN_NOW), p(gm._CHAT_PANEL), p(CAPTIONING)}, admitted=True)
+    page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
+    return with_chat(page, chat_on=chat_on, shows_posted=shows_posted)
+
+
+def with_chat(page: FakePage, *, chat_on: bool = True, shows_posted: bool = True) -> FakePage:
+    """The page's chat drawn for the bot to post its notice through."""
+    page.notice = None
+    page.shown.add(p(gm._CHAT_PANEL))
     if chat_on:
         page.on_click[p(gm._CHAT_PANEL)] = reveal(page, gm._CHAT_BOX, gm._SEND, gm._CHAT_OPEN)
     else:
@@ -1173,15 +1222,17 @@ class TestChatNotice:
         assert sink.notices == [True]
         assert p(gm._CHAT_PANEL) not in page.clicks
 
-    async def test_a_chat_the_host_turned_off_reports_the_notice_unsent(self):
+    async def test_a_guest_in_a_call_whose_host_turned_chat_off_leaves_unannounced_too(self):
+        """A guest name the agent chose need not say a bot is listening."""
         page = chat_page(chat_on=False)
         sink = FakeSink()
 
-        await bot(page, sink, Clock(), max_seconds=30).run()
+        outcome = await bot(page, sink, Clock(), max_seconds=30).run()
 
-        assert sink.notices == [False]
+        assert outcome.reason is MeetingLeaveReason.NO_CHAT_NOTICE
+        assert sink.notices == [False] and sink.as_account == [False]
         assert page.typed == []
-        assert sink.captions_reported == [(True, False)]
+        assert sink.captions_reported == []
 
     async def test_a_notice_the_chat_never_shows_is_reported_unsent(self):
         page = chat_page(shows_posted=False)
@@ -1263,7 +1314,7 @@ class TestChatNotice:
         assert sink.notices == [False]
 
     async def test_a_call_with_no_chat_button_reports_the_notice_unsent(self):
-        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True, notice=None)
         sink = FakeSink()
 
         await bot(page, sink, Clock(), max_seconds=30).run()
@@ -1297,17 +1348,6 @@ class TestChatNotice:
 
         assert outcome.reason is MeetingLeaveReason.DURATION
         assert sink.notices == [True] and sink.captions_reported == [(True, False)]
-
-    async def test_a_signed_in_bot_meet_took_as_a_guest_stays_without_its_notice(self):
-        """A sign-in Google no longer honours: the call shows the guest name instead."""
-        page = chat_page(chat_on=False)
-        page.shown.add(p(gm._NAME_FIELD))
-        sink = FakeSink()
-
-        outcome = await bot(page, sink, Clock(), max_seconds=30, signed_in=True).run()
-
-        assert outcome.reason is MeetingLeaveReason.DURATION
-        assert sink.as_account == [False] and sink.notices == [False]
 
     async def test_a_chat_field_gone_before_it_is_typed_in_reports_the_notice_unsent(self):
         page = chat_page()

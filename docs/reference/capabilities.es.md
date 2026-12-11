@@ -1,5 +1,5 @@
 ---
-source_sha: "7a7ea1e98fc4"
+source_sha: "56351653f5ef"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2147,10 +2147,9 @@ admitirlo.
 chat de la llamada: la llamada se transcribe a partir de sus subtítulos para la
 persona que lo envió, no se graba audio y no va a hablar. `chat_notice_sent` en su
 estado es true solo cuando el chat muestra ese mensaje. Si el anfitrión desactivó
-el chat, queda en false. Un bot que entró como la cuenta del miembro sale entonces
-antes de transcribir nada (`no_chat_notice`), porque el nombre del miembro no dice
-a nadie que escucha un bot. Un invitado se queda, porque su nombre dice lo que es,
-y el miembro avisa a los participantes por su cuenta.
+el chat, queda en false, y el bot sale entonces antes de transcribir nada
+(`no_chat_notice`): ni el nombre del miembro ni el nombre de invitado tienen por
+qué decir a la llamada que escucha un bot.
 
 **Cuándo sale.** El invitado sale cuando la llamada termina, cuando lo quitan,
 cuando `meet_leave` se lo pide y después de `max_duration_minutes`. También sale

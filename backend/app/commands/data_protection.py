@@ -149,6 +149,12 @@ OUTBOUND_CAPABILITIES: dict[str, str] = {
         "member's approved computer."
     ),
     "computer_use": "the agent's sandbox connection, or the computerd host on COMPUTER_DAEMON_ALLOWED_HOSTS",
+    # The bot's browser runs in the sandbox and joins the call from there; a signed-in
+    # bot carries the member's Google cookies, only to a sandbox host the deployment runs.
+    "google_meet": (
+        "Google Meet, from the organization's default sandboxd connection, with the member's "
+        "Google sign-in cookies when sent signed in"
+    ),
     "image_generation": "the image provider named in the binding",
     "knowledge": "the collection's embedding endpoint",
     "sandbox": "the sandbox runtime this deployment configures",

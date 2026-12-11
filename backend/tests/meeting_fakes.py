@@ -68,6 +68,9 @@ class FakePage:
     """A field whose next this-many typings it does not keep, as a page still drawing it."""
     hovers: int = 0
     ran: list[str] = field(default_factory=list)
+    observing: bool = False
+    """The caption observer runs in the current document: until it is installed, or after a
+    reload replaced the document, a drain finds none."""
     _aimed: str = ""
 
     async def navigate(self, url: str) -> None:
@@ -89,7 +92,11 @@ class FakePage:
                 return self.toolbar
             if script == "people":
                 return self.people
+            if script == "observer":
+                self.observing = True
             if script == "drain":
+                if not self.observing:
+                    return None
                 queued, self.queue = self.queue, []
                 return queued
             return None
