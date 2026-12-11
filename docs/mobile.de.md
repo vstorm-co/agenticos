@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "a349bc555071"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -158,7 +158,8 @@ Organisation von verweigerter Systemberechtigung. Firebase wird nicht hinzugefü
 | Ein Browser oder die zum Startbildschirm hinzugefügte Konsole | Web Push, mit dem eigenen Schlüssel des Deployments | Einstellungen → Benachrichtigungen |
 
 Die Benachrichtigungen jedes Ereignisses - E-Mail, Push - werden je Ereignis unter
-Einstellungen → Benachrichtigungen gewählt. Eine Benachrichtigung öffnet ihre Seite
+Einstellungen → Benachrichtigungen gewählt, wo die Spaltenüberschrift eines Kanals
+ihn auch für alle Ereignisse auf einmal ein- oder ausschaltet. Eine Benachrichtigung öffnet ihre Seite
 durch die Sperre der App.
 
 Push einer Anmeldung endet, sobald diese Sitzung widerrufen wird oder abläuft.
