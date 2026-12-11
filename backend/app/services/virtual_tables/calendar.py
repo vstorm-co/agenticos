@@ -426,7 +426,9 @@ class CalendarOperations(TableViewOperations):
         low, high, _closing = window.bounds(SqlKind.DATETIME)
         for board in boards:
             if read >= MAX_TASK_BOARDS or len(items) >= MAX_LAYER_ITEMS:
-                capped = capped or len(items) >= MAX_LAYER_ITEMS
+                # A board left unread may hold a task due in the range: the layer
+                # says it is incomplete rather than look complete.
+                capped = True
                 break
             # A private board answers only to its own person, so `board_allows` refuses
             # everyone else's and the viewer's own comes first.

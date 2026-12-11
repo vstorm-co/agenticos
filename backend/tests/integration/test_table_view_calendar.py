@@ -588,6 +588,9 @@ async def test_my_tasks_skips_archived_boards_and_stops_at_its_limits(db, monkey
     monkeypatch.setattr(calendar_module, "MAX_TASK_BOARDS", 0)
     read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
     assert read.layers[0].items == []
+    # Codex on #3959: boards left unread may hold a due task, so the empty layer is
+    # incomplete, not complete.
+    assert read.layers[0].capped is True
 
 
 async def test_my_tasks_reads_past_earlier_tasks_it_does_not_show(db, monkeypatch):

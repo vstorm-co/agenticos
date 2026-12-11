@@ -153,6 +153,11 @@ def _kind(column: ColumnDef) -> str:
     return _SHAPES[column.type][1]
 
 
+def _read_values(record: RecordRead, reads: Sequence[ColumnDef]) -> dict[str, JsonValue]:
+    """The read columns' values as a read-through record shows them, by column id."""
+    return {str(read.id): record.values.get(str(read.id)) for read in reads}
+
+
 def fill_prompt(
     instruction: str, column: ColumnDef, record: RecordRead, reads: Sequence[ColumnDef]
 ) -> str:
@@ -553,6 +558,9 @@ class _Cell:
     review_when_unsure: bool
     inputs: dict[str, JsonValue]
     """The cells the prompt was built from, by column id, as they were when it was asked."""
+    linked: dict[str, JsonValue] | None = None
+    """The read columns' values as the prompt showed them, when one is worked out from
+    linked records, whose change leaves this record's own cells as they were."""
 
 
 @dataclass(frozen=True)
@@ -615,6 +623,7 @@ class ColumnFiller(RecordOperations):
             return self._skip(fill)
         shown = await self._read_through(ctx, table, RecordRead.model_validate(record))
         reads = [by_id[read] for read in settings.reads if read in by_id]
+        reached = reach(columns, settings.reads)
         return _Cell(
             ctx=ctx,
             fill_id=fill.id,
@@ -628,10 +637,8 @@ class ColumnFiller(RecordOperations):
             # Every stored cell the read columns are worked out from, as the refill
             # on change follows them: a formula's value is never stored, so its
             # own cell would compare equal however its inputs changed.
-            inputs={
-                str(read): record.values.get(str(read))
-                for read in reach(columns, settings.reads).columns
-            },
+            inputs={str(read): record.values.get(str(read)) for read in reached.columns},
+            linked=_read_values(shown, reads) if reached.linked else None,
         )
 
     async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
@@ -676,7 +683,7 @@ class ColumnFiller(RecordOperations):
         changed meanwhile stays first in the queue, to be asked again from what it
         holds now: the change's own refill finds it already queued (Codex on #3959).
         """
-        await virtual_table_repo.get_table(
+        table = await virtual_table_repo.get_table(
             self.db, cell.table_id, organization_id=cell.ctx.organization_id, for_share=True
         )
         await quotas.lock_storage(self.db, cell.ctx)
@@ -694,7 +701,7 @@ class ColumnFiller(RecordOperations):
         pending = fill_repo.pending_ids(fill)
         if not pending or pending[0] != cell.record_id:
             return
-        state = await self._write_cell(cell, answered)
+        state = await self._write_cell(cell, answered, table)
         if state == "inputs_changed":
             return
         fill_repo.drop_first(fill)
@@ -708,12 +715,13 @@ class ColumnFiller(RecordOperations):
             fill.failed += 1
 
     async def _write_cell(
-        self, cell: _Cell, answered: _Answered
+        self, cell: _Cell, answered: _Answered, table: VirtualTable | None
     ) -> Literal["filled", "needs_review", "failed", "inputs_changed"] | None:
         """The cell's new state, written with its value; `None` when a person got there first.
 
         `inputs_changed`, writing nothing, when a cell the answer was worked out from
-        holds something else now.
+        holds something else now - one of the record's own, or a value a lookup or
+        rollup read from a linked record (Codex on #3959).
         """
         record = await virtual_table_repo.get_record(
             self.db,
@@ -727,6 +735,10 @@ class ColumnFiller(RecordOperations):
             return None
         if any(record.values.get(read) != value for read, value in cell.inputs.items()):
             return "inputs_changed"
+        if cell.linked is not None and table is not None:
+            now = await self._read_through(cell.ctx, table, RecordRead.model_validate(record))
+            if any(now.values.get(read) != value for read, value in cell.linked.items()):
+                return "inputs_changed"
         note: str | None = answered.failure
         value: Scalar = None
         sources: list[CellSource] = []
@@ -819,7 +831,12 @@ class ColumnFiller(RecordOperations):
 
 
 async def _ask(cell: _Cell) -> _Answered:
-    """Run the agent for one cell, in a session of its own: a run commits as it goes."""
+    """Run the agent for one cell, in a session of its own: a run commits as it goes.
+
+    The run quotes others: what other editors wrote reaches the model as the row,
+    and they read the cell it answers, so it is offered none of the runner's own
+    readers and its platform writes wait for the runner.
+    """
     from app.services.agent_runner import AgentRunnerService
 
     structured: list[dict[str, JsonValue]] = []
@@ -832,6 +849,10 @@ async def _ask(cell: _Cell) -> _Answered:
                 surface=RunSurface.TABLE,
                 output_schema=answer_schema(cell.column),
                 structured=structured,
+                # The row is anyone's who may edit the table, and so is the cell the
+                # answer lands in: none of the runner's own reads, and no write
+                # without them.
+                quotes_others=True,
             )
     except AppException as refused:
         return _Answered(failure=refused.message)

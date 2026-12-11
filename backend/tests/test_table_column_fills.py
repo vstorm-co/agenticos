@@ -697,6 +697,42 @@ async def test_a_formula_read_is_compared_through_the_cells_it_is_worked_out_fro
     assert cell.inputs == {str(price): 2, str(quantity): 3, str(total): None}
 
 
+async def test_a_lookup_read_keeps_the_value_it_showed_for_the_answer_to_be_checked(monkeypatch):
+    """Codex on #3959: a linked customer's rate is no cell of this record."""
+    link, rate = uuid.uuid4(), uuid.uuid4()
+    columns = [
+        ColumnDef(id=link, label="Customer", type="link", link_table_id=uuid.uuid4()),
+        ColumnDef(
+            id=rate, label="Rate", type="lookup", link_column_id=link, target_column_id=COMPANY
+        ),
+        ColumnDef(id=SIZE, label="Size", type="integer", fill=_settings(reads=[rate])),
+    ]
+    record = SimpleNamespace(
+        id=uuid.uuid4(),
+        table_id=uuid.uuid4(),
+        external_id=None,
+        schema_version=1,
+        values={str(link): ["c-1"]},
+        revision=1,
+        created_at=datetime.now(UTC),
+        updated_at=None,
+        created_by=None,
+        updated_by=None,
+        created_source=None,
+        updated_source=None,
+        cell_meta=None,
+    )
+    fill = _fill(pending=_queued(record.id))
+    filler = _filler(monkeypatch, fill, columns=columns, record=record)
+    shown = SimpleNamespace(**{**vars(record), "values": {str(link): ["c-1"], str(rate): [100]}})
+    monkeypatch.setattr(filler, "_read_through", AsyncMock(return_value=shown))
+
+    cell = await filler.next_cell(PAYLOAD)
+
+    assert isinstance(cell, module._Cell)
+    assert cell.linked == {str(rate): [100]}
+
+
 @pytest.mark.parametrize(
     ("setup", "reason"),
     [
@@ -921,6 +957,37 @@ async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkey
     assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
 
 
+@pytest.mark.parametrize(("now", "asked_again"), [([120], True), ([100], False)])
+async def test_a_value_read_from_a_linked_record_that_changed_meanwhile_asks_again(
+    monkeypatch, now, asked_again
+):
+    """Codex on #3959: a lookup's linked rate changing leaves the record's own cells equal."""
+    record = _record({str(COMPANY): "Company A"})
+    fill = _fill(pending=_queued(record.id))
+    filler = _filler(monkeypatch, fill, record=record)
+    update = AsyncMock()
+    monkeypatch.setattr(filler, "update_record_cells", update)
+    rate = str(uuid.uuid4())
+    # The stub record is no full row; what matters is what the read-through shows now.
+    monkeypatch.setattr(module, "RecordRead", SimpleNamespace(model_validate=lambda row: row))
+    monkeypatch.setattr(
+        filler,
+        "_read_through",
+        AsyncMock(return_value=SimpleNamespace(values={rate: now})),
+    )
+    filler.db.begin_nested = MagicMock(return_value=_nested())
+
+    await filler.settle(_cell(fill, record.id, linked={rate: [100]}), _answered(12))
+
+    if asked_again:
+        update.assert_not_awaited()
+        assert fill.pending == _queued(record.id)
+        assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
+    else:
+        update.assert_awaited_once()
+        assert fill.filled == 1
+
+
 async def test_a_record_gone_after_the_write_gets_no_provenance(monkeypatch):
     record = _record({})
     fill = _fill(pending=_queued(record.id))
@@ -978,6 +1045,8 @@ async def test_the_agent_runs_as_a_table_surface_and_a_failure_is_a_failed_cell(
 
     async def execute(_self, *_args, structured, **kwargs):
         assert kwargs["surface"] is RunSurface.TABLE
+        # Other editors wrote the row and read the cell.
+        assert kwargs["quotes_others"] is True
         structured.append({"value": 3})
         return "", run
 

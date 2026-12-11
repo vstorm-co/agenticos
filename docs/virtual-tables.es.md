@@ -1,5 +1,5 @@
 ---
-source_sha: "bf704214d093"
+source_sha: "2927c08b23ca"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -636,14 +636,19 @@ marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el
 cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
 por columna.
 
-Una respuesta no se escribe cuando una celda de la que se dedujo cambió mientras el agente respondía: se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
+Una respuesta no se escribe cuando una celda de la que se dedujo cambió mientras el agente respondía, o un valor que un `lookup` o un `rollup` que lee tomó de un registro enlazado: se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
 
 Un relleno escribe como mucho 500 celdas, y los rellenos de una tabla iniciados en las
 últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cuando se agota el presupuesto, el relleno
-se detiene y sus celdas siguen en cola para el siguiente. Un agente que necesita que una
+se detiene y sus celdas siguen en cola para el siguiente.
+
+Un agente que necesita que una
 persona apruebe una llamada a una herramienta no puede rellenar una celda: sus celdas
 fallan. Las demás herramientas del agente, la búsqueda web entre ellas, son las que le da
-su propia especificación.
+su propia especificación, pero un relleno se ejecuta como una ejecución que cita a otras
+personas, ya que quien puede editar la tabla escribe sus filas y lee sus celdas: no se le
+ofrecen las lecturas propias de la persona, como su agenda y sus aprobaciones pendientes, y
+una escritura en la plataforma la espera a ella, así que la celda falla.
 
 Por la API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` con
 `dry_run: true` devuelve la estimación; sin él, además inicia el relleno.

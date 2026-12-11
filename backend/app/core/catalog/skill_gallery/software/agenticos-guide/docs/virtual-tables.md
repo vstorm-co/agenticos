@@ -604,13 +604,18 @@ link to the run. A person's edit always wins: it clears the mark, and only a ref
 over it. When cells need review, the member whose change or **Start** began the fill gets
 one **Cells to review** notification a day for the column.
 
-An answer is not written when a cell it was worked out from changed while the agent answered: the record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
+An answer is not written when a cell it was worked out from changed while the agent answered, or a value a lookup or rollup it reads took from a linked record: the record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
 
 A fill writes at most 500 cells, and a table's fills started in the last 24 hours at most
 2,000 together; the rest wait for a later fill. When the budget runs out the fill stops, and its cells stay
-queued for the next one. An agent that needs a person to approve a tool call cannot fill a
+queued for the next one.
+
+An agent that needs a person to approve a tool call cannot fill a
 cell: its cells fail. The agent's other tools - web search among them - are the ones its
-own spec gives it.
+own spec gives it, but a fill runs as one that quotes other people, since anyone who may
+edit the table writes its rows and reads its cells: the person's own readers, such as
+their agenda and pending approvals, are not offered, and a platform write waits for them,
+so it fails the cell.
 
 Through the API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` with
 `dry_run: true` answers the estimate; without it, it also starts the fill. `POST

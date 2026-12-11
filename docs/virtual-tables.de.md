@@ -1,5 +1,5 @@
 ---
-source_sha: "bf704214d093"
+source_sha: "2927c08b23ca"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -674,15 +674,21 @@ gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen übersc
 Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
 begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**.
 
-Eine Antwort wird nicht geschrieben, wenn sich eine Zelle, aus der sie ermittelt wurde, geändert hat, während der Agent antwortete: Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
+Eine Antwort wird nicht geschrieben, wenn sich eine Zelle, aus der sie ermittelt wurde, geändert hat, während der Agent antwortete, oder ein Wert, den ein gelesener `lookup` oder `rollup` aus einem verknüpften Datensatz übernommen hat: Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
 
 Ein Füllen schreibt höchstens 500 Zellen, die in den letzten 24 Stunden gestarteten
 Füllvorgänge einer Tabelle zusammen höchstens 2.000; der Rest wartet auf ein späteres
 Füllen. Ist das Budget aufgebraucht, stoppt
-das Füllen, und seine Zellen bleiben für das nächste in der Warteschlange. Ein Agent, der
+das Füllen, und seine Zellen bleiben für das nächste in der Warteschlange.
+
+Ein Agent, der
 für einen Werkzeugaufruf die Freigabe einer Person braucht, kann keine Zelle füllen: Seine
 Zellen schlagen fehl. Die übrigen Werkzeuge des Agenten, darunter die Websuche, sind die,
-die seine eigene Spezifikation ihm gibt.
+die seine eigene Spezifikation ihm gibt, aber ein Füllen läuft wie ein Lauf, der andere
+Personen zitiert, denn wer die Tabelle bearbeiten darf, schreibt ihre Zeilen und liest ihre
+Zellen: Die eigenen Lesewerkzeuge der Person, etwa ihr Kalender und ihre offenen
+Freigaben, werden nicht angeboten, und ein Schreibvorgang auf der Plattform wartet auf
+sie, sodass die Zelle fehlschlägt.
 
 Über die API liefert `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` mit
 `dry_run: true` die Schätzung; ohne startet es auch das Füllen. `POST .../fill/stop`

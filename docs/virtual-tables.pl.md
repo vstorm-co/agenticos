@@ -1,5 +1,5 @@
 ---
-source_sha: "bf704214d093"
+source_sha: "2927c08b23ca"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -628,14 +628,19 @@ nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, 
 którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
 **Cells to review** dziennie na kolumnę.
 
-Odpowiedź nie jest zapisywana, gdy komórka, z której ją wyliczono, zmieniła się w czasie odpowiadania agenta: rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
+Odpowiedź nie jest zapisywana, gdy komórka, z której ją wyliczono, zmieniła się w czasie odpowiadania agenta, albo wartość, którą odczytywany `lookup` lub `rollup` wziął z połączonego rekordu: rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
 
 Jedno wypełnianie zapisuje najwyżej 500 komórek, a wypełniania tabeli rozpoczęte w ciągu
 ostatnich 24 godzin razem najwyżej 2000; reszta czeka na kolejne wypełnianie. Gdy kończy się budżet,
-wypełnianie się zatrzymuje, a jego komórki zostają w kolejce na następne. Agent, który
+wypełnianie się zatrzymuje, a jego komórki zostają w kolejce na następne.
+
+Agent, który
 potrzebuje zgody człowieka na wywołanie narzędzia, nie wypełni komórki: jego komórki są
 nieudane. Pozostałe narzędzia agenta, w tym wyszukiwanie w sieci, to te, które daje mu
-jego własna specyfikacja.
+jego własna specyfikacja, ale wypełnianie działa jak przebieg cytujący innych ludzi, bo
+wiersze pisze, a komórki czyta każdy, kto może edytować tabelę: nie dostaje własnych
+odczytów osoby, takich jak jej agenda i oczekujące zatwierdzenia, a zapis na platformie
+czeka na nią, więc komórka jest nieudana.
 
 Przez API `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` z `dry_run: true`
 zwraca szacunek; bez tego także uruchamia wypełnianie. `POST .../fill/stop` je zatrzymuje,
