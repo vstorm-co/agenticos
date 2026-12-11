@@ -22,6 +22,7 @@ import {
   type HousekeepingHistoryItem,
   type HousekeepingParam,
   type HousekeepingResourceType,
+  type HousekeepingSettingChange,
 } from "@/lib/housekeeping-api";
 import { type ScheduleCadence, scheduleText } from "@/lib/trigger-format";
 import { timeAgo } from "@/lib/utils";
@@ -163,6 +164,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   const me = useAuthStore((state) => state.user?.id);
   const why = useWhy()(item);
   const change = useChange()(item);
+  const settings = useSettings()(item.settings);
   const type = item.resource_type && t(`types.${item.resource_type}`);
   const who =
     item.actor_user_id === null
@@ -175,7 +177,7 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
   return (
     <li className="flex flex-col gap-0.5 px-3 py-2">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-medium">{t(`kinds.${item.kind}`)}</span>
+        <span className="font-medium">{settings.title ?? t(`kinds.${item.kind}`)}</span>
         {item.resource_name ? (
           <>
             <span className="min-w-0 wrap-anywhere">{item.resource_name}</span>
@@ -191,10 +193,43 @@ function HistoryRow({ item }: { item: HousekeepingHistoryItem }) {
       <div className="text-muted-foreground flex flex-wrap gap-x-2 text-xs">
         <span>{who}</span>
         {change && <span>{change}</span>}
+        {settings.lines.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
         {why && <span>{item.kind === "resolved" ? t("resolvedWhy", { why }) : why}</span>}
       </div>
     </li>
   );
+}
+
+/** A settings change in words: the master switch as its title, every other value moved. */
+function useSettings(): (changes: HousekeepingSettingChange[]) => {
+  title: string | null;
+  lines: string[];
+} {
+  const t = useTranslations("teams.housekeeping.history");
+  const tRules = useTranslations("teams.housekeeping.rules");
+  return (changes) => {
+    const master = changes.find(({ setting }) => setting === "enabled");
+    return {
+      title: master ? t(master.after ? "switchedOn" : "switchedOff") : null,
+      lines: changes
+        .filter((change) => change !== master)
+        .map(({ setting, value, before, after }) =>
+          value === "days"
+            ? t("setting.days", {
+                rule: tRules(setting),
+                before: Number(before),
+                after: Number(after),
+              })
+            : t("setting.switch", {
+                rule: tRules(setting),
+                before: String(before),
+                after: String(after),
+              }),
+        ),
+    };
+  };
 }
 
 const CHANGES = ["paused", "resumed", "published", "deployed"];

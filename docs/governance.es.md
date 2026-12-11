@@ -1,5 +1,5 @@
 ---
-source_sha: "619af895406a"
+source_sha: "a8dbe6ba3652"
 ---
 
 # Governance { #governance }
@@ -3143,7 +3143,10 @@ vuelve y **Remind me now**, y cada recurso para el que eligió **Never**, con
 que esa persona ocultó.
 
 Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
-tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
+tipos que cambiaron y cada valor que movió, antes y después. El historial
+describe cada uno, por ejemplo «Rutina cuyos resultados nadie lee: 30 → 14 días»,
+y muestra apagar o encender la limpieza como una entrada propia. Las rutas están
+bajo `/api/v1/housekeeping`.
 
 ### Pausar automáticamente { #housekeeping-auto-pause }
 

@@ -53,6 +53,7 @@ function item(overrides: Partial<HousekeepingHistoryItem> = {}): HousekeepingHis
     days: 61,
     params: { days: 61 },
     fields: [],
+    settings: [],
     change: null,
     before: null,
     after: null,
@@ -312,5 +313,55 @@ describe("the housekeeping history", () => {
     expect(within(entry("Inbox")).getByText("Paused it")).toBeInTheDocument();
     expect(within(entry("Tweaked")).getByText("Changed its settings")).toBeInTheDocument();
     expect(entry("Unsaid").querySelectorAll("div:last-child > span")).toHaveLength(1);
+  });
+
+  it("says what a settings change moved, and names switching housekeeping off or on", async () => {
+    const settingsChange = {
+      kind: "settings_updated" as const,
+      resource_type: null,
+      resource_id: null,
+      resource_name: null,
+      reason: null,
+      days: null,
+      params: {},
+    };
+    answer([
+      item({
+        ...settingsChange,
+        actor_name: "Maya Chen",
+        settings: [
+          { setting: "enabled", value: "enabled", before: true, after: false },
+          { setting: "routine_unread", value: "days", before: 30, after: 14 },
+          { setting: "auto_pause", value: "enabled", before: false, after: true },
+        ],
+      }),
+      item({
+        ...settingsChange,
+        actor_name: "Adam Nowak",
+        settings: [{ setting: "enabled", value: "enabled", before: false, after: true }],
+      }),
+      item({
+        ...settingsChange,
+        actor_name: "Olivia Park",
+        settings: [{ setting: "skill", value: "days", before: 2, after: 1 }],
+      }),
+    ]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    const off = (await screen.findByText("By Maya Chen")).closest("li") as HTMLElement;
+    expect(within(off).getByText("Turned housekeeping off")).toBeInTheDocument();
+    expect(
+      within(off).getByText("Routine whose results nobody reads: 30 → 14 days"),
+    ).toBeInTheDocument();
+    expect(
+      within(off).getByText("Pause unread routines and unsearched syncs automatically: off → on"),
+    ).toBeInTheDocument();
+    const on = entry("By Adam Nowak");
+    expect(within(on).getByText("Turned housekeeping on")).toBeInTheDocument();
+    expect(within(on).queryAllByText(/→/)).toHaveLength(0);
+    const tweak = entry("By Olivia Park");
+    expect(within(tweak).getByText("Settings changed")).toBeInTheDocument();
+    expect(within(tweak).getByText("Skill no agent loads: 2 → 1 day")).toBeInTheDocument();
   });
 });

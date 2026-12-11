@@ -70,6 +70,7 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     WorkflowUsage,
     resolve_settings,
+    setting_changes,
 )
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
@@ -204,7 +205,8 @@ class HousekeepingService:
                 message="Organization not found", details={"organization_id": ctx.organization_id}
             )
         stored: dict[str, JsonValue] = dict(organization.housekeeping_settings or {})
-        was_on = resolve_settings(stored).enabled
+        before = resolve_settings(stored)
+        was_on = before.enabled
         changed: list[str] = []
         if data.enabled is not None and data.enabled != was_on:
             stored["enabled"] = data.enabled
@@ -233,7 +235,10 @@ class HousekeepingService:
                 actor_user_id=ctx.subject_id,
                 now=datetime.now(UTC),
             )
-            details: dict[str, JsonValue] = {"fields": list(changed)}
+            details: dict[str, JsonValue] = {
+                "fields": list(changed),
+                "changes": [change.model_dump() for change in setting_changes(before, resolved)],
+            }
             if "enabled" in changed:
                 details["enabled"] = resolved.enabled
             if resolved.enabled and not was_on:

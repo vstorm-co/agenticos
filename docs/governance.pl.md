@@ -1,5 +1,5 @@
 ---
-source_sha: "619af895406a"
+source_sha: "a8dbe6ba3652"
 ---
 
 # Governance { #governance }
@@ -3110,7 +3110,10 @@ z przyciskiem **Cofnij**. Organizacja → **AI i usługi** pokazuje w ten sam sp
 modele ukryte przez tę osobę.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
-rodzajów. Trasy są pod `/api/v1/housekeeping`.
+rodzajów i każdą zmienioną wartością, przed i po. Historia opisuje każdą z nich,
+na przykład „Rutyna, której wyników nikt nie czyta: 30 → 14 dni”, a wyłączenie
+lub włączenie porządków pokazuje jako osobny wpis. Trasy są pod
+`/api/v1/housekeeping`.
 
 ### Wstrzymuj automatycznie { #housekeeping-auto-pause }
 

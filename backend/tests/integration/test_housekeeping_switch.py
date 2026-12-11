@@ -95,9 +95,18 @@ async def test_switching_it_back_on_serves_them_again_and_queues_a_pass(
             .order_by(AppAdminAuditLog.created_at)
         )
     )
+    master = {"setting": "enabled", "value": "enabled"}
     assert [entry.details for entry in entries] == [
-        {"fields": ["enabled"], "enabled": False},
-        {"fields": ["enabled"], "enabled": True},
+        {
+            "fields": ["enabled"],
+            "enabled": False,
+            "changes": [master | {"before": True, "after": False}],
+        },
+        {
+            "fields": ["enabled"],
+            "enabled": True,
+            "changes": [master | {"before": False, "after": True}],
+        },
     ]
 
 

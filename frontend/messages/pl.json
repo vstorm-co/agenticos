@@ -7233,6 +7233,12 @@
           "policy_off": "Wyłączono automatyczne wstrzymywanie"
         },
         "resolvedWhy": "Rozwiązano: {why}",
+        "switchedOn": "Włączono porządki",
+        "switchedOff": "Wyłączono porządki",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dzień} other {# dni}}",
+          "switch": "{rule}: {before, select, true {wł.} other {wył.}} → {after, select, true {wł.} other {wył.}}"
+        },
         "change": {
           "model": "Model: {before} → {after}",
           "syncSchedule": "Synchronizacja: {before} → {after}",

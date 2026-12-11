@@ -11253,6 +11253,12 @@
           "policy_off": "A pausa automática foi desativada"
         },
         "resolvedWhy": "Resolvido: {why}",
+        "switchedOn": "Arrumação ativada",
+        "switchedOff": "Arrumação desativada",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dia} other {# dias}}",
+          "switch": "{rule}: {before, select, true {ativado} other {desativado}} → {after, select, true {ativado} other {desativado}}"
+        },
         "change": {
           "model": "Modelo: {before} → {after}",
           "syncSchedule": "Sincronização: {before} → {after}",

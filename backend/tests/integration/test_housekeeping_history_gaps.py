@@ -6,13 +6,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
-from app.schemas.housekeeping import HousekeepingHistoryItem
+from app.schemas.housekeeping import (
+    HousekeepingHistoryItem,
+    HousekeepingSettingChange,
+    HousekeepingSettingsUpdate,
+)
 from app.services.housekeeping import HousekeepingService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.sync_source import SyncSourceService
 from app.services.watches import WatchService
 from tests.integration.test_housekeeping import Tenant, _days_ago
-from tests.integration.test_housekeeping_history import _suggest
+from tests.integration.test_housekeeping_history import _audit, _suggest
 from tests.integration.test_housekeeping_knowledge import _base, _source
 from tests.integration.test_housekeeping_personal_mcp import _own, _tracking
 
@@ -96,3 +100,58 @@ class TestDeletes:
 
         assert len(await _actions(db, "knowledge_base.deleted")) == 1
         assert await _history(tenant, tenant.owner) == []
+
+
+class TestSettingsChanges:
+    async def test_each_moved_value_is_listed_before_and_after_master_switch_first(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await HousekeepingService(db).update_settings(
+            tenant.owner,
+            HousekeepingSettingsUpdate.model_validate(
+                {
+                    "enabled": False,
+                    "routine_unread": {"days": 14},
+                    "auto_pause": {"enabled": True},
+                    "key_auto_revoke_policy": {"enabled": True, "days": 90},
+                    "skill": {"days": 45, "enabled": True},
+                }
+            ),
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert item.kind == "settings_updated"
+        assert item.settings == [
+            HousekeepingSettingChange(setting="enabled", value="enabled", before=True, after=False),
+            HousekeepingSettingChange(setting="routine_unread", value="days", before=30, after=14),
+            HousekeepingSettingChange(setting="skill", value="days", before=60, after=45),
+            HousekeepingSettingChange(
+                setting="key_auto_revoke_policy", value="enabled", before=False, after=True
+            ),
+            HousekeepingSettingChange(
+                setting="auto_pause", value="enabled", before=False, after=True
+            ),
+        ]
+
+    async def test_a_value_set_to_what_it_already_was_moves_nothing(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await HousekeepingService(db).update_settings(
+            tenant.owner, HousekeepingSettingsUpdate.model_validate({"agent": {"days": 60}})
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.fields, item.settings) == (["agent"], [])
+
+    async def test_an_entry_recorded_before_values_were_lists_none(self, tenant: Tenant) -> None:
+        await _audit(
+            tenant,
+            "housekeeping.settings_updated",
+            actor=tenant.owner,
+            target_type="organization",
+            target_id=tenant.org.id,
+            details={"fields": ["agent"]},
+        )
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.fields, item.settings) == (["agent"], [])

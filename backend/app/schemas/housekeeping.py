@@ -448,6 +448,46 @@ class HousekeepingChange(BaseModel):
     after: JsonValue = None
 
 
+class HousekeepingSettingChange(BaseModel):
+    """One setting a settings change moved, for History.
+
+    Attributes:
+        setting: The suggestion type, or `enabled` for housekeeping as a whole.
+        value: Which of its values moved: whether it is on, or its threshold in days.
+        before: The value it had, resolved against its default.
+        after: The value it has now.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    setting: str
+    value: Literal["enabled", "days"]
+    before: bool | int
+    after: bool | int
+
+
+def setting_changes(
+    before: HousekeepingSettingsRead, after: HousekeepingSettingsRead
+) -> list[HousekeepingSettingChange]:
+    """Every value that differs between two resolved settings, master switch first."""
+    changes: list[HousekeepingSettingChange] = []
+    if before.enabled != after.enabled:
+        changes.append(
+            HousekeepingSettingChange(
+                setting="enabled", value="enabled", before=before.enabled, after=after.enabled
+            )
+        )
+    for setting in [name for name in HousekeepingSettingsRead.model_fields if name != "enabled"]:
+        old, new = getattr(before, setting), getattr(after, setting)
+        for value in ("enabled", "days"):
+            was, now = getattr(old, value, None), getattr(new, value, None)
+            if was is not None and now is not None and was != now:
+                changes.append(
+                    HousekeepingSettingChange(setting=setting, value=value, before=was, after=now)
+                )
+    return changes
+
+
 class HousekeepingHistoryItem(BaseModel):
     """One thing done about housekeeping: a decision, the policy acting, or an action on a
     resource while housekeeping suggested something about it.
@@ -460,6 +500,8 @@ class HousekeepingHistoryItem(BaseModel):
         days: How long the resource had gone unused, where the entry says.
         params: The suggestion's own figures, which its reason is worded with.
         fields: For a settings change, which settings changed.
+        settings: For a settings change, each value it moved, before and after; empty for
+            an entry recorded before values were.
         change: For a change that settled a suggestion, which part changed.
         before: What that part was, where the change has a value.
         after: What it is now.
@@ -477,6 +519,7 @@ class HousekeepingHistoryItem(BaseModel):
     days: int | None = None
     params: dict[str, JsonValue] = Field(default_factory=dict)
     fields: list[str] = Field(default_factory=list)
+    settings: list[HousekeepingSettingChange] = Field(default_factory=list)
     change: str | None = None
     before: JsonValue = None
     after: JsonValue = None

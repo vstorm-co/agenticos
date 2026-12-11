@@ -11169,6 +11169,12 @@
           "policy_off": "Das automatische Pausieren wurde ausgeschaltet"
         },
         "resolvedWhy": "Erledigt: {why}",
+        "switchedOn": "Aufräumen eingeschaltet",
+        "switchedOff": "Aufräumen ausgeschaltet",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# Tag} other {# Tage}}",
+          "switch": "{rule}: {before, select, true {an} other {aus}} → {after, select, true {an} other {aus}}"
+        },
         "change": {
           "model": "Modell: {before} → {after}",
           "syncSchedule": "Synchronisierung: {before} → {after}",

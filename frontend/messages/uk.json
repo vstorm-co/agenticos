@@ -11111,6 +11111,12 @@
           "policy_off": "Автоматичне призупинення вимкнено"
         },
         "resolvedWhy": "Розв'язано: {why}",
+        "switchedOn": "Прибирання ввімкнено",
+        "switchedOff": "Прибирання вимкнено",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+          "switch": "{rule}: {before, select, true {увімк.} other {вимк.}} → {after, select, true {увімк.} other {вимк.}}"
+        },
         "change": {
           "model": "Модель: {before} → {after}",
           "syncSchedule": "Синхронізація: {before} → {after}",

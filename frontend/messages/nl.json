@@ -11253,6 +11253,12 @@
           "policy_off": "Automatisch pauzeren werd uitgeschakeld"
         },
         "resolvedWhy": "Opgelost: {why}",
+        "switchedOn": "Opruimen ingeschakeld",
+        "switchedOff": "Opruimen uitgeschakeld",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# dag} other {# dagen}}",
+          "switch": "{rule}: {before, select, true {aan} other {uit}} → {after, select, true {aan} other {uit}}"
+        },
         "change": {
           "model": "Model: {before} → {after}",
           "syncSchedule": "Synchronisatie: {before} → {after}",

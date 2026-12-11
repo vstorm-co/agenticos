@@ -11369,6 +11369,12 @@
           "policy_off": "Automatic pausing was switched off"
         },
         "resolvedWhy": "Resolved: {why}",
+        "switchedOn": "Turned housekeeping on",
+        "switchedOff": "Turned housekeeping off",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# day} other {# days}}",
+          "switch": "{rule}: {before, select, true {on} other {off}} → {after, select, true {on} other {off}}"
+        },
         "change": {
           "model": "Model: {before} → {after}",
           "syncSchedule": "Sync: {before} → {after}",

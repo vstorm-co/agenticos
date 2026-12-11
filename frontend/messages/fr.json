@@ -10793,6 +10793,12 @@
           "policy_off": "La mise en pause automatique a été désactivée"
         },
         "resolvedWhy": "Résolu : {why}",
+        "switchedOn": "Rangement activé",
+        "switchedOff": "Rangement désactivé",
+        "setting": {
+          "days": "{rule} : {before} → {after, plural, one {# jour} other {# jours}}",
+          "switch": "{rule} : {before, select, true {activé} other {désactivé}} → {after, select, true {activé} other {désactivé}}"
+        },
         "change": {
           "model": "Modèle : {before} → {after}",
           "syncSchedule": "Synchronisation : {before} → {after}",

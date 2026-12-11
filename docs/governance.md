@@ -2946,7 +2946,10 @@ now**, and each resource they chose **Never** for, with **Undo**. Organization â
 **AI & services** shows the models a person hid the same way.
 
 Changing a threshold records `housekeeping.settings_updated` with the names of
-the types that changed. The routes are under `/api/v1/housekeeping`.
+the types that changed and each value it moved, before and after. History words
+each one, for example "Routine whose results nobody reads: 30 â†’ 14 days", and
+lists switching housekeeping off or on as itself. The routes are under
+`/api/v1/housekeeping`.
 
 ### Pause automatically { #housekeeping-auto-pause }
 

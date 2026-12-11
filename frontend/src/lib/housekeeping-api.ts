@@ -321,6 +321,14 @@ export type HousekeepingHistoryKind =
   | "revoked"
   | "changed";
 
+/** One setting a settings change moved: `enabled` is housekeeping as a whole. */
+export interface HousekeepingSettingChange {
+  setting: string;
+  value: "enabled" | "days";
+  before: boolean | number;
+  after: boolean | number;
+}
+
 /** One thing decided or done about housekeeping, as the organization's history lists it. */
 export interface HousekeepingHistoryItem {
   id: string;
@@ -339,6 +347,8 @@ export interface HousekeepingHistoryItem {
   /** The suggestion's own figures, which its reason is worded with. */
   params: Record<string, HousekeepingParam>;
   fields: string[];
+  /** For a settings change, each value it moved; empty on an entry from before they were kept. */
+  settings: HousekeepingSettingChange[];
   /** For a change that settled a suggestion: which part changed, e.g. `model`. */
   change: string | null;
   /** What that part was and is now, where the change has a value. */

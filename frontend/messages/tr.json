@@ -13680,6 +13680,12 @@
           "policy_off": "Otomatik duraklatma kapatıldı"
         },
         "resolvedWhy": "Çözüldü: {why}",
+        "switchedOn": "Temizlik açıldı",
+        "switchedOff": "Temizlik kapatıldı",
+        "setting": {
+          "days": "{rule}: {before} → {after, plural, one {# gün} other {# gün}}",
+          "switch": "{rule}: {before, select, true {açık} other {kapalı}} → {after, select, true {açık} other {kapalı}}"
+        },
         "change": {
           "model": "Model: {before} → {after}",
           "syncSchedule": "Eşitleme: {before} → {after}",

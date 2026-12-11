@@ -1,5 +1,5 @@
 ---
-source_sha: "619af895406a"
+source_sha: "a8dbe6ba3652"
 ---
 
 # Governance { #governance }
@@ -3328,7 +3328,10 @@ sie **Nie** gewählt hat, mit **Rückgängig**. Organisation → **KI und Dienst
 zeigt die Modelle, die eine Person ausgeblendet hat, auf dieselbe Weise.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
-der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
+der geänderten Arten und jedem geänderten Wert auf, vorher und nachher. Der
+Verlauf nennt jeden davon, etwa „Routine, deren Ergebnisse niemand liest: 30 → 14
+Tage“, und führt das Aus- oder Einschalten des Aufräumens als eigenen Eintrag.
+Die Routen liegen unter `/api/v1/housekeeping`.
 
 ### Automatisch pausieren { #housekeeping-auto-pause }
 

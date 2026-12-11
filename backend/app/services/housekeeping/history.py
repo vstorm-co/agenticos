@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm
@@ -26,6 +26,7 @@ from app.schemas.housekeeping import (
     HousekeepingHistoryItem,
     HousekeepingHistoryKind,
     HousekeepingHistoryList,
+    HousekeepingSettingChange,
 )
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
@@ -142,6 +143,14 @@ def _suggested_then(
 
 def _text(value: object) -> str | None:
     return value if isinstance(value, str) else None
+
+
+_SETTINGS = TypeAdapter(list[HousekeepingSettingChange])
+
+
+def _recorded_settings(details: dict[str, object]) -> list[HousekeepingSettingChange]:
+    """The values a settings change moved; an entry from before they were recorded has none."""
+    return _SETTINGS.validate_python(details.get("changes", []))
 
 
 def _recorded_change(details: dict[str, object]) -> HousekeepingChange:
@@ -297,6 +306,7 @@ async def read_history(
                     if item.kind == "settings_updated" and isinstance(fields, list)
                     else []
                 ),
+                settings=(_recorded_settings(details) if item.kind == "settings_updated" else []),
                 change=None if change is None else change.what,
                 before=None if change is None else change.before,
                 after=None if change is None else change.after,
