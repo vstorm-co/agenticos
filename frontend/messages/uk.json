@@ -3207,6 +3207,18 @@
       "archiveTable": "Архівувати цю таблицю",
       "undoFailed": "Не вдалося архівувати",
       "stopped": "{name} зупинено: {reason}"
+    },
+    "reactions": {
+      "label": "Реакції",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Відреагувати {emoji}",
+      "more": "Більше реакцій"
+    },
+    "actions": {
+      "more": "Більше дій",
+      "rate": "Оцінити цю відповідь",
+      "wasHelpful": "Чи це допомогло?",
+      "title": "Дії з повідомленням"
     }
   },
   "approvalFeedback": {

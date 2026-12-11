@@ -3207,6 +3207,18 @@
       "archiveTable": "Lưu trữ bảng này",
       "undoFailed": "Không thể lưu trữ",
       "stopped": "{name} đã dừng: {reason}"
+    },
+    "reactions": {
+      "label": "Cảm xúc",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Bày tỏ {emoji}",
+      "more": "Thêm cảm xúc"
+    },
+    "actions": {
+      "more": "Thêm thao tác",
+      "rate": "Đánh giá câu trả lời này",
+      "wasHelpful": "Câu trả lời có hữu ích không?",
+      "title": "Thao tác với tin nhắn"
     }
   },
   "common": {

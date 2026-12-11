@@ -1,5 +1,5 @@
 ---
-source_sha: "fc4df6a4e680"
+source_sha: "67d6c79739db"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -212,7 +212,7 @@ Cada acción explícita **New chat** vuelve a enfocar el editor, incluso desde u
 
 Al entrar en el chat principal, el campo recibe el foco en cuanto permite escribir, incluso si el botón de navegación lo conservaba durante la conexión. Un control utilizado deliberadamente mientras se conecta mantiene el foco.
 
-En el teléfono, las acciones bajo los mensajes del usuario y del agente empiezan ocultas. El botón **Más** junto al remitente muestra u oculta copiar, responder, valorar y las demás acciones disponibles. En el escritorio, los controles siguen apareciendo al pasar el cursor.
+En el teléfono, mantenga un dedo sobre un mensaje para reaccionar o abrir sus acciones, y deslícelo hacia un lado para responder; consulte [Reacciones y acciones de los mensajes](#reactions). En el escritorio, las mismas acciones aparecen al dejar el puntero sobre un mensaje.
 
 Las importaciones CSS, imágenes y fuentes se resuelven respecto a su hoja de estilo mediante el mismo acceso autorizado. Las vistas previas permiten cuatro niveles anidados, 64 recursos, 8 MiB de entrada y 16 MiB de salida expandida. Los enlaces conservan su conversación o carpeta local original, registrada en la cronología del turno. Cambiar Work on no los redirige. Los turnos antiguos sin origen registrado no reciben enlaces inferidos. Abrir un archivo local sigue requiriendo su permiso nativo vigente.
 
@@ -1230,9 +1230,17 @@ conexiones sumados. La tarjeta de panel **Voice minutes**, en la banda de Uso
 para quien tenga `runs:view`, muestra los minutos de llamada y las llamadas del
 periodo y los tres agents principales.
 
+### Reacciones y acciones de los mensajes { #reactions }
+
+Cada mensaje es una burbuja: la de un agent en un tono del color de su avatar, la de un compañero sobre blanco y la suya en tinta, sobre un fondo de puntos. La hora aparece sobre el primer mensaje, en cada día nuevo y tras una hora sin mensajes, en lugar de bajo cada mensaje.
+
+Señale un mensaje para reaccionar con uno de seis emoji (**+** ofrece más), elegir **Responder** o abrir **⋯**: copiar, regenerar, crear un skill, bifurcar, ejecutar la petición con una programación o crear un agent a partir de ella, valorar la respuesta, añadirla a un dataset o denunciarla. El pie de **⋯** muestra cuándo se escribió el mensaje y cuánto costó la respuesta. En el teléfono, mantenga un dedo sobre un mensaje para las mismas reacciones y acciones, y deslícelo hacia un lado para responder.
+
+Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como emoji y nombres de quienes reaccionaron. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
+
 ### Bifurcar una conversación { #forking }
 
-Para probar otro enfoque, o para llevar una pregunta lateral a un sitio donde no sature el hilo principal, elija **Bifurcar en una nueva conversación** bajo una de las respuestas del agent. Obtiene una conversación nueva y propia, en el mismo proyecto, con todo hasta esa respuesta incluida. El siguiente mensaje continúa desde ahí con el mismo historial; el original no cambia.
+Para probar otro enfoque, o para llevar una pregunta lateral a un sitio donde no sature el hilo principal, elija **Bifurcar en una nueva conversación** en el menú **⋯** de una de las respuestas del agent. Obtiene una conversación nueva y propia, en el mismo proyecto, con todo hasta esa respuesta incluida. El siguiente mensaje continúa desde ahí con el mismo historial; el original no cambia.
 
 Solo el propietario de la conversación puede bifurcarla: quien la tiene compartida, para ver o para editar, no ve la acción. Una bifurcación copia los mensajes y las llamadas a herramientas, no los archivos de los adjuntos, los archivos que el agent escribió en su workspace, las imágenes que generaron los agents, el coste ni los registros de runs. El agent sigue teniendo el texto de un adjunto, pero la bifurcación no muestra su tarjeta; una imagen generada por un agent es la del original y deja de cargarse cuando el original se borra. Mientras un run de ese historial siga escribiendo, o espere una aprobación o una pregunta, la conversación no se puede bifurcar.
 

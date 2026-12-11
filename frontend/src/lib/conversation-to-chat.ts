@@ -7,6 +7,7 @@ import type {
   ChatPerson,
   MessagePart,
   MessageReply,
+  ReactionGroup,
   ToolCall,
   TurnFileSource,
 } from "@/types";
@@ -85,6 +86,7 @@ export interface RawMessage {
   parts?: RawMessagePart[] | null;
   user_rating?: number | null;
   rating_count?: { likes: number; dislikes: number } | null;
+  reactions?: ReactionGroup[] | null;
   files?: ChatMessageFile[] | null;
   sender?: ChatPerson | null;
   sender_gone?: boolean;
@@ -290,6 +292,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     parts,
     user_rating: msg.user_rating ?? undefined,
     rating_count: msg.rating_count ?? undefined,
+    reactions: msg.reactions?.length ? msg.reactions : undefined,
     files,
     fileIds: files?.map((f) => f.id),
     mentions: mentions.length > 0 ? mentions : undefined,

@@ -2152,6 +2152,18 @@
       "archiveTable": "Zarchiwizuj tę tabelę",
       "undoFailed": "Nie udało się jej zarchiwizować",
       "stopped": "{name} – zatrzymano: {reason}"
+    },
+    "reactions": {
+      "label": "Reakcje",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Zareaguj {emoji}",
+      "more": "Więcej reakcji"
+    },
+    "actions": {
+      "more": "Więcej akcji",
+      "rate": "Oceń tę odpowiedź",
+      "wasHelpful": "Czy to pomogło?",
+      "title": "Akcje wiadomości"
     }
   },
   "errors": {

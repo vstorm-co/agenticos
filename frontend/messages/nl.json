@@ -3234,6 +3234,18 @@
       "archiveTable": "Deze tabel archiveren",
       "undoFailed": "Archiveren is niet gelukt",
       "stopped": "{name} gestopt: {reason}"
+    },
+    "reactions": {
+      "label": "Reacties",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Reageer met {emoji}",
+      "more": "Meer reacties"
+    },
+    "actions": {
+      "more": "Meer acties",
+      "rate": "Beoordeel dit antwoord",
+      "wasHelpful": "Was dit nuttig?",
+      "title": "Berichtacties"
     }
   },
   "approvalFeedback": {

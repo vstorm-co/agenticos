@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SkillShortcut } from "./skill-shortcut";
+import { useSkillShortcut } from "./skill-shortcut";
 import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 import { Perm, type Permission } from "@/types/permissions";
 
@@ -26,6 +26,14 @@ vi.mock("@/hooks/use-ask-agenticos", async () => {
         useAgenticOSAskStore.getState().ask(text),
   };
 });
+
+/** The action as the menu draws it: one row, named by its label. */
+function SkillShortcut(props: { request: string; answer: string; conversationId?: string }) {
+  const action = useSkillShortcut(props);
+  return action ? (
+    <button type="button" aria-label={action.label} onClick={action.onSelect} />
+  ) : null;
+}
 
 const REQUEST = "Compare these three vendors";
 const ANSWER = "I read each pricing page, then built a table.";

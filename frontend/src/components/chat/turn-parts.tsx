@@ -4,8 +4,9 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
+import { AGENT_BUBBLE, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
 import { useLinger, useSmoothText } from "@/hooks/use-smooth-text";
@@ -451,8 +452,10 @@ export function TextBubble({
   // Words keep their fade-in spans until the last one has finished fading: a fast
   // model ends its turn while its final words are still surfacing.
   const flowing = useLinger(showCursor || visible.length < text.length, WORD_FADE_MS);
+  const voice = useBubbleVoice();
   if (isUser) {
-    // A panel rather than the inverted slab this was. `bg-foreground` made the
+    // A panel rather than the inverted slab this was, where nothing says whose
+    // words these are; in the console's chat they are a bubble that does. `bg-foreground` made the
     // question the brightest object on the page, louder than the answer under
     // it - which is backwards: the question is what somebody already knows they
     // asked. A fill of the ink at low strength rather than a hairline around a
@@ -461,7 +464,8 @@ export function TextBubble({
     return (
       <div
         className={cn(
-          "bg-foreground/[0.07] text-foreground relative rounded-2xl",
+          "relative rounded-2xl",
+          personBubble(voice),
           compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-2.5",
           replyTo && "max-w-[min(85%,28rem)] min-w-[min(100%,12rem)]",
         )}
@@ -486,7 +490,14 @@ export function TextBubble({
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",
         showCursor && "stream-in",
+        voice?.kind === "agent" && AGENT_BUBBLE,
+        voice?.kind === "agent" && afterWork && "mt-1",
       )}
+      style={
+        voice?.kind === "agent"
+          ? ({ "--bubble-tint": voice.tint ?? "var(--color-muted-foreground)" } as CSSProperties)
+          : undefined
+      }
     >
       <MarkdownContent content={visible} onCiteClick={onCiteClick} streaming={flowing} />
       {showCursor && (

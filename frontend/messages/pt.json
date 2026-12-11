@@ -3234,6 +3234,18 @@
       "archiveTable": "Arquivar esta tabela",
       "undoFailed": "Não foi possível arquivá-la",
       "stopped": "{name} parou: {reason}"
+    },
+    "reactions": {
+      "label": "Reações",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Reagir com {emoji}",
+      "more": "Mais reações"
+    },
+    "actions": {
+      "more": "Mais ações",
+      "rate": "Avaliar esta resposta",
+      "wasHelpful": "Isto ajudou?",
+      "title": "Ações da mensagem"
     }
   },
   "approvalFeedback": {

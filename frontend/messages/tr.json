@@ -12930,6 +12930,18 @@
       "save": "Kaydet",
       "saved": "Sürümünüz kaydedildi.",
       "savedAndLearning": "Kaydedildi. Ajan bu tür metinleri nasıl sevdiğinizi hatırlayacak."
+    },
+    "reactions": {
+      "label": "Tepkiler",
+      "chip": "{emoji} {count}: {names}",
+      "react": "{emoji} ile tepki ver",
+      "more": "Daha fazla tepki"
+    },
+    "actions": {
+      "more": "Diğer işlemler",
+      "rate": "Bu yanıtı değerlendir",
+      "wasHelpful": "Bu yardımcı oldu mu?",
+      "title": "Mesaj işlemleri"
     }
   },
   "admin": {

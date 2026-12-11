@@ -3162,6 +3162,18 @@
       "archiveTable": "Archiver ce tableau",
       "undoFailed": "Impossible de l'archiver",
       "stopped": "{name} arrêté : {reason}"
+    },
+    "reactions": {
+      "label": "Réactions",
+      "chip": "{emoji} {count} : {names}",
+      "react": "Réagir avec {emoji}",
+      "more": "Plus de réactions"
+    },
+    "actions": {
+      "more": "Plus d’actions",
+      "rate": "Évaluer cette réponse",
+      "wasHelpful": "Cela vous a-t-il aidé ?",
+      "title": "Actions du message"
     }
   },
   "common": {

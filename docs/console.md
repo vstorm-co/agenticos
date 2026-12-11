@@ -194,7 +194,7 @@ Entering the main chat focuses the composer as soon as it becomes writable, incl
 
 Every explicit **New chat** action focuses the composer again, including starting over from an empty draft; receiving a conversation ID while typing does not request focus.
 
-On phones, the actions beneath user and agent messages start hidden. Tap the **More** button beside the sender to show or hide copying, replies, ratings and other available actions. Desktop keeps its hover controls.
+On phones, rest a finger on a message to react to it or open its actions, and pull it sideways to reply; see [Reactions and message actions](#reactions). A desktop shows the same actions when the pointer rests on a message.
 
 Preview CSS imports, images and fonts resolve relative to their stylesheet through the same authorized file source. Previews limit recursion to four nested levels, 64 assets, 8 MiB of input assets and 16 MiB of expanded output. Turn file links retain their original conversation or local folder, recorded with the saved timeline; changing Work on cannot retarget them. Older turns without a recorded origin have no inferred links. Opening a local file still requires its current native folder grant.
 
@@ -1156,9 +1156,17 @@ one row, with every connection's time and cost summed. The **Voice minutes**
 dashboard card, in the Usage band for a holder of `runs:view`, shows the
 period's call minutes and calls and the top three agents.
 
+### Reactions and message actions { #reactions }
+
+Every message is a bubble: an agent's in a tint of its avatar colour, a teammate's on white and your own in ink, on a dotted background. The time appears above the first message, at each new day and after an hour without messages, instead of under every message.
+
+Point at a message to react with one of six emoji (**+** offers more), to **Reply**, or to open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
+
+Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as emoji and the names of the people who reacted. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer, and **Rate this answer** in **⋯** asks under any other.
+
 ### Forking a conversation { #forking }
 
-To try another approach, or to take a side question somewhere it will not crowd the main thread, choose **Fork into a new conversation** under one of the agent's answers. You get a new conversation of your own, in the same project, holding everything up to and including that answer. The next message continues from there with the same history; the original is not changed.
+To try another approach, or to take a side question somewhere it will not crowd the main thread, choose **Fork into a new conversation** in the **⋯** menu of one of the agent's answers. You get a new conversation of your own, in the same project, holding everything up to and including that answer. The next message continues from there with the same history; the original is not changed.
 
 Only the conversation's owner can fork it: somebody it is shared with, for viewing or editing, does not get the action. A fork copies the messages and the tool calls, not the attachments' files, the files the agent wrote in its workspace, the images agents generated, the cost or the run records. The agent still has the text of an attachment, but the fork shows no card for it; an image an agent generated is the original's, and stops loading once the original is deleted. While a run in the history is still writing, or waits on an approval or a question, the conversation cannot be forked.
 

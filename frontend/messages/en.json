@@ -3234,6 +3234,18 @@
       "archiveTable": "Archive this table",
       "undoFailed": "It could not be archived",
       "stopped": "{name} stopped: {reason}"
+    },
+    "reactions": {
+      "label": "Reactions",
+      "chip": "{emoji} {count}: {names}",
+      "react": "React with {emoji}",
+      "more": "More reactions"
+    },
+    "actions": {
+      "more": "More actions",
+      "rate": "Rate this answer",
+      "wasHelpful": "Was this helpful?",
+      "title": "Message actions"
     }
   },
   "approvalFeedback": {

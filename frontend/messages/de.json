@@ -3214,6 +3214,18 @@
       "archiveTable": "Diese Tabelle archivieren",
       "undoFailed": "Sie konnte nicht archiviert werden",
       "stopped": "{name} angehalten: {reason}"
+    },
+    "reactions": {
+      "label": "Reaktionen",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Mit {emoji} reagieren",
+      "more": "Weitere Reaktionen"
+    },
+    "actions": {
+      "more": "Weitere Aktionen",
+      "rate": "Diese Antwort bewerten",
+      "wasHelpful": "War das hilfreich?",
+      "title": "Nachrichtenaktionen"
     }
   },
   "approvalFeedback": {

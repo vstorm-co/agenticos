@@ -1,0 +1,416 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import {
+  Copy,
+  CornerUpLeft,
+  DatabaseZap,
+  GitBranch,
+  MoreHorizontal,
+  Pin,
+  PinOff,
+  RefreshCw,
+  ThumbsUp,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { AddToDatasetDialog } from "@/components/datasets/add-to-dataset-dialog";
+import type { AskedBefore } from "@/components/datasets/follows-on";
+import { useCanAddToDataset } from "@/components/datasets/use-dataset-target";
+import { ActionSheetButton, ActionSheetGroup } from "@/components/ui/action-sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { cn } from "@/lib/utils";
+import { useChatStore } from "@/stores";
+import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
+import type { Agent } from "@/types/agents";
+
+import type { PinnedPrompts } from "./chat-container";
+import type { MessageAction } from "./message-action";
+import { RoundedCost } from "./message-cost";
+import { ReactionStrip } from "./reaction-strip";
+import { useReportAction } from "./report-message";
+import { replyExcerpt } from "./reply-quote";
+import { useSkillShortcut } from "./skill-shortcut";
+import { TURN_ACTION } from "./turn-action";
+import { useTurnShortcuts } from "./turn-shortcuts";
+
+interface MessageActionsInput {
+  message: ChatMessage;
+  isUser: boolean;
+  /** A teammate's words in a project's chat, which are not the reader's. */
+  teammate: ChatPerson | null;
+  agent?: Agent;
+  /** What Copy takes: the answer and the drafts the turn wrote. */
+  copyText: string;
+  onRegenerate?: () => void;
+  onFork?: (messageId: string) => void;
+  forkingMessageId: string | null;
+  pins?: PinnedPrompts;
+  /** What the person asked for, on the answer that ends the turn. */
+  request?: string;
+  asked?: AskedBefore;
+  /** Ask the reader whether the answer helped, under it. */
+  onRate: () => void;
+}
+
+/**
+ * Everything a reader can do with one message, once for the desktop's menu and
+ * the phone's sheet, with the dialogs those actions open and the reply.
+ *
+ * Reacting and replying are not in the list: they are the two things done most,
+ * so both surfaces draw them on their own, a tap away.
+ */
+export function useMessageActions({
+  message,
+  isUser,
+  teammate,
+  agent,
+  copyText,
+  onRegenerate,
+  onFork,
+  forkingMessageId,
+  pins,
+  request,
+  asked,
+  onRate,
+}: MessageActionsInput): {
+  actions: MessageAction[];
+  dialogs: ReactNode;
+  reply: (() => void) | null;
+} {
+  const t = useTranslations("chat");
+  const tCommon = useTranslations("common");
+  const tDatasets = useTranslations("datasets");
+  const setReplyTo = useChatStore((state) => state.setReplyTo);
+  const { copy } = useCopyToClipboard();
+  const canAddToDataset = useCanAddToDataset();
+  const [addingToDataset, setAddingToDataset] = useState(false);
+  const saved = !message.isTemporaryId;
+  const answer = !isUser && saved;
+
+  const skill = useSkillShortcut(
+    !isUser && request && !message.isStreaming && message.content
+      ? { request, answer: message.content, conversationId: message.conversationId }
+      : null,
+  );
+  const shortcuts = useTurnShortcuts(
+    isUser && !pins && saved && message.content
+      ? { request: message.content, agentId: agent?.id ?? null }
+      : null,
+  );
+  const report = useReportAction(
+    (!isUser || teammate) && saved && message.conversationId
+      ? {
+          conversationId: message.conversationId,
+          messageId: message.id,
+          author: teammate ? { id: teammate.user_id, name: teammate.name } : null,
+        }
+      : null,
+  );
+
+  const actions: MessageAction[] = [];
+  if (copyText) {
+    actions.push({
+      id: "copy",
+      label: t("copy.copy"),
+      icon: Copy,
+      onSelect: () => {
+        void copy(copyText).then((done) =>
+          done ? toast.success(t("copy.copiedToClipboard")) : toast.error(tCommon("copyFailed")),
+        );
+      },
+    });
+  }
+  if (!isUser && onRegenerate) {
+    actions.push({
+      id: "regenerate",
+      label: t("regenerate"),
+      icon: RefreshCw,
+      onSelect: onRegenerate,
+    });
+  }
+  if (skill) actions.push(skill);
+  // A fork copies the stored history up to this answer, so it needs the saved
+  // row; the server refuses one a run is still writing.
+  if (message.role === "assistant" && onFork && saved) {
+    actions.push({
+      id: "fork",
+      label: t(forkingMessageId === message.id ? "forking" : "fork"),
+      icon: GitBranch,
+      onSelect: () => onFork(message.id),
+      disabled: forkingMessageId !== null,
+    });
+  }
+  if (isUser && pins && message.content) {
+    const pinned = pins.pinned.includes(message.content);
+    const prompt = message.content;
+    actions.push({
+      id: "pin",
+      label: pinned ? t("unpinQuestion") : t("pinQuestion"),
+      icon: pinned ? PinOff : Pin,
+      onSelect: () => pins.toggle(prompt),
+    });
+  }
+  actions.push(...shortcuts.actions);
+  // A rating is stored against the saved message; a turn that failed before the
+  // server saved it has only a client id, which the endpoint refuses.
+  if (answer) {
+    actions.push({ id: "rate", label: t("actions.rate"), icon: ThumbsUp, onSelect: onRate });
+  }
+  if (answer && canAddToDataset) {
+    actions.push({
+      id: "dataset",
+      label: tDatasets("addToDataset"),
+      icon: DatabaseZap,
+      onSelect: () => setAddingToDataset(true),
+    });
+  }
+  if (report.action) actions.push({ ...report.action, destructive: true });
+
+  // Stored messages only: a reply names the row it answers, and a message still
+  // on this tab's own id has none yet.
+  const reply =
+    saved && !message.isStreaming && message.content
+      ? () =>
+          setReplyTo({
+            messageId: message.id,
+            role: message.role,
+            excerpt: replyExcerpt(message.content),
+            sender: isUser ? message.sender : undefined,
+            agentId: isUser ? undefined : agent?.id,
+            agentName: isUser ? undefined : agent?.name,
+          })
+      : null;
+
+  return {
+    actions,
+    reply,
+    dialogs: (
+      <>
+        {shortcuts.dialog}
+        {report.dialog}
+        {addingToDataset && (
+          <AddToDatasetDialog
+            open
+            onOpenChange={setAddingToDataset}
+            messageId={message.id}
+            answerAs="reference_answer"
+            askAnswerAs
+            ratedDown={message.user_rating === -1}
+            asked={asked}
+          />
+        )}
+      </>
+    ),
+  };
+}
+
+/** When a message was written and, for an answer, what it cost. */
+export function MessageMeta({
+  timestamp,
+  usage,
+  className,
+}: {
+  timestamp?: Date;
+  usage?: TurnUsage;
+  className?: string;
+}) {
+  if (!timestamp && !usage) return null;
+  return (
+    <span
+      className={cn(
+        "text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums",
+        className,
+      )}
+    >
+      {timestamp &&
+        new Date(timestamp).toLocaleString([], {
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+      {usage && (
+        <>
+          {/* Gone with the figure when the cost has nothing to say. */}
+          <span aria-hidden className="last:hidden">
+            ·
+          </span>
+          <RoundedCost usage={usage} />
+        </>
+      )}
+    </span>
+  );
+}
+
+interface MessageToolbarProps {
+  actions: MessageAction[];
+  reply: (() => void) | null;
+  react: ((emoji: string) => void) | null;
+  mine: ReadonlySet<string>;
+  meta: ReactNode;
+}
+
+/**
+ * A desktop's row over a message while the pointer rests on it: the six
+ * reactions, Reply, and "⋯" for the rest with the time and the cost under them.
+ * Floating on the message's top corner rather than in a line under it, so a
+ * transcript is the messages and nothing else until somebody reaches for one.
+ */
+export function MessageToolbar({ actions, reply, react, mine, meta }: MessageToolbarProps) {
+  const t = useTranslations("chat");
+  const [menuOpen, setMenuOpen] = useState(false);
+  if (!react && !reply && actions.length === 0) return null;
+  return (
+    <div
+      data-message-toolbar
+      className={cn(
+        "bg-popover absolute -top-3.5 right-0 z-20 items-center gap-0.5 rounded-full border p-0.5 shadow-md",
+        menuOpen ? "flex" : "hidden group-hover:flex focus-within:flex",
+        "touch:hidden",
+      )}
+    >
+      {react && <ReactionStrip onPick={react} mine={mine} />}
+      {react && (reply || actions.length > 0) && (
+        <span aria-hidden className="bg-border mx-0.5 h-4 w-px" />
+      )}
+      {reply && (
+        <button
+          type="button"
+          onClick={reply}
+          title={t("reply.reply")}
+          aria-label={t("reply.reply")}
+          className={cn(TURN_ACTION, "rounded-full")}
+        >
+          <CornerUpLeft />
+        </button>
+      )}
+      {actions.length > 0 && (
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title={t("actions.more")}
+              aria-label={t("actions.more")}
+              className={cn(TURN_ACTION, "rounded-full")}
+            >
+              <MoreHorizontal />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-52">
+            {actions.map((action) => (
+              <DropdownMenuItem
+                key={action.id}
+                onSelect={action.onSelect}
+                disabled={action.disabled}
+                className={cn(action.destructive && "text-destructive focus:text-destructive")}
+              >
+                <action.icon aria-hidden />
+                {action.label}
+              </DropdownMenuItem>
+            ))}
+            {meta && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="font-normal">{meta}</DropdownMenuLabel>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}
+
+interface MessageSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The message itself, cut short, lifted above the blurred chat. */
+  preview: ReactNode;
+  actions: MessageAction[];
+  reply: (() => void) | null;
+  react: ((emoji: string) => void) | null;
+  mine: ReadonlySet<string>;
+  meta: ReactNode;
+  end: boolean;
+}
+
+/**
+ * What a long press opens on a phone: the chat blurs, the message lifts, the
+ * reactions sit over it and the actions under it, the time and the cost last.
+ * Anything chosen closes it first, so a dialog an action opens is not under it.
+ */
+export function MessageSheet({
+  open,
+  onOpenChange,
+  preview,
+  actions,
+  reply,
+  react,
+  mine,
+  meta,
+  end,
+}: MessageSheetProps) {
+  const t = useTranslations("chat");
+  const run = (then: () => void) => () => {
+    onOpenChange(false);
+    then();
+  };
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="bg-background/55 data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 backdrop-blur-md" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onOpenChange(false);
+          }}
+          className={cn(
+            "fixed inset-0 z-50 flex flex-col justify-end gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+            end ? "items-end" : "items-start",
+          )}
+        >
+          <DialogPrimitive.Title className="sr-only">{t("actions.title")}</DialogPrimitive.Title>
+          {react && (
+            <div className="bg-popover rounded-full border p-1 shadow-lg">
+              <ReactionStrip onPick={(emoji) => run(() => react(emoji))()} mine={mine} large />
+            </div>
+          )}
+          <div className="data-[state=open]:animate-in data-[state=open]:zoom-in-95 max-h-[40dvh] w-fit max-w-full overflow-hidden">
+            {preview}
+          </div>
+          <div className="w-full max-w-sm self-center">
+            <ActionSheetGroup>
+              {reply && (
+                <ActionSheetButton
+                  icon={CornerUpLeft}
+                  label={t("reply.reply")}
+                  onClick={run(reply)}
+                />
+              )}
+              {actions.map((action) => (
+                <ActionSheetButton
+                  key={action.id}
+                  icon={action.icon}
+                  label={action.label}
+                  onClick={run(action.onSelect)}
+                  disabled={action.disabled}
+                />
+              ))}
+            </ActionSheetGroup>
+            {meta && <div className="flex justify-center pt-2">{meta}</div>}
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}

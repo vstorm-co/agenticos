@@ -1,5 +1,5 @@
 ---
-source_sha: "fc4df6a4e680"
+source_sha: "67d6c79739db"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -202,7 +202,7 @@ Auf dem Telefon wechselt das Nachrichtenfeld beim Fokussieren in eine kompakte S
 
 Beim Öffnen des Hauptchats erhält das Eingabefeld den Fokus, sobald es beschreibbar ist, auch wenn während des Verbindungsaufbaus noch die Navigationsschaltfläche fokussiert war. Ein währenddessen bewusst verwendetes Bedienelement behält den Fokus.
 
-Auf dem Smartphone sind die Aktionen unter Nachrichten von Nutzern und Agenten zunächst ausgeblendet. Die Schaltfläche **Mehr** neben dem Absender blendet Kopieren, Antworten, Bewertungen und weitere verfügbare Aktionen ein oder aus. Am Desktop erscheinen die Bedienelemente weiterhin beim Darüberfahren.
+Auf dem Smartphone halten Sie einen Finger auf eine Nachricht, um darauf zu reagieren oder ihre Aktionen zu öffnen, und ziehen sie zur Seite, um zu antworten; siehe [Reaktionen und Nachrichtenaktionen](#reactions). Am Desktop erscheinen dieselben Aktionen, wenn der Zeiger auf einer Nachricht ruht.
 
 CSS-Importe, Bilder und Fonts werden relativ zum Stylesheet über dieselbe autorisierte Dateiquelle aufgelöst. Vorschauen erlauben vier verschachtelte Ebenen, 64 Ressourcen, 8 MiB Eingabedaten und 16 MiB expandierte Ausgabe. Dateilinks behalten ihre ursprüngliche Konversation oder ihren lokalen Ordner, gespeichert mit dem Verlauf des Turns. Eine Änderung von Work on leitet sie nicht um. Ältere Turns ohne gespeicherte Herkunft erhalten keine geratenen Links. Lokale Dateien benötigen weiterhin eine aktuelle native Ordnerfreigabe.
 
@@ -1265,9 +1265,17 @@ aller Verbindungen summiert. Die Dashboard-Karte **Sprachminuten (Voice
 minutes)**, im Nutzungsband für jemanden mit `runs:view`, zeigt die
 Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
+### Reaktionen und Nachrichtenaktionen { #reactions }
+
+Jede Nachricht ist eine Sprechblase: die eines Agenten in einem Ton seiner Avatarfarbe, die eines Teammitglieds auf Weiß und Ihre eigene in Tinte, auf einem gepunkteten Hintergrund. Die Uhrzeit steht über der ersten Nachricht, bei jedem neuen Tag und nach einer Stunde ohne Nachrichten, statt unter jeder Nachricht.
+
+Zeigen Sie auf eine Nachricht, um mit einem von sechs Emoji zu reagieren (**+** bietet mehr), **Antworten** zu wählen oder **⋯** zu öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort. Auf dem Smartphone halten Sie einen Finger auf eine Nachricht für dieselben Reaktionen und Aktionen und ziehen sie zur Seite, um zu antworten.
+
+Reaktionen sind sozial. Sie stehen mit den Gesichtern der Reagierenden an der Nachricht, und jeder, der den Chat lesen darf, kann eine hinzufügen. Eine Reaktion zählt nie als Bewertung. Der Agent, der eine Antwort geschrieben hat, liest die Reaktionen darauf zu Beginn seines nächsten Zugs, als Emoji und Namen der Reagierenden. Bewertungen bleiben dort, wo Dashboards, Evals und Datasets sie lesen: Der Chat fragt **War das hilfreich?** unter der neuesten Antwort, und **Diese Antwort bewerten** in **⋯** fragt unter jeder anderen.
+
 ### Ein Gespräch abzweigen { #forking }
 
-Um einen anderen Ansatz zu probieren oder eine Nebenfrage dort zu klären, wo sie den Hauptfaden nicht überfrachtet, wählen Sie unter einer Antwort des Agenten **In neue Unterhaltung abzweigen**. Sie erhalten ein neues, eigenes Gespräch im selben Projekt, mit allem bis einschließlich dieser Antwort. Die nächste Nachricht macht dort mit demselben Verlauf weiter; das Original bleibt unverändert.
+Um einen anderen Ansatz zu probieren oder eine Nebenfrage dort zu klären, wo sie den Hauptfaden nicht überfrachtet, wählen Sie im Menü **⋯** einer Antwort des Agenten **In neue Unterhaltung abzweigen**. Sie erhalten ein neues, eigenes Gespräch im selben Projekt, mit allem bis einschließlich dieser Antwort. Die nächste Nachricht macht dort mit demselben Verlauf weiter; das Original bleibt unverändert.
 
 Abzweigen kann nur, wem das Gespräch gehört: Wer es zum Ansehen oder Bearbeiten freigegeben bekommen hat, sieht die Aktion nicht. Eine Abzweigung kopiert die Nachrichten und die Tool-Aufrufe, nicht die Dateien der Anhänge, die Dateien, die der Agent in seinen Workspace geschrieben hat, die von Agenten erzeugten Bilder, die Kosten oder die Run-Datensätze. Der Agent kennt den Text eines Anhangs weiterhin, aber die Abzweigung zeigt keine Karte dafür; ein von einem Agenten erzeugtes Bild gehört dem Original und lädt nicht mehr, sobald das Original gelöscht ist. Solange ein Run in diesem Verlauf noch schreibt oder auf eine Freigabe oder eine Frage wartet, lässt sich das Gespräch nicht abzweigen.
 

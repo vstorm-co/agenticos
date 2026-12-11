@@ -2,7 +2,7 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useId, useState } from "react";
+import { memo, useState, type CSSProperties } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { MentionChip } from "./mention-chip";
@@ -16,41 +16,21 @@ import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TextBubble, TurnParts } from "./turn-parts";
 import type { PinnedPrompts } from "./chat-container";
-import { CopyButton } from "./copy-button";
 import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
-import { RoundedCost } from "./message-cost";
 import { PersonFace } from "./person-face";
-import { ReplyQuote, replyExcerpt } from "./reply-quote";
+import { ReplyQuote } from "./reply-quote";
 import { YouFace } from "./you-face";
-import { TURN_ACTION } from "./turn-action";
-import { SkillShortcut } from "./skill-shortcut";
-import { TurnShortcuts } from "./turn-shortcuts";
 import { RatingButtons } from "./rating-buttons";
 import { BlockedFold } from "./blocked-fold";
-import { ReportMessage } from "./report-message";
 import { RunFailedNotice } from "./run-failed-notice";
 import { useChatStore, useFilePreviewStore, useWorkingStore } from "@/stores";
 import { useMcpToolServers } from "@/hooks";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
-import {
-  Bot,
-  CornerUpLeft,
-  GitBranch,
-  Loader2,
-  Mic,
-  MoreHorizontal,
-  OctagonPause,
-  Paperclip,
-  Pause,
-  Pin,
-  PinOff,
-  RefreshCw,
-  UserRound,
-} from "lucide-react";
+import { Bot, CornerUpLeft, Mic, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
 import { getFileUrl } from "@/lib/file-api";
@@ -70,6 +50,14 @@ import { PlatformObjects } from "./tool-results/platform-objects";
 
 import { TurnFiles } from "./turn-files";
 import { TurnExtras } from "./turn-extras";
+import { AGENT_BUBBLE, BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
+import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./message-actions";
+import { ReactionChips } from "./reaction-chips";
+import { blobLook } from "@/lib/avatar-blob";
+import { useToggleReaction } from "@/hooks/use-message-reactions";
+import { useMessageTouch } from "@/hooks/use-message-touch";
+import { prefersReducedMotion } from "@/lib/motion";
+import { markdownAsText } from "@/lib/markdown-text";
 
 interface MessageItemProps {
   delegations?: Delegation[];
@@ -154,9 +142,11 @@ export const MessageItem = memo(function MessageItem({
 }: MessageItemProps) {
   const t = useTranslations("chat");
   const tInput = useTranslations("chat.input");
-  const tc = useTranslations("common");
-  const [actionsOpen, setActionsOpen] = useState(false);
-  const actionsId = useId();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // Asked under the answer whether it helped: on the latest answer until it is
+  // rated, and on any answer somebody chose "Rate this answer" for. Kept once
+  // shown, so the rating's own dialogs are not unmounted by the rating.
+  const [rating, setRating] = useState(false);
   const isUser = message.role === "user";
   // A mention sits in the text it was typed into; only one the text does not
   // carry - a turn sent before that was so - is shown as a chip beside it.
@@ -164,8 +154,6 @@ export const MessageItem = memo(function MessageItem({
     (item) => stillMentioned(message.content, [item]).length === 0,
   );
   const updateMessage = useChatStore((state) => state.updateMessage);
-  const setReplyTo = useChatStore((state) => state.setReplyTo);
-  const tReply = useTranslations("chat.reply");
   const openPreview = useFilePreviewStore((s) => s.open);
   const openSources = useSourcesPanelStore((s) => s.open);
   const toggleSources = useSourcesPanelStore((s) => s.toggle);
@@ -221,6 +209,53 @@ export const MessageItem = memo(function MessageItem({
   const onCiteClick = hasSources
     ? (index: number) => openSources(sources, index, message.id)
     : undefined;
+
+  // Whose words these are, which the bubbles of the turn's text are drawn in.
+  const voice: BubbleVoice =
+    teammate || former
+      ? { kind: "person" }
+      : isUser
+        ? { kind: "self" }
+        : {
+            kind: "agent",
+            tint: agent ? blobLook(agent.slug, agent.avatar_color).body : undefined,
+          };
+  const bubbleTint =
+    voice.kind === "agent"
+      ? ({ "--bubble-tint": voice.tint ?? "var(--color-muted-foreground)" } as CSSProperties)
+      : undefined;
+  const react = useToggleReaction(message);
+  const { actions, dialogs, reply } = useMessageActions({
+    message,
+    isUser,
+    teammate,
+    agent,
+    copyText,
+    onRegenerate,
+    onFork,
+    forkingMessageId,
+    pins,
+    request,
+    asked,
+    onRate: () => setRating(true),
+  });
+  const reachable = canShowActions && (react !== null || actions.length > 0);
+  // The reader's own messages sit on the right and are pulled the other way.
+  const own = isUser && !teammate && !former;
+  const touch = useMessageTouch({
+    onLongPress: reachable ? () => setSheetOpen(true) : null,
+    onReply: canShowActions ? reply : null,
+    towards: own ? -1 : 1,
+  });
+  const mine = new Set((message.reactions ?? []).filter((g) => g.mine).map((g) => g.emoji));
+  const meta = (
+    <MessageMeta timestamp={message.timestamp} usage={isUser ? undefined : footerUsage} />
+  );
+  const asking =
+    canShowActions &&
+    !isUser &&
+    !message.isTemporaryId &&
+    (rating || (latest && message.user_rating == null));
 
   const avatar = (
     <div
@@ -289,373 +324,292 @@ export const MessageItem = memo(function MessageItem({
         continuesTurn ? "pt-0" : compact || isGrouped ? "pt-2" : "pt-3",
         endsTurn ? (compact || isGrouped ? "pb-2" : "pb-3") : "pb-0",
         isUser && "items-end",
+        // A long press is the phone's way in, so it must not select the text
+        // or open the system's callout first.
+        reachable && "touch:select-none touch:[-webkit-touch-callout:none]",
       )}
+      {...touch.handlers}
     >
+      {reachable && (
+        <MessageToolbar actions={actions} reply={reply} react={react} mine={mine} meta={meta} />
+      )}
+      {touch.progress > 0 && (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute bottom-6 grid size-8 place-items-center rounded-full transition-colors",
+            own ? "right-1" : "left-1",
+            touch.progress >= 1
+              ? "bg-foreground text-background"
+              : "bg-muted text-muted-foreground",
+          )}
+          style={{ opacity: touch.progress, transform: `scale(${0.6 + touch.progress * 0.4})` }}
+        >
+          <CornerUpLeft className={cn("size-4", own && "-scale-x-100")} />
+        </span>
+      )}
       {/* Which agent answered, on the turn it answered: a conversation that
           switched agents mid-way says so, instead of relabelling the whole thread
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
-      {(!continuesTurn || (canShowActions && !latest)) && (
-        <div
-          className={cn(
-            "flex items-center gap-2",
-            isUser && "flex-row-reverse",
-            continuesTurn && "sm:hidden",
-          )}
-        >
-          {!continuesTurn && avatar}
-          {!continuesTurn && (
-            <span
-              className={cn(
-                "truncate font-medium",
-                compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
-              )}
-            >
-              {teammate
-                ? teammate.name
-                : former
-                  ? t("rail.formerMember")
-                  : isUser
-                    ? t("rail.you")
-                    : (agent?.name ?? t("rail.agent"))}
-              {!isUser && message.agentVersion !== undefined && (
-                <span className="text-muted-foreground font-normal">
-                  {" "}
-                  · v{message.agentVersion}
-                </span>
-              )}
-            </span>
-          )}
-          {canShowActions && !latest && (
-            <button
-              type="button"
-              aria-label={tc("showMore")}
-              aria-expanded={actionsOpen}
-              aria-controls={actionsId}
-              onClick={() => setActionsOpen((open) => !open)}
-              className="text-muted-foreground hover:bg-muted flex size-11 shrink-0 items-center justify-center rounded-lg sm:hidden"
-            >
-              <MoreHorizontal className="size-4" aria-hidden />
-            </button>
-          )}
+      {!continuesTurn && (
+        <div className={cn("flex items-center gap-2", isUser && "flex-row-reverse")}>
+          {avatar}
+          <span
+            className={cn(
+              "truncate font-medium",
+              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+            )}
+          >
+            {teammate
+              ? teammate.name
+              : former
+                ? t("rail.formerMember")
+                : isUser
+                  ? t("rail.you")
+                  : (agent?.name ?? t("rail.agent"))}
+            {!isUser && message.agentVersion !== undefined && (
+              <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
+            )}
+          </span>
         </div>
       )}
-      <div
-        className={cn(
-          "overflow-hidden",
-          compact ? "space-y-1.5" : "space-y-2",
-          isUser ? "flex max-w-[85%] flex-col items-end" : "w-full",
-        )}
-      >
-        {isUser && unplaced.length > 0 && (
-          <div className="flex flex-wrap justify-end gap-1.5">
-            {unplaced.map((item) => (
-              <MentionChip key={`${item.kind}:${item.id}`} item={item} />
-            ))}
-          </div>
-        )}
-        {isUser &&
-          (() => {
-            const attachments: AttachmentDisplay[] =
-              message.files && message.files.length > 0
-                ? message.files.map((f) => ({ kind: kindFor(f), file: f }))
-                : (message.fileIds ?? []).map((id) => ({ kind: "unknown" as const, id }));
-            if (attachments.length === 0) return null;
-            // `items-start`, or a flex row stretches every child to the tallest
-            // one: a PDF card beside a photograph rendered at 256 px became a
-            // 256 px card with its content at the top and a field of empty border
-            // under it.
-            return (
-              // `justify-end`: a person's files sit flush right with their
-              // message, also on the second row a wrap starts.
-              <div className="flex flex-wrap items-start justify-end gap-2">
-                {attachments.map((att) =>
-                  att.kind === "image" ? (
-                    <button
-                      type="button"
-                      key={att.file.id}
-                      onClick={() => openPreview(att.file)}
-                      className="hover:ring-foreground/30 block overflow-hidden rounded-xl border ring-2 ring-transparent transition-shadow"
-                      title={t("openFile", { name: att.file.filename })}
-                    >
-                      <KeptImage
-                        fileId={att.file.id}
-                        alt={att.file.filename}
-                        width={320}
-                        height={256}
-                        className="h-auto max-h-64 w-auto max-w-xs object-contain"
-                      />
-                    </button>
-                  ) : "file" in att ? (
-                    // The chip the composer showed before it was sent: a name, a
-                    // type, and a click that opens it. The tile with a preview band
-                    // stacked eight pastes into a wall of empty pages above the
-                    // question they came with.
-                    <FileCard
-                      key={att.file.id}
-                      name={att.file.filename}
-                      mimeType={att.file.mime_type}
-                      typeLabel={PASTED.test(att.file.filename) ? tInput("pastedLabel") : undefined}
-                      compact
-                      onOpen={() => openPreview(att.file)}
-                    />
-                  ) : (
-                    /* A legacy attachment, stored without the metadata the panel needs
-                       to render it, so the only thing to offer is the file itself. */
-                    <FileChip key={att.id} filename={t("attachedFile")} href={getFileUrl(att.id)} />
-                  ),
-                )}
-              </div>
-            );
-          })()}
-
-        {message.replyTo && !isUser && (
-          <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
-        )}
-        <AnswerContext
-          value={isUser ? null : { messageId: message.id, sources, cite: onCiteClick }}
+      <BubbleVoiceProvider value={voice}>
+        <div
+          className={cn(
+            "overflow-hidden",
+            compact ? "space-y-1.5" : "space-y-2",
+            isUser ? "flex max-w-[85%] flex-col items-end" : "w-full",
+            touch.offset === 0 && "transition-transform duration-200 motion-reduce:transition-none",
+          )}
+          // With less motion asked for, the message stays put and only the arrow says
+          // how far the pull has gone.
+          style={
+            touch.offset !== 0 && !prefersReducedMotion()
+              ? { transform: `translateX(${touch.offset}px)` }
+              : undefined
+          }
         >
-          <MessageBody
-            message={message}
-            isUser={isUser}
-            mcpServers={mcpServers}
-            agents={agents}
-            endsTurn={endsTurn}
-            onCiteClick={onCiteClick}
-          />
-        </AnswerContext>
+          {isUser && unplaced.length > 0 && (
+            <div className="flex flex-wrap justify-end gap-1.5">
+              {unplaced.map((item) => (
+                <MentionChip key={`${item.kind}:${item.id}`} item={item} />
+              ))}
+            </div>
+          )}
+          {isUser &&
+            (() => {
+              const attachments: AttachmentDisplay[] =
+                message.files && message.files.length > 0
+                  ? message.files.map((f) => ({ kind: kindFor(f), file: f }))
+                  : (message.fileIds ?? []).map((id) => ({ kind: "unknown" as const, id }));
+              if (attachments.length === 0) return null;
+              // `items-start`, or a flex row stretches every child to the tallest
+              // one: a PDF card beside a photograph rendered at 256 px became a
+              // 256 px card with its content at the top and a field of empty border
+              // under it.
+              return (
+                // `justify-end`: a person's files sit flush right with their
+                // message, also on the second row a wrap starts.
+                <div className="flex flex-wrap items-start justify-end gap-2">
+                  {attachments.map((att) =>
+                    att.kind === "image" ? (
+                      <button
+                        type="button"
+                        key={att.file.id}
+                        onClick={() => openPreview(att.file)}
+                        className="hover:ring-foreground/30 block overflow-hidden rounded-xl border ring-2 ring-transparent transition-shadow"
+                        title={t("openFile", { name: att.file.filename })}
+                      >
+                        <KeptImage
+                          fileId={att.file.id}
+                          alt={att.file.filename}
+                          width={320}
+                          height={256}
+                          className="h-auto max-h-64 w-auto max-w-xs object-contain"
+                        />
+                      </button>
+                    ) : "file" in att ? (
+                      // The chip the composer showed before it was sent: a name, a
+                      // type, and a click that opens it. The tile with a preview band
+                      // stacked eight pastes into a wall of empty pages above the
+                      // question they came with.
+                      <FileCard
+                        key={att.file.id}
+                        name={att.file.filename}
+                        mimeType={att.file.mime_type}
+                        typeLabel={
+                          PASTED.test(att.file.filename) ? tInput("pastedLabel") : undefined
+                        }
+                        compact
+                        onOpen={() => openPreview(att.file)}
+                      />
+                    ) : (
+                      /* A legacy attachment, stored without the metadata the panel needs
+                       to render it, so the only thing to offer is the file itself. */
+                      <FileChip
+                        key={att.id}
+                        filename={t("attachedFile")}
+                        href={getFileUrl(att.id)}
+                      />
+                    ),
+                  )}
+                </div>
+              );
+            })()}
 
-        {!isUser && message.runFailed && endsTurn && (
-          <RunFailedNotice
-            error={message.runError}
-            answered
-            runId={message.runId}
-            onRetry={onRegenerate}
-          />
-        )}
-
-        {!isUser && (
-          <TurnOperatorPlan calls={toolCallsOf(message)} live={Boolean(message.isStreaming)} />
-        )}
-        {!isUser && <PlatformObjects calls={toolCallsOf(message)} />}
-
-        {!isUser && routines.length > 0 && (
-          <div className="mt-1 max-w-xl space-y-2">
-            {routines.map((routine) => (
-              <RoutineResult key={routine.id} routine={routine} />
-            ))}
-          </div>
-        )}
-
-        {!isUser && watches.length > 0 && (
-          <div className="mt-1 max-w-xl space-y-2">
-            {watches.map((watchId) => (
-              <WatchResult key={watchId} watchId={watchId} />
-            ))}
-          </div>
-        )}
-
-        {!isUser && apps.length > 0 && (
-          // What the turn made, under what it said: the app is the answer to
-          // "build me a dashboard", and it used to be one line inside the folded
-          // work above the reply.
-          <div className="mt-1 w-full space-y-2">
-            {apps.map((app) => (
-              <PublishedArtifactResult
-                key={app.artifactId}
-                data={app}
-                returnTo={message.conversationId ? `/chat?id=${message.conversationId}` : undefined}
-              />
-            ))}
-          </div>
-        )}
-
-        {!isUser && !message.isStreaming && (
-          <TurnDelegations
-            toolCalls={toolCallsOf(message)}
-            delegations={delegations}
-            parent={agent}
-            agents={agents}
-          />
-        )}
-
-        {hasSources && !isUser && (
-          <div className="mt-1">
-            <MessageSources
-              sources={sources}
-              expanded={sourcesExpanded}
-              onToggle={() => toggleSources(message.id, sources)}
+          {message.replyTo && !isUser && (
+            <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
+          )}
+          <AnswerContext
+            value={isUser ? null : { messageId: message.id, sources, cite: onCiteClick }}
+          >
+            <MessageBody
+              message={message}
+              isUser={isUser}
+              mcpServers={mcpServers}
+              agents={agents}
+              endsTurn={endsTurn}
+              onCiteClick={onCiteClick}
             />
-          </div>
-        )}
+          </AnswerContext>
 
-        {/* Under what the turn said and above its time and actions: a card the
+          {(message.reactions?.length ?? 0) > 0 && (
+            // On the bubble's lower corner, as a messenger has them; where the turn
+            // ends in something other than text, under it instead.
+            <ReactionChips
+              groups={message.reactions ?? []}
+              onToggle={react}
+              end={isUser}
+              className={cn("relative z-[1]", message.content && "-mt-3.5 px-2.5")}
+            />
+          )}
+
+          {!isUser && message.runFailed && endsTurn && (
+            <RunFailedNotice
+              error={message.runError}
+              answered
+              runId={message.runId}
+              onRetry={onRegenerate}
+            />
+          )}
+
+          {!isUser && (
+            <TurnOperatorPlan calls={toolCallsOf(message)} live={Boolean(message.isStreaming)} />
+          )}
+          {!isUser && <PlatformObjects calls={toolCallsOf(message)} />}
+
+          {!isUser && routines.length > 0 && (
+            <div className="mt-1 max-w-xl space-y-2">
+              {routines.map((routine) => (
+                <RoutineResult key={routine.id} routine={routine} />
+              ))}
+            </div>
+          )}
+
+          {!isUser && watches.length > 0 && (
+            <div className="mt-1 max-w-xl space-y-2">
+              {watches.map((watchId) => (
+                <WatchResult key={watchId} watchId={watchId} />
+              ))}
+            </div>
+          )}
+
+          {!isUser && apps.length > 0 && (
+            // What the turn made, under what it said: the app is the answer to
+            // "build me a dashboard", and it used to be one line inside the folded
+            // work above the reply.
+            <div className="mt-1 w-full space-y-2">
+              {apps.map((app) => (
+                <PublishedArtifactResult
+                  key={app.artifactId}
+                  data={app}
+                  returnTo={
+                    message.conversationId ? `/chat?id=${message.conversationId}` : undefined
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {!isUser && !message.isStreaming && (
+            <TurnDelegations
+              toolCalls={toolCallsOf(message)}
+              delegations={delegations}
+              parent={agent}
+              agents={agents}
+            />
+          )}
+
+          {hasSources && !isUser && (
+            <div className="mt-1">
+              <MessageSources
+                sources={sources}
+                expanded={sourcesExpanded}
+                onToggle={() => toggleSources(message.id, sources)}
+              />
+            </div>
+          )}
+
+          {/* Under what the turn said and above its time and actions: a card the
             answer introduces belongs with the answer, not after its receipt. */}
-        <TurnFiles message={message} />
-        <TurnExtras message={message} agentName={agent?.name} />
+          <TurnFiles message={message} />
+          <TurnExtras message={message} agentName={agent?.name} />
 
-        {canShowActions &&
-          ((!isUser && message.wasStopped === true && !stopFolded) ||
-            message.turnId !== undefined ||
-            message.interrupted) && (
-            <div className="text-muted-foreground flex flex-wrap items-center gap-2">
-              {!isUser && message.wasStopped === true && !stopFolded && (
-                /* A stopped run leaves whatever had been written when the socket
+          {canShowActions &&
+            ((!isUser && message.wasStopped === true && !stopFolded) ||
+              message.turnId !== undefined ||
+              message.interrupted) && (
+              <div className="text-muted-foreground flex flex-wrap items-center gap-2">
+                {!isUser && message.wasStopped === true && !stopFolded && (
+                  /* A stopped run leaves whatever had been written when the socket
                  closed, and that reads exactly like a finished answer - so a
                  reader takes a truncated one as everything the agent had to say.
                  First in the row, where it is read before the time and the cost;
                  a turn whose work folded says it in that line instead. */
-                <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <OctagonPause className="h-3 w-3" aria-hidden />
-                  {t("turnWasStopped")}
-                </span>
-              )}
-              {/* A turn spoken in a call (#54), and one the caller talked over -
+                  <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                    <OctagonPause className="h-3 w-3" aria-hidden />
+                    {t("turnWasStopped")}
+                  </span>
+                )}
+                {/* A turn spoken in a call (#54), and one the caller talked over -
                 whose text is cut to roughly what was heard. */}
-              {message.turnId !== undefined && (
-                <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
-                  <Mic className="h-3 w-3" aria-hidden />
-                  {t("voice.view.voice")}
-                </span>
-              )}
-              {message.interrupted && (
-                <span
-                  title={t("voice.view.interruptedTitle")}
-                  className="text-foreground flex items-center gap-1 text-[11px] font-medium"
-                >
-                  <Pause className="text-warning h-3 w-3" aria-hidden />
-                  {t("voice.view.interrupted")}
-                </span>
-              )}
-            </div>
+                {message.turnId !== undefined && (
+                  <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
+                    <Mic className="h-3 w-3" aria-hidden />
+                    {t("voice.view.voice")}
+                  </span>
+                )}
+                {message.interrupted && (
+                  <span
+                    title={t("voice.view.interruptedTitle")}
+                    className="text-foreground flex items-center gap-1 text-[11px] font-medium"
+                  >
+                    <Pause className="text-warning h-3 w-3" aria-hidden />
+                    {t("voice.view.interrupted")}
+                  </span>
+                )}
+              </div>
+            )}
+
+          {canShowActions && !isUser && footerUsage?.partial_reason && (
+            /* Not behind the hover: an answer that is only part of what was asked
+             says so where it is read, not where the pointer happens to rest. */
+            <PartialBadge reason={footerUsage.partial_reason} />
           )}
 
-        {canShowActions && (
-          // The time and the cost surface on hover with the actions beside them:
-          // a column of receipts under every turn is noise while reading, and the
-          // numbers are one pointer move away when somebody wants them.
-          <div
-            id={actionsId}
-            className={cn(
-              "flex flex-wrap items-center gap-0.5 max-sm:[&_button]:opacity-100",
-              isUser && "flex-row-reverse",
-              !actionsOpen && !latest && "max-sm:hidden",
-            )}
-          >
-            {/* Not behind the hover: an answer that is only part of what was asked
-                says so where it is read, not where the pointer happens to rest. */}
-            {!isUser && <PartialBadge reason={footerUsage?.partial_reason} />}
-            {/* When and what it cost, as one quiet group before the actions. */}
-            {message.timestamp && (
-              <span
-                className={cn(
-                  "hover-reveal text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums",
-                  isUser ? "pl-1.5" : "pr-1.5",
-                )}
-              >
-                {new Date(message.timestamp).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-                {!isUser && footerUsage && (
-                  <>
-                    {/* Gone with the figure when the cost has nothing to say. */}
-                    <span aria-hidden className="last:hidden">
-                      ·
-                    </span>
-                    <RoundedCost usage={footerUsage} />
-                  </>
-                )}
-              </span>
-            )}
-            {copyText && (
-              <CopyButton
-                text={copyText}
-                className={cn(TURN_ACTION, "p-0 sm:opacity-0 sm:group-hover:opacity-100")}
-              />
-            )}
-            {isUser && pins && message.content && (
-              <PinButton pins={pins} prompt={message.content} />
-            )}
-            {/* What was asked, kept: on a schedule, or as an agent of its own (#2301). */}
-            {isUser && !pins && !message.isTemporaryId && message.content && (
-              <TurnShortcuts request={message.content} agentId={agent?.id ?? null} />
-            )}
-            {/* Stored messages only: a reply names the row it answers, and a
-                message still on this tab's own id has none yet. */}
-            {!message.isTemporaryId && !message.isStreaming && message.content && (
-              <button
-                type="button"
-                onClick={() =>
-                  setReplyTo({
-                    messageId: message.id,
-                    role: message.role,
-                    excerpt: replyExcerpt(message.content),
-                    sender: isUser ? message.sender : undefined,
-                    agentId: isUser ? undefined : agent?.id,
-                    agentName: isUser ? undefined : agent?.name,
-                  })
-                }
-                title={tReply("reply")}
-                aria-label={tReply("reply")}
-                className={cn(TURN_ACTION, "sm:opacity-0 sm:group-hover:opacity-100")}
-              >
-                <CornerUpLeft />
-              </button>
-            )}
-            {!isUser && request && !message.isStreaming && message.content && (
-              <SkillShortcut
-                request={request}
-                answer={message.content}
-                conversationId={message.conversationId}
-              />
-            )}
-            {!isUser && onRegenerate && (
-              <button
-                type="button"
-                onClick={onRegenerate}
-                title={t("regenerate")}
-                aria-label={t("regenerate")}
-                className={cn(TURN_ACTION, "sm:opacity-0 sm:group-hover:opacity-100")}
-              >
-                <RefreshCw />
-              </button>
-            )}
-            {/* A fork copies the stored history up to this answer, so it needs the
-                saved row; the server refuses one a run is still writing. */}
-            {message.role === "assistant" && onFork && !message.isTemporaryId && (
-              <button
-                type="button"
-                onClick={() => onFork(message.id)}
-                title={t("fork")}
-                aria-label={t(forkingMessageId === message.id ? "forking" : "fork")}
-                disabled={forkingMessageId !== null}
-                aria-busy={forkingMessageId === message.id}
-                className={cn(
-                  TURN_ACTION,
-                  "focus-visible:opacity-100 disabled:cursor-wait sm:opacity-0 sm:group-hover:opacity-100",
-                  forkingMessageId === message.id && "sm:opacity-100",
-                )}
-              >
-                {forkingMessageId === message.id ? (
-                  <Loader2 className="animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <GitBranch />
-                )}
-              </button>
-            )}
-            {/* A rating is stored against the saved message; a turn that failed
-                before the server saved it has only a client id, which the
-                rating endpoint answers with "Message not found". */}
-            {!isUser && !message.isTemporaryId && (
+          {asking && (
+            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              {t("actions.wasHelpful")}
               <RatingButtons
                 messageId={message.id}
                 conversationId={message.conversationId ?? ""}
                 currentRating={message.user_rating ?? null}
                 ratingCount={message.rating_count ?? undefined}
-                isAssistant={!isUser}
+                isAssistant
                 asked={asked}
                 onRatingChange={(updatedData) => {
+                  setRating(true);
                   updateMessage(message.id, (msg) => ({
                     ...msg,
                     user_rating: updatedData.rating,
@@ -663,19 +617,34 @@ export const MessageItem = memo(function MessageItem({
                   }));
                 }}
               />
-            )}
-            {/* An agent's answer or a teammate's words, once saved: the reader's own
-                turns are not theirs to report. */}
-            {(!isUser || teammate) && !message.isTemporaryId && message.conversationId && (
-              <ReportMessage
-                conversationId={message.conversationId}
-                messageId={message.id}
-                author={teammate ? { id: teammate.user_id, name: teammate.name } : null}
-              />
-            )}
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      </BubbleVoiceProvider>
+      {dialogs}
+      {reachable && (
+        <MessageSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          preview={
+            <div
+              className={cn(
+                "line-clamp-[10] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap shadow-lg",
+                isUser ? personBubble(voice) : AGENT_BUBBLE,
+              )}
+              style={bubbleTint}
+            >
+              {isUser ? message.content : markdownAsText(message.content)}
+            </div>
+          }
+          actions={actions}
+          reply={reply}
+          react={react}
+          mine={mine}
+          meta={meta}
+          end={own}
+        />
+      )}
     </div>
   );
   // A teammate the reader blocked: folded away until the reader asks to see it.
@@ -825,27 +794,5 @@ function FileChip({ filename, href }: { filename: string; href: string }) {
       </span>
       <Paperclip className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
     </a>
-  );
-}
-
-/** Pin a question to ask again after each change, or take it off (#2075). */
-function PinButton({ pins, prompt }: { pins: PinnedPrompts; prompt: string }) {
-  const t = useTranslations("chat");
-  const pinned = pins.pinned.includes(prompt);
-  const label = pinned ? t("unpinQuestion") : t("pinQuestion");
-  return (
-    <button
-      type="button"
-      onClick={() => pins.toggle(prompt)}
-      title={label}
-      aria-label={label}
-      aria-pressed={pinned}
-      className={cn(
-        TURN_ACTION,
-        pinned ? "text-foreground" : "sm:opacity-0 sm:group-hover:opacity-100",
-      )}
-    >
-      {pinned ? <PinOff /> : <Pin />}
-    </button>
   );
 }

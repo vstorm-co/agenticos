@@ -1,5 +1,5 @@
 ---
-source_sha: "fbb040c6f8a6"
+source_sha: "a1d5ded1026f"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -201,8 +201,10 @@ Export wird im [Audit-Log](governance.md#audit) festgehalten.
 
 Es gibt zwei Wege, und beide erzeugen denselben Fall:
 
-- **Im Chat** bewerten Sie die Antwort, und die Bewertung entscheidet, als was
-  sie behalten wird. Nach einem Daumen nach oben bietet die Bestätigung **Zum
+- **Im Chat** bewerten Sie die Antwort - **War das hilfreich?** unter der
+  neuesten Antwort oder **Diese Antwort bewerten** in ihrem Menü **⋯** -, und
+  die Bewertung entscheidet, als was sie behalten wird. **Zum Dataset
+  hinzufügen** im selben Menü fragt, als was sie behalten wird. Nach einem Daumen nach oben bietet die Bestätigung **Zum
   Dataset hinzufügen** an: Dataset wählen, und die Antwort wird als
   Referenzantwort behalten; die Bestätigung bleibt zehn Sekunden stehen, lange
   genug, um danach zu greifen. Nach einem Daumen nach unten bietet der Dialog,

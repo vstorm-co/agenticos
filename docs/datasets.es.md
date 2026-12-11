@@ -1,5 +1,5 @@
 ---
-source_sha: "fbb040c6f8a6"
+source_sha: "a1d5ded1026f"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -190,7 +190,10 @@ importación quita de nuevo ese único `'`. La exportación queda registrada en 
 
 Hay dos caminos y los dos crean el mismo caso:
 
-- **En el chat**, valora la respuesta, y la valoración decide cómo se guarda.
+- **En el chat**, valora la respuesta - **¿Te ha ayudado?** bajo la respuesta
+  más reciente o **Valorar esta respuesta** en su menú **⋯** - y la valoración
+  decide cómo se guarda. **Añadir al dataset** en el mismo menú pregunta cómo
+  guardarla.
   Tras un pulgar arriba, la confirmación ofrece **Añadir al dataset**: elige el
   dataset y la respuesta se guarda como respuesta de referencia; la
   confirmación se queda diez segundos, lo bastante para alcanzarla. Tras un

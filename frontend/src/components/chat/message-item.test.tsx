@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MessageItem } from "./message-item";
 import { MainChatContext } from "./main-chat-context";
@@ -73,12 +73,26 @@ vi.mock("./tool-call-card", () => ({
     </div>
   ),
 }));
-// The shortcuts are tested on their own; here it only matters where they are offered.
+// The shortcuts are tested on their own; here it only matters where they are
+// offered, so each is a menu row naming what it was handed.
 vi.mock("./turn-shortcuts", () => ({
-  TurnShortcuts: ({ request, agentId }: { request: string; agentId: string | null }) => (
-    <div data-testid="turn-shortcuts" data-agent={agentId ?? ""} data-request={request} />
-  ),
+  useTurnShortcuts: (input: { request: string; agentId: string | null } | null) => ({
+    actions: input
+      ? [
+          {
+            id: "keep",
+            label: `Keep: ${input.request} (${input.agentId ?? "no agent"})`,
+            icon: () => null,
+            onSelect: () => {},
+          },
+        ]
+      : [],
+    dialog: null,
+  }),
 }));
+vi.mock("@/components/datasets/use-dataset-target", () => ({ useCanAddToDataset: () => true }));
+const reactionsApi = vi.hoisted(() => ({ addReaction: vi.fn(), removeReaction: vi.fn() }));
+vi.mock("@/lib/message-reactions-api", () => reactionsApi);
 // What a turn left - memory notes, cards - is tested on its own; here only that
 // it sits above the time and actions, named by the agent that answered.
 vi.mock("./turn-extras", () => ({
@@ -88,9 +102,15 @@ vi.mock("./turn-extras", () => ({
     agentName ? <div data-testid="turn-extras" data-agent={agentName} /> : null,
 }));
 vi.mock("./skill-shortcut", () => ({
-  SkillShortcut: ({ request, answer }: { request: string; answer: string }) => (
-    <div data-testid="skill-shortcut" data-request={request} data-answer={answer} />
-  ),
+  useSkillShortcut: (input: { request: string; answer: string } | null) =>
+    input
+      ? {
+          id: "skill",
+          label: `Skill: ${input.request} -> ${input.answer}`,
+          icon: () => null,
+          onSelect: () => {},
+        }
+      : null,
 }));
 // Ratings own their own fetch; this file cares only that they are offered.
 vi.mock("./rating-buttons", () => ({
@@ -148,8 +168,19 @@ function item(
   return render(<MessageItem message={message(overrides)} {...props} />);
 }
 
+/** Open the message's "⋯" menu. */
+async function openActions() {
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+}
+
+/** What the message's "⋯" menu offers, by name, the menu left open. */
+async function actionNames(): Promise<string[]> {
+  await openActions();
+  return screen.getAllByRole("menuitem").map((row) => row.textContent ?? "");
+}
+
 beforeEach(() => {
-  useChatStore.setState({ messages: [], isStreaming: false });
+  useChatStore.setState({ messages: [], isStreaming: false, replyTo: null });
   useFilePreviewStore.getState().close();
   useSourcesPanelStore.getState().close();
   useAuthStore.setState({ user: null, avatarVersion: 0 });
@@ -249,75 +280,82 @@ describe("a turn in the transcript", () => {
     expect(screen.getByText("How long?")).toBeInTheDocument();
   });
 
-  it("lets the test panel pin a question, and unpin it, from the question itself (#2075)", () => {
+  it("lets the test panel pin a question, and unpin it, from the question's menu (#2075)", async () => {
     const toggle = vi.fn();
     const { unmount } = item(
       { role: "user", content: "Refunds?" },
       { pins: { pinned: [], toggle } },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Pin to ask again after each change" }));
+    await openActions();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Pin to ask again after each change" }),
+    );
     unmount();
 
     item({ role: "user", content: "Refunds?" }, { pins: { pinned: ["Refunds?"], toggle } });
-    fireEvent.click(screen.getByRole("button", { name: "Unpin this question" }));
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Unpin this question" }));
     expect(toggle.mock.calls).toEqual([["Refunds?"], ["Refunds?"]]);
   });
 
-  it("offers no pin outside the test panel, nor on an answer", () => {
+  it("offers no pin outside the test panel, nor on an answer", async () => {
     item({ role: "user", content: "Refunds?" });
-    expect(screen.queryByRole("button", { name: /Pin to ask again/ })).toBeNull();
+    expect(await actionNames()).not.toContain("Pin to ask again after each change");
   });
 
-  it("puts what the turn left under the answer and above its time and actions", () => {
+  it("puts what the turn left under the answer and above the question whether it helped", () => {
     item(
       { content: "Here they are", timestamp: new Date() },
-      { agent: { id: "a-1", slug: "support", name: "Support" } as Agent },
+      { agent: { id: "a-1", slug: "support", name: "Support" } as Agent, latest: true },
     );
 
     const extras = screen.getByTestId("turn-extras");
     expect(extras).toHaveAttribute("data-agent", "Support");
-    const time = screen.getByRole("button", { name: "rate" });
-    // Before the footer in the document: read with the answer, not after its receipt.
-    expect(extras.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const asked = screen.getByText("Was this helpful?");
+    // Before it in the document: read with the answer, not after its receipt.
+    expect(extras.compareDocumentPosition(asked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("offers to keep a person's request, but not an answer, nor in the test panel", () => {
-    const { rerender } = item(
+  it("offers to keep a person's request, but not an answer, nor in the test panel", async () => {
+    const { unmount } = item(
       { role: "user", content: "Refunds?" },
       { agent: { id: "a-1", slug: "support", name: "Support" } as Agent },
     );
-    expect(screen.getByTestId("turn-shortcuts")).toHaveAttribute("data-agent", "a-1");
-    expect(screen.getByTestId("turn-shortcuts")).toHaveAttribute("data-request", "Refunds?");
+    expect(await actionNames()).toContain("Keep: Refunds? (a-1)");
+    unmount();
 
-    rerender(<MessageItem message={message({ content: "Here they are" })} />);
-    expect(screen.queryByTestId("turn-shortcuts")).toBeNull();
+    const answer = render(<MessageItem message={message({ content: "Here they are" })} />);
+    expect((await actionNames()).filter((name) => name.startsWith("Keep"))).toEqual([]);
+    answer.unmount();
 
-    rerender(
+    render(
       <MessageItem
         message={message({ role: "user", content: "Refunds?" })}
         pins={{ pinned: [], toggle: vi.fn() }}
       />,
     );
-    expect(screen.queryByTestId("turn-shortcuts")).toBeNull();
+    expect((await actionNames()).filter((name) => name.startsWith("Keep"))).toEqual([]);
   });
 
-  it("offers to make a skill of a finished answer it was handed the request for", () => {
-    const { rerender } = render(
+  it("offers to make a skill of a finished answer it was handed the request for", async () => {
+    const { unmount } = render(
       <MessageItem message={message({ content: "Here they are" })} request="Refunds?" />,
     );
-    expect(screen.getByTestId("skill-shortcut")).toHaveAttribute("data-request", "Refunds?");
-    expect(screen.getByTestId("skill-shortcut")).toHaveAttribute("data-answer", "Here they are");
+    expect(await actionNames()).toContain("Skill: Refunds? -> Here they are");
+    unmount();
 
-    rerender(
+    // Still streaming: nothing to act on yet.
+    const streaming = render(
       <MessageItem
         message={message({ content: "Here they", isStreaming: true })}
         request="Refunds?"
       />,
     );
-    expect(screen.queryByTestId("skill-shortcut")).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    streaming.unmount();
 
-    rerender(<MessageItem message={message({ content: "Here they are" })} />);
-    expect(screen.queryByTestId("skill-shortcut")).toBeNull();
+    render(<MessageItem message={message({ content: "Here they are" })} />);
+    expect((await actionNames()).filter((name) => name.startsWith("Skill"))).toEqual([]);
   });
 
   it("names the agent that answered, and the version that did", () => {
@@ -471,8 +509,8 @@ describe("the ordered timeline", () => {
     it("copies the answer and the draft with the message's own action", async () => {
       item({ content: "Here you go.", toolCalls: [write] });
 
-      // The card's own copy buttons come first; the message's action is last.
-      await userEvent.click(screen.getAllByRole("button", { name: "Copy to clipboard" }).at(-1)!);
+      await openActions();
+      await userEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
 
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
         "Here you go.\n\n" + draftsAsText(draftsOf([write])),
@@ -482,7 +520,8 @@ describe("the ordered timeline", () => {
     it("offers the copy action when the draft is all the turn produced", async () => {
       item({ content: "", parts: [{ id: "p-d", type: "tool", toolCall: write }] });
 
-      await userEvent.click(screen.getAllByRole("button", { name: "Copy to clipboard" }).at(-1)!);
+      await openActions();
+      await userEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
 
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(draftsAsText(draftsOf([write])));
     });
@@ -640,8 +679,9 @@ describe("the ordered timeline", () => {
     const [answer, more] = getAllByTestId("markdown")
       .slice(-2)
       .map((node) => node.parentElement!);
-    expect(answer!.className).toContain("pt-1");
-    expect(more!.className).not.toContain("pt-1");
+    // Each is a bubble; the one after the thinking stands a little off it.
+    expect(answer!.className).toContain("mt-1");
+    expect(more!.className).not.toContain("mt-1");
   });
 
   it("skips a part with nothing in it yet", () => {
@@ -1048,34 +1088,64 @@ describe("what a person attached", () => {
   });
 });
 
-describe("the footer", () => {
-  it("stamps the time, offers a copy, and offers a rating", () => {
+describe("what can be done with a message", () => {
+  it("offers the six reactions, Reply and the rest behind one menu, the time at its foot", async () => {
+    item({ conversationId: "c-1" }, { onRegenerate: vi.fn() });
+
+    for (const emoji of ["👍", "❤️", "😂", "🎉", "😮", "👎"]) {
+      expect(screen.getByRole("button", { name: `React with ${emoji}` })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument();
+    expect(await actionNames()).toEqual([
+      "Copy",
+      "Regenerate response",
+      "Rate this answer",
+      "Add to dataset",
+      "Report",
+    ]);
+    expect(screen.getByText(/\d{1,2}:\d{2}/)).toBeInTheDocument();
+  });
+
+  it("asks whether the latest answer helped until it is rated, and no other", () => {
+    const { unmount } = item({}, { latest: true });
+    expect(screen.getByText("Was this helpful?")).toBeInTheDocument();
+    unmount();
+
+    const rated = item({ user_rating: 1 }, { latest: true });
+    expect(screen.queryByText("Was this helpful?")).toBeNull();
+    rated.unmount();
+
+    item();
+    expect(screen.queryByText("Was this helpful?")).toBeNull();
+  });
+
+  it("asks it under any answer somebody chose to rate", async () => {
     item();
 
-    expect(screen.getByText(/\d{1,2}:\d{2}/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "rate" })).toBeInTheDocument();
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Rate this answer" }));
+
+    expect(screen.getByText("Was this helpful?")).toBeInTheDocument();
   });
 
-  it("offers no rating on a person's own message", () => {
-    item({ role: "user", content: "x" });
-
-    expect(screen.queryByRole("button", { name: "rate" })).toBeNull();
-  });
-
-  it("offers no rating on an answer the server never saved", () => {
+  it("offers no rating on a person's own message, nor on an answer the server never saved", async () => {
     // A turn that failed before `message_saved` keeps its client id, which the
     // rating endpoint answers with "Message not found".
-    item({ isTemporaryId: true });
+    const { unmount } = item({ role: "user", content: "x" }, { latest: true });
+    expect(await actionNames()).not.toContain("Rate this answer");
+    expect(screen.queryByText("Was this helpful?")).toBeNull();
+    unmount();
 
-    expect(screen.queryByRole("button", { name: "rate" })).toBeNull();
+    item({ isTemporaryId: true }, { latest: true });
+    expect(await actionNames()).not.toContain("Rate this answer");
+    expect(screen.queryByText("Was this helpful?")).toBeNull();
   });
 
-  it("writes a rating back into the message it belongs to", async () => {
+  it("writes a rating back into the message it belongs to, and keeps asking where it was asked", async () => {
     // The store is the source of truth for the transcript; a rating that only
     // lived in the button would vanish on the next re-render.
     useChatStore.getState().addMessage(message());
-    item();
+    item({}, { latest: true });
 
     await userEvent.click(screen.getByRole("button", { name: "rate" }));
 
@@ -1083,69 +1153,149 @@ describe("the footer", () => {
       user_rating: 1,
       rating_count: { likes: 1, dislikes: 0 },
     });
+    // Its dialogs - what went wrong, add to a dataset - outlive the click.
+    expect(screen.getByText("Was this helpful?")).toBeInTheDocument();
   });
 
-  it("shows no footer at all while the answer is streaming", () => {
-    // Copying half an answer, or rating one, is worse than waiting.
-    item({ isStreaming: true });
+  it("offers nothing while the answer is streaming", () => {
+    // Copying half an answer, or reacting to one, is worse than waiting.
+    item({ isStreaming: true }, { latest: true });
 
-    expect(screen.queryByRole("button", { name: /copy/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "rate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "React with 👍" })).toBeNull();
+    expect(screen.queryByText("Was this helpful?")).toBeNull();
   });
 
   it("offers a regenerate only where the caller allows one", async () => {
     const onRegenerate = vi.fn();
     const { unmount } = item({}, { onRegenerate });
-    await userEvent.click(screen.getByRole("button", { name: "Regenerate response" }));
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Regenerate response" }));
     expect(onRegenerate).toHaveBeenCalled();
     unmount();
 
     item();
-    expect(screen.queryByRole("button", { name: "Regenerate response" })).toBeNull();
+    expect(await actionNames()).not.toContain("Regenerate response");
   });
 
   it("offers a fork of a saved answer where the caller may fork", async () => {
     const onFork = vi.fn();
     const { unmount } = item({ id: "m-9" }, { onFork });
-    await userEvent.click(screen.getByRole("button", { name: "Fork into a new conversation" }));
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Fork into a new conversation" }));
     expect(onFork).toHaveBeenCalledWith("m-9");
     unmount();
 
     // Not the owner's thread: the container passes no handler.
     item();
-    expect(screen.queryByRole("button", { name: "Fork into a new conversation" })).toBeNull();
+    expect(await actionNames()).not.toContain("Fork into a new conversation");
   });
 
-  it("never offers a fork of a person's message, a system note or an answer not yet saved", () => {
+  it("never offers a fork of a person's message, a system note or an answer not yet saved", async () => {
     const { unmount } = item({ role: "user", content: "x" }, { onFork: vi.fn() });
-    expect(screen.queryByRole("button", { name: "Fork into a new conversation" })).toBeNull();
+    expect(await actionNames()).not.toContain("Fork into a new conversation");
     unmount();
 
     const system = item({ role: "system", content: "x" }, { onFork: vi.fn() });
-    expect(screen.queryByRole("button", { name: "Fork into a new conversation" })).toBeNull();
+    expect(await actionNames()).not.toContain("Fork into a new conversation");
     system.unmount();
 
     item({ isTemporaryId: true }, { onFork: vi.fn() });
-    expect(screen.queryByRole("button", { name: "Fork into a new conversation" })).toBeNull();
+    expect(await actionNames()).not.toContain("Fork into a new conversation");
   });
 
-  it("never offers a regenerate on a person's own message", () => {
+  it("never offers a regenerate on a person's own message", async () => {
     item({ role: "user", content: "x" }, { onRegenerate: vi.fn() });
 
-    expect(screen.queryByRole("button", { name: "Regenerate response" })).toBeNull();
+    expect(await actionNames()).not.toContain("Regenerate response");
   });
 
-  it("shows no footer for a turn that produced no text", () => {
-    // A tool-only turn has nothing to copy.
+  it("offers nothing for a turn that produced no text", () => {
+    // A tool-only turn has nothing to copy, react to or reply to.
     item({ content: "" });
 
-    expect(screen.queryByRole("button", { name: /copy/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
   });
 
-  it("survives a message with no timestamp", () => {
+  it("survives a message with no timestamp", async () => {
     item({ timestamp: undefined as unknown as Date });
 
-    expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
+    expect(await actionNames()).toContain("Copy");
+  });
+});
+
+describe("reactions", () => {
+  const groups = [
+    { emoji: "👍", count: 2, mine: false, people: ["Anna Kowal", "Marek Wolny"] },
+    { emoji: "🎉", count: 3, mine: true, people: ["Anna Kowal", "Marek Wolny", "Kacper"] },
+  ];
+
+  beforeEach(() => {
+    reactionsApi.addReaction.mockReset();
+    reactionsApi.removeReaction.mockReset();
+    useAuthStore.setState({
+      user: { id: "u-1", email: "k@example.com", full_name: "Kacper" } as never,
+    });
+  });
+
+  it("sits on the message: who reacted by face while there are two, a number past that", () => {
+    item({ reactions: groups, conversationId: "c-1" });
+
+    const thumbs = screen.getByRole("button", { name: "👍 2: Anna Kowal, Marek Wolny" });
+    expect(thumbs).toHaveTextContent("AK");
+    expect(thumbs).toHaveTextContent("MW");
+    expect(thumbs).toHaveAttribute("aria-pressed", "false");
+    const party = screen.getByRole("button", { name: "🎉 3: Anna Kowal, Marek Wolny, Kacper" });
+    expect(party).toHaveTextContent("3");
+    expect(party).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("puts the reader's emoji on at once and takes the server's answer after", async () => {
+    const after = [{ emoji: "❤️", count: 1, mine: true, people: ["Kacper"] }];
+    let answer: (value: typeof after) => void = () => {};
+    reactionsApi.addReaction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    useChatStore.getState().addMessage(message({ conversationId: "c-1" }));
+    const view = item({ conversationId: "c-1" });
+
+    await userEvent.click(screen.getByRole("button", { name: "React with ❤️" }));
+    expect(reactionsApi.addReaction).toHaveBeenCalledWith("c-1", "m-1", "❤️");
+    expect(useChatStore.getState().messages[0]?.reactions).toEqual([
+      { emoji: "❤️", count: 1, mine: true, people: ["Kacper"] },
+    ]);
+
+    await act(async () => answer(after));
+    view.rerender(<MessageItem message={useChatStore.getState().messages[0]!} />);
+    expect(screen.getByRole("button", { name: "❤️ 1: Kacper" })).toBeInTheDocument();
+  });
+
+  it("takes the reader's own off with a click on its chip", async () => {
+    reactionsApi.removeReaction.mockResolvedValue([groups[0]]);
+    useChatStore.getState().addMessage(message({ conversationId: "c-1", reactions: groups }));
+    item({ conversationId: "c-1", reactions: groups });
+
+    await userEvent.click(screen.getByRole("button", { name: /^🎉 3/ }));
+
+    expect(reactionsApi.removeReaction).toHaveBeenCalledWith("c-1", "m-1", "🎉");
+    await vi.waitFor(() =>
+      expect(useChatStore.getState().messages[0]?.reactions).toEqual([groups[0]]),
+    );
+  });
+
+  it("puts back what was there when the server refuses", async () => {
+    reactionsApi.addReaction.mockRejectedValue(new Error("offline"));
+    useChatStore.getState().addMessage(message({ conversationId: "c-1", reactions: groups }));
+    item({ conversationId: "c-1", reactions: groups });
+
+    await userEvent.click(screen.getByRole("button", { name: "React with 😮" }));
+
+    await vi.waitFor(() => expect(useChatStore.getState().messages[0]?.reactions).toEqual(groups));
+  });
+
+  it("offers no reaction on a message the server has not saved", () => {
+    item({ conversationId: "c-1", isTemporaryId: true, reactions: groups });
+
+    expect(screen.queryByRole("button", { name: "React with 👍" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^👍 2/ })).toBeDisabled();
   });
 });
 
@@ -1172,8 +1322,9 @@ describe("what a turn cost, under the turn", () => {
     context: null,
   };
 
-  it("prices an assistant answer where the answer is", () => {
+  it("prices an assistant answer in its menu, beside the time", async () => {
     item({ usage });
+    await openActions();
 
     // Rounded to the cent, the exact figure on hover, and no token counts.
     expect(screen.getByText("$0.01")).toHaveAttribute("title", "$0.0125");
@@ -1430,7 +1581,7 @@ describe("a segment that continues the turn above it", () => {
 
     // The face and the name head the turn once, over the full-width column, so a
     // segment that continues it starts straight with its content.
-    expect(container.querySelector(".rounded-full")).toBeNull();
+    expect(container.querySelector("[data-agent-avatar]")).toBeNull();
     expect(screen.queryByText("Support")).toBeNull();
   });
 });
@@ -1447,29 +1598,32 @@ describe("the footer of a turn drawn in several messages", () => {
     context: null,
   };
 
-  it("says nothing under a segment the turn continues past", () => {
+  it("offers nothing on a segment the turn continues past", async () => {
     // The run reports what it has spent when it parks, so this used to put the
     // time, the tokens and the cost halfway up the answer.
     const { unmount } = item({ content: "Waiting.", usage: USAGE }, { endsTurn: false });
-    expect(screen.queryByTitle("$0.0133")).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
     unmount();
 
     // The same message where the turn does end, so the absence above is the
     // grouping and not a query that matches nothing.
     item({ content: "Waiting.", usage: USAGE });
+    await openActions();
     expect(screen.getByTitle("$0.0133")).toBeInTheDocument();
   });
 
-  it("draws the turn's figure under the message that ends it", () => {
-    // Recorded on an earlier segment, shown under the last one - one figure for
+  it("prices the turn on the message that ends it", async () => {
+    // Recorded on an earlier segment, shown on the last one - one figure for
     // one turn, where the answer actually ends.
     item({ content: "Six sheets." }, { turnUsage: USAGE });
+    await openActions();
 
     expect(screen.getByTitle("$0.0133")).toBeInTheDocument();
   });
 
-  it("falls back to its own figure when it is the whole turn", () => {
+  it("falls back to its own figure when it is the whole turn", async () => {
     item({ content: "Six sheets.", usage: USAGE });
+    await openActions();
 
     expect(screen.getByTitle("$0.0133")).toBeInTheDocument();
   });
@@ -1767,61 +1921,76 @@ describe("a routine created in the conversation", () => {
   });
 });
 
-describe("phone message actions", () => {
-  it.each(["user", "assistant"] as const)(
-    "offers an explicit toggle for a %s message",
-    async (role) => {
-      const regenerate = vi.fn();
-      item({ role }, { onRegenerate: regenerate });
-      const toggle = screen.getByRole("button", { name: "More" });
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      const controls = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-      expect(controls).toContainElement(screen.getByRole("button", { name: "Copy to clipboard" }));
-      await userEvent.click(toggle);
-      expect(toggle).toHaveAttribute("aria-expanded", "true");
-      if (role === "assistant") {
-        await userEvent.click(screen.getByRole("button", { name: "Regenerate response" }));
-        expect(regenerate).toHaveBeenCalledOnce();
-      }
-      await userEvent.click(toggle);
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-    },
-  );
+describe("on a phone", () => {
+  const row = () => document.querySelector("[data-message-id]")!;
+  const touchAt = (x: number, y = 100) => ({ touches: [{ clientX: x, clientY: y }] });
 
-  it("keeps stopped and interrupted voice status outside the folded actions", () => {
-    item({ wasStopped: true, turnId: "call:1:assistant", interrupted: true });
-    const toggle = screen.getByRole("button", { name: "More" });
-    const controls = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-    expect(controls).not.toContainElement(screen.getByText("stopped"));
-    expect(controls).not.toContainElement(screen.getByText("Voice"));
-    expect(controls).not.toContainElement(screen.getByText("Interrupted"));
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  it("opens the reactions and the actions on a long press, and closes before acting", async () => {
+    const regenerate = vi.fn();
+    item({ conversationId: "c-1" }, { onRegenerate: regenerate });
+
+    fireEvent.touchStart(row(), touchAt(10));
+    act(() => vi.advanceTimersByTime(500));
+
+    const sheet = screen.getByRole("dialog", { name: "Message actions" });
+    expect(within(sheet).getByRole("button", { name: "React with 👍" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Reply" })).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Regenerate response" }));
+    expect(regenerate).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 
-  it("keeps actions reachable on the final segment without repeating its speaker", async () => {
-    item({}, { continuesTurn: true, endsTurn: true });
-    const toggle = screen.getByRole("button", { name: "More" });
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.queryByText("Agent")).toBeNull();
+  it("takes a finger that moves for scrolling, not for a press", () => {
+    item({ conversationId: "c-1" });
+
+    fireEvent.touchStart(row(), touchAt(10));
+    fireEvent.touchMove(row(), touchAt(12, 140));
+    act(() => vi.advanceTimersByTime(600));
+
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 
-  it("does not offer a toggle before the streamed turn finishes", () => {
+  it("replies to a message pulled right past the threshold, and not to a short pull", () => {
+    item({ conversationId: "c-1" });
+
+    fireEvent.touchStart(row(), touchAt(10));
+    fireEvent.touchMove(row(), touchAt(40));
+    fireEvent.touchEnd(row());
+    expect(useChatStore.getState().replyTo).toBeNull();
+
+    fireEvent.touchStart(row(), touchAt(10));
+    fireEvent.touchMove(row(), touchAt(30));
+    fireEvent.touchMove(row(), touchAt(90));
+    fireEvent.touchEnd(row());
+    expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
+  });
+
+  it("pulls the reader's own message the other way", () => {
+    item({ role: "user", content: "Refunds?", conversationId: "c-1" });
+
+    fireEvent.touchStart(row(), touchAt(200));
+    fireEvent.touchMove(row(), touchAt(260));
+    fireEvent.touchMove(row(), touchAt(300));
+    fireEvent.touchEnd(row());
+    expect(useChatStore.getState().replyTo).toBeNull();
+
+    fireEvent.touchStart(row(), touchAt(200));
+    fireEvent.touchMove(row(), touchAt(170));
+    fireEvent.touchMove(row(), touchAt(120));
+    fireEvent.touchEnd(row());
+    expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
+  });
+
+  it("offers nothing before the streamed turn finishes", () => {
     item({ isStreaming: true });
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-  });
 
-  it("shows the latest answer's actions on a phone, and only on hover on a wider screen", () => {
-    item({}, { latest: true, onRegenerate: vi.fn() });
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    const regenerate = screen.getByRole("button", { name: "Regenerate response" });
-    const row = regenerate.parentElement!;
-    // A phone has no hover: there the row is in view, not behind "More".
-    expect(row.className).not.toContain("max-sm:hidden");
-    expect(row.className).toContain("max-sm:[&_button]:opacity-100");
-    // On a desktop nothing overrides each button's own hover reveal.
-    expect(row.className.split(" ")).not.toContain("[&_button]:opacity-100");
-    expect(regenerate.className).toContain("sm:opacity-0");
-    expect(regenerate.className).toContain("sm:group-hover:opacity-100");
+    fireEvent.touchStart(row(), touchAt(10));
+    act(() => vi.advanceTimersByTime(600));
+
+    expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 });
 
@@ -1928,7 +2097,8 @@ it("offers regeneration when a failed response contains only the failure notice"
   render(
     <MessageItem message={message({ content: "", runFailed: true })} onRegenerate={onRegenerate} />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "Regenerate response" }));
+  await openActions();
+  await userEvent.click(screen.getByRole("menuitem", { name: "Regenerate response" }));
   expect(onRegenerate).toHaveBeenCalledOnce();
 });
 
@@ -1953,7 +2123,8 @@ describe("reporting and blocking", () => {
   it("offers Report on a saved agent answer, without a block", async () => {
     moderation.report.mockResolvedValue({ id: "r-1", blocked_author: false });
     item({ conversationId: "c-1" });
-    await userEvent.click(screen.getByRole("button", { name: "Report" }));
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Report" }));
     expect(screen.getByRole("heading", { name: "Report this answer" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
     const send = screen.getByRole("button", { name: "Send report" });
@@ -1971,7 +2142,8 @@ describe("reporting and blocking", () => {
   it("reports a teammate's message and blocks its author when asked", async () => {
     moderation.report.mockResolvedValue({ id: "r-1", blocked_author: true });
     item({ role: "user", content: "rude words", sender: anna, conversationId: "c-1" });
-    await userEvent.click(screen.getByRole("button", { name: "Report" }));
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Report" }));
     await choose("Harassment");
     await userEvent.type(screen.getByRole("textbox", { name: /Details/ }), "  again  ");
     await userEvent.click(screen.getByRole("checkbox", { name: "Block Anna" }));
@@ -1986,7 +2158,8 @@ describe("reporting and blocking", () => {
   it("keeps the dialog open when the report is refused", async () => {
     moderation.report.mockRejectedValue(new Error("offline"));
     item({ conversationId: "c-1" });
-    await userEvent.click(screen.getByRole("button", { name: "Report" }));
+    await openActions();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Report" }));
     await choose("Offensive");
     await userEvent.click(screen.getByRole("button", { name: "Send report" }));
     expect(screen.getByRole("heading", { name: "Report this answer" })).toBeInTheDocument();
@@ -1994,12 +2167,12 @@ describe("reporting and blocking", () => {
     expect(screen.queryByRole("heading", { name: "Report this answer" })).toBeNull();
   });
 
-  it("offers no Report on the reader's own turn or an unsaved one", () => {
+  it("offers no Report on the reader's own turn or an unsaved one", async () => {
     const { unmount } = item({ role: "user", content: "mine", conversationId: "c-1" });
-    expect(screen.queryByRole("button", { name: "Report" })).toBeNull();
+    expect(await actionNames()).not.toContain("Report");
     unmount();
     item({ conversationId: "c-1", isTemporaryId: true });
-    expect(screen.queryByRole("button", { name: "Report" })).toBeNull();
+    expect(await actionNames()).not.toContain("Report");
   });
 
   it("folds a blocked teammate's message until the reader shows it", async () => {

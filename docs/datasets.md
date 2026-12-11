@@ -182,8 +182,10 @@ recorded in the [audit log](governance.md#audit).
 
 There are two ways in, and both make the same case:
 
-- **In the chat**, rate the answer, and the rating decides what the answer is
-  kept as. After a thumbs-up, the confirmation offers **Add to dataset**: choose
+- **In the chat**, rate the answer - **Was this helpful?** under the latest
+  answer, or **Rate this answer** in its **⋯** menu - and the rating decides
+  what the answer is kept as. **Add to dataset** in the same menu asks which
+  it is kept as. After a thumbs-up, the confirmation offers **Add to dataset**: choose
   the dataset and the answer is kept as the reference answer; the confirmation
   stays ten seconds, long enough to reach for it. After a
   thumbs-down, the dialog that asks what went wrong also offers **Add this

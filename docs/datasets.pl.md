@@ -1,5 +1,5 @@
 ---
-source_sha: "fbb040c6f8a6"
+source_sha: "a1d5ded1026f"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -189,7 +189,10 @@ usuwa ten jeden `'`. Eksport jest zapisywany w [dzienniku audytu](governance.md#
 
 Są dwie drogi i obie tworzą taki sam przypadek:
 
-- **W czacie** oceń odpowiedź, a ocena zdecyduje, jako co zostanie zachowana.
+- **W czacie** oceń odpowiedź - **Czy to pomogło?** pod najnowszą odpowiedzią
+  albo **Oceń tę odpowiedź** w jej menu **⋯** - a ocena zdecyduje, jako co
+  zostanie zachowana. **Dodaj do datasetu** w tym samym menu pyta, jako co ją
+  zachować.
   Po łapce w górę potwierdzenie proponuje **Dodaj do datasetu**: wybierz
   dataset, a odpowiedź zostanie zachowana jako odpowiedź wzorcowa;
   potwierdzenie zostaje na ekranie dziesięć sekund, wystarczająco długo, żeby

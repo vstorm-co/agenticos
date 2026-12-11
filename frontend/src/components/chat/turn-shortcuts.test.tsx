@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TurnShortcuts } from "./turn-shortcuts";
+import { useTurnShortcuts } from "./turn-shortcuts";
 import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 import type { TriggerTemplate } from "@/types/trigger-templates";
 import { Perm, type Permission } from "@/types/permissions";
@@ -45,6 +45,19 @@ vi.mock("@/components/triggers/trigger-form-dialog", () => ({
     return <div role="dialog" />;
   },
 }));
+
+/** The actions as the menu draws them, with the dialog the caller keeps mounted. */
+function TurnShortcuts(props: { request: string; agentId: string | null }) {
+  const { actions, dialog } = useTurnShortcuts(props);
+  return (
+    <>
+      {actions.map((action) => (
+        <button key={action.id} type="button" aria-label={action.label} onClick={action.onSelect} />
+      ))}
+      {dialog}
+    </>
+  );
+}
 
 const REQUEST = "Summarise yesterday's support tickets";
 

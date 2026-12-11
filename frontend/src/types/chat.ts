@@ -161,6 +161,8 @@ export interface ChatMessage {
   user_rating?: UserRating;
   /** Aggregate rating counts */
   rating_count?: { likes: number; dislikes: number } | null;
+  /** The emoji people put on this message, grouped, the reader's own marked. */
+  reactions?: ReactionGroup[];
   /** Reasoning trace from extended-thinking models. Rendered dimmed +
    *  collapsible above the final response. */
   thinking?: string;
@@ -936,4 +938,14 @@ export interface ConnectionRequest {
   catalog_key: string;
   name: string;
   gap: Exclude<PersonalServiceGapKind, "nobody_to_speak_as">;
+}
+
+/** One emoji on one message, as the reader sees it - `ReactionGroup` on the server. */
+export interface ReactionGroup {
+  emoji: string;
+  count: number;
+  /** Whether the reader is one of those who put it there. */
+  mine: boolean;
+  /** The first few people who reacted, by name, the reader included. */
+  people: string[];
 }
