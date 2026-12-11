@@ -1,5 +1,5 @@
 ---
-source_sha: "3b9f8076bd0d"
+source_sha: "0bc7f9c4ffb6"
 ---
 
 # Governance { #governance }
@@ -3315,9 +3315,9 @@ wird: einen Grund (saisonal, außerhalb der Plattform genutzt oder anderer), ein
 optionale Notiz und wie lange es gilt - 3 Monate, 6 Monate oder bis zum
 Widerruf. Es schließt die offenen Vorschläge der Ressource, und nach Ablauf
 schlägt der nächste Durchlauf sie nur dann erneut vor, wenn der Vorschlag noch
-zutrifft. Widerrufen kann es sein Autor oder jeder, der mit der Ressource etwas
-tun darf, mit **Nicht mehr behalten** oder dem **Rückgängig** der Meldung, die es
-bestätigt hat. Der Widerruf gibt sofort zurück, was das Behalten geschlossen hat:
+zutrifft. Widerrufen kann es jeder, der mit der Ressource etwas tun darf, sein
+Autor nur, solange er das noch darf, mit **Nicht mehr behalten** oder dem
+**Rückgängig** der Meldung, die es bestätigt hat. Der Widerruf gibt sofort zurück, was das Behalten geschlossen hat:
 Die Vorschläge öffnen sich mit ihren ursprünglichen Daten wieder, sofern sie noch
 zutreffen, und eine geplante Pause kehrt mit ihrem Tag und ihrer Warnung zurück,
 solange dieser Tag noch bevorsteht und die Einstellungen das Pausieren noch erlauben. Das Audit-Log zeichnet `housekeeping.keep_recorded` und

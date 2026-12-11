@@ -2934,9 +2934,9 @@ An API key reaches a watch's suggestion only when it was issued for both
 reason (seasonal, used outside the platform, or other), an optional note, and
 how long it holds - 3 months, 6 months or until revoked. It closes the
 resource's open suggestions, and after it expires the next pass suggests the
-resource again only if the suggestion still applies. Its author, or anybody who
-may act on the resource, can revoke it, with **Stop keeping** or the **Undo** on
-the message that confirmed it. Revoking gives back at once what the keep closed:
+resource again only if the suggestion still applies. Anybody who may act on the
+resource can revoke it, its author included only while they still may, with
+**Stop keeping** or the **Undo** on the message that confirmed it. Revoking gives back at once what the keep closed:
 the suggestions reopen with their original dates, if they still apply, and a
 planned pause returns with its day and its warning while that day is still
 ahead and the settings still allow pausing. The audit log records
