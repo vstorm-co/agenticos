@@ -250,7 +250,7 @@ class RoutineUnchanged:
             }
             saving: Decimal | None = None
             if spent is not None:
-                current = _fires_every_days(spent)
+                current = max(_fires_every_days(spent), _scheduled_every_days(routine))
                 params["watch_interval_minutes"] = _watch_minutes(current)
                 proposed = min((days for days in CADENCE_DAYS if days > current), default=None)
                 if routine.scheduled and proposed is not None:

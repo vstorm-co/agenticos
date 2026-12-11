@@ -465,6 +465,20 @@ class TestUnchanged:
         assert finding.params["watch_interval_minutes"] == 1440
         assert finding.estimated_monthly_usd is not None
 
+    async def test_a_routine_slowed_within_the_window_is_offered_longer_than_it_is_set(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _live(tenant, agent, interval_seconds=7 * 86400)
+        for days_ago in range(1, 30):
+            await _fire(db, tenant, routine, days_ago=days_ago, answer="Nothing new", cost="0.20")
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        finding = await _finding(db, routine.id, "routine_unchanged")
+        assert finding.params["fires_every_days"] == 7.0
+        assert finding.params["proposed_interval_seconds"] == 14 * 86400
+
     async def test_same_answers_older_than_the_fire_window_propose_no_cadence(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
