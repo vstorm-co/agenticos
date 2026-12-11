@@ -1,5 +1,5 @@
 ---
-source_sha: "8d8e427cc4be"
+source_sha: "859333d3ff54"
 ---
 
 # Governance { #governance }
@@ -3221,6 +3221,49 @@ Zakładki:
   nie ma, całą jego listę.
 - **Historia** jest opisana niżej.
 
+### Panel szczegółów { #housekeeping-detail }
+
+Kliknięcie karty albo Enter na niej otwiera zasób w panelu obok listy, w którym
+strzałki przechodzą do następnej karty i z powrotem; otwiera go też karta w
+**Ukrytych i zachowanych** oraz zasób we wpisie **Historii**. Adres zawiera
+`?item=<typ>:<id>`, więc link otwiera ten sam panel, i tak cotygodniowe
+podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
+
+- podpowiedzi dotyczące zasobu, które widzisz, także gdy wybrałeś dla niego
+  **Nigdy**, z zaplanowanym wstrzymaniem albo unieważnieniem i zachowaniem;
+- co robił w każdym z ostatnich 13 tygodni, od poniedziałku do niedzieli w
+  strefie czasowej z Twojego profilu: runy agenta, z zaznaczonymi tymi na
+  modelu, którego dotyczy podpowiedź o koszcie; runy rutyny albo obserwacji i
+  dni, w których jej wynik otwarto albo przeczytano; runy workflow, z tym, ile
+  z wciąż zachowanych się nie powiodło; synchronizacje bazy wiedzy i dni, w
+  których ją przeszukiwano; użycia skilla i agenty, które używały go najczęściej;
+  wiadomości wysłane botowi kanału i liczbę piszących osób; wywołania, na które
+  serwer MCP odpowiedział w tej organizacji, i liczbę agentów, które je
+  wykonały; runy profilu modelu; runy suity ewaluacji. Run liczy się tak jak
+  ostatnie użycie: test w Builderze, ewaluacja i kandydat Improve nie są
+  użyciem. Wykres zaznacza dzień ostatniego użycia i ostatnią zmianę profilu
+  modelu agenta. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
+  daty niżej;
+- tydzień, którego zapisów platforma już nie ma, jako niezachowany, a nie jako
+  zero, z powodem: zasób jeszcze nie istniał, [retencja](#retention) usunęła te
+  runy albo czaty albo dni odczytu nie były jeszcze zapisywane. Podaje datę, od
+  której tygodnie są zachowane, nigdy okres retencji;
+- temu, kto może widzieć kwoty (`runs:view` albo `budgets:manage`), ile wydał w
+  ostatnich 30 dniach i w każdym z trzech ostatnich miesięcy oraz w bieżącym do
+  dziś, z miesiącem, w który weszła retencja, oznaczonym jako niepełny. Tygodnie
+  agenta, rutyny, obserwacji, workflow i profilu modelu niosą też swój koszt.
+  Skill, serwer MCP, klucz API, klucz vaulta i fork skilla nie mają własnego
+  kosztu;
+- daty: utworzenia, pierwszej publikacji, ostatniego użycia, ostatniej zmiany,
+  pierwszej podpowiedzi, terminu zaplanowanego działania, końca zachowania i
+  wygaśnięcia klucza. Ostatnia zmiana to najnowszy wpis audytu o zasobie,
+  którego nie zapisały porządki;
+- pięć najnowszych wpisów jego **Historii**, z linkiem do reszty.
+
+Zasób, z którym nie możesz nic zrobić, odpowiada tak, jak odpowiedziałby
+nieistniejący. Panel czyta
+`GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
 ### Historia { #housekeeping-history }
 
 Zakładka **Historia** na stronie **Porządki** pokazuje, co postanowiono i
@@ -3301,8 +3344,12 @@ swoje działania oraz to, co polityka sama zrobiła z jego kluczami, rutynami i
 bazami wiedzy. Ta sama lista to `GET /api/v1/housekeeping/history`.
 
 Zakładka zawęża listę do jednego typu zasobu, a temu, kto czyta całość, także do
-jednej osoby: w API to `resource_type` i `actor_user_id`. Żaden z tych filtrów nie
-poszerza tego, co czyta członek.
+jednej osoby: w API to `resource_type` i `actor_user_id`. Razem z `resource_type`
+`resource_id` zawęża ją do jednego zasobu, tak jak link z panelu szczegółów:
+wpisy rutyny i suity ewaluacji zapisane na ich agencie, forka na jego skillu oraz
+źródeł synchronizacji bazy wiedzy, także usuniętych. Rutyna przeniesiona do innego
+agenta zachowuje wcześniejsze wpisy na agencie, który opuściła, i nie są one dla
+niej wyświetlane. Żaden z tych filtrów nie poszerza tego, co czyta członek.
 
 Każdy znajduje też swoją część z poziomu widżetu Porządki. Dopóki coś czeka na
 przegląd, **Przejrzyj wszystkie** na karcie otwiera stronę Porządki, na której
@@ -3391,7 +3438,7 @@ W każdy poniedziałek od 08:00 w strefie czasowej członka, albo w UTC, gdy jej
 nie ustawił, porządki wysyłają mu podsumowanie w skrzynce i e-mailem. Mówi, ile
 zasobów czeka na jego przegląd i, gdy kwoty są dla niego widoczne, ile by to
 oszczędziło miesięcznie. Wymienia pięć, którymi warto zająć się najpierw, z
-powodem i linkiem do jego listy przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
+powodem i linkiem do jego [panelu szczegółów](#housekeeping-detail) przy każdym, a resztę liczy według rodzaju. Każdy rodzaj prowadzi do
 filtra **Do przejrzenia** na swojej karcie. Pomija to, dla czego wybrał
 **Przypomnij później** albo **Nigdy**.
 

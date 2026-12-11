@@ -3046,6 +3046,46 @@ The tabs:
   whole list where it has none.
 - **History** is described below.
 
+### The detail panel { #housekeeping-detail }
+
+A click on a card, or Enter on it, opens the resource in a panel beside the
+list, where the arrows step to the next card and back; a card on **Hidden and
+kept** and the resource on a **History** entry open it too. The address carries
+`?item=<type>:<id>`, so a link opens the same panel, and the weekly digest
+links each resource it lists that way. The panel shows:
+
+- the suggestions you would see for the resource, also when you chose **Never**
+  for it, with a planned pause or revocation and a keep;
+- what it did in each of the last 13 weeks, Monday to Sunday in the time zone of
+  your profile: an agent's runs, with those on the model a cost suggestion is
+  about marked; a routine's or a watch's runs and the days its output was opened
+  or read; a workflow's runs, with how many of those still kept failed; a
+  knowledge base's syncs and the days it was searched; a skill's uses and the
+  agents that used it most; the messages people sent a channel bot and how many
+  people wrote; the calls an MCP server answered in this organization and how
+  many agents made them; a model profile's runs; an eval suite's runs. A run
+  counts as last use does: a Builder test, an eval and an Improve candidate are
+  not uses. The day it was last used, and an agent's latest move to another
+  model profile, are marked on the chart. An API key, a vault key and a skill
+  fork have no chart, only the dates below;
+- a week the platform no longer holds the records of as not kept, rather than as
+  zero, with why: the resource did not exist yet, [retention](#retention) has
+  removed those runs or chats, or read days were not recorded yet. It gives the
+  date the kept weeks start from, never the retention period;
+- for whoever may see amounts (`runs:view` or `budgets:manage`), what it spent
+  over the last 30 days and in each of the last three months and this one so
+  far, a month that retention cut into marked incomplete. An agent's, a
+  routine's, a watch's, a workflow's and a model profile's weeks carry their
+  cost too. A skill, an MCP server, an API key, a vault key and a skill fork
+  have no cost of their own;
+- dates: created, first published, last used, last changed, first suggested, a
+  planned action due, a keep ending and a key expiring. Last changed is the
+  newest audit entry about the resource that housekeeping did not write;
+- the five newest entries of its **History**, with a link to the rest.
+
+A resource you may not act on answers as one that does not exist would. The
+panel reads `GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
 ### History { #housekeeping-history }
 
 The **History** tab of the **Housekeeping** page lists what was decided and done
@@ -3123,8 +3163,13 @@ what they did, and what the policy did on its own to their own keys, routines an
 knowledge bases. The same list is `GET /api/v1/housekeeping/history`.
 
 The tab narrows the list to one type of resource and, for whoever reads all of
-it, to one person: `resource_type` and `actor_user_id` in the API. Neither
-widens what a member reads.
+it, to one person: `resource_type` and `actor_user_id` in the API. With
+`resource_type`, `resource_id` narrows it to one resource, as the detail panel's
+link does: a routine's and an eval suite's entries recorded on their agent, a
+skill fork's on its skill, and a knowledge base's sync sources, deleted ones
+included. A routine moved to another agent keeps its earlier entries on the
+agent it left, and they are not listed for it. None of these widens what a
+member reads.
 
 Everyone also finds their own part from the Housekeeping widget. While something
 waits for review, the card's **Review all** opens the Housekeeping page, where
@@ -3210,7 +3255,7 @@ Every Monday from 08:00 in each member's own time zone, or UTC when they have
 not set one, housekeeping sends them a digest in the inbox and by email. It
 says how many resources wait for their review and, when amounts are shown to
 them, what that would save each month. It names the five worth acting on
-first, with the reason for each and a link to its list, and counts the rest by
+first, with the reason for each and a link to its [detail panel](#housekeeping-detail), and counts the rest by
 type. Each type links to its tab's **To review** filter. What they chose **Remind me later** or
 **Never** for is left out.
 

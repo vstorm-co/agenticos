@@ -698,7 +698,7 @@ class ResourceUsageRead(BaseModel):
 class HousekeepingDigestItem(BaseModel):
     """One resource a member could clean up, as the weekly digest lists it.
 
-    `path` is the list whose To review filter holds it, where the digest links it.
+    `path` opens its detail panel on the Housekeeping page, where the digest links it.
     """
 
     resource_type: str

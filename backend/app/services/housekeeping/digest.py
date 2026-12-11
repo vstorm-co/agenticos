@@ -73,6 +73,11 @@ OVERVIEW_PATH = "/housekeeping"
 """The Housekeeping page, listing every type's suggestions at once."""
 
 
+def item_path(resource_type: str, resource_id: UUID) -> str:
+    """The Housekeeping page with one resource's detail panel open."""
+    return f"{OVERVIEW_PATH}?item={resource_type}:{resource_id}"
+
+
 def landing(role: str, top: list[HousekeepingFinding], organization_id: UUID) -> str:
     """Where the digest leads its reader: the Housekeeping page, or their first list.
 
@@ -276,7 +281,7 @@ class Digest:
                     estimated_monthly_usd=(finding.estimated_monthly_usd or None)
                     if money
                     else None,
-                    path=type_path(finding.resource_type, self.organization_id),
+                    path=item_path(finding.resource_type, finding.resource_id),
                 )
                 for finding in top
             ],

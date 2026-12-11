@@ -1,5 +1,5 @@
 ---
-source_sha: "8d8e427cc4be"
+source_sha: "859333d3ff54"
 ---
 
 # Governance { #governance }
@@ -3248,6 +3248,53 @@ Las pestañas:
   completa donde no la tiene.
 - **History** se describe más abajo.
 
+### El panel de detalle { #housekeeping-detail }
+
+Un clic en una tarjeta, o Enter sobre ella, abre el recurso en un panel junto a
+la lista, donde las flechas pasan a la tarjeta siguiente y vuelven; también lo
+abren una tarjeta de **Hidden and kept** y el recurso de una entrada de
+**History**. La dirección lleva `?item=<tipo>:<id>`, así que un enlace abre el
+mismo panel, y el resumen semanal enlaza así cada recurso que lista. El panel
+muestra:
+
+- las sugerencias que verías sobre el recurso, también si elegiste **Never**
+  para él, con una pausa o revocación planificada y una conservación;
+- lo que hizo en cada una de las últimas 13 semanas, de lunes a domingo en la
+  zona horaria de tu perfil: los runs de un agent, con marcados los que usan el
+  modelo del que trata una sugerencia de coste; los runs de una rutina o una
+  vigilancia y los días en que se abrió o leyó su resultado; los runs de un
+  workflow, con cuántos de los que aún se conservan fallaron; las
+  sincronizaciones de una base de conocimiento y los días en que se buscó en
+  ella; los usos de un skill y los agents que más lo usaron; los mensajes que la
+  gente envió a un bot de canal y cuántas personas escribieron; las llamadas
+  que un servidor MCP respondió en esta organización y cuántos agents las
+  hicieron; los runs de un perfil de modelo; los runs de una suite de
+  evaluación. Un run cuenta como cuenta el último uso: una prueba en el
+  Builder, un eval y un candidato de Improve no son usos. El gráfico marca el
+  día del último uso y el último cambio de un agent a otro perfil de modelo.
+  Una clave de API, una clave del vault y un fork de skill no tienen gráfico,
+  solo las fechas de abajo;
+- una semana cuyos registros la plataforma ya no tiene, como no conservada y no
+  como cero, con el motivo: el recurso aún no existía, la
+  [retención](#retention) eliminó esos runs o chats, o los días de lectura aún
+  no se registraban. Da la fecha desde la que se conservan las semanas, nunca
+  el periodo de retención;
+- a quien puede ver importes (`runs:view` o `budgets:manage`), lo que gastó en
+  los últimos 30 días y en cada uno de los tres últimos meses y en el actual
+  hasta hoy, con un mes en el que entró la retención marcado como incompleto.
+  Las semanas de un agent, una rutina, una vigilancia, un workflow y un perfil
+  de modelo llevan también su coste. Un skill, un servidor MCP, una clave de
+  API, una clave del vault y un fork de skill no tienen coste propio;
+- fechas: creación, primera publicación, último uso, último cambio, primera
+  sugerencia, vencimiento de una acción planificada, fin de una conservación y
+  caducidad de una clave. El último cambio es la entrada de auditoría más
+  reciente sobre el recurso que no escribió la limpieza;
+- las cinco entradas más recientes de su **History**, con un enlace al resto.
+
+Un recurso sobre el que no puedes actuar responde como respondería uno que no
+existe. El panel lee
+`GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
 ### Historial { #housekeeping-history }
 
 La pestaña **Historial** de la página **Housekeeping** muestra lo que se decidió
@@ -3330,8 +3377,13 @@ claves, rutinas y bases de conocimiento. La misma lista es
 `GET /api/v1/housekeeping/history`.
 
 La pestaña reduce la lista a un tipo de recurso y, para quien lee todo, a una
-persona: `resource_type` y `actor_user_id` en la API. Ninguno amplía lo que lee
-un miembro.
+persona: `resource_type` y `actor_user_id` en la API. Junto con `resource_type`,
+`resource_id` la reduce a un recurso, como hace el enlace del panel de detalle:
+las entradas de una rutina y de una suite de evaluación registradas en su agent,
+las de un fork en su skill y las de las fuentes de sincronización de una base de
+conocimiento, también las eliminadas. Una rutina movida a otro agent conserva
+sus entradas anteriores en el agent que dejó, y no se listan para ella. Ninguno
+amplía lo que lee un miembro.
 
 Cada persona encuentra además su parte desde el widget Housekeeping. Mientras
 algo espera revisión, **Review all** de la tarjeta abre la página Housekeeping,
@@ -3421,7 +3473,7 @@ Cada lunes desde las 08:00 en la zona horaria de cada miembro, o en UTC si no ha
 fijado ninguna, housekeeping le envía un resumen en el buzón y por correo. Dice
 cuántos recursos esperan su revisión y, cuando se le muestran importes, cuánto
 ahorraría eso al mes. Nombra los cinco que conviene atender primero, con el
-motivo de cada uno y un enlace a su lista, y cuenta el resto por tipo. Cada tipo enlaza con el filtro
+motivo de cada uno y un enlace a su [panel de detalle](#housekeeping-detail), y cuenta el resto por tipo. Cada tipo enlaza con el filtro
 **To review** de su pestaña. Lo que pospuso con **Remind me later** u ocultó
 con **Never** queda fuera.
 

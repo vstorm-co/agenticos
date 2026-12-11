@@ -1,5 +1,5 @@
 ---
-source_sha: "8d8e427cc4be"
+source_sha: "859333d3ff54"
 ---
 
 # Governance { #governance }
@@ -3441,6 +3441,56 @@ Die Tabs:
   Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
 - **Verlauf** ist unten beschrieben.
 
+### Das Detailpanel { #housekeeping-detail }
+
+Ein Klick auf eine Karte oder Enter auf ihr öffnet die Ressource in einem Panel
+neben der Liste, in dem die Pfeile zur nächsten Karte und zurück wechseln; eine
+Karte unter **Ausgeblendet und behalten** und die Ressource eines Eintrags im
+**Verlauf** öffnen es auch. Die Adresse trägt `?item=<typ>:<id>`, sodass ein
+Link dasselbe Panel öffnet, und so verlinkt die wöchentliche Übersicht jede
+Ressource, die sie auflistet. Das Panel zeigt:
+
+- die Vorschläge zur Ressource, die du sehen würdest, auch wenn du für sie
+  **Nie** gewählt hast, mit einer geplanten Pause oder einem Widerruf und einem
+  Behalten;
+- was sie in jeder der letzten 13 Wochen getan hat, Montag bis Sonntag in der
+  Zeitzone deines Profils: die Runs eines Agenten, wobei die auf dem Modell
+  markiert sind, um das es in einem Kostenvorschlag geht; die Runs einer
+  Routine oder Beobachtung und die Tage, an denen ihre Ausgabe geöffnet oder
+  gelesen wurde; die Runs eines Workflows, mit wie vielen der noch
+  aufbewahrten fehlgeschlagen sind; die Synchronisierungen einer Wissensbasis
+  und die Tage, an denen sie durchsucht wurde; die Nutzungen eines Skills und
+  die Agenten, die ihn am meisten genutzt haben; die Nachrichten, die Menschen
+  an einen Kanal-Bot geschickt haben, und wie viele Personen geschrieben haben;
+  die Aufrufe, die ein MCP-Server in dieser Organisation beantwortet hat, und
+  wie viele Agenten sie gemacht haben; die Runs eines Modellprofils; die Runs
+  einer Eval-Suite. Ein Run zählt so wie die letzte Nutzung: ein Test im
+  Builder, ein Eval und ein Improve-Kandidat sind keine Nutzung. Das Diagramm
+  markiert den Tag der letzten Nutzung und den letzten Wechsel eines Agenten
+  zu einem anderen Modellprofil. Ein API-Schlüssel, ein Vault-Schlüssel und ein
+  Skill-Fork haben kein Diagramm, nur die Daten unten;
+- eine Woche, deren Datensätze die Plattform nicht mehr hat, als nicht
+  aufbewahrt statt als null, mit dem Grund: die Ressource gab es noch nicht,
+  die [Aufbewahrung](#retention) hat diese Runs oder Chats entfernt, oder
+  Lesetage wurden noch nicht erfasst. Es nennt das Datum, ab dem die Wochen
+  aufbewahrt sind, nie die Aufbewahrungsfrist;
+- für wen Beträge sehen darf (`runs:view` oder `budgets:manage`), was sie in
+  den letzten 30 Tagen und in jedem der letzten drei Monate und im laufenden
+  bis heute ausgegeben hat, wobei ein Monat, in den die Aufbewahrung
+  eingeschnitten hat, als unvollständig markiert ist. Die Wochen eines Agenten,
+  einer Routine, einer Beobachtung, eines Workflows und eines Modellprofils
+  tragen auch ihre Kosten. Ein Skill, ein MCP-Server, ein API-Schlüssel, ein
+  Vault-Schlüssel und ein Skill-Fork haben keine eigenen Kosten;
+- Daten: erstellt, zuerst veröffentlicht, zuletzt genutzt, zuletzt geändert,
+  zuerst vorgeschlagen, eine geplante Aktion fällig, ein Behalten endet und ein
+  Schlüssel läuft ab. Zuletzt geändert ist der neueste Audit-Eintrag zur
+  Ressource, den nicht das Aufräumen geschrieben hat;
+- die fünf neuesten Einträge ihres **Verlaufs**, mit einem Link zum Rest.
+
+Eine Ressource, um die du dich nicht kümmern darfst, antwortet so, wie eine
+nicht vorhandene antworten würde. Das Panel liest
+`GET /api/v1/housekeeping/items/{resource_type}/{resource_id}`.
+
 ### Verlauf { #housekeeping-history }
 
 Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen
@@ -3530,8 +3580,14 @@ Schlüsseln, Routinen und Wissensdatenbanken getan hat. Dieselbe Liste liefert
 `GET /api/v1/housekeeping/history`.
 
 Der Tab grenzt die Liste auf einen Ressourcentyp ein und, für wen alles liest, auf
-eine Person: `resource_type` und `actor_user_id` in der API. Keiner der Filter
-erweitert, was ein Mitglied liest.
+eine Person: `resource_type` und `actor_user_id` in der API. Zusammen mit
+`resource_type` grenzt `resource_id` sie auf eine Ressource ein, wie es der Link
+des Detailpanels tut: die Einträge einer Routine und einer Eval-Suite, die auf
+ihrem Agenten erfasst sind, die eines Forks auf seinem Skill und die der
+Synchronisierungsquellen einer Wissensbasis, auch gelöschter. Eine Routine, die
+zu einem anderen Agenten verschoben wurde, behält ihre früheren Einträge auf dem
+Agenten, den sie verlassen hat, und sie werden für sie nicht gelistet. Keiner der
+Filter erweitert, was ein Mitglied liest.
 
 Jede Person findet ihren eigenen Teil auch über das Aufräumen-Widget. Solange
 etwas auf Prüfung wartet, öffnet **Alle prüfen** der Karte die Seite Aufräumen,
@@ -3622,7 +3678,7 @@ Jeden Montag ab 08:00 in der eigenen Zeitzone eines Mitglieds, oder in UTC, wenn
 es keine eingestellt hat, schickt ihm das Aufräumen eine Übersicht in den
 Posteingang und per E-Mail. Sie sagt, wie viele Ressourcen auf seine Prüfung
 warten und, wenn ihm Beträge angezeigt werden, was das im Monat sparen würde.
-Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede und einem Link zu ihrer Liste, und zählt
+Sie nennt die fünf, die sich zuerst lohnen, mit dem Grund für jede und einem Link zu ihrem [Detailpanel](#housekeeping-detail), und zählt
 den Rest nach Art. Jede Art verlinkt den Filter **Zu prüfen** ihres Tabs. Was
 es mit **Später erinnern** zurückgestellt oder mit **Nie** ausgeblendet hat,
 fehlt.
