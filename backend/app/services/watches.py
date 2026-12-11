@@ -564,7 +564,7 @@ class WatchService:
             action=action,
             target_type="watch",
             target_id=str(watch.id),
-            details=None if reason is None else {"reason": reason},
+            details={"name": watch.title} | ({} if reason is None else {"reason": reason}),
         )
 
     async def delete(self, ctx: AuthContext, watch_id: UUID) -> None:
@@ -580,6 +580,7 @@ class WatchService:
             routine_id=watch.id,
             routine_kind="watch",
         )
+        await self._audit(ctx, watch, "watch.deleted")
         await watch_repo.delete(self.db, watch)
 
     async def _own(

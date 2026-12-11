@@ -60,7 +60,12 @@ RESOURCE_ACTIONS: dict[str, ResourceAction] = {
     "agent.trigger_paused": ResourceAction(AuditTarget("routine", "trigger_id"), "paused"),
     "agent.trigger_deleted": ResourceAction(AuditTarget("routine", "trigger_id"), "deleted"),
     "watch.archived": ResourceAction(AuditTarget("watch"), "archived"),
+    "watch.deleted": ResourceAction(AuditTarget("watch"), "deleted"),
     "knowledge_base.archived": ResourceAction(AuditTarget("knowledge_base"), "archived"),
+    "knowledge_base.deleted": ResourceAction(AuditTarget("knowledge_base"), "deleted"),
+    "sync_source.deleted": ResourceAction(
+        AuditTarget("knowledge_base", "knowledge_base_id"), "changed"
+    ),
     "sync_source.updated": ResourceAction(
         AuditTarget("knowledge_base", "knowledge_base_id", only_if=("is_active", "false")),
         "paused",

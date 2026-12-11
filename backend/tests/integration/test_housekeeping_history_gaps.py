@@ -1,0 +1,98 @@
+"""What History used to miss: deletions, restores, an archive's cascade and the master switch."""
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.permissions import AuthContext
+from app.db.models.audit_log import AppAdminAuditLog
+from app.schemas.housekeeping import HousekeepingHistoryItem
+from app.services.housekeeping import HousekeepingService
+from app.services.knowledge_base import KnowledgeBaseService
+from app.services.sync_source import SyncSourceService
+from app.services.watches import WatchService
+from tests.integration.test_housekeeping import Tenant, _days_ago
+from tests.integration.test_housekeeping_history import _suggest
+from tests.integration.test_housekeeping_knowledge import _base, _source
+from tests.integration.test_housekeeping_personal_mcp import _own, _tracking
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+async def tenant(db: AsyncSession) -> Tenant:
+    tenant = await Tenant(db).setup()
+    await _tracking(db, days_ago=1000)
+    return tenant
+
+
+async def _history(tenant: Tenant, caller: AuthContext) -> list[HousekeepingHistoryItem]:
+    return (await HousekeepingService(tenant.db).history(caller)).items
+
+
+async def _actions(db: AsyncSession, action: str) -> list[AppAdminAuditLog]:
+    return list(await db.scalars(select(AppAdminAuditLog).where(AppAdminAuditLog.action == action)))
+
+
+class TestDeletes:
+    async def test_deleting_a_flagged_knowledge_base_is_audited_and_listed_by_name(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        name = base.name
+        await _suggest(tenant, "knowledge_base", base.id, rule="knowledge_unsearched")
+
+        await KnowledgeBaseService(db).delete(base.id, ctx=tenant.owner)
+
+        [row] = await _actions(db, "knowledge_base.deleted")
+        assert (row.actor_user_id, row.target_id) == (tenant.owner.user_id, str(base.id))
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_type, item.resource_id, item.resource_name) == (
+            "deleted",
+            "knowledge_base",
+            base.id,
+            name,
+        )
+        assert item.reason == "knowledge_unsearched"
+
+    async def test_deleting_a_flagged_watch_is_audited_and_listed_by_name(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        own = await _own(db, tenant.owner, created_days=1)
+        watch = await tenant.watch(tenant.owner, connection_id=own.id, created_at=_days_ago(90))
+        title = watch.title
+        await _suggest(tenant, "watch", watch.id, rule="routine_paused")
+
+        await WatchService(db).delete(tenant.owner, watch.id)
+
+        [row] = await _actions(db, "watch.deleted")
+        assert row.details == {"name": title}
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_type, item.resource_name) == ("deleted", "watch", title)
+
+    async def test_deleting_a_flagged_base_s_sync_source_is_a_change_to_the_base(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        source = await _source(tenant, base)
+        await _suggest(tenant, "knowledge_base", base.id, rule="kb_sync_cadence")
+
+        await SyncSourceService(db).delete_source(str(source.id), ctx=tenant.owner)
+
+        [item] = await _history(tenant, tenant.owner)
+        assert (item.kind, item.resource_type, item.resource_id, item.resource_name) == (
+            "changed",
+            "knowledge_base",
+            base.id,
+            base.name,
+        )
+
+    async def test_deleting_one_with_nothing_suggested_is_audited_but_not_listed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+
+        await KnowledgeBaseService(db).delete(base.id, ctx=tenant.owner)
+
+        assert len(await _actions(db, "knowledge_base.deleted")) == 1
+        assert await _history(tenant, tenant.owner) == []
