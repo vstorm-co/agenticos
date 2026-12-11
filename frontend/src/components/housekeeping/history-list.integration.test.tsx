@@ -193,10 +193,13 @@ describe("the housekeeping history", () => {
 
   it("narrows to the one resource a link names, until its chip or the type is changed", async () => {
     const id = "6f1c2a4e-0000-4000-8000-000000000001";
-    const onResource = vi.fn();
+    const onClearResource = vi.fn();
     answer([item({ resource_type: "routine", resource_id: id, resource_name: "Nightly sync" })]);
     const { rerender } = render(
-      <HousekeepingHistoryList resource={{ type: "routine", id }} onResource={onResource} />,
+      <HousekeepingHistoryList
+        resource={{ type: "routine", id }}
+        onClearResource={onClearResource}
+      />,
       { wrapper },
     );
     await screen.findAllByText("Nightly sync");
@@ -205,12 +208,12 @@ describe("the housekeeping history", () => {
       params: { ...PLAIN, resource_type: "routine", resource_id: id },
     });
     await userEvent.click(screen.getByRole("button", { name: "Remove the Nightly sync filter" }));
-    expect(onResource).toHaveBeenLastCalledWith(null);
+    expect(onClearResource).toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
     await userEvent.click(await screen.findByRole("option", { name: "Agent" }));
-    expect(onResource).toHaveBeenCalledTimes(2);
-    rerender(<HousekeepingHistoryList resource={null} onResource={onResource} />);
+    expect(onClearResource).toHaveBeenCalledTimes(2);
+    rerender(<HousekeepingHistoryList resource={null} onClearResource={onClearResource} />);
     expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", {
       params: { ...PLAIN, resource_type: "agent" },
     });

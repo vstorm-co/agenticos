@@ -6770,6 +6770,10 @@
         "title": "Examiner, mettre de côté et consulter l'historique",
         "body": "À examiner affiche une carte par ressource, les plus gros gains d'abord. Masqués et conservés liste ce que vous avez reporté, mis en sourdine ou conservé, et Historique qui a décidé quoi et ce qu'a fait le rangement."
       },
+      "housekeeping-detail": {
+        "title": "Ouvrir une carte pour tout voir",
+        "body": "Une carte s'ouvre à côté de la liste : ce que la ressource a fait semaine après semaine, pourquoi elle est suggérée, ce qui va se passer et ce que change chaque action. Les flèches du clavier passent à la carte suivante."
+      },
       "skills-import": {
         "title": "Importer un paquet",
         "body": "Choisissez un dossier de compétence ou un ZIP avec SKILL.md. Les fichiers et métadonnées sont conservés. L’import n’exécute ni scripts, ni tests, ni installation."
@@ -29418,6 +29422,159 @@
         "caption": "qui a décidé quoi, et ce qu'a fait le rangement",
         "today": "Aujourd'hui",
         "yesterday": "Hier"
+      }
+    },
+    "detail": {
+      "label": "Détails de la suggestion",
+      "unnamed": "Ressource sans nom",
+      "open": "{type, select, agent {Ouvrir l'agent} workflow {Ouvrir le workflow} routine {Ouvrir la routine} watch {Ouvrir la veille} knowledge_base {Ouvrir la base de connaissances} skill {Ouvrir le skill} skill_fork {Ouvrir le skill} mcp_connection {Ouvrir l'intégration} channel_bot {Ouvrir le canal} api_key {Ouvrir les clés API} secret {Ouvrir le vault} eval_suite {Ouvrir la suite d'évaluation} model_profile {Ouvrir les modèles} other {Ouvrir la ressource}}",
+      "noSaving": "aucune économie",
+      "couldSave": "économie possible par mois",
+      "resize": "Redimensionner les détails",
+      "back": "Suggestions",
+      "stepPrevious": "Suggestion précédente",
+      "stepNext": "Suggestion suivante",
+      "next": {
+        "title": "Ce qui va se passer",
+        "planned": "{kind, select, revoke {Révocation} other {Mise en pause}} par le rangement le <b>{date}</b> · {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
+        "undoable": "Peut être annulé",
+        "notUndoable": "Ne peut pas être annulé",
+        "consequence": {
+          "pause": "La ressource s'arrête jusqu'à ce que quelqu'un la reprenne ; rien n'est supprimé.",
+          "revoke": "Tout ce qui envoie encore cette clé est refusé et a besoin d'une nouvelle clé."
+        },
+        "nothing": "Rien n'est prévu",
+        "member": "Le rangement ne prévoit rien sur ce qui vous concerne.",
+        "nothingFor": {
+          "agent": "Le rangement n'archive jamais un agent de lui-même. L'agent reste tel quel jusqu'à ce que quelqu'un décide.",
+          "workflow": "Le rangement n'archive jamais un workflow de lui-même.",
+          "routine": "Le rangement ne change jamais une planification de lui-même. La routine continue de s'exécuter jusqu'à ce que quelqu'un décide.",
+          "watch": "Le rangement ne met jamais une veille en pause de lui-même.",
+          "knowledge_base": "Le rangement ne met en pause les synchronisations de lui-même que là où la règle est activée.",
+          "skill": "Le rangement n'archive jamais un skill de lui-même.",
+          "skill_fork": "Le rangement n'archive jamais un fork de lui-même.",
+          "mcp_connection": "Le rangement n'archive jamais une intégration de lui-même.",
+          "channel_bot": "Le rangement ne désactive jamais un canal de lui-même.",
+          "api_key": "Le rangement ne révoque une clé de lui-même que là où la règle est activée, après un avertissement.",
+          "secret": "Le rangement ne supprime jamais une clé du vault de lui-même.",
+          "eval_suite": "Le rangement ne met jamais une suite d'évaluation en pause de lui-même.",
+          "model_profile": "Le rangement ne retire jamais un modèle de lui-même."
+        },
+        "kept": "{until, select, never {Conservé jusqu'à ce que quelqu'un l'arrête} other {Conservé jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
+        "muted": "Vous avez choisi de ne plus recevoir de rappel à ce sujet.",
+        "snoozed": "Reporté au {date}."
+      },
+      "notInList": "Absent de cette liste",
+      "position": "{index} sur {total} · {title}",
+      "close": "Fermer",
+      "notFound": "Cette suggestion n'existe plus, ou vous n'avez pas accès à elle.",
+      "loadFailed": "Impossible de charger les détails.",
+      "footer": "<key>←</key> <key>→</key> suggestion précédente / suivante · <key>Esc</key> fermer",
+      "activity": {
+        "title": "Activité",
+        "window": "90 derniers jours, par semaine",
+        "chart": "Activité par semaine",
+        "flagged": "Sur {model, select, none {le modèle coûteux} other {{model}}}",
+        "measure": {
+          "runs": "Runs",
+          "fires": "Exécutions",
+          "opened_days": "Jours où les résultats ont été ouverts",
+          "read_days": "Jours où les résultats ont été lus",
+          "syncs": "Synchronisations",
+          "search_days": "Jours de consultation",
+          "uses": "Utilisations",
+          "messages": "Messages",
+          "calls": "Appels d'outils",
+          "eval_runs": "Runs d'évaluation",
+          "other": "Sur d'autres modèles"
+        },
+        "events": "Événements",
+        "empty": {
+          "agent": "Personne ne l'a exécuté au cours de ces 90 jours",
+          "routine": "Aucune exécution au cours de ces 90 jours",
+          "watch": "Aucune exécution au cours de ces 90 jours",
+          "workflow": "Aucune exécution au cours de ces 90 jours",
+          "knowledge_base": "Ni synchronisée ni consultée au cours de ces 90 jours",
+          "skill": "Aucun agent ne l'a utilisé au cours de ces 90 jours",
+          "channel_bot": "Personne ne lui a écrit au cours de ces 90 jours",
+          "mcp_connection": "Aucun agent ne l'a appelée au cours de ces 90 jours",
+          "model_profile": "Aucun run ne l'a utilisé au cours de ces 90 jours",
+          "eval_suite": "Aucune exécution au cours de ces 90 jours"
+        },
+        "gap": {
+          "created": "Création la semaine du {date} ; il n'y a rien avant.",
+          "retention": "Les semaines plus anciennes ne sont plus conservées. Le graphique commence le {date}.",
+          "tracking_started": "La lecture a été enregistrée pour la première fois la semaine du {date}."
+        },
+        "before": "← Dernière utilisation le {date}",
+        "notKept": "Données non conservées",
+        "spent": "{amount} dépensés",
+        "week": "Semaine du {date}",
+        "lastUsedOn": "Dernière utilisation le {date}",
+        "modelChange": "{model, select, none {Modèle changé} other {Passage à {model}}} · {date}",
+        "figures": {
+          "failed": "Échecs",
+          "callers": "Agents appelants",
+          "people": "Personnes ayant écrit",
+          "agents": "Agents qui l'utilisent",
+          "lastUsed": "Dernière utilisation",
+          "notUsed": "Aucune trace"
+        }
+      },
+      "months": {
+        "title": "Coût par mois",
+        "soFar": "{month} jusqu'ici",
+        "incomplete": "incomplet",
+        "compare": "Suivre la suggestion économiserait environ <b>{saving}</b> sur un coût de {cost} par mois."
+      },
+      "timeline": {
+        "title": "Ce que l'on en sait",
+        "lead": {
+          "api_key": "Les clés API n'enregistrent pas leur utilisation jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
+          "secret": "Le vault n'enregistre pas l'utilisation jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
+          "skill_fork": "L'utilisation d'un fork n'est pas enregistrée jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré."
+        },
+        "kind": {
+          "created": "Création",
+          "first_published": "Première publication",
+          "last_used": "Dernière utilisation",
+          "last_changed": "Dernière modification",
+          "suggestion_raised": "Première suggestion",
+          "action_planned": "Action du rangement",
+          "kept_until": "Conservé jusqu'au",
+          "expires": "Expiration"
+        },
+        "neverUsed": "Aucune utilisation enregistrée"
+      },
+      "why": {
+        "title": "Pourquoi cette suggestion",
+        "saving": "{amount} par mois",
+        "first": "Suggéré pour la première fois le {date}"
+      },
+      "actions": {
+        "title": "Ce que vous pouvez faire",
+        "effect": {
+          "archive": "Archive la ressource. Ses réglages et son historique restent, et elle peut être restaurée.",
+          "pause": "Arrête ses exécutions. Ses réglages restent ; vous pouvez la reprendre à tout moment.",
+          "deactivate": "Désactive la ressource. Elle ne répond plus jusqu'à ce qu'elle soit réactivée.",
+          "open": "Ouvre la ressource là où elle se trouve, pour la modifier sur place."
+        },
+        "saves": "Économise environ {amount} par mois.",
+        "keepEffect": "Personne dans l'organisation n'est relancé à ce sujet avant la fin de la conservation ; vous indiquez pourquoi et pour combien de temps.",
+        "keepPersonal": "Vous n'êtes plus relancé à ce sujet avant la fin de la conservation.",
+        "callsOff": "Annule la {kind, select, revoke {révocation} other {mise en pause}}.",
+        "remindEffect": "Masque la suggestion pendant une semaine ou un mois, puis elle revient ici.",
+        "stillHappens": "La {kind, select, revoke {révocation} other {mise en pause}} du {date} a quand même lieu.",
+        "never": "Ne plus me le rappeler",
+        "neverEffect": "Arrête ces suggestions pour cette ressource ; vous pouvez l'annuler dans Masqués et conservés.",
+        "remindNowEffect": "Remet la suggestion dans À examiner dès maintenant.",
+        "unmuteEffect": "Ses suggestions réapparaissent dès le prochain passage.",
+        "stopKeepingEffect": "Met fin à la conservation ; la ressource peut de nouveau être suggérée dès le prochain passage."
+      },
+      "history": {
+        "title": "Historique",
+        "all": "Tout voir dans Historique ({count})",
+        "none": "Rien ne lui est encore arrivé."
       }
     }
   },

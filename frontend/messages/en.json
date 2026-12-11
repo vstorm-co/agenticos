@@ -6862,6 +6862,10 @@
         "title": "Review, set aside and look back",
         "body": "To review shows one card per resource, the biggest wins first. Hidden and kept lists what you snoozed, muted or kept, and History who decided what and what housekeeping did."
       },
+      "housekeeping-detail": {
+        "title": "Open a card for the whole story",
+        "body": "A card opens beside the list: what the resource did week by week, why it is suggested, what happens next and what each action changes. The arrow keys step to the next card."
+      },
       "org-system-agents": {
         "title": "Background services",
         "body": "Choose models and budgets for platform services and review their usage. Daily briefing settings are in Proactivity."
@@ -31309,6 +31313,159 @@
         "caption": "who decided what, and what housekeeping did",
         "today": "Today",
         "yesterday": "Yesterday"
+      }
+    },
+    "detail": {
+      "label": "Suggestion details",
+      "unnamed": "Unnamed resource",
+      "open": "Open {type, select, agent {agent} workflow {workflow} routine {routine} watch {watch} knowledge_base {knowledge base} skill {skill} skill_fork {skill} mcp_connection {integration} channel_bot {channel} api_key {API keys} secret {vault} eval_suite {eval suite} model_profile {models} other {resource}}",
+      "noSaving": "no saving",
+      "couldSave": "could save a month",
+      "resize": "Resize the details",
+      "back": "Suggestions",
+      "stepPrevious": "Previous suggestion",
+      "stepNext": "Next suggestion",
+      "next": {
+        "title": "What happens next",
+        "planned": "Housekeeping {kind, select, revoke {revokes} other {pauses}} it on <b>{date}</b> · {days, plural, =0 {today} one {in # day} other {in # days}}",
+        "undoable": "Can be undone",
+        "notUndoable": "Can't be undone",
+        "consequence": {
+          "pause": "It stops until somebody resumes it; nothing is deleted.",
+          "revoke": "Anything still sending this key is refused and needs a new key."
+        },
+        "nothing": "Nothing is planned",
+        "member": "Housekeeping plans nothing on what is yours.",
+        "nothingFor": {
+          "agent": "Housekeeping never archives an agent by itself. It stays as it is until somebody decides.",
+          "workflow": "Housekeeping never archives a workflow by itself.",
+          "routine": "Housekeeping never changes a schedule by itself. It keeps running until somebody decides.",
+          "watch": "Housekeeping never pauses a watch by itself.",
+          "knowledge_base": "Housekeeping pauses syncs by itself only where the policy is switched on.",
+          "skill": "Housekeeping never archives a skill by itself.",
+          "skill_fork": "Housekeeping never archives a fork by itself.",
+          "mcp_connection": "Housekeeping never archives an integration by itself.",
+          "channel_bot": "Housekeeping never switches a channel off by itself.",
+          "api_key": "Housekeeping revokes a key by itself only where the policy is switched on, after a warning.",
+          "secret": "Housekeeping never deletes a vault key by itself.",
+          "eval_suite": "Housekeeping never pauses an eval suite by itself.",
+          "model_profile": "Housekeeping never removes a model by itself."
+        },
+        "kept": "{until, select, never {Kept until somebody stops it} other {Kept until {until}}}{who, select, you { · by you} nobody {} other { · by {name}}}",
+        "muted": "You chose never to be reminded about it.",
+        "snoozed": "Put off until {date}."
+      },
+      "notInList": "Not in this list",
+      "position": "{index} of {total} · {title}",
+      "close": "Close",
+      "notFound": "This suggestion no longer exists, or it isn't yours to see.",
+      "loadFailed": "The details could not be loaded.",
+      "footer": "<key>←</key> <key>→</key> previous / next suggestion · <key>Esc</key> close",
+      "activity": {
+        "title": "Activity",
+        "window": "last 90 days, by week",
+        "chart": "Activity by week",
+        "flagged": "On {model, select, none {the costly model} other {{model}}}",
+        "measure": {
+          "runs": "Runs",
+          "fires": "Runs",
+          "opened_days": "Days results were opened",
+          "read_days": "Days results were read",
+          "syncs": "Syncs",
+          "search_days": "Days searched",
+          "uses": "Uses",
+          "messages": "Messages",
+          "calls": "Tool calls",
+          "eval_runs": "Eval runs",
+          "other": "On other models"
+        },
+        "events": "Events",
+        "empty": {
+          "agent": "Nobody ran it in these 90 days",
+          "routine": "It didn't run in these 90 days",
+          "watch": "It didn't run in these 90 days",
+          "workflow": "It didn't run in these 90 days",
+          "knowledge_base": "It wasn't synced or searched in these 90 days",
+          "skill": "No agent used it in these 90 days",
+          "channel_bot": "Nobody wrote to it in these 90 days",
+          "mcp_connection": "No agent called it in these 90 days",
+          "model_profile": "No run used it in these 90 days",
+          "eval_suite": "It didn't run in these 90 days"
+        },
+        "gap": {
+          "created": "It was created in the week of {date}; there is nothing before that.",
+          "retention": "Earlier weeks are no longer kept. The chart starts on {date}.",
+          "tracking_started": "Reading was first recorded in the week of {date}."
+        },
+        "before": "← Last used {date}",
+        "notKept": "Not kept",
+        "spent": "{amount} spent",
+        "week": "Week of {date}",
+        "lastUsedOn": "Last used {date}",
+        "modelChange": "{model, select, none {Model changed} other {Switched to {model}}} · {date}",
+        "figures": {
+          "failed": "Failed",
+          "callers": "Agents calling",
+          "people": "People who wrote",
+          "agents": "Agents using it",
+          "lastUsed": "Last used",
+          "notUsed": "Not on record"
+        }
+      },
+      "months": {
+        "title": "Cost by month",
+        "soFar": "{month} so far",
+        "incomplete": "incomplete",
+        "compare": "Acting on the suggestion would save about <b>{saving}</b> of the {cost} it costs a month."
+      },
+      "timeline": {
+        "title": "What is known about it",
+        "lead": {
+          "api_key": "API keys don't record use day by day, so there is no chart. This is what is recorded.",
+          "secret": "The vault doesn't record use day by day, so there is no chart. This is what is recorded.",
+          "skill_fork": "A fork's use isn't recorded day by day, so there is no chart. This is what is recorded."
+        },
+        "kind": {
+          "created": "Created",
+          "first_published": "First published",
+          "last_used": "Last used",
+          "last_changed": "Last changed",
+          "suggestion_raised": "First suggested",
+          "action_planned": "Housekeeping acts",
+          "kept_until": "Kept until",
+          "expires": "Expires"
+        },
+        "neverUsed": "No use on record"
+      },
+      "why": {
+        "title": "Why it is here",
+        "saving": "{amount} a month",
+        "first": "First suggested {date}"
+      },
+      "actions": {
+        "title": "What you can do",
+        "effect": {
+          "archive": "Archives it. Its settings and history stay, and it can be restored.",
+          "pause": "Stops it running. Its settings stay; resume it any time.",
+          "deactivate": "Switches it off. It stops answering until it is switched on again.",
+          "open": "Opens it where it lives, to change it there."
+        },
+        "saves": "Saves about {amount} a month.",
+        "keepEffect": "Nobody in the organization is asked about it again until the keep ends; you say why and for how long.",
+        "keepPersonal": "You aren't asked about it again until the keep ends.",
+        "callsOff": "Calls off the {kind, select, revoke {revocation} other {pause}}.",
+        "remindEffect": "Hides it for a week or a month, then it comes back here.",
+        "stillHappens": "The {kind, select, revoke {revocation} other {pause}} on {date} still happens.",
+        "never": "Never remind me",
+        "neverEffect": "Stops these suggestions for it; you can undo this in Hidden and kept.",
+        "remindNowEffect": "Brings the suggestion back to To review now.",
+        "unmuteEffect": "Its suggestions show again from the next pass.",
+        "stopKeepingEffect": "Ends the keep; it can be suggested again from the next pass."
+      },
+      "history": {
+        "title": "History",
+        "all": "All in History ({count})",
+        "none": "Nothing has happened to it yet."
       }
     }
   },

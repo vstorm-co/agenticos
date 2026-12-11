@@ -53,12 +53,16 @@ const ANY = "any";
 export function HousekeepingHistoryList({
   own = false,
   resource = null,
-  onResource,
+  onClearResource,
+  onOpen,
 }: {
   own?: boolean;
   /** One resource to list the entries of, as the detail panel's link names it. */
   resource?: ItemRef | null;
-  onResource?: (resource: ItemRef | null) => void;
+  /** Drops the one resource, back to the whole History. */
+  onClearResource?: () => void;
+  /** Opens an entry's resource in the detail panel, from its chip. */
+  onOpen?: (resource: ItemRef) => void;
 }) {
   const t = useTranslations("teams.housekeeping.history");
   const tPage = useTranslations("housekeeping.page.history");
@@ -71,7 +75,7 @@ export function HousekeepingHistoryList({
   const history = useHousekeepingHistory(page, HISTORY_PAGE_SIZE, own, filters);
   const total = history.data?.total ?? 0;
   const narrow = (next: Partial<HousekeepingHistoryFilters>) => {
-    if (resource !== null && "type" in next) onResource?.(null);
+    if (resource !== null && "type" in next) onClearResource?.();
     setFilters({ ...filters, resource: null, ...next });
     setPage(0);
   };
@@ -91,7 +95,7 @@ export function HousekeepingHistoryList({
   else
     body = (
       <>
-        <HistoryFeed items={history.data.items} />
+        <HistoryFeed items={history.data.items} onOpen={onOpen} />
         <Pager
           page={page}
           pageCount={Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE))}
@@ -146,7 +150,7 @@ export function HousekeepingHistoryList({
             resource_name: named?.resource_name ?? "",
           }}
           onClear={() => {
-            onResource?.(null);
+            onClearResource?.();
             setPage(0);
           }}
         />
@@ -224,10 +228,12 @@ function dayOf(iso: string): number {
 export function HistoryFeed({
   items,
   plainResource = false,
+  onOpen,
 }: {
   items: readonly HousekeepingHistoryItem[];
   /** Name the resource as text rather than as a chip, where the whole list is about it. */
   plainResource?: boolean;
+  onOpen?: (resource: ItemRef) => void;
 }) {
   const t = useTranslations("housekeeping.page.history");
   const locale = useLocale();
@@ -254,7 +260,7 @@ export function HistoryFeed({
           </h3>
           <ul className="divide-border divide-y border-b last:border-b-0">
             {entries.map((item) => (
-              <HistoryRow key={item.id} item={item} plainResource={plainResource} />
+              <HistoryRow key={item.id} item={item} plainResource={plainResource} onOpen={onOpen} />
             ))}
           </ul>
         </section>
@@ -286,25 +292,47 @@ function Actor({ item }: { item: HousekeepingHistoryItem }) {
 }
 
 /** The resource an entry is about, as a chip with its mark, or its type where unnamed. */
-function ResourceChip({ resource }: { resource: IdentifiedResource }) {
+function ResourceChip({
+  resource,
+  onOpen,
+}: {
+  resource: IdentifiedResource;
+  /** Where the chip opens the resource in the detail panel. */
+  onOpen?: (() => void) | false;
+}) {
   const t = useTranslations("teams.housekeeping.history");
   const { mark } = useResourceIdentity(resource, { size: "sm" });
-  return (
-    <span className="bg-muted/70 mx-0.5 inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 align-middle font-medium">
+  const body = (
+    <>
       {mark}
       <span className="min-w-0 wrap-anywhere">
         {resource.resource_name || t(`types.${resource.resource_type}`)}
       </span>
-    </span>
+    </>
+  );
+  const chip =
+    "bg-muted/70 mx-0.5 inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 align-middle font-medium";
+  return onOpen ? (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(chip, "hover:bg-muted underline-offset-2 hover:underline")}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className={chip}>{body}</span>
   );
 }
 
 function HistoryRow({
   item,
   plainResource,
+  onOpen,
 }: {
   item: HousekeepingHistoryItem;
   plainResource: boolean;
+  onOpen?: (resource: ItemRef) => void;
 }) {
   const t = useTranslations("teams.housekeeping.history");
   const tPage = useTranslations("housekeeping.page.history");
@@ -359,6 +387,11 @@ function HistoryRow({
                 </span>
               ) : (
                 <ResourceChip
+                  onOpen={
+                    onOpen &&
+                    item.resource_id !== null &&
+                    (() => onOpen({ type: item.resource_type!, id: item.resource_id! }))
+                  }
                   resource={{
                     resource_type: item.resource_type,
                     resource_id: item.resource_id ?? "",

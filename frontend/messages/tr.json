@@ -10732,6 +10732,10 @@
         "title": "İncele, kenara ayır, geçmişe bak",
         "body": "İncelenecek, her kaynak için bir kart gösterir; en büyük kazançlar önce gelir. Gizlenen ve tutulan, ertelediklerinizi, susturduklarınızı ve tuttuklarınızı; Geçmiş ise kimin neye karar verdiğini ve temizliğin ne yaptığını listeler."
       },
+      "housekeeping-detail": {
+        "title": "Tüm hikâye için bir kart açın",
+        "body": "Kart listenin yanında açılır: kaynağın hafta hafta ne yaptığı, neden önerildiği, sırada ne olduğu ve her eylemin neyi değiştirdiği. Ok tuşları sonraki karta geçer."
+      },
       "workflows-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, bir süredir hiçbir şeyin başlatmadığı yayımlanmış workflow'ları ve kimsenin yayımlamadığı taslakları sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
@@ -28148,6 +28152,159 @@
         "caption": "kim neye karar verdi ve temizlik ne yaptı",
         "today": "Bugün",
         "yesterday": "Dün"
+      }
+    },
+    "detail": {
+      "label": "Öneri ayrıntıları",
+      "unnamed": "Adsız kaynak",
+      "open": "{type, select, agent {Agent'ı aç} workflow {Workflow'u aç} routine {Rutini aç} watch {İzlemeyi aç} knowledge_base {Bilgi tabanını aç} skill {Skill'i aç} skill_fork {Skill'i aç} mcp_connection {Entegrasyonu aç} channel_bot {Kanalı aç} api_key {API anahtarlarını aç} secret {Vault'u aç} eval_suite {Test paketini aç} model_profile {Modelleri aç} other {Kaynağı aç}}",
+      "noSaving": "tasarruf yok",
+      "couldSave": "aylık tasarruf edilebilir",
+      "resize": "Ayrıntıları yeniden boyutlandır",
+      "back": "Öneriler",
+      "stepPrevious": "Önceki öneri",
+      "stepNext": "Sonraki öneri",
+      "next": {
+        "title": "Sırada ne var",
+        "planned": "Temizlik bunu <b>{date}</b> tarihinde {kind, select, revoke {iptal ediyor} other {duraklatıyor}} · {days, plural, =0 {bugün} one {# gün sonra} other {# gün sonra}}",
+        "undoable": "Geri alınabilir",
+        "notUndoable": "Geri alınamaz",
+        "consequence": {
+          "pause": "Biri sürdürene kadar durur; hiçbir şey silinmez.",
+          "revoke": "Bu anahtarı hâlâ gönderen her şey reddedilir ve yeni bir anahtar gerekir."
+        },
+        "nothing": "Planlanan bir şey yok",
+        "member": "Temizlik, sizin olan hiçbir şey için bir şey planlamıyor.",
+        "nothingFor": {
+          "agent": "Temizlik bir agent'ı asla kendiliğinden arşivlemez. Biri karar verene kadar olduğu gibi kalır.",
+          "workflow": "Temizlik bir workflow'u asla kendiliğinden arşivlemez.",
+          "routine": "Temizlik bir zamanlamayı asla kendiliğinden değiştirmez. Biri karar verene kadar çalışmaya devam eder.",
+          "watch": "Temizlik bir izlemeyi asla kendiliğinden duraklatmaz.",
+          "knowledge_base": "Temizlik eşitlemeleri yalnızca ilgili kural açıksa kendiliğinden duraklatır.",
+          "skill": "Temizlik bir skill'i asla kendiliğinden arşivlemez.",
+          "skill_fork": "Temizlik bir fork'u asla kendiliğinden arşivlemez.",
+          "mcp_connection": "Temizlik bir entegrasyonu asla kendiliğinden arşivlemez.",
+          "channel_bot": "Temizlik bir kanalı asla kendiliğinden kapatmaz.",
+          "api_key": "Temizlik bir anahtarı yalnızca ilgili kural açıksa ve bir uyarıdan sonra kendiliğinden iptal eder.",
+          "secret": "Temizlik bir vault anahtarını asla kendiliğinden silmez.",
+          "eval_suite": "Temizlik bir test paketini asla kendiliğinden duraklatmaz.",
+          "model_profile": "Temizlik bir modeli asla kendiliğinden kaldırmaz."
+        },
+        "kept": "{until, select, never {Biri durdurana kadar saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { · sizin tarafınızdan} nobody {} other { · {name} tarafından}}",
+        "muted": "Bu konuda hiç hatırlatma almamayı seçtiniz.",
+        "snoozed": "{date} tarihine kadar ertelendi."
+      },
+      "notInList": "Bu listede değil",
+      "position": "{index} / {total} · {title}",
+      "close": "Kapat",
+      "notFound": "Bu öneri artık yok ya da onu görme yetkiniz yok.",
+      "loadFailed": "Ayrıntılar yüklenemedi.",
+      "footer": "<key>←</key> <key>→</key> önceki / sonraki öneri · <key>Esc</key> kapat",
+      "activity": {
+        "title": "Etkinlik",
+        "window": "son 90 gün, haftalık",
+        "chart": "Haftalık etkinlik",
+        "flagged": "{model, select, none {Pahalı modelde} other {{model} modelinde}}",
+        "measure": {
+          "runs": "Run'lar",
+          "fires": "Run'lar",
+          "opened_days": "Sonuçların açıldığı günler",
+          "read_days": "Sonuçların okunduğu günler",
+          "syncs": "Eşitlemeler",
+          "search_days": "Arama yapılan günler",
+          "uses": "Kullanımlar",
+          "messages": "Mesajlar",
+          "calls": "Araç çağrıları",
+          "eval_runs": "Eval run'ları",
+          "other": "Diğer modellerde"
+        },
+        "events": "Olaylar",
+        "empty": {
+          "agent": "Bu 90 günde kimse çalıştırmadı",
+          "routine": "Bu 90 günde çalışmadı",
+          "watch": "Bu 90 günde çalışmadı",
+          "workflow": "Bu 90 günde çalışmadı",
+          "knowledge_base": "Bu 90 günde eşitlenmedi ve içinde arama yapılmadı",
+          "skill": "Bu 90 günde hiçbir agent kullanmadı",
+          "channel_bot": "Bu 90 günde kimse ona yazmadı",
+          "mcp_connection": "Bu 90 günde hiçbir agent çağırmadı",
+          "model_profile": "Bu 90 günde hiçbir run kullanmadı",
+          "eval_suite": "Bu 90 günde çalışmadı"
+        },
+        "gap": {
+          "created": "{date} haftasında oluşturuldu; öncesinde bir şey yok.",
+          "retention": "Önceki haftalar artık saklanmıyor. Grafik {date} tarihinde başlıyor.",
+          "tracking_started": "Okuma ilk kez {date} haftasında kaydedildi."
+        },
+        "before": "← Son kullanım {date}",
+        "notKept": "Veri tutulmuyor",
+        "spent": "{amount} harcandı",
+        "week": "{date} haftası",
+        "lastUsedOn": "Son kullanım {date}",
+        "modelChange": "{model, select, none {Model değişti} other {{model} modeline geçildi}} · {date}",
+        "figures": {
+          "failed": "Başarısız",
+          "callers": "Çağıran agent'lar",
+          "people": "Yazan kişiler",
+          "agents": "Kullanan agent'lar",
+          "lastUsed": "Son kullanım",
+          "notUsed": "Kayıtta yok"
+        }
+      },
+      "months": {
+        "title": "Aylık maliyet",
+        "soFar": "{month} (şu ana kadar)",
+        "incomplete": "eksik",
+        "compare": "Öneriyi uygulamak, ayda {cost} tutan maliyetin yaklaşık <b>{saving}</b> kadarını tasarruf ettirir."
+      },
+      "timeline": {
+        "title": "Hakkında bilinenler",
+        "lead": {
+          "api_key": "API anahtarları kullanımı gün gün kaydetmez, bu yüzden grafik yok. Kaydedilenler şunlar.",
+          "secret": "Vault kullanımı gün gün kaydetmez, bu yüzden grafik yok. Kaydedilenler şunlar.",
+          "skill_fork": "Bir fork'un kullanımı gün gün kaydedilmez, bu yüzden grafik yok. Kaydedilenler şunlar."
+        },
+        "kind": {
+          "created": "Oluşturuldu",
+          "first_published": "İlk yayımlanma",
+          "last_used": "Son kullanım",
+          "last_changed": "Son değişiklik",
+          "suggestion_raised": "İlk öneri",
+          "action_planned": "Temizliğin işlem günü",
+          "kept_until": "Saklama bitişi",
+          "expires": "Sona erme"
+        },
+        "neverUsed": "Kayıtlı kullanım yok"
+      },
+      "why": {
+        "title": "Neden burada",
+        "saving": "Ayda {amount}",
+        "first": "İlk öneri: {date}"
+      },
+      "actions": {
+        "title": "Neler yapabilirsiniz",
+        "effect": {
+          "archive": "Arşivler. Ayarları ve geçmişi kalır; geri yüklenebilir.",
+          "pause": "Çalışmasını durdurur. Ayarları kalır; istediğiniz zaman sürdürebilirsiniz.",
+          "deactivate": "Kapatır. Yeniden açılana kadar yanıt vermez.",
+          "open": "Değiştirmek için bulunduğu yerde açar."
+        },
+        "saves": "Ayda yaklaşık {amount} tasarruf sağlar.",
+        "keepEffect": "Saklama bitene kadar kuruluşta kimseye bununla ilgili yeniden sorulmaz; nedenini ve ne kadar süreceğini siz belirtirsiniz.",
+        "keepPersonal": "Saklama bitene kadar size bununla ilgili yeniden sorulmaz.",
+        "callsOff": "{kind, select, revoke {Planlanan iptalden} other {Planlanan duraklatmadan}} vazgeçilir.",
+        "remindEffect": "Bir hafta ya da bir ay gizler, sonra buraya geri gelir.",
+        "stillHappens": "{date} tarihindeki {kind, select, revoke {iptal} other {duraklatma}} yine gerçekleşir.",
+        "never": "Asla hatırlatma",
+        "neverEffect": "Bununla ilgili önerileri durdurur; bunu Gizlenen ve tutulan sekmesinde geri alabilirsiniz.",
+        "remindNowEffect": "Öneriyi hemen İncelenecek sekmesine geri getirir.",
+        "unmuteEffect": "Önerileri bir sonraki taramadan itibaren yeniden görünür.",
+        "stopKeepingEffect": "Saklamayı bitirir; bir sonraki taramadan itibaren yeniden önerilebilir."
+      },
+      "history": {
+        "title": "Geçmiş",
+        "all": "Geçmiş'te tümü ({count})",
+        "none": "Henüz onunla ilgili bir şey olmadı."
       }
     }
   },

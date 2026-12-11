@@ -27,6 +27,20 @@ export function isUrgent(planned: HousekeepingPlanned | null, now: number = Date
   return planned !== null && new Date(planned.due_at).getTime() - now <= URGENT_MS;
 }
 
+/** How a card opens the detail panel, and whether it is the one open. */
+export interface CardOpening {
+  onOpen: () => void;
+  selected: boolean;
+}
+
+/**
+ * Whether a click landed on one of the card's own links or buttons. The review menu
+ * and what it opens stop their events in `ReviewScope`, so they never reach the card.
+ */
+function ownControl(event: React.MouseEvent): boolean {
+  return (event.target as Element).closest("a, button, input") !== null;
+}
+
 /** What a card names a resource by: enough to draw it and say whose it is. */
 export interface CardResource extends IdentifiedResource {
   owner?: HousekeepingOwner | null;
@@ -48,6 +62,8 @@ export function ResourceCard({
   action,
   urgent = false,
   showType = true,
+  opening,
+  tour,
 }: {
   resource: CardResource;
   href: string;
@@ -60,6 +76,10 @@ export function ResourceCard({
   urgent?: boolean;
   /** False where the list is filtered to one type, which then need not be named. */
   showType?: boolean;
+  /** Where a click on the card's body opens it in the detail panel. */
+  opening?: CardOpening;
+  /** The onboarding walkthrough's anchor, on the one card it points at. */
+  tour?: string;
 }) {
   const tTypes = useTranslations("teams.housekeeping.history.types");
   const t = useTranslations("housekeeping.page.review");
@@ -67,7 +87,32 @@ export function ResourceCard({
   return (
     <Card
       data-testid="housekeeping-card"
-      className={cn("gap-0 overflow-hidden py-0", urgent && "border-warning/40")}
+      data-tour={tour}
+      data-hk-item={`${resource.resource_type}:${resource.resource_id}`}
+      tabIndex={opening ? 0 : undefined}
+      aria-current={opening?.selected ? "true" : undefined}
+      onClick={
+        opening &&
+        ((event) => {
+          if (!ownControl(event)) opening.onOpen();
+        })
+      }
+      onKeyDown={
+        opening &&
+        ((event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          opening.onOpen();
+        })
+      }
+      className={cn(
+        "gap-0 overflow-hidden py-0",
+        urgent && "border-warning/40",
+        opening &&
+          "focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:outline-none",
+        opening?.selected && "ring-2 ring-[var(--series-1)]",
+      )}
     >
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex items-start gap-3">
@@ -134,11 +179,16 @@ export function FindingCard({
   moneyVisible,
   showOwner,
   showType = true,
+  opening,
+  tour,
 }: {
   row: ResourceRow;
   moneyVisible: boolean;
   showOwner: boolean;
   showType?: boolean;
+  opening?: CardOpening;
+  /** The onboarding walkthrough's anchor, on the one card it points at. */
+  tour?: string;
 }) {
   const t = useTranslations("housekeeping.page.review");
   const tWidget = useTranslations("dashboard.widgets.housekeeping");
@@ -155,6 +205,8 @@ export function FindingCard({
       showOwner={showOwner}
       showType={showType}
       urgent={isUrgent(planned)}
+      opening={opening}
+      tour={tour}
       aside={
         moneyVisible &&
         (saving === null ? (

@@ -6970,6 +6970,10 @@
         "title": "Beoordelen, opzijzetten en terugkijken",
         "body": "Te beoordelen toont één kaart per resource, de grootste winst eerst. Verborgen en behouden toont wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wie wat besliste en wat Opruimen deed."
       },
+      "housekeeping-detail": {
+        "title": "Een kaart openen voor het hele verhaal",
+        "body": "Naast de lijst opent een kaart: wat de resource week na week deed, waarom hij wordt voorgesteld, wat er hierna gebeurt en wat elke actie verandert. Met de pijltjestoetsen ga je naar de volgende kaart."
+      },
       "skills-import": {
         "title": "Pakket importeren",
         "body": "Kies een vaardigheidsmap of ZIP met SKILL.md. Bestanden en metadata blijven behouden. Importeren voert geen scripts, tests of installaties uit."
@@ -31193,6 +31197,159 @@
         "caption": "wie wat besliste en wat opruimen deed",
         "today": "Vandaag",
         "yesterday": "Gisteren"
+      }
+    },
+    "detail": {
+      "label": "Details van de suggestie",
+      "unnamed": "Naamloze resource",
+      "open": "{type, select, agent {Agent openen} workflow {Workflow openen} routine {Routine openen} watch {Bewaking openen} knowledge_base {Kennisbank openen} skill {Skill openen} skill_fork {Skill openen} mcp_connection {Integratie openen} channel_bot {Kanaal openen} api_key {API-sleutels openen} secret {Vault openen} eval_suite {Eval-suite openen} model_profile {Modellen openen} other {Resource openen}}",
+      "noSaving": "geen besparing",
+      "couldSave": "mogelijke besparing per maand",
+      "resize": "Grootte van de details wijzigen",
+      "back": "Suggesties",
+      "stepPrevious": "Vorige suggestie",
+      "stepNext": "Volgende suggestie",
+      "next": {
+        "title": "Wat er hierna gebeurt",
+        "planned": "Opruimen {kind, select, revoke {trekt het in} other {pauzeert het}} op <b>{date}</b> · {days, plural, =0 {vandaag} one {over # dag} other {over # dagen}}",
+        "undoable": "Kan ongedaan worden gemaakt",
+        "notUndoable": "Kan niet ongedaan worden gemaakt",
+        "consequence": {
+          "pause": "Het staat stil tot iemand het hervat; er wordt niets verwijderd.",
+          "revoke": "Alles wat deze sleutel nog meestuurt, wordt geweigerd en heeft een nieuwe sleutel nodig."
+        },
+        "nothing": "Er is niets gepland",
+        "member": "Opruimen plant niets voor wat van jou is.",
+        "nothingFor": {
+          "agent": "Opruimen archiveert nooit uit zichzelf een agent. Hij blijft zoals hij is tot iemand beslist.",
+          "workflow": "Opruimen archiveert nooit uit zichzelf een workflow.",
+          "routine": "Opruimen wijzigt nooit uit zichzelf een schema. De routine blijft draaien tot iemand beslist.",
+          "watch": "Opruimen pauzeert nooit uit zichzelf een bewaking.",
+          "knowledge_base": "Opruimen pauzeert synchronisaties alleen uit zichzelf waar het beleid is ingeschakeld.",
+          "skill": "Opruimen archiveert nooit uit zichzelf een skill.",
+          "skill_fork": "Opruimen archiveert nooit uit zichzelf een fork.",
+          "mcp_connection": "Opruimen archiveert nooit uit zichzelf een integratie.",
+          "channel_bot": "Opruimen schakelt nooit uit zichzelf een kanaal uit.",
+          "api_key": "Opruimen trekt een sleutel alleen uit zichzelf in waar het beleid is ingeschakeld, en pas na een waarschuwing.",
+          "secret": "Opruimen verwijdert nooit uit zichzelf een vault-sleutel.",
+          "eval_suite": "Opruimen pauzeert nooit uit zichzelf een eval-suite.",
+          "model_profile": "Opruimen verwijdert nooit uit zichzelf een model."
+        },
+        "kept": "{until, select, never {Behouden tot iemand het stopt} other {Behouden tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
+        "muted": "Je hebt gekozen hier nooit aan herinnerd te worden.",
+        "snoozed": "Uitgesteld tot {date}."
+      },
+      "notInList": "Niet in deze lijst",
+      "position": "{index} van {total} · {title}",
+      "close": "Sluiten",
+      "notFound": "Deze suggestie bestaat niet meer, of je mag die niet zien.",
+      "loadFailed": "De details konden niet worden geladen.",
+      "footer": "<key>←</key> <key>→</key> vorige / volgende suggestie · <key>Esc</key> sluiten",
+      "activity": {
+        "title": "Activiteit",
+        "window": "laatste 90 dagen, per week",
+        "chart": "Activiteit per week",
+        "flagged": "Op {model, select, none {het dure model} other {{model}}}",
+        "measure": {
+          "runs": "Runs",
+          "fires": "Runs",
+          "opened_days": "Dagen waarop resultaten zijn geopend",
+          "read_days": "Dagen waarop resultaten zijn gelezen",
+          "syncs": "Synchronisaties",
+          "search_days": "Dagen met zoekopdrachten",
+          "uses": "Keer gebruikt",
+          "messages": "Berichten",
+          "calls": "Toolaanroepen",
+          "eval_runs": "Eval-runs",
+          "other": "Op andere modellen"
+        },
+        "events": "Gebeurtenissen",
+        "empty": {
+          "agent": "Niemand heeft hem in deze 90 dagen gedraaid",
+          "routine": "Niet gedraaid in deze 90 dagen",
+          "watch": "Niet gedraaid in deze 90 dagen",
+          "workflow": "Niet gedraaid in deze 90 dagen",
+          "knowledge_base": "Niet gesynchroniseerd of doorzocht in deze 90 dagen",
+          "skill": "Geen agent heeft hem in deze 90 dagen gebruikt",
+          "channel_bot": "Niemand heeft hem in deze 90 dagen een bericht gestuurd",
+          "mcp_connection": "Geen agent heeft haar in deze 90 dagen aangeroepen",
+          "model_profile": "Geen run heeft het in deze 90 dagen gebruikt",
+          "eval_suite": "Niet gedraaid in deze 90 dagen"
+        },
+        "gap": {
+          "created": "Aangemaakt in de week van {date}; daarvoor is er niets.",
+          "retention": "Eerdere weken worden niet meer bewaard. De grafiek begint op {date}.",
+          "tracking_started": "Lezen wordt bijgehouden sinds de week van {date}."
+        },
+        "before": "← Laatst gebruikt {date}",
+        "notKept": "Niet bewaard",
+        "spent": "{amount} uitgegeven",
+        "week": "Week van {date}",
+        "lastUsedOn": "Laatst gebruikt {date}",
+        "modelChange": "{model, select, none {Model gewijzigd} other {Overgeschakeld naar {model}}} · {date}",
+        "figures": {
+          "failed": "Mislukt",
+          "callers": "Aanroepende agents",
+          "people": "Mensen die schreven",
+          "agents": "Agents die het gebruiken",
+          "lastUsed": "Laatst gebruikt",
+          "notUsed": "Niet geregistreerd"
+        }
+      },
+      "months": {
+        "title": "Kosten per maand",
+        "soFar": "{month} tot nu toe",
+        "incomplete": "onvolledig",
+        "compare": "De suggestie opvolgen bespaart ongeveer <b>{saving}</b> van de {cost} die het per maand kost."
+      },
+      "timeline": {
+        "title": "Wat erover bekend is",
+        "lead": {
+          "api_key": "API-sleutels registreren hun gebruik niet per dag, dus er is geen grafiek. Dit is wat er is vastgelegd.",
+          "secret": "De vault registreert gebruik niet per dag, dus er is geen grafiek. Dit is wat er is vastgelegd.",
+          "skill_fork": "Het gebruik van een fork wordt niet per dag vastgelegd, dus er is geen grafiek. Dit is wat er is vastgelegd."
+        },
+        "kind": {
+          "created": "Aangemaakt",
+          "first_published": "Voor het eerst gepubliceerd",
+          "last_used": "Laatst gebruikt",
+          "last_changed": "Laatst gewijzigd",
+          "suggestion_raised": "Voor het eerst voorgesteld",
+          "action_planned": "Opruimen grijpt in",
+          "kept_until": "Behouden tot",
+          "expires": "Verloopt"
+        },
+        "neverUsed": "Geen gebruik geregistreerd"
+      },
+      "why": {
+        "title": "Waarom het hier staat",
+        "saving": "{amount} per maand",
+        "first": "Voor het eerst voorgesteld op {date}"
+      },
+      "actions": {
+        "title": "Wat je kunt doen",
+        "effect": {
+          "archive": "Archiveert het. De instellingen en geschiedenis blijven, en het kan worden hersteld.",
+          "pause": "Stopt het draaien. De instellingen blijven; hervat het wanneer je wilt.",
+          "deactivate": "Schakelt het uit. Het antwoordt niet meer tot het weer wordt ingeschakeld.",
+          "open": "Opent het waar het staat, om het daar te wijzigen."
+        },
+        "saves": "Bespaart ongeveer {amount} per maand.",
+        "keepEffect": "Niemand in de organisatie krijgt er nog een suggestie over tot het behouden eindigt; jij zegt waarom en hoe lang.",
+        "keepPersonal": "Je krijgt er geen suggestie meer over tot het behouden eindigt.",
+        "callsOff": "Blaast de {kind, select, revoke {intrekking} other {pauze}} af.",
+        "remindEffect": "Verbergt het een week of een maand, daarna komt het hier terug.",
+        "stillHappens": "De {kind, select, revoke {intrekking} other {pauze}} op {date} gaat gewoon door.",
+        "never": "Herinner me nooit",
+        "neverEffect": "Stopt deze suggesties ervoor; je kunt dit ongedaan maken onder Verborgen en behouden.",
+        "remindNowEffect": "Zet de suggestie nu terug in Te beoordelen.",
+        "unmuteEffect": "Suggesties ervoor verschijnen weer vanaf de volgende ronde.",
+        "stopKeepingEffect": "Beëindigt het behouden; vanaf de volgende ronde kan het weer worden voorgesteld."
+      },
+      "history": {
+        "title": "Geschiedenis",
+        "all": "Alles in Geschiedenis ({count})",
+        "none": "Er is er nog niets mee gebeurd."
       }
     }
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Broom, EyeOff, History, ListChecks, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,17 +18,25 @@ import {
   useHiddenAndKept,
   useHousekeepingSummary,
 } from "@/hooks/use-housekeeping-findings";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlOverlay, useUrlState } from "@/hooks/use-url-state";
 import { ROUTES } from "@/lib/constants";
 import type { HousekeepingSummary } from "@/lib/housekeeping-api";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { HousekeepingNotice } from "../housekeeping-notice";
+import { DetailPanel } from "./detail-panel";
 import { HiddenTab } from "./hidden-tab";
 import { HousekeepingRail } from "./housekeeping-rail";
 import { ReviewTab, useReviewFilters, type ReviewFilters } from "./review-tab";
 import { RAIL_TYPES, SECTION_OF, resourceRows, sectionItems } from "./sections";
-import { COMING_UP_TAB, itemRef, parseItemRef, parsePageTab, type PageTab } from "./tabs";
+import {
+  COMING_UP_TAB,
+  itemRef,
+  parseItemRef,
+  parsePageTab,
+  type ItemRef,
+  type PageTab,
+} from "./tabs";
 
 /**
  * Monitoring → Housekeeping: everything unused across the organization that the
@@ -123,6 +131,8 @@ function Body({
   const t = useTranslations("housekeeping.page");
   const counts = useTabCounts();
   const [resourceParam, setResource] = useUrlState("resource");
+  const list = useRef<HTMLDivElement>(null);
+  const panel = usePanel(tab, list);
   const otherTypes = foldTypes(sectionItems(summary.items), measure, RAIL_TYPES).rest.flatMap(
     (item) => SECTION_OF[item.resource_type].types,
   );
@@ -145,46 +155,143 @@ function Body({
           ))}
         </TabsList>
         <div className="@container/hk mt-4">
-          <div className="grid items-start gap-6 @[62rem]/hk:grid-cols-[minmax(0,1fr)_19.5rem]">
-            <div className="min-w-0">
+          <div
+            className={cn(
+              "grid items-start gap-6",
+              panel.open === null
+                ? "@[62rem]/hk:grid-cols-[minmax(0,1fr)_19.5rem]"
+                : "@[62rem]/hk:grid-cols-[minmax(0,1fr)_auto]",
+            )}
+          >
+            <div
+              ref={list}
+              className={cn("min-w-0", panel.open !== null && "hidden @[62rem]/hk:block")}
+            >
               <TabsContent value="review">
                 <ReviewTab
                   filters={filters}
                   moneyVisible={summary.money_visible}
                   otherTypes={otherTypes}
+                  selected={panel.selected}
+                  onOpen={panel.onOpen}
+                  onOrder={panel.onOrder}
                 />
               </TabsContent>
               <TabsContent value="hidden">
-                <HiddenTab />
+                <HiddenTab
+                  selected={panel.selected}
+                  onOpen={panel.onOpen}
+                  onOrder={panel.onOrder}
+                />
               </TabsContent>
               <TabsContent value="history">
                 <HousekeepingHistoryList
                   own={own}
                   resource={parseItemRef(resourceParam)}
-                  onResource={(next) => setResource(next && itemRef(next.type, next.id))}
+                  onClearResource={() => setResource(null)}
+                  onOpen={panel.onOpen}
                 />
               </TabsContent>
             </div>
-            <HousekeepingRail
-              summary={summary}
-              measure={measure}
-              onMeasure={onMeasure}
-              type={filters.type}
-              onType={(type) => {
-                filters.setType(type);
-                onTab("review");
-              }}
-              onShowDue={() => {
-                filters.setDue("week");
-                onTab("review");
-              }}
-              onOpenHidden={() => onTab("hidden")}
-            />
+            {panel.open !== null ? (
+              <DetailPanel
+                item={panel.open}
+                position={panel.position}
+                prev={panel.prev}
+                next={panel.next}
+                onStep={panel.onStep}
+                onClose={panel.onClose}
+                moneyVisible={summary.money_visible}
+              />
+            ) : (
+              <HousekeepingRail
+                summary={summary}
+                measure={measure}
+                onMeasure={onMeasure}
+                type={filters.type}
+                onType={(type) => {
+                  filters.setType(type);
+                  onTab("review");
+                }}
+                onShowDue={() => {
+                  filters.setDue("week");
+                  onTab("review");
+                }}
+                onOpenHidden={() => onTab("hidden")}
+              />
+            )}
           </div>
         </div>
       </Tabs>
     </>
   );
+}
+
+/**
+ * The detail panel's state: the resource `?item=` names, the cards of the tab it was
+ * opened from in their order, and where focus goes when it closes - the card of the
+ * resource shown, the card that took its place, or the list's heading.
+ *
+ * The order is kept from the last time it held the open resource, so acting on it -
+ * which takes its card off the list - leaves the arrows stepping on from where it was.
+ */
+function usePanel(tab: PageTab, list: React.RefObject<HTMLDivElement | null>) {
+  const [param, overlay] = useUrlOverlay("item");
+  const open = parseItemRef(param);
+  const selected = open && itemRef(open.type, open.id);
+  const [order, setOrder] = useState<{ tab: PageTab; refs: string[]; title: string }>({
+    tab,
+    refs: [],
+    title: "",
+  });
+  const [held, setHeld] = useState(order);
+  const current = order.tab === tab ? order : null;
+  if (current !== null && selected !== null && current.refs.includes(selected) && held !== current)
+    setHeld(current);
+  const steps = current?.refs.includes(selected ?? "") ? current : held.tab === tab ? held : null;
+  const index = steps && selected ? steps.refs.indexOf(selected) : -1;
+  const at = (offset: number) =>
+    index < 0 ? null : parseItemRef(steps!.refs[index + offset] ?? null);
+  const onOrder = (refs: string[], title: string) =>
+    setOrder((last) =>
+      last.tab === tab && last.title === title && last.refs.join() === refs.join()
+        ? last
+        : { tab, refs, title },
+    );
+  const reveal = (ref: string) =>
+    list.current
+      ?.querySelector<HTMLElement>(`[data-hk-item="${ref}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  return {
+    open,
+    selected,
+    position: index < 0 ? null : { index, total: steps!.refs.length, title: steps!.title },
+    prev: at(-1),
+    next: at(1),
+    onOrder,
+    onOpen: (ref: ItemRef) => overlay.open(itemRef(ref.type, ref.id)),
+    onStep: (ref: ItemRef) => {
+      const key = itemRef(ref.type, ref.id);
+      overlay.replace(key);
+      reveal(key);
+    },
+    onClose: () => {
+      const shown = selected;
+      const around =
+        index < 0
+          ? []
+          : [...steps!.refs.slice(index + 1), ...steps!.refs.slice(0, index).reverse()];
+      const fallback = around.find((ref) => current?.refs.includes(ref)) ?? null;
+      overlay.close();
+      requestAnimationFrame(() => {
+        const root = list.current;
+        const card =
+          (shown && root?.querySelector<HTMLElement>(`[data-hk-item="${shown}"]`)) ||
+          (fallback && root?.querySelector<HTMLElement>(`[data-hk-item="${fallback}"]`));
+        (card || root?.querySelector<HTMLElement>("h2"))?.focus();
+      });
+    },
+  };
 }
 
 /**

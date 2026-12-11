@@ -6676,6 +6676,10 @@
         "title": "Prüfen, zurückstellen, zurückblicken",
         "body": "Zu prüfen zeigt eine Karte pro Ressource, die größten Gewinne zuerst. Ausgeblendet und behalten listet, was du verschoben, stummgeschaltet oder behalten hast, und Verlauf, wer was entschieden und was Aufräumen getan hat."
       },
+      "housekeeping-detail": {
+        "title": "Eine Karte für die ganze Geschichte öffnen",
+        "body": "Eine Karte öffnet sich neben der Liste: was die Ressource Woche für Woche getan hat, warum sie vorgeschlagen wird, was als Nächstes passiert und was jede Aktion ändert. Mit den Pfeiltasten springst du zur nächsten Karte."
+      },
       "org-system-agents": {
         "title": "Hintergrunddienste",
         "body": "Modelle und Budgets für Plattformdienste wählen und deren Nutzung prüfen. Einstellungen für tägliche Briefings stehen unter Proaktivität."
@@ -30695,6 +30699,159 @@
         "caption": "wer was entschieden hat und was Aufräumen getan hat",
         "today": "Heute",
         "yesterday": "Gestern"
+      }
+    },
+    "detail": {
+      "label": "Details zum Vorschlag",
+      "unnamed": "Unbenannte Ressource",
+      "open": "{type, select, agent {Agent öffnen} workflow {Workflow öffnen} routine {Routine öffnen} watch {Beobachtung öffnen} knowledge_base {Wissensdatenbank öffnen} skill {Skill öffnen} skill_fork {Skill öffnen} mcp_connection {Integration öffnen} channel_bot {Kanal öffnen} api_key {API-Schlüssel öffnen} secret {Vault öffnen} eval_suite {Eval-Suite öffnen} model_profile {Modelle öffnen} other {Ressource öffnen}}",
+      "noSaving": "keine Ersparnis",
+      "couldSave": "mögliche Ersparnis pro Monat",
+      "resize": "Größe der Details ändern",
+      "back": "Vorschläge",
+      "stepPrevious": "Vorheriger Vorschlag",
+      "stepNext": "Nächster Vorschlag",
+      "next": {
+        "title": "Was als Nächstes passiert",
+        "planned": "Aufräumen {kind, select, revoke {widerruft} other {pausiert}} es am <b>{date}</b> · {days, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
+        "undoable": "Lässt sich rückgängig machen",
+        "notUndoable": "Lässt sich nicht rückgängig machen",
+        "consequence": {
+          "pause": "Es steht still, bis jemand es fortsetzt; nichts wird gelöscht.",
+          "revoke": "Alles, was diesen Schlüssel noch sendet, wird abgewiesen und braucht einen neuen Schlüssel."
+        },
+        "nothing": "Nichts ist geplant",
+        "member": "Aufräumen plant nichts für das, was dir gehört.",
+        "nothingFor": {
+          "agent": "Aufräumen archiviert nie von selbst einen Agent. Er bleibt, wie er ist, bis jemand entscheidet.",
+          "workflow": "Aufräumen archiviert nie von selbst einen Workflow.",
+          "routine": "Aufräumen ändert nie von selbst einen Zeitplan. Die Routine läuft weiter, bis jemand entscheidet.",
+          "watch": "Aufräumen pausiert nie von selbst eine Beobachtung.",
+          "knowledge_base": "Aufräumen pausiert Syncs nur dort von selbst, wo die Richtlinie eingeschaltet ist.",
+          "skill": "Aufräumen archiviert nie von selbst einen Skill.",
+          "skill_fork": "Aufräumen archiviert nie von selbst einen Fork.",
+          "mcp_connection": "Aufräumen archiviert nie von selbst eine Integration.",
+          "channel_bot": "Aufräumen schaltet nie von selbst einen Kanal ab.",
+          "api_key": "Aufräumen widerruft einen Schlüssel nur dort von selbst, wo die Richtlinie eingeschaltet ist, und erst nach einer Warnung.",
+          "secret": "Aufräumen löscht nie von selbst einen Vault-Schlüssel.",
+          "eval_suite": "Aufräumen pausiert nie von selbst eine Eval-Suite.",
+          "model_profile": "Aufräumen entfernt nie von selbst ein Modell."
+        },
+        "kept": "{until, select, never {Behalten, bis jemand es beendet} other {Behalten bis {until}}}{who, select, you { · von dir} nobody {} other { · von {name}}}",
+        "muted": "Du hast gewählt, nie daran erinnert zu werden.",
+        "snoozed": "Zurückgestellt bis {date}."
+      },
+      "notInList": "Nicht in dieser Liste",
+      "position": "{index} von {total} · {title}",
+      "close": "Schließen",
+      "notFound": "Diesen Vorschlag gibt es nicht mehr, oder du darfst ihn nicht sehen.",
+      "loadFailed": "Die Details konnten nicht geladen werden.",
+      "footer": "<key>←</key> <key>→</key> vorheriger / nächster Vorschlag · <key>Esc</key> schließen",
+      "activity": {
+        "title": "Aktivität",
+        "window": "letzte 90 Tage, nach Woche",
+        "chart": "Aktivität nach Woche",
+        "flagged": "Auf {model, select, none {dem teuren Modell} other {{model}}}",
+        "measure": {
+          "runs": "Runs",
+          "fires": "Runs",
+          "opened_days": "Tage, an denen Ergebnisse geöffnet wurden",
+          "read_days": "Tage, an denen Ergebnisse gelesen wurden",
+          "syncs": "Syncs",
+          "search_days": "Tage mit Suchen",
+          "uses": "Nutzungen",
+          "messages": "Nachrichten",
+          "calls": "Tool-Aufrufe",
+          "eval_runs": "Eval-Runs",
+          "other": "Auf anderen Modellen"
+        },
+        "events": "Ereignisse",
+        "empty": {
+          "agent": "Niemand hat ihn in diesen 90 Tagen ausgeführt",
+          "routine": "In diesen 90 Tagen nicht gelaufen",
+          "watch": "In diesen 90 Tagen nicht gelaufen",
+          "workflow": "In diesen 90 Tagen nicht gelaufen",
+          "knowledge_base": "In diesen 90 Tagen weder synchronisiert noch durchsucht",
+          "skill": "Kein Agent hat ihn in diesen 90 Tagen genutzt",
+          "channel_bot": "Niemand hat ihm in diesen 90 Tagen geschrieben",
+          "mcp_connection": "Kein Agent hat sie in diesen 90 Tagen aufgerufen",
+          "model_profile": "Kein Run hat es in diesen 90 Tagen genutzt",
+          "eval_suite": "In diesen 90 Tagen nicht gelaufen"
+        },
+        "gap": {
+          "created": "Erstellt in der Woche vom {date}; davor gibt es nichts.",
+          "retention": "Ältere Wochen werden nicht mehr aufbewahrt. Das Diagramm beginnt am {date}.",
+          "tracking_started": "Das Lesen wird seit der Woche vom {date} erfasst."
+        },
+        "before": "← Zuletzt genutzt am {date}",
+        "notKept": "Nicht aufbewahrt",
+        "spent": "{amount} ausgegeben",
+        "week": "Woche vom {date}",
+        "lastUsedOn": "Zuletzt genutzt am {date}",
+        "modelChange": "{model, select, none {Modell geändert} other {Zu {model} gewechselt}} · {date}",
+        "figures": {
+          "failed": "Fehlgeschlagen",
+          "callers": "Aufrufende Agents",
+          "people": "Personen, die geschrieben haben",
+          "agents": "Nutzende Agents",
+          "lastUsed": "Zuletzt genutzt",
+          "notUsed": "Nicht erfasst"
+        }
+      },
+      "months": {
+        "title": "Kosten pro Monat",
+        "soFar": "{month} bisher",
+        "incomplete": "unvollständig",
+        "compare": "Dem Vorschlag zu folgen spart etwa <b>{saving}</b> der {cost}, die es im Monat kostet."
+      },
+      "timeline": {
+        "title": "Was darüber bekannt ist",
+        "lead": {
+          "api_key": "API-Schlüssel erfassen ihre Nutzung nicht Tag für Tag, daher gibt es kein Diagramm. Erfasst ist Folgendes.",
+          "secret": "Der Vault erfasst die Nutzung nicht Tag für Tag, daher gibt es kein Diagramm. Erfasst ist Folgendes.",
+          "skill_fork": "Die Nutzung eines Forks wird nicht Tag für Tag erfasst, daher gibt es kein Diagramm. Erfasst ist Folgendes."
+        },
+        "kind": {
+          "created": "Erstellt",
+          "first_published": "Erstmals veröffentlicht",
+          "last_used": "Zuletzt genutzt",
+          "last_changed": "Zuletzt geändert",
+          "suggestion_raised": "Erstmals vorgeschlagen",
+          "action_planned": "Aufräumen handelt",
+          "kept_until": "Behalten bis",
+          "expires": "Läuft ab"
+        },
+        "neverUsed": "Keine Nutzung erfasst"
+      },
+      "why": {
+        "title": "Warum es hier ist",
+        "saving": "{amount} im Monat",
+        "first": "Erstmals vorgeschlagen am {date}"
+      },
+      "actions": {
+        "title": "Was du tun kannst",
+        "effect": {
+          "archive": "Archiviert es. Einstellungen und Verlauf bleiben, und es lässt sich wiederherstellen.",
+          "pause": "Hält es an. Die Einstellungen bleiben; setze es jederzeit fort.",
+          "deactivate": "Schaltet es ab. Es antwortet nicht mehr, bis es wieder eingeschaltet wird.",
+          "open": "Öffnet es dort, wo es liegt, um es dort zu ändern."
+        },
+        "saves": "Spart etwa {amount} im Monat.",
+        "keepEffect": "Niemand in der Organisation wird erneut danach gefragt, bis das Behalten endet; du sagst, warum und wie lange.",
+        "keepPersonal": "Du wirst nicht erneut danach gefragt, bis das Behalten endet.",
+        "callsOff": "Sagt {kind, select, revoke {den Widerruf} other {die Pause}} ab.",
+        "remindEffect": "Blendet es für eine Woche oder einen Monat aus, dann kommt es hierher zurück.",
+        "stillHappens": "{kind, select, revoke {Der Widerruf} other {Die Pause}} am {date} findet trotzdem statt.",
+        "never": "Nie mehr erinnern",
+        "neverEffect": "Beendet diese Vorschläge dafür; du kannst das unter Ausgeblendet und behalten rückgängig machen.",
+        "remindNowEffect": "Holt den Vorschlag jetzt zurück nach Zu prüfen.",
+        "unmuteEffect": "Vorschläge dazu erscheinen ab dem nächsten Durchlauf wieder.",
+        "stopKeepingEffect": "Beendet das Behalten; ab dem nächsten Durchlauf kann es wieder vorgeschlagen werden."
+      },
+      "history": {
+        "title": "Verlauf",
+        "all": "Alles im Verlauf ({count})",
+        "none": "Bisher ist damit nichts passiert."
       }
     }
   },
