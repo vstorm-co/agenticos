@@ -1661,6 +1661,7 @@ class HousekeepingService:
         if resource_type in ("agent", "workflow"):
             published = await activity_repo.first_published(
                 self.db,
+                organization_id=ctx.organization_id,
                 resource_type="agent" if resource_type == "agent" else "workflow",
                 resource_id=row.id,
             )
@@ -1682,9 +1683,14 @@ class HousekeepingService:
             ),
         )
         if changed is not None:
+            # History shows a member only their own entries, so somebody else's edit
+            # keeps its date here but not who made it.
+            readable = ctx.has(Perm.ORG_SETTINGS) or changed.actor_user_id == ctx.user_id
             events.append(
                 HousekeepingTimelineEvent(
-                    kind="last_changed", at=changed.created_at, actor_user_id=changed.actor_user_id
+                    kind="last_changed",
+                    at=changed.created_at,
+                    actor_user_id=changed.actor_user_id if readable else None,
                 )
             )
         if findings:

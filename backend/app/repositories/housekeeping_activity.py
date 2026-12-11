@@ -530,26 +530,37 @@ async def suite_runs(
     return {day: list(run_ids) for day, run_ids in rows.all()}
 
 
-async def served_models(db: AsyncSession, *, agent_id: UUID) -> list[tuple[datetime, str | None]]:
+async def published_models(
+    db: AsyncSession, *, organization_id: UUID, agent_id: UUID
+) -> list[tuple[datetime, str | None]]:
     """Each version an agent published, oldest first: when, and the model profile it named."""
     rows = await db.execute(
         select(AgentVersion.created_at, AgentVersion.spec["model_profile_id"].astext)
-        .where(AgentVersion.agent_id == agent_id)
+        .where(
+            AgentVersion.organization_id == organization_id,
+            AgentVersion.agent_id == agent_id,
+        )
         .order_by(AgentVersion.created_at, AgentVersion.id)
     )
     return [(at, profile) for at, profile in rows.all()]
 
 
 async def first_published(
-    db: AsyncSession, *, resource_type: Literal["agent", "workflow"], resource_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    resource_type: Literal["agent", "workflow"],
+    resource_id: UUID,
 ) -> datetime | None:
     """When an agent's or a workflow's first version was published; None if never."""
     if resource_type == "agent":
         statement = select(func.min(AgentVersion.created_at)).where(
-            AgentVersion.agent_id == resource_id
+            AgentVersion.organization_id == organization_id,
+            AgentVersion.agent_id == resource_id,
         )
     else:
         statement = select(func.min(WorkflowVersion.created_at)).where(
-            WorkflowVersion.workflow_id == resource_id
+            WorkflowVersion.organization_id == organization_id,
+            WorkflowVersion.workflow_id == resource_id,
         )
     return await db.scalar(statement)

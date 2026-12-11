@@ -100,6 +100,50 @@ class TestWhoReachesIt:
 
         assert item.resource_id == watch.id
 
+    async def test_a_member_sees_when_an_admin_changed_their_routine_but_not_who(
+        self, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(owner=member)
+        routine = await tenant.routine(agent, creator=member)
+        await _audit(
+            tenant,
+            "trigger.updated",
+            actor=tenant.owner,
+            target_type="agent",
+            target_id=agent.id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        mine = await _item(tenant, member, "routine", routine.id)
+        managed = await _item(tenant, tenant.owner, "routine", routine.id)
+
+        seen = next(event for event in mine.timeline if event.kind == "last_changed")
+        full = next(event for event in managed.timeline if event.kind == "last_changed")
+        assert seen.at == full.at
+        assert seen.actor_user_id is None
+        assert full.actor_user_id == tenant.owner.user_id
+
+    async def test_a_member_sees_who_changed_their_routine_when_it_was_them(
+        self, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(owner=member)
+        routine = await tenant.routine(agent, creator=member)
+        await _audit(
+            tenant,
+            "trigger.updated",
+            actor=member,
+            target_type="agent",
+            target_id=agent.id,
+            details={"trigger_id": str(routine.id)},
+        )
+
+        item = await _item(tenant, member, "routine", routine.id)
+
+        changed = next(event for event in item.timeline if event.kind == "last_changed")
+        assert changed.actor_user_id == member.user_id
+
     async def test_a_viewer_with_an_edit_grant_reads_the_agent(self, tenant: Tenant) -> None:
         viewer = await tenant.person("viewer")
         agent = await tenant.agent()

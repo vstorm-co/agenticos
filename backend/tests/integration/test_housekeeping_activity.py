@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import NotFoundError
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.channel_bot import ChannelBot
@@ -44,6 +45,11 @@ SUNDAY_LATE = datetime(2026, 11, 8, 23, 30, tzinfo=UTC)
 
 @pytest.fixture
 async def tenant(db: AsyncSession) -> Tenant:
+    return await Tenant(db).setup()
+
+
+@pytest.fixture
+async def other(db: AsyncSession) -> Tenant:
     return await Tenant(db).setup()
 
 
@@ -541,8 +547,8 @@ async def test_an_eval_suite_lists_the_eval_runs_it_started_by_bucket(
     assert len(runs[MONDAY.date()]) == 2
 
 
-async def test_an_agents_versions_name_the_model_profile_each_served(
-    db: AsyncSession, tenant: Tenant
+async def test_an_agents_versions_name_the_model_profile_each_served_in_its_own_organization(
+    db: AsyncSession, tenant: Tenant, other: Tenant
 ) -> None:
     agent = await tenant.agent()
     profile = uuid.uuid4()
@@ -561,10 +567,29 @@ async def test_an_agents_versions_name_the_model_profile_each_served(
         )
     await db.flush()
 
-    assert await activity.served_models(db, agent_id=agent.id) == [
+    db.add(
+        AgentVersion(
+            agent_id=agent.id,
+            organization_id=other.org.id,
+            version=3,
+            spec={"model_profile_id": str(uuid.uuid4())},
+            created_at=MONDAY - timedelta(days=30),
+        )
+    )
+    await db.flush()
+
+    assert await activity.published_models(
+        db, organization_id=tenant.org.id, agent_id=agent.id
+    ) == [
         (MONDAY - timedelta(days=7), None),
         (MONDAY, str(profile)),
     ]
+    assert await activity.first_published(
+        db, organization_id=tenant.org.id, resource_type="agent", resource_id=agent.id
+    ) == MONDAY - timedelta(days=7)
+    assert await activity.first_published(
+        db, organization_id=other.org.id, resource_type="agent", resource_id=agent.id
+    ) == MONDAY - timedelta(days=30)
 
 
 class TestAuditSubject:
@@ -659,4 +684,5 @@ async def test_effective_days_reads_an_organizations_retention_without_a_gate(
 
     assert await service.effective_days(tenant.org.id, "runs") == 90
     assert await service.effective_days(tenant.org.id, "conversations") is None
-    assert await service.effective_days(uuid.uuid4(), "runs") is None
+    with pytest.raises(NotFoundError):
+        await service.effective_days(uuid.uuid4(), "runs")

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import add_details_hook
 from app.core.exceptions import ValidationError
+from app.core.field_errors import field_details
 from app.core.permissions import AuthContext, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
@@ -475,10 +476,8 @@ async def read_history(
     never widen it.
     """
     if resource_id is not None and resource_type is None:
-        raise ValidationError(
-            message="A resource is named by its type and its id together",
-            details={"resource_id": str(resource_id)},
-        )
+        message = "A resource is named by its type and its id together"
+        raise ValidationError(message=message, details=field_details("resource_id", message))
     everything = ctx.has(Perm.ORG_SETTINGS) and not own
     if not everything and ctx.user_id is None:
         return HousekeepingHistoryList(items=[], total=0)

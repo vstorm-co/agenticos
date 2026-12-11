@@ -395,7 +395,11 @@ class ActivityReader:
 
     async def _model_change(self, since: datetime) -> ActivityMarker | None:
         """The newest version in the window that moved the agent to another model profile."""
-        versions = await activity_repo.served_models(self.db, agent_id=self.subject.resource_id)
+        versions = await activity_repo.published_models(
+            self.db,
+            organization_id=self.subject.organization_id,
+            agent_id=self.subject.resource_id,
+        )
         moved = [
             (at, profile)
             for (_, before), (at, profile) in pairwise(versions)
