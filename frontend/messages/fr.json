@@ -2000,7 +2000,14 @@
       "stoppedAfter": "Arrêté après {duration}{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "activityCount": "{count, plural, one {# action} other {# actions}}",
       "failedAfter": "Échec après {duration}{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
-      "failedWork": "Échec{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}"
+      "failedWork": "Échec{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
+      "outcomeIn": "{outcome} en {duration}",
+      "outcomeAndMore": "{first} et {count} de plus",
+      "outcomeSteps": "· {count, plural, =1 {1 étape} other {# étapes}}",
+      "publishedApp": "{title} publié",
+      "madeImage": "Image créée",
+      "madeVideo": "Vidéo créée",
+      "madeSpeech": "Enregistrement créé"
     },
     "stopNotSent": "La demande d’arrêt n’a pas pu être envoyée. La connexion est fermée.",
     "stopUnconfirmed": "La demande d’arrêt reste sans confirmation. Consultez le chat pour connaître l’état du run.",

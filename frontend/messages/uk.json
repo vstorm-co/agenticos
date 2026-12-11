@@ -2021,7 +2021,14 @@
       "stoppedAfter": "Зупинено після {duration}{count, plural, =0 {} =1 { · 1 крок} other { · # кроків} one { · # сходинок} few { · # кроки} many { · # кроків}}",
       "activityCount": "{count, plural, one {# дія} other {# дій} few {# дії} many {# дій}}",
       "failedAfter": "Невдача після {duration}{count, plural, =0 {} =1 { · 1 крок} other { · # кроків} one { · # сходинок} few { · # кроки} many { · # кроків}}",
-      "failedWork": "Невдача{count, plural, =0 {} =1 { · 1 крок} other { · # кроків} one { · # сходинок} few { · # кроки} many { · # кроків}}"
+      "failedWork": "Невдача{count, plural, =0 {} =1 { · 1 крок} other { · # кроків} one { · # сходинок} few { · # кроки} many { · # кроків}}",
+      "outcomeIn": "{outcome} за {duration}",
+      "outcomeAndMore": "{first} і ще {count}",
+      "outcomeSteps": "· {count, plural, one {# крок} few {# кроки} many {# кроків} other {# кроку}}",
+      "publishedApp": "Опубліковано {title}",
+      "madeImage": "Створено зображення",
+      "madeVideo": "Створено відео",
+      "madeSpeech": "Створено запис"
     },
     "stopNotSent": "Не вдалося надіслати запит на зупинку. З’єднання закрите.",
     "stopUnconfirmed": "Підтвердження запиту на зупинку ще немає. Перевірте стан запуску в чаті.",

@@ -357,7 +357,7 @@ describe("a turn in the transcript", () => {
     });
 
     expect(screen.queryByRole("status")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Working|Worked/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Searching the documents/ }));
     expect(screen.getByTestId("tool-tc-1")).toBeVisible();
   });
 
@@ -567,7 +567,7 @@ describe("the ordered timeline", () => {
   it("keeps live reasoning behind the activity disclosure, and shows it once opened", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
-    const toggle = screen.getByRole("button", { name: /Working/ });
+    const toggle = screen.getByRole("button", { name: /Thinking/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
@@ -1351,7 +1351,7 @@ describe("diagnostic steps in a reopened turn", () => {
         message={message({ parts: [toolPart("a"), toolPart("b")], isStreaming: true })}
       />,
     );
-    const toggle = screen.getByRole("button", { name: /Working/ });
+    const toggle = screen.getByRole("button", { name: /Listing/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("tool-tc-a")).toBeNull();
     fireEvent.click(toggle);
@@ -1585,7 +1585,7 @@ describe("the work before an answer", () => {
         isStreaming: true,
       });
       act(() => vi.advanceTimersByTime(1000));
-      expect(screen.getByRole("button", { name: /Working for 3m 1s/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Listing… 3m 1s/ })).toBeInTheDocument();
     } finally {
       useWorkingStore.getState().reset();
       vi.useRealTimers();
@@ -1594,11 +1594,11 @@ describe("the work before an answer", () => {
 
   it("says the turn is working while it streams, and only once there is work", () => {
     const { unmount } = item({ parts: [call("a", "running")], isStreaming: true });
-    expect(screen.getByRole("button", { name: /Working/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Listing/ })).toBeInTheDocument();
     unmount();
 
     item({ parts: [text("ans", "Thir")], isStreaming: true });
-    expect(screen.queryByText(/Working/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Working|Listing/)).not.toBeInTheDocument();
   });
 
   it("keeps failures and pending tools reachable in the chronological timeline", async () => {

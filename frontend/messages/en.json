@@ -2048,7 +2048,14 @@
       "stoppedAfter": "Stopped after {duration}{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
       "activityCount": "{count, plural, one {# action} other {# actions}}",
       "failedAfter": "Failed after {duration}{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
-      "failedWork": "Failed{count, plural, =0 {} =1 { · 1 step} other { · # steps}}"
+      "failedWork": "Failed{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
+      "outcomeIn": "{outcome} in {duration}",
+      "outcomeAndMore": "{first} and {count, plural, =1 {1 more} other {# more}}",
+      "outcomeSteps": "· {count, plural, =1 {1 step} other {# steps}}",
+      "publishedApp": "Published {title}",
+      "madeImage": "Made an image",
+      "madeVideo": "Made a video",
+      "madeSpeech": "Made a recording"
     },
     "stopNotSent": "Could not send the stop request. The connection is closed.",
     "stopUnconfirmed": "The stop request is unconfirmed. Check the chat for the run's status.",

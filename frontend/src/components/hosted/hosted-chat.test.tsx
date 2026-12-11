@@ -855,7 +855,7 @@ describe("what the page does with the frames it is sent", () => {
     // Behind the step rather than under it, which is what web chat does: a
     // transcript that opened every finished call is a wall of results.
     expect(screen.queryByText("30 days")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Running Post Invoice/ }));
     await userEvent.click(screen.getByRole("button", { name: /^Post Invoice/ }));
 
     expect(screen.getByText("30 days")).toBeInTheDocument();
@@ -918,7 +918,7 @@ describe("what the page does with the frames it is sent", () => {
       }),
     );
     expect(screen.getAllByRole("img", { name: "Hosted evidence" })).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Generating an image/ }));
     const step = screen
       .getAllByRole("button")
       .find(
@@ -960,7 +960,7 @@ describe("what the page does with the frames it is sent", () => {
     act(() => socket().deliver({ type: "thinking_delta", data: { content: "Checking policy." } }));
 
     expect(screen.queryByText("Checking policy.")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Thinking/ }));
     expect(screen.getByText("Checking policy.")).toBeVisible();
   });
 
@@ -1186,7 +1186,7 @@ describe("a turn laid out the way web chat lays one out", () => {
         data: { tool_call_id: "c1", tool_name: "post_invoice" },
       }),
     );
-    const progress = screen.getByRole("button", { name: /^Working/ });
+    const progress = screen.getByRole("button", { name: /^Running Post Invoice/ });
     expect(progress).toHaveAttribute("aria-expanded", "false");
     act(() => socket().deliver({ type: "complete", data: {} }));
     expect(screen.queryByRole("button", { name: /^Working/ })).toBeNull();

@@ -1,5 +1,5 @@
 ---
-source_sha: "ab647093804f"
+source_sha: "a4e4381f50f5"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -3364,11 +3364,17 @@ markiert einen Schritt, der einfach funktioniert hat, also bedeutet eine Markier
 das, was sie sagt.
 
 Sobald die Runde geantwortet hat, **faltet sich die Arbeit über der Antwort in eine
-Zeile** — *Worked for 12s · 3 steps* —, hinter der das Nachdenken, die Aufrufe und
-die kurze Erzählung dazwischen liegen, einen Klick entfernt. Die Dauer ist die des
-Runs, von seinem Start bis zu seinem Ende, sie schließt also das Warten auf eine
-Freigabe ein. Solange die Runde noch arbeitet, steht an derselben Stelle *Working
-for 5s…*, über das ein Licht wandert.
+Zeile**, hinter der das Nachdenken, die Aufrufe und die kurze Erzählung dazwischen
+liegen, einen Klick entfernt. Die Zeile sagt, was die Arbeit hinterlassen hat:
+*Published Bill splitter in 35s · 4 steps* für eine App, *Wrote notes.md* für eine
+Datei, *Made an image* für ein Bild. Arbeit, die nichts hinterlassen hat, sagt, wie
+lange sie gedauert hat: *Worked for 12s · 3 steps*. Die Dauer ist die des Runs, von
+seinem Start bis zu seinem Ende, sie schließt also das Warten auf eine Freigabe ein.
+
+Solange die Runde noch arbeitet, steht an derselben Stelle eine einzige lebendige
+Zeile: der Schritt, der gerade läuft, in einfachen Worten, etwa *Reading notes.md*,
+mit einem wandernden Licht und den Sekunden daneben. Sie wechselt mit jedem Schritt,
+statt zu einer Liste anzuwachsen.
 
 Was nie gefaltet wird, bleibt auf der Seite:
 die drei Arten von Läufen oben, eine Frage, die der Agent gestellt hat, was die

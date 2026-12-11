@@ -2048,7 +2048,14 @@
       "stoppedAfter": "Interrompido após {duration}{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
       "activityCount": "{count, plural, one {# ação} other {# ações}}",
       "failedAfter": "Falhou após {duration}{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
-      "failedWork": "Falhou{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}"
+      "failedWork": "Falhou{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
+      "outcomeIn": "{outcome} em {duration}",
+      "outcomeAndMore": "{first} e mais {count}",
+      "outcomeSteps": "· {count, plural, =1 {1 etapa} other {# etapas}}",
+      "publishedApp": "{title} publicado",
+      "madeImage": "Imagem criada",
+      "madeVideo": "Vídeo criado",
+      "madeSpeech": "Gravação criada"
     },
     "stopNotSent": "Não foi possível enviar a solicitação de parada. A conexão está fechada.",
     "stopUnconfirmed": "A solicitação de parada está sem confirmação. Confira o status do run no chat.",

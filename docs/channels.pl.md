@@ -1,5 +1,5 @@
 ---
-source_sha: "ab647093804f"
+source_sha: "a4e4381f50f5"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -3140,11 +3140,18 @@ w `lib/tool-catalog.ts`, ten sam wiersz, który krok czyta, decydując, czy się
 otworzyć, więc szyna i krok nie mogą się nie zgadzać. Nic nie oznacza kroku,
 który po prostu zadziałał, więc oznaczenie znaczy to, co mówi.
 
-Gdy tura już odpowiedziała, **praca nad odpowiedzią zwija się w jedną linijkę** —
-*Worked for 12s · 3 steps* — a myślenie, wywołania i krótka narracja między nimi
-są za nią, jedno kliknięcie dalej. Długość to długość runu, od jego startu do
-końca, więc obejmuje też czekanie na zgodę. Dopóki tura pracuje, w tym samym
-miejscu jest *Working for 5s…*, po którym przesuwa się światło.
+Gdy tura już odpowiedziała, **praca nad odpowiedzią zwija się w jedną linijkę**,
+a myślenie, wywołania i krótka narracja między nimi są za nią, jedno kliknięcie
+dalej. Linijka mówi, co praca po sobie zostawiła: *Published Bill splitter in 35s ·
+4 steps* dla aplikacji, *Wrote notes.md* dla pliku, *Made an image* dla obrazu.
+Praca, która nic nie zostawiła, mówi, ile trwała: *Worked for 12s · 3 steps*.
+Długość to długość runu, od jego startu do końca, więc obejmuje też czekanie na
+zgodę.
+
+Dopóki tura pracuje, w tym samym miejscu jest jedna żywa linijka: krok, który
+właśnie trwa, opisany zwykłymi słowami, na przykład *Reading notes.md*, z
+przesuwającym się światłem i sekundami obok. Zmienia się przy każdym kroku,
+zamiast rosnąć w listę.
 
 To, czego nigdy się nie zwija, zostaje na stronie: trzy rodzaje przebiegów opisane wyżej, pytanie
 zadane przez agenta, to, co osoba dopisała w trakcie, i fragment na tyle długi,

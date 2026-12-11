@@ -2048,7 +2048,14 @@
       "stoppedAfter": "Gestopt na {duration}{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
       "activityCount": "{count, plural, one {# actie} other {# acties}}",
       "failedAfter": "Mislukt na {duration}{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
-      "failedWork": "Mislukt{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}"
+      "failedWork": "Mislukt{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
+      "outcomeIn": "{outcome} in {duration}",
+      "outcomeAndMore": "{first} en nog {count}",
+      "outcomeSteps": "· {count, plural, =1 {1 stap} other {# stappen}}",
+      "publishedApp": "{title} gepubliceerd",
+      "madeImage": "Afbeelding gemaakt",
+      "madeVideo": "Video gemaakt",
+      "madeSpeech": "Opname gemaakt"
     },
     "stopNotSent": "Het stopverzoek kon niet worden verzonden. De verbinding is gesloten.",
     "stopUnconfirmed": "Het stopverzoek is onbevestigd. Controleer de status van de run in de chat.",

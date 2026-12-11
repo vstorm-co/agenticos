@@ -96,13 +96,14 @@ export function WorkingLine({
 }
 
 /**
- * The work before an answer, as one line: "Worked for 12s · 3 steps".
+ * The work before an answer, as one line.
  *
- * A finished turn showed every thought, call and aside above its answer - a turn
- * that read three files and checked a list arrived as five lines of narration
- * before the first word anybody asked for. What a reader wants afterwards is that
- * work happened, how long it took and where to find it; the line says that and
- * opens onto the same steps it replaced.
+ * While it runs, the line is the step happening now, in plain words, with the
+ * seconds beside it: "Writing bill-splitter.html · 12s". It swaps at each step
+ * rather than growing a list. Once it ends, the line says what came of it -
+ * "Published Bill splitter in 35s · 4 steps" - or, for work that left nothing
+ * behind, how long it took: "Worked for 12s · 3 steps". Either opens onto the
+ * steps it replaced.
  */
 export function WorkFold({
   steps,
@@ -113,6 +114,7 @@ export function WorkFold({
   waiting,
   children,
   activity,
+  outcome,
 }: {
   /** Tool calls folded away; none means the turn only thought. */
   steps: number;
@@ -125,6 +127,8 @@ export function WorkFold({
   children: ReactNode;
   /** A short live action label, never a streaming thought or a nested tool card. */
   activity?: string;
+  /** What the finished work left behind, from `workOutcome`; leads the line when set. */
+  outcome?: string | null;
 }) {
   const t = useTranslations("chat.steps");
   const tChat = useTranslations("chat");
@@ -139,6 +143,7 @@ export function WorkFold({
   const toggleId = useId();
   const duration = durationMs === null ? null : formatElapsed(durationMs, t);
   const runText = useTranslations("pages.runs");
+  const result = !failed && !waiting && !running && !stopped && steps > 0 ? outcome : null;
   const label = failed
     ? duration === null
       ? t("failedWork", { count: steps })
@@ -146,20 +151,22 @@ export function WorkFold({
     : waiting
       ? runText("toolState", { status: waiting })
       : running
-        ? duration === null
-          ? t("working")
-          : t("workingFor", { duration })
-        : stopped
+        ? (activity ?? t("working"))
+        : result
           ? duration === null
-            ? t("stopped", { count: steps })
-            : t("stoppedAfter", { duration, count: steps })
-          : steps === 0
+            ? result
+            : t("outcomeIn", { outcome: result, duration })
+          : stopped
             ? duration === null
-              ? tChat("thoughtAboutIt")
-              : t("thoughtFor", { duration })
-            : duration === null
-              ? t("worked", { count: steps })
-              : t("workedFor", { duration, count: steps });
+              ? t("stopped", { count: steps })
+              : t("stoppedAfter", { duration, count: steps })
+            : steps === 0
+              ? duration === null
+                ? tChat("thoughtAboutIt")
+                : t("thoughtFor", { duration })
+              : duration === null
+                ? t("worked", { count: steps })
+                : t("workedFor", { duration, count: steps });
 
   return (
     <div>
@@ -188,12 +195,21 @@ export function WorkFold({
           )}
         </span>
         <span
+          title={label}
           className={cn(
-            "shrink-0 leading-5 whitespace-nowrap tabular-nums",
+            // A long App title truncates rather than pushing the chevron off a phone.
+            "min-w-0 truncate leading-5 whitespace-nowrap",
+            running ? "shimmer-text font-medium" : "tabular-nums",
             (running || waiting) && "text-foreground/85",
           )}
         >
           {label}
+          {result && (
+            <>
+              {" "}
+              <span className="text-xs">{t("outcomeSteps", { count: steps })}</span>
+            </>
+          )}
         </span>
         <ChevronRight
           aria-hidden
@@ -202,20 +218,14 @@ export function WorkFold({
             open && !phone && "rotate-90",
           )}
         />
-        {!open && running && activity && (
-          <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs" title={activity}>
-            {activity}
-          </span>
-        )}
-        {running && steps > 0 && (
-          <span
-            className={cn(
-              "text-muted-foreground shrink-0 text-xs",
-              activity && !open && "hidden sm:inline",
-            )}
-          >
-            {t("activityCount", { count: steps })}
-          </span>
+        {running && duration !== null && (
+          // The space keeps the step and its seconds apart for a screen reader.
+          <>
+            {" "}
+            <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums">
+              {duration}
+            </span>
+          </>
         )}
       </button>
       {phone ? (

@@ -1,5 +1,5 @@
 ---
-source_sha: "ab647093804f"
+source_sha: "a4e4381f50f5"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -3208,11 +3208,17 @@ así que el raíl y el paso no pueden discrepar. Nada marca un paso que simpleme
 funcionó, así que una marca significa lo que dice.
 
 En cuanto el turno ha respondido, **el trabajo sobre la respuesta se pliega en una
-línea** — *Worked for 12s · 3 steps* —, con el razonamiento, las llamadas y la breve
-narración entre ellas detrás, a un clic. La duración es la del run, de su inicio a
-su fin, así que incluye cualquier espera por una aprobación. Mientras el turno sigue
-trabajando, en el mismo sitio se lee *Working for 5s…* con una luz que pasa por
-encima.
+línea**, con el razonamiento, las llamadas y la breve narración entre ellas detrás, a
+un clic. La línea dice lo que dejó el trabajo: *Published Bill splitter in 35s · 4
+steps* para una App, *Wrote notes.md* para un archivo, *Made an image* para una
+imagen. El trabajo que no dejó nada dice cuánto duró: *Worked for 12s · 3 steps*. La
+duración es la del run, de su inicio a su fin, así que incluye cualquier espera por
+una aprobación.
+
+Mientras el turno sigue trabajando, en el mismo sitio hay una sola línea viva: el
+paso que ocurre ahora, en palabras sencillas, como *Reading notes.md*, con una luz
+que pasa por encima y los segundos al lado. Cambia en cada paso en lugar de crecer
+como una lista.
 
 Lo que nunca se pliega se queda en la página: los tres tipos de tramo de
 arriba, una pregunta que hizo el agente, lo que la persona añadió a mitad del turno

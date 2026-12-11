@@ -40,6 +40,7 @@ import { ChartMessage, parseChartResult } from "./chart-message";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
 import { useTurnElapsed, WorkFold } from "./work-fold";
+import { workOutcome } from "./work-outcome";
 import { useQuestionInteraction } from "./question-interaction";
 import { QuestionTurnCard } from "./question-turn-card";
 
@@ -125,6 +126,7 @@ export function TurnParts({
   const elapsed = useTurnElapsed(startedAt, isStreaming && !waiting);
   const tChat = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
+  const tSteps = useTranslations("chat.steps");
   const hasQuestion =
     (interaction !== null && interaction.messageId === messageId) ||
     runs.some(
@@ -251,6 +253,11 @@ export function TurnParts({
       (count, run) => count + (run.kind === "tools" ? run.parts.length : 0),
       0,
     );
+    const groupCalls = group.runs.flatMap((run) =>
+      run.kind === "tools"
+        ? run.parts.flatMap((part) => (part.toolCall ? [part.toolCall] : []))
+        : [],
+    );
     return (
       <div
         key={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
@@ -264,6 +271,7 @@ export function TurnParts({
           failed={latestWork && failed}
           running={live && isStreaming && !waiting}
           activity={live ? activity : undefined}
+          outcome={live ? null : workOutcome(groupCalls, tSteps, tTools, mcpServers)}
           waiting={live && !(hasQuestion && waiting === "awaiting_answer") ? waiting : undefined}
         >
           {/* A fold of thoughts alone is already labelled "Thought about it":
@@ -275,13 +283,7 @@ export function TurnParts({
         {group === firstBrowserWork && <TurnBrowses calls={browserCalls} />}
         <TurnCharts calls={chartCalls(group.runs)} />
         <TurnProducedOutputs
-          calls={group.runs.flatMap((run) =>
-            run.kind === "tools"
-              ? run.parts.flatMap((part) =>
-                  part.toolCall && outputIds.has(part.toolCall.id) ? [part.toolCall] : [],
-                )
-              : [],
-          )}
+          calls={groupCalls.filter((call) => outputIds.has(call.id))}
           fileSource={fileSource}
           live={live && isStreaming}
         />

@@ -40,7 +40,7 @@ function samePath(path: string): string {
   return path.replace(/^\.\//, "");
 }
 
-function resultText(call: ToolCall): string {
+export function resultText(call: ToolCall): string {
   return typeof call.result === "string"
     ? call.result
     : call.result === undefined

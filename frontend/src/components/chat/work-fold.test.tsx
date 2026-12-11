@@ -148,26 +148,85 @@ describe("waiting activity", () => {
   });
 });
 
-it("updates one compact live disclosure without exposing its detailed steps", async () => {
+it("is one live line: the step happening now, swapped at each step, and the seconds", async () => {
   const { rerender } = render(
     <WorkFold steps={7} durationMs={18_000} running activity="List inbox cases">
       <p>Detailed tool arguments</p>
     </WorkFold>,
   );
-  const toggle = screen.getByRole("button", { name: /Working for 18s/ });
-  expect(toggle).toHaveTextContent("List inbox cases");
+  const toggle = screen.getByRole("button", { name: /List inbox cases/ });
+  expect(toggle).toHaveTextContent("18s");
+  expect(toggle).not.toHaveTextContent(/Working|actions/);
   expect(screen.queryByText("Detailed tool arguments")).toBeNull();
   rerender(
     <WorkFold steps={7} durationMs={19_000} running activity="Thinking...">
       <p>Detailed tool arguments</p>
     </WorkFold>,
   );
-  expect(screen.getByRole("button", { name: /Working for 19s/ })).toBe(toggle);
-  expect(toggle).toHaveTextContent("Thinking...");
+  expect(screen.getByRole("button", { name: /Thinking\.\.\./ })).toBe(toggle);
+  expect(toggle).toHaveTextContent("19s");
   expect(screen.queryByText("List inbox cases")).toBeNull();
   await userEvent.click(toggle);
   expect(screen.getByText("Detailed tool arguments")).toBeVisible();
-  expect(screen.queryByText("Thinking...")).toBeNull();
+  expect(toggle).toHaveTextContent("Thinking...");
+});
+
+it("says it is working while no step has a name yet", () => {
+  render(
+    <WorkFold steps={0} durationMs={null} running>
+      {null}
+    </WorkFold>,
+  );
+  expect(screen.getByRole("button", { name: "Working…" })).toBeInTheDocument();
+});
+
+describe("what the work came to", () => {
+  it("leads the finished line with it, the length and the steps", () => {
+    render(
+      <WorkFold steps={4} durationMs={35_000} outcome="Published Bill splitter">
+        <p>the steps</p>
+      </WorkFold>,
+    );
+    const line = screen.getByRole("button", { name: "Published Bill splitter in 35s · 4 steps" });
+    fireEvent.click(line);
+    expect(screen.getByText("the steps")).toBeInTheDocument();
+  });
+
+  it("stands alone when the length is not known", () => {
+    render(
+      <WorkFold steps={1} durationMs={null} outcome="Wrote notes.md">
+        {null}
+      </WorkFold>,
+    );
+    expect(screen.getByRole("button", { name: "Wrote notes.md · 1 step" })).toBeInTheDocument();
+  });
+
+  it("gives way to a stop, a failure, a wait and a live step", () => {
+    const { rerender } = render(
+      <WorkFold steps={2} durationMs={12_000} outcome="Wrote notes.md" stopped>
+        {null}
+      </WorkFold>,
+    );
+    expect(screen.getByRole("button", { name: "Stopped after 12s · 2 steps" })).toBeInTheDocument();
+    rerender(
+      <WorkFold steps={2} durationMs={12_000} outcome="Wrote notes.md" failed>
+        {null}
+      </WorkFold>,
+    );
+    expect(screen.getByRole("button", { name: "Failed after 12s · 2 steps" })).toBeInTheDocument();
+    rerender(
+      <WorkFold steps={2} durationMs={12_000} outcome="Wrote notes.md" waiting="awaiting_approval">
+        {null}
+      </WorkFold>,
+    );
+    expect(screen.queryByText(/Wrote notes\.md/)).toBeNull();
+    rerender(
+      <WorkFold steps={2} durationMs={12_000} outcome="Wrote notes.md" running activity="Reading x">
+        {null}
+      </WorkFold>,
+    );
+    expect(screen.queryByText(/Wrote notes\.md/)).toBeNull();
+  });
 });
 
 it("opens the full history as a labelled keyboard-accessible scroll region", async () => {

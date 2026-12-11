@@ -2044,7 +2044,14 @@
       "stoppedAfter": "Nach {duration} gestoppt{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "activityCount": "{count, plural, one {# Aktion} other {# Aktionen}}",
       "failedAfter": "Fehlgeschlagen nach {duration}{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
-      "failedWork": "Fehlgeschlagen{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}"
+      "failedWork": "Fehlgeschlagen{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
+      "outcomeIn": "{outcome} in {duration}",
+      "outcomeAndMore": "{first} und {count} weitere",
+      "outcomeSteps": "· {count, plural, =1 {1 Schritt} other {# Schritte}}",
+      "publishedApp": "{title} veröffentlicht",
+      "madeImage": "Bild erstellt",
+      "madeVideo": "Video erstellt",
+      "madeSpeech": "Aufnahme erstellt"
     },
     "stopNotSent": "Die Stoppanfrage konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
     "stopUnconfirmed": "Die Stoppanfrage ist unbestätigt. Prüfen Sie den Status des Runs im Chat.",

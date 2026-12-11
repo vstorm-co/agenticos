@@ -966,7 +966,14 @@
       "stoppedAfter": "Zatrzymano po {duration}{count, plural, =0 {} one { · 1 krok} few { · # kroki} many { · # kroków} other { · # kroku}}",
       "activityCount": "{count, plural, one {# działanie} few {# działania} many {# działań} other {# działania}}",
       "failedAfter": "Błąd po {duration}{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}",
-      "failedWork": "Błąd{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}"
+      "failedWork": "Błąd{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}",
+      "outcomeIn": "{outcome} w {duration}",
+      "outcomeAndMore": "{first} i jeszcze {count}",
+      "outcomeSteps": "· {count, plural, one {1 krok} few {# kroki} many {# kroków} other {# kroku}}",
+      "publishedApp": "Opublikowano {title}",
+      "madeImage": "Utworzono obraz",
+      "madeVideo": "Utworzono wideo",
+      "madeSpeech": "Utworzono nagranie"
     },
     "stopNotSent": "Nie udało się wysłać żądania zatrzymania. Połączenie jest zamknięte.",
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",

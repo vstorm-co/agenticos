@@ -2021,7 +2021,14 @@
       "stoppedAfter": "Đã dừng sau {duration}{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
       "activityCount": "{count, plural, other {# hành động}}",
       "failedAfter": "Thất bại sau {duration}{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
-      "failedWork": "Thất bại{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}"
+      "failedWork": "Thất bại{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
+      "outcomeIn": "{outcome} trong {duration}",
+      "outcomeAndMore": "{first} và {count} mục khác",
+      "outcomeSteps": "· {count, plural, other {# bước}}",
+      "publishedApp": "Đã xuất bản {title}",
+      "madeImage": "Đã tạo hình ảnh",
+      "madeVideo": "Đã tạo video",
+      "madeSpeech": "Đã tạo bản ghi âm"
     },
     "stopNotSent": "Không thể gửi yêu cầu dừng. Kết nối đã đóng.",
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
