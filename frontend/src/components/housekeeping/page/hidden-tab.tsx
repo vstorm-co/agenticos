@@ -107,7 +107,11 @@ export function HiddenTab({
   return (
     <>
       <ReportOrder
-        refs={shown.map((item) => itemRef(item.resource.resource_type, item.resource.resource_id))}
+        refs={[
+          ...new Set(
+            shown.map((item) => itemRef(item.resource.resource_type, item.resource.resource_id)),
+          ),
+        ]}
         title={tPage("tabs.hidden")}
         onOrder={onOrder}
       />

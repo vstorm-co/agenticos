@@ -1,5 +1,5 @@
 ---
-source_sha: "f87f3769ac42"
+source_sha: "64f55dac93e5"
 ---
 
 # Governance { #governance }
@@ -3319,7 +3319,7 @@ muestra:
   vigilancia y los días en que se abrió o leyó su resultado; los runs de un
   workflow, con cuántos de los que aún se conservan fallaron; las
   sincronizaciones de una base de conocimiento y los días en que se buscó en
-  ella; los usos de un skill y los agents que más lo usaron; los mensajes que la
+  ella; los usos de un skill y cuántos agents lo usaron; los mensajes que la
   gente envió a un bot de canal y cuántas personas escribieron; las llamadas
   que un servidor MCP respondió en esta organización y cuántos agents las
   hicieron; los runs de un perfil de modelo; los runs de una suite de
@@ -3330,12 +3330,20 @@ muestra:
   solo las fechas de abajo;
 - una semana cuyos registros la plataforma ya no tiene, como no conservada y no
   como cero, con el motivo: el recurso aún no existía, la
-  [retención](#retention) eliminó esos runs o chats, o los días de lectura aún
-  no se registraban. Da la fecha desde la que se conservan las semanas, nunca
-  el periodo de retención;
+  [retención](#retention) o el ajuste propio de un workflow sobre cuánto
+  conserva sus runs eliminó esos runs o chats, o los días de lectura aún no se
+  registraban. Da la fecha desde la que se conservan las semanas, nunca el
+  periodo de retención. Dos huecos que no muestra: las semanas conservadas
+  siguen el periodo fijado ahora, así que tras alargar un periodo las semanas
+  eliminadas con el más corto se leen como cero hasta que pasa el más largo; y
+  el gráfico de un bot de canal lee los chats en los que están ahora sus
+  sesiones, así que un chat que alguien reinició con `/new` deja fuera sus
+  mensajes, personas y gasto anteriores;
 - a quien puede ver importes (`runs:view` o `budgets:manage`), lo que gastó en
   los últimos 30 días y en cada uno de los tres últimos meses y en el actual
-  hasta hoy, con un mes en el que entró la retención marcado como incompleto.
+  hasta hoy, con un mes en el que entró la retención marcado como incompleto,
+  igual que el mes de una suite de evaluación cuya calificación perdió un precio
+  por ella.
   Las semanas de un agent, una rutina, una vigilancia, un workflow y un perfil
   de modelo llevan también su coste. Un skill, un servidor MCP, una clave de
   API, una clave del vault y un fork de skill no tienen coste propio;

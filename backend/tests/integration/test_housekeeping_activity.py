@@ -232,7 +232,7 @@ async def test_a_model_profile_counts_the_runs_made_under_its_label(tenant: Tena
     assert buckets == {MONDAY.date(): activity.Bucket(count=2, cost=Decimal(1))}
 
 
-async def test_a_workflow_counts_retained_runs_and_flags_failures_but_not_tests(
+async def test_a_workflow_prices_retained_runs_but_counts_and_flags_only_kept_ones(
     tenant: Tenant,
 ) -> None:
     workflow = await tenant.workflow()
@@ -260,7 +260,7 @@ async def test_a_workflow_counts_retained_runs_and_flags_failures_but_not_tests(
         zone="UTC",
     )
 
-    assert sum(bucket.count for bucket in buckets.values()) == 3
+    assert sum(bucket.count for bucket in buckets.values()) == 2
     assert sum(bucket.flagged for bucket in buckets.values()) == 1
     assert sum(bucket.cost for bucket in buckets.values()) == Decimal("0.10")
 
@@ -367,12 +367,12 @@ class TestSkillUses:
             grain="week",
             zone="UTC",
         )
-        top = await activity.skill_top_agents(
+        agents = await activity.skill_agents(
             db, organization_id=tenant.org.id, skill_id=skill.id, since=SINCE
         )
 
         assert buckets == {MONDAY.date(): activity.Bucket(count=3)}
-        assert top == [(busy.id, 2), (quiet.id, 1)]
+        assert agents == 2
 
 
 class TestBots:

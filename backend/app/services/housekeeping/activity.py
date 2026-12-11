@@ -26,7 +26,6 @@ from app.schemas.housekeeping import (
     ActivityMarker,
     ActivityMeasure,
     ActivityWeek,
-    AgentUses,
     HousekeepingActivity,
     MonthCost,
 )
@@ -82,7 +81,8 @@ MONTH_RETENTION: Final[dict[str, tuple[RetentionClass, ...]]] = {
 """The types with a monthly cost, and the classes whose sweep leaves a month's total short.
 
 A workflow's retained spend outlives its runs, ingestion spend is never swept, and an
-eval suite's results keep the runs they started.
+eval suite's results keep the runs they started; a month whose grading lost a price to
+run retention is not kept.
 """
 
 
@@ -93,6 +93,8 @@ class Subject:
     Attributes:
         label: A model profile's label: its runs are found by it.
         flagged_label: For an agent, the model its cost suggestion is about.
+        runs_kept_for: For a workflow, how long its own settings keep a run once it
+            ended; None keeps them for good.
     """
 
     organization_id: UUID
@@ -101,6 +103,7 @@ class Subject:
     created_at: datetime
     label: str | None = None
     flagged_label: str | None = None
+    runs_kept_for: timedelta | None = None
 
 
 def zone_name(zone: tzinfo) -> str:
@@ -188,7 +191,6 @@ class ActivityReader:
             weeks=weeks,
             series_start=series_start,
             gap_reason=gap,
-            top_agents=await self._top_agents(kept_since),
             markers=await self._markers(since=since, last_used_at=last_used_at),
             figures=await self._figures(kept_since, failed=kept_failures),
         )
@@ -206,11 +208,13 @@ class ActivityReader:
         for _ in range(FULL_MONTHS):
             months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
         since = datetime.combine(months[0], time(), tzinfo=self.zone)
-        spent = await self._cost(since=since, grain="month")
+        spent, short = await self._spend(since=since, grain="month")
         cutoff = await self._cutoff(classes)
         costs = []
         for month in months:
-            kept = cutoff is None or datetime.combine(month, time(), tzinfo=self.zone) >= cutoff
+            kept = month not in short and (
+                cutoff is None or datetime.combine(month, time(), tzinfo=self.zone) >= cutoff
+            )
             costs.append(
                 MonthCost(
                     month=month,
@@ -223,7 +227,8 @@ class ActivityReader:
 
     async def spent_since(self, since: datetime) -> Decimal:
         """What a model profile's or a channel bot's runs spent since `since`."""
-        return sum((await self._cost(since=since, grain="month")).values(), Decimal(0))
+        spent, _ = await self._spend(since=since, grain="month")
+        return sum(spent.values(), Decimal(0))
 
     async def _series_start(
         self, series: Series, *, since: datetime, read_floor: datetime | None
@@ -235,6 +240,9 @@ class ActivityReader:
         cutoff = await self._cutoff(series.retention)
         if cutoff is not None:
             candidates.append((_first_full_week(cutoff, self.zone), "retention"))
+        if self.subject.runs_kept_for is not None:
+            kept_from = self.now - self.subject.runs_kept_for
+            candidates.append((_first_full_week(kept_from, self.zone), "retention"))
         if series.read_days and read_floor is not None:
             candidates.append((_first_full_week(read_floor, self.zone), "tracking_started"))
         return max(candidates, key=lambda candidate: candidate[0])
@@ -317,7 +325,10 @@ class ActivityReader:
                 )
                 return {day: Bucket(count=len(ids)) for day, ids in runs.items()}
 
-    async def _cost(self, *, since: datetime, grain: Grain) -> dict[date, Decimal]:
+    async def _spend(
+        self, *, since: datetime, grain: Grain
+    ) -> tuple[dict[date, Decimal], set[date]]:
+        """What each bucket spent, and the buckets missing a price retention removed."""
         db, subject = self.db, self.subject
         org, rid, zone = subject.organization_id, subject.resource_id, zone_name(self.zone)
         match subject.resource_type:
@@ -338,28 +349,19 @@ class ActivityReader:
                 runs = await activity_repo.suite_runs(
                     db, organization_id=org, suite_id=rid, since=since, grain=grain, zone=zone
                 )
-                return {
-                    day: await housekeeping_repo.eval_runs_cost(
+                spends = {
+                    day: await housekeeping_repo.eval_runs_spend(
                         db, organization_id=org, eval_run_ids=ids
                     )
                     for day, ids in runs.items()
                 }
+                return (
+                    {day: cost for day, (cost, _) in spends.items()},
+                    {day for day, (_, short) in spends.items() if short},
+                )
             case _:
                 spent = await self._primary(since=since, grain=grain)
-        return {day: bucket.cost for day, bucket in spent.items()}
-
-    async def _top_agents(self, since: datetime) -> list[AgentUses] | None:
-        if self.subject.resource_type != "skill":
-            return None
-        return [
-            AgentUses(agent_id=agent_id, uses=uses)
-            for agent_id, uses in await activity_repo.skill_top_agents(
-                self.db,
-                organization_id=self.subject.organization_id,
-                skill_id=self.subject.resource_id,
-                since=since,
-            )
-        ]
+        return {day: bucket.cost for day, bucket in spent.items()}, set()
 
     async def _figures(self, since: datetime, *, failed: int) -> ActivityFigures:
         org, rid = self.subject.organization_id, self.subject.resource_id
@@ -376,6 +378,12 @@ class ActivityReader:
                 return ActivityFigures(
                     people=await activity_repo.bot_people(
                         self.db, organization_id=org, bot_id=rid, since=since
+                    )
+                )
+            case "skill":
+                return ActivityFigures(
+                    agents=await activity_repo.skill_agents(
+                        self.db, organization_id=org, skill_id=rid, since=since
                     )
                 )
             case _:

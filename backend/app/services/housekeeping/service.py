@@ -30,6 +30,7 @@ from app.db.models.housekeeping import (
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import (
@@ -79,6 +80,7 @@ from app.schemas.housekeeping import (
     resolve_settings,
     setting_changes,
 )
+from app.schemas.workflow import StoredWorkflowSettings
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
@@ -192,6 +194,18 @@ def zone_of(name: str | None) -> tzinfo:
         return ZoneInfo(name)
     except ZoneInfoNotFoundError, ValueError:
         return UTC
+
+
+def _runs_kept_for(workflow: Workflow) -> timedelta | None:
+    """How long a workflow keeps a run once it ended; None when it keeps them all for good.
+
+    A workflow that does not keep succeeded runs removes them a day after they end.
+    """
+    settings = StoredWorkflowSettings.model_validate(workflow.settings)
+    if not settings.keep_succeeded_runs:
+        return timedelta(days=1)
+    days = settings.run_retention_days
+    return None if days is None else timedelta(days=days)
 
 
 def week_starts(now: datetime, zone: tzinfo, *, weeks: int = HISTORY_WEEKS) -> list[datetime]:
@@ -1560,10 +1574,14 @@ class HousekeepingService:
             else None
         )
         last_used_at, last_used_by = (
-            (usage.last_used_at, usage.last_used_by_user_id)
-            if usage
-            else (row.last_used_at if isinstance(row, ApiKey) else None, None)
+            (usage.last_used_at, usage.last_used_by_user_id) if usage else (None, None)
         )
+        if isinstance(row, ApiKey):
+            last_used_at = row.last_used_at
+        elif isinstance(row, SkillFork):
+            last_used_at = await activity_repo.fork_last_used(
+                self.db, organization_id=ctx.organization_id, fork_id=row.id
+            )
         user = None if ctx.user_id is None else await user_repo.get_by_id(self.db, ctx.user_id)
         zone = zone_of(user.time_zone if user else None)
         reader = ActivityReader(
@@ -1574,6 +1592,7 @@ class HousekeepingService:
                 resource_id=resource_id,
                 created_at=row.created_at,
                 label=row.label if isinstance(row, ModelProfile) else None,
+                runs_kept_for=_runs_kept_for(row) if isinstance(row, Workflow) else None,
                 flagged_label=next(
                     (
                         str(finding.params["profile"])
@@ -1602,9 +1621,9 @@ class HousekeepingService:
         monthly_cost: Decimal | None = None
         if money and resource_type in MONTH_RETENTION:
             monthly_cost = (
-                await reader.spent_since(now - COST_WINDOW)
-                if usage is None
-                else usage.cost_30d_usd or Decimal(0)
+                usage.cost_30d_usd
+                if usage is not None and usage.cost_30d_usd is not None
+                else await reader.spent_since(now - COST_WINDOW)
             )
         history = await read_history(
             self.db,

@@ -43,6 +43,7 @@ from app.db.models.eval_suite import EvalSuiteResult
 from app.db.models.housekeeping import HousekeepingReadDay
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.skill_usage import RunSkillUse
+from app.db.models.skill_version import SkillVersion
 from app.db.models.sync_log import SyncLog
 from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_run import (
@@ -54,9 +55,6 @@ from app.db.models.workflow_run import (
 from app.repositories.resource_last_use import COUNTED_RUN
 
 type Grain = Literal["week", "month"]
-
-TOP_AGENTS = 5
-"""How many of the agents loading a skill its panel names."""
 
 
 @dataclass(frozen=True)
@@ -219,10 +217,10 @@ async def workflow_runs(
 ) -> Buckets:
     """A workflow's runs per bucket, those of them that failed, and what they spent.
 
-    A run retention removed still counts and spends from its retained accounting, but
-    keeps no status, so `flagged` - the failed ones - covers runs still on record.
-    An editor's test run spends but is not a run of the workflow, as `workflow_activity`
-    counts it.
+    A run retention removed still spends from its retained accounting, which keeps
+    neither its mode nor a run that cost nothing, so it no longer counts: the runs
+    and the failed ones cover runs still on record. An editor's test run spends but
+    is not a run of the workflow, as `workflow_activity` counts it.
     """
     counted = WorkflowRun.mode != WorkflowRunMode.TEST.value
     live = select(
@@ -237,7 +235,7 @@ async def workflow_runs(
     )
     retained = select(
         _bucket(WorkflowRetainedSpend.admitted_at, grain=grain, zone=zone).label("bucket"),
-        literal(True).label("counted"),
+        literal(False).label("counted"),
         literal(False).label("failed"),
         WorkflowRetainedSpend.cost_usd.label("cost"),
     ).where(
@@ -362,20 +360,36 @@ async def skill_uses(
     )
 
 
-async def skill_top_agents(
-    db: AsyncSession, *, organization_id: UUID, skill_id: UUID, since: datetime
-) -> list[tuple[UUID, int]]:
-    """The agents that used a skill most since `since`, with how many runs, most first."""
+async def fork_last_used(
+    db: AsyncSession, *, organization_id: UUID, fork_id: UUID
+) -> datetime | None:
+    """When a counted run last loaded one of a fork's own versions or read its files."""
     r = _runs()
-    rows = await db.execute(
-        select(RunSkillUse.agent_id, func.count())
+    return await db.scalar(
+        select(func.max(RunSkillUse.created_at))
+        .join(SkillVersion, SkillVersion.id == RunSkillUse.skill_version_id)
+        .join(r, r.c.id == RunSkillUse.run_id)
+        .where(
+            SkillVersion.organization_id == organization_id,
+            SkillVersion.fork_id == fork_id,
+            RunSkillUse.organization_id == organization_id,
+            or_(RunSkillUse.loaded, RunSkillUse.resource_reads > 0),
+            _counted(),
+        )
+    )
+
+
+async def skill_agents(
+    db: AsyncSession, *, organization_id: UUID, skill_id: UUID, since: datetime
+) -> int:
+    """How many agents used a skill since `since`."""
+    r = _runs()
+    count = await db.scalar(
+        select(func.count(func.distinct(RunSkillUse.agent_id)))
         .join(r, r.c.id == RunSkillUse.run_id)
         .where(_skill_uses(organization_id, skill_id, since))
-        .group_by(RunSkillUse.agent_id)
-        .order_by(func.count().desc(), RunSkillUse.agent_id)
-        .limit(TOP_AGENTS)
     )
-    return [(agent_id, count) for agent_id, count in rows.all()]
+    return count or 0
 
 
 def _bot_messages(organization_id: UUID, bot_id: UUID, since: datetime) -> ColumnElement[bool]:

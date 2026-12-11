@@ -70,6 +70,12 @@ export function HousekeepingHistoryList({
   const { can } = usePermissions();
   const [page, setPage] = useState(0);
   const [chosen, setFilters] = useState<HousekeepingHistoryFilters>(ANY_HISTORY);
+  const resourceKey = resource === null ? null : `${resource.type}:${resource.id}`;
+  const [pagedFor, setPagedFor] = useState(resourceKey);
+  if (pagedFor !== resourceKey) {
+    setPagedFor(resourceKey);
+    setPage(0);
+  }
   const filters =
     resource === null ? chosen : { ...chosen, type: resource.type, resource: resource.id };
   const history = useHousekeepingHistory(page, HISTORY_PAGE_SIZE, own, filters);

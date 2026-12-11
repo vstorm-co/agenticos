@@ -219,6 +219,20 @@ describe("the housekeeping history", () => {
     });
   });
 
+  it("starts another linked resource from its first page", async () => {
+    const id = "6f1c2a4e-0000-4000-8000-000000000003";
+    answer([item()], 45);
+    const { rerender } = render(<HousekeepingHistoryList />, { wrapper });
+    await screen.findByText("45 entries");
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    rerender(<HousekeepingHistoryList resource={{ type: "routine", id }} />);
+
+    expect(apiClient.get).toHaveBeenLastCalledWith("/housekeeping/history", {
+      params: { ...PLAIN, resource_type: "routine", resource_id: id },
+    });
+  });
+
   it("names a linked resource by its type while none of its entries is on the page", async () => {
     answer([]);
     render(

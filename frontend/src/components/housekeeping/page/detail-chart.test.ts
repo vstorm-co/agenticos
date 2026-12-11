@@ -26,9 +26,8 @@ function activity(overrides: Partial<HousekeepingActivity> = {}): HousekeepingAc
     ],
     series_start: "2026-11-16",
     gap_reason: null,
-    top_agents: null,
     markers: [],
-    figures: { failed: null, callers: null, people: null },
+    figures: { failed: null, callers: null, people: null, agents: null },
     ...overrides,
   };
 }

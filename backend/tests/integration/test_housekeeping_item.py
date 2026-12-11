@@ -5,15 +5,22 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
+from app.db.models.channel_identity import ChannelIdentity
+from app.db.models.channel_session import ChannelSession
+from app.db.models.conversation import Conversation, Message
+from app.db.models.eval_run import EvalRunCase, EvalRunCaseJudgeRun
+from app.db.models.eval_suite import EvalSuiteResult
 from app.db.models.housekeeping import READ_DAYS_STARTED, HousekeepingReadDay
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.resource_last_use import UsageAggregation
+from app.db.models.skill_usage import RunSkillUse
 from app.repositories import agent_run_repo, housekeeping_repo
 from app.schemas.housekeeping import HousekeepingItemRead, HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
@@ -25,7 +32,7 @@ from tests.integration.test_housekeeping_history import _audit, _suggest
 from tests.integration.test_housekeeping_knowledge import _base
 from tests.integration.test_housekeeping_mcp import _server
 from tests.integration.test_housekeeping_models import _profile
-from tests.integration.test_housekeeping_skills import _skill
+from tests.integration.test_housekeeping_skills import _fork, _skill
 
 pytestmark = pytest.mark.anyio
 
@@ -373,6 +380,37 @@ class TestTimelineOnly:
         changed = next(event for event in item.timeline if event.kind == "last_changed")
         assert changed.actor_user_id == tenant.owner.user_id
 
+    async def test_a_fork_was_last_used_when_a_run_last_loaded_its_own_version(
+        self, tenant: Tenant
+    ) -> None:
+        db = tenant.db
+        skill = await _skill(db, tenant)
+        fork = await _fork(db, tenant, skill, created_days=400)
+        agent = await _old_agent(tenant)
+
+        async def loaded(version_id: uuid.UUID | None, at: datetime) -> None:
+            run = await _run(tenant, agent, at)
+            db.add(
+                RunSkillUse(
+                    organization_id=tenant.org.id,
+                    run_id=run.id,
+                    agent_id=agent.id,
+                    skill_id=skill.id,
+                    skill_version_id=version_id,
+                    loaded=True,
+                    created_at=at,
+                )
+            )
+            await db.flush()
+
+        await loaded(fork.latest_version_id, NOW - timedelta(days=40))
+        await loaded(skill.latest_version_id, NOW - timedelta(days=3))
+
+        item = await _item(tenant, tenant.owner, "skill_fork", fork.id)
+
+        used = next(event for event in item.timeline if event.kind == "last_used")
+        assert used.at == NOW - timedelta(days=40)
+
 
 class TestOtherTypes:
     async def test_a_routine_counts_its_read_days_from_when_they_began(
@@ -414,6 +452,106 @@ class TestOtherTypes:
         assert item.activity.weeks[-1].primary == 1
         assert item.monthly_cost_usd == Decimal(3)
         assert item.usage is None
+
+    async def test_a_bot_spends_what_the_runs_answering_its_chats_cost(
+        self, tenant: Tenant
+    ) -> None:
+        db = tenant.db
+        bot = await _bot(db, tenant)
+        identity = ChannelIdentity(
+            platform=bot.platform, platform_user_id="u1", platform_username="p"
+        )
+        conversation = Conversation(organization_id=tenant.org.id, user_id=None)
+        db.add_all([identity, conversation])
+        await db.flush()
+        answered = NOW - timedelta(days=2)
+        run = await _run(tenant, await _old_agent(tenant), answered, cost="2")
+        db.add_all(
+            [
+                ChannelSession(
+                    bot_id=bot.id,
+                    identity_id=identity.id,
+                    platform_chat_id="c1",
+                    conversation_id=conversation.id,
+                ),
+                Message(
+                    conversation_id=conversation.id,
+                    role="assistant",
+                    content="hi",
+                    run_id=run.id,
+                    created_at=answered,
+                ),
+            ]
+        )
+        await db.flush()
+
+        item = await _item(tenant, tenant.owner, "channel_bot", bot.id)
+
+        assert item.usage is not None
+        assert item.monthly_cost_usd == Decimal(2)
+
+    async def test_a_suite_month_whose_grading_lost_its_price_has_no_total(
+        self, tenant: Tenant
+    ) -> None:
+        db = tenant.db
+        suites = Suites(db, tenant)
+        suite = await suites.suite()
+        await suites.ran(suite, days_ago=2, after_change=False, cost="1")
+        result = await db.scalar(
+            select(EvalSuiteResult).where(EvalSuiteResult.suite_id == suite.id)
+        )
+        assert result is not None
+        result.created_at = NOW - timedelta(days=2)
+        case = await db.scalar(
+            select(EvalRunCase).where(EvalRunCase.eval_run_id == result.eval_run_id)
+        )
+        assert case is not None
+        db.add(
+            EvalRunCaseJudgeRun(
+                agent_run_id=uuid.uuid4(),
+                eval_run_case_id=case.id,
+                organization_id=tenant.org.id,
+            )
+        )
+        await db.flush()
+
+        item = await _item(tenant, tenant.owner, "eval_suite", suite.id)
+
+        assert item.monthly_costs is not None
+        *earlier, current = item.monthly_costs
+        assert (current.kept, current.cost_usd) == (False, None)
+        assert all(month.kept for month in earlier)
+
+    @pytest.mark.parametrize(
+        ("settings", "kept_from"),
+        [
+            ({"run_retention_days": 30}, NOW - timedelta(days=30)),
+            ({"keep_succeeded_runs": False}, NOW - timedelta(days=1)),
+        ],
+    )
+    async def test_a_workflow_keeps_its_weeks_only_as_long_as_its_own_runs(
+        self, tenant: Tenant, settings: dict[str, object], kept_from: datetime
+    ) -> None:
+        workflow = await tenant.workflow(settings=settings)
+        workflow.created_at = NOW - timedelta(days=400)
+        await tenant.db.flush()
+
+        item = await _item(tenant, tenant.owner, "workflow", workflow.id)
+
+        assert item.activity is not None
+        assert item.activity.gap_reason == "retention"
+        monday = kept_from.date() - timedelta(days=kept_from.weekday())
+        assert item.activity.series_start == monday + timedelta(weeks=1)
+
+    async def test_a_workflow_that_keeps_its_runs_has_no_gap(self, tenant: Tenant) -> None:
+        workflow = await tenant.workflow()
+        workflow.created_at = NOW - timedelta(days=400)
+        await tenant.db.flush()
+
+        item = await _item(tenant, tenant.owner, "workflow", workflow.id)
+
+        assert item.activity is not None
+        assert item.activity.gap_reason is None
 
     async def test_the_newest_history_entries_come_with_a_total(self, tenant: Tenant) -> None:
         agent = await tenant.agent(archived_days=200)
@@ -458,7 +596,7 @@ async def _resource(db: AsyncSession, tenant: Tenant, resource_type: str) -> uui
         ("watch", ("fires", "read_days"), {}, True),
         ("workflow", ("runs", None), {"failed": 0}, True),
         ("knowledge_base", ("syncs", "search_days"), {}, True),
-        ("skill", ("uses", None), {}, False),
+        ("skill", ("uses", None), {"agents": 0}, False),
         ("channel_bot", ("messages", None), {"people": 0}, True),
         ("mcp_connection", ("calls", None), {"callers": 0}, False),
         ("eval_suite", ("eval_runs", None), {}, True),
@@ -479,7 +617,6 @@ async def test_each_type_draws_its_own_measures_and_figures(
     assert item.activity is not None
     assert (item.activity.primary, item.activity.secondary) == measures
     assert item.activity.figures.model_dump(exclude_none=True) == figures
-    assert (item.activity.top_agents == []) == (resource_type == "skill")
     assert (item.monthly_cost_usd == Decimal(0)) == priced
     assert (item.monthly_costs is not None) == priced
 

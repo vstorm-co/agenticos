@@ -3112,8 +3112,8 @@ links each resource it lists that way. The panel shows:
   your profile: an agent's runs, with those on the model a cost suggestion is
   about marked; a routine's or a watch's runs and the days its output was opened
   or read; a workflow's runs, with how many of those still kept failed; a
-  knowledge base's syncs and the days it was searched; a skill's uses and the
-  agents that used it most; the messages people sent a channel bot and how many
+  knowledge base's syncs and the days it was searched; a skill's uses and how
+  many agents used it; the messages people sent a channel bot and how many
   people wrote; the calls an MCP server answered in this organization and how
   many agents made them; a model profile's runs; an eval suite's runs. A run
   counts as last use does: a Builder test, an eval and an Improve candidate are
@@ -3121,14 +3121,20 @@ links each resource it lists that way. The panel shows:
   model profile, are marked on the chart. An API key, a vault key and a skill
   fork have no chart, only the dates below;
 - a week the platform no longer holds the records of as not kept, rather than as
-  zero, with why: the resource did not exist yet, [retention](#retention) has
-  removed those runs or chats, or read days were not recorded yet. It gives the
-  date the kept weeks start from, never the retention period;
+  zero, with why: the resource did not exist yet, [retention](#retention) or a
+  workflow's own setting for how long it keeps runs has removed those runs or
+  chats, or read days were not recorded yet. It gives the date the kept weeks
+  start from, never the retention period. Two gaps it does not show: the kept
+  weeks follow the period set now, so after a period is lengthened the weeks
+  removed under the shorter one read as zero until the longer one has passed;
+  and a channel bot's chart reads the chats its sessions are on now, so a chat
+  somebody restarted with `/new` leaves its earlier messages, people and spend
+  out;
 - for whoever may see amounts (`runs:view` or `budgets:manage`), what it spent
   over the last 30 days and in each of the last three months and this one so
-  far, a month that retention cut into marked incomplete. An agent's, a
-  routine's, a watch's, a workflow's and a model profile's weeks carry their
-  cost too. A skill, an MCP server, an API key, a vault key and a skill fork
+  far, a month that retention cut into marked incomplete, as is an eval suite's
+  month whose grading lost a price to it. An agent's, a routine's, a watch's, a
+  workflow's and a model profile's weeks carry their cost too. A skill, an MCP server, an API key, a vault key and a skill fork
   have no cost of their own;
 - dates: created, first published, last used, last changed, first suggested, a
   planned action due, a keep ending and a key expiring. Last changed is the
