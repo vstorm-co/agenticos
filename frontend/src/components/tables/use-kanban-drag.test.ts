@@ -385,6 +385,29 @@ describe("useKanbanDrag with a pointer", () => {
     }
   });
 
+  it("follows the pointer from one accepting lane to the next", () => {
+    const { result } = renderHook(() => useKanbanDrag<{ id: string }>(vi.fn()));
+    const board = boardAt(0, 1000);
+    const lane = document.createElement("div");
+    lane.dataset.kanbanAccepts = "true";
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => lane;
+    const item = { id: "r1" };
+    try {
+      act(() => result.current.cardProps(item).onPointerDown(pointerDown()));
+      lane.dataset.kanbanLane = "lane-a";
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 400)));
+      expect(result.current.laneProps("lane-a", true)["data-drag-over"]).toBe(true);
+      lane.dataset.kanbanLane = "lane-b";
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 420)));
+      expect(result.current.laneProps("lane-a", true)["data-drag-over"]).toBeUndefined();
+      expect(result.current.laneProps("lane-b", true)["data-drag-over"]).toBe(true);
+    } finally {
+      document.elementFromPoint = original;
+      board.remove();
+    }
+  });
+
   it("ignores a release from a pointer that is not the one dragging", () => {
     const onDrop = vi.fn();
     const { result } = renderHook(() => useKanbanDrag<{ id: string }>(onDrop));

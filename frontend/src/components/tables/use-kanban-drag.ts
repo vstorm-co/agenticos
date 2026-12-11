@@ -31,9 +31,7 @@ interface Follow {
  * scrolled a step while the card is held near its edge - again next frame
  * until it moves away.
  */
-function followFrame(follow: RefObject<Follow | null>, preview: RefObject<HTMLDivElement | null>) {
-  const current = follow.current;
-  if (current === null) return;
+function followFrame(current: Follow, preview: RefObject<HTMLDivElement | null>) {
   current.frame = null;
   const element = preview.current;
   if (element) {
@@ -43,7 +41,7 @@ function followFrame(follow: RefObject<Follow | null>, preview: RefObject<HTMLDi
   const step = current.board ? edgeStep(current.board.getBoundingClientRect(), current.at.x) : 0;
   if (step !== 0 && current.board) {
     current.board.scrollLeft += step;
-    current.frame = requestAnimationFrame(() => followFrame(follow, preview));
+    current.frame = requestAnimationFrame(() => followFrame(current, preview));
   }
 }
 
@@ -176,7 +174,7 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
               ? edgeStep(following.board.getBoundingClientRect(), at.x)
               : 0;
             if (step !== 0 && following.board) following.board.scrollLeft += step;
-            following.frame = requestAnimationFrame(() => followFrame(follow, previewRef));
+            following.frame = requestAnimationFrame(() => followFrame(following, previewRef));
           }
         }
       },

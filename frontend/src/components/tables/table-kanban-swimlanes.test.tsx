@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cellKey, parseCellKey } from "./table-kanban-swimlanes";
 import { TableKanbanView } from "./table-kanban-view";
-import { apiClient } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { useOrgStore, useTableViewStore } from "@/stores";
 import type { ColumnDef, KanbanConfig, RecordRead } from "@/types/tables";
 
@@ -70,6 +70,8 @@ const ITEMS = [
   item("d", { status: "doing", epic: null, points: 1 }),
 ];
 
+const openRecord = vi.fn();
+
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -80,6 +82,7 @@ function board(
   records = ITEMS,
   columns = COLUMNS,
   page?: (skip: number) => Promise<unknown>,
+  get: (url: string) => Promise<unknown> = async () => ({ items: [], total: 0 }),
 ) {
   vi.mocked(apiClient.post).mockImplementation(async (url: string, body?: unknown) => {
     if (url.endsWith("/records/query") && page) return page((body as { skip: number }).skip);
@@ -93,7 +96,7 @@ function board(
     }
     return {};
   });
-  vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  vi.mocked(apiClient.get).mockImplementation(get);
   return render(
     <TableKanbanView
       tableId="t1"
@@ -102,7 +105,7 @@ function board(
       kanban={kanban}
       baseFilters={[]}
       sort={{ by: "created_at", direction: "asc" }}
-      onOpenRecord={vi.fn()}
+      onOpenRecord={openRecord}
       canEdit
     />,
     { wrapper },
@@ -175,6 +178,87 @@ describe("TableKanbanView with rows", () => {
         values: { status: "doing", epic: "search" },
       }),
     );
+  });
+});
+
+describe("TableKanbanView rows, by agent and when reads fail", () => {
+  it("names a row by its agent, or by the id of one the reader cannot list", async () => {
+    useOrgStore.setState({ activeOrgId: "org1" });
+    board(
+      { swimlane_by: "agent" },
+      [item("a", { status: "todo", agent: "ag1" }), item("b", { status: null, agent: "ag2" })],
+      COLUMNS,
+      undefined,
+      async (url: string) =>
+        url === "/agents"
+          ? {
+              items: [{ id: "ag1", name: "Builder", slug: "builder", status: "published" }],
+              total: 1,
+            }
+          : { items: [], total: 0 },
+    );
+    const builder = await screen.findByRole("region", { name: "Builder" });
+    expect(within(builder).getByText("Item a")).toBeInTheDocument();
+    // A card with no status sits in the board's no-value lane, in its own agent's row.
+    expect(
+      within(await screen.findByRole("region", { name: "ag2" })).getByText("Item b"),
+    ).toBeInTheDocument();
+  });
+
+  it("says why the board could not be read, and reads it again", async () => {
+    let fail = true;
+    board({ swimlane_by: "epic" }, ITEMS, COLUMNS, async () => {
+      if (fail) throw new ApiError(500, "Records unavailable", {});
+      return { items: ITEMS, skip: 0, limit: 100, has_more: false };
+    });
+    expect(await screen.findByText("Records unavailable")).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Item a")).toBeInTheDocument();
+  });
+
+  it("offers to reload and reapply a move someone else's change beat", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(
+      new ApiError(409, "stale", {
+        error: { code: "REVISION_CONFLICT", message: "stale", details: null },
+      }),
+    );
+    const user = userEvent.setup();
+    board({ swimlane_by: "epic" });
+    const billing = await screen.findByRole("region", { name: "Billing" });
+    await user.click(within(billing).getAllByRole("button", { name: /move to/i })[0]!);
+    await user.click(screen.getByRole("menuitem", { name: "Doing · Search" }));
+    expect(await screen.findByText(/someone else changed this record/i)).toBeInTheDocument();
+
+    vi.mocked(apiClient.get).mockResolvedValue({ ...ITEMS[0], revision: 4 });
+    vi.mocked(apiClient.patch).mockResolvedValue({ ...ITEMS[0], revision: 5 });
+    await user.click(screen.getByRole("button", { name: "Reload and reapply" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith(
+        "/tables/t1/records/a",
+        expect.objectContaining({ expected_revision: 4 }),
+      ),
+    );
+  });
+});
+
+describe("a card in a row", () => {
+  it("opens on a click, and a beaten move can be discarded", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(
+      new ApiError(409, "stale", {
+        error: { code: "REVISION_CONFLICT", message: "stale", details: null },
+      }),
+    );
+    const user = userEvent.setup();
+    board({ swimlane_by: "epic" });
+    const billing = await screen.findByRole("region", { name: "Billing" });
+    await user.click(within(billing).getAllByRole("button", { name: /move to/i })[0]!);
+    await user.click(screen.getByRole("menuitem", { name: "Doing · Search" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(screen.queryByText(/someone else changed this record/i)).toBeNull();
+
+    await user.click(screen.getByText("Item c"));
+    expect(openRecord).toHaveBeenCalledWith(expect.objectContaining({ id: "c" }));
   });
 });
 

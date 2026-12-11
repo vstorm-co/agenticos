@@ -214,6 +214,19 @@ describe("the tables home", () => {
     expect(screen.getByRole("link", { name: "Open Leads" })).toHaveAttribute("href", "/tables/t-1");
   });
 
+  it("opens a table from its row, its name link staying a plain link, and dashes no views", async () => {
+    serve({ list: listed([table({ id: "t-9", name: "Bare", view_kinds: [] })]) });
+    render(<TablesPage />, { wrapper });
+
+    const link = await screen.findByRole("link", { name: "Open Bare" });
+    const row = within(link.closest("tr") as HTMLElement);
+    expect(row.getAllByText("—").length).toBeGreaterThan(0);
+    fireEvent.click(link);
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(row.getAllByText("—")[0]!);
+    expect(push).toHaveBeenCalledWith("/tables/t-9");
+  });
+
   it("starts a table from a template in New table, numbering a taken name, and opens it", async () => {
     serve();
     vi.mocked(apiClient.post)
