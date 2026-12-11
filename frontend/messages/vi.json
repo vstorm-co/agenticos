@@ -11288,7 +11288,8 @@
           "ai_client": "qua một ứng dụng AI",
           "routine": "{label, select, none {qua một tác vụ định kỳ} other {qua tác vụ định kỳ {label}}}",
           "promotion": "qua thăng cấp tự động",
-          "member_removed": "khi xóa người giữ khỏi tổ chức"
+          "member_removed": "khi xóa người giữ khỏi tổ chức",
+          "member_left": "khi rời khỏi tổ chức"
         },
         "byFormer": "Bởi một cựu thành viên",
         "open": "Mở lịch sử",
@@ -11317,7 +11318,9 @@
           "revocation_planned": "Đã lên kế hoạch thu hồi",
           "revocation_withdrawn": "Đã hủy thu hồi",
           "pause_failed": "Không thể tạm dừng",
-          "revoke_failed": "Không thể thu hồi"
+          "revoke_failed": "Không thể thu hồi",
+          "muted": "Đã chọn không bao giờ nhắc lại",
+          "unmuted": "Đã bật lại lời nhắc"
         },
         "types": {
           "agent": "Agent",

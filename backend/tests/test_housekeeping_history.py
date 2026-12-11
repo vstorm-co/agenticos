@@ -1,11 +1,14 @@
 """What one audit entry says happened, as housekeeping's history reads it."""
 
+import subprocess
+import sys
 import uuid
+from unittest.mock import AsyncMock
 
 import pytest
 
 from app.db.models.audit_log import AppAdminAuditLog
-from app.services.housekeeping.history import RESOURCE_ACTIONS, entry
+from app.services.housekeeping.history import RESOURCE_ACTIONS, counted, entry
 
 
 def _row(action: str, *, actor: uuid.UUID | None = None, **fields: object) -> AppAdminAuditLog:
@@ -84,3 +87,44 @@ def test_every_resource_action_names_a_type_housekeeping_suggests_about() -> Non
     assert {action.target.resource_type for action in RESOURCE_ACTIONS.values()} <= set(
         RESOURCE_MODELS
     )
+
+
+@pytest.mark.anyio
+async def test_an_entry_naming_no_real_id_records_nothing_and_reads_nothing() -> None:
+    db = AsyncMock()
+
+    added = await counted(
+        db,
+        organization_id=uuid.uuid4(),
+        action="agent.archived",
+        target_id="not-an-id",
+        details={},
+    )
+
+    assert added is None
+    db.execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "loads",
+    [
+        "import app.main",
+        "from app.worker.handlers import production; production()",
+        "from app.worker.handlers import ingest; ingest()",
+        "import cli.commands",
+    ],
+    ids=["api", "worker", "ingest-child", "cli"],
+)
+def test_every_process_that_audits_records_what_housekeeping_counted(loads: str) -> None:
+    """The hook is registered by importing History, which nothing in core may do: each
+    process that writes entries has to have loaded it before its first entry."""
+    probe = (
+        f"{loads}\n"
+        "from app.core.audit import _details_hooks\n"
+        "names = {(hook.__module__, hook.__qualname__) for hook in _details_hooks}\n"
+        "raise SystemExit(('app.services.housekeeping.history', 'counted') not in names)\n"
+    )
+    loaded = subprocess.run(
+        [sys.executable, "-c", probe], capture_output=True, text=True, check=False
+    )
+    assert loaded.returncode == 0, loaded.stderr[-2000:]

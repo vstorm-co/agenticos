@@ -77,7 +77,7 @@ from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
 from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.describe import Description, describe
-from app.services.housekeeping.history import KEEP_EXPIRED, RESOLVED, read_history
+from app.services.housekeeping.history import KEEP_EXPIRED, MUTED, RESOLVED, UNMUTED, read_history
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -1108,13 +1108,14 @@ class HousekeepingService:
         """
         if resource_id not in await actionable_ids(self.db, ctx, resource_type, [resource_id]):
             raise _not_found(resource_type, resource_id)
-        await housekeeping_repo.set_mute(
+        if await housekeeping_repo.set_mute(
             self.db,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
             resource_type=resource_type,
             resource_id=resource_id,
-        )
+        ):
+            await self._audit_mute(ctx, MUTED, resource_type, resource_id)
 
     async def mutes(self, ctx: AuthContext, *, resource_type: str | None) -> HousekeepingMuteList:
         """The resources of one type, or of every type, the caller chose never to be reminded
@@ -1150,8 +1151,29 @@ class HousekeepingService:
 
     async def unmute(self, ctx: AuthContext, resource_type: str, resource_id: UUID) -> None:
         """Remind the caller about a resource again."""
-        await housekeeping_repo.delete_mute(
+        if await housekeeping_repo.delete_mute(
             self.db, user_id=ctx.subject_id, resource_type=resource_type, resource_id=resource_id
+        ):
+            await self._audit_mute(ctx, UNMUTED, resource_type, resource_id)
+
+    async def _audit_mute(
+        self, ctx: AuthContext, action: str, resource_type: str, resource_id: UUID
+    ) -> None:
+        """A choice that is the caller's alone: History shows it in their own view only."""
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type=resource_type,
+            ids=[resource_id],
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action=action,
+            target_type=resource_type,
+            target_id=str(resource_id),
+            details={"name": housekeeping_repo.resource_name(rows[0]) if rows else None},
         )
 
     async def keeps(self, ctx: AuthContext, *, resource_type: str | None) -> HousekeepingKeepList:

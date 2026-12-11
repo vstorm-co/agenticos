@@ -11,17 +11,18 @@ was used.
 import json
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import add_details_hook
 from app.core.permissions import AuthContext, Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingPlannedAction
 from app.repositories import housekeeping_repo, user_repo
-from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, AuditTarget
+from app.repositories.housekeeping import CLOSED_WITH_THE_ACTION, COUNTED, AuditTarget
 from app.schemas.housekeeping import (
     HousekeepingChange,
     HousekeepingHistoryItem,
@@ -30,13 +31,18 @@ from app.schemas.housekeeping import (
     HousekeepingSettingChange,
     HousekeepingVia,
 )
-from app.services.api_key import MEMBER_REMOVED
+from app.services.api_key import MEMBER_LEFT, MEMBER_REMOVED
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
 
 RESOLVED = "housekeeping.finding_resolved"
 POLICY_PAUSED = "housekeeping.policy_paused"
 KEEP_EXPIRED = "housekeeping.keep_expired"
+MUTED = "housekeeping.muted"
+UNMUTED = "housekeeping.unmuted"
+
+PERSONAL_ACTIONS = (MUTED, UNMUTED)
+"""A person's own choices: listed in their own History, never the organization's."""
 
 HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     RESOLVED: "resolved",
@@ -51,6 +57,8 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     "housekeeping.policy_pause_failed": "pause_failed",
     "housekeeping.key_revoke_failed": "revoke_failed",
     "housekeeping.pause_called_off": "pause_called_off",
+    MUTED: "muted",
+    UNMUTED: "unmuted",
 }
 
 AUTO_REVOKE = ("policy", "housekeeping.key_auto_revoke_policy")
@@ -181,6 +189,54 @@ def _suggested_then(
     return open_then[-1] if open_then else None
 
 
+async def counted(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    action: str,
+    target_id: str | None,
+    details: dict[str, object],
+) -> dict[str, JsonValue] | None:
+    """What a resource action about to be audited acted on, under `COUNTED`, for its entry.
+
+    The suggestion open on the resource, or the pause planned for it: its id and rule,
+    which History reads once the suggestion is gone - deleting a person's account
+    erases the suggestions about their resources, never the entries about what was done to
+    them. `None` for an action History does not list, or one nothing was open on.
+    Registered with `record_audit` when this module is imported.
+    """
+    spec = RESOURCE_ACTIONS.get(action)
+    if spec is None:
+        return None
+    target = spec.target
+    if target.only_if is not None:
+        key, value = target.only_if
+        if json.dumps(details.get(key)) != value:
+            return None
+    resource_id = target_id if target.id_key is None else details.get(target.id_key)
+    if not isinstance(resource_id, str):
+        return None
+    try:
+        resource = UUID(resource_id)
+    except ValueError:
+        return None
+    acted_on = await housekeeping_repo.open_then(
+        db,
+        organization_id=organization_id,
+        resource_type=target.resource_type,
+        resource_id=resource,
+        at=datetime.now(UTC),
+    )
+    if isinstance(acted_on, HousekeepingFinding):
+        return {COUNTED: {"finding_id": str(acted_on.id), "rule": acted_on.rule}}
+    if isinstance(acted_on, HousekeepingPlannedAction):
+        return {COUNTED: {"planned_action_id": str(acted_on.id), "rule": acted_on.rule}}
+    return None
+
+
+add_details_hook(counted)
+
+
 def _planned_then(
     planned: list[HousekeepingPlannedAction], at: datetime
 ) -> HousekeepingPlannedAction | None:
@@ -211,12 +267,16 @@ def _acting_routine(details: dict[str, object]) -> UUID | None:
     return _uuid(trigger.get("id")) if isinstance(trigger, dict) else None
 
 
-def _via(details: dict[str, object], routines: dict[UUID, str | None]) -> HousekeepingVia | None:
+def _via(
+    action: str, details: dict[str, object], routines: dict[UUID, str | None]
+) -> HousekeepingVia | None:
     """What the actor acted through, from what the audit log folded into the entry."""
     if details.get("via") == "promotion":
         return HousekeepingVia(kind="promotion")
-    if details.get("reason") == MEMBER_REMOVED:
+    if action == "api_key.revoked" and details.get("reason") == MEMBER_REMOVED:
         return HousekeepingVia(kind="member_removed")
+    if action == "api_key.revoked" and details.get("reason") == MEMBER_LEFT:
+        return HousekeepingVia(kind="member_left")
     routine = _acting_routine(details)
     if routine is not None:
         return HousekeepingVia(kind="routine", label=routines.get(routine))
@@ -292,7 +352,7 @@ def _why(
         return _Why(days=_days(details.get("days")))
     if item.kind == "revoked_by_policy":
         return _Why(days=_days(details.get("unused_days")))
-    if item.kind == "settings_updated":
+    if item.kind in ("settings_updated", "muted", "unmuted"):
         return _Why()
     if finding is None and planned is not None:
         if planned.done_at is not None and planned.done_at <= item.row.created_at:
@@ -336,6 +396,7 @@ async def read_history(
         actor_user_id=actor_user_id,
         resource_type=resource_type,
         housekeeping_actions=list(HOUSEKEEPING_ACTIONS),
+        personal_actions=list(PERSONAL_ACTIONS),
         automatic={"api_key.revoked": AUTO_REVOKE} if resource_type in (None, "api_key") else {},
         resource_actions={
             action: spec.target
@@ -428,7 +489,7 @@ async def read_history(
                 kind=item.kind,
                 actor_user_id=row.actor_user_id,
                 actor_name=None if actor is None else actor.full_name,
-                via=_via(details, routines),
+                via=_via(row.action, details, routines),
                 system=row.actor_user_id is None
                 and row.action not in HOUSEKEEPING_ACTIONS
                 and item.kind != "revoked_by_policy",

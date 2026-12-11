@@ -1391,8 +1391,9 @@ async def set_mute(
     organization_id: UUID,
     resource_type: str,
     resource_id: UUID,
-) -> None:
-    await db.execute(
+) -> bool:
+    """Record the mute; whether it was not there already."""
+    added = await db.execute(
         insert(HousekeepingMute)
         .values(
             user_id=user_id,
@@ -1407,21 +1408,27 @@ async def set_mute(
                 HousekeepingMute.resource_id,
             ]
         )
+        .returning(HousekeepingMute.resource_id)
     )
     await db.flush()
+    return added.scalar_one_or_none() is not None
 
 
 async def delete_mute(
     db: AsyncSession, *, user_id: UUID, resource_type: str, resource_id: UUID
-) -> None:
-    await db.execute(
-        delete(HousekeepingMute).where(
+) -> bool:
+    """Remove the mute; whether there was one."""
+    removed = await db.execute(
+        delete(HousekeepingMute)
+        .where(
             HousekeepingMute.user_id == user_id,
             HousekeepingMute.resource_type == resource_type,
             HousekeepingMute.resource_id == resource_id,
         )
+        .returning(HousekeepingMute.resource_id)
     )
     await db.flush()
+    return removed.scalar_one_or_none() is not None
 
 
 async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:
@@ -2182,6 +2189,49 @@ CLOSED_WITH_THE_ACTION = timedelta(minutes=1)
 
 _AuditLog = type[AppAdminAuditLog]
 
+COUNTED = "housekeeping"
+"""The `details` key an entry records the suggestion or planned pause it acted on under."""
+
+
+async def open_then(
+    db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_id: UUID, at: datetime
+) -> HousekeepingFinding | HousekeepingPlannedAction | None:
+    """The suggestion open on a resource at `at`, else the pause planned for it, the latest
+    raised; one closed with the action a moment before still counts."""
+    finding = await db.execute(
+        select(HousekeepingFinding)
+        .where(
+            HousekeepingFinding.organization_id == organization_id,
+            HousekeepingFinding.resource_type == resource_type,
+            HousekeepingFinding.resource_id == resource_id,
+            HousekeepingFinding.first_seen_at <= at,
+            or_(
+                HousekeepingFinding.closed_at.is_(None),
+                HousekeepingFinding.closed_at >= at - CLOSED_WITH_THE_ACTION,
+            ),
+        )
+        .order_by(HousekeepingFinding.first_seen_at.desc())
+        .limit(1)
+    )
+    if (found := finding.scalar_one_or_none()) is not None:
+        return found
+    planned = await db.execute(
+        select(HousekeepingPlannedAction)
+        .where(
+            HousekeepingPlannedAction.organization_id == organization_id,
+            HousekeepingPlannedAction.resource_type == resource_type,
+            HousekeepingPlannedAction.resource_id == resource_id,
+            HousekeepingPlannedAction.warned_at <= at,
+            or_(
+                HousekeepingPlannedAction.closed_at.is_(None),
+                HousekeepingPlannedAction.closed_at >= at - CLOSED_WITH_THE_ACTION,
+            ),
+        )
+        .order_by(HousekeepingPlannedAction.warned_at.desc())
+        .limit(1)
+    )
+    return planned.scalar_one_or_none()
+
 
 def _audit_resource_id(
     target: AuditTarget, log: _AuditLog = AppAdminAuditLog
@@ -2194,11 +2244,13 @@ def _audit_resource_id(
 def _acted_on_a_suggestion(
     action: str, target: AuditTarget, log: _AuditLog = AppAdminAuditLog
 ) -> ColumnElement[bool]:
-    """An entry of this action on a resource with a suggestion open when it was written, or
-    a pause housekeeping had planned or made for it that was still open."""
+    """An entry of this action that recorded the suggestion or planned pause it acted on, or,
+    written before entries recorded it, one on a resource with a suggestion open when it was
+    written, or a pause housekeeping had planned or made for it that was still open."""
     clauses: list[ColumnElement[bool]] = [
         log.action == action,
         or_(
+            log.details.has_key(COUNTED),
             exists().where(
                 HousekeepingFinding.organization_id == log.organization_id,
                 HousekeepingFinding.resource_type == target.resource_type,
@@ -2269,7 +2321,11 @@ def _restored_after_a_counted_entry(
 
 
 def _owned_by(organization_id: UUID, user_id: UUID) -> ColumnElement[bool]:
-    """An entry about a key, routine or base the person owns: what the policy acts on alone."""
+    """An entry about a key, routine or base the person owns: what the policy acts on alone.
+
+    A routine's own entries name its agent as the target and the routine in
+    `details.trigger_id`; housekeeping's name the routine itself.
+    """
     owned = (
         ("api_key", ApiKey.id, ApiKey.organization_id, ApiKey.user_id),
         (
@@ -2296,7 +2352,16 @@ def _owned_by(organization_id: UUID, user_id: UUID) -> ColumnElement[bool]:
                 ),
             )
             for resource_type, id_column, organization_column, owner_column in owned
-        )
+        ),
+        and_(
+            AppAdminAuditLog.target_type == "agent",
+            AppAdminAuditLog.details["trigger_id"].astext.in_(
+                select(cast(AgentTrigger.id, String)).where(
+                    AgentTrigger.organization_id == organization_id,
+                    AgentTrigger.created_by_user_id == user_id,
+                )
+            ),
+        ),
     )
 
 
@@ -2308,6 +2373,7 @@ async def history(
     actor_user_id: UUID | None,
     resource_type: str | None,
     housekeeping_actions: Sequence[str],
+    personal_actions: Sequence[str],
     automatic: Mapping[str, tuple[str, str]],
     resource_actions: Mapping[str, AuditTarget],
     restore_actions: Mapping[str, AuditTarget],
@@ -2325,7 +2391,8 @@ async def history(
     took the same resource out of use: one of `taken_actions` that counted, or one of
     `policy_actions`.
     With `own_user_id`, only the entries that person wrote, and the ones written by
-    nobody about a key, routine or base they own. `actor_user_id` keeps the entries one
+    nobody about a key, routine or base they own. Without it, none of `personal_actions`,
+    one of `housekeeping_actions` that only its author ever reads. `actor_user_id` keeps the entries one
     person wrote, and `resource_type` those about one type; the caller passes only the
     `automatic` and `resource_actions` of that type.
     """
@@ -2360,7 +2427,9 @@ async def history(
     ]
     if actor_user_id is not None:
         where.append(AppAdminAuditLog.actor_user_id == actor_user_id)
-    if own_user_id is not None:
+    if own_user_id is None:
+        where.append(AppAdminAuditLog.action.not_in(personal_actions))
+    else:
         where.append(
             or_(
                 AppAdminAuditLog.actor_user_id == own_user_id,

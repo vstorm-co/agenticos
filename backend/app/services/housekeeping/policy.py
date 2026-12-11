@@ -17,7 +17,7 @@ touched. Once somebody switches it back on, the next warning waits a full thresh
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -102,7 +102,10 @@ class AutoPause:
     async def apply(self) -> PolicyResult:
         """Close what no longer applies, pause what is due, and warn about what is new.
 
-        Runs right after the pass that stores the findings, under the same lock.
+        Runs right after the pass that stores the findings, under the same lock. Every
+        notice is written before the first audit entry, as the key policy's are: a notice
+        key-shares its recipient's user row, and the audit chain lock is held to the end
+        of the transaction.
         """
         organization_id, settings, now = self.organization_id, self.settings, self.now
         actions = await housekeeping_repo.open_planned_actions(
@@ -119,6 +122,7 @@ class AutoPause:
         warned = paused = closed = 0
         planned: set[Key] = set()
         called_off: dict[str, list[HousekeepingPlannedAction]] = {}
+        made: list[dict[str, JsonValue]] = []
         failed: list[dict[str, JsonValue]] = []
         for action in actions:
             key = (action.resource_type, action.resource_id)
@@ -144,26 +148,25 @@ class AutoPause:
                 continue
             planned.add(key)
             if action.done_at is None and finding is not None and now >= action.due_at:
-                failure = await self._try_pause(action, finding)
-                if failure is None:
-                    paused += 1
-                else:
-                    failed.append(failure)
+                await self._try_pause(action, finding, made=made, failed=failed)
+        paused = len(made)
         new: list[HousekeepingPlannedAction] = []
         if settings.auto_pause.enabled:
             new = await self._warn(findings, planned)
             warned = len(new)
-        for reason, actions_called_off in sorted(called_off.items()):
-            await _call_off(
-                self.db,
-                organization_id,
-                actions_called_off,
-                reason=reason,
-                actor_user_id=None,
-                now=now,
-            )
+        await _call_off_each(self.db, organization_id, called_off, actor_user_id=None, now=now)
         for action in new:
             await self._audit_planned(action)
+        for details in made:
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action="housekeeping.policy_paused",
+                target_type=str(details["resource_type"]),
+                target_id=str(details["resource_id"]),
+                details=details,
+            )
         for failure in failed:
             await record_audit(
                 self.db,
@@ -252,9 +255,14 @@ class AutoPause:
         return "waiting"
 
     async def _try_pause(
-        self, action: HousekeepingPlannedAction, finding: HousekeepingFinding
-    ) -> dict[str, JsonValue] | None:
-        """Pause it in a savepoint of its own; what failed, for the audit, or None once paused.
+        self,
+        action: HousekeepingPlannedAction,
+        finding: HousekeepingFinding,
+        *,
+        made: list[dict[str, JsonValue]],
+        failed: list[dict[str, JsonValue]],
+    ) -> None:
+        """Pause it in a savepoint of its own, adding what to audit to `made` or `failed`.
 
         One resource that cannot be paused must not undo the rest of the pass. Its planned
         action stays open, so the next pass tries again; the owners and admins are told.
@@ -268,7 +276,7 @@ class AutoPause:
         }
         try:
             async with self.db.begin_nested():
-                await self._pause(action, finding)
+                made.append(await self._pause(action, finding))
         except Exception as exc:
             logger.exception(
                 "housekeeping_pause_failed",
@@ -285,10 +293,12 @@ class AutoPause:
                 resource_name=str(failure["name"]),
                 at=self.now,
             )
-            return failure | {"error": type(exc).__name__}
-        return None
+            failed.append(failure | {"error": type(exc).__name__})
 
-    async def _pause(self, action: HousekeepingPlannedAction, finding: HousekeepingFinding) -> None:
+    async def _pause(
+        self, action: HousekeepingPlannedAction, finding: HousekeepingFinding
+    ) -> dict[str, JsonValue]:
+        """Pause the resource and tell whoever was warned; the details its audit entry takes."""
         from app.services.agent_trigger import AgentTriggerService
 
         row = self.rows[(action.resource_type, action.resource_id)]
@@ -313,22 +323,14 @@ class AutoPause:
         await NotificationService(self.db).housekeeping_pause_settled(
             action.id, organization_id=self.organization_id, outcome="done"
         )
-        await record_audit(
-            self.db,
-            actor_user_id=None,
-            organization_id=self.organization_id,
-            action="housekeeping.policy_paused",
-            target_type=action.resource_type,
-            target_id=str(action.resource_id),
-            details={
-                "rule": action.rule,
-                "resource_type": action.resource_type,
-                "resource_id": str(action.resource_id),
-                "days": finding.params.get("days"),
-                "threshold": threshold.days,
-                "sources": source_ids,
-            },
-        )
+        return {
+            "rule": action.rule,
+            "resource_type": action.resource_type,
+            "resource_id": str(action.resource_id),
+            "days": finding.params.get("days"),
+            "threshold": threshold.days,
+            "sources": source_ids,
+        }
 
     async def _audit_planned(self, action: HousekeepingPlannedAction) -> None:
         row = self.rows[(action.resource_type, action.resource_id)]
@@ -449,15 +451,41 @@ async def _call_off(
 ) -> None:
     """Close pauses not made yet, each with an audit entry saying why it will not happen
     and a notice to whoever was warned of it."""
-    if not actions:
-        return
-    await hold_housekeeping_then_audit(
-        db, organizations=[organization_id], audit_organization_id=organization_id
+    await _call_off_each(
+        db, organization_id, {reason: actions}, actor_user_id=actor_user_id, now=now
     )
-    for action in actions:
+
+
+async def _call_off_each(
+    db: AsyncSession,
+    organization_id: UUID,
+    called_off: Mapping[str, Sequence[HousekeepingPlannedAction]],
+    *,
+    actor_user_id: UUID | None,
+    now: datetime,
+) -> None:
+    """`_call_off` for several reasons at once.
+
+    Every notice is written before the first audit entry: a notice key-shares its
+    recipient's user row, and the audit chain lock is held to the end of the transaction.
+    """
+    closing = [
+        (action, reason) for reason, actions in sorted(called_off.items()) for action in actions
+    ]
+    if not closing:
+        return
+    notices = NotificationService(db)
+    for action, reason in closing:
         await housekeeping_repo.update_planned_action(
             db, action=action, update_data={"closed_at": now, "closed_reason": reason}
         )
+        await notices.housekeeping_pause_settled(
+            action.id, organization_id=organization_id, outcome="called_off", reason=reason
+        )
+    await hold_housekeeping_then_audit(
+        db, organizations=[organization_id], audit_organization_id=organization_id
+    )
+    for action, reason in closing:
         await record_audit(
             db,
             actor_user_id=actor_user_id,
@@ -471,9 +499,6 @@ async def _call_off(
                 "resource_type": action.resource_type,
                 "resource_id": str(action.resource_id),
             },
-        )
-        await NotificationService(db).housekeeping_pause_settled(
-            action.id, organization_id=organization_id, outcome="called_off", reason=reason
         )
 
 

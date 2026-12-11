@@ -11327,7 +11327,8 @@
           "ai_client": "via an AI client",
           "routine": "{label, select, none {via a routine} other {via routine {label}}}",
           "promotion": "via automatic promotion",
-          "member_removed": "by removing its holder from the organization"
+          "member_removed": "by removing its holder from the organization",
+          "member_left": "by leaving the organization"
         },
         "byFormer": "By a former member",
         "open": "Open history",
@@ -11356,7 +11357,9 @@
           "revocation_planned": "Revocation planned",
           "revocation_withdrawn": "Revocation called off",
           "pause_failed": "Couldn't pause",
-          "revoke_failed": "Couldn't revoke"
+          "revoke_failed": "Couldn't revoke",
+          "muted": "Chose never to be reminded",
+          "unmuted": "Asked to be reminded again"
         },
         "types": {
           "agent": "Agent",

@@ -11127,7 +11127,8 @@
           "ai_client": "über einen KI-Client",
           "routine": "{label, select, none {über eine Routine} other {über Routine {label}}}",
           "promotion": "über automatische Hochstufung",
-          "member_removed": "durch Entfernen der Person aus der Organisation"
+          "member_removed": "durch Entfernen der Person aus der Organisation",
+          "member_left": "durch Verlassen der Organisation"
         },
         "byFormer": "Von einem ehemaligen Mitglied",
         "open": "Verlauf öffnen",
@@ -11156,7 +11157,9 @@
           "revocation_planned": "Widerruf geplant",
           "revocation_withdrawn": "Widerruf abgesagt",
           "pause_failed": "Pausieren fehlgeschlagen",
-          "revoke_failed": "Widerruf fehlgeschlagen"
+          "revoke_failed": "Widerruf fehlgeschlagen",
+          "muted": "Nie mehr erinnern gewählt",
+          "unmuted": "Erinnerungen wieder eingeschaltet"
         },
         "types": {
           "agent": "Agent",

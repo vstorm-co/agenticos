@@ -1,5 +1,5 @@
 ---
-source_sha: "21e5263717c5"
+source_sha: "b4f679c45f68"
 ---
 
 # Governance { #governance }
@@ -3238,11 +3238,15 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   po jego wykonaniu „Wstrzymane przez porządki”. Archiwizacja agenta mówi też,
   co zatrzymała razem z nim, na przykład „Zatrzymano też: 3 rutyny i 1
   powiązanie z kanałem”. Przypomnij później jest osobiste i nie trafia na listę.
+  Wpis zapisuje w szczegółach, pod `housekeeping`, identyfikator i regułę
+  podpowiedzi albo zaplanowanego wstrzymania, więc zostaje na liście, gdy
+  podpowiedź zniknie razem z kontem jej właściciela.
 - Klucz unieważniony, bo jego właściciel odszedł z organizacji lub został z niej
   usunięty, na tych samych zasadach: każdy klucz unieważniony przy usunięciu
   zapisuje `api_key.revoked` z powodem `member_removed`, z osobą, która usunęła
-  członka, „przez usunięcie właściciela z organizacji”, albo bez osoby, gdy
-  zrobiła to synchronizacja katalogu lub Discorda.
+  członka, „przez usunięcie właściciela z organizacji” (gdy sam odszedł: „przez
+  odejście z organizacji”, z powodem `member_left`), albo bez osoby, gdy zrobiła
+  to synchronizacja katalogu lub Discorda.
 - Zmiana zrobiona poza **Przejrzyj**, która rozwiązała podpowiedź: opublikowany
   inny model, zmieniony harmonogram synchronizacji lub rutyny, usunięte źródło
   synchronizacji, usunięte powiązanie, wstrzymany watch. Wersję, którą
@@ -3257,6 +3261,9 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   listę, gdy wcześniejszy wpis z tej listy wyłączył ten sam zasób z użycia albo
   gdy samo rozwiązało podpowiedź. Cofnij w **Przejrzyj** trafia na listę tak samo.
   Ponowne włączenie bota kanału zapisuje `channel.bot.activated`.
+- Wybór **Nigdy** dla zasobu i jego **Cofnij**, które zapisują
+  `housekeeping.muted` i `housekeeping.unmuted`. Widzi je tylko osoba, która je
+  wybrała, w swojej części Historii; pełna lista organizacji ich nie pokazuje.
 
 Każdy wpis podaje osobę, która działała, i przez co działała, jeśli nie
 bezpośrednio w konsoli: klucz API, Architect, klienta AI lub rutynę. Wpis bez

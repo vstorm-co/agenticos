@@ -10751,7 +10751,8 @@
           "ai_client": "via un client IA",
           "routine": "{label, select, none {via une routine} other {via la routine {label}}}",
           "promotion": "via une promotion automatique",
-          "member_removed": "en retirant son titulaire de l’organisation"
+          "member_removed": "en retirant son titulaire de l’organisation",
+          "member_left": "en quittant l’organisation"
         },
         "byFormer": "Par un ancien membre",
         "open": "Ouvrir l’historique",
@@ -10780,7 +10781,9 @@
           "revocation_planned": "Révocation planifiée",
           "revocation_withdrawn": "Révocation annulée",
           "pause_failed": "Mise en pause impossible",
-          "revoke_failed": "Révocation impossible"
+          "revoke_failed": "Révocation impossible",
+          "muted": "Choix de ne plus être rappelé",
+          "unmuted": "Rappels réactivés"
         },
         "types": {
           "agent": "Agent",

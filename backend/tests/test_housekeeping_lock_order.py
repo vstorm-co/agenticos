@@ -13,7 +13,9 @@ organization:
 
 Postgres aborts one side and the person gets a 500. The order is fixed by
 `hold_housekeeping_then_audit`, called before the first audit entry of any such
-change. Static, as `test_audit_lock_order.py` is: a runtime check needs two
+change. A notice key-shares its recipient's user row, so whatever housekeeping
+writes to a person - a planned pause called off, a pause made - comes before the
+audit chain lock too. Static, as `test_audit_lock_order.py` is: a runtime check needs two
 concurrent transactions and a deadlock to observe, and passes vacuously without
 one.
 """
@@ -151,4 +153,239 @@ def test_publishing_holds_housekeeping_before_anything_it_audits() -> None:
     )
     assert any(line < first for line in _holds(freeze)), (
         f"{_where(path, freeze.lineno)} _freeze() audits before calling {HOLD}()."
+    )
+
+
+NOTICES = frozenset(
+    {"housekeeping_failed", "housekeeping_pause_settled", "housekeeping_pause_planned"}
+)
+"""What the nightly passes write to a person: each key-shares the recipient's user row."""
+
+
+@cache
+def _reaching(path: Path, names: frozenset[str]) -> frozenset[str]:
+    """`names`, and every private helper in `path` that calls one, however indirectly.
+
+    Helpers resolve in their own module: a private name says nothing across modules.
+    """
+    found = set(names)
+    while True:
+        more = {
+            function.name
+            for function in _functions(dict(_parsed())[path])
+            if function.name.startswith("_")
+            and function.name not in found
+            and any(_name(call) in found for call in _calls(function))
+        }
+        if not more:
+            return frozenset(found)
+        found |= more
+
+
+def _calls_to(path: Path, node: ast.AST, names: frozenset[str]) -> list[int]:
+    return [call.lineno for call in _calls(node) if _name(call) in _reaching(path, names)]
+
+
+def _passes() -> list[tuple[Path, Function]]:
+    """Functions in housekeeping that both notify somebody and audit."""
+    return [
+        (path, function)
+        for path, tree in _parsed()
+        if path.is_relative_to(HOUSEKEEPING)
+        for function in _functions(tree)
+        if _calls_to(path, function, NOTICES)
+        and _calls_to(path, function, frozenset({"record_audit"}))
+    ]
+
+
+def test_the_sweep_finds_the_nightly_pause_pass() -> None:
+    assert "apply" in {function.name for _, function in _passes()}
+
+
+def test_each_pass_writes_its_notices_before_its_first_audit_entry() -> None:
+    """A notice after an audit entry key-shares a user row while the audit chain lock is
+    held, the reverse of a change that locks its audience first. A loop counts as both
+    orders, and so does a call to a helper that itself notifies and audits."""
+    for path, function in _passes():
+        first_audit = min(_calls_to(path, function, frozenset({"record_audit"})))
+        late = [line for line in _calls_to(path, function, NOTICES) if line > first_audit]
+        assert not late, (
+            f"{_where(path, late[0])} {function.name}() writes a notice after its audit entry "
+            f"at line {first_audit}. Write every notice first."
+        )
+        for loop in ast.walk(function):
+            if not isinstance(loop, ast.For | ast.AsyncFor | ast.While):
+                continue
+            audits = _calls_to(path, loop, frozenset({"record_audit"}))
+            notices = _calls_to(path, loop, NOTICES)
+            assert not (audits and notices), (
+                f"{_where(path, loop.lineno)} {function.name}() notifies and audits in one "
+                "loop, so each pass after the first notifies under the audit chain lock."
+            )
+
+
+PAUSED = frozenset({"routine", "knowledge_base"})
+"""The types whose planned pause a reconsider calls off, telling whoever was warned."""
+
+
+def _may_call_off(call: ast.Call) -> bool:
+    name = _name(call) or ""
+    if name.startswith("call_off"):
+        return True
+    if name != "reconsider":
+        return False
+    kind = next((word.value for word in call.keywords if word.arg == "resource_type"), None)
+    return not isinstance(kind, ast.Constant) or kind.value in PAUSED
+
+
+@cache
+def _calling_off(path: Path) -> frozenset[str]:
+    """Private helpers in `path` that reach a call that may call off a pause."""
+    tree = dict(_parsed())[path]
+    found: set[str] = set()
+    while True:
+        more = {
+            function.name
+            for function in _functions(tree)
+            if function.name.startswith("_")
+            and function.name not in found
+            and any(_may_call_off(call) or _name(call) in found for call in _calls(function))
+        }
+        if not more:
+            return frozenset(found)
+        found |= more
+
+
+def _calls_off(path: Path, node: ast.AST) -> list[int]:
+    return [
+        call.lineno
+        for call in _calls(node)
+        if _may_call_off(call) or _name(call) in _calling_off(path)
+    ]
+
+
+def _pausing_changes() -> list[tuple[Path, Function]]:
+    """Functions outside housekeeping that audit and may call off a planned pause."""
+    return [
+        (path, function)
+        for path, tree in _parsed()
+        if not path.is_relative_to(HOUSEKEEPING)
+        for function in _functions(tree)
+        if _audits(function) and _calls_off(path, function)
+    ]
+
+
+def test_the_sweep_finds_the_changes_that_may_call_off_a_pause() -> None:
+    found = {(path.name, function.name) for path, function in _pausing_changes()}
+    assert {
+        ("sync_source.py", "update_source"),
+        ("sync_source.py", "delete_source"),
+        ("agent_trigger.py", "update"),
+        ("knowledge_base.py", "archive"),
+    } <= found
+
+
+def test_each_change_calls_off_a_pause_before_its_first_audit_entry() -> None:
+    """Calling off a planned pause notifies whoever was warned of it, so a change that
+    audits first writes that notice under the audit chain lock."""
+    for path, function in _pausing_changes():
+        first_audit = min(_audits(function))
+        late = [line for line in _calls_off(path, function) if line > first_audit]
+        assert not late, (
+            f"{_where(path, late[0])} {function.name}() reconsiders a routine or base after "
+            f"its audit entry at line {first_audit}. Reconsider before the audit entry."
+        )
+        for loop in ast.walk(function):
+            if isinstance(loop, ast.For | ast.AsyncFor | ast.While):
+                assert not (_audits(loop) and _calls_off(path, loop)), (
+                    f"{_where(path, loop.lineno)} {function.name}() audits and reconsiders a "
+                    "routine or base in one loop."
+                )
+
+
+ARCHIVE = APP_ROOT / "services" / "agent_archive.py"
+
+
+def _own_calls(node: ast.AST) -> list[ast.Call]:
+    """The calls `node` makes itself, leaving out the bodies of what it defines: a step
+    that returns its audit entry as a function has not written it."""
+    found: list[ast.Call] = []
+    pending: list[ast.AST] = list(ast.iter_child_nodes(node))
+    while pending:
+        child = pending.pop()
+        if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+            continue
+        if isinstance(child, ast.Call):
+            found.append(child)
+        pending.extend(ast.iter_child_nodes(child))
+    return found
+
+
+@cache
+def _writing_audits() -> frozenset[str]:
+    """`record_audit`, and every private helper that calls it itself."""
+    return frozenset(
+        {"record_audit"}
+        | {
+            function.name
+            for _, tree in _parsed()
+            for function in _functions(tree)
+            if function.name.startswith("_")
+            and any(_name(call) == "record_audit" for call in _own_calls(function))
+        }
+    )
+
+
+def _own_audits(node: ast.AST) -> list[int]:
+    return [call.lineno for call in _own_calls(node) if _name(call) in _writing_audits()]
+
+
+def _archive_function(name: str) -> Function:
+    [function] = [
+        function for function in _functions(dict(_parsed())[ARCHIVE]) if function.name == name
+    ]
+    return function
+
+
+def test_the_agent_cascade_writes_its_notices_before_its_audit_entries() -> None:
+    """Each item the cascade stops may call off a planned pause, and is told it moved
+    with its agent: an entry written inside the loop puts the next item's notices under
+    the audit chain lock. Each step returns its entry instead, written after the loop."""
+    cascade = _archive_function("cascade")
+    steps = {
+        name for call in _calls(cascade) if (name := _name(call)) and name.endswith("_with_agent")
+    } - {"routine_moved_with_agent"}
+    assert {"archive_with_agent", "cancel_task_with_agent", "pause_with_agent"} <= steps
+    for path, tree in _parsed():
+        for function in _functions(tree):
+            if function.name in steps:
+                audits = _own_audits(function)
+                assert not audits, (
+                    f"{_where(path, audits[0])} {function.name}() writes its audit entry "
+                    "itself. Return it for the cascade to write after every notice."
+                )
+    loops = [
+        node for node in ast.walk(cascade) if isinstance(node, ast.For | ast.AsyncFor | ast.While)
+    ]
+    for loop in loops:
+        if any(_name(call) in steps for call in _calls(loop)):
+            audits = _own_audits(loop)
+            assert not audits, (
+                f"{_where(ARCHIVE, audits[0])} cascade() writes an audit entry in the loop "
+                "that notifies."
+            )
+
+
+def test_restoring_an_agent_holds_whoever_it_tells_before_its_first_audit() -> None:
+    """Each routine and watch audits as it comes back, before its person is told."""
+    restore = _archive_function("restore")
+    first = min(
+        call.lineno
+        for call in _calls(restore)
+        if _name(call) in {"unarchive", "restore_with_agent"}
+    )
+    holds = [call.lineno for call in _calls(restore) if _name(call) == "hold_key_share"]
+    assert any(line < first for line in holds), (
+        f"{_where(ARCHIVE, restore.lineno)} restore() brings back an audited item before "
+        "holding the people it tells."
     )

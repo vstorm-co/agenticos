@@ -40,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.subagents import SubagentsConfig
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.agents.system_agents import JUDGE, refuse_system_agent
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import DeferredAudit, current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.cron import cron_fires, cron_next
@@ -2119,18 +2119,28 @@ class EvalSuiteService:
         if suite.is_active and suite.owner_user_id == result.run_as_user_id:
             await self._pause(suite, reason=reason)
 
-    async def pause_with_agent(self, suite: EvalSuite) -> None:
-        """Pause a suite because its agent is being archived; resuming it is a person's call."""
-        await self._pause(suite, reason="agent_archived")
+    async def pause_with_agent(self, suite: EvalSuite) -> DeferredAudit:
+        """Pause a suite because its agent is being archived; resuming it is a person's call.
+
+        Returns the audit entry, for the archive to write after every notice it sends.
+        """
+        await self._stop(suite, reason="agent_archived")
+        return lambda: self._record_paused(suite, reason="agent_archived")
 
     async def _pause(self, suite: EvalSuite, *, reason: str) -> None:
         """Stop a suite the platform can no longer run as its owner, saying why."""
+        await self._stop(suite, reason=reason)
+        await self._record_paused(suite, reason=reason)
+
+    async def _stop(self, suite: EvalSuite, *, reason: str) -> None:
         await eval_suite_repo.update(
             self.db, suite=suite, values={"is_active": False, "paused_reason": reason}
         )
         await eval_suite_repo.discard_pending(
             self.db, suite.id, organization_id=suite.organization_id
         )
+
+    async def _record_paused(self, suite: EvalSuite, *, reason: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=None,

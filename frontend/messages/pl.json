@@ -7183,7 +7183,8 @@
           "ai_client": "przez klienta AI",
           "routine": "{label, select, none {przez rutynę} other {przez rutynę {label}}}",
           "promotion": "przez automatyczną promocję",
-          "member_removed": "przez usunięcie właściciela z organizacji"
+          "member_removed": "przez usunięcie właściciela z organizacji",
+          "member_left": "przez odejście z organizacji"
         },
         "byFormer": "Przez byłego członka",
         "open": "Otwórz historię",
@@ -7212,7 +7213,9 @@
           "revocation_planned": "Zaplanowano unieważnienie",
           "revocation_withdrawn": "Odwołano unieważnienie",
           "pause_failed": "Nie udało się wstrzymać",
-          "revoke_failed": "Nie udało się unieważnić"
+          "revoke_failed": "Nie udało się unieważnić",
+          "muted": "Wybrano: nigdy nie przypominaj",
+          "unmuted": "Przypomnienia włączone ponownie"
         },
         "types": {
           "agent": "Agent",

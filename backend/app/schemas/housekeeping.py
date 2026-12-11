@@ -436,6 +436,8 @@ HousekeepingHistoryKind = Literal[
     "revocation_withdrawn",
     "pause_failed",
     "revoke_failed",
+    "muted",
+    "unmuted",
 ]
 
 
@@ -503,13 +505,15 @@ class HousekeepingVia(BaseModel):
     Attributes:
         kind: An organization API key, an in-app assistant such as the Architect, an AI
             client connected over OAuth, a routine running as its creator, an
-            environment's automatic promotion of the version they published, or removing
-            the key's holder from the organization.
+            environment's automatic promotion of the version they published, removing
+            the key's holder from the organization, or the holder leaving it.
         label: The key's prefix, the assistant's name or the routine's name; none for
             an AI client, or a routine that is gone.
     """
 
-    kind: Literal["api_key", "assistant", "ai_client", "routine", "promotion", "member_removed"]
+    kind: Literal[
+        "api_key", "assistant", "ai_client", "routine", "promotion", "member_removed", "member_left"
+    ]
     label: str | None = None
 
 

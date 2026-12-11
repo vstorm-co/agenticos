@@ -381,12 +381,21 @@ export type HousekeepingHistoryKind =
   | "revocation_planned"
   | "revocation_withdrawn"
   | "pause_failed"
-  | "revoke_failed";
+  | "revoke_failed"
+  | "muted"
+  | "unmuted";
 
 /** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
  * environment's automatic promotion. */
 export interface HousekeepingVia {
-  kind: "api_key" | "assistant" | "ai_client" | "routine" | "promotion" | "member_removed";
+  kind:
+    | "api_key"
+    | "assistant"
+    | "ai_client"
+    | "routine"
+    | "promotion"
+    | "member_removed"
+    | "member_left";
   label: string | null;
 }
 

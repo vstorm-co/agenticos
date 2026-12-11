@@ -58,7 +58,10 @@ KEY_PREFIX = "aos_"
 and :func:`is_api_key` recognise one without a database round trip."""
 
 MEMBER_REMOVED = "member_removed"
-"""The `reason` a key's revocation records when it went with its holder's membership."""
+"""The `reason` a key's revocation records when its holder was removed from the organization."""
+
+MEMBER_LEFT = "member_left"
+"""The `reason` a key's revocation records when its holder left the organization."""
 
 _PREFIX_LENGTH = len(KEY_PREFIX) + 8
 _PREFIX_ATTEMPTS = 5
@@ -437,11 +440,11 @@ class ApiKeyService:
     async def audit_member_removed(
         self, revoked: Sequence[ApiKey], *, actor_user_id: UUID | None
     ) -> None:
-        """Audit the keys ending a membership revoked, each as its holder's removal."""
+        """Audit the keys ending a membership revoked: as the holder leaving when they ended
+        it, otherwise as their removal."""
         for key in revoked:
-            await self._audit_revoked(
-                key, actor_user_id=actor_user_id, policy={"reason": MEMBER_REMOVED}
-            )
+            reason = MEMBER_LEFT if actor_user_id == key.user_id else MEMBER_REMOVED
+            await self._audit_revoked(key, actor_user_id=actor_user_id, policy={"reason": reason})
 
     async def _audit_revoked(
         self,

@@ -13640,7 +13640,8 @@
           "ai_client": "bir yapay zekâ istemcisiyle",
           "routine": "{label, select, none {bir rutinle} other {{label} rutiniyle}}",
           "promotion": "otomatik yükseltmeyle",
-          "member_removed": "sahibini organizasyondan çıkararak"
+          "member_removed": "sahibini organizasyondan çıkararak",
+          "member_left": "organizasyondan ayrılarak"
         },
         "byFormer": "Yapan: eski bir üye",
         "open": "Geçmişi aç",
@@ -13669,7 +13670,9 @@
           "revocation_planned": "İptal planlandı",
           "revocation_withdrawn": "İptalden vazgeçildi",
           "pause_failed": "Duraklatılamadı",
-          "revoke_failed": "İptal edilemedi"
+          "revoke_failed": "İptal edilemedi",
+          "muted": "Bir daha hatırlatılmaması seçildi",
+          "unmuted": "Hatırlatmalar yeniden açıldı"
         },
         "types": {
           "agent": "Agent",

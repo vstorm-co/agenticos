@@ -802,15 +802,6 @@ class SyncSourceService:
             organizations=[ctx.organization_id],
             audit_organization_id=source.organization_id,
         )
-        # The field names, never their values: one of them is `config`, and a
-        # patch is a place a credential has been posted before (#937, #412).
-        switched = {"is_active": updates["is_active"]} if "is_active" in updates else {}
-        await self._record(
-            source,
-            "updated",
-            ctx=ctx,
-            extra={"fields": sorted(updates), **switched, **repointed},
-        )
         change = _housekeeping_change(updates, previous_schedule=previous_schedule)
         for base_id in {b for b in (previous_base, source.knowledge_base_id) if b is not None}:
             await HousekeepingService(self.db).reconsider(
@@ -820,6 +811,15 @@ class SyncSourceService:
                 actor_user_id=ctx.subject_id,
                 change=change,
             )
+        # The field names, never their values: one of them is `config`, and a
+        # patch is a place a credential has been posted before (#937, #412).
+        switched = {"is_active": updates["is_active"]} if "is_active" in updates else {}
+        await self._record(
+            source,
+            "updated",
+            ctx=ctx,
+            extra={"fields": sorted(updates), **switched, **repointed},
+        )
         return self._to_read(source, secret_hint=hint)
 
     async def _repoint(
@@ -870,7 +870,6 @@ class SyncSourceService:
             organizations=[ctx.organization_id],
             audit_organization_id=source.organization_id,
         )
-        await self._record(source, "deleted", ctx=ctx)
         if base_id is not None:
             await HousekeepingService(self.db).reconsider(
                 ctx.organization_id,
@@ -879,6 +878,7 @@ class SyncSourceService:
                 actor_user_id=ctx.user_id,
                 change=HousekeepingChange(what="source_removed", before=name),
             )
+        await self._record(source, "deleted", ctx=ctx)
 
     async def open_sync_log(self, source: SyncSource, *, collection_name: str) -> SyncLog:
         """The log of a run that is already going - a scheduled one - with nothing queued.
