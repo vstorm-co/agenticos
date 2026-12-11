@@ -6964,11 +6964,11 @@
       },
       "housekeeping-summary": {
         "title": "O que a arrumação encontrou",
-        "body": "O que espera sua revisão, quanto economizaria, o que a arrumação vai pausar ou revogar esta semana e o que você deixou de lado. Cada número abre sua aba."
+        "body": "Economia possível soma as sugestões, e a barra de cada tipo filtra a lista. Esta semana mostra o que a arrumação vai pausar ou revogar, e quando, e Deixados de lado conta o que você adiou, silenciou ou manteve."
       },
       "housekeeping-tabs": {
-        "title": "Revisar, planejar e consultar o histórico",
-        "body": "Para revisar agrupa as sugestões por tipo. Em breve mostra o que a arrumação fará e quando, Ocultos e mantidos o que você adiou, silenciou ou manteve, e Histórico o que foi feito."
+        "title": "Revisar, deixar de lado e consultar o histórico",
+        "body": "Para revisar mostra um cartão por recurso, os maiores ganhos primeiro. Ocultos e mantidos lista o que você adiou, silenciou ou manteve, e Histórico quem decidiu o quê e o que a arrumação fez."
       },
       "skills-import": {
         "title": "Importar pacote",

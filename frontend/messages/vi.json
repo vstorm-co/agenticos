@@ -6957,11 +6957,11 @@
       },
       "housekeeping-summary": {
         "title": "Những gì Dọn dẹp tìm thấy",
-        "body": "Những gì chờ bạn xem lại, khoản có thể tiết kiệm, những gì Dọn dẹp sẽ tạm dừng hoặc thu hồi trong tuần này và những gì bạn đã gác lại. Mỗi con số mở tab của nó."
+        "body": "Có thể tiết kiệm cộng tổng các đề xuất, và thanh của mỗi loại sẽ lọc danh sách. Tuần này cho biết Dọn dẹp sẽ tạm dừng hoặc thu hồi gì và khi nào, còn Đã để sang bên đếm những gì bạn đã hoãn, tắt nhắc hoặc giữ lại."
       },
       "housekeeping-tabs": {
-        "title": "Xem lại, lên kế hoạch và xem lịch sử",
-        "body": "Cần xem lại nhóm các đề xuất theo loại. Sắp diễn ra cho biết Dọn dẹp sẽ làm gì và khi nào, Đã ẩn và giữ lại là những gì bạn đã hoãn, tắt thông báo hoặc giữ lại, còn Lịch sử là những gì đã được làm."
+        "title": "Xem lại, để sang bên và xem lịch sử",
+        "body": "Cần xem lại hiển thị một thẻ cho mỗi tài nguyên, lợi ích lớn nhất trước. Đã ẩn và giữ lại liệt kê những gì bạn đã hoãn, tắt nhắc hoặc giữ lại, còn Lịch sử cho biết ai đã quyết định gì và Dọn dẹp đã làm gì."
       },
       "personal-subscription-accounts": {
         "title": "Tài khoản thuê bao",

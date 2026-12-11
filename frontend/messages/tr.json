@@ -10726,11 +10726,11 @@
       },
       "housekeeping-summary": {
         "title": "Temizliğin buldukları",
-        "body": "İncelemenizi bekleyenler, ne kadar tasarruf sağlayacakları, temizliğin bu hafta neyi duraklatacağı veya iptal edeceği ve kenara koyduklarınız. Her sayı kendi sekmesini açar."
+        "body": "Olası tasarruf önerileri toplar ve her türün çubuğu listeyi süzer. Bu hafta, temizliğin neyi ne zaman duraklatacağını veya iptal edeceğini gösterir; Kenara ayrılan ise ertelediklerinizi, susturduklarınızı ve tuttuklarınızı sayar."
       },
       "housekeeping-tabs": {
-        "title": "İncele, planla, geçmişe bak",
-        "body": "İncelenecek, önerileri türe göre gruplar. Yakında, temizliğin neyi ne zaman yapacağını; Gizlenen ve tutulan, ertelediklerinizi, sessize aldıklarınızı veya tuttuklarınızı; Geçmiş ise yapılanları gösterir."
+        "title": "İncele, kenara ayır, geçmişe bak",
+        "body": "İncelenecek, her kaynak için bir kart gösterir; en büyük kazançlar önce gelir. Gizlenen ve tutulan, ertelediklerinizi, susturduklarınızı ve tuttuklarınızı; Geçmiş ise kimin neye karar verdiğini ve temizliğin ne yaptığını listeler."
       },
       "workflows-review-banner": {
         "title": "Göz atmaya değer",

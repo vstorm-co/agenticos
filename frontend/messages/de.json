@@ -6670,11 +6670,11 @@
       },
       "housekeeping-summary": {
         "title": "Was Aufräumen gefunden hat",
-        "body": "Was auf deine Prüfung wartet, was es sparen würde, was Aufräumen diese Woche pausiert oder widerruft und was du zurückgestellt hast. Jede Zahl öffnet ihren Tab."
+        "body": "Mögliche Ersparnis summiert die Vorschläge, und der Balken jedes Typs filtert die Liste. Diese Woche zeigt, was Aufräumen wann pausiert oder widerruft, und Zurückgestellt zählt, was du verschoben, stummgeschaltet oder behalten hast."
       },
       "housekeeping-tabs": {
-        "title": "Prüfen, planen, zurückblicken",
-        "body": "Zu prüfen gruppiert die Vorschläge nach Typ. Demnächst zeigt, was Aufräumen wann tut, Ausgeblendet und behalten, was du zurückgestellt, stummgeschaltet oder behalten hast, und Verlauf, was erledigt wurde."
+        "title": "Prüfen, zurückstellen, zurückblicken",
+        "body": "Zu prüfen zeigt eine Karte pro Ressource, die größten Gewinne zuerst. Ausgeblendet und behalten listet, was du verschoben, stummgeschaltet oder behalten hast, und Verlauf, wer was entschieden und was Aufräumen getan hat."
       },
       "org-system-agents": {
         "title": "Hintergrunddienste",

@@ -6764,11 +6764,11 @@
       },
       "housekeeping-summary": {
         "title": "Ce que le rangement a trouvé",
-        "body": "Ce qui attend votre examen, ce que cela économiserait, ce que le rangement mettra en pause ou révoquera cette semaine, et ce que vous avez mis de côté. Chaque chiffre ouvre son onglet."
+        "body": "Économie possible totalise les suggestions, et la barre de chaque type filtre la liste. Cette semaine indique ce que le rangement mettra en pause ou révoquera, et quand, et Mis de côté compte ce que vous avez reporté, mis en sourdine ou conservé."
       },
       "housekeeping-tabs": {
-        "title": "Examiner, planifier et consulter l'historique",
-        "body": "À examiner regroupe les suggestions par type. À venir indique ce que le rangement fera et quand, Masqués et conservés ce que vous avez reporté, masqué ou conservé, et Historique ce qui a été fait."
+        "title": "Examiner, mettre de côté et consulter l'historique",
+        "body": "À examiner affiche une carte par ressource, les plus gros gains d'abord. Masqués et conservés liste ce que vous avez reporté, mis en sourdine ou conservé, et Historique qui a décidé quoi et ce qu'a fait le rangement."
       },
       "skills-import": {
         "title": "Importer un paquet",

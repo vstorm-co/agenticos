@@ -8779,11 +8779,11 @@
       },
       "housekeeping-summary": {
         "title": "Co znalazły porządki",
-        "body": "Co czeka na Twój przegląd, ile by to zaoszczędziło, co porządki wstrzymają lub unieważnią w tym tygodniu i co odłożono. Każda liczba otwiera swoją zakładkę."
+        "body": "Możliwa oszczędność sumuje sugestie, a pasek każdego typu filtruje listę. W tym tygodniu pokazuje, co i kiedy porządki wstrzymają lub unieważnią, a Odłożone liczy to, co odroczono, wyciszono lub zachowano."
       },
       "housekeeping-tabs": {
-        "title": "Przeglądaj, planuj i sprawdzaj historię",
-        "body": "Do przejrzenia grupuje sugestie według typu. Wkrótce pokazuje, co i kiedy zrobią porządki, Ukryte i zachowane to, co odroczono, wyciszono lub zachowano, a Historia to, co zostało zrobione."
+        "title": "Przeglądaj, odkładaj i sprawdzaj historię",
+        "body": "Do przejrzenia pokazuje jedną kartę na zasób, najpierw największe zyski. Ukryte i zachowane to, co odroczono, wyciszono lub zachowano, a Historia to, kto co zdecydował i co zrobiły porządki."
       },
       "org-system-agents": {
         "title": "Usługi w tle",

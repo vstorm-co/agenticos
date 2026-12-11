@@ -6964,11 +6964,11 @@
       },
       "housekeeping-summary": {
         "title": "Wat Opruimen heeft gevonden",
-        "body": "Wat op jouw beoordeling wacht, wat het zou besparen, wat Opruimen deze week pauzeert of intrekt, en wat je hebt uitgesteld. Elk cijfer opent zijn tabblad."
+        "body": "Mogelijke besparing telt de suggesties op, en de balk van elk type filtert de lijst. Deze week toont wat Opruimen wanneer pauzeert of intrekt, en Opzijgezet telt wat je hebt uitgesteld, gedempt of behouden."
       },
       "housekeeping-tabs": {
-        "title": "Beoordelen, plannen en terugkijken",
-        "body": "Te beoordelen groepeert de suggesties per type. Binnenkort toont wat Opruimen wanneer doet, Verborgen en behouden wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wat er is gedaan."
+        "title": "Beoordelen, opzijzetten en terugkijken",
+        "body": "Te beoordelen toont één kaart per resource, de grootste winst eerst. Verborgen en behouden toont wat je hebt uitgesteld, gedempt of behouden, en Geschiedenis wie wat besliste en wat Opruimen deed."
       },
       "skills-import": {
         "title": "Pakket importeren",

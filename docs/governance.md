@@ -3012,34 +3012,47 @@ are never paused: only their owner may change them.
 
 **Housekeeping**, under **Monitoring** in the sidebar, gathers in one page what
 housekeeping suggests and plans across the organization. Every member can open
-it, and it lists only what they may act on. Four figures head it, each opening
-its tab: how many suggestions wait for review, what acting on them would save a
-month when amounts are shown to you, what housekeeping does this week, and what
-is hidden or kept. While housekeeping is off, the page says so, with a link to
-switch it on for whoever manages the organization's settings.
+it, and it lists only what they may act on. While housekeeping is off, the page
+says so, with a link to switch it on for whoever manages the organization's
+settings; for them the header also links to **Rules and switches**.
 
-- **To review** lists every open suggestion, grouped by type, by owner or by
-  rule; the group with the largest saving comes first. Each row draws the
-  resource as its own list does, with the reason, the saving, its owner and the
-  **Review** menu. A group shows three rows until you ask for more; grouped by
-  type, it also links to its list. Above the groups, a line names what happens this week.
-- **Coming up** lists every pause and key revocation housekeeping has planned,
-  this week first and then later, each with the day and **Keep it**. It counts
-  what the figure counts: whatever you manage, a member's keys included for
-  whoever manages them.
-- **Hidden and kept** lists what you snoozed, with the day it returns and
-  **Remind me now**; what you chose **Never** for, with **Undo**; and the keeps
-  on what you may act on, with the reason, the note, until when, who kept it and
-  **Stop keeping**. Each name opens the resource's page, or its whole list where
-  it has none.
+Three tabs sit beside a rail of three cards, which becomes a strip above the
+tabs on a narrow window:
+
+- **Could save** totals what acting on the suggestions would save a month when
+  amounts are shown to you, or counts them when not, with a bar per type: the
+  seven largest, then **Other**. A bar filters **To review** to its type.
+- **This week** lists, by day, the pauses and key revocations housekeeping has
+  planned on whatever you manage, a member's keys included for whoever manages
+  them, each with its menu to keep the resource. **Show in list** filters To
+  review to them.
+- **Set aside** counts what is snoozed, muted and kept, and opens that tab.
+
+The tabs:
+
+- **To review** shows one card per resource, with its reason and the evidence
+  for it, what it would save a month, **+1 more** when it has several
+  suggestions, a planned pause or revocation's day, the owner when the list
+  spans more than one, and the **Review** menu. With more than 15 resources and
+  no filter, it shows the biggest wins first, those that save something or are
+  due this week, and **Show the other N** lists the rest. Filters narrow it by
+  type, owner and reason, a search by name, and it sorts by saving, by how long
+  a resource has waited or by when its action is due.
+- **Hidden and kept** shows a card for each thing you snoozed, with the day it
+  returns and **Remind me now**; each you chose **Never** for, with **Undo**;
+  and each keep on what you may act on, with the reason or note, until when,
+  who kept it and **Stop keeping**. A filter with counts picks one of the three,
+  and a search narrows by name. Each name opens the resource's page, or its
+  whole list where it has none.
 - **History** is described below.
 
 ### History { #housekeeping-history }
 
 The **History** tab of the **Housekeeping** page lists what was decided and done
-about housekeeping, newest first: who did it, what, to which resource, when and
-why. Nothing is stored for it; it reads the audit log, so it lasts as long as
-audit entries do, and nothing deletes those yet ([Retention](#retention)).
+about housekeeping, newest first and under a heading for each day, as sentences:
+who did what to which resource, with when and why beside it. Nothing is
+stored for it; it reads the audit log, so it lasts as long as audit entries
+do, and nothing deletes those yet ([Retention](#retention)).
 **Organization settings → Budget and approvals → Housekeeping** keeps only a
 **History** card linking to it.
 

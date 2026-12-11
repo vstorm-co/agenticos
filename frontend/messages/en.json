@@ -6856,11 +6856,11 @@
       },
       "housekeeping-summary": {
         "title": "What housekeeping found",
-        "body": "What waits for your review, what it would save, what housekeeping will pause or revoke this week, and what you set aside. Each figure opens its tab."
+        "body": "Could save totals the suggestions, and each type's bar filters the list. This week lists what housekeeping will pause or revoke and when, and Set aside counts what you snoozed, muted or kept."
       },
       "housekeeping-tabs": {
-        "title": "Review, plan and look back",
-        "body": "To review groups the suggestions by type. Coming up lists what housekeeping will do and when, Hidden and kept what you snoozed, muted or kept, and History what was done."
+        "title": "Review, set aside and look back",
+        "body": "To review shows one card per resource, the biggest wins first. Hidden and kept lists what you snoozed, muted or kept, and History who decided what and what housekeeping did."
       },
       "org-system-agents": {
         "title": "Background services",

@@ -1,5 +1,5 @@
 ---
-source_sha: "fb196aee0889"
+source_sha: "8d8e427cc4be"
 ---
 
 # Governance { #governance }
@@ -3403,35 +3403,49 @@ sie gehören, darf sie ändern.
 
 **Aufräumen**, unter **Überwachung** in der Seitenleiste, sammelt auf einer
 Seite, was das Aufräumen in der ganzen Organisation vorschlägt und plant. Jedes
-Mitglied kann sie öffnen, und sie zeigt nur, worum es sich kümmern darf. Oben
-stehen vier Zahlen, jede öffnet ihren Tab: wie viele Vorschläge auf Prüfung
-warten, was es im Monat sparen würde, sich um sie zu kümmern, wenn dir Beträge
-angezeigt werden, was das Aufräumen diese Woche tut und was ausgeblendet oder
-behalten ist. Solange Aufräumen ausgeschaltet ist, sagt die Seite das, mit einem
-Link zum Einschalten für alle, die die Einstellungen der Organisation verwalten.
+Mitglied kann sie öffnen, und sie zeigt nur, worum es sich kümmern darf.
+Solange Aufräumen ausgeschaltet ist, sagt die Seite das, mit einem Link zum
+Einschalten für alle, die die Einstellungen der Organisation verwalten; für
+sie verlinkt die Kopfzeile auch auf **Regeln und Schalter**.
 
-- **Zu prüfen** listet jeden offenen Vorschlag, gruppiert nach Typ, Eigentümer
-  oder Regel; die Gruppe mit der größten Ersparnis steht zuerst. Jede Zeile zeigt
-  die Ressource so wie ihre eigene Liste, mit Grund, Ersparnis, Eigentümer und
-  dem Menü **Prüfen**. Eine Gruppe zeigt drei Zeilen, bis du mehr anforderst; nach
-  Typ gruppiert, verlinkt sie auch auf ihre Liste. Über den Gruppen nennt eine Zeile, was diese Woche
-  passiert.
-- **Demnächst** listet jede Pause und jeden Schlüsselwiderruf, die das Aufräumen
-  geplant hat, erst diese Woche, dann später, jeweils mit dem Tag und
-  **Behalten**. Gezählt wird, was die Zahl oben zählt: alles, was du verwaltest,
-  die Schlüssel eines Mitglieds eingeschlossen für alle, die sie verwalten.
-- **Ausgeblendet und behalten** listet, was du zurückgestellt hast, mit dem Tag
-  seiner Rückkehr und **Jetzt erinnern**; wofür du **Nie** gewählt hast, mit
-  **Rückgängig**; und das Behalten von allem, worum du dich kümmern darfst, mit
-  Grund, Notiz, bis wann, wer es behalten hat und **Nicht mehr behalten**. Jeder
-  Name öffnet die Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
+Drei Tabs stehen neben einer Spalte aus drei Karten, die in einem schmalen
+Fenster zu einem Streifen über den Tabs wird:
+
+- **Mögliche Ersparnis** summiert, was es im Monat sparen würde, sich um die
+  Vorschläge zu kümmern, wenn dir Beträge angezeigt werden, und zählt sie sonst,
+  mit einem Balken je Typ: die sieben größten, dann **Sonstige**. Ein Balken
+  filtert **Zu prüfen** auf seinen Typ.
+- **Diese Woche** listet nach Tagen die Pausen und Schlüsselwiderrufe, die das
+  Aufräumen für alles geplant hat, was du verwaltest, die Schlüssel eines
+  Mitglieds eingeschlossen für alle, die sie verwalten, jeweils mit dem Menü zum
+  Behalten der Ressource. **In der Liste zeigen** filtert Zu prüfen auf sie.
+- **Zurückgestellt** zählt, was verschoben, stummgeschaltet und behalten ist,
+  und öffnet diesen Tab.
+
+Die Tabs:
+
+- **Zu prüfen** zeigt eine Karte pro Ressource, mit dem Grund und seinem Beleg,
+  der monatlichen Ersparnis, **+1 weitere**, wenn sie mehrere Vorschläge hat,
+  dem Tag einer geplanten Pause oder eines Widerrufs, dem Eigentümer, wenn die
+  Liste mehr als einen umfasst, und dem Menü **Prüfen**. Bei mehr als 15
+  Ressourcen und ohne Filter zeigt sie zuerst die größten Gewinne, also was
+  etwas spart oder diese Woche fällig ist, und **Die anderen N zeigen** listet
+  den Rest. Filter grenzen sie nach Typ, Eigentümer und Grund ein, eine Suche
+  nach Name, und sortiert wird nach Ersparnis, Wartezeit oder Fälligkeit.
+- **Ausgeblendet und behalten** zeigt eine Karte für alles, was du
+  zurückgestellt hast, mit dem Tag seiner Rückkehr und **Jetzt erinnern**; für
+  alles, wofür du **Nie** gewählt hast, mit **Rückgängig**; und für jedes
+  Behalten von etwas, worum du dich kümmern darfst, mit Grund oder Notiz, bis
+  wann, wer es behalten hat und **Nicht mehr behalten**. Ein Filter mit Zahlen
+  wählt eines der drei, eine Suche grenzt nach Name ein. Jeder Name öffnet die
+  Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
 - **Verlauf** ist unten beschrieben.
 
 ### Verlauf { #housekeeping-history }
 
 Der Tab **Verlauf** der Seite **Aufräumen** listet, was beim Aufräumen
-entschieden und getan wurde, das Neueste zuerst: wer, was, an welcher Ressource,
-wann und warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das
+entschieden und getan wurde, das Neueste zuerst und unter einer Überschrift je
+Tag, als Sätze: wer was an welcher Ressource getan hat, daneben wann und warum. Dafür wird nichts eigens gespeichert; der Verlauf liest das
 Audit-Log und bleibt so lange wie dessen Einträge, die noch nichts löscht
 ([Aufbewahrung](#retention)). **Organisationseinstellungen → Budget und
 Freigaben → Aufräumen** enthält nur noch eine Karte **Verlauf**, die dorthin
