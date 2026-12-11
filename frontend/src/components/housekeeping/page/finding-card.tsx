@@ -14,6 +14,7 @@ import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingOwner, HousekeepingPlanned } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { FindingEvidence, useReasonLabel } from "../finding-badge";
+import { ReviewScope } from "../housekeeping-notice";
 import { PlannedActionBadge } from "../planned-pause";
 import { OwnerLine, RuleIcon } from "./marks";
 import { type IdentifiedResource, useResourceIdentity } from "./resource-identity";
@@ -34,8 +35,9 @@ export interface CardOpening {
 }
 
 /**
- * Whether a click landed on one of the card's own links or buttons. The review menu
- * and what it opens stop their events in `ReviewScope`, so they never reach the card.
+ * Whether a click landed on one of the card's own links or buttons. The footer's
+ * action, with every menu and dialog it opens, stops its events in `ReviewScope`, so
+ * those never reach the card.
  */
 function ownControl(event: React.MouseEvent): boolean {
   return (event.target as Element).closest("a, button, input") !== null;
@@ -163,7 +165,7 @@ export function ResourceCard({
         {showOwner && <OwnerLine owner={resource.owner ?? null} />}
         {badge}
         <span className="flex-1" />
-        {action}
+        <ReviewScope>{action}</ReviewScope>
       </div>
     </Card>
   );

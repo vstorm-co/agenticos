@@ -30,7 +30,10 @@ const STORAGE_KEY = "housekeepingDetailWidth";
 const KEYBOARD_STEP = 32;
 const HEADING_ID = "hk-detail-heading";
 
-/** Where the open card sits in the list it was opened from; null when it is not in it. */
+/**
+ * Where the open card sits in the list it was opened from: null when it has left that
+ * list, undefined when it was opened from History, which lists no cards.
+ */
 export interface PanelPosition {
   index: number;
   total: number;
@@ -53,7 +56,7 @@ export function DetailPanel({
   moneyVisible,
 }: {
   item: ItemRef;
-  position: PanelPosition | null;
+  position: PanelPosition | null | undefined;
   prev: ItemRef | null;
   next: ItemRef | null;
   onStep: (to: ItemRef) => void;
@@ -200,13 +203,13 @@ export function DetailPanel({
           <ChevronRight aria-hidden className="size-4" />
         </Button>
         <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
-          {position === null
-            ? t("notInList")
-            : t("position", {
-                index: position.index + 1,
-                total: position.total,
-                title: position.title,
-              })}
+          {position === null && t("notInList")}
+          {position &&
+            t("position", {
+              index: position.index + 1,
+              total: position.total,
+              title: position.title,
+            })}
         </span>
         <Button
           type="button"

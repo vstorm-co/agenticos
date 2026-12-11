@@ -265,7 +265,12 @@ function usePanel(tab: PageTab, list: React.RefObject<HTMLDivElement | null>) {
   return {
     open,
     selected,
-    position: index < 0 ? null : { index, total: steps!.refs.length, title: steps!.title },
+    position:
+      tab === "history"
+        ? undefined
+        : index < 0
+          ? null
+          : { index, total: steps!.refs.length, title: steps!.title },
     prev: at(-1),
     next: at(1),
     onOrder,

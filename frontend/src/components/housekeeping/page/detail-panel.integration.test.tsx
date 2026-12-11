@@ -326,6 +326,22 @@ describe("the Housekeeping detail panel", () => {
     expect(screen.queryByTestId("housekeeping-detail")).not.toBeInTheDocument();
   });
 
+  it("keeps a click inside a card's archive dialog, or on its veil, out of the card", async () => {
+    const user = userEvent.setup();
+    show();
+    await screen.findByText("Quarterly writer");
+    await user.click(within(card("Quarterly writer")).getByRole("button", { name: /Review/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Archive/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("heading"));
+    expect(screen.queryByTestId("housekeeping-detail")).not.toBeInTheDocument();
+    const overlay = dialog.previousElementSibling as HTMLElement;
+    expect(overlay.className).toContain("bg-black/40");
+    await user.click(overlay);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("housekeeping-detail")).not.toBeInTheDocument();
+  });
+
   it("steps through the list with the arrows on screen and on the keyboard", async () => {
     const user = userEvent.setup();
     show(`item=routine:${R1}`);
@@ -817,6 +833,8 @@ describe("the Housekeeping detail panel", () => {
     await user.click(chip);
     await user.click(await screen.findByRole("button", { name: /Daily digest/ }));
     expect(await heading("Daily digest")).toBeVisible();
+    expect(panel().queryByText("Not in this list")).not.toBeInTheDocument();
+    expect(panel().queryByText(/ of \d+ · /)).not.toBeInTheDocument();
   });
 
   it("says when the reader is the one keeping it", async () => {
