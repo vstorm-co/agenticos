@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ActivityWeek, HousekeepingActivity } from "@/lib/housekeeping-api";
-import { chartModel } from "./detail-chart";
+import { chartModel, zoneOf } from "./detail-chart";
 
 function week(start: string, overrides: Partial<ActivityWeek> = {}): ActivityWeek {
   return {
@@ -117,6 +117,27 @@ describe("chartModel", () => {
       }),
     );
     expect(model.markers.map((placed) => placed.column)).toEqual([1, null, 2]);
+  });
+
+  it("places a marker by its date in the member's zone, not a fixed week length", () => {
+    const sundayNight = { kind: "last_used", at: "2026-11-22T23:30:00Z", model_label: null };
+    const markers = activity({ markers: [sundayNight] as HousekeepingActivity["markers"] });
+
+    expect(chartModel("agent", markers).markers[0]!.column).toBe(0);
+    expect(chartModel("agent", markers, "Europe/Warsaw").markers[0]!.column).toBe(1);
+    expect(chartModel("agent", markers, "America/New_York").markers[0]!.column).toBe(0);
+  });
+});
+
+describe("zoneOf", () => {
+  it.each([
+    ["Europe/Warsaw", "Europe/Warsaw"],
+    [null, "UTC"],
+    [undefined, "UTC"],
+    ["", "UTC"],
+    ["Mars/Olympus", "UTC"],
+  ])("reads %s as %s", (name, zone) => {
+    expect(zoneOf(name)).toBe(zone);
   });
 
   it("rounds the scale up to a top that halves evenly", () => {

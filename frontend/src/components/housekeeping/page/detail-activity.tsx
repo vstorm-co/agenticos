@@ -11,7 +11,8 @@ import type {
   MonthCost,
 } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
-import { chartModel, type Column, type SeriesTotal, type Tone } from "./detail-chart";
+import { useAuthStore } from "@/stores/auth-store";
+import { chartModel, type Column, type SeriesTotal, type Tone, zoneOf } from "./detail-chart";
 
 const TONE_BG: Record<Tone, string> = {
   teal: "bg-[var(--series-2)]",
@@ -83,7 +84,8 @@ function Chart({
 }) {
   const t = useTranslations("housekeeping.detail.activity");
   const day = useShortDate();
-  const model = chartModel(item.resource_type, activity);
+  const zone = zoneOf(useAuthStore((state) => state.user?.time_zone));
+  const model = chartModel(item.resource_type, activity, zone);
   const label = (total: Pick<SeriesTotal, "measure">) =>
     total.measure === "flagged"
       ? t("flagged", { model: flaggedModel ?? "none" })

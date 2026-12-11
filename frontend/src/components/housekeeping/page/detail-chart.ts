@@ -74,8 +74,6 @@ const COSTED: ReadonlySet<HousekeepingResourceType> = new Set([
   "eval_suite",
 ]);
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
 /** The smallest whole number at or above `value` that splits into two even halves. */
 function niceTop(value: number): number {
   if (value <= 2) return 2;
@@ -84,12 +82,33 @@ function niceTop(value: number): number {
   return half * 2;
 }
 
-function weekOf(weekStarts: readonly string[], at: string): number | null {
-  const time = new Date(at).getTime();
-  const first = new Date(`${weekStarts[0]}T00:00:00`).getTime();
-  if (time < first) return null;
-  const index = Math.floor((time - first) / WEEK_MS);
-  return Math.min(index, weekStarts.length - 1);
+/**
+ * The zone a member's weeks are cut in, as the server reads it: their own, or UTC when
+ * they set none or one this browser does not know.
+ */
+export function zoneOf(name: string | null | undefined): string {
+  if (!name) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: name });
+    return name;
+  } catch {
+    return "UTC";
+  }
+}
+
+/** The week a moment falls in, by its calendar date in `timeZone`; null before the first. */
+function weekOf(weekStarts: readonly string[], at: string, timeZone: string): number | null {
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(at));
+  let column: number | null = null;
+  weekStarts.forEach((start, index) => {
+    if (start <= day) column = index;
+  });
+  return column;
 }
 
 /**
@@ -99,6 +118,7 @@ function weekOf(weekStarts: readonly string[], at: string): number | null {
 export function chartModel(
   type: HousekeepingResourceType,
   activity: HousekeepingActivity,
+  timeZone = "UTC",
 ): ChartModel {
   const stacked = activity.weeks.some((week) => week.flagged !== null && week.flagged > 0);
   const form: ChartForm = stacked ? "stacked" : activity.secondary ? "paired" : "single";
@@ -146,6 +166,7 @@ export function chartModel(
       column: weekOf(
         activity.weeks.map((week) => week.week_start),
         marker.at,
+        timeZone,
       ),
     })),
   };
