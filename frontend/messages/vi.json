@@ -3,7 +3,8 @@
     "madeWith": "Được tạo bằng <name>AgenticOS</name>",
     "cta": "Chạy AgenticOS của riêng bạn",
     "description": "Workspace AI của bạn. Mã nguồn mở.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Đóng"
   },
   "admin": {
     "accountActions": "Thao tác tài khoản",
@@ -10210,16 +10211,14 @@
           "restoreTitle": "Khôi phục phiên bản {revision}?",
           "restoreDescription": "Mọi trường trở về như ở phiên bản này. Việc khôi phục là một thay đổi riêng, nên bạn cũng có thể hoàn tác nó từ đây.",
           "older": "Các thay đổi cũ hơn không được hiển thị.",
-          "draftedBy": "bản nháp của {agent}"
+          "draftedBy": "bản nháp của {agent}",
+          "to": "thành"
         },
         "comments": {
           "title": "Bình luận",
           "count": "{count, plural, other {# bình luận}}",
           "label": "Bình luận",
           "placeholder": "Viết bình luận. Có hỗ trợ Markdown.",
-          "mention": "Nhắc đến",
-          "searchPeople": "Tìm người",
-          "nobody": "Không có ai phù hợp",
           "send": "Bình luận",
           "reply": "Trả lời",
           "edit": "Sửa",
@@ -10230,7 +10229,6 @@
           "deleteThread": "Các trả lời của nó cũng bị xóa.",
           "deleteOne": "Không thể hoàn tác thao tác này.",
           "unreached": "Không được báo vì họ không thể mở bảng này: {names}",
-          "agents": "Agent",
           "answering": "{agent} đang trả lời…",
           "notAnswered": "{agent} không thể trả lời.",
           "dismiss": "Đóng",

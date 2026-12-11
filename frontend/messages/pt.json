@@ -3,7 +3,8 @@
     "madeWith": "Feito com <name>AgenticOS</name>",
     "cta": "Execute seu próprio AgenticOS",
     "description": "Seu workspace de IA. Código aberto.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Fechar"
   },
   "admin": {
     "accountActions": "Ações da conta",
@@ -10133,16 +10134,14 @@
           "restoreTitle": "Restaurar a revisão {revision}?",
           "restoreDescription": "Cada campo volta a como estava nesta revisão. A restauração é uma alteração própria, então você também pode desfazê-la daqui.",
           "older": "Alterações mais antigas não são mostradas.",
-          "draftedBy": "rascunho de {agent}"
+          "draftedBy": "rascunho de {agent}",
+          "to": "para"
         },
         "comments": {
           "title": "Comentários",
           "count": "{count, plural, one {# comentário} other {# comentários}}",
           "label": "Comentário",
           "placeholder": "Escreva um comentário. Markdown funciona.",
-          "mention": "Mencionar",
-          "searchPeople": "Buscar pessoas",
-          "nobody": "Ninguém encontrado",
           "send": "Comentar",
           "reply": "Responder",
           "edit": "Editar",
@@ -10153,7 +10152,6 @@
           "deleteThread": "As respostas são excluídas junto.",
           "deleteOne": "Isso não pode ser desfeito.",
           "unreached": "Não avisados, pois não podem abrir esta tabela: {names}",
-          "agents": "Agentes",
           "answering": "{agent} está respondendo…",
           "notAnswered": "{agent} não conseguiu responder.",
           "dismiss": "Fechar",

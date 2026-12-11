@@ -1,5 +1,5 @@
 ---
-source_sha: "67563e99248c"
+source_sha: "f83c0fcabb2b"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -511,21 +511,25 @@ panelu, więc zmiana, którą ktoś zrobił w międzyczasie, pojawia się obok t
 zamiast zostać nadpisana. **Otwórz jako wiersz** wraca do tabeli z otwartym panelem.
 
 Pod dokumentem **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzyma wątek
-razem, a **Wspomnij** wskazuje członka, który dostaje powiadomienie, jeśli może otworzyć
-tabelę. Powiadomienie prowadzi do swojego komentarza, do którego strona przewija i
-który wyróżnia. **Aktywność** wymienia każdą zmianę z tym, kto lub co ją zrobiło, i
-zmienionymi komórkami, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję,
+razem, a `@` w polu komentarza, na górze wątku, wskazuje członka z tego samego menu co w
+czacie; dostaje on powiadomienie, jeśli może otworzyć tabelę. Powiadomienie prowadzi do swojego komentarza, do którego strona przewija i
+który wyróżnia.
+
+**Aktywność** wymienia każdą zmianę z tym, kto lub co ją zrobiło, i
+zmienionymi komórkami, wartości wyboru w kolorach ich opcji, a **Przywróć** po potwierdzeniu przywraca wcześniejszą wersję,
 chyba że kolumna, którą by przywróciło, zmieniła od tamtej pory typ: wartości sprzed
 zmiany są zapisane w starym typie.
 **Odwołania** wymieniają rekordy innych tabel linkujące tutaj i projekty zawierające
 tabelę, a gdy takich nie ma, sekcji nie ma.
 
-**Wspomnij** podsuwa też sekcję **Agenci**: komentarz, który wskazuje agenta przez `@`, pyta
+Menu `@` podsuwa też sekcję **Agenci**: komentarz, który wskazuje agenta przez `@`, pyta
 go. Agent działa w Twoim imieniu, z Twoim budżetem i dostępem, i czyta rekord oraz
 dotychczasowy wątek jako dane. Gdy pracuje, strona pokazuje, że odpowiada, a gdy
 uruchomienie się nie powiedzie, mówi dlaczego. Jego odpowiedź nie publikuje się sama:
 widzisz ją tylko Ty, w wątku, dopóki nie wybierzesz **Opublikuj odpowiedź**, co publikuje
-ją tam jako agenta, albo **Odrzuć**. Agent czytał to, co napisał każdy, kto może
+ją tam jako agenta, albo **Odrzuć**.
+
+Agent czytał to, co napisał każdy, kto może
 komentować, i działał z Twoimi uprawnieniami, więc czytasz jego odpowiedź, zanim przeczyta
 ją wątek. Z tego samego powodu każda zmiana, którą zrobiłby własnymi narzędziami platformy
 albo przez dowolny podpięty serwer MCP, także komentarz, czeka na Twoją zgodę, a Twojego

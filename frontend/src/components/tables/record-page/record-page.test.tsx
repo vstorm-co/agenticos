@@ -287,6 +287,32 @@ describe("RecordActivity", () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
+  it("draws a select's change in its options' colours, an empty side as empty", async () => {
+    const stage: ColumnDef = {
+      id: "c3",
+      label: "Stage",
+      type: "single_select",
+      nullable: true,
+      default: null,
+      options: [{ id: "lead", label: "Lead", color: "blue" }] as ColumnDef["options"],
+      archived: false,
+    };
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url.startsWith("/tables/t1/records/r1/revisions")
+        ? Promise.resolve({
+            items: [{ ...revisions[0]!, before: { c3: null }, after: { c3: "lead" } }],
+            has_more: false,
+          })
+        : Promise.reject(new Error(url))) as never);
+    render(
+      <RecordActivity tableId="t1" record={record} columns={[...columns, stage]} canEdit={false} />,
+      { wrapper },
+    );
+    const chip = await screen.findByText("Lead");
+    expect(chip.className).toMatch(/rounded-md/);
+    expect(screen.getByText("empty")).toBeTruthy();
+  });
+
   it("names the agent whose draft a person accepted", async () => {
     vi.mocked(apiClient.get).mockImplementation(((url: string) =>
       url.startsWith("/tables/t1/records/r1/revisions")
@@ -326,8 +352,9 @@ describe("RecordComments", () => {
     // Only the first comment is the caller's to edit.
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
     await userEvent.click(screen.getAllByRole("button", { name: "Reply" })[0]!);
-    const boxes = screen.getAllByRole("textbox", { name: "Comment" });
-    await userEvent.type(boxes[0]!, "On it");
+    // The thread's box, under the one on top for a new thread.
+    const boxes = screen.getAllByRole("combobox", { name: "Comment" });
+    await userEvent.type(boxes.at(-1)!, "On it");
     await userEvent.click(screen.getAllByRole("button", { name: "Reply" }).at(-1)!);
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments", {
@@ -348,11 +375,11 @@ describe("RecordComments", () => {
       });
     }) as never);
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: /Mention/ }));
-    const agents = await screen.findByRole("list", { name: "Agents" });
-    expect(within(agents).queryByText("Judge")).toBeNull();
-    await userEvent.click(within(agents).getByRole("button", { name: "Scout" }));
-    const box = screen.getByRole("textbox", { name: "Comment" });
+    const box = await screen.findByRole("combobox", { name: "Comment" });
+    await userEvent.type(box, "@");
+    expect(await screen.findByRole("option", { name: /Scout/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Judge/ })).toBeNull();
+    await userEvent.type(box, "Sc{Enter}");
     await userEvent.type(box, "what is next?");
     await userEvent.click(screen.getByRole("button", { name: "Comment" }));
     await waitFor(() =>
@@ -432,13 +459,10 @@ describe("RecordComments", () => {
   it("asks no agent whose @name was deleted before sending", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: [] });
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: /Mention/ }));
-    await userEvent.click(
-      within(await screen.findByRole("list", { name: "Agents" })).getByRole("button", {
-        name: "Scout",
-      }),
-    );
-    const box = screen.getByRole("textbox", { name: "Comment" });
+    const box = await screen.findByRole("combobox", { name: "Comment" });
+    await userEvent.type(box, "@Sc");
+    await userEvent.click(await screen.findByRole("option", { name: /Scout/ }));
+    expect(box).toHaveValue("@Scout ");
     await userEvent.clear(box);
     await userEvent.type(box, "Never mind");
     await userEvent.click(screen.getByRole("button", { name: "Comment" }));
@@ -456,7 +480,7 @@ describe("RecordComments", () => {
       () => new Promise((resolve) => (arrive = resolve)) as never,
     );
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
-    const box = await screen.findByRole("textbox", { name: "Comment" });
+    const box = await screen.findByRole("combobox", { name: "Comment" });
     await userEvent.type(box, "First");
     await userEvent.click(screen.getByRole("button", { name: "Comment" }));
     await userEvent.type(box, " and next");
@@ -467,7 +491,7 @@ describe("RecordComments", () => {
   it("empties the box once what it held was sent", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: [] });
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
-    const box = await screen.findByRole("textbox", { name: "Comment" });
+    const box = await screen.findByRole("combobox", { name: "Comment" });
     await userEvent.type(box, "Done");
     await userEvent.click(screen.getByRole("button", { name: "Comment" }));
     await waitFor(() => expect(box).toHaveValue(""));
@@ -476,7 +500,7 @@ describe("RecordComments", () => {
   it("says who a comment named but could not tell", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ comment: comment(), unreached: ["Grace"] });
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
-    await userEvent.type(await screen.findByRole("textbox", { name: "Comment" }), "Hello");
+    await userEvent.type(await screen.findByRole("combobox", { name: "Comment" }), "Hello");
     await userEvent.click(screen.getByRole("button", { name: "Comment" }));
     await waitFor(() =>
       expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining("Grace")),
@@ -488,7 +512,7 @@ describe("RecordComments", () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ comment: comment(), unreached: [] });
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
-    const box = screen.getAllByRole("textbox", { name: "Comment" })[0]!;
+    const box = screen.getAllByRole("combobox", { name: "Comment" }).at(-1)!;
     await userEvent.clear(box);
     await userEvent.type(box, "Call them on Tuesday");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

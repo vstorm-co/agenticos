@@ -3,7 +3,8 @@
     "madeWith": "<name>AgenticOS</name> ile oluşturuldu",
     "cta": "Kendi AgenticOS’unuzu çalıştırın",
     "description": "Yapay zekâ çalışma alanınız. Açık kaynak.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Kapat"
   },
   "auth": {
     "mfa": {
@@ -4475,16 +4476,14 @@
           "restoreTitle": "{revision}. revizyon geri yüklensin mi?",
           "restoreDescription": "Her alan bu revizyondaki hâline döner. Geri yükleme kendi başına bir değişikliktir, bu yüzden onu da buradan geri alabilirsiniz.",
           "older": "Daha eski değişiklikler gösterilmez.",
-          "draftedBy": "taslak: {agent}"
+          "draftedBy": "taslak: {agent}",
+          "to": "yerine"
         },
         "comments": {
           "title": "Yorumlar",
           "count": "{count, plural, one {# yorum} other {# yorum}}",
           "label": "Yorum",
           "placeholder": "Bir yorum yazın. Markdown çalışır.",
-          "mention": "Bahset",
-          "searchPeople": "Kişi ara",
-          "nobody": "Eşleşen kimse yok",
           "send": "Yorum yap",
           "reply": "Yanıtla",
           "edit": "Düzenle",
@@ -4495,7 +4494,6 @@
           "deleteThread": "Yanıtları da onunla birlikte silinir.",
           "deleteOne": "Bu işlem geri alınamaz.",
           "unreached": "Bu tabloyu açamadıkları için bildirilmedi: {names}",
-          "agents": "Ajanlar",
           "answering": "{agent} yanıtlıyor…",
           "notAnswered": "{agent} yanıt veremedi.",
           "dismiss": "Kapat",

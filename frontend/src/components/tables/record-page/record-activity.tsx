@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { History } from "lucide-react";
+import { ArrowRight, History } from "lucide-react";
 import { Button, ConfirmDialog, ListCard, ListCardEmpty } from "@/components/ui";
 import { useRecordRevisions } from "@/hooks/use-record-page";
 import { formatCellValue } from "@/lib/format-cell-value";
@@ -14,18 +14,11 @@ import type {
   RecordRead,
   RecordRevision,
 } from "@/types/tables";
+import { selectChips } from "../option-chip";
 import { RecordSourceBadge } from "../record-source-badge";
 
 /** Columns whose before and after are too long, or only ids, to quote in a line. */
-const UNQUOTED: ReadonlySet<ColumnTypeName> = new Set([
-  "long_text",
-  "rich_text",
-  "link",
-  "user",
-  "multi_user",
-  "agent",
-  "multi_agent",
-]);
+const UNQUOTED: ReadonlySet<ColumnTypeName> = new Set(["long_text", "rich_text", "link"]);
 
 /**
  * The record's changes, newest first: who or what made each, which cells it
@@ -54,8 +47,23 @@ export function RecordActivity({
   const [restoring, setRestoring] = useState<RecordRevision | null>(null);
   const byId = new Map(columns.map((column) => [column.id, column]));
   const boolLabel = (value: boolean) => (value ? tCells("true") : tCells("false"));
-  const quote = (column: ColumnDef, value: CellValue | undefined) =>
-    formatCellValue(column, value ?? null, boolLabel, locale) || t("empty");
+  // A select's value in its option's colour and a person or agent as their
+  // badge, as the grid draws them; anything else as the grid's text.
+  const quote = (column: ColumnDef, value: CellValue | undefined) => {
+    const empty =
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (Array.isArray(value) && value.length === 0);
+    if (empty) return <span className="italic">{t("empty")}</span>;
+    return (
+      selectChips(column, value) ?? (
+        <span className="text-foreground">
+          {formatCellValue(column, value, boolLabel, locale) || t("empty")}
+        </span>
+      )
+    );
+  };
 
   return (
     <ListCard
@@ -94,16 +102,17 @@ export function RecordActivity({
                 {revision.operation === "update" && changed.length > 0 && (
                   <ul className="text-muted-foreground space-y-0.5 text-xs">
                     {changed.map((column) => (
-                      <li key={column.id} className="truncate">
-                        <span className="text-foreground">{column.label}</span>
+                      <li key={column.id} className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="text-foreground font-medium">{column.label}</span>
                         {!UNQUOTED.has(column.type) && (
                           <>
-                            {": "}
-                            <span className="line-through">
+                            <span className="min-w-0 line-through opacity-60">
                               {quote(column, revision.before[column.id])}
                             </span>
-                            {" → "}
-                            {quote(column, revision.after[column.id])}
+                            <ArrowRight aria-label={t("to")} className="size-3 shrink-0" />
+                            <span className="min-w-0">
+                              {quote(column, revision.after[column.id])}
+                            </span>
                           </>
                         )}
                       </li>

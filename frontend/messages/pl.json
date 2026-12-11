@@ -3,7 +3,8 @@
     "madeWith": "Utworzono w <name>AgenticOS</name>",
     "cta": "Uruchom własny AgenticOS",
     "description": "Twoje miejsce pracy z AI. Open source.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Zamknij"
   },
   "approvalFeedback": {
     "savedApproval": "Już zatwierdzono: {action}",
@@ -4828,16 +4829,14 @@
           "restoreTitle": "Przywrócić wersję {revision}?",
           "restoreDescription": "Każde pole wróci do stanu z tej wersji. Przywrócenie jest osobną zmianą, więc i je można stąd cofnąć.",
           "older": "Starsze zmiany nie są pokazane.",
-          "draftedBy": "szkic: {agent}"
+          "draftedBy": "szkic: {agent}",
+          "to": "na"
         },
         "comments": {
           "title": "Komentarze",
           "count": "{count, plural, one {# komentarz} few {# komentarze} many {# komentarzy} other {# komentarze}}",
           "label": "Komentarz",
           "placeholder": "Napisz komentarz. Działa Markdown.",
-          "mention": "Wspomnij",
-          "searchPeople": "Szukaj osób",
-          "nobody": "Nikt nie pasuje",
           "send": "Skomentuj",
           "reply": "Odpowiedz",
           "edit": "Edytuj",
@@ -4848,7 +4847,6 @@
           "deleteThread": "Odpowiedzi zostaną usunięte razem z nim.",
           "deleteOne": "Tego nie da się cofnąć.",
           "unreached": "Bez powiadomienia, bo nie mogą otworzyć tej tabeli: {names}",
-          "agents": "Agenci",
           "answering": "{agent} odpowiada…",
           "notAnswered": "{agent} nie zdołał odpowiedzieć.",
           "dismiss": "Zamknij",

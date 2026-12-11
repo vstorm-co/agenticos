@@ -3,7 +3,8 @@
     "madeWith": "Створено з <name>AgenticOS</name>",
     "cta": "Запустіть власний AgenticOS",
     "description": "Ваш AI workspace.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Закрити"
   },
   "admin": {
     "accountActions": "Дії з обліковим записом",
@@ -9991,16 +9992,14 @@
           "restoreTitle": "Відновити ревізію {revision}?",
           "restoreDescription": "Кожне поле повернеться до стану цієї ревізії. Відновлення — це окрема зміна, тож її теж можна скасувати звідси.",
           "older": "Старіші зміни не показано.",
-          "draftedBy": "чернетка: {agent}"
+          "draftedBy": "чернетка: {agent}",
+          "to": "на"
         },
         "comments": {
           "title": "Коментарі",
           "count": "{count, plural, one {# коментар} few {# коментарі} many {# коментарів} other {# коментарі}}",
           "label": "Коментар",
           "placeholder": "Напишіть коментар. Markdown працює.",
-          "mention": "Згадати",
-          "searchPeople": "Шукати людей",
-          "nobody": "Нікого не знайдено",
           "send": "Коментувати",
           "reply": "Відповісти",
           "edit": "Редагувати",
@@ -10011,7 +10010,6 @@
           "deleteThread": "Відповіді буде видалено разом із ним.",
           "deleteOne": "Цю дію не можна скасувати.",
           "unreached": "Не повідомлено, бо вони не можуть відкрити цю таблицю: {names}",
-          "agents": "Агенти",
           "answering": "{agent} відповідає…",
           "notAnswered": "{agent} не зміг відповісти.",
           "dismiss": "Закрити",

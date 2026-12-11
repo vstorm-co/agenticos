@@ -1,24 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AtSign, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
-import {
-  Button,
-  ConfirmDialog,
-  Input,
-  ListCard,
-  ListCardEmpty,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Textarea,
-} from "@/components/ui";
+import { MentionPalette } from "@/components/chat/mention-palette";
+import { Button, ConfirmDialog, ListCard, ListCardEmpty, Textarea } from "@/components/ui";
 import { useMembers } from "@/hooks";
 import { useAgents } from "@/hooks/use-agents";
 import { useRecordCommentAnswers, useRecordComments } from "@/hooks/use-record-page";
 import { useUrlState } from "@/hooks/use-url-state";
+import { insertMention, matching, mentionAt, type MentionQuery } from "@/lib/mentions";
 import { cn, timeAgo } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
 import type {
@@ -27,6 +19,7 @@ import type {
   RecordCommentAnswer,
   RecordCommentCreate,
 } from "@/types/tables";
+import type { Mentionable } from "@/types/mention";
 import { RecordSourceBadge } from "../record-source-badge";
 
 const MAX_COMMENT = 10_000;
@@ -37,8 +30,9 @@ export function namedIn(body: string, picked: readonly CommentMention[]): string
 }
 
 /**
- * A comment box with `@` for members, and with `asks` for one agent too, which
- * answers in the thread; `initial` seeds an edit, which asks nobody.
+ * A comment box where `@` names a member - and with `asks`, one agent, which
+ * answers in the thread - from the menu the chat composer opens; `initial`
+ * seeds an edit, which asks nobody.
  */
 function CommentBox({
   initial = "",
@@ -63,7 +57,7 @@ function CommentBox({
   const t = useTranslations("pages.tables.record.comments");
   const tCommon = useTranslations("common");
   const activeOrgId = useOrgStore((state) => state.activeOrgId) ?? "";
-  const { members } = useMembers(activeOrgId);
+  const { members, isLoading: membersLoading, error: membersError } = useMembers(activeOrgId);
   const [body, setBody] = useState(initial);
   // What the field holds when a slow send comes back, which may be more than was sent.
   const latest = useRef(body);
@@ -75,44 +69,58 @@ function CommentBox({
     if (focusOnMount) field.current?.focus();
   }, [focusOnMount]);
   const [picked, setPicked] = useState<CommentMention[]>(initialMentions);
-  const [mentioning, setMentioning] = useState(false);
-  const [search, setSearch] = useState("");
   // One agent per comment: picking another replaces it.
   const [asked, setAsked] = useState<CommentMention | null>(null);
-  const { agents: listed } = useAgents({ enabled: asks && mentioning });
-  const agents = useMemo(
-    () =>
-      listed
-        .filter((agent) => agent.status === "published" && (agent.kind ?? "agent") === "agent")
-        .filter((agent) => agent.name.toLowerCase().includes(search.trim().toLowerCase()))
-        .slice(0, 5)
-        .map((agent) => ({ id: agent.id, name: agent.name })),
-    [listed, search],
+  const [query, setQuery] = useState<MentionQuery | null>(null);
+  // Where the caret goes once a picked mention is in the field: after its space.
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caret.current === null || !field.current) return;
+    field.current.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [body]);
+  const [index, setIndex] = useState(0);
+  const menuId = useId();
+  const { agents: listed, isLoading: agentsLoading } = useAgents({
+    enabled: asks && query !== null,
+  });
+  const offered = useMemo<Mentionable[]>(
+    () => [
+      ...members.map((member) => ({
+        kind: "member" as const,
+        id: member.user_id,
+        name: member.full_name || member.email,
+      })),
+      ...(asks
+        ? listed
+            .filter((agent) => agent.status === "published" && (agent.kind ?? "agent") === "agent")
+            .map((agent) => ({
+              kind: "agent" as const,
+              id: agent.id,
+              name: agent.name,
+              slug: agent.slug,
+              has_avatar: agent.has_avatar,
+            }))
+        : []),
+    ],
+    [members, listed, asks],
   );
-  const people = useMemo(
-    () =>
-      members
-        .map((member) => ({ id: member.user_id, name: member.full_name || member.email }))
-        .filter((person) => person.name.toLowerCase().includes(search.trim().toLowerCase()))
-        .slice(0, 8),
-    [members, search],
+  const matches = useMemo(
+    () => (query === null ? [] : matching(offered, query.query).slice(0, 12)),
+    [offered, query],
   );
-  const name = (named: CommentMention) => {
-    setBody(
-      (current) => `${current}${current && !current.endsWith(" ") ? " " : ""}@${named.name} `,
-    );
-    setMentioning(false);
-    setSearch("");
-  };
-  const mention = (person: CommentMention) => {
-    name(person);
-    setPicked((current) =>
-      current.some((p) => p.id === person.id) ? current : [...current, person],
-    );
-  };
-  const ask = (agent: CommentMention) => {
-    name(agent);
-    setAsked(agent);
+  const pick = (item: Mentionable) => {
+    if (query === null) return;
+    const next = insertMention(body, query, item);
+    setBody(next.text);
+    setQuery(null);
+    const named = { id: item.id, name: item.name };
+    if (item.kind === "agent") setAsked(named);
+    else
+      setPicked((current) =>
+        current.some((person) => person.id === item.id) ? current : [...current, named],
+      );
+    caret.current = next.caret;
   };
   const trimmed = body.trim();
   const submit = () => {
@@ -131,6 +139,7 @@ function CommentBox({
       }
     });
   };
+  const menuOpen = query !== null;
 
   return (
     <div className="space-y-2">
@@ -141,74 +150,66 @@ function CommentBox({
         rows={3}
         aria-label={t("label")}
         placeholder={t("placeholder")}
-        onChange={(event) => setBody(event.target.value)}
+        role="combobox"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? menuId : undefined}
+        aria-autocomplete="list"
+        aria-activedescendant={menuOpen && matches.length ? `${menuId}-${index}` : undefined}
+        onChange={(event) => {
+          setBody(event.target.value);
+          setQuery(mentionAt(event.target.value, event.target.selectionStart));
+          setIndex(0);
+        }}
+        onSelect={(event) =>
+          setQuery(mentionAt(event.currentTarget.value, event.currentTarget.selectionStart))
+        }
+        onBlur={() => setQuery(null)}
         onKeyDown={(event) => {
+          if (menuOpen) {
+            if (matches.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setIndex((current) => (current + step + matches.length) % matches.length);
+              return;
+            }
+            if (matches.length && (event.key === "Enter" || event.key === "Tab")) {
+              event.preventDefault();
+              pick(matches[index] ?? matches[0]!);
+              return;
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setQuery(null);
+              return;
+            }
+          }
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
             submit();
           }
         }}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Popover open={mentioning} onOpenChange={setMentioning}>
-          <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" size="sm">
-              <AtSign className="size-3.5" /> {t("mention")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-64 p-2">
-            <Input
-              value={search}
-              aria-label={t("searchPeople")}
-              placeholder={t("searchPeople")}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <ul className="mt-2 max-h-56 overflow-y-auto">
-              {people.map((person) => (
-                <li key={person.id}>
-                  <button
-                    type="button"
-                    className="hover:bg-muted w-full truncate rounded px-2 py-1.5 text-left text-sm"
-                    onClick={() => mention(person)}
-                  >
-                    {person.name}
-                  </button>
-                </li>
-              ))}
-              {people.length === 0 && (
-                <li className="text-muted-foreground px-2 py-1.5 text-sm">{t("nobody")}</li>
-              )}
-            </ul>
-            {asks && agents.length > 0 && (
-              <>
-                <p className="text-muted-foreground mt-2 px-2 text-xs">{t("agents")}</p>
-                <ul aria-label={t("agents")}>
-                  {agents.map((agent) => (
-                    <li key={agent.id}>
-                      <button
-                        type="button"
-                        className="hover:bg-muted w-full truncate rounded px-2 py-1.5 text-left text-sm"
-                        onClick={() => ask(agent)}
-                      >
-                        {agent.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </PopoverContent>
-        </Popover>
-        <div className="ml-auto flex gap-2">
-          {onCancel && (
-            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-              {tCommon("cancel")}
-            </Button>
-          )}
-          <Button type="button" size="sm" disabled={!trimmed || pending} onClick={submit}>
-            {submitLabel}
+      {menuOpen && (
+        <MentionPalette
+          id={menuId}
+          placement="inline"
+          items={matches}
+          selectedIndex={index}
+          onSelectIndex={setIndex}
+          onPick={pick}
+          isLoading={membersLoading || (asks && agentsLoading)}
+          failed={Boolean(membersError)}
+        />
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+            {tCommon("cancel")}
           </Button>
-        </div>
+        )}
+        <Button type="button" size="sm" disabled={!trimmed || pending} onClick={submit}>
+          {submitLabel}
+        </Button>
       </div>
     </div>
   );
@@ -390,7 +391,8 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
     }
     return comments
       .filter((comment) => comment.parent_id === null)
-      .map((root) => ({ root, replies: replies.get(root.id) ?? [] }));
+      .map((root) => ({ root, replies: replies.get(root.id) ?? [] }))
+      .reverse();
   }, [comments]);
   // An answer shows in its thread; one whose thread was deleted meanwhile, below them all.
   const roots = new Set(threads.map(({ root }) => root.id));
@@ -434,7 +436,14 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
       data-tour="record-comments"
     >
       <div className="space-y-4 p-4 sm:px-6">
-        {/* No threads draw nothing: the comment box below says what to do. */}
+        {/* On top, with the newest thread under it: writing is what the card is
+            for, and a long discussion pushed the box below the fold. */}
+        <CommentBox
+          submitLabel={t("send")}
+          asks
+          pending={create.isPending}
+          onSubmit={(body, mentions, agent) => send({ body, mentions }, agent)}
+        />
         {error ? (
           <ListCardEmpty error={error} onRetry={() => void refetch()} />
         ) : threads.length === 0 ? null : (
@@ -470,12 +479,6 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
           </ol>
         )}
         {answers.filter((answer) => !roots.has(answer.thread_id)).map(answerItem)}
-        <CommentBox
-          submitLabel={t("send")}
-          asks
-          pending={create.isPending}
-          onSubmit={(body, mentions, agent) => send({ body, mentions }, agent)}
-        />
       </div>
       <ConfirmDialog
         open={deleting !== null}

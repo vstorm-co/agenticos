@@ -3,7 +3,8 @@
     "madeWith": "Erstellt mit <name>AgenticOS</name>",
     "cta": "Eigenes AgenticOS betreiben",
     "description": "Dein KI-Arbeitsplatz. Open Source.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Schließen"
   },
   "admin": {
     "accountActions": "Kontoaktionen",
@@ -9436,16 +9437,14 @@
           "restoreTitle": "Revision {revision} wiederherstellen?",
           "restoreDescription": "Jedes Feld kehrt zu seinem Stand in dieser Revision zurück. Die Wiederherstellung ist eine eigene Änderung, Sie können sie also hier ebenso rückgängig machen.",
           "older": "Ältere Änderungen werden nicht angezeigt.",
-          "draftedBy": "Entwurf von {agent}"
+          "draftedBy": "Entwurf von {agent}",
+          "to": "zu"
         },
         "comments": {
           "title": "Kommentare",
           "count": "{count, plural, one {# Kommentar} other {# Kommentare}}",
           "label": "Kommentar",
           "placeholder": "Kommentar schreiben. Markdown funktioniert.",
-          "mention": "Erwähnen",
-          "searchPeople": "Personen suchen",
-          "nobody": "Niemand gefunden",
           "send": "Kommentieren",
           "reply": "Antworten",
           "edit": "Bearbeiten",
@@ -9456,7 +9455,6 @@
           "deleteThread": "Seine Antworten werden mit ihm gelöscht.",
           "deleteOne": "Dies kann nicht rückgängig gemacht werden.",
           "unreached": "Nicht benachrichtigt, da sie diese Tabelle nicht öffnen können: {names}",
-          "agents": "Agenten",
           "answering": "{agent} antwortet…",
           "notAnswered": "{agent} konnte nicht antworten.",
           "dismiss": "Schließen",

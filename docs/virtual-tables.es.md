@@ -1,5 +1,5 @@
 ---
-source_sha: "67563e99248c"
+source_sha: "f83c0fcabb2b"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -515,21 +515,26 @@ muestra junto a tu edición en lugar de sobrescribirse. **Open as row** vuelve a
 tabla con el panel abierto.
 
 Bajo el documento, **Comments** reúne la conversación sobre el registro:
-**Reply** mantiene unido un hilo, y **Mention** nombra a un miembro, que recibe
-aviso si puede abrir la tabla. Una notificación enlaza a su comentario, al que la página
-se desplaza y que marca. **Activity** lista cada cambio con quién o qué lo hizo y las
-celdas que cambió, y **Restore** devuelve una revisión anterior tras preguntar, salvo
+**Reply** mantiene unido un hilo, y escribir `@` en el cuadro de comentario, arriba del
+hilo, nombra a un miembro desde el mismo menú que el del chat, que recibe aviso si puede
+abrir la tabla. Una notificación enlaza a su comentario, al que la página
+se desplaza y que marca.
+
+**Activity** lista cada cambio con quién o qué lo hizo y las
+celdas que cambió, los valores de una selección en los colores de sus opciones, y **Restore** devuelve una revisión anterior tras preguntar, salvo
 que una columna que devolvería haya cambiado de tipo desde entonces: los valores de antes
 del cambio están en el tipo antiguo.
 **Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
 que contienen la tabla, y no aparece cuando no hay ninguno.
 
-**Mention** también ofrece **Agents**: un comentario que nombra a un agente con `@` le
+El menú de `@` también ofrece **Agents**: un comentario que nombra a un agente con `@` le
 pregunta. El agente se ejecuta en tu nombre, con tu presupuesto y tu acceso, y lee el
 registro y el hilo hasta ese momento como datos. Mientras se ejecuta, la página muestra que
 está respondiendo; si la ejecución falla, dice por qué. Su respuesta no se publica sola:
 solo tú la ves, en el hilo, hasta que eliges **Post answer**, que la publica allí como el
-agente, o **Discard**. El agente leyó lo que escribió cualquiera que puede comentar y actuó
+agente, o **Discard**.
+
+El agente leyó lo que escribió cualquiera que puede comentar y actuó
 con tu autoridad, así que lees su respuesta antes que el hilo. Por la misma razón, cada
 cambio que haría con las herramientas propias de la plataforma o con cualquier servidor MCP
 vinculado, un comentario incluido, espera tu aprobación, y no puede leer tu agenda, tus

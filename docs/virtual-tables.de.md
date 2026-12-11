@@ -1,5 +1,5 @@
 ---
-source_sha: "67563e99248c"
+source_sha: "f83c0fcabb2b"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -545,22 +545,27 @@ gegen die Revision des Datensatzes, wie im Bereich, sodass eine zwischenzeitlich
 öffnen** führt mit geöffnetem Bereich zurück zur Tabelle.
 
 Unter dem Dokument enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
-hält einen Thread zusammen, und **Erwähnen** nennt ein Mitglied, das benachrichtigt wird,
-wenn es die Tabelle öffnen kann. Eine Benachrichtigung verlinkt ihren Kommentar, zu dem
-die Seite scrollt und den sie markiert. **Aktivität** listet jede Änderung mit dem, wer
-oder was sie vorgenommen hat, und den geänderten Zellen, und **Wiederherstellen** setzt
+hält einen Thread zusammen, und `@` im Kommentarfeld oben im Thread nennt ein Mitglied
+aus demselben Menü wie im Chat, das benachrichtigt wird, wenn es die Tabelle öffnen kann. Eine Benachrichtigung verlinkt ihren Kommentar, zu dem
+die Seite scrollt und den sie markiert.
+
+**Aktivität** listet jede Änderung mit dem, wer
+oder was sie vorgenommen hat, und den geänderten Zellen, die Werte einer Auswahl in den
+Farben ihrer Optionen, und **Wiederherstellen** setzt
 nach Rückfrage eine frühere Revision zurück, außer eine Spalte, die es zurücksetzen
 würde, hat seitdem ihren Typ geändert: Die Werte von vor der Änderung sind im alten Typ
 gespeichert. **Verlinkt von** listet die Datensätze
 anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten,
 und fehlt, wenn es keine gibt.
 
-**Erwähnen** bietet auch **Agenten** an: Ein Kommentar, der einen Agenten mit `@` nennt,
+Das `@`-Menü bietet auch **Agenten** an: Ein Kommentar, der einen Agenten mit `@` nennt,
 fragt ihn. Der Agent läuft in Ihrem Namen, mit Ihrem Budget und Ihrem Zugriff, und liest
 den Datensatz und den bisherigen Thread als Daten. Während er läuft, zeigt die Seite, dass
 er antwortet; scheitert der Lauf, sagt sie, warum. Seine Antwort wird nicht von selbst
 veröffentlicht: Nur Sie sehen sie im Thread, bis Sie **Antwort veröffentlichen** wählen,
-was sie dort als den Agenten veröffentlicht, oder **Verwerfen**. Der Agent hat gelesen,
+was sie dort als den Agenten veröffentlicht, oder **Verwerfen**.
+
+Der Agent hat gelesen,
 was jeder schrieb, der kommentieren darf, und mit Ihrer Berechtigung gehandelt, deshalb
 lesen Sie seine Antwort, bevor der Thread sie liest. Aus demselben Grund wartet jede
 Änderung, die er mit den eigenen Werkzeugen der Plattform oder über einen gebundenen

@@ -492,20 +492,24 @@ someone made meanwhile is shown beside your edit rather than overwritten. **Open
 row** goes back to the table with the panel open.
 
 Under the document, **Comments** holds the conversation about the record: **Reply** keeps
-a thread together, and **Mention** names a member, who is told if they can open the
-table. A notification links to its comment, which the page scrolls to and marks.
-**Activity** lists each change with who or what made it and the cells it changed, and
+a thread together, and typing `@` in the comment box, at the top of the thread, names a
+member from the same menu as the chat's, who is told if they can open the table. A notification links to its comment, which the page scrolls to and marks.
+
+**Activity** lists each change with who or what made it and the cells it changed, a
+select's values in their options' colours, and
 **Restore** puts an earlier revision back after asking, unless a column it would put
 back changed type since: the values written before the change are in the old type.
 **Linked from** lists the
 records of other tables that link here and the projects that hold the table, and is
 left out when there are none.
 
-**Mention** offers **Agents** too: a comment that names an agent with `@` asks it. The
+The `@` menu offers **Agents** too: a comment that names an agent with `@` asks it. The
 agent runs as you, against your budget and with your access, and reads the record and the
 thread so far as data. While it runs the page shows that it is answering; if the run fails
 it says why. Its answer is not posted by itself: only you see it, in the thread, until you
-choose **Post answer**, which posts it there as the agent, or **Discard**. The agent read
+choose **Post answer**, which posts it there as the agent, or **Discard**.
+
+The agent read
 what anyone who may comment wrote and acted with your authority, so you read its answer
 before the thread does. For the same reason every change it would make, through the
 platform's own tools or any MCP server it is bound to, a comment included, waits for your

@@ -3,7 +3,8 @@
     "madeWith": "Made with <name>AgenticOS</name>",
     "cta": "Run your own AgenticOS",
     "description": "Your AI workspace. Open source.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Close"
   },
   "admin": {
     "accountActions": "Account actions",
@@ -10249,16 +10250,14 @@
           "restoreTitle": "Restore revision {revision}?",
           "restoreDescription": "Every field goes back to how it was at this revision. The restore is a new change of its own, so it can be undone from here too.",
           "older": "Older changes are not shown.",
-          "draftedBy": "drafted by {agent}"
+          "draftedBy": "drafted by {agent}",
+          "to": "to"
         },
         "comments": {
           "title": "Comments",
           "count": "{count, plural, one {# comment} other {# comments}}",
           "label": "Comment",
           "placeholder": "Write a comment. Markdown works.",
-          "mention": "Mention",
-          "searchPeople": "Search people",
-          "nobody": "No one matches",
           "send": "Comment",
           "reply": "Reply",
           "edit": "Edit",
@@ -10269,7 +10268,6 @@
           "deleteThread": "Its replies are deleted with it.",
           "deleteOne": "This cannot be undone.",
           "unreached": "Not told, as they cannot open this table: {names}",
-          "agents": "Agents",
           "answering": "{agent} is answering…",
           "notAnswered": "{agent} could not answer.",
           "dismiss": "Dismiss",

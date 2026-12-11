@@ -63,6 +63,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- A record's comment box is at the top of its thread, newest thread first, and typing `@` names a member or an agent from the chat's own menu; the **Mention** button is gone. **Activity** shows a select's values in their options' colours, and people and agents as their badges.
 - The AgenticOS starter agent runs commands in its own sandbox without asking; it still asks before fetching a page, browsing, driving the screen or starting a coding agent. The Architect still asks before `execute`. An existing starter agent gets it as other built-in updates arrive; an edited copy through **Review built-in update**.
 - Detail pages are shorter: who a table, agent, project, collection, workflow, dataset or skill is for (private, a department, the organization) is a small mark on the corner of its icon, named on hover, a table no longer counts its records in the header, the page's help sits at the end of its summary, and the summary is one line with the rest on hover or a tap. On a table, the saved-view actions (new view, share, rename, delete) are one **⋯** menu beside the view picker, **Group by** is in **View settings** only, and **Columns** moves into the table's **⋯** menu, so the toolbar keeps to one row. In Table, a column's header drags onto another to move it, or its menu's **Move left** and **Move right** do; a calendar's day lists its records as rows with their time.
 
