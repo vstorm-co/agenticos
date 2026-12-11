@@ -295,7 +295,7 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         ),
     )
     routines_may_trust_agent: bool = Field(
-        default=False,
+        default=True,
         description=(
             "Whether a routine's creator may let it trust its agent. Who may then "
             "choose it is `approvals:decide`, and only for a schedule."

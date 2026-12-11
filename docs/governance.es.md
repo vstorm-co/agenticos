@@ -1,5 +1,5 @@
 ---
-source_sha: "7167f8dbe3a0"
+source_sha: "2ac51509b62f"
 ---
 
 # Governance { #governance }
@@ -956,9 +956,9 @@ revisión; **Ask first** y **Off** siguen aplicándose, y las demás herramienta
 ajustes del propio agent, delegados incluidos. Su diálogo ofrece **As the agent** en lugar
 de **Run freely**, que no exige consentimiento permanente, y no tiene fila de delegados. La fila de la rutina muestra la insignia
 **Trusts agent**. Solo se ofrece para un horario, no para una rutina de eventos cuya
-entrada llega de fuera, a un creador con `approvals:decide`, en una organización que ha
+entrada llega de fuera, a un creador con `approvals:decide`, en una organización que tiene
 activado **Routines may trust their agent** (`routines_may_trust_agent`). Ese interruptor
-está junto a la renuncia a aprobaciones en **Budget and approvals**, viene desactivado y
+está junto a la renuncia a aprobaciones en **Budget and approvals**, viene activado en una organización nueva y
 lo cambia alguien con `org:settings` y `approvals:decide`; se audita como
 `organization.routine_trust_changed`.
 

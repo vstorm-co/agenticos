@@ -11325,7 +11325,7 @@
     "agentsPerChatFailed": "Die Zahl der Agenten pro Chat konnte nicht geändert werden",
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",
-    "routineTrustHint": "Ist dies aktiv, kann jemand, der über Freigaben entscheiden darf, eine geplante Routine ihrem Agenten folgen lassen: Organisationskonten, Tools und Quellen, die der Agent später erhält, werden ohne neue Prüfung genutzt. Persönliche Konten müssen weiterhin geprüft werden, und der Ersteller wird benachrichtigt, wenn der Zugriff wächst. Standardmäßig aus.",
+    "routineTrustHint": "Ist dies aktiv, kann jemand, der über Freigaben entscheiden darf, eine geplante Routine ihrem Agenten folgen lassen: Organisationskonten, Tools und Quellen, die der Agent später erhält, werden ohne neue Prüfung genutzt. Persönliche Konten müssen weiterhin geprüft werden, und der Ersteller wird benachrichtigt, wenn der Zugriff wächst. Standardmäßig an.",
     "routineTrustAllowed": "Routinen dürfen ihrem Agenten jetzt vertrauen",
     "routineTrustForbidden": "Routinen dürfen ihrem Agenten nicht mehr vertrauen",
     "routineTrustFailed": "Es ließ sich nicht ändern, ob Routinen ihrem Agenten vertrauen dürfen"

@@ -589,14 +589,11 @@ class TestOrganizationService:
         assert org.routines_may_trust_agent is False
         audit.assert_not_awaited()
 
-    def test_routines_do_not_trust_their_agent_until_someone_allows_it(self):
+    def test_a_new_organization_lets_routines_trust_their_agent(self):
         assert OrganizationUpdate().routines_may_trust_agent is None
         assert "routines_may_trust_agent" not in OrganizationUpdate().model_fields_set
-        assert (
-            _org_read(_org_row(name="Acme"), member_count=1, role="owner").routines_may_trust_agent
-            is False
-        )
-        assert Organization.__table__.c.routines_may_trust_agent.server_default.arg == "false"
+        assert Organization.__table__.c.routines_may_trust_agent.server_default.arg == "true"
+        assert Organization.__table__.c.routines_may_trust_agent.default.arg is True
 
     @pytest.mark.anyio
     async def test_saving_the_switch_it_already_has_passes_under_impersonation(

@@ -11492,7 +11492,7 @@
     "agentsPerChatFailed": "Không thể thay đổi số tác tử trong một cuộc trò chuyện",
     "routineTrust": "Routine có thể tin cậy agent của mình",
     "routineTrustDescription": "Một routine có được dùng các công cụ và nguồn mà agent của nó có thêm sau này mà không cần người tạo xem xét lại hay không.",
-    "routineTrustHint": "Khi bật, người có quyền quyết định phê duyệt có thể cho một routine theo lịch đi theo agent của nó: các tài khoản tổ chức, công cụ và nguồn mà agent có thêm sau này được dùng mà không cần xem xét lại. Tài khoản cá nhân của họ vẫn cần được xem xét, và họ được thông báo khi quyền truy cập mở rộng. Mặc định tắt.",
+    "routineTrustHint": "Khi bật, người có quyền quyết định phê duyệt có thể cho một routine theo lịch đi theo agent của nó: các tài khoản tổ chức, công cụ và nguồn mà agent có thêm sau này được dùng mà không cần xem xét lại. Tài khoản cá nhân của họ vẫn cần được xem xét, và họ được thông báo khi quyền truy cập mở rộng. Mặc định bật.",
     "routineTrustAllowed": "Routine giờ có thể tin cậy agent của mình",
     "routineTrustForbidden": "Routine không còn có thể tin cậy agent của mình",
     "routineTrustFailed": "Không thể thay đổi việc routine có được tin cậy agent của mình hay không"

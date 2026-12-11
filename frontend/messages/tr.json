@@ -14115,7 +14115,7 @@
     "agentsPerChatFailed": "Bir sohbetteki ajan sayısı değiştirilemedi",
     "routineTrust": "Rutinler agent'larına güvenebilir",
     "routineTrustDescription": "Bir rutinin, oluşturan kişi yeniden incelemeden agent'ının gelecekteki araç ve kaynaklarını kullanıp kullanamayacağı.",
-    "routineTrustHint": "Bu açıkken onay kararı verebilen biri, zamanlanmış bir rutinin agent'ını izlemesine izin verebilir: agent'ın daha sonra kazandığı organizasyon hesapları, araçlar ve kaynaklar yeni bir inceleme olmadan kullanılır. Kişisel hesaplar yine de inceleme gerektirir ve erişim genişlediğinde oluşturan kişiye bildirim gider. Varsayılan olarak kapalı.",
+    "routineTrustHint": "Bu açıkken onay kararı verebilen biri, zamanlanmış bir rutinin agent'ını izlemesine izin verebilir: agent'ın daha sonra kazandığı organizasyon hesapları, araçlar ve kaynaklar yeni bir inceleme olmadan kullanılır. Kişisel hesaplar yine de inceleme gerektirir ve erişim genişlediğinde oluşturan kişiye bildirim gider. Varsayılan olarak açık.",
     "routineTrustAllowed": "Rutinler artık agent'larına güvenebilir",
     "routineTrustForbidden": "Rutinler artık agent'larına güvenemez",
     "routineTrustFailed": "Rutinlerin agent'larına güvenip güvenemeyeceği değiştirilemedi"

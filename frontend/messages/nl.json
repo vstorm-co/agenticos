@@ -11415,7 +11415,7 @@
     "agentsPerChatFailed": "Kon het aantal agents per chat niet wijzigen",
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
-    "routineTrustHint": "Als dit aan staat, kan iemand die over goedkeuringen mag beslissen een geplande routine haar agent laten volgen: organisatieaccounts, tools en bronnen die de agent later krijgt, worden zonder nieuwe controle gebruikt. Persoonlijke accounts moeten nog steeds gecontroleerd worden, en de maker krijgt een melding als de toegang groeit. Standaard uit.",
+    "routineTrustHint": "Als dit aan staat, kan iemand die over goedkeuringen mag beslissen een geplande routine haar agent laten volgen: organisatieaccounts, tools en bronnen die de agent later krijgt, worden zonder nieuwe controle gebruikt. Persoonlijke accounts moeten nog steeds gecontroleerd worden, en de maker krijgt een melding als de toegang groeit. Standaard aan.",
     "routineTrustAllowed": "Routines mogen hun agent nu vertrouwen",
     "routineTrustForbidden": "Routines mogen hun agent niet meer vertrouwen",
     "routineTrustFailed": "Kon niet wijzigen of routines hun agent mogen vertrouwen"

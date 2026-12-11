@@ -11531,7 +11531,7 @@
     "agentsPerChatFailed": "Could not change how many agents one chat can have",
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",
-    "routineTrustHint": "When this is on, someone who may decide approvals can let a schedule routine follow its agent: organization accounts, tools and sources the agent gains later are used without a new review. Their personal accounts still need review, and they are notified when access grows. Off by default.",
+    "routineTrustHint": "When this is on, someone who may decide approvals can let a schedule routine follow its agent: organization accounts, tools and sources the agent gains later are used without a new review. Their personal accounts still need review, and they are notified when access grows. On by default.",
     "routineTrustAllowed": "Routines may now trust their agent",
     "routineTrustForbidden": "Routines can no longer trust their agent",
     "routineTrustFailed": "Could not change whether routines may trust their agent"

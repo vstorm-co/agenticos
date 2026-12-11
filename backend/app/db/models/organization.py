@@ -208,10 +208,12 @@ class Organization(Base, TimestampMixin):
     )
 
     # Whether a routine's creator may let it follow its agent's future access
-    # without a new review (`docs/design/routine-access.md`). Off by default:
-    # it accepts changes nobody has seen yet, unlike a waiver of a named tool.
+    # without a new review (`docs/design/routine-access.md`). On by default: a
+    # routine that stops for review whenever its agent gains a tool is one people
+    # abandon. Choosing it per routine still takes `approvals:decide`, and an
+    # organization that wants every change seen turns it off.
     routines_may_trust_agent: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default="false"
+        Boolean, nullable=False, default=True, server_default="true"
     )
 
     # Off is enforced by the service that would start each model-backed run, not

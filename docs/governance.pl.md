@@ -1,5 +1,5 @@
 ---
-source_sha: "7167f8dbe3a0"
+source_sha: "2ac51509b62f"
 ---
 
 # Governance { #governance }
@@ -944,7 +944,7 @@ oznaczenie **Ufa agentowi**. Opcja jest dostępna tylko dla harmonogramu, nie dl
 rutyny zdarzeniowej, której wejście pochodzi z zewnątrz, dla twórcy z
 `approvals:decide`, w organizacji, która włączyła **Rutyny mogą ufać swojemu agentowi**
 (`routines_may_trust_agent`). Ten przełącznik jest obok zgody na pomijanie zatwierdzeń
-w **Budżet i zatwierdzenia**, domyślnie wyłączony i zmieniany przez osobę mającą
+w **Budżet i zatwierdzenia**, w nowej organizacji domyślnie włączony i zmieniany przez osobę mającą
 zarówno `org:settings`, jak i `approvals:decide`, z wpisem audytu `organization.routine_trust_changed`.
 
 Ufająca rutyna nadal przegląda osobiste zasoby twórcy: jego osobiste konta MCP, konta

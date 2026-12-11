@@ -10947,7 +10947,7 @@
     "agentsPerChatFailed": "Impossible de modifier le nombre d’agents par conversation",
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",
-    "routineTrustHint": "Lorsque ceci est activé, une personne autorisée à décider des approbations peut laisser une routine planifiée suivre son agent : les comptes de l’organisation, outils et sources que l’agent obtient plus tard sont utilisés sans nouvelle vérification. Les comptes personnels doivent toujours être vérifiés, et le créateur est averti quand l’accès s’étend. Désactivé par défaut.",
+    "routineTrustHint": "Lorsque ceci est activé, une personne autorisée à décider des approbations peut laisser une routine planifiée suivre son agent : les comptes de l’organisation, outils et sources que l’agent obtient plus tard sont utilisés sans nouvelle vérification. Les comptes personnels doivent toujours être vérifiés, et le créateur est averti quand l’accès s’étend. Activé par défaut.",
     "routineTrustAllowed": "Les routines peuvent désormais faire confiance à leur agent",
     "routineTrustForbidden": "Les routines ne peuvent plus faire confiance à leur agent",
     "routineTrustFailed": "Impossible de modifier si les routines peuvent faire confiance à leur agent"

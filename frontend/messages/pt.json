@@ -11415,7 +11415,7 @@
     "agentsPerChatFailed": "Não foi possível alterar quantos agentes uma conversa pode ter",
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",
-    "routineTrustHint": "Quando isto está ativado, alguém que pode decidir aprovações pode deixar uma rotina agendada seguir o agente dela: contas da organização, ferramentas e fontes que o agente ganhar depois são usadas sem nova revisão. Contas pessoais ainda precisam de revisão, e o criador é notificado quando o acesso aumenta. Desativado por padrão.",
+    "routineTrustHint": "Quando isto está ativado, alguém que pode decidir aprovações pode deixar uma rotina agendada seguir o agente dela: contas da organização, ferramentas e fontes que o agente ganhar depois são usadas sem nova revisão. Contas pessoais ainda precisam de revisão, e o criador é notificado quando o acesso aumenta. Ativado por padrão.",
     "routineTrustAllowed": "Rotinas agora podem confiar no agente delas",
     "routineTrustForbidden": "Rotinas não podem mais confiar no agente delas",
     "routineTrustFailed": "Não foi possível alterar se rotinas podem confiar no agente delas"

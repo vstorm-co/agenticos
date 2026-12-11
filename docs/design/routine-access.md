@@ -148,7 +148,7 @@ The routine uses the agent's current sources and tools without a new review.
   the notification name the connection.
 - **Allowed only** for a schedule (not an event routine, whose input comes from
   outside), by a creator holding `approvals:decide`, in an organization with
-  `routines_may_trust_agent` on. The setting defaults to off and is changed by
+  `routines_may_trust_agent` on. The setting is on in a new organization and is changed by
   someone with both `org:settings` and `approvals:decide`. If any condition stops holding, the routine
   blocks until it is reviewed again.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "7167f8dbe3a0"
+source_sha: "2ac51509b62f"
 ---
 
 # Governance { #governance }
@@ -1002,7 +1002,7 @@ agent**. Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisrou
 Eingabe von außen kommt, einem Ersteller mit `approvals:decide`, in einer Organisation,
 die **Routines may trust their agent** (`routines_may_trust_agent`) eingeschaltet hat.
 Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget and approvals**, ist
-standardmäßig aus und wird von jemandem geändert, der sowohl `org:settings` als auch
+in einer neuen Organisation an und wird von jemandem geändert, der sowohl `org:settings` als auch
 `approvals:decide` hat; protokolliert
 als `organization.routine_trust_changed`.
 

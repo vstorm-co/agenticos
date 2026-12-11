@@ -7525,7 +7525,7 @@
     "agentsPerChatFailed": "Nie udało się zmienić liczby agentów w jednym czacie",
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
     "routineTrustDescription": "Czy rutyna może używać przyszłych narzędzi i źródeł swojego agenta bez ponownego przeglądu przez jej twórcę.",
-    "routineTrustHint": "Gdy to jest włączone, ktoś, kto może decydować o zatwierdzeniach, może pozwolić rutynie harmonogramu podążać za agentem: konta organizacji, narzędzia i źródła, które agent zyska później, są używane bez nowego przeglądu. Konta osobiste nadal wymagają przeglądu, a twórca dostaje powiadomienie o rozszerzeniu dostępu. Domyślnie wyłączone.",
+    "routineTrustHint": "Gdy to jest włączone, ktoś, kto może decydować o zatwierdzeniach, może pozwolić rutynie harmonogramu podążać za agentem: konta organizacji, narzędzia i źródła, które agent zyska później, są używane bez nowego przeglądu. Konta osobiste nadal wymagają przeglądu, a twórca dostaje powiadomienie o rozszerzeniu dostępu. Domyślnie włączone.",
     "routineTrustAllowed": "Rutyny mogą teraz ufać swojemu agentowi",
     "routineTrustForbidden": "Rutyny nie mogą już ufać swojemu agentowi",
     "routineTrustFailed": "Nie udało się zmienić, czy rutyny mogą ufać swojemu agentowi"

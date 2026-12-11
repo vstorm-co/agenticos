@@ -880,9 +880,9 @@ uses the agent's current sources and tools without a new review; **Ask first** a
 included. Its dialog offers **As the agent** in place of **Run freely**, which needs no
 standing consent, and has no delegates row. The routine row shows a **Trusts agent** badge. It is offered only for a
 schedule, not an event routine whose input comes from outside, to a creator holding
-`approvals:decide`, in an organization that has turned on **Routines may trust their
-agent** (`routines_may_trust_agent`). That switch sits beside the approval waiver under
-**Budget and approvals**, is off by default and is changed by someone holding both
+`approvals:decide`, in an organization where **Routines may trust their
+agent** (`routines_may_trust_agent`) is on. That switch sits beside the approval waiver under
+**Budget and approvals**, is on in a new organization and is changed by someone holding both
 `org:settings` and `approvals:decide`, audited as `organization.routine_trust_changed`.
 
 A trusting routine still reviews the creator's personal resources: their personal MCP
