@@ -690,7 +690,9 @@ the table is archived, or a row cannot be read as CSV.
 
 `POST /tables/{id}/imports` starts one with the file's name, size, delimiter (`,`, `;`
 or a tab) and the target of each file column (a column id, `external_id` or `null`);
-it is refused for an agent's key and past `TABLES_MAX_IMPORT_BYTES` (5 GiB). Each part
+it is refused for an agent's key and past `TABLES_MAX_IMPORT_BYTES` (5 GiB), and with
+`QUOTA_EXCEEDED` when the organization's imports would hold more than
+`TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB) of files at once. Each part
 is the raw bytes of `PUT /tables/{id}/imports/{import_id}/parts/{index}`, in order, from
 the member and the key that started the import (or no key, as it was started);
 `GET /tables/{id}/imports` and `GET /tables/{id}/imports/{import_id}` read the progress,
@@ -1102,6 +1104,7 @@ against another's, and is refused with `QUOTA_EXCEEDED` (402) when a write would
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tables an organization has. Archived ones count, because a table is never deleted |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100,000 | Records in one table. Updating a record in a full table is allowed |
 | `TABLES_MAX_IMPORT_BYTES` | 5 GiB | One CSV file imported in the background |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Files one organization's background imports hold at once |
 | `TABLES_MAX_RECORD_BYTES` | 1,000,000 | The serialized values of one record, in bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Stored PostgreSQL JSONB payload bytes per organization across records, history, receipts and outbox; physical table/index overhead is separate |
 
