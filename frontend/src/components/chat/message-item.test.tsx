@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1116,6 +1116,43 @@ describe("what can be done with a message", () => {
       "Report",
     ]);
     expect(screen.getByText(/\d{1,2}:\d{2}/)).toBeInTheDocument();
+  });
+
+  it("repeats the actions at the end of a long answer, Copy first and the time beside them", async () => {
+    let height = 900;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe() {
+          this.callback(
+            [{ contentRect: { height } } as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      item({ conversationId: "c-1" }, { onRegenerate: vi.fn() });
+
+      const rows = document.querySelectorAll("[data-message-toolbar]");
+      expect(rows).toHaveLength(2);
+      const end = rows[1] as HTMLElement;
+      const buttons = within(end).getAllByRole("button");
+      expect(buttons[0]).toHaveAccessibleName("Copy");
+      expect(end).toHaveTextContent(/\d{1,2}:\d{2}/);
+      await userEvent.click(within(end).getByRole("button", { name: "More actions" }));
+      expect(screen.getAllByRole("menuitem").map((row) => row.textContent)).not.toContain("Copy");
+
+      cleanup();
+      height = 200;
+      item({ conversationId: "c-1" });
+      expect(document.querySelectorAll("[data-message-toolbar]")).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("keeps the row reachable by Tab while no pointer rests on the message", async () => {

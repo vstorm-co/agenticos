@@ -1,5 +1,5 @@
 ---
-source_sha: "db2d44a8cb51"
+source_sha: "4487bc85dcbd"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -88,7 +88,9 @@ erscheint, sagt genau das.
 Mehr als **2000 Zeichen** in das Eingabefeld einzufügen lädt den Text als
 `pasted-<date>.txt` hoch, statt ihn einzusetzen. Das Textfeld bleibt unberührt,
 die Frage wird also neben das getippt, worum es geht, und das Transkript hält
-einen Anhang statt einer einzigen riesigen Sprechblase.
+einen Anhang statt einer einzigen riesigen Sprechblase. Ohne getippten Text daneben
+gesendet, ist der eingefügte Text die Anfrage: Der Agent soll tun, worum er
+bittet, statt eine angehängte Datei zu analysieren.
 
 Die Schwelle ist der ganze Entwurf. Wer einen Absatz einfügt und die
 Eingabetaste drückt, wollte, dass das die Nachricht *ist*, deshalb liegt sie über

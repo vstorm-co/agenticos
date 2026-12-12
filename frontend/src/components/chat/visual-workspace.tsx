@@ -157,15 +157,20 @@ export function VisualWorkspace({
                 </TabsTrigger>
               </TabsList>
             )}
+            {/* Opened beside the chat, the drawing keeps a margin from the tabs
+                above it and the panel's edges, as the code view does. */}
             <TabsContent
               forceMount
               hidden={code}
               value="preview"
-              className="relative m-0 min-h-0 flex-1"
+              className={cn("relative m-0 min-h-0 flex-1", workspace.open && "p-3")}
             >
               {children}
             </TabsContent>
-            <TabsContent value="code" className="m-0 min-h-0 flex-1 overflow-auto">
+            <TabsContent
+              value="code"
+              className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
+            >
               <pre
                 className="bg-foreground/[0.04] h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap"
                 style={workspace.open ? { maxHeight: "none" } : undefined}

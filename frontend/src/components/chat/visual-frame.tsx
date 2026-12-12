@@ -31,14 +31,14 @@ const MAX_GROWTHS = 4;
  * interaction still works through the scale. Zoomed in, the drawing is the one
  * thing that scrolls - inside its own box, which a person asked for.
  */
-const PREVIEW_MAX_HEIGHT = 560;
+const PREVIEW_MAX_HEIGHT = 480;
 
 /**
  * The same for a page, which is taller: a page is something to use - a map with
  * its stops, a calculator - and shrunk to a poster's height its text and its
  * controls end up too small to read or hit (#2302).
  */
-const PAGE_MAX_HEIGHT = 900;
+const PAGE_MAX_HEIGHT = 640;
 
 /** A ceiling on a page's measured height, past which it is not worth laying out. */
 const MAX_NATURAL = 6000;
@@ -129,10 +129,34 @@ export function VisualFrame({
   const [ready, setReady] = useState(false);
   const [rendered, setRendered] = useState(false);
   const [failed, setFailed] = useState(false);
-  const loading = !failed && !rendered && !(ready && !done && content !== "");
+  // Whether the streaming page shows anything yet: a scene that is nearly all
+  // script is blank until it runs, and the placeholder stays up over it.
+  const [painted, setPainted] = useState(false);
+  const loading = !failed && !rendered && !(ready && !done && content !== "" && painted);
+  // The placeholder fades out over the drawing rather than vanishing from it.
+  const [skeleton, setSkeleton] = useState<"on" | "leaving" | "off">("on");
+  useEffect(() => {
+    if (loading) {
+      setSkeleton("on");
+      return;
+    }
+    if (failed) {
+      setSkeleton("off");
+      return;
+    }
+    setSkeleton((now) => (now === "on" ? "leaving" : now));
+    const gone = setTimeout(() => setSkeleton("off"), 320);
+    return () => clearTimeout(gone);
+  }, [loading, failed]);
   const [reported, setReported] = useState<number | null>(null);
   const finalSent = useRef(false);
   const growths = useRef(0);
+  // The scale a page had when the person first changed its height themselves -
+  // opened a list, showed a panel. From then on it keeps that scale and its box
+  // grows, as text under an opened disclosure does, rather than everything
+  // shrinking to the height it was fitted to.
+  const [heldScale, setHeldScale] = useState<number | null>(null);
+  const lastReported = useRef<number | null>(null);
   const alive = useRef(0);
   const asking = useAskingGate();
   const [pending, closeLink] = useLinkRequests(frame, asking);
@@ -156,6 +180,7 @@ export function VisualFrame({
         height?: unknown;
         message?: unknown;
         markup?: unknown;
+        drawn?: unknown;
         text?: unknown;
       };
       if (message.type === "agenticos:visual-ready") setReady(true);
@@ -177,17 +202,23 @@ export function VisualFrame({
         // While it streams the drawing keeps the height it declared, so the
         // conversation does not move under the reader as markup arrives; it is
         // fitted to what it measures once it is finished.
+        if (message.drawn === true) setPainted(true);
         if (!finished.current) return;
         const next = message.height;
-        setReported((current) => {
-          // A page sized to its own viewport (`100vh` plus a margin) grows the
-          // frame, which grows the page; a few growths and it is held.
-          if (current !== null && next > current) {
-            growths.current += 1;
-            if (growths.current > MAX_GROWTHS) return current;
-          }
-          return next;
-        });
+        const before = lastReported.current;
+        const byInput = message.input === true;
+        // A page sized to its own viewport (`100vh` plus a margin) grows the
+        // frame, which grows the page; a few growths and it is held. One the
+        // person caused is always believed.
+        if (before !== null && next > before && !byInput) {
+          growths.current += 1;
+          if (growths.current > MAX_GROWTHS) return;
+        }
+        if (byInput && before !== null && next !== before) {
+          setHeldScale((held) => held ?? fittedScale(before));
+        }
+        lastReported.current = next;
+        setReported(next);
       } else if (message.type === "agenticos:visual-error" && typeof message.message === "string") {
         setFailed(true);
         handlers.current.onError?.(message.message);
@@ -255,7 +286,7 @@ export function VisualFrame({
     laidOut = footprint;
   } else {
     const natural = Math.min(MAX_NATURAL, Math.max(1, reported ?? clampHeight(height)));
-    const scale = Math.min(1, PAGE_MAX_HEIGHT / natural);
+    const scale = heldScale ?? fittedScale(natural);
     boxHeight = natural * scale;
     footprint = { width: boxWidth * scale * zoom, height: boxHeight * zoom };
     laidOut = scaled(boxWidth, natural, scale * zoom);
@@ -306,11 +337,22 @@ export function VisualFrame({
         >
           {iframe}
         </div>
-        {loading && <PreviewSkeleton />}
+        {skeleton !== "off" && (
+          <PreviewSkeleton
+            live
+            leaving={skeleton === "leaving"}
+            className="rounded-xl bg-transparent"
+          />
+        )}
       </div>
       <LinkRequestDialog pending={pending} onDone={closeLink} />
     </>
   );
+}
+
+/** How far a page of this measured height is shrunk to stand no taller than a page may. */
+function fittedScale(height: number): number {
+  return Math.min(1, PAGE_MAX_HEIGHT / Math.min(MAX_NATURAL, Math.max(1, height)));
 }
 
 /** A frame laid out at one size and drawn at another, from its top left corner. */

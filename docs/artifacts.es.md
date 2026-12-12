@@ -1,5 +1,5 @@
 ---
-source_sha: "5d53759be484"
+source_sha: "e5782159e860"
 ---
 
 # Aplicaciones { #artifacts }
@@ -1087,20 +1087,24 @@ que sus scripts se ejecuten, exactamente como en la página guardada. El marco i
 su tamaño, sus errores y un latido; un dibujo que deja de latir se cierra en lugar de
 bloquear la pestaña.
 
-**En el chat.** Un dibujo está en la propia conversación, sin tarjeta alrededor,
-desde el borde izquierdo del texto del mensaje: un SVG se ajusta por su `viewBox` y
-se reduce por encima de 560 píxeles, una página se compone al ancho de la columna y
-se reduce por encima de 900. Una línea discreta debajo lo nombra y dice si todavía
-se está dibujando; *Mostrar código*, *Descargar* (`.svg`, `.html` o la fuente
-Mermaid), *Copiar como imagen* para un SVG, *Guardar en Apps* y *Abrir panel
-lateral* aparecen en esa línea cuando el puntero está sobre el dibujo, y siempre
-en una pantalla táctil. Mientras se transmite, el dibujo conserva la altura que
-declaró su llamada, sobre un tono suave, para que la conversación no se mueva bajo
-el lector. En un teléfono, un toque en la vista previa la abre sobre la
-conversación. El zoom está en la esquina
-inferior derecha del dibujo mientras el puntero está encima: un SVG se dibuja más
-grande, una página se escala, y el marco se desplaza cuando el dibujo lo supera.
-Un error que el dibujo informa llega con *Arreglarlo*, que se lo pide al agent.
+**En el chat.** Un dibujo está en la propia conversación, sin tarjeta alrededor ni
+línea de texto debajo, desde el borde izquierdo del texto del mensaje y con 672
+píxeles de ancho como máximo: un SVG se ajusta por su `viewBox` y se reduce por
+encima de 480 píxeles, una página se compone a ese ancho y se reduce por encima de
+640. *Mostrar código*, *Descargar* (`.svg`, `.html` o la fuente Mermaid), *Copiar
+como imagen* para un SVG, *Guardar en Apps*, *Abrir panel lateral* y el zoom están
+en una fila debajo, visible mientras el puntero está sobre el dibujo o un botón de
+la fila tiene el foco del teclado - nunca sobre el dibujo, donde taparían sus
+propios botones. Antes de que llegue nada, el marco está a su altura inicial con una
+luz que pasa por encima; sigue cubierto hasta que algo se ve en la página, entonces
+el dibujo aparece y lo que llega después entra suavemente en su sitio. Mientras se
+transmite, una línea debajo dice que se está dibujando, y el dibujo conserva la
+altura que declaró su llamada, para que la conversación no se mueva bajo el lector. Cuando el agent revisa un dibujo en la misma respuesta - casi siempre
+para arreglar lo que el dibujo informó -, solo se muestra la revisión. En un
+teléfono, un toque en la vista previa lo abre sobre la conversación, con los mismos
+botones en su cabecera. El zoom dibuja un SVG más grande y escala una página, y el
+marco se desplaza cuando el dibujo lo supera. Un error que el dibujo informa llega
+al agent mientras corre el turno; *Arreglarlo* en la fila se lo vuelve a pedir.
 
 Para un SVG terminado, **Descargar** ofrece el archivo vectorial o un PNG de
 2000 píxeles de ancho con las mismas proporciones. El PNG se prepara en el navegador
@@ -1144,7 +1148,11 @@ para valores exactos, `create_chart` para cifras que ver - así «ahora en gráf
 convierte una tabla en un gráfico nativo - y un dibujo para explicar cómo se mueve
 algo, hacer una herramienta para el momento o seguir lugares en un mapa. Sus
 plantillas son un diagrama, una explicación con controles deslizantes, un avión 3D
-con cabeceo, alabeo y guiñada, una calculadora y un itinerario. Un chat vacío con
+con cabeceo, alabeo y guiñada, una calculadora y un itinerario; muestran un mecanismo que funciona, no un aspecto
+que repetir. El skill hace que el agent elija una dirección para cada dibujo -
+tranquila y exacta para un diagrama o una herramienta, editorial para una
+explicación, un mundo propio e iluminado para una escena o un juego, color y
+tipografía para un cartel - en lugar de un único estilo para todos. Un chat vacío con
 un agent que dibuja se abre con un iniciador para cada uno. Activar Visuals en el
 Builder vincula también Charts.
 
@@ -1155,14 +1163,17 @@ cualquier referencia fuera del archivo. Una página se abre con la política del
 por delante de todo lo que escribió, y carga sus bibliotecas desde el origen de
 artefactos de este despliegue.
 
-**Guardarlo como aplicación.** *Guardar en Aplicaciones* toma un título y un nombre,
-ambos rellenados, y publica el visual como versión de una aplicación bajo el agente
+**Guardarlo como aplicación.** *Guardar en Aplicaciones* solo pide un título, ya
+rellenado, y publica el visual como versión de una aplicación bajo el agente
 cuyo turno lo dibujó, en el entorno en el que corrió ese turno, propiedad de quien lo guarda y privada hasta que la comparta. El
 servidor reconstruye el visual a partir de la transcripción - con las revisiones
 aplicadas - en lugar de tomar bytes del navegador, así que la aplicación es exactamente
-lo que dibujó el agente. Guardarlo con un nombre que la persona ya tiene añade una
-versión a esa aplicación - así una revisión de un dibujo guardado actualiza la página con
-la que se compartió. Guardar requiere `artifacts:edit`.
+lo que dibujó el agente. El nombre de una aplicación nueva se forma a partir del
+título y nunca es uno bajo el que el agente ya tenga una aplicación (se añade `-2`,
+`-3`), así que dos dibujos con el mismo título dan dos aplicaciones. Un dibujo ya
+guardado - o su revisión - actualiza esa aplicación con una versión nueva; así una
+revisión actualiza la página con la que se compartió. Por la API, `name` en
+`POST .../visuals/{id}/publish` sigue eligiendo la aplicación. Guardar requiere `artifacts:edit`.
 
 **Desde un delegado.** Un dibujo se queda en el run que lo hizo, así que un agente
 que trabaja como delegado de otro agente no dibuja: `draw` se lo dice, y describe la

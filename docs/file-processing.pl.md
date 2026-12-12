@@ -1,5 +1,5 @@
 ---
-source_sha: "db2d44a8cb51"
+source_sha: "4487bc85dcbd"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -83,7 +83,9 @@ zatwierdzenie. Brak nakładki jest tym, co to komunikuje.
 Wklejenie do pola edycji więcej niż **2000 znaków** wgrywa tekst jako
 `pasted-<date>.txt`, zamiast go wstawiać. Sama textarea zostaje nietknięta, więc
 pytanie da się napisać obok rzeczy, której dotyczy, a transkrypcja trzyma
-załącznik zamiast jednego ogromnego dymka.
+załącznik zamiast jednego ogromnego dymka. Wysłane bez niczego wpisanego obok
+wklejenie jest prośbą: agent dostaje polecenie zrobienia tego, o co prosi
+wklejony tekst, a nie analizy załączonego pliku.
 
 Próg jest całym projektem tego zachowania. Ktoś, kto wkleja akapit i naciska
 enter, chciał, żeby to *był* komunikat, więc próg leży powyżej wszystkiego, co

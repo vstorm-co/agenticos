@@ -76,7 +76,9 @@ appearing is what says so.
 Pasting more than **2000 characters** into the composer uploads the text as
 `pasted-<date>.txt` instead of inserting it. The textarea is left untouched, so
 the question gets typed beside the thing it is about, and the transcript holds an
-attachment rather than one enormous bubble.
+attachment rather than one enormous bubble. Sent with nothing typed beside it,
+the paste is the request: the agent is told to do what the pasted text asks,
+rather than to analyse an attached file.
 
 The threshold is the whole of the design. Somebody who pastes a paragraph and
 presses enter meant that to *be* the message, so it sits above anything a person

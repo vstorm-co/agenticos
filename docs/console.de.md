@@ -1,5 +1,5 @@
 ---
-source_sha: "abcd6432dd15"
+source_sha: "5e0d1b820bbd"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -184,7 +184,7 @@ Sekundäre Schaltflächen und Filter teilen eine deutlichere Füllfläche, kontr
 
 Persönliche Einstellungen verwenden am Desktop horizontale Tabs und am Telefon ein Abschnittsmenü. Erläuterungen öffnen sich über Informationsschaltflächen; Feldanforderungen, Validierungsfehler und Warnungen vor Löschaktionen bleiben sichtbar. Konto enthält Passwortänderungen und aktive Sitzungen.
 
-Gesprächstitel stehen in der Chatliste zuerst, Agentennamen und Aktivität darunter. Suche, Filter, das Board und Neuer Chat teilen sich die Kopfzeile. Die Aktionen einer Zeile erscheinen über ihrem Ende, solange der Zeiger darauf liegt oder sie den Fokus hat, sodass der Titel sonst die ganze Breite hat. Kopfzeilenfilter öffnen sich unter ihrer Schaltfläche, Filter der eingeklappten Leiste daneben. Die Begrüßung im Hauptchat zeigt den aktiven Agenten.
+Gesprächstitel stehen in der Chatliste zuerst, Agentennamen und Aktivität darunter. Suche, Filter, das Board und Neuer Chat teilen sich die Kopfzeile. Die Aktionen einer Zeile erscheinen über ihrem Ende, solange der Zeiger darauf liegt oder sie den Fokus hat, sodass der Titel sonst die ganze Breite hat. Kopfzeilenfilter öffnen sich unter ihrer Schaltfläche. Zur Leiste eingeklappt, behält die Liste über den Gesichtern nur **Neuer Chat**; Suche, Filter und das Board kehren zurück, wenn sie geöffnet wird. Die Begrüßung im Hauptchat zeigt den aktiven Agenten.
 
 Wenn die Gesprächsliste freien Platz hat, öffnet sie ältere Datumsgruppen, bis der Bereich gefüllt ist. Projektgruppen beachten ebenfalls die gespeicherten manuellen Entscheidungen: Eine eingeklappte Gruppe bleibt geschlossen, bis du sie wieder öffnest, auch beim Wechsel des aktiven Gesprächs.
 
@@ -256,7 +256,7 @@ Mitglieder können diese Auswahl unter **Einstellungen → Profil → Meine Navi
 
 Der Editor hat keine eigene Vorschau: Das Ergebnis ist die Seitenleiste daneben. Er führt die Bereiche in einer Spalte auf, von oben nach unten wie die Seitenleiste, die er bearbeitet, behält in seiner Fußzeile nur Verwerfen und Speichern und öffnet sich auf dem Smartphone als Sheet.
 
-Eine leere Auswahl blendet bewusst alle primären Einträge aus. Seiten, die die Organisation anbietet, die Auswahl aber ausblendet, bleiben einen Klick entfernt unter **Mehr**, der letzten Zeile der Seitenleiste: Sie listet nur Seiten, die die Person öffnen darf, erscheint auf der eingeklappten Leiste als Symbol mit dem Namen im Tooltip, ebenso in der Schublade auf dem Smartphone, und fehlt, wenn nichts ausgeblendet ist.
+Eine leere Auswahl blendet bewusst alle primären Einträge aus. Seiten, die die Organisation anbietet, die Auswahl aber ausblendet, bleiben einen Klick entfernt unter **Mehr**, der letzten Zeile der Seitenleiste: Es öffnet sich neben der Seitenleiste und listet nur Seiten, die die Person öffnen darf, unter den Überschriften der vollen Seitenleiste, erscheint auf der eingeklappten Leiste als Symbol mit dem Namen im Tooltip, ebenso in der Schublade auf dem Smartphone, und fehlt, wenn nichts ausgeblendet ist.
 
 Navigationsentwürfe erfordern **Speichern** und warnen vor dem Verlassen mit ungespeicherten Änderungen. Kontoeinstellungen, Organisationswechsel und Administratorzugriff bleiben erreichbar. Das Ausblenden einer Seite entzieht keine Berechtigung: Berechtigte Personen können ihre URL weiterhin öffnen. Die normale Berechtigungsprüfung erfolgt nach dem Darstellungsfilter.
 
@@ -380,9 +380,9 @@ Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie a
 
 Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
-Ein Punkt an der Ecke jedes Gesichts zeigt den Zustand: grün, während der Agent denkt oder ein Werkzeug ausführt, bernsteinfarben, während er auf Ihre Freigabe oder Antwort wartet, rot, wenn er angehalten hat, schwarz, solange eine fertige Antwort ungeöffnet ist, blassgrün, solange er untätig und bereit ist, und ein leerer Ring auf einem ausgegrauten Gesicht für einen unveröffentlichten Entwurf. Der Bereich fragt neu, sobald ein Chat-Zug beginnt oder endet, sodass der Punkt Ihren eigenen Chats sofort folgt.
+Ein Ring um jedes Gesicht zeigt den Zustand: ein Bogen in der Farbe des Agenten dreht sich, während er denkt oder ein Werkzeug ausführt, ein bernsteinfarbener Ring atmet, während er auf Ihre Freigabe oder Antwort wartet, ein roter Ring bleibt, wenn er angehalten hat, und ein grüner Haken sitzt an der Ecke, solange eine fertige Antwort ungeöffnet ist. Ein untätiger Agent hat nichts um sein Gesicht, ein unveröffentlichter Entwurf ist ausgegraut. Mit reduzierter Bewegung ist der Bogen ein stiller Ring. Der Bereich fragt neu, sobald ein Chat-Zug beginnt oder endet, sodass der Ring Ihren eigenen Chats sofort folgt.
 
-Nichts dreht sich; die Zeile eines denkenden Agenten endet mit drei bewegten Punkten. Zur Leiste eingeklappt, behält die Chatliste diese Gesichter mit ihren Punkten über den Chats: Beim Zeigen nennt ein Gesicht den Agenten und was er tut, und ein Klick öffnet dasselbe wie seine Zeile. Die Zeile unter dem Namen sagt, worum der Run Sie bittet oder was dabei herauskam:
+Während er arbeitet, gleitet ein Licht über die Zeile unter seinem Namen. Zur Leiste eingeklappt, behält die Chatliste diese Gesichter mit ihren Ringen über den Chats: Beim Zeigen nennt ein Gesicht den Agenten und was er tut, und ein Klick öffnet dasselbe wie seine Zeile. Die Zeile unter dem Namen sagt, worum der Run Sie bittet oder was dabei herauskam:
 
 | Zustand | Die Zeile sagt |
 |---|---|
@@ -392,7 +392,7 @@ Nichts dreht sich; die Zeile eines denkenden Agenten endet mit drei bewegten Pun
 | Antwort bereit | Die erste Zeile der Antwort |
 | Angehalten | Die erste Zeile des Grundes |
 
-Ein Run in einem Projekt-Chat nennt das Projekt. Ein Monitorsymbol neben dem Namen bedeutet, dass ein Run seinen Browser oder Desktop offen hat.
+Ein Run in einem Projekt-Chat nennt das Projekt. Ein Monitorsymbol neben dem Namen bedeutet, dass ein Run seinen Browser oder Desktop offen hat. Ein Agent mit mehr als einem Run gleichzeitig, etwa zwei Chats oder einem Chat und einer Routine, zeigt ihre Anzahl neben seinem Namen, zum Beispiel **×2**; seine Zeile folgt dem anspruchsvollsten Run.
 
 Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder bei einem untätigen Agent Ihren letzten Chat mit ihm, einen neuen, wenn es keinen gibt, und bei einem Entwurf den Builder. Der Stift neben einem veröffentlichten Agent beginnt immer einen neuen Chat. Lassen Sie den Zeiger auf einer Zeile ruhen oder drücken Sie darauf die Pfeiltaste nach rechts, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
 
@@ -976,11 +976,12 @@ Die Konsole berücksichtigt Höhe und vertikalen Versatz des sichtbaren Bereichs
 **Zeichnungen.** Ein Agent mit [Visuals](reference/capabilities.md#visuals)
 zeichnet unter seiner Nachricht - ein Diagramm, eine Erklärung mit Schiebereglern, eine
 3D-Szene - und Sie sehen sie entstehen, während sie geschrieben wird; ihre Skripte
-starten, wenn sie vollständig ist. Das Panel zeigt die ganze Zeichnung, passend zum
-Gespräch, mit Schaltflächen für den Seitenbereich, Code, Herunterladen, Kopieren eines SVG als
+starten, wenn sie vollständig ist. Das Panel zeigt die ganze Zeichnung, höchstens
+eine Spalte breit, mit Schaltflächen in ihrer Ecke für den Seitenbereich, Code, Herunterladen, Kopieren eines SVG als
 Bild, Zoomen und Speichern als [App](artifacts.md#visuals) mit einem Link zum
 Teilen. Meldet eine Zeichnung einen Fehler, weiß der Agent schon davon; **Beheben**
-fragt erneut. Auf einem Telefon öffnet ein Tippen sie im Arbeitsbereich.
+fragt erneut. Überarbeitet der Agent eine Zeichnung in derselben Antwort, wird nur
+die Überarbeitung gezeigt. Auf einem Telefon öffnet ein Tippen sie im Arbeitsbereich.
 Die Karte **Neueste Visuals** auf dem Dashboard zeigt die zuletzt für Sie
 gezeichneten, jede öffnet das Gespräch, in dem sie entstand.
 
@@ -1270,7 +1271,7 @@ Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
 Jede Nachricht ist eine Sprechblase: die eines Agenten in einem hellen Ton seiner Avatarfarbe mit einer feinen Linie darin, die eines Teammitglieds auf Weiß und Ihre eigene in sanftem Grau, auf einem einfarbigen Hintergrund. Die Uhrzeit steht über der ersten Nachricht, bei jedem neuen Tag und nach einer Stunde ohne Nachrichten, statt unter jeder Nachricht.
 
-Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji (**+** bietet mehr). In derselben Leiste können Sie **Antworten** wählen oder **⋯** öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort. Auf dem Smartphone halten Sie einen Finger auf eine Nachricht für dieselben Reaktionen und Aktionen und ziehen sie zur Seite, um zu antworten.
+Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji (**+** bietet mehr). In derselben Leiste können Sie **Antworten** wählen oder **⋯** öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort. Eine lange Antwort wiederholt die Leiste an ihrem Ende, sodass Sie nicht zurückscrollen müssen: zuerst Kopieren, dann die Reaktionen, **Antworten** und **⋯**, daneben Zeitpunkt und Kosten. Auf dem Smartphone halten Sie einen Finger auf eine Nachricht für dieselben Reaktionen und Aktionen und ziehen sie zur Seite, um zu antworten.
 
 Reaktionen sind sozial. Sie stehen mit den Gesichtern der Reagierenden an der Nachricht, und jeder, der den Chat lesen darf, kann eine hinzufügen. Eine Reaktion zählt nie als Bewertung. Der Agent, der eine Antwort geschrieben hat, liest die Reaktionen darauf zu Beginn seines nächsten Zugs, als Emoji und Namen der Reagierenden. Bewertungen bleiben dort, wo Dashboards, Evals und Datasets sie lesen: Der Chat fragt **War das hilfreich?** unter der neuesten Antwort, solange der Zeiger darauf ruht, und **Diese Antwort bewerten** in **⋯** fragt unter jeder anderen.
 

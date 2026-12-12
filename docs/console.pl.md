@@ -1,5 +1,5 @@
 ---
-source_sha: "abcd6432dd15"
+source_sha: "5e0d1b820bbd"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -178,7 +178,7 @@ Przyciski drugorzędne i filtry mają wspólne, wyraźniejsze wypełnienie, kont
 
 Ustawienia osobiste mają poziome zakładki na komputerze i menu sekcji na telefonie. Objaśnienia otwierają się pod przyciskami informacji; wymagania pól, błędy walidacji i ostrzeżenia przy usuwaniu pozostają widoczne. Konto zawiera zmianę hasła i aktywne sesje.
 
-Tytuły rozmów są pierwszą linią listy czatów, z nazwami agentów i aktywnością poniżej. Wyszukiwanie, filtry, tablica i Nowy czat dzielą nagłówek. Akcje wiersza pojawiają się nad jego końcem, gdy wskazuje go kursor lub ma fokus, więc poza tym tytuł ma pełną szerokość. Filtry nagłówka otwierają się pod przyciskiem, a filtry zwiniętej szyny obok niego. Powitanie w głównym czacie pokazuje aktywnego agenta.
+Tytuły rozmów są pierwszą linią listy czatów, z nazwami agentów i aktywnością poniżej. Wyszukiwanie, filtry, tablica i Nowy czat dzielą nagłówek. Akcje wiersza pojawiają się nad jego końcem, gdy wskazuje go kursor lub ma fokus, więc poza tym tytuł ma pełną szerokość. Filtry nagłówka otwierają się pod przyciskiem. Zwinięta do szyny lista zostawia nad twarzami tylko **Nowy czat**; wyszukiwanie, filtry i tablica wracają po jej rozwinięciu. Powitanie w głównym czacie pokazuje aktywnego agenta.
 
 Gdy lista rozmów ma wolne miejsce, rozwija kolejne starsze grupy dat aż do zapełnienia panelu. Grupy projektów również respektują zapisane wybory: ręcznie zwinięta grupa pozostaje zwinięta, dopóki jej nie rozwiniesz, także po zmianie aktywnej rozmowy.
 
@@ -250,7 +250,7 @@ Użytkownik może zawęzić ten wybór w **Ustawienia → Profil → Moje menu**
 
 Edytor nie ma własnego podglądu: wynikiem jest sidebar obok. Wypisuje sekcje w jednej kolumnie, z góry na dół jak sidebar, który edytuje, w stopce zostawia tylko Odrzuć i Zapisz, a na telefonie otwiera się jako arkusz od dołu.
 
-Pusta lista celowo ukrywa wszystkie główne pozycje. Strony, które organizacja udostępnia, a wybór ukrywa, zostają o jedno kliknięcie dalej pod **Więcej**, ostatnim wierszem sidebara: lista obejmuje tylko strony, które ta osoba może otworzyć, na zwiniętym pasku to ikona z nazwą w podpowiedzi, pojawia się też w szufladzie na telefonie i znika, gdy nic nie jest ukryte.
+Pusta lista celowo ukrywa wszystkie główne pozycje. Strony, które organizacja udostępnia, a wybór ukrywa, zostają o jedno kliknięcie dalej pod **Więcej**, ostatnim wierszem sidebara: otwiera się obok sidebara i obejmuje tylko strony, które ta osoba może otworzyć, pod nagłówkami pełnego sidebara, na zwiniętym pasku to ikona z nazwą w podpowiedzi, pojawia się też w szufladzie na telefonie i znika, gdy nic nie jest ukryte.
 
 Zmiany menu wymagają **Zapisu**, a opuszczenie strony z niezapisanym wyborem wyświetla ostrzeżenie. Ustawienia konta, przełączanie organizacji i dostęp administratora pozostają osiągalne. Ukrycie strony nie odbiera uprawnień: uprawniona osoba nadal otworzy jej URL. Zwykłe sprawdzenie uprawnień działa po filtrowaniu widoku.
 
@@ -368,9 +368,9 @@ Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla 
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
-Kropka w rogu twarzy pokazuje stan: zielona, gdy agent myśli lub używa narzędzia, bursztynowa, gdy czeka na twoją akceptację lub odpowiedź, czerwona, gdy się zatrzymał, czarna, dopóki gotowa odpowiedź jest nieotwarta, bladozielona, gdy agent jest bezczynny i gotowy, oraz pusty pierścień na wyszarzonej twarzy dla nieopublikowanego szkicu. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc kropka od razu nadąża za twoimi czatami.
+Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, czerwony pierścień zostaje, gdy się zatrzymał, a zielony ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
 
-Nic się nie obraca; linia myślącego agenta kończy się trzema ruchomymi kropkami. Zwinięta do paska lista czatów zachowuje te twarze z kropkami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
+Gdy agent pracuje, po linii pod jego nazwą przesuwa się światło. Zwinięta do paska lista czatów zachowuje te twarze z pierścieniami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
 
 | Stan | Linia mówi |
 |---|---|
@@ -380,7 +380,7 @@ Nic się nie obraca; linia myślącego agenta kończy się trzema ruchomymi krop
 | Odpowiedź gotowa | Pierwszą linię odpowiedzi |
 | Zatrzymany | Pierwszą linię powodu |
 
-Run w czacie projektu podaje nazwę projektu. Znak monitora obok nazwy oznacza, że run ma otwartą przeglądarkę lub pulpit.
+Run w czacie projektu podaje nazwę projektu. Znak monitora obok nazwy oznacza, że run ma otwartą przeglądarkę lub pulpit. Agent, który ma naraz więcej niż jeden run, na przykład dwa czaty albo czat i rutynę, pokazuje ich liczbę obok nazwy, na przykład **×2**; jego linia dotyczy najbardziej wymagającego runu.
 
 Kliknięcie wiersza otwiera miejsce pracy: rozmowę najpilniejszego runu, sam run, gdy nie ma rozmowy, a dla bezczynnego agenta twój ostatni czat z nim, nowy, gdy żadnego nie ma, albo builder szkicu. Ołówek obok opublikowanego agenta zawsze zaczyna nowy czat. Zatrzymaj kursor na wierszu albo naciśnij na nim strzałkę w prawo, aby zobaczyć każdy run. Z tej listy możesz:
 
@@ -918,10 +918,11 @@ Konsola śledzi wysokość widocznego obszaru i jego przesunięcie w pionie. Po 
 **Rysunki.** Agent z [Wizualizacjami](reference/capabilities.md#visuals) rysuje pod
 swoją wiadomością - diagram, explainer z suwakami, scenę 3D - a ty widzisz, jak powstaje
 w trakcie pisania; jego skrypty startują po zakończeniu. Panel pokazuje cały rysunek,
-dopasowany do rozmowy, z przyciskami do otwarcia w panelu bocznym, pokazania kodu, pobrania,
+najwyżej na szerokość kolumny, z przyciskami w jego rogu do otwarcia w panelu bocznym, pokazania kodu, pobrania,
 skopiowania SVG jako obrazu, powiększenia i zapisu jako
 [aplikacji](artifacts.md#visuals) z linkiem do udostępnienia. Gdy rysunek zgłosi błąd,
-agent już o nim wie; **Napraw** prosi go ponownie. Na telefonie stuknięcie otwiera go w
+agent już o nim wie; **Napraw** prosi go ponownie. Gdy agent poprawia rysunek w tej
+samej odpowiedzi, widać tylko poprawioną wersję. Na telefonie stuknięcie otwiera go w
 obszarze roboczym. Karta **Ostatnie wizualizacje** na dashboardzie pokazuje najnowsze
 rysunki zrobione dla ciebie, a każdy otwiera rozmowę, w której powstał.
 
@@ -1189,7 +1190,7 @@ okresie oraz trzech najczęstszych agentów.
 
 Każda wiadomość jest dymkiem: wiadomość agenta w jasnym odcieniu koloru jego awatara z cienką obwódką w tym kolorze, członka zespołu na białym tle, a twoja na jasnoszarym, na jednolitym tle. Godzina pojawia się nad pierwszą wiadomością, przy każdym nowym dniu i po godzinie bez wiadomości, a nie pod każdą wiadomością.
 
-Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** pokazuje więcej). W tym samym rzędzie możesz wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
+Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** pokazuje więcej). W tym samym rzędzie możesz wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź. Długa odpowiedź powtarza ten rząd na końcu, więc nie trzeba przewijać do góry: najpierw kopiowanie, potem reakcje, **Odpowiedz** i **⋯**, a obok czas i koszt. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
 
 Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako emoji i imiona osób, które zareagowały. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, gdy wskaźnik na niej spoczywa, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
 

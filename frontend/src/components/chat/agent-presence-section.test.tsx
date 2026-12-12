@@ -409,6 +409,19 @@ describe("AgentPresenceSection", () => {
     expect(push).toHaveBeenCalledWith("/runs?run=r2");
     expect(onOpenConversation).not.toHaveBeenCalled();
   });
+
+  it("counts an agent's runs beside its name when it has more than one, beside the elapsed time", () => {
+    listed.mockReturnValue([
+      agent("a1", "AgenticOS", [run(), run({ run_id: "r2", place_label: "Solar system" })]),
+      agent("a2", "Scout", [run({ run_id: "r3" })]),
+    ]);
+    renderSection();
+
+    expect(row("AgenticOS")).toHaveTextContent("×2");
+    expect(within(row("AgenticOS")).getByText("2 runs")).toHaveClass("sr-only");
+    expect(row("AgenticOS").parentElement).toHaveTextContent("1m");
+    expect(row("Scout").querySelector("[data-agent-run-count]")).toBeNull();
+  });
 });
 
 describe("AgentPresenceRail", () => {

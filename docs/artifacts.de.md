@@ -1,5 +1,5 @@
 ---
-source_sha: "5d53759be484"
+source_sha: "e5782159e860"
 ---
 
 # Apps { #artifacts }
@@ -1188,21 +1188,27 @@ der gespeicherten Seite. Der Rahmen meldet seine Größe, seine Fehler und einen
 Herzschlag; eine Zeichnung, die nicht mehr schlägt, wird geschlossen, statt den Tab
 festzuhalten.
 
-**Im Chat.** Eine Zeichnung steht im Gespräch selbst, ohne Karte darum, ab dem
-linken Rand des Nachrichtentexts: ein SVG wird nach seiner `viewBox` eingepasst und
-über 560 Pixeln verkleinert, eine Seite wird in der Breite der Spalte gesetzt und
-über 900 verkleinert. Eine ruhige Zeile darunter nennt sie und sagt, ob sie noch
-gezeichnet wird; *Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die
-Mermaid-Quelle), *Als Bild kopieren* für ein SVG, *In Apps speichern* und
-*Seitenbereich öffnen* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
-auf einem Touchscreen immer. Während sie gestreamt wird, behält die Zeichnung die
-Höhe, die ihr Aufruf angegeben hat, auf einem leichten Ton, damit sich das Gespräch
-unter dem Leser nicht verschiebt. Auf einem Telefon öffnet ein Tippen auf die
-Vorschau sie über dem Gespräch. Der Zoom sitzt unten
-rechts in der Zeichnung, solange der Zeiger darauf ist: ein SVG wird größer
-gezeichnet, eine Seite skaliert, und der Rahmen scrollt, sobald die Zeichnung ihm
-entwächst. Ein Fehler, den die Zeichnung meldet, kommt mit *Beheben*, das den
-Agent fragt.
+**Im Chat.** Eine Zeichnung steht im Gespräch selbst, ohne Karte darum und ohne
+Textzeile darunter, ab dem linken Rand des Nachrichtentexts und höchstens 672
+Pixel breit: ein SVG wird nach seiner `viewBox` eingepasst und über 480 Pixeln
+verkleinert, eine Seite wird in dieser Breite gesetzt und über 640 verkleinert.
+*Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die Mermaid-Quelle), *Als
+Bild kopieren* für ein SVG, *In Apps speichern*, *Seitenbereich öffnen* und der
+Zoom sitzen in einer Zeile darunter, sichtbar, solange der Zeiger über der
+Zeichnung ist oder eine Schaltfläche der Zeile den Tastaturfokus hat - nie auf der
+Zeichnung, wo sie deren eigene Schaltflächen verdecken würden. Bevor etwas davon
+ankommt, steht der Rahmen in seiner Anfangshöhe, über den ein Licht gleitet; er
+bleibt verdeckt, bis auf der Seite etwas zu sehen ist, dann blendet die Zeichnung
+ein, und was danach hereinströmt, gleitet an seinen Platz. Während sie gestreamt
+wird, sagt eine Zeile darunter, dass sie gezeichnet wird, und die Zeichnung behält
+die Höhe, die ihr Aufruf angegeben hat, damit sich das Gespräch unter dem Leser
+nicht verschiebt. Überarbeitet der Agent
+eine Zeichnung in derselben Antwort - meist, um einen gemeldeten Fehler zu
+beheben -, wird nur die Überarbeitung gezeigt. Auf einem Telefon öffnet ein Tippen
+auf die Vorschau sie über dem Gespräch, mit denselben Schaltflächen in ihrer
+Kopfzeile. Der Zoom zeichnet ein SVG größer und skaliert eine Seite, und der Rahmen
+scrollt, sobald die Zeichnung ihm entwächst. Ein Fehler, den die Zeichnung meldet,
+geht während des Durchlaufs an den Agent; *Beheben* in der Zeile fragt ihn erneut.
 
 Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
 2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
@@ -1247,7 +1253,11 @@ Markdown-Tabelle für genaue Werte, `create_chart` für Zahlen zum Ansehen - sod
 Zeichnung, um zu erklären, wie sich etwas bewegt, ein Werkzeug für den Moment zu
 bauen oder Orten auf einer Karte zu folgen. Seine Vorlagen sind ein Diagramm, eine
 Erklärung mit Reglern, ein 3D-Flugzeug mit Nicken, Rollen und Gieren, ein Rechner
-und eine Reiseroute. Ein leerer Chat mit einem Agent, der zeichnet, öffnet mit je
+und eine Reiseroute; sie zeigen funktionierende Technik, kein Aussehen zum
+Wiederholen. Der Skill lässt den Agent für jede Zeichnung eine Richtung wählen -
+ruhig und genau für ein Diagramm oder ein Werkzeug, redaktionell für eine
+Erklärung, eine beleuchtete eigene Welt für eine Szene oder ein Spiel, Farbe und
+Typografie für ein Plakat - statt eines Stils für alle. Ein leerer Chat mit einem Agent, der zeichnet, öffnet mit je
 einem Starter dafür. Wer Visuals im Builder einschaltet, bindet auch Charts.
 
 **Herunterladen.** Eine von der Festplatte geöffnete Datei hat keinen Rahmen um
@@ -1257,14 +1267,17 @@ Handler, eingebettete Dokumente und jeden Verweis außerhalb der Datei. Eine Sei
 öffnet sich mit der Richtlinie des Rahmens vor allem, was sie geschrieben hat, und
 lädt ihre Bibliotheken vom Artefakt-Origin dieses Deployments.
 
-**Als App speichern.** *In Apps speichern* nimmt einen Titel und einen Namen, beide
-vorausgefüllt, und veröffentlicht das Visual als Version einer App unter dem Agent,
+**Als App speichern.** *In Apps speichern* fragt nur nach einem Titel, vorausgefüllt,
+und veröffentlicht das Visual als Version einer App unter dem Agent,
 dessen Turn es gezeichnet hat, in der Umgebung, in der dieser Turn lief, im Besitz der Person, die speichert, und privat, bis
 sie es teilt. Der Server baut das Visual aus dem Transkript neu - Überarbeitungen
 angewendet - statt Bytes aus dem Browser zu nehmen, sodass die App genau das ist, was
-der Agent gezeichnet hat. Unter einem Namen gespeichert, den die Person schon hat, wird
-es eine Version dieser App - so aktualisiert eine Überarbeitung einer gespeicherten
-Zeichnung die Seite, unter der sie geteilt wurde. Speichern erfordert `artifacts:edit`.
+der Agent gezeichnet hat. Der Name einer neuen App entsteht aus dem Titel und ist nie
+einer, unter dem der Agent schon eine App hat (`-2`, `-3` kommen dazu), sodass zwei
+Zeichnungen mit demselben Titel zwei Apps ergeben. Eine schon gespeicherte Zeichnung -
+oder ihre Überarbeitung - aktualisiert diese App mit einer neuen Version; so
+aktualisiert eine Überarbeitung die Seite, unter der sie geteilt wurde. Über die API
+wählt `name` in `POST .../visuals/{id}/publish` weiterhin die App. Speichern erfordert `artifacts:edit`.
 
 **Aus einem Delegate.** Eine Zeichnung bleibt in dem Run, der sie gemacht hat, also
 zeichnet ein Agent, der als Delegate eines anderen Agents arbeitet, nicht: `draw`

@@ -26,6 +26,7 @@ import json
 import logging
 import re
 import secrets
+import unicodedata
 import weakref
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -699,6 +700,47 @@ def apply_replacements(source: str, replacements: Sequence[tuple[str, str]]) -> 
 def valid_name(name: str) -> bool:
     """Whether a name is one an app may have - :data:`NAME_PATTERN`."""
     return re.fullmatch(NAME_PATTERN, name) is not None
+
+
+def name_from_title(title: str) -> str:
+    """An app name made from a title: lower case, accents dropped, words joined by hyphens.
+
+    `"Flight lab · How a plane turns"` is `flight-lab-how-a-plane-turns`; a title
+    with nothing to keep is `visual`.
+    """
+    plain = unicodedata.normalize("NFKD", title.replace("ł", "l").replace("Ł", "L"))
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    return slug[:64].rstrip("-") or "visual"
+
+
+async def free_name(
+    db: AsyncSession, *, organization_id: UUID, agent_id: UUID, run_id: UUID | None, title: str
+) -> str:
+    """A name for a new app of this agent, made from its title and not one it has yet.
+
+    `-2`, `-3` and on are added until the name is free in the environment the run
+    answered from, so saving a second drawing with the same title makes a second
+    app rather than a new version of somebody's first.
+    """
+    base = name_from_title(title)
+    environment_id = await _environment_of_run(
+        db, run_id=run_id, organization_id=organization_id, agent_id=agent_id
+    )
+    number = 1
+    while True:
+        suffix = "" if number == 1 else f"-{number}"
+        name = base[: 64 - len(suffix)].rstrip("-") + suffix
+        taken = await artifact_repo.get_by_identity(
+            db,
+            organization_id=organization_id,
+            agent_id=agent_id,
+            environment_id=environment_id,
+            name=name,
+        )
+        if taken is None:
+            return name
+        number += 1
 
 
 def publish_problem(*, name: str, media_type: ArtifactMediaType, data: bytes) -> str | None:

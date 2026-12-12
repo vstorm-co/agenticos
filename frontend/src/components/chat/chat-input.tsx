@@ -673,9 +673,12 @@ export function ChatInput({
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
+    // A long paste becomes a file, but it is what the person wrote: sent on its
+    // own it is the request, not a document to analyse.
+    const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
     const send = (sent: Mentionable[]) => {
       onSend(
-        trimmed || t("analyzeFiles"),
+        trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
         files?.map((f) => f.id),
         files,
         sent.length > 0 ? sent : undefined,

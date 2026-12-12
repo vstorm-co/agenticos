@@ -1,5 +1,5 @@
 ---
-source_sha: "db2d44a8cb51"
+source_sha: "4487bc85dcbd"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -87,7 +87,9 @@ es lo que lo dice.
 Pegar más de **2000 caracteres** en el campo de redacción sube el texto como
 `pasted-<date>.txt` en lugar de insertarlo. El textarea se queda intacto, así que
 la pregunta se escribe al lado de aquello sobre lo que trata, y la transcripción
-guarda un adjunto en vez de una burbuja enorme.
+guarda un adjunto en vez de una burbuja enorme. Enviado sin nada escrito al lado,
+lo pegado es la petición: se pide al agent que haga lo que pide el texto pegado,
+no que analice un archivo adjunto.
 
 El umbral es todo el diseño. Quien pega un párrafo y pulsa enter quería que eso
 *fuera* el mensaje, así que queda por encima de cualquier cosa que una persona

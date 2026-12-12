@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { PresenceBadge } from "@/components/agents/presence-badge";
+import { PresenceRing } from "@/components/agents/presence-ring";
+import { blobLook } from "@/lib/avatar-blob";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import type { AvatarMood } from "@/components/ui/avatar-face";
@@ -210,7 +211,11 @@ export function AgentPresenceRail({
       <ul aria-label={t("heading")} className="flex flex-col items-center gap-0.5" data-agent-rail>
         {items.map((agent) => {
           const top = agent.runs[0];
-          const status = top ? doing(top, t, tTools, action) : stateLabel(agent, t);
+          const doingNow = top ? doing(top, t, tTools, action) : stateLabel(agent, t);
+          const status =
+            agent.runs.length > 1
+              ? `${doingNow} · ${t("runCount", { count: agent.runs.length })}`
+              : doingNow;
           return (
             <li key={agent.agent_id}>
               <IconTooltip label={`${agent.name} · ${status}`}>
@@ -225,11 +230,11 @@ export function AgentPresenceRail({
                   }}
                   className="hover:bg-foreground/5 flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                 >
-                  <PresenceBadge
+                  <PresenceRing
                     state={agent.state}
                     label={stateLabel(agent, t)}
                     draft={agent.draft}
-                    idleDot
+                    color={blobLook(agent.slug, agent.avatar_color).body}
                   >
                     <AgentAvatar
                       agentId={agent.agent_id}
@@ -240,7 +245,7 @@ export function AgentPresenceRail({
                       className="size-7"
                       mood={MOOD[agent.state]}
                     />
-                  </PresenceBadge>
+                  </PresenceRing>
                 </button>
               </IconTooltip>
             </li>
@@ -418,11 +423,11 @@ function AgentRow({
               screen ? "pr-28" : "pr-24",
             )}
           >
-            <PresenceBadge
+            <PresenceRing
               state={agent.state}
               label={stateLabel(agent, t)}
               draft={agent.draft}
-              idleDot
+              color={blobLook(agent.slug, agent.avatar_color).body}
             >
               <AgentAvatar
                 agentId={agent.agent_id}
@@ -433,10 +438,21 @@ function AgentRow({
                 className="size-7"
                 mood={MOOD[agent.state]}
               />
-            </PresenceBadge>
+            </PresenceRing>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 text-sm">
                 <span className="truncate">{agent.name}</span>
+                {/* Two chats or a chat and a routine at once read as one agent
+                    otherwise; the runs themselves are on the popover. */}
+                {agent.runs.length > 1 && (
+                  <span
+                    data-agent-run-count
+                    className="bg-foreground/[0.07] text-muted-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums"
+                  >
+                    <span aria-hidden>×{agent.runs.length}</span>
+                    <span className="sr-only">{t("runCount", { count: agent.runs.length })}</span>
+                  </span>
+                )}
                 {screen && (
                   <Monitor
                     className="text-muted-foreground size-3.5 shrink-0 group-focus-within/agent:hidden group-hover/agent:hidden"
@@ -453,28 +469,21 @@ function AgentRow({
                       ? "text-warning-ink"
                       : agent.state === "stopped"
                         ? "text-destructive"
-                        : "text-muted-foreground",
+                        : agent.state === "done"
+                          ? "text-success-ink"
+                          : "text-muted-foreground",
+                    // What it is doing, with a light passing over it while it does.
+                    inFlight(agent.state) && "shimmer-text",
                   )}
                 >
                   {via ? t("statusVia", { status, via }) : status}
-                  {agent.state === "thinking" && (
-                    <span className="typing-dots ml-1 py-0! align-middle" aria-hidden>
-                      <i className="size-1!" />
-                      <i className="size-1!" />
-                      <i className="size-1!" />
-                    </span>
-                  )}
                 </span>
               )}
             </span>
           </button>
         </PopoverAnchor>
         <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1 text-xs tabular-nums group-focus-within/agent:hidden group-hover/agent:hidden">
-          {top && inFlight(top.state)
-            ? elapsed(top)
-            : agent.runs.length > 1
-              ? t("more", { count: agent.runs.length - 1 })
-              : null}
+          {top && inFlight(top.state) ? elapsed(top) : null}
         </span>
         <span className="absolute top-1/2 right-1 hidden -translate-y-1/2 items-center group-focus-within/agent:flex group-hover/agent:flex">
           {screen && (

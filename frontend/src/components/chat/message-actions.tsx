@@ -268,6 +268,12 @@ interface MessageToolbarProps {
    * has one, so the row stands next to who wrote it rather than across the page.
    */
   inline?: boolean;
+  /**
+   * Under a long answer, where its reader finishes: Copy first, then the same
+   * reactions, Reply and "⋯", and the time and cost beside them rather than in
+   * the menu - the row at the top has scrolled out of view by then.
+   */
+  end?: boolean;
 }
 
 /**
@@ -289,6 +295,7 @@ export function MessageToolbar({
   compact = false,
   own = false,
   inline = false,
+  end = false,
 }: MessageToolbarProps) {
   const t = useTranslations("chat");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -296,13 +303,19 @@ export function MessageToolbar({
   if (!react && !reply && actions.length === 0) return null;
   // The reader's own message hangs its row from the transcript's left edge,
   // where what it opens would run leftwards over the chat list.
-  const align = own && !inline ? "start" : "end";
+  const align = (own && !inline) || end ? "start" : "end";
+  const copy = end ? actions.find((action) => action.id === "copy") : undefined;
+  const menu = copy ? actions.filter((action) => action !== copy) : actions;
   const row = (
     <div
       data-message-toolbar
       className={cn(
         "text-muted-foreground flex items-center gap-0.5",
-        inline ? "touch:hidden -my-1 me-1" : cn("absolute top-0", own ? "left-0" : "right-0"),
+        end
+          ? "touch:hidden -ms-1.5"
+          : inline
+            ? "touch:hidden -my-1 me-1"
+            : cn("absolute top-0", own ? "left-0" : "right-0"),
         // Unseen rather than `hidden` until the pointer rests on the message, so Tab
         // still reaches its buttons and focusing one shows the row.
         menuOpen || picking
@@ -310,6 +323,17 @@ export function MessageToolbar({
           : "opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100",
       )}
     >
+      {copy && (
+        <button
+          type="button"
+          onClick={copy.onSelect}
+          title={copy.label}
+          aria-label={copy.label}
+          className={cn(TURN_ACTION, "rounded-full")}
+        >
+          <copy.icon />
+        </button>
+      )}
       {react && (
         <ReactionPicker
           onPick={react}
@@ -330,7 +354,7 @@ export function MessageToolbar({
           <CornerUpLeft />
         </button>
       )}
-      {actions.length > 0 && (
+      {menu.length > 0 && (
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
@@ -343,7 +367,7 @@ export function MessageToolbar({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align={align} className="min-w-52">
-            {actions.map((action) => (
+            {menu.map((action) => (
               <DropdownMenuItem
                 key={action.id}
                 onSelect={action.onSelect}
@@ -354,7 +378,7 @@ export function MessageToolbar({
                 {action.label}
               </DropdownMenuItem>
             ))}
-            {meta && (
+            {meta && !end && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="font-normal">{meta}</DropdownMenuLabel>
@@ -363,9 +387,10 @@ export function MessageToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {end && meta && <span className="ms-2">{meta}</span>}
     </div>
   );
-  if (inline) return row;
+  if (inline || end) return row;
   return (
     <div
       className={cn(

@@ -1371,41 +1371,45 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       </button>
     </p>
   ) : null;
+  // Folded to its rail, the list keeps only a new chat: search and the board
+  // are a click away once it is opened, and three icons over the faces crowded them.
   const toolbar = (column = false) => (
     <div className={cn("flex shrink-0 items-center gap-0.5", column && "flex-col")}>
-      <IconButton
-        size="icon"
-        aria-label={ts("searchLabel")}
-        title={ts("searchLabel")}
-        onClick={() => setSearchOpen(true)}
-        className={HEADER_ICON}
-      >
-        <Search />
-      </IconButton>
-      {!column && filters()}
-      <IconButton
-        asChild
-        size="icon"
-        aria-label={ts("board")}
-        title={ts("board")}
-        className={HEADER_ICON}
-      >
-        <Link href={ROUTES.CHAT_BOARD}>
-          <SquareKanban />
-        </Link>
-      </IconButton>
       {!column && (
         <IconButton
           size="icon"
-          data-tour="chat-start"
-          aria-label={ts("newChat")}
-          title={ts("newChat")}
-          onClick={() => startNewChat()}
+          aria-label={ts("searchLabel")}
+          title={ts("searchLabel")}
+          onClick={() => setSearchOpen(true)}
           className={HEADER_ICON}
         >
-          <SquarePen />
+          <Search />
         </IconButton>
       )}
+      {!column && filters()}
+      {!column && (
+        <IconButton
+          asChild
+          size="icon"
+          aria-label={ts("board")}
+          title={ts("board")}
+          className={HEADER_ICON}
+        >
+          <Link href={ROUTES.CHAT_BOARD}>
+            <SquareKanban />
+          </Link>
+        </IconButton>
+      )}
+      <IconButton
+        size="icon"
+        data-tour={column ? undefined : "chat-start"}
+        aria-label={ts("newChat")}
+        title={ts("newChat")}
+        onClick={() => startNewChat()}
+        className={HEADER_ICON}
+      >
+        <SquarePen />
+      </IconButton>
       {column && sharedState.failed && (
         <IconButton
           size="icon"

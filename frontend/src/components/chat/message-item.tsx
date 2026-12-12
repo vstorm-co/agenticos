@@ -2,7 +2,7 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { MentionChip } from "./mention-chip";
@@ -122,6 +122,24 @@ interface MessageItemProps {
   request?: string;
 }
 
+/** Taller than this, an answer's actions wait at its end too: by the time its
+ * reader gets there, the row at the top has scrolled out of view. */
+const TALL_ANSWER_PX = 480;
+
+function useTall(enabled: boolean): [(node: HTMLDivElement | null) => void, boolean] {
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const [tall, setTall] = useState(false);
+  useEffect(() => {
+    if (!enabled || node === null || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(([entry]) =>
+      setTall((entry?.contentRect.height ?? 0) > TALL_ANSWER_PX),
+    );
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [enabled, node]);
+  return [setNode, enabled && tall];
+}
+
 export const MessageItem = memo(function MessageItem({
   message,
   delegations,
@@ -239,6 +257,7 @@ export const MessageItem = memo(function MessageItem({
   const meta = (
     <MessageMeta timestamp={message.timestamp} usage={isUser ? undefined : footerUsage} />
   );
+  const [measured, tall] = useTall(reachable && !isUser);
   const asking =
     canShowActions &&
     !isUser &&
@@ -384,6 +403,7 @@ export const MessageItem = memo(function MessageItem({
       )}
       <BubbleVoiceProvider value={voice}>
         <div
+          ref={measured}
           className={cn(
             "overflow-hidden",
             compact ? "space-y-1.5" : "space-y-2",
@@ -603,6 +623,18 @@ export const MessageItem = memo(function MessageItem({
             /* Not behind the hover: an answer that is only part of what was asked
              says so where it is read, not where the pointer happens to rest. */
             <PartialBadge reason={footerUsage.partial_reason} />
+          )}
+
+          {/* Right under the answer, before it asks whether it helped. */}
+          {tall && (
+            <MessageToolbar
+              actions={actions}
+              reply={reply}
+              react={react}
+              mine={mine}
+              meta={meta}
+              end
+            />
           )}
 
           {asking && (

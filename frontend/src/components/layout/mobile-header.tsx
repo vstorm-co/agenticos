@@ -79,7 +79,11 @@ export function MobileHeader() {
       </p>
       <div className="ml-auto flex items-center gap-1">
         {hasArchitect && <span aria-hidden data-architect-slot className="size-11 shrink-0" />}
-        <NotificationBell variant="icon" className={cn(ROUND_CHROME, "size-10")} />
+        <NotificationBell
+          variant="icon"
+          className={cn(ROUND_CHROME, "size-10")}
+          badgeRing="ring-background"
+        />
       </div>
     </header>
   );

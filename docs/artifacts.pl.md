@@ -1,5 +1,5 @@
 ---
-source_sha: "5d53759be484"
+source_sha: "e5782159e860"
 ---
 
 # Aplikacje { #artifacts }
@@ -1075,19 +1075,24 @@ skryptów i atrybutów `on*`; po zakończeniu zapisuje cały dokument, żeby jeg
 ruszyły, dokładnie tak jak na zapisanej stronie. Ramka zgłasza swój rozmiar, błędy i
 sygnał życia; rysunek, który przestaje go wysyłać, jest zamykany, zamiast blokować kartę.
 
-**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół, od lewej krawędzi
-tekstu wiadomości: SVG jest dopasowane po `viewBox` i zmniejszane powyżej 560 pikseli,
-strona jest układana w szerokości kolumny i zmniejszana powyżej 900. Cicha linia pod
-nim podaje jego nazwę i mówi, czy wciąż jest rysowany; *Pokaż kod*, *Pobierz*
+**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół i bez linii tekstu pod
+nim, od lewej krawędzi tekstu wiadomości i ma najwyżej 672 piksele szerokości: SVG
+jest dopasowane po `viewBox` i zmniejszane powyżej 480 pikseli, strona jest
+układana w tej szerokości i zmniejszana powyżej 640. *Pokaż kod*, *Pobierz*
 (`.svg`, `.html` albo źródło Mermaid), *Kopiuj jako obraz* dla SVG, *Zapisz w
-aplikacjach* i *Otwórz panel boczny* pojawiają się w tej linii, gdy kursor jest nad
-rysunkiem, a na ekranie dotykowym zawsze. Podczas streamingu rysunek trzyma
-wysokość zadeklarowaną w wywołaniu, na delikatnym tle, więc rozmowa nie przesuwa
-się pod czytelnikiem. Na telefonie stuknięcie w podgląd otwiera go nad rozmową.
-Powiększenie pojawia się w prawym dolnym rogu
-rysunku, gdy jest na nim kursor: SVG jest rysowane większe, strona skalowana, a
-ramka przewija się, gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek
-przychodzi z *Napraw*, które prosi agenta.
+aplikacjach*, *Otwórz panel boczny* i powiększenie są w rzędzie pod nim, widocznym,
+gdy kursor jest nad rysunkiem albo przycisk w rzędzie ma fokus klawiatury - nigdy
+na rysunku, gdzie zasłaniałyby jego własne przyciski. Zanim cokolwiek dotrze, ramka
+rysunku stoi w swojej początkowej wysokości, a przesuwa się po niej światło; zostaje
+zakryta, dopóki na stronie coś się nie pokaże, potem rysunek się pojawia, a to, co
+dochodzi w strumieniu, łagodnie wchodzi na miejsce. Podczas streamingu linia pod nim
+mówi, że jest rysowany, a rysunek trzyma wysokość zadeklarowaną w wywołaniu, więc
+rozmowa nie przesuwa się pod czytelnikiem. Gdy agent poprawia rysunek w tej samej odpowiedzi -
+najczęściej po to, by naprawić zgłoszony błąd - widać tylko poprawioną wersję. Na
+telefonie stuknięcie w podgląd otwiera go nad rozmową, a te same przyciski są w jego
+nagłówku. Powiększenie rysuje SVG większe i skaluje stronę, a ramka przewija się,
+gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek trafia do agenta w trakcie
+tury; *Napraw* w rzędzie prosi go ponownie.
 
 Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerokości
 2000 pikseli, z zachowaniem proporcji. PNG powstaje w przeglądarce i można je pobrać
@@ -1130,7 +1135,11 @@ wartości, `create_chart` dla liczb do obejrzenia - więc „teraz zrób wykres�
 tabelę w natywny wykres - a rysunek, by wyjaśnić, jak coś działa, zrobić narzędzie
 na chwilę albo śledzić miejsca na mapie. Jego szablony to diagram, objaśnienie z
 suwakami, samolot 3D z pochyleniem, przechyleniem i odchyleniem, kalkulator i
-plan podróży. Pusty czat z agentem, który rysuje, otwiera się z jednym starterem na
+plan podróży; pokazują działający mechanizm, a nie wygląd do powtarzania. Skill
+każe agentowi wybrać kierunek dla każdego rysunku - spokojny i dokładny dla
+diagramu albo narzędzia, redakcyjny dla objaśnienia, oświetlony własny świat dla
+sceny albo gry, kolor i typografia dla plakatu - zamiast jednego stylu dla
+wszystkich. Pusty czat z agentem, który rysuje, otwiera się z jednym starterem na
 każdy z nich. Włączenie Wizualizacji w Builderze podpina też Wykresy (Charts).
 
 **Pobieranie.** Plik otwarty z dysku nie ma wokół siebie ramki, więc pobrany plik
@@ -1139,13 +1148,16 @@ uruchomić albo sięgnąć na zewnątrz: skrypty, handlery, osadzone dokumenty i
 odwołanie poza plik. Strona otwiera się z polityką ramki przed wszystkim, co
 napisała, i ładuje biblioteki z originu artefaktów tego wdrożenia.
 
-**Zapis jako aplikacja.** *Zapisz w Aplikacjach* bierze tytuł i nazwę, obie wypełnione,
+**Zapis jako aplikacja.** *Zapisz w Aplikacjach* pyta tylko o tytuł, wypełniony,
 i publikuje wizual jako wersję aplikacji pod agentem, którego tura go narysowała,
 w środowisku, w którym ta tura działała, należącą do osoby, która zapisuje, i prywatną, dopóki jej nie udostępni. Serwer odtwarza
 wizual z transkryptu - z naniesionymi poprawkami - zamiast brać bajty z przeglądarki,
-więc aplikacja jest dokładnie tym, co narysował agent. Zapis pod nazwą, którą osoba już
-ma, dodaje wersję tej aplikacji - w ten sposób poprawka zapisanego rysunku aktualizuje
-stronę, którą udostępniono. Zapis wymaga `artifacts:edit`.
+więc aplikacja jest dokładnie tym, co narysował agent. Nazwa nowej aplikacji powstaje z
+tytułu i nigdy nie jest taka, pod jaką agent ma już aplikację (dochodzi `-2`, `-3`),
+więc dwa rysunki o tym samym tytule dają dwie aplikacje. Rysunek zapisany wcześniej -
+albo jego poprawka - aktualizuje tę aplikację nową wersją; w ten sposób poprawka
+aktualizuje stronę, którą udostępniono. Przez API `name` w `POST .../visuals/{id}/publish`
+nadal wskazuje aplikację. Zapis wymaga `artifacts:edit`.
 
 **Z delegata.** Rysunek zostaje w runie, który go zrobił, więc agent działający
 jako delegat innego agenta nie rysuje: `draw` mu to mówi, a on opisuje obraz w

@@ -846,6 +846,15 @@ describe("the collapsed rail", () => {
     );
   });
 
+  it("offers only a new chat over the faces, with search and the board left to the open list", async () => {
+    const rail = await collapse();
+
+    expect(within(rail).getByRole("button", { name: "New chat" })).toBeInTheDocument();
+    expect(within(rail).queryByRole("button", { name: "Search chats" })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Board" })).toBeNull();
+    expect(within(rail).queryByRole("button", { name: "Filter and sort" })).toBeNull();
+  });
+
   it("keeps earlier chats visible and reserves status marks for chats that need them", async () => {
     serve([
       { ...conversation("c-1", "Refund policy"), unread: true } as never,
@@ -921,16 +930,6 @@ describe("the collapsed rail", () => {
     const rail = await collapse();
 
     expect(await within(rail).findByRole("button", { name: "New conversation" })).toBeVisible();
-  });
-
-  it("keeps search and the board, and leaves filters to the list", async () => {
-    const rail = await collapse();
-
-    expect(within(rail).getByRole("link", { name: "Board" })).toBeVisible();
-    expect(within(rail).queryByRole("button", { name: "Filter and sort" })).toBeNull();
-    expect(within(rail).queryByRole("button", { name: "New chat" })).toBeNull();
-    await userEvent.click(within(rail).getByRole("button", { name: "Search chats" }));
-    expect(await screen.findByRole("dialog", { name: "Search chats" })).toBeVisible();
   });
 });
 

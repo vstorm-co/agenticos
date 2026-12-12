@@ -174,7 +174,7 @@ Secondary buttons and toolbar filters share a more visible filled surface, full-
 
 Personal settings uses horizontal tabs on desktop and a section menu on phones. Explanatory copy opens from information buttons; requirements, validation errors and destructive-action warnings stay visible. Account holds password changes and active sessions.
 
-Conversation titles lead the chat list, with agent names and activity below. Search, filters, the board and New chat share its header. A row's actions show over its end while it is pointed at or focused, so its title has the full width otherwise. Header filters open below their button; collapsed-rail filters open beside it. The main chat welcome shows the active agent and greeting.
+Conversation titles lead the chat list, with agent names and activity below. Search, filters, the board and New chat share its header. A row's actions show over its end while it is pointed at or focused, so its title has the full width otherwise. Header filters open below their button. Folded to its rail, the list keeps only **New chat** above the faces; search, filters and the board return when it opens. The main chat welcome shows the active agent and greeting.
 
 When the conversation list has spare height, it opens older date groups until the space is filled. Project groups follow the same saved manual choices: a group you collapse stays collapsed until you reopen it, including when its active conversation changes.
 
@@ -240,7 +240,7 @@ Members can narrow that selection under **Settings → Profile → My navigation
 
 The editor has no preview of its own: the sidebar beside it is the result. It lists the sections in one column, top to bottom like the sidebar it edits, keeps only Discard and Save in its footer, and opens as a bottom sheet on phones.
 
-An empty selection intentionally hides every primary entry. Pages the organization offers but the selection hides stay one click away under **More**, the last row of the sidebar: it lists only the pages the person may open, shows as an icon with its name in the tooltip on the collapsed rail, appears in the phone drawer too, and is absent when nothing is hidden.
+An empty selection intentionally hides every primary entry. Pages the organization offers but the selection hides stay one click away under **More**, the last row of the sidebar: it opens beside the sidebar and lists only the pages the person may open, under the headings the full sidebar uses, shows as an icon with its name in the tooltip on the collapsed rail, appears in the phone drawer too, and is absent when nothing is hidden.
 
 Navigation drafts require **Save** and warn before leaving with unsaved changes. Account settings, organization switching and administrator recovery remain reachable. Hiding a page does not revoke its permission: an authorized person can still open its URL. Normal permission checks run after presentation filtering.
 
@@ -357,9 +357,9 @@ The chat sidebar's **Agents** section lists the agents working for you: the ones
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
-A dot on the corner of each face shows the state: green while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, black while a finished answer is unopened, pale green while it is idle and ready, and a hollow ring, on a greyed face, for a draft you have not published. The section asks again the moment a chat turn starts or ends, so the dot follows your own chats at once.
+A ring around each face shows the state: an arc in the agent's own colour turns while it thinks or runs a tool, an amber ring breathes while it waits for your approval or answer, a red ring stays when it stopped, and a green tick sits on its corner while a finished answer is unopened. An idle agent has nothing around its face, and a draft you have not published is greyed. With reduced motion the arc is a still ring. The section asks again the moment a chat turn starts or ends, so the ring follows your own chats at once.
 
-Nothing turns; a thinking agent's line ends in three moving dots. Folded to its rail, the chat list keeps these faces and their dots above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
+While it works, a light passes over the line under its name. Folded to its rail, the chat list keeps these faces and their rings above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
 
 | State | The line says |
 |---|---|
@@ -369,7 +369,7 @@ Nothing turns; a thinking agent's line ends in three moving dots. Folded to its 
 | Answer ready | The first line of the answer |
 | Stopped | The first line of the reason |
 
-A run in a project chat names the project. A monitor mark beside the name means a run has its browser or desktop open.
+A run in a project chat names the project. A monitor mark beside the name means a run has its browser or desktop open. An agent with more than one run at a time, such as two chats or a chat and a routine, shows their count beside its name, for example **×2**; its line follows the most demanding run.
 
 Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or, for an idle agent, your last chat with it, a new one when you have none, and a draft's builder. The pen beside a published agent always starts a new chat. Rest the pointer on a row, or press the right arrow key on it, to list each run behind it. From that list you can:
 
@@ -901,10 +901,11 @@ The console tracks both the visible viewport’s height and its vertical offset.
 **Drawings.** An agent with [Visuals](reference/capabilities.md#visuals) draws
 under its message - a diagram, an explainer with sliders, a 3D scene - and you watch
 it appear while it is written; its scripts start once it is complete. The panel shows
-the whole drawing, sized to the conversation, with buttons to open it in the side
+the whole drawing, at most a column wide, with buttons over its corner to open it in the side
 panel, show its code, download it, copy an SVG as an image, zoom in, and save it as an
 [app](artifacts.md#visuals) with a link you can share. When a drawing reports an
-error, the agent has already been told; **Fix it** asks again. On a phone a tap opens
+error, the agent has already been told; **Fix it** asks again. When the agent revises
+a drawing in the same answer, only the revision is shown. On a phone a tap opens
 it in the workspace. The dashboard's **Recent visuals** card shows the latest ones drawn for
 you, each opening the conversation it was drawn in.
 
@@ -1161,7 +1162,7 @@ period's call minutes and calls and the top three agents.
 
 Every message is a bubble: an agent's in a light tint of its avatar colour with a hairline of it around, a teammate's on white and your own in soft grey, on a plain background. The time appears above the first message, at each new day and after an hour without messages, instead of under every message.
 
-Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
+Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost. A long answer repeats the row at its end, so you need not scroll back up: copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
 
 Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as emoji and the names of the people who reacted. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer while the pointer rests on it, and **Rate this answer** in **⋯** asks under any other.
 
