@@ -151,8 +151,9 @@ class MeetingRecordService:
 
         The chat starts with the member's turn naming the meeting, and the meeting's
         summary, call chat and transcript reach the agent with that turn, fenced as data:
-        anyone in the call could have said something that reads as an instruction. Each
-        call opens a new chat.
+        anyone in the call could have said something that reads as an instruction. The
+        turn says when they were taken and how much of the transcript they hold; they
+        are not updated, so asking again opens a new chat with what is recorded now.
 
         Raises:
             NotFoundError: There is no such meeting they may read.
@@ -162,6 +163,7 @@ class MeetingRecordService:
         meeting = await self.readable(ctx, meeting_id)
         user_id = member_of(ctx)
         title = meeting.title or "Untitled meeting"
+        material = await ask_material(self.db, meeting)
         conversation = await conversation_repo.create_conversation(
             self.db,
             organization_id=ctx.organization_id,
@@ -172,12 +174,12 @@ class MeetingRecordService:
             self.db,
             conversation_id=conversation.id,
             role="user",
-            content=f"I have questions about the meeting “{title}” of {meeting.created_at:%Y-%m-%d}.",
-            attachment_context="\n\n"
-            + as_data(
-                "The meeting, as the platform recorded it:",
-                await ask_material(self.db, meeting),
+            content=(
+                f"I have questions about the meeting “{title}” of {meeting.created_at:%Y-%m-%d}."
+                f"\n\n{material.scope}"
             ),
+            attachment_context="\n\n"
+            + as_data("The meeting, as the platform recorded it:", material.text),
             author_user_id=user_id,
         )
         return conversation, meeting

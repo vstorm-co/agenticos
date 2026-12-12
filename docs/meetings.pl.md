@@ -1,5 +1,5 @@
 ---
-source_sha: "c86a9a3997d1"
+source_sha: "00c8a7301720"
 ---
 
 # Spotkania { #meetings }
@@ -177,8 +177,11 @@ spotkania i to, na które z nich pójdzie bot.
 **Zapytaj agenta** otwiera prywatny czat dla każdego, kto czyta spotkanie, w
 którym odpowiada agent, którego bot był na spotkaniu. Pierwsza tura przekazuje
 agentowi podsumowanie, czat spotkania i transkrypcję jako dane do przeczytania, a
-nie instrukcje; długa transkrypcja jest przycinana. Każde kliknięcie otwiera nowy
-czat, a późniejsze usunięcie spotkania zostawia otwarte z niego czaty.
+nie instrukcje, i mówi czytającemu, kiedy je pobrano, z której wersji transkrypcji
+i ile jej linii; długa transkrypcja zachowuje początek i koniec. Czat nie
+aktualizuje się w trakcie spotkania: każde kliknięcie otwiera nowy czat z tym, co
+jest wtedy zapisane, a późniejsze usunięcie spotkania zostawia otwarte z niego
+czaty.
 
 ## Usuwanie i przechowywanie { #deleting }
 

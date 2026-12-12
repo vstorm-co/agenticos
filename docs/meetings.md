@@ -167,9 +167,11 @@ them get a bot.
 
 **Ask an agent** opens a private chat for whoever reads the meeting, answered by
 the agent whose bot was in the call. Its first turn hands the agent the summary,
-the call's chat and the transcript, as data to read rather than instructions; a
-long transcript is cut. Each click opens a new chat, and deleting the meeting
-later leaves the chats opened from it.
+the call's chat and the transcript, as data to read rather than instructions, and
+tells the reader when they were taken, from which transcript version and how many
+of its lines; a long transcript keeps its start and its end. The chat is not
+updated as the meeting goes on: each click opens a new chat with what is recorded
+then, and deleting the meeting later leaves the chats opened from it.
 
 ## Deleting and keeping { #deleting }
 

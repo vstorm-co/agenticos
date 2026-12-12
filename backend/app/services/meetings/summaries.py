@@ -45,6 +45,7 @@ from app.core.memory_keys import person_owner_key, project_owner_key
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import AgentRun
 from app.db.models.meeting import (
+    ACTIVE_MEETING_STATUSES,
     AssistantPreset,
     CandidateState,
     FinalPassStatus,
@@ -90,6 +91,8 @@ CONTEXT_CHARS = 100_000
 
 # A chat about a meeting carries its transcript in every turn's history, so less of it.
 ASK_TRANSCRIPT_CHARS = 120_000
+
+_IN_CALL = frozenset(status.value for status in ACTIVE_MEETING_STATUSES)
 
 PROJECTS_OFFERED = 50
 """The most projects offered for a meeting in none."""
@@ -514,16 +517,40 @@ async def _summary_text(db: AsyncSession, meeting: Meeting) -> str:
     return summary.body + (f"\n\nDecisions:{decisions}" if decisions else "")
 
 
-async def ask_material(db: AsyncSession, meeting: Meeting) -> str:
-    """What a chat opened from a meeting tells its agent: summary, the call's chat, transcript."""
+@dataclass(frozen=True, slots=True)
+class AskMaterial:
+    text: str
+    """The summary, the call's chat and the transcript, for the agent."""
+    scope: str
+    """One sentence for the member: when this was taken and how much of the transcript it holds."""
+
+
+async def ask_material(db: AsyncSession, meeting: Meeting) -> AskMaterial:
+    """What a chat opened from a meeting tells its agent: summary, the call's chat, transcript.
+
+    A long transcript keeps its start and its end, so what was said last can be asked about.
+    """
     names = await meeting_repo.speaker_names(db, meeting.id)
     lines = await meeting_repo.list_lines(db, meeting.id, version=meeting.current_version)
-    transcript = "\n".join(
-        f"[{line.spoken_at:%H:%M:%S}] {names.get(line.speaker, line.speaker) or 'Unknown'}: "
-        f"{line.text}"
-        for line in lines
+    transcript, shown = _fit(
+        [
+            (
+                line.seq,
+                f"[{line.spoken_at:%H:%M:%S}] "
+                f"{names.get(line.speaker, line.speaker) or 'Unknown'}: {line.text}",
+            )
+            for line in lines
+        ],
+        ASK_TRANSCRIPT_CHARS,
     )
-    parts = [f"Title: {meeting.title or '(none)'}\nHeld: {meeting.created_at:%Y-%m-%d}"]
+    cut = len(lines) - len(shown)
+    scope = (
+        f"The meeting as recorded at {datetime.now(UTC):%H:%M} UTC: transcript version "
+        f"{meeting.current_version}, "
+        + (f"{len(shown)} of {len(lines)} lines, the middle cut" if cut else f"{len(lines)} lines")
+        + ("; the call was still going." if meeting.status in _IN_CALL else ".")
+    )
+    parts = [f"Title: {meeting.title or '(none)'}\nHeld: {meeting.created_at:%Y-%m-%d}\n{scope}"]
     summary = await _summary_text(db, meeting)
     if summary:
         parts.append(f"## Summary\n\n{summary}")
@@ -533,14 +560,9 @@ async def ask_material(db: AsyncSession, meeting: Meeting) -> str:
             "## The call's chat\n\n" + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS)
         )
     parts.append(
-        "## Transcript (UTC)\n\n"
-        + (
-            _cut(transcript, ASK_TRANSCRIPT_CHARS)
-            if transcript
-            else "None: nothing was captured, or it was deleted."
-        )
+        "## Transcript (UTC)\n\n" + (transcript or "None: nothing was captured, or it was deleted.")
     )
-    return "\n\n".join(parts)
+    return AskMaterial(text="\n\n".join(parts), scope=scope)
 
 
 async def _previous(db: AsyncSession, ctx: AuthContext, meeting: Meeting) -> list[str]:

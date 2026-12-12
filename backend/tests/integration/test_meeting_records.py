@@ -44,6 +44,7 @@ from app.schemas.meeting import (
     ParticipantCreate,
     SpeakerMapping,
 )
+from app.services.meetings import summaries as summaries_module
 from app.services.meetings.records import MeetingRecordService, transcript_settled
 from tests.integration.test_meetings import LINK, World, join, make_world, second_member
 from tests.integration.workflow_run_support import seed_member
@@ -1045,6 +1046,20 @@ class TestAskingAnAgent:
         assert "The meeting, as the platform recorded it:" in context
         for said in ("We ship on Friday.", "- Ship Friday", "Bob: When?", "Friday", "Ann: Hello"):
             assert said in context
+        # The member sees when the meeting was taken and how much of it the agent got.
+        assert "transcript version 1, 2 lines." in turn.content
+        assert "transcript version 1, 2 lines" in context
+
+    async def test_a_long_transcript_keeps_its_start_and_its_end(self, db, world, monkeypatch):
+        monkeypatch.setattr(summaries_module, "ASK_TRANSCRIPT_CHARS", 60)
+        meeting = await held(db, world, lines=[("", f"line {n}") for n in range(2, 12)])
+
+        conversation, _ = await records(db).ask(world.ctx, meeting.id)
+
+        [turn] = await self._turns(db, conversation)
+        context = turn.attachment_context or ""
+        assert "line 11" in context and "lines cut here" in context and "line 6" not in context
+        assert "the middle cut." in turn.content
 
     async def test_a_reader_gets_a_chat_of_their_own_and_a_stranger_none(self, db, world):
         meeting = await held(db, world)
@@ -1057,6 +1072,14 @@ class TestAskingAnAgent:
         assert conversation.title == "About: Untitled meeting"
         with pytest.raises(NotFoundError):
             await records(db).ask(await stranger(db, world.ctx), meeting.id)
+
+    async def test_a_chat_opened_during_the_call_says_it_was_still_going(self, db, world):
+        meeting = await join(db, world.ctx)
+
+        conversation, _ = await records(db).ask(world.ctx, meeting.id)
+
+        [turn] = await self._turns(db, conversation)
+        assert turn.content.endswith("0 lines; the call was still going.")
 
     async def test_a_meeting_with_no_transcript_says_so(self, db, world):
         meeting = await close(db, await join(db, world.ctx))

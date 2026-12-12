@@ -1,5 +1,5 @@
 ---
-source_sha: "c86a9a3997d1"
+source_sha: "00c8a7301720"
 ---
 
 # Meetings { #meetings }
@@ -200,9 +200,11 @@ bekommen.
 **Agent fragen** öffnet allen, die das Meeting lesen, einen privaten Chat, in dem
 der Agent antwortet, dessen Bot im Anruf war. Sein erster Zug gibt dem Agenten die
 Zusammenfassung, den Chat des Anrufs und das Transkript als Daten zum Lesen, nicht
-als Anweisungen; ein langes Transkript wird gekürzt. Jeder Klick öffnet einen
-neuen Chat, und ein späteres Löschen des Meetings lässt die daraus geöffneten
-Chats bestehen.
+als Anweisungen, und sagt den Lesenden, wann sie abgerufen wurden, aus welcher
+Transkriptversion und wie viele ihrer Zeilen; ein langes Transkript behält Anfang
+und Ende. Der Chat wird nicht aktualisiert, während das Meeting weiterläuft: Jeder
+Klick öffnet einen neuen Chat mit dem, was dann aufgezeichnet ist, und ein
+späteres Löschen des Meetings lässt die daraus geöffneten Chats bestehen.
 
 ## Löschen und Aufbewahren { #deleting }
 

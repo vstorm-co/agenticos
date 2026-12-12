@@ -1,5 +1,5 @@
 ---
-source_sha: "c86a9a3997d1"
+source_sha: "00c8a7301720"
 ---
 
 # Reuniones { #meetings }
@@ -186,8 +186,11 @@ reuniones** muestra las siguientes llamadas y a cuáles irá un bot.
 **Preguntar a un agente** abre un chat privado para quien lea la reunión, en el
 que responde el agente cuyo bot estuvo en la llamada. Su primer turno entrega al
 agente el resumen, el chat de la llamada y la transcripción como datos que leer,
-no como instrucciones; una transcripción larga se recorta. Cada clic abre un chat
-nuevo, y borrar después la reunión deja los chats abiertos desde ella.
+no como instrucciones, y dice a quien lee cuándo se tomaron, de qué versión de la
+transcripción y cuántas de sus líneas; una transcripción larga conserva su
+principio y su final. El chat no se actualiza mientras sigue la reunión: cada clic
+abre un chat nuevo con lo que está registrado entonces, y borrar después la
+reunión deja los chats abiertos desde ella.
 
 ## Borrar y conservar { #deleting }
 
