@@ -1807,7 +1807,10 @@
       "locationsTruncated": "Some file locations are omitted from this list.",
       "filesTruncated": "This file list is incomplete.",
       "loading": "Loading files…",
-      "retry": "Retry"
+      "retry": "Retry",
+      "showList": "Show as a list",
+      "showTiles": "Show as tiles",
+      "allFolders": "All"
     },
     "helpful": "Helpful",
     "input": {

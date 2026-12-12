@@ -32,7 +32,7 @@ A step shown before you choose or join an organization is not recorded as member
 
 Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
 
-Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Switching tabs preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen. Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
+Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Their tabs are a rail of icons down the panel's right edge, with Close at its foot, and each panel heads itself with its title, a line on where it is, and its own tools. Switching tabs preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen. Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
 Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow; a folded group is a single ⋯ that opens it, an open one a plain rule.
 
@@ -776,7 +776,7 @@ can do and to set up a routine.
 
 Conversation lists keep the main agent and also name Claude Code or Codex when saved task reports show they worked in the thread. The sidebar, project chats, dashboard and Quick Ask history share the same portraits and labels. Each coding harness appears once, survives a refresh and is independent of current chat settings; choosing a harness without running it does not add it to the history.
 
-The Files panel groups files by folder, keeping identical names in different directories distinct. HTML previews load local stylesheets and their nested assets through the same file access as the page. Preview and Source remain separate; scripts stay disabled. If a linked stylesheet cannot be read, the preview says which one failed.
+The Files panel opens on tiles that peek at each file - the picture, the first lines, or its kind - with a chip per top folder to narrow them; **Show as a list** switches to the tree, which groups files by folder, keeping identical names in different directories distinct. HTML previews load local stylesheets and their nested assets through the same file access as the page. Preview and Source remain separate; scripts stay disabled. If a linked stylesheet cannot be read, the preview says which one failed.
 
 Files a turn changed are linked below its answer, except those it already shows: a file the agent wrote itself has its card in the turn, and a page it published as an App appears as the App alone. Coding tasks use their stored change set, including shell edits; a task without one uses its harness report. The task panel offers **Revert this task** when you can edit its original workspace and its snapshot is complete. These links open the current workspace files, not a versioned snapshot.
 
@@ -934,7 +934,7 @@ the run; **Resume session** can restore its private checkpoint for up to one hou
 That checkpoint reloads URLs, cookies and local storage, not unsaved forms or
 JavaScript memory. The agent reads fresh element numbers.
 
-**Taking a browse over.** While a browse runs, **Take over** in the browser's toolbar
+**Taking a browse over.** While a browse runs, **Take over** in the bar under the page, which says who drives,
 pauses the agent after its current step and hands you the page, in the same window:
 click, type, scroll, paste. **Hand it back** and the agent carries on from where you
 left it. When the agent cannot get past a page alone - a sign-in, a captcha - the browser
@@ -1629,7 +1629,7 @@ In your own private chat, **Workspace** opens the last available pane with one c
 
 Browser also has a row of actual open pages, separate from the Workspace views. Select a page to keep its existing form and JavaScript state. The list contains only live registered targets owned by this conversation, with at most eight entries; historical links and foreign browser contexts never become tabs. Page metadata updates on the existing stream, within five seconds. Switching an idle page does not require Take over; agent control or another person’s input lease prevents selection. The screen waits for a fresh frame from the selected page before showing pixels or accepting input.
 
-The compact tab strip keeps available views together above the live screen. Open **Environment options** for the lifetime policy, **Check availability** and **End environment**. End asks for confirmation. Opening and checking report progress or a controlled refusal. A hidden pane preserves its mounted view and draft address. Switching between Browser, Desktop and Files retains an already opened stream and its pixels; it does not blank the preview or perform another handshake.
+The rail keeps the available views together beside the live screen. Open **Environment options** for the lifetime policy, **Check availability** and **End environment**. End asks for confirmation. Opening and checking report progress or a controlled refusal. A hidden pane preserves its mounted view and draft address. Switching between Browser, Desktop and Files retains an already opened stream and its pixels; it does not blank the preview or perform another handshake.
 
 Switching panes gives back any human input control while retaining passive viewing. Closing the whole Workspace disconnects its streams. Changing account, organization, conversation, agent, execution target or environment also detaches the old view. A genuine reconnect hides cached pixels until fresh readiness arrives. These viewer changes do not change the environment’s idle policy.
 

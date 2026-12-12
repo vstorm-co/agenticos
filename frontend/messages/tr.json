@@ -11601,7 +11601,10 @@
       "locationsTruncated": "Bazı dosya konumları bu listede gösterilmiyor.",
       "filesTruncated": "Bu dosya listesi eksik.",
       "loading": "Dosyalar yükleniyor…",
-      "retry": "Yeniden dene"
+      "retry": "Yeniden dene",
+      "showList": "Liste olarak göster",
+      "showTiles": "Döşeme olarak göster",
+      "allFolders": "Tümü"
     },
     "helpful": "Yararlı",
     "input": {

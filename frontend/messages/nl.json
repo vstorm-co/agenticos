@@ -1807,7 +1807,10 @@
       "locationsTruncated": "Sommige bestandslocaties ontbreken in deze lijst.",
       "filesTruncated": "Deze bestandslijst is onvolledig.",
       "loading": "Bestanden laden…",
-      "retry": "Opnieuw proberen"
+      "retry": "Opnieuw proberen",
+      "showList": "Als lijst tonen",
+      "showTiles": "Als tegels tonen",
+      "allFolders": "Alles"
     },
     "helpful": "Nuttig",
     "input": {

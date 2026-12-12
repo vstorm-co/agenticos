@@ -1803,7 +1803,10 @@
       "locationsTruncated": "Einige Dateispeicherorte fehlen in dieser Liste.",
       "filesTruncated": "Diese Dateiliste ist unvollständig.",
       "loading": "Dateien werden geladen…",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "showList": "Als Liste anzeigen",
+      "showTiles": "Als Kacheln anzeigen",
+      "allFolders": "Alle"
     },
     "helpful": "Hilfreich",
     "input": {

@@ -1769,7 +1769,10 @@
       "locationsTruncated": "Certains emplacements sont omis de cette liste.",
       "filesTruncated": "Cette liste de fichiers est incomplète.",
       "loading": "Chargement des fichiers…",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "showList": "Afficher en liste",
+      "showTiles": "Afficher en vignettes",
+      "allFolders": "Tous"
     },
     "helpful": "Utile",
     "input": {

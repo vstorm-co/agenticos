@@ -1780,7 +1780,10 @@
       "locationsTruncated": "Một số vị trí tệp không được hiển thị trong danh sách này.",
       "filesTruncated": "Danh sách tệp này chưa đầy đủ.",
       "loading": "Đang tải tệp…",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "showList": "Hiển thị dạng danh sách",
+      "showTiles": "Hiển thị dạng ô",
+      "allFolders": "Tất cả"
     },
     "helpful": "Hữu ích",
     "input": {

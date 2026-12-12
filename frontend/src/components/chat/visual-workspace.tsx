@@ -18,7 +18,7 @@ import { ConsoleToaster } from "@/components/ui/console-toaster";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { useVisualWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
+import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
 
 /** One live document across inline, code and docked views; over the chat where it cannot dock. */
@@ -114,6 +114,7 @@ export function VisualWorkspace({
             workspace.open
               ? "bg-background fixed z-30 flex min-h-0 min-w-0 flex-col border-l shadow-xl"
               : "bg-transparent",
+            workspace.open && workspace.shared && WORKSPACE_RAIL,
           )}
         >
           {workspace.open && <ChatWorkspaceTabs panel="visuals" />}

@@ -3,10 +3,12 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Download, FolderOpen, X } from "lucide-react";
+import { Download, FolderOpen, LayoutGrid, List, X } from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceReadNotice } from "./workspace-read-notice";
 
+import Image from "next/image";
+import { DocPeek, IconButton, TextPeek } from "@/components/ui";
 import {
   Select,
   SelectContent,
@@ -118,6 +120,9 @@ function Files({
   const panelId = `${host.id}-panel-files`;
   const toggle = useRef<HTMLButtonElement>(null);
   const [reading, setReading] = useState<Selection | null>(null);
+  // Tiles read best for the handful of files a chat makes; the tree, for a
+  // workspace deep enough to need its folders.
+  const [view, setView] = useState<"tiles" | "list">("tiles");
   const [previousLocation, setPreviousLocation] = useState({ conversationId, localRoot });
   if (
     previousLocation.conversationId !== conversationId ||
@@ -302,50 +307,52 @@ function Files({
       <ChatWorkspaceFrame panel="files" contained={overlay}>
         {opened ? (
           <>
-            <div
-              className={
-                host.shared ? "shrink-0 space-y-1 px-3 py-2" : "shrink-0 space-y-1 p-4 pb-3"
-              }
-            >
-              <div className="flex items-center justify-between gap-2">
-                {!host.shared && (
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    <FolderOpen className="h-4 w-4" aria-hidden />
-                    {t("title")}
+            {/* Its own header: the title and where the files are, the tools
+                beside them; in a shared workspace the rail holds the tabs. */}
+            <div className="flex shrink-0 items-start gap-1 py-3 pr-2 pl-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-semibold">{t("title")}</h2>
+                {workspace !== null && workspace.backend !== "none" && (
+                  <p className="text-muted-foreground truncate text-xs">
+                    {workspace.owner_label}
+                    {workspace.backend === "state" && workspace.bytes_total > 0 && (
+                      <> · {t("storedSuffix", { size: formatBytes(workspace.bytes_total) })}</>
+                    )}
                   </p>
                 )}
-                {zipFolder && (
-                  <button
-                    type="button"
-                    title={t("downloadAll")}
-                    onClick={() => zipFolder("")}
-                    className="text-muted-foreground hover:text-foreground ml-auto inline-flex items-center gap-1 rounded-md p-1 text-xs"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden />
-                    {t("downloadAll")}
-                  </button>
-                )}
-                {!host.shared && (
-                  <button
-                    type="button"
-                    aria-label={t("close")}
-                    onClick={() => {
-                      host.close();
-                      toggle.current?.focus();
-                    }}
-                    className="text-muted-foreground hover:text-foreground rounded-md p-1"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
               </div>
-              {workspace !== null && workspace.backend !== "none" && (
-                <p className="text-muted-foreground text-xs">
-                  {workspace.owner_label}
-                  {workspace.backend === "state" && workspace.bytes_total > 0 && (
-                    <> · {t("storedSuffix", { size: formatBytes(workspace.bytes_total) })}</>
-                  )}
-                </p>
+              {drawn && (
+                <IconButton
+                  className="size-8 shrink-0"
+                  aria-label={t(view === "tiles" ? "showList" : "showTiles")}
+                  title={t(view === "tiles" ? "showList" : "showTiles")}
+                  onClick={() => setView(view === "tiles" ? "list" : "tiles")}
+                >
+                  {view === "tiles" ? <List /> : <LayoutGrid />}
+                </IconButton>
+              )}
+              {zipFolder && (
+                <IconButton
+                  className="size-8 shrink-0"
+                  aria-label={t("downloadAll")}
+                  title={t("downloadAll")}
+                  onClick={() => zipFolder("")}
+                >
+                  <Download />
+                </IconButton>
+              )}
+              {!host.shared && (
+                <IconButton
+                  className="size-8 shrink-0"
+                  aria-label={t("close")}
+                  title={t("close")}
+                  onClick={() => {
+                    host.close();
+                    toggle.current?.focus();
+                  }}
+                >
+                  <X />
+                </IconButton>
               )}
             </div>
 
@@ -454,7 +461,17 @@ function Files({
               )}
 
               {/* Full-width chips leave room for names in this narrow panel. */}
-              {drawn && (
+              {drawn && view === "tiles" && (
+                <WorkspaceTiles
+                  key={sourceIdentity}
+                  files={workspace?.items ?? []}
+                  onOpen={(file) => {
+                    closeAttachment();
+                    if (source) setReading({ kind: "workspace", file, source });
+                  }}
+                />
+              )}
+              {drawn && view === "list" && (
                 <WorkspaceTree
                   key={sourceIdentity}
                   files={workspace?.items ?? []}
@@ -504,6 +521,106 @@ function Files({
         ) : null}
       </ChatWorkspaceFrame>
     </>
+  );
+}
+
+/** Where a file sits: its top folder, or "" at the workspace's root. */
+function topFolder(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  return parts.length > 1 ? parts[0]! : "";
+}
+
+/**
+ * The workspace's files as tiles, newest work first as the agent left it, with
+ * a chip per top folder to narrow them. Every file, however deep, is one tile;
+ * the list view keeps the folders.
+ */
+function WorkspaceTiles({
+  files,
+  onOpen,
+}: {
+  files: ConversationFile[];
+  onOpen: (file: ConversationFile) => void;
+}) {
+  const t = useTranslations("chat.files");
+  const tFiles = useTranslations("files");
+  const [folder, setFolder] = useState<string | null>(null);
+  const stored = files.filter((file) => !file.is_dir);
+  const folders = [...new Set(stored.map((file) => topFolder(file.path)))].filter(Boolean).sort();
+  const shown = folder === null ? stored : stored.filter((file) => topFolder(file.path) === folder);
+  const nameOf = (file: ConversationFile) =>
+    file.path.split("/").filter(Boolean).pop() ?? file.path;
+  return (
+    <div className="@container/tiles space-y-3" data-workspace-tiles>
+      {folders.length > 1 && (
+        <div role="group" aria-label={t("fileLocation")} className="flex flex-wrap gap-1.5">
+          {[null, ...folders].map((one) => (
+            <button
+              key={one ?? ""}
+              type="button"
+              aria-pressed={folder === one}
+              onClick={() => setFolder(one)}
+              className={cn(
+                "focus-visible:ring-ring h-7 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                folder === one
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground border",
+              )}
+            >
+              {one ?? t("allFolders")}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="grid grid-cols-2 gap-2 @min-[420px]/tiles:grid-cols-3">
+        {shown.map((file) => {
+          const name = nameOf(file);
+          return (
+            <li key={file.path}>
+              <button
+                type="button"
+                title={file.path}
+                onClick={() => onOpen(file)}
+                className="hover:border-foreground/25 focus-visible:ring-ring flex w-full flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <WorkspaceTilePeek file={file} name={name} />
+                <span className="flex min-w-0 flex-col px-2.5 py-2">
+                  <span className="truncate text-xs font-medium">{name}</span>
+                  <span className="text-muted-foreground truncate text-[11px]">
+                    {[
+                      suffixOf(name).toUpperCase() || tFiles(`kinds.${resolveFileKind(name)}`),
+                      file.size == null ? null : formatBytes(file.size),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** A tile's look at its file: the picture, the first lines, or its kind's glyph. */
+function WorkspaceTilePeek({ file, name }: { file: ConversationFile; name: string }) {
+  const thumbnail = resolveFileKind(name) === "image" ? file.thumbnail : null;
+  return (
+    <DocPeek className="h-20" paperClassName={thumbnail !== null ? "p-0" : undefined}>
+      {thumbnail !== null ? (
+        <span className="bg-muted relative block h-full w-full">
+          <Image src={thumbnail} alt="" fill className="object-cover" unoptimized />
+        </span>
+      ) : file.preview ? (
+        <TextPeek source={file.preview} format={suffixOf(name) === "md" ? "markdown" : "plain"} />
+      ) : (
+        <span className="flex h-full items-center justify-center">
+          <FileIcon name={name} className="text-muted-foreground size-6" />
+        </span>
+      )}
+    </DocPeek>
   );
 }
 

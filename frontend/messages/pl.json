@@ -726,7 +726,10 @@
       "locationsTruncated": "Niektóre lokalizacje plików pominięto na tej liście.",
       "filesTruncated": "Ta lista plików jest niepełna.",
       "loading": "Ładowanie plików…",
-      "retry": "Spróbuj ponownie"
+      "retry": "Spróbuj ponownie",
+      "showList": "Pokaż jako listę",
+      "showTiles": "Pokaż jako kafelki",
+      "allFolders": "Wszystkie"
     },
     "helpful": "Pomocne",
     "input": {

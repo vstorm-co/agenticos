@@ -1,5 +1,5 @@
 ---
-source_sha: "5e0d1b820bbd"
+source_sha: "d974f2ae6cc4"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -36,7 +36,7 @@ Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest z
 
 Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
 
-Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Zmiana zakładki zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran. Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
+Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Ich zakładki to pasek ikon wzdłuż prawej krawędzi panelu, z Zamknij na dole, a każdy panel ma własny nagłówek: tytuł, linię o tym, gdzie jest, i własne narzędzia. Zmiana zakładki zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran. Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
 
 Zwinięta do paska ikon nawigacja zostawia na dole dzwonek, ustawienia i twój awatar, a wersję konsoli pokazuje tylko w pełnej kolumnie; dostępna aktualizacja nadal widać jako zieloną strzałkę. Zwinięta grupa to jedno ⋯, które ją rozwija, a rozwinięta - zwykła linia.
 
@@ -790,7 +790,7 @@ z pytaniem, co potrafi, i jedną z ustawieniem rutyny.
 
 Listy rozmów zachowują głównego agenta i pokazują też Claude Code lub Codex, gdy zapisane raporty zadań potwierdzają ich pracę w danym wątku. Sidebar, czaty projektu, dashboard i historia Quick Ask korzystają z tych samych ikon i etykiet. Każdy coding harness pojawia się raz, pozostaje po odświeżeniu i nie zależy od bieżących ustawień czatu. Sam wybór harnessu bez jego uruchomienia nie dopisuje go do historii.
 
-Panel Files grupuje pliki według folderów, rozróżniając identyczne nazwy w różnych katalogach. Podgląd HTML wczytuje lokalne arkusze stylów i ich zagnieżdżone zasoby przez ten sam mechanizm dostępu co stronę. Podgląd i Źródło pozostają oddzielne, a skrypty są wyłączone. Jeśli arkusza nie można odczytać, podgląd wskazuje, który plik zawiódł.
+Panel Files otwiera się na kafelkach z podglądem każdego pliku - obrazem, pierwszymi liniami albo jego rodzajem - z przyciskiem dla każdego folderu najwyższego poziomu; **Pokaż jako listę** przełącza na drzewo, które grupuje pliki według folderów, rozróżniając identyczne nazwy w różnych katalogach. Podgląd HTML wczytuje lokalne arkusze stylów i ich zagnieżdżone zasoby przez ten sam mechanizm dostępu co stronę. Podgląd i Źródło pozostają oddzielne, a skrypty są wyłączone. Jeśli arkusza nie można odczytać, podgląd wskazuje, który plik zawiódł.
 
 Pliki zmienione w turze mają skróty pod odpowiedzią, poza tymi, które tura już pokazuje: plik zapisany przez samego agenta ma kartę w turze, a strona opublikowana jako App pojawia się tylko jako App. Zadania programistyczne korzystają z zapisanego zestawu zmian, w tym edycji przez shell; zadanie bez niego używa raportu harnessu. Panel zadania oferuje **Cofnij to zadanie**, gdy możesz edytować jego pierwotny workspace, a snapshot jest kompletny. Skróty otwierają bieżące pliki workspace, a nie wersjonowaną kopię.
 
@@ -953,7 +953,7 @@ po jego zakończeniu. **Wznów sesję** może odtworzyć prywatny checkpoint prz
 godzinę: adresy, cookies i local storage, ale nie niezapisane formularze ani pamięć
 JavaScript. Agent odczytuje nowe numery elementów.
 
-**Przejmowanie przeglądania.** Gdy przeglądanie trwa, **Przejmij** w pasku przeglądarki
+**Przejmowanie przeglądania.** Gdy przeglądanie trwa, **Przejmij** w pasku pod stroną, który mówi, kto steruje,
 zatrzymuje agenta po bieżącym kroku i oddaje ci stronę, w tym samym oknie: klikaj, pisz,
 przewijaj, wklejaj. **Oddaj** i agent kontynuuje od miejsca, w którym skończyłeś. Gdy
 agent nie przejdzie strony sam - logowanie, captcha - przeglądarka mówi _Agent
@@ -1660,7 +1660,7 @@ We własnym prywatnym czacie **Workspace** otwiera ostatni dostępny panel jedny
 
 Browser ma też wiersz rzeczywiście otwartych stron, oddzielny od widoków Workspace. Wybór strony zachowuje jej formularze i stan JavaScript. Lista zawiera do ośmiu żywych, zarejestrowanych kart należących do tej rozmowy; linki z historii i obce konteksty przeglądarki nie stają się zakładkami. Metadane stron odświeżają się w istniejącym strumieniu w ciągu pięciu sekund. Przełączenie bezczynnej strony nie wymaga Take over; sterowanie agenta lub dzierżawa wejścia innej osoby blokuje wybór. Obraz czeka na świeżą klatkę wybranej strony przed pokazaniem pikseli i przyjęciem komend.
 
-Kompaktowy pasek zakładek zbiera dostępne widoki nad obrazem środowiska. W menu **Opcje środowiska** znajdziesz zasady czasu życia, **Sprawdź dostępność** i **Zakończ środowisko**. Zakończenie wymaga potwierdzenia. Otwieranie i sprawdzanie pokazują postęp albo kontrolowaną odmowę. Ukryty panel zachowuje zamontowany widok i szkic adresu. Przełączanie między Browser, Desktop i Files zachowuje już otwarty strumień i jego obraz; nie wygasza podglądu ani nie wykonuje kolejnego handshake.
+Pasek ikon zbiera dostępne widoki obok obrazu środowiska. W menu **Opcje środowiska** znajdziesz zasady czasu życia, **Sprawdź dostępność** i **Zakończ środowisko**. Zakończenie wymaga potwierdzenia. Otwieranie i sprawdzanie pokazują postęp albo kontrolowaną odmowę. Ukryty panel zachowuje zamontowany widok i szkic adresu. Przełączanie między Browser, Desktop i Files zachowuje już otwarty strumień i jego obraz; nie wygasza podglądu ani nie wykonuje kolejnego handshake.
 
 Przełączenie panelu oddaje ręczne sterowanie, zachowując bierny podgląd. Zamknięcie całego Workspace rozłącza jego strumienie. Zmiana konta, organizacji, rozmowy, agenta, celu wykonania lub środowiska również odłącza stary widok. Przy rzeczywistym ponownym łączeniu zapisany obraz pozostaje ukryty do uzyskania aktualnej gotowości. Te zmiany podglądu nie zmieniają zasad bezczynności środowiska.
 

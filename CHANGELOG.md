@@ -101,6 +101,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - **A long answer ends with its actions.** Under an agent's answer taller than about a screen, the row repeats Copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them, so nobody scrolls back up to act on it.
 
+- **The chat workspace's tabs are a rail of icons down its right edge.** Each panel heads itself with its title, where it is and its tools; who drives a browser or desktop, with **Take over** or **Hand it back** named in it, sits in a bar under the page; and Files opens on tiles that peek at each file, with a chip per top folder and **Show as a list** for the tree.
+
 - **An agent's state is a ring around its face.** In the chat list's Agents section and its folded rail, an arc in the agent's own colour turns while it works, an amber ring breathes while it waits for you, a red ring marks a stop and a green tick an unopened answer, in place of a coloured dot; the line under its name shimmers while it works, and an idle agent's face is left bare.
 
 - **Save to Apps asks only for a title.** A new app's name is made from it and steps past names the agent already has (`-2`, `-3`), so two drawings with the same title become two apps rather than versions of one; a drawing saved before updates its app. `name` on `POST /conversations/{id}/visuals/{visual_id}/publish` is now optional.

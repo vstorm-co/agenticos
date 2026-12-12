@@ -1,5 +1,5 @@
 ---
-source_sha: "5e0d1b820bbd"
+source_sha: "d974f2ae6cc4"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -38,7 +38,7 @@ Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als 
 
 Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
 
-Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Beim Wechsel zwischen Tabs bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm. Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs. Wer mehr als einen halben Bildschirm über die neueste Nachricht hinaus nach oben scrollt, bekommt über dem Eingabefeld einen runden Pfeil, der zu ihr zurückführt und dem Gespräch wieder folgt.
+Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Ihre Tabs sind eine Leiste aus Symbolen am rechten Rand des Panels, mit Schließen am Fuß, und jedes Panel hat seinen eigenen Kopf: Titel, eine Zeile dazu, wo es ist, und seine Werkzeuge. Beim Wechsel zwischen Tabs bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm. Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs. Wer mehr als einen halben Bildschirm über die neueste Nachricht hinaus nach oben scrollt, bekommt über dem Eingabefeld einen runden Pfeil, der zu ihr zurückführt und dem Gespräch wieder folgt.
 
 Zur Symbolleiste eingeklappt, behält die Navigation unten die Glocke, die Einstellungen und deinen Avatar und überlässt die Konsolenversion der vollen Spalte; ein Update zeigt sich weiterhin als grüner Pfeil. Eine eingeklappte Gruppe ist ein einzelnes ⋯, das sie öffnet, eine offene eine schlichte Linie.
 
@@ -838,7 +838,7 @@ Routine einrichtet.
 
 Unterhaltungslisten behalten den Hauptagenten bei und nennen zusätzlich Claude Code oder Codex, wenn gespeicherte Aufgabenberichte ihre Mitarbeit belegen. Sidebar, Projektchats, Dashboard und Quick-Ask-Verlauf verwenden dieselben Symbole und Beschriftungen. Jeder Coding-Harness erscheint einmal, bleibt nach dem Aktualisieren sichtbar und ist unabhängig von aktuellen Chat-Einstellungen. Die Auswahl ohne Ausführung fügt ihn nicht zum Verlauf hinzu.
 
-Das Files-Panel gruppiert Dateien nach Ordnern und unterscheidet gleiche Namen in verschiedenen Verzeichnissen. HTML-Vorschauen laden lokale Stylesheets und ihre verschachtelten Ressourcen über denselben Dateizugriff wie die Seite. Vorschau und Quelltext bleiben getrennt; Skripte sind deaktiviert. Ist ein Stylesheet nicht lesbar, nennt die Vorschau die betroffene Datei.
+Das Files-Panel öffnet sich mit Kacheln, die in jede Datei blicken - das Bild, die ersten Zeilen oder ihre Art -, mit einem Chip pro oberstem Ordner zum Eingrenzen; **Als Liste anzeigen** wechselt zum Baum, der Dateien nach Ordnern gruppiert und gleiche Namen in verschiedenen Verzeichnissen unterscheidet. HTML-Vorschauen laden lokale Stylesheets und ihre verschachtelten Ressourcen über denselben Dateizugriff wie die Seite. Vorschau und Quelltext bleiben getrennt; Skripte sind deaktiviert. Ist ein Stylesheet nicht lesbar, nennt die Vorschau die betroffene Datei.
 
 Unter einer Antwort stehen Links zu den in diesem Turn geänderten Dateien, außer denen, die der Turn schon zeigt: Eine Datei, die der Agent selbst geschrieben hat, hat ihre Karte im Turn, und eine als App veröffentlichte Seite erscheint nur als App. Programmieraufgaben verwenden ihren gespeicherten Änderungssatz einschließlich Shell-Änderungen; ohne Änderungssatz nutzen sie den Harness-Bericht. Das Aufgabenpanel bietet **Diese Aufgabe rückgängig machen** an, wenn du den ursprünglichen Workspace bearbeiten darfst und der Snapshot vollständig ist. Die Links öffnen aktuelle Workspace-Dateien, keine versionierte Kopie.
 
@@ -1015,7 +1015,7 @@ bis zu einer Stunde wiederherstellen: URLs, Cookies und Local Storage, aber kein
 ungespeicherten Formulare oder JavaScript-Speicher. Der Agent liest neue Elementnummern.
 
 **Einen Durchlauf übernehmen.** Während ein Durchlauf läuft, pausiert **Übernehmen** in
-der Symbolleiste des Browsers den Agent nach seinem laufenden Schritt und gibt Ihnen die
+der Leiste unter der Seite, die sagt, wer steuert, den Agent nach seinem laufenden Schritt und gibt Ihnen die
 Seite, im selben Fenster: klicken, tippen, scrollen, einfügen. **Zurückgeben**, und der
 Agent macht dort weiter, wo Sie aufgehört haben. Kommt der Agent allein nicht über eine
 Seite hinweg - eine Anmeldung, ein Captcha -, sagt der Browser _Der Agent
@@ -1763,7 +1763,7 @@ Im eigenen privaten Chat öffnet **Workspace** mit einem Klick die zuletzt verf�
 
 Browser zeigt zusätzlich eine Zeile tatsächlich geöffneter Seiten, getrennt von den Workspace-Ansichten. Die Auswahl bewahrt Formulare und JavaScript-Zustand der Seite. Die Liste enthält höchstens acht aktive registrierte Ziele dieses Gesprächs; historische Links und fremde Browserkontexte werden nicht zu Tabs. Metadaten werden über den bestehenden Stream innerhalb von fünf Sekunden aktualisiert. Eine ruhende Seite lässt sich ohne Take over wechseln; Agentensteuerung oder die Eingabelease einer anderen Person verhindern die Auswahl. Vor der Anzeige und Eingabe wartet der Bildschirm auf ein frisches Bild der ausgewählten Seite.
 
-Die kompakte Tableiste bündelt verfügbare Ansichten über dem Live-Bild. **Umgebungsoptionen** enthält die Laufzeitregel, **Verfügbarkeit prüfen** und **Umgebung beenden**. Das Beenden erfordert eine Bestätigung. Öffnen und Prüfen zeigen Fortschritt oder eine kontrollierte Ablehnung. Eine ausgeblendete Ansicht bleibt mit ihrem Adressentwurf gemountet. Der Wechsel zwischen Browser, Desktop und Files behält einen bereits geöffneten Stream und sein Bild bei; die Vorschau wird weder geleert noch erneut verbunden.
+Die Symbolleiste am Rand bündelt verfügbare Ansichten neben dem Live-Bild. **Umgebungsoptionen** enthält die Laufzeitregel, **Verfügbarkeit prüfen** und **Umgebung beenden**. Das Beenden erfordert eine Bestätigung. Öffnen und Prüfen zeigen Fortschritt oder eine kontrollierte Ablehnung. Eine ausgeblendete Ansicht bleibt mit ihrem Adressentwurf gemountet. Der Wechsel zwischen Browser, Desktop und Files behält einen bereits geöffneten Stream und sein Bild bei; die Vorschau wird weder geleert noch erneut verbunden.
 
 Beim Ansichtswechsel wird die manuelle Eingabesteuerung zurückgegeben, während die passive Ansicht erhalten bleibt. Das Schließen des gesamten Workspace trennt seine Streams. Ein Wechsel von Konto, Organisation, Gespräch, Agent, Ausführungsziel oder Umgebung trennt ebenfalls die alte Ansicht. Bei einer tatsächlichen Wiederverbindung bleibt das gespeicherte Bild bis zur aktuellen Bereitschaft verborgen. Diese Ansichtswechsel ändern die Leerlaufregel der Umgebung nicht.
 

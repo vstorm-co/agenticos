@@ -1807,7 +1807,10 @@
       "locationsTruncated": "Algumas localizações foram omitidas desta lista.",
       "filesTruncated": "Esta lista de ficheiros está incompleta.",
       "loading": "A carregar ficheiros…",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "showList": "Mostrar como lista",
+      "showTiles": "Mostrar como blocos",
+      "allFolders": "Todos"
     },
     "helpful": "Útil",
     "input": {
