@@ -31,12 +31,13 @@ export function ImportOutcome({ item }: { item: TableImport }) {
         <div className="space-y-1.5">
           <p className="text-destructive">{t("failed", { count: item.refused })}</p>
           <ul className="border-border max-h-60 space-y-1 overflow-y-auto rounded-lg border p-2 text-xs">
-            {item.failures.map((failure) => (
-              <li key={failure.line}>
+            {/* A refused row's reason is the server's account of that line, not a caught error. */}
+            {item.failures.map((row) => (
+              <li key={row.line}>
                 <span className="text-muted-foreground tabular-nums">
-                  {t("line", { line: failure.line })}
+                  {t("line", { line: row.line })}
                 </span>{" "}
-                {failure.message}
+                {row.message}
               </li>
             ))}
           </ul>

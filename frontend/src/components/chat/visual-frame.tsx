@@ -133,21 +133,20 @@ export function VisualFrame({
   // script is blank until it runs, and the placeholder stays up over it.
   const [painted, setPainted] = useState(false);
   const loading = !failed && !rendered && !(ready && !done && content !== "" && painted);
-  // The placeholder fades out over the drawing rather than vanishing from it.
-  const [skeleton, setSkeleton] = useState<"on" | "leaving" | "off">("on");
+  // The placeholder fades out over the drawing rather than vanishing from it;
+  // loading again brings it back.
+  const [faded, setFaded] = useState(false);
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (wasLoading !== loading) {
+    setWasLoading(loading);
+    if (loading) setFaded(false);
+  }
+  const skeleton = loading ? "on" : failed || faded ? "off" : "leaving";
   useEffect(() => {
-    if (loading) {
-      setSkeleton("on");
-      return;
-    }
-    if (failed) {
-      setSkeleton("off");
-      return;
-    }
-    setSkeleton((now) => (now === "on" ? "leaving" : now));
-    const gone = setTimeout(() => setSkeleton("off"), 320);
+    if (skeleton !== "leaving") return;
+    const gone = setTimeout(() => setFaded(true), 320);
     return () => clearTimeout(gone);
-  }, [loading, failed]);
+  }, [skeleton]);
   const [reported, setReported] = useState<number | null>(null);
   const finalSent = useRef(false);
   const growths = useRef(0);
@@ -181,6 +180,7 @@ export function VisualFrame({
         message?: unknown;
         markup?: unknown;
         drawn?: unknown;
+        input?: unknown;
         text?: unknown;
       };
       if (message.type === "agenticos:visual-ready") setReady(true);
