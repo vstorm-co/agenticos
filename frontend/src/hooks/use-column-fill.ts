@@ -1,9 +1,15 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { qk } from "@/lib/query-keys";
-import { getFillStatus, startFill, stopFill } from "@/lib/tables-api";
+import {
+  acceptCell,
+  getFillStatus,
+  listCellsToReview,
+  startFill,
+  stopFill,
+} from "@/lib/tables-api";
 import type { FillMode, FillStatus } from "@/types/tables";
 
 /** How often a running fill is read again: a cell takes an agent run, seconds at least. */
@@ -62,4 +68,32 @@ export function useFillControls(tableId: string, columnId: string) {
     onSuccess: (fill) => settle({ fill }),
   });
   return { start, stop };
+}
+
+/**
+ * The cells of an agent column waiting on a person, a page at a time, and keeping
+ * one as it is. Keeping one refreshes the table's records, the list among them.
+ */
+export function useCellsToReview(tableId: string, columnId: string | null) {
+  const queryClient = useQueryClient();
+  const query = useInfiniteQuery({
+    queryKey: qk.tables.cellsToReview(tableId, columnId ?? ""),
+    queryFn: ({ pageParam }) => listCellsToReview(tableId, columnId as string, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.has_more ? last.skip + last.items.length : undefined),
+    enabled: columnId !== null,
+  });
+  const accept = useMutation({
+    mutationFn: (recordId: string) => acceptCell(tableId, columnId as string, recordId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) }),
+  });
+  return {
+    records: query.data?.pages.flatMap((page) => page.items) ?? [],
+    hasMore: query.hasNextPage,
+    loadMore: () => void query.fetchNextPage(),
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+    accept,
+  };
 }

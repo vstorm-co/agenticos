@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Button } from "@/components/ui";
 import { useColumnFill, useFillControls } from "@/hooks/use-column-fill";
+import { useUrlState } from "@/hooks/use-url-state";
 import { getErrorMessage } from "@/lib/api-error";
 import type { ColumnDef } from "@/types/tables";
 
@@ -35,6 +36,7 @@ export function ColumnFillStrip({
   const now = useNow({ updateInterval: 60_000 });
   const { data, error, refetch, isFetching } = useColumnFill(tableId, column.id);
   const { stop } = useFillControls(tableId, column.id);
+  const [, setReview] = useUrlState("review");
   const fill = data?.fill;
   // A status never read may be a fill running and spending: say so, with Retry,
   // since nothing polls a status it has not seen running (Codex on #3959).
@@ -64,7 +66,9 @@ export function ColumnFillStrip({
     fill.finished_at !== null && now.getTime() - Date.parse(fill.finished_at) < SHOWN_FOR_MS;
   const stoppedBy =
     fill.state === "stopped" && fill.stop_reason !== "asked" ? fill.stop_reason : null;
-  if (!running && !(recent && (stoppedBy !== null || fill.review > 0))) return null;
+  // A finished fill that left failures says so too, with what it cost (#3959 review).
+  if (!running && !(recent && (stoppedBy !== null || fill.review > 0 || fill.failed > 0)))
+    return null;
   const written = fill.filled + fill.review + fill.failed + fill.skipped;
 
   return (
@@ -103,6 +107,16 @@ export function ColumnFillStrip({
       </span>
       {stop.error != null && (
         <span className="text-destructive text-xs">{getErrorMessage(stop.error, tErrors)}</span>
+      )}
+      {fill.review + fill.failed > 0 && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 px-2 text-xs"
+          onClick={() => setReview(column.id)}
+        >
+          {t("reviewButton")}
+        </Button>
       )}
       {running && canEdit && (
         <Button

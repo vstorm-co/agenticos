@@ -235,6 +235,37 @@ def _tried(key: str) -> ColumnElement[bool]:
     return func.coalesce(VirtualTableRecord.cell_meta.has_key(key), False)
 
 
+REVIEW_STATES = ("needs_review", "failed")
+"""The fill states a person is asked to look at: an unsure answer, and a cell left empty."""
+
+
+async def cells_to_review(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, key: str, skip: int, limit: int
+) -> list[VirtualTableRecord]:
+    """The records whose cell under `key` waits on a person, unsure ones first, then oldest."""
+    state = VirtualTableRecord.cell_meta[key]["state"].astext
+    rows = await db.execute(
+        select(VirtualTableRecord)
+        .where(
+            VirtualTableRecord.organization_id == organization_id,
+            VirtualTableRecord.table_id == table_id,
+            state.in_(REVIEW_STATES),
+        )
+        .order_by(state.desc(), VirtualTableRecord.created_at, VirtualTableRecord.id)
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(rows.scalars())
+
+
+async def mark_cell_filled(db: AsyncSession, record: VirtualTableRecord, key: str) -> None:
+    """Set the fill state of one cell to filled, keeping the rest of its meta and the record."""
+    meta = dict((record.cell_meta or {})[key])
+    record.cell_meta = {**(record.cell_meta or {}), key: {**meta, "state": "filled"}}
+    await db.flush()
+    await db.refresh(record)
+
+
 async def records_to_fill(
     db: AsyncSession,
     *,

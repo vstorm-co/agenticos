@@ -160,6 +160,29 @@ export function getFillStatus(tableId: string, columnId: string): Promise<FillSt
   return apiClient.get<FillStatus>(`/tables/${tableId}/columns/${columnId}/fill`);
 }
 
+/** The records whose cell of an agent column waits on a person, unsure ones first. */
+export function listCellsToReview(
+  tableId: string,
+  columnId: string,
+  skip = 0,
+  limit = 50,
+): Promise<RecordList> {
+  return apiClient.get<RecordList>(
+    `/tables/${tableId}/columns/${columnId}/fill/review?skip=${skip}&limit=${limit}`,
+  );
+}
+
+/** Keep an answer the agent was unsure of as it is. */
+export function acceptCell(
+  tableId: string,
+  columnId: string,
+  recordId: string,
+): Promise<RecordRead> {
+  return apiClient.post<RecordRead>(
+    `/tables/${tableId}/columns/${columnId}/fill/review/${recordId}/accept`,
+  );
+}
+
 export function queryRecords(tableId: string, query: RecordQuery): Promise<RecordList> {
   return apiClient.post<RecordList>(`/tables/${tableId}/records/query`, query);
 }

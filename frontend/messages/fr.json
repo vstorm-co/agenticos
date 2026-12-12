@@ -14770,7 +14770,19 @@
         "review": "À vérifier : {count}",
         "failed": "Échecs : {count}",
         "stop": "Arrêter",
+        "reviewButton": "Vérifier",
         "unreadable": "Impossible de lire l’avancement du remplissage de « {column} »."
+      },
+      "review": {
+        "title": "Vérifier « {column} »",
+        "none": "Rien dans cette colonne n’attend de vérification.",
+        "untitled": "Sans titre",
+        "empty": "Vide",
+        "keep": "Garder",
+        "correct": "Ouvrir pour corriger",
+        "open": "Ouvrir",
+        "more": "Afficher plus",
+        "fillAgain": "Remplir à nouveau les cellules vides"
       }
     }
   },

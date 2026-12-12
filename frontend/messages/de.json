@@ -15088,7 +15088,19 @@
         "review": "Zu prüfen: {count}",
         "failed": "Fehlgeschlagen: {count}",
         "stop": "Stoppen",
+        "reviewButton": "Prüfen",
         "unreadable": "Der Stand des Füllens von „{column}“ ließ sich nicht lesen."
+      },
+      "review": {
+        "title": "„{column}“ prüfen",
+        "none": "In dieser Spalte wartet nichts auf eine Prüfung.",
+        "untitled": "Ohne Titel",
+        "empty": "Leer",
+        "keep": "Behalten",
+        "correct": "Zum Korrigieren öffnen",
+        "open": "Öffnen",
+        "more": "Mehr anzeigen",
+        "fillAgain": "Leere Zellen erneut füllen"
       }
     }
   },

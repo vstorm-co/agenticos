@@ -475,6 +475,27 @@ async def test_a_column_fill_is_estimated_started_stopped_and_followed(client, s
     assert unknown.status_code == 422
 
 
+async def test_cells_to_review_are_listed_and_one_accepted(client, service):
+    from app.schemas.virtual_table import RecordList
+
+    column, record = uuid.uuid4(), _record()
+    service.cells_to_review = AsyncMock(
+        return_value=RecordList(items=[record], skip=50, limit=10, has_more=False)
+    )
+    service.accept_cell = AsyncMock(return_value=record)
+    base = _url(f"/{_TABLE}/columns/{column}/fill/review")
+    async with client() as http:
+        listed = await http.get(base, params={"skip": 50, "limit": 10})
+        accepted = await http.post(f"{base}/{record.id}/accept")
+        too_many = await http.get(base, params={"limit": 101})
+
+    assert listed.status_code == 200 and listed.json()["items"][0]["id"] == str(record.id)
+    assert service.cells_to_review.await_args.kwargs == {"skip": 50, "limit": 10}
+    assert accepted.status_code == 200
+    assert service.accept_cell.await_args.args[1:] == (_TABLE, column, record.id)
+    assert too_many.status_code == 422
+
+
 async def test_creating_a_record_is_a_201_and_passes_the_operation_key_through(client, service):
     async with client() as http:
         response = await http.post(

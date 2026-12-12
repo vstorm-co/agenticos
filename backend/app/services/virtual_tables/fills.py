@@ -48,6 +48,7 @@ from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     NotFoundError,
 )
 from app.core.permissions import AuthContext, Perm
@@ -69,13 +70,14 @@ from app.schemas.virtual_table import (
     FillRead,
     FillStart,
     FillStatus,
+    RecordList,
     RecordRead,
 )
 from app.services.access import member_context
 from app.services.background_jobs import enqueue
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
-from app.services.virtual_tables.computed import reach
+from app.services.virtual_tables.computed import reach, read_through
 from app.services.virtual_tables.drafts import property_line
 from app.services.virtual_tables.presentation import match_option
 from app.services.virtual_tables.record_sources import filling, filling_now, from_agent
@@ -589,6 +591,72 @@ class FillOperations(Operations):
             self.db, organization_id=ctx.organization_id, column_id=column_id, keep=fill.id
         )
         return _read(fill)
+
+    async def cells_to_review(
+        self, ctx: AuthContext, table_id: UUID, column_id: UUID, *, skip: int = 0, limit: int = 50
+    ) -> RecordList:
+        """The records whose cell of this agent column waits on a person: answers the
+        agent was unsure of, then cells it could not fill. A person's edit to a cell, or
+        accepting it, takes it off the list.
+
+        Raises:
+            NotFoundError: No such table for this caller, or no agent fills the column.
+        """
+        table, _column, _fill = await self._filled_column(
+            ctx, table_id, column_id, Perm.TABLES_VIEW
+        )
+        rows = await fill_repo.cells_to_review(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            key=str(column_id),
+            skip=skip,
+            limit=limit + 1,
+        )
+        items = await read_through(
+            self.db,
+            ctx,
+            await self._columns(table),
+            [RecordRead.model_validate(row) for row in rows[:limit]],
+        )
+        return RecordList(items=items, skip=skip, limit=limit, has_more=len(rows) > limit)
+
+    async def accept_cell(
+        self, ctx: AuthContext, table_id: UUID, column_id: UUID, record_id: UUID
+    ) -> RecordRead:
+        """Keep an answer the agent was unsure of as it is, taking the cell off the review list.
+
+        Only the cell's fill state changes: its value, sources and revision stay.
+
+        Raises:
+            NotFoundError: No such table, record or agent column for this caller.
+            ConflictError: The cell does not wait on a review: a person changed it,
+                someone accepted it already, or it holds no answer to keep.
+        """
+        table, _column, _fill = await self._filled_column(
+            ctx, table_id, column_id, Perm.TABLES_EDIT
+        )
+        record = await virtual_table_repo.get_record(
+            self.db,
+            record_id,
+            table_id=table.id,
+            organization_id=ctx.organization_id,
+            for_update=True,
+        )
+        if record is None:
+            raise NotFoundError(message="Record not found", details={"record_id": record_id})
+        key = str(column_id)
+        meta = (record.cell_meta or {}).get(key)
+        if meta is None or meta.get("state") != "needs_review":
+            raise ConflictError(
+                message="This cell does not wait on a review any more",
+                details={"record_id": str(record_id), "column_id": key},
+            )
+        await fill_repo.mark_cell_filled(self.db, record, key)
+        (read,) = await read_through(
+            self.db, ctx, await self._columns(table), [RecordRead.model_validate(record)]
+        )
+        return read
 
     async def fill_status(self, ctx: AuthContext, table_id: UUID, column_id: UUID) -> FillStatus:
         """The column's latest fill, running or finished, for anyone who may read the table."""

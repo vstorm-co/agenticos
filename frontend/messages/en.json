@@ -15482,7 +15482,19 @@
         "review": "{count} to review",
         "failed": "{count} failed",
         "stop": "Stop",
+        "reviewButton": "Review",
         "unreadable": "Could not read how filling “{column}” goes."
+      },
+      "review": {
+        "title": "Review “{column}”",
+        "none": "Nothing in this column waits on a review.",
+        "untitled": "Untitled",
+        "empty": "Empty",
+        "keep": "Keep",
+        "correct": "Open to correct",
+        "open": "Open",
+        "more": "Show more",
+        "fillAgain": "Fill the empty cells again"
       }
     }
   },

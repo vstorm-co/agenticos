@@ -1270,6 +1270,10 @@ export const qk = {
     fill: (tableId: string, columnId: string) => ["tables", tableId, "fills", columnId] as const,
     // Every agent column's fill: a record write can start one, so it reads them again.
     fills: (tableId: string) => ["tables", tableId, "fills"] as const,
+    // The cells of an agent column waiting on a person: under `recordsAll`, since a
+    // write to a record can take one off the list.
+    cellsToReview: (tableId: string, columnId: string) =>
+      ["tables", tableId, "records", "review", columnId] as const,
     // The table's background imports: polled while one uploads or runs.
     imports: (tableId: string) => ["tables", tableId, "imports"] as const,
     // What filling it would cost now: under `recordsAll`, since it counts the empty cells.

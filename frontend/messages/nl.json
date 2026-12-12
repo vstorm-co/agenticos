@@ -15366,7 +15366,19 @@
         "review": "Te controleren: {count}",
         "failed": "Mislukt: {count}",
         "stop": "Stoppen",
+        "reviewButton": "Nakijken",
         "unreadable": "De voortgang van het vullen van “{column}” kon niet worden gelezen."
+      },
+      "review": {
+        "title": "“{column}” nakijken",
+        "none": "Niets in deze kolom wacht op nakijken.",
+        "untitled": "Zonder titel",
+        "empty": "Leeg",
+        "keep": "Houden",
+        "correct": "Openen om te verbeteren",
+        "open": "Openen",
+        "more": "Meer tonen",
+        "fillAgain": "Lege cellen opnieuw vullen"
       }
     }
   },

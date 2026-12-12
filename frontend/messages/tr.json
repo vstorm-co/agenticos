@@ -2704,7 +2704,19 @@
         "review": "İncelenecek: {count}",
         "failed": "Başarısız: {count}",
         "stop": "Durdur",
+        "reviewButton": "Gözden geçir",
         "unreadable": "“{column}” doldurma durumu okunamadı."
+      },
+      "review": {
+        "title": "“{column}” gözden geçir",
+        "none": "Bu sütunda gözden geçirilmeyi bekleyen bir şey yok.",
+        "untitled": "Başlıksız",
+        "empty": "Boş",
+        "keep": "Koru",
+        "correct": "Düzeltmek için aç",
+        "open": "Aç",
+        "more": "Daha fazla göster",
+        "fillAgain": "Boş hücreleri yeniden doldur"
       }
     }
   },

@@ -141,10 +141,22 @@ describe("ColumnFillStrip", () => {
     expect(screen.getByRole("status")).toHaveTextContent(`Filling “City” stopped: ${words}`);
   });
 
-  it("says a finished fill left cells to review", () => {
+  it("says a finished fill left cells to review, and opens them", async () => {
+    window.history.replaceState(null, "", "/tables/t1");
     state.fill = fill({ state: "done", finished_at: "2026-12-09T09:00:00Z" });
     render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
     expect(screen.getByRole("status")).toHaveTextContent("Filled “City”");
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(new URLSearchParams(window.location.search).get("review")).toBe("c1");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("says a finished fill's failures and cost even with nothing to review", () => {
+    // #3959 review: failed=5, review=0 drew nothing at all.
+    state.fill = fill({ state: "done", review: 0, failed: 5, finished_at: "2026-12-09T09:00:00Z" });
+    render(<ColumnFillStrip tableId="t1" column={column} canEdit />);
+    expect(screen.getByRole("status")).toHaveTextContent("5 failed");
+    expect(screen.getByRole("status")).toHaveTextContent("$0.12");
   });
 
   it.each([
@@ -156,12 +168,13 @@ describe("ColumnFillStrip", () => {
         state: "stopped",
         stop_reason: "asked",
         review: 0,
+        failed: 0,
         finished_at: "2026-12-09T09:00:00Z",
       }),
     ],
     [
       "a fill done with nothing to review",
-      fill({ state: "done", review: 0, finished_at: "2026-12-09T09:00:00Z" }),
+      fill({ state: "done", review: 0, failed: 0, finished_at: "2026-12-09T09:00:00Z" }),
     ],
     [
       "a fill that stopped over a day ago",

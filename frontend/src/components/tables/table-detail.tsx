@@ -54,6 +54,7 @@ import { SchemaDependents } from "@/components/tables/schema-dependents";
 import { SchemaEditorDialog } from "@/components/tables/schema-editor-dialog";
 import { ChangeTypeDialog } from "@/components/tables/change-type-dialog";
 import { ColumnFillDialog } from "@/components/tables/column-fill-dialog";
+import { CellReviewSheet } from "@/components/tables/cell-review-sheet";
 import { ColumnFillStrip } from "@/components/tables/column-fill-strip";
 import { TableImportsStrip } from "@/components/tables/table-imports-strip";
 import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/table-archive";
@@ -227,6 +228,8 @@ export function TableDetail({
   const [viewIdParam, setViewIdParam] = useUrlState("viewId");
   // A record opened from elsewhere - a calendar layer, an agent run's task - by link.
   const [recordParam, setRecordParam] = useUrlState("record");
+  // An agent column's cells waiting on a person, opened from the review notification.
+  const [reviewParam, setReviewParam] = useUrlState("review");
   const linkedRecord = useTableRecord(id, recordParam);
   const [formatSelection, setFormatSelection] = useState<{
     tableId: string;
@@ -1161,6 +1164,19 @@ export function TableDetail({
             .map((column) => (
               <ColumnFillStrip key={column.id} tableId={id} column={column} canEdit={canEdit} />
             ))}
+          <CellReviewSheet
+            tableId={id}
+            column={liveColumns.find((column) => column.fill && column.id === reviewParam) ?? null}
+            columns={liveColumns}
+            canEdit={canEdit}
+            onOpenChange={(open) => {
+              if (!open) setReviewParam(null);
+            }}
+            onOpenRecord={(recordId) => {
+              setReviewParam(null);
+              setRecordParam(recordId);
+            }}
+          />
           {viewsError && (
             <Alert className="flex flex-wrap items-center justify-between gap-3">
               <AlertDescription>{getErrorMessage(viewsError, tErrors)}</AlertDescription>

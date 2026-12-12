@@ -388,6 +388,41 @@ async def stop_fill(table_id: UUID, column_id: UUID, service: VirtualTableSvc, c
     return await service.stop_fill(ctx, table_id, column_id)
 
 
+@router.get(
+    "/{table_id}/columns/{column_id}/fill/review",
+    response_model=RecordList,
+    responses=_REFUSALS,
+)
+async def cells_to_review(
+    table_id: UUID,
+    column_id: UUID,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> Any:
+    """The records whose cell of an agent column waits on a person.
+
+    Answers the agent was unsure of come first, then cells it could not fill, each
+    record with the cell's fill meta: its note and sources. Editing the cell, or
+    accepting it, takes it off the list.
+    """
+    return await service.cells_to_review(ctx, table_id, column_id, skip=skip, limit=limit)
+
+
+@router.post(
+    "/{table_id}/columns/{column_id}/fill/review/{record_id}/accept",
+    response_model=RecordRead,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def accept_cell(
+    table_id: UUID, column_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Keep an answer the agent was unsure of as it is; its value and revision stay."""
+    return await service.accept_cell(ctx, table_id, column_id, record_id)
+
+
 @router.get("/{table_id}/columns/{column_id}/fill", response_model=FillStatus, responses=_REFUSALS)
 async def fill_status(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
     """The column's latest fill: how many cells are done, for review or failed, and its cost."""

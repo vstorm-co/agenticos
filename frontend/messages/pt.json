@@ -15366,7 +15366,19 @@
         "review": "Para revisar: {count}",
         "failed": "Com falha: {count}",
         "stop": "Parar",
+        "reviewButton": "Revisar",
         "unreadable": "Não foi possível ler o andamento do preenchimento de “{column}”."
+      },
+      "review": {
+        "title": "Revisar “{column}”",
+        "none": "Nada nesta coluna aguarda revisão.",
+        "untitled": "Sem título",
+        "empty": "Vazio",
+        "keep": "Manter",
+        "correct": "Abrir para corrigir",
+        "open": "Abrir",
+        "more": "Mostrar mais",
+        "fillAgain": "Preencher de novo as células vazias"
       }
     }
   },

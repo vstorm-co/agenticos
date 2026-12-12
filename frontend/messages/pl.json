@@ -16269,7 +16269,19 @@
         "review": "Do sprawdzenia: {count}",
         "failed": "Nieudane: {count}",
         "stop": "Zatrzymaj",
+        "reviewButton": "Przejrzyj",
         "unreadable": "Nie udało się odczytać stanu wypełniania „{column}”."
+      },
+      "review": {
+        "title": "Przegląd „{column}”",
+        "none": "Nic w tej kolumnie nie czeka na przegląd.",
+        "untitled": "Bez tytułu",
+        "empty": "Puste",
+        "keep": "Zostaw",
+        "correct": "Otwórz, by poprawić",
+        "open": "Otwórz",
+        "more": "Pokaż więcej",
+        "fillAgain": "Wypełnij ponownie puste komórki"
       }
     }
   },

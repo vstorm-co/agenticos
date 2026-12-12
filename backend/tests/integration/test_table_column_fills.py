@@ -418,3 +418,60 @@ async def test_empty_cells_no_fill_tried_come_before_ones_that_failed(db):
 
     assert (ids, total) == ([fresh.id], 2)
     assert failing.id != fresh.id
+
+
+async def test_cells_waiting_on_a_person_are_listed_and_accepted(db) -> None:
+    """#3959 review: a review notification linked to a table with no way to find the cells."""
+    from app.core.exceptions import ConflictError
+    from app.repositories import virtual_table_repo
+
+    ctx, service, table = await _leads(db)
+    quantity = cid(table, "Quantity")
+    column = uuid.UUID(quantity)
+
+    async def record(state: str | None, value: object = None):
+        made = (
+            await service.create_record(
+                ctx, table.id, RecordCreate(values={} if value is None else {quantity: value})
+            )
+        ).record
+        if state is not None:
+            row = await virtual_table_repo.get_record(
+                db, made.id, table_id=table.id, organization_id=ctx.organization_id
+            )
+            assert row is not None
+            row.cell_meta = {
+                quantity: {
+                    "state": state,
+                    "agent_id": None,
+                    "run_id": None,
+                    "fill_id": None,
+                    "sources": [],
+                    "note": "Two prices on the page",
+                    "filled_at": datetime.now(UTC).isoformat(),
+                }
+            }
+        return made
+
+    failed = await record("failed")
+    unsure = await record("needs_review", 7)
+    await record("filled", 3)
+    await record(None, 4)
+    await db.flush()
+
+    listed = await service.cells_to_review(ctx, table.id, column)
+    assert [item.id for item in listed.items] == [unsure.id, failed.id]
+    assert listed.items[0].cell_meta[quantity].note == "Two prices on the page"
+
+    accepted = await service.accept_cell(ctx, table.id, column, unsure.id)
+    assert accepted.cell_meta[quantity].state == "filled"
+    assert accepted.values[quantity] == 7 and accepted.revision == unsure.revision
+    assert [item.id for item in (await service.cells_to_review(ctx, table.id, column)).items] == [
+        failed.id
+    ]
+    with pytest.raises(ConflictError):
+        await service.accept_cell(ctx, table.id, column, failed.id)
+    with pytest.raises(NotFoundError):
+        await service.accept_cell(ctx, table.id, column, uuid.uuid4())
+    with pytest.raises(NotFoundError):
+        await service.cells_to_review(ctx, table.id, uuid.UUID(cid(table, "Customer")))

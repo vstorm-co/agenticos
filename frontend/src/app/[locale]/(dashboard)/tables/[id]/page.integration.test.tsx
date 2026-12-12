@@ -350,6 +350,20 @@ vi.mock("@/components/tables/record-detail-sheet", () => ({
     ) : null;
   },
 }));
+interface ReviewStubProps {
+  column: { id: string } | null;
+  onOpenChange: (open: boolean) => void;
+  onOpenRecord: (recordId: string) => void;
+}
+let reviewProps: ReviewStubProps | null = null;
+vi.mock("@/components/tables/cell-review-sheet", () => ({
+  CellReviewSheet: (props: ReviewStubProps) => {
+    reviewProps = props;
+    return props.column ? (
+      <div role="dialog" aria-label="review-sheet" data-column-id={props.column.id} />
+    ) : null;
+  },
+}));
 vi.mock("@/components/tables/triggers/table-triggers-panel", () => ({
   TableTriggersPanel: ({
     tableId,
@@ -2710,6 +2724,46 @@ describe("the calendar tab", () => {
       expect(screen.queryByRole("dialog", { name: "record-sheet" })).not.toBeInTheDocument(),
     );
     expect(window.location.search).not.toContain("record=");
+  });
+
+  it("opens an agent column's review from the notification's link, and a record from it", async () => {
+    // #3959 review: the review notification linked to ?review= and nothing read it.
+    serve({
+      tableFixture: table({
+        columns: table().columns.map((column) =>
+          column.id === "c2"
+            ? { ...column, fill: { agent_id: "a1", instruction: "Sort" } }
+            : column,
+        ) as TableRead["columns"],
+      }),
+    });
+    arriveAt("review=c2");
+    await act(async () => {
+      renderPage();
+    });
+    expect(await screen.findByRole("dialog", { name: "review-sheet" })).toHaveAttribute(
+      "data-column-id",
+      "c2",
+    );
+    act(() => reviewProps!.onOpenRecord("r1"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "review-sheet" })).toBeNull());
+    expect(window.location.search).not.toContain("review=");
+    expect(await screen.findByRole("dialog", { name: "record-sheet" })).toHaveAttribute(
+      "data-record-id",
+      "r1",
+    );
+  });
+
+  it("keeps the review closed for a column no agent fills, and drops the link on close", async () => {
+    serve();
+    arriveAt("review=c2");
+    renderPage();
+    await screen.findByTestId("grid-view");
+    expect(screen.queryByRole("dialog", { name: "review-sheet" })).toBeNull();
+    act(() => reviewProps!.onOpenChange(true));
+    expect(window.location.search).toContain("review=c2");
+    act(() => reviewProps!.onOpenChange(false));
+    expect(window.location.search).not.toContain("review=");
   });
 
   it("opens the same linked record again when its link is followed a second time", async () => {

@@ -15443,7 +15443,19 @@
         "review": "Cần xem lại: {count}",
         "failed": "Thất bại: {count}",
         "stop": "Dừng",
+        "reviewButton": "Xem lại",
         "unreadable": "Không đọc được tiến độ điền “{column}”."
+      },
+      "review": {
+        "title": "Xem lại “{column}”",
+        "none": "Không có gì trong cột này chờ xem lại.",
+        "untitled": "Không có tiêu đề",
+        "empty": "Trống",
+        "keep": "Giữ",
+        "correct": "Mở để sửa",
+        "open": "Mở",
+        "more": "Hiện thêm",
+        "fillAgain": "Điền lại các ô trống"
       }
     }
   },
