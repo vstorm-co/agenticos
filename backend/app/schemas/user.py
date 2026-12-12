@@ -145,6 +145,13 @@ class UserUpdate(BaseSchema):
             "organization has turned on."
         ),
     )
+    calendar_presence: bool | None = Field(
+        default=None,
+        description=(
+            "Show me as in a meeting, and until when, while my connected calendar says I"
+            " am busy. Never the meeting's title or who is invited."
+        ),
+    )
 
     @field_validator("email")
     @classmethod
@@ -192,6 +199,7 @@ class UserRead(UserBase, TimestampSchema):
     about: str | None = None
     working_hours: WorkingHours | None = None
     proactive_opt_out: bool = False
+    calendar_presence: bool = True
 
 
 class UserAgentContext(BaseSchema):

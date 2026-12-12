@@ -1,5 +1,5 @@
 ---
-source_sha: "cd09bd8a64e1"
+source_sha: "d32ba6fc6bfb"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1255,6 +1255,8 @@ El punto aparece en las caras de la parte superior de un chat compartido, en el 
 Tu propio estado se fija en **Estado**, en el menú de la cuenta al pie de la barra lateral. **Concentración durante una hora** y **Ausente hasta** mañana a las nueve se fijan con un clic, según tu propio reloj. **Personalizado…** abre un diálogo para elegir Concentración o Ausente, una hora de fin en tu zona horaria y una línea de texto como «Vuelvo a las 15».
 
 La concentración dura como máximo 24 horas y la ausencia, 30 días. Mientras dura tu concentración, una notificación push de que alguien te ha mencionado sigue llegando, pero sin sonido ni vibración; las demás notificaciones push no cambian. **Borrar estado** lo quita antes de que termine. Un estado pertenece a la organización que tienes abierta, y la opción del menú muestra el que ven ahora los demás.
+
+Un punto rojo significa **En una reunión**: el calendario de Google o Microsoft que conectaste como cuenta propia en **Integraciones** ([Integraciones](integrations.md)) dice que estás ocupado, y los demás ven hasta cuándo. Nunca ven el título de la reunión, el lugar ni quién está invitado. La consola consulta ese calendario cada cinco minutos aproximadamente, así que una reunión aparece como mucho cinco minutos después de empezar. Un estado que fijas tú tiene prioridad sobre una reunión, y una reunión sobre Disponible. **Mostrar reuniones de mi calendario** en **Estado** lo desactiva a la vez en todas las organizaciones.
 
 Haz clic en la cara de una persona para abrir su ficha: su nombre, si se le puede contactar, su rol en la organización, su puesto, la hora donde está y hasta cinco proyectos en los que trabajáis los dos, con cuántos más hay. Un proyecto aparece solo si tú mismo puedes abrirlo.
 

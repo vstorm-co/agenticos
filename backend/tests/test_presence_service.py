@@ -7,9 +7,10 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.db.models.user import User
 from app.db.models.user_status import UserStatus
 from app.schemas.presence import StatusUpdate
-from app.services import change_feed, org_presence
+from app.services import change_feed, meeting_presence, org_presence
 from app.services import presence as presence_module
 from app.services.presence import PresenceService
 
@@ -68,6 +69,38 @@ def _announced(monkeypatch: pytest.MonkeyPatch) -> list[tuple[UUID, UUID]]:
 @pytest.fixture(autouse=True)
 def _nobody_has_a_status(monkeypatch: pytest.MonkeyPatch) -> None:
     _statuses(monkeypatch)
+
+
+def _meetings(monkeypatch: pytest.MonkeyPatch, meetings: dict[UUID, datetime]) -> list[list[UUID]]:
+    asked: list[list[UUID]] = []
+
+    async def ending(
+        organization_id: UUID, user_ids: Sequence[UUID], *, now: datetime
+    ) -> dict[UUID, datetime]:
+        assert organization_id == ORG
+        assert now.tzinfo is not None
+        asked.append(list(user_ids))
+        return {user_id: until for user_id, until in meetings.items() if user_id in user_ids}
+
+    monkeypatch.setattr(meeting_presence, "ending", ending)
+    return asked
+
+
+def _people(monkeypatch: pytest.MonkeyPatch, *, switched_off: Sequence[UUID] = ()) -> AsyncMock:
+    async def get_many(_db: object, user_ids: Sequence[UUID]) -> dict[UUID, User]:
+        return {
+            user_id: User(id=user_id, calendar_presence=user_id not in switched_off)
+            for user_id in user_ids
+        }
+
+    found = AsyncMock(side_effect=get_many)
+    monkeypatch.setattr(presence_module.user_repo, "get_many", found)
+    return found
+
+
+@pytest.fixture(autouse=True)
+def _nobody_is_in_a_meeting(monkeypatch: pytest.MonkeyPatch) -> None:
+    _meetings(monkeypatch, {})
 
 
 def _online(monkeypatch: pytest.MonkeyPatch, *people: UUID) -> list[list[UUID]]:
@@ -141,6 +174,73 @@ async def test_a_status_set_by_hand_shows_whether_or_not_its_person_is_online(
         (kacper, "focus", focus.until, None),
         (ola, "available", None, None),
     ]
+
+
+async def test_a_meeting_shows_until_it_ends_online_or_not_and_a_status_outranks_it(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
+) -> None:
+    anna, kacper, ola = uuid4(), uuid4(), uuid4()
+    _members(monkeypatch, anna, kacper, ola)
+    _online(monkeypatch, kacper)
+    focus = _status(ola, "focus")
+    _statuses(monkeypatch, focus)
+    ends = datetime.now(UTC) + timedelta(minutes=30)
+    asked = _meetings(monkeypatch, {anna: ends, kacper: ends, ola: ends})
+    _people(monkeypatch)
+
+    read = await PresenceService(mock_db_session).read(ORG, [anna, kacper, ola])
+
+    assert [(person.user_id, person.state, person.until) for person in read] == [
+        (anna, "meeting", ends),
+        (kacper, "meeting", ends),
+        (ola, "focus", focus.until),
+    ]
+    # Somebody whose status already says it is not asked about a meeting at all.
+    assert asked == [[anna, kacper]]
+
+
+async def test_a_person_who_switched_meetings_off_is_not_shown_in_one(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
+) -> None:
+    """The sweep stops reading their calendar, but a reading it took just before
+    may still be in Redis for a few minutes."""
+    anna = uuid4()
+    _members(monkeypatch, anna)
+    _online(monkeypatch, anna)
+    _meetings(monkeypatch, {anna: datetime.now(UTC) + timedelta(minutes=30)})
+    _people(monkeypatch, switched_off=[anna])
+
+    read = await PresenceService(mock_db_session).read(ORG, [anna])
+
+    assert [(person.state, person.until) for person in read] == [("available", None)]
+
+
+async def test_nobody_in_a_meeting_needs_no_one_looked_up(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
+) -> None:
+    anna = uuid4()
+    _members(monkeypatch, anna)
+    _online(monkeypatch)
+    found = _people(monkeypatch)
+
+    await PresenceService(mock_db_session).read(ORG, [anna])
+
+    found.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_an_outsider_s_meeting_is_never_looked_up(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
+) -> None:
+    anna, outsider = uuid4(), uuid4()
+    _members(monkeypatch, anna)
+    _online(monkeypatch)
+    asked = _meetings(monkeypatch, {outsider: datetime.now(UTC) + timedelta(minutes=30)})
+
+    read = await PresenceService(mock_db_session).read(ORG, [outsider, anna])
+
+    assert [(person.user_id, person.state) for person in read] == [(anna, "offline")]
+    assert asked == [[anna]]
 
 
 @pytest.mark.security

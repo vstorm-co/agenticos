@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Migration `backend/alembic/versions/0432_user_statuses.py` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
+- Migration `backend/alembic/versions/0433_user_calendar_presence.py` adds `users.calendar_presence`, on for everybody. A worker job, `read-calendar-presence`, runs every five minutes and reads the free/busy times of each personal Google Calendar or Outlook Calendar account connected with calendar permission.
 
 ### Added
 
@@ -31,6 +32,7 @@ Two things are versioned separately from this file and worth knowing about:
 - `GET /api/v1/people/{user_id}` reads the card of a member of the caller's organization: their name, role in the organization, job title, time zone, and the projects both people take part in. Projects are listed only when the reader may open them, so a card never reveals a private project. A person counts as taking part when they own the project or hold a grant on it, for themselves or through a group. Anybody outside the organization, a deactivated account and an unknown id all answer 404, and organization API keys do not reach the route. The job title and time zone, until now read only by the person's agents, become visible to the other members of their organization. The console's card arrives in a later change.
 - Clicking a person's face opens their card: whether they can be reached, their role, job title, local time and the projects you both work in. It opens from the faces at the top of a shared chat, a message's author, who started a project's chat and a table record written by a person, for members who may see the organization's members. **Status** in the account menu sets Focus for an hour, Away until nine tomorrow, or a custom status with an end time and a line of text, and clears it; your own face at the foot of the sidebar and the face on a card carry the presence dot; while your Focus runs, a push about a mention arrives without a sound or vibration, and the status dialog says in one line what Focus and Away mean. *What your agents know about you* in Settings now says that members see your role and local time on your card (#3902).
 - `GET /api/v1/tables/{table_id}/viewers` says who has a table open in the console, and the record and column each person is on, for members who may open the table; an API key is refused. The console's live-update socket says which table, record and cell a person is on, and the table page and an open record show the colleagues there in one line, naming whoever is editing a cell first (#3902).
+- People in the console can show as **In a meeting**, with a red dot and the time the meeting ends, while the Google Calendar or Outlook Calendar they connected as their own account says they are busy. Only the end time is kept, never the title, place or attendees. A status set by hand outranks it. **Show meetings from my calendar** under **Status** turns it off, and `PATCH /api/v1/users/me` takes `calendar_presence`; `GET /api/v1/presence` answers the `meeting` state (#3902).
 
 ## [1.120.0] - 2026-12-10
 

@@ -29042,6 +29042,7 @@
   "presence": {
     "available": "Disponible",
     "focus": "Concentration jusqu’à {until}",
+    "meeting": "En réunion jusqu’à {until}",
     "away": "Absent jusqu’à {until}",
     "offline": "Hors ligne",
     "withText": "{status} · {text}"
@@ -29081,6 +29082,7 @@
       "past": "Choisissez une heure qui n’est pas encore passée.",
       "focusTooLong": "La concentration dure 24 heures au plus.",
       "awayTooLong": "L’absence dure 30 jours au plus."
-    }
+    },
+    "calendarMeetings": "Afficher les réunions de mon agenda"
   }
 }

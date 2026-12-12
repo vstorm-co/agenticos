@@ -30889,6 +30889,7 @@
   "presence": {
     "available": "Disponível",
     "focus": "Foco até {until}",
+    "meeting": "Em reunião até {until}",
     "away": "Ausente até {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
@@ -30928,6 +30929,7 @@
       "past": "Escolha um horário que ainda não passou.",
       "focusTooLong": "O foco dura no máximo 24 horas.",
       "awayTooLong": "A ausência dura no máximo 30 dias."
-    }
+    },
+    "calendarMeetings": "Mostrar reuniões da minha agenda"
   }
 }

@@ -212,6 +212,7 @@ _PROFILE_FIELDS = (
     "about",
     "working_hours",
     "proactive_opt_out",
+    "calendar_presence",
 )
 
 

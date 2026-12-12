@@ -1184,6 +1184,8 @@ Set your own status from **Status** in the account menu at the foot of the sideb
 
 Focus lasts at most 24 hours and Away at most 30 days. While your Focus runs, a push telling you someone mentioned you still arrives, but without a sound or vibration; other pushes are unchanged. **Clear status** removes a status before it ends. A status belongs to the organization you have open, and the item shows the one colleagues see now.
 
+A red dot means **In a meeting**: the Google or Microsoft calendar you connected as your own account in **Integrations** ([Integrations](integrations.md)) says you are busy, and colleagues see until when. They never see the meeting's title, place or who is invited. The console asks that calendar about every five minutes, so a meeting shows within five minutes of starting. A status you set outranks a meeting, and a meeting outranks Available. **Show meetings from my calendar** under **Status** turns this off for every organization at once.
+
 Click a person's face to open their card: their name, whether they can be reached, their role in the organization, their job title, the time where they are, and up to five projects you both work in, with how many more there are. A project is listed only when you can open it yourself.
 
 The card opens from the faces at the top of a shared chat, from the face of a message's author, from the face of whoever started a project's chat and from a table record written by a person, for members who may see the organization's members. The job title and the time zone are the ones each person keeps under *What your agents know about you* in **Settings → Profile**.

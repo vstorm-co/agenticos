@@ -30889,6 +30889,7 @@
   "presence": {
     "available": "Beschikbaar",
     "focus": "Focus tot {until}",
+    "meeting": "In een vergadering tot {until}",
     "away": "Afwezig tot {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
@@ -30928,6 +30929,7 @@
       "past": "Kies een tijdstip dat nog niet voorbij is.",
       "focusTooLong": "Focus duurt hoogstens 24 uur.",
       "awayTooLong": "Afwezig duurt hoogstens 30 dagen."
-    }
+    },
+    "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   }
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "cd09bd8a64e1"
+source_sha: "d32ba6fc6bfb"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1207,6 +1207,8 @@ Kropka pojawia się przy twarzach na górze wspólnego czatu, w menu `@`, przy c
 Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”.
 
 Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa Twoje Skupienie, powiadomienie push o tym, że ktoś Cię wspomniał, nadal przychodzi, ale bez dźwięku i wibracji; pozostałe powiadomienia push się nie zmieniają. **Wyczyść status** usuwa status przed jego końcem. Status należy do organizacji, którą masz otwartą, a pozycja w menu pokazuje ten, który teraz widzą inni.
+
+Czerwona kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością. **Pokazuj spotkania z mojego kalendarza** w menu **Status** wyłącza to od razu we wszystkich organizacjach.
 
 Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
 

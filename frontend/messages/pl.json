@@ -30772,6 +30772,7 @@
   "presence": {
     "available": "Dostępność: można pisać",
     "focus": "Skupienie do {until}",
+    "meeting": "Na spotkaniu do {until}",
     "away": "Nieobecność do {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
@@ -30811,6 +30812,7 @@
       "past": "Wybierz godzinę, która jeszcze nie minęła.",
       "focusTooLong": "Skupienie trwa najwyżej 24 godziny.",
       "awayTooLong": "Nieobecność trwa najwyżej 30 dni."
-    }
+    },
+    "calendarMeetings": "Pokazuj spotkania z mojego kalendarza"
   }
 }

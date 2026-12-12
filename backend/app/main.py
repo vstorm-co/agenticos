@@ -25,6 +25,7 @@ from app.services import (
     device_hub,
     live_browse,
     live_turn,
+    meeting_presence,
     org_presence,
     platform_mcp,
     table_viewers,
@@ -311,6 +312,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     chat_room.configure(redis_client)
     # And who has the console open at all, kept by the live-update socket (#3902).
     org_presence.configure(redis_client)
+    meeting_presence.configure(redis_client)
     table_viewers.configure(redis_client)
     # And a person's replayable browse steps, kept between their runs.
     browse_plans.configure(redis_client)
@@ -499,6 +501,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     live_turn.configure(None)
     chat_room.configure(None)
     org_presence.configure(None)
+    meeting_presence.configure(None)
     table_viewers.configure(None)
     browse_plans.configure(None)
     if "redis" in state:

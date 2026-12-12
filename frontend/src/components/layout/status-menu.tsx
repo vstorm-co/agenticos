@@ -6,24 +6,29 @@ import { toast } from "sonner";
 
 import { usePresenceLabel } from "@/components/presence/use-presence-label";
 import {
+  DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui";
+import { useSaveCalendarPresence } from "@/hooks/use-account-profile";
 import { useClearMyStatus, useSetMyStatus } from "@/hooks/use-my-status";
 import { usePresence } from "@/hooks/use-presence";
 import { getErrorMessage } from "@/lib/api-error";
 import { statusPresets, type StatusPreset } from "@/lib/status-presets";
 import { useOrgStore } from "@/stores";
+import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * Focus or Away from the account menu, in one click or with "Custom…" (#3902).
  *
  * A status belongs to one organization, so there is nothing to set before one
  * is chosen. "Custom…" opens a dialog the caller keeps outside the menu, since
- * the menu unmounts everything in it as it closes.
+ * the menu unmounts everything in it as it closes. Below them, the switch that
+ * lets a connected calendar show the person as in a meeting, which is theirs
+ * across every organization.
  */
 export function StatusMenu({ userId, onCustom }: { userId: string; onCustom: () => void }) {
   const organizationId = useOrgStore((state) => state.activeOrgId);
@@ -48,6 +53,8 @@ function StatusSubmenu({ userId, onCustom }: { userId: string; onCustom: () => v
           time: format.dateTime(preset.until, { hour: "numeric", minute: "2-digit" }),
         });
   const hasStatus = presence?.state === "focus" || presence?.state === "away";
+  const calendar = useAuthStore((state) => state.user?.calendar_presence ?? true);
+  const saveCalendar = useSaveCalendarPresence();
 
   return (
     <DropdownMenuSub>
@@ -81,6 +88,13 @@ function StatusSubmenu({ userId, onCustom }: { userId: string; onCustom: () => v
             </DropdownMenuItem>
           </>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          checked={calendar}
+          onCheckedChange={(on) => void saveCalendar(on).catch(failed)}
+        >
+          {t("calendarMeetings")}
+        </DropdownMenuCheckboxItem>
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

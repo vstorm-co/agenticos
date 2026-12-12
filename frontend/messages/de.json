@@ -30319,6 +30319,7 @@
   "presence": {
     "available": "Verfügbar",
     "focus": "Fokus bis {until}",
+    "meeting": "In einer Besprechung bis {until}",
     "away": "Abwesend bis {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
@@ -30358,6 +30359,7 @@
       "past": "Wählen Sie einen Zeitpunkt, der noch nicht vorbei ist.",
       "focusTooLong": "Fokus dauert höchstens 24 Stunden.",
       "awayTooLong": "Abwesend dauert höchstens 30 Tage."
-    }
+    },
+    "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
   }
 }

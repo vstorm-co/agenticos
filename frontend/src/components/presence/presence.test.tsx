@@ -75,6 +75,19 @@ describe("Presence for a person", () => {
     expect(screen.getByText(/^Focus until 2:00\sPM$/)).toBeInTheDocument();
   });
 
+  it("draws a red dot and the time it ends for somebody in a meeting", async () => {
+    answer({ state: "meeting", until: new Date(2026, 11, 9, 11, 30).toISOString(), text: null });
+    draw(
+      <Presence kind="person" userId="anna">
+        {face()}
+      </Presence>,
+    );
+
+    const wrapper = await settled("meeting");
+    expect(dot(wrapper)).toHaveClass("bg-destructive");
+    expect(screen.getByText(/^In a meeting until 11:30\sAM$/)).toBeInTheDocument();
+  });
+
   it("draws a hollow ring, the return date and their line for somebody away", async () => {
     answer({ state: "away", until: new Date(2026, 11, 21, 9, 0).toISOString(), text: "Skiing" });
     draw(

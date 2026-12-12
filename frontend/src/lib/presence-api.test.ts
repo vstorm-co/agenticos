@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearMyStatus, setMyStatus } from "./presence-api";
+import { clearMyStatus, fetchPeoplePresence, setMyStatus } from "./presence-api";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: http }));
@@ -33,6 +33,26 @@ describe("setMyStatus", () => {
     await expect(
       setMyStatus({ state: "focus", until: "2026-12-09T17:00:00Z", text: null }),
     ).rejects.toThrow();
+  });
+});
+
+describe("fetchPeoplePresence", () => {
+  it("reads a meeting with the time it ends and nothing about it", async () => {
+    const meeting = {
+      user_id: "anna",
+      state: "meeting",
+      until: "2026-12-09T11:30:00Z",
+      text: null,
+    };
+    http.get.mockResolvedValue({ items: [meeting] });
+
+    await expect(fetchPeoplePresence(["anna"])).resolves.toEqual([meeting]);
+  });
+
+  it("refuses a meeting with no end", async () => {
+    http.get.mockResolvedValue({ items: [{ user_id: "anna", state: "meeting", text: null }] });
+
+    await expect(fetchPeoplePresence(["anna"])).rejects.toThrow();
   });
 });
 

@@ -27775,6 +27775,7 @@
   "presence": {
     "available": "Müsait",
     "focus": "{until} saatine kadar odakta",
+    "meeting": "{until} saatine kadar toplantıda",
     "away": "{until} tarihine kadar uzakta",
     "offline": "Çevrimdışı",
     "withText": "{status} · {text}"
@@ -27814,6 +27815,7 @@
       "past": "Henüz geçmemiş bir saat seçin.",
       "focusTooLong": "Odak en fazla 24 saat sürer.",
       "awayTooLong": "Uzakta en fazla 30 gün sürer."
-    }
+    },
+    "calendarMeetings": "Takvimimdeki toplantıları göster"
   }
 }

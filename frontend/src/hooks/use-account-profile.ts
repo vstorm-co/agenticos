@@ -64,6 +64,22 @@ export function useSaveProactiveOptOut(): (optOut: boolean) => Promise<User> {
   );
 }
 
+/**
+ * Let the signed-in person's calendar show them as in a meeting, or stop it
+ * (#3902), keeping the session's copy of the account in step.
+ */
+export function useSaveCalendarPresence(): (on: boolean) => Promise<User> {
+  const setUser = useAuthStore((state) => state.setUser);
+  return useCallback(
+    async (on: boolean) => {
+      const updated = await apiClient.patch<User>("/users/me", { calendar_presence: on });
+      setUser(updated);
+      return updated;
+    },
+    [setUser],
+  );
+}
+
 /** Upload the account portrait through the shared authenticated transport. */
 export function useUploadAccountAvatar(): (file: File) => Promise<void> {
   const setUser = useAuthStore((state) => state.setUser);

@@ -31005,6 +31005,7 @@
   "presence": {
     "available": "Sẵn sàng",
     "focus": "Tập trung đến {until}",
+    "meeting": "Đang họp đến {until}",
     "away": "Vắng mặt đến {until}",
     "offline": "Ngoại tuyến",
     "withText": "{status} · {text}"
@@ -31044,6 +31045,7 @@
       "past": "Hãy chọn thời điểm chưa qua.",
       "focusTooLong": "Tập trung kéo dài tối đa 24 giờ.",
       "awayTooLong": "Vắng mặt kéo dài tối đa 30 ngày."
-    }
+    },
+    "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
   }
 }

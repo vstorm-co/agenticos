@@ -22,6 +22,7 @@ from sqlalchemy.sql import Select
 from app.db.locks import LockScope, hold_name, try_hold_name
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.resource_grant import Visibility
+from app.db.models.user import User
 
 
 async def get_by_id(
@@ -668,6 +669,33 @@ async def list_accounts(
     if provider is not None:
         query = query.where(McpConnection.catalog_key == provider)
     result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+async def list_calendar_accounts(
+    db: AsyncSession, *, providers: Sequence[str]
+) -> list[McpConnection]:
+    """Every person's own account on one of `providers` that may show them in a meeting (#3902).
+
+    Across every organization, for the sweep that reads them: accounts whose consent
+    completed and that are switched on, of active people who have not turned
+    `users.calendar_presence` off. The caller works out the organization each
+    belongs to and reads it with that person's own authority.
+    """
+    result = await db.execute(
+        select(McpConnection)
+        .join(User, User.id == McpConnection.user_id)
+        .where(
+            McpConnection.scope == "user",
+            McpConnection.purpose == "account",
+            McpConnection.catalog_key.in_(providers),
+            McpConnection.is_enabled.is_(True),
+            or_(McpConnection.oauth_payload.is_not(None), McpConnection.auth_token.is_not(None)),
+            User.is_active.is_(True),
+            User.calendar_presence.is_(True),
+        )
+        .order_by(McpConnection.user_id, McpConnection.created_at)
+    )
     return list(result.scalars().all())
 
 

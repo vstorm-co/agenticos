@@ -1,9 +1,10 @@
 """A member's state, as the people around them see it (#3902).
 
 The one place that turns the signals into a state, so every screen reads the
-same answer: a status set by hand (`user_statuses`), then whether a console of
-theirs is open (`org_presence`). A calendar meeting and an away period (#3899)
-are merged here as they arrive.
+same answer: a status set by hand (`user_statuses`), then a meeting their
+connected calendar says they are in (`meeting_presence`), then whether a console
+of theirs is open (`org_presence`). An away period (#3899) is merged here as it
+arrives.
 
 Setting and clearing a status are here too, independent of HTTP, so the
 platform MCP tools (#3904) can set the acting person's own status the same way.
@@ -14,9 +15,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.repositories import member_repo, user_status_repo
+from app.repositories import member_repo, user_repo, user_status_repo
 from app.schemas.presence import PersonPresence, StatusUpdate
-from app.services import change_feed, org_presence
+from app.services import change_feed, meeting_presence, org_presence
 
 
 class PresenceService:
@@ -29,7 +30,10 @@ class PresenceService:
         In the order asked, each once. Anybody else is left out without a word -
         their status not read, not looked up in Redis at all - so this cannot tell
         whether a person from another organization is online, or that an id exists.
-        A status set by hand shows until it ends, whether or not they are online.
+        A status set by hand shows until it ends, whether or not they are online,
+        and outranks a meeting; a meeting outranks being online. A meeting is shown
+        only for a person who has not switched it off, read at the moment of asking,
+        so switching it off takes effect at once.
         """
         wanted = list(dict.fromkeys(user_ids))
         if not wanted:
@@ -38,18 +42,26 @@ class PresenceService:
             self.db, organization_id=organization_id, user_ids=wanted
         )
         people = [user_id for user_id in wanted if user_id in members]
+        now = datetime.now(UTC)
         statuses = {
             status.user_id: status
             for status in await user_status_repo.list_current(
-                self.db, organization_id=organization_id, user_ids=people, now=datetime.now(UTC)
+                self.db, organization_id=organization_id, user_ids=people, now=now
             )
         }
+        meetings = await self._meetings(
+            organization_id, [user_id for user_id in people if user_id not in statuses], now=now
+        )
         here = await org_presence.online(organization_id, people)
         answer: list[PersonPresence] = []
         for user_id in people:
             status = statuses.get(user_id)
             if status is not None:
                 answer.append(PersonPresence.model_validate(status))
+            elif user_id in meetings:
+                answer.append(
+                    PersonPresence(user_id=user_id, state="meeting", until=meetings[user_id])
+                )
             else:
                 answer.append(
                     PersonPresence(
@@ -57,6 +69,21 @@ class PresenceService:
                     )
                 )
         return answer
+
+    async def _meetings(
+        self, organization_id: UUID, user_ids: list[UUID], *, now: datetime
+    ) -> dict[UUID, datetime]:
+        if not user_ids:
+            return {}
+        meetings = await meeting_presence.ending(organization_id, user_ids, now=now)
+        if not meetings:
+            return meetings
+        people = await user_repo.get_many(self.db, list(meetings))
+        return {
+            user_id: until
+            for user_id, until in meetings.items()
+            if user_id in people and people[user_id].calendar_presence
+        }
 
     async def in_focus(self, organization_id: UUID, user_id: UUID) -> bool:
         """Whether the person's Focus in the organization is still running, which

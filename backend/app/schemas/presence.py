@@ -15,10 +15,11 @@ MAX_PEOPLE = 100
 dump. The ids travel in the query string, and 100 of them (about 4.6 KB) stay inside
 the 8 KB request line the shipped nginx accepts; 200 would be answered with a 414."""
 
-PersonState = Literal["available", "focus", "away", "offline"]
-"""Focus and Away are set by hand and show until they end, online or not. Otherwise
-`available` while a console of theirs is open in this organization, and `offline`
-five minutes after the last one closed. Meetings join later."""
+PersonState = Literal["available", "focus", "meeting", "away", "offline"]
+"""Focus and Away are set by hand and show until they end, online or not. Then
+`meeting` while their connected calendar says they are busy, until the block ends.
+Otherwise `available` while a console of theirs is open in this organization, and
+`offline` five minutes after the last one closed."""
 
 StatusState = Literal["focus", "away"]
 
@@ -33,7 +34,9 @@ away period, which #3899 owns."""
 class PersonPresence(BaseSchema):
     user_id: UUID
     state: PersonState
-    until: datetime | None = Field(default=None, description="When Focus or Away ends.")
+    until: datetime | None = Field(
+        default=None, description="When Focus, Away or the meeting ends."
+    )
     text: str | None = Field(default=None, description="The line they wrote with it.")
 
 

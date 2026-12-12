@@ -17,6 +17,13 @@ const personPresenceSchema = z.discriminatedUnion("state", [
     until: z.string(),
     text: z.string().nullable(),
   }),
+  // From the person's calendar: when the meeting ends, and never what it is.
+  z.object({
+    user_id: z.string().min(1),
+    state: z.literal("meeting"),
+    until: z.string(),
+    text: z.null(),
+  }),
 ]);
 
 const personPresenceListSchema = z.object({ items: z.array(personPresenceSchema) });

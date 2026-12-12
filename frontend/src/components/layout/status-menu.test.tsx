@@ -14,7 +14,7 @@ import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
 
-const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
   apiClient: http,
@@ -132,6 +132,50 @@ describe("StatusMenu", () => {
     await openStatus();
 
     await userEvent.click(await screen.findByRole("menuitem", { name: "Focus for an hour" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Could not change your status.", expect.anything()),
+    );
+  });
+
+  it("lets the person stop their calendar showing them in a meeting, and turn it back on", async () => {
+    http.patch.mockImplementation(async (_path: string, body: Partial<User>) => ({
+      ...ME,
+      ...body,
+    }));
+    draw();
+    await openStatus();
+
+    const meetings = await screen.findByRole("menuitemcheckbox", {
+      name: "Show meetings from my calendar",
+    });
+    expect(meetings).toBeChecked();
+    await userEvent.click(meetings);
+
+    await waitFor(() =>
+      expect(http.patch).toHaveBeenCalledWith("/users/me", { calendar_presence: false }),
+    );
+    await waitFor(() => expect(useAuthStore.getState().user?.calendar_presence).toBe(false));
+  });
+
+  it("shows the switch off for somebody who turned it off", async () => {
+    useAuthStore.setState({ user: { ...ME, calendar_presence: false } });
+    draw();
+    await openStatus();
+
+    expect(
+      await screen.findByRole("menuitemcheckbox", { name: "Show meetings from my calendar" }),
+    ).not.toBeChecked();
+  });
+
+  it("says when the calendar switch could not be changed", async () => {
+    http.patch.mockRejectedValue(new ApiError(500, "Internal error"));
+    draw();
+    await openStatus();
+
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Show meetings from my calendar" }),
+    );
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not change your status.", expect.anything()),

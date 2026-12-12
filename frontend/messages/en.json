@@ -31005,6 +31005,7 @@
   "presence": {
     "available": "Available",
     "focus": "Focus until {until}",
+    "meeting": "In a meeting until {until}",
     "away": "Away until {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
@@ -31044,6 +31045,7 @@
       "past": "Choose a time that has not passed yet.",
       "focusTooLong": "Focus lasts at most 24 hours.",
       "awayTooLong": "Away lasts at most 30 days."
-    }
+    },
+    "calendarMeetings": "Show meetings from my calendar"
   }
 }
