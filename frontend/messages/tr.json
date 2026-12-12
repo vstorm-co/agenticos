@@ -2092,6 +2092,7 @@
         "unassigned": "Atanmamış",
         "someone": "Eski bir üye",
         "capped": "İlk 500 kaydı sayar",
+        "openCapped": "Bir tamamlamanın listelediğinden fazla bitmemiş kayıt var: sprinti tamamlayın, sonra kalanlar için yeniden.",
         "loadFailed": "Sprint okunamadı. Pano tüm kayıtları gösteriyor.",
         "complete": "Sprinti tamamla",
         "completeTitle": "{name} tamamlansın mı?",
@@ -2100,6 +2101,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, one {# kayıt taşındı} other {# kayıt taşındı}}",
         "someStayed": "{count, plural, one {# kayıt siz panoyu açtıktan sonra değişti ve yerinde kaldı. Taşımak için sprinti yeniden tamamlayın.} other {# kayıt siz panoyu açtıktan sonra değişti ve yerinde kaldı. Taşımak için sprinti yeniden tamamlayın.}}",
+        "alreadyOut": "{count, plural, other {# kayıt zaten bu sprintin dışındaydı.}}",
+        "gone": "{count, plural, other {# kayıt bulunamadı: silindi ya da artık göremiyorsunuz.}}",
+        "refusedMoves": "{count, plural, other {# kayıt taşınamadı, örneğin: {reason}}}",
         "settings": {
           "title": "Sprintler",
           "link": "Sprint sütunu",

@@ -20,9 +20,11 @@ import { useTablePrincipals } from "@/hooks/use-table-principals";
 import { getErrorMessage } from "@/lib/api-error";
 import { fromDayKey } from "@/lib/calendar-dates";
 import { cn, formatDate } from "@/lib/utils";
-import type { SprintRead } from "@/types/tables";
+import type { SprintCompleteResult, SprintRead } from "@/types/tables";
 
 const BACKLOG = "__backlog__";
+/** The most records one completion call moves, as the server takes them. */
+const COMPLETE_BATCH = 500;
 const WIDTH = 140;
 const HEIGHT = 44;
 
@@ -153,21 +155,43 @@ export function SprintHeader({
     );
   }
   const moveTo = destination ?? next?.record_id ?? BACKLOG;
+  // Each record that stayed is told by why: only a record changed since is worth
+  // completing again for (#3959 review).
+  const report = (moved: number, failed: SprintCompleteResult["failed"]) => {
+    if (moved > 0) toast.success(t("completed", { count: moved }));
+    const by = (code: SprintCompleteResult["failed"][number]["code"]) =>
+      failed.filter((item) => item.code === code);
+    const changed = by("revision_conflict").length;
+    const out = by("not_in_sprint").length;
+    const gone = by("not_found").length;
+    const refused = by("refused");
+    if (changed > 0) toast.warning(t("someStayed", { count: changed }));
+    if (out > 0) toast.info(t("alreadyOut", { count: out }));
+    if (gone > 0) toast.warning(t("gone", { count: gone }));
+    if (refused.length > 0)
+      toast.error(t("refusedMoves", { count: refused.length, reason: refused[0]!.message }));
+  };
   const finish = async () => {
+    let moved = 0;
+    const failed: SprintCompleteResult["failed"] = [];
     try {
-      const result = await complete.mutateAsync({
-        sprint_id: sprint.record_id,
-        move_to: moveTo === BACKLOG ? null : moveTo,
-        records: read.open_records.map((item) => ({
-          record_id: item.record_id,
-          expected_revision: item.revision,
-        })),
-      });
-      if (result.moved.length > 0) toast.success(t("completed", { count: result.moved.length }));
-      if (result.failed.length > 0) toast.warning(t("someStayed", { count: result.failed.length }));
+      for (let start = 0; start < read.open_records.length; start += COMPLETE_BATCH) {
+        const result = await complete.mutateAsync({
+          sprint_id: sprint.record_id,
+          move_to: moveTo === BACKLOG ? null : moveTo,
+          records: read.open_records.slice(start, start + COMPLETE_BATCH).map((item) => ({
+            record_id: item.record_id,
+            expected_revision: item.revision,
+          })),
+        });
+        moved += result.moved.length;
+        failed.push(...result.failed);
+      }
       setCompleting(false);
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
+    } finally {
+      report(moved, failed);
     }
   };
   const doneLabel = t(read.unit === "points" ? "pointsDone" : "recordsDone", {
@@ -264,6 +288,7 @@ export function SprintHeader({
         </ul>
       )}
       {read.capped && <p className="text-muted-foreground text-xs">{t("capped")}</p>}
+      {read.open_capped && <p className="text-muted-foreground text-xs">{t("openCapped")}</p>}
       {canEdit && read.open_records.length > 0 && (
         <Button size="sm" variant="outline" className="ml-auto" onClick={() => setCompleting(true)}>
           {t("complete")}

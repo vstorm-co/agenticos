@@ -14867,6 +14867,7 @@
         "unassigned": "Unassigned",
         "someone": "A former member",
         "capped": "Counts the first 500 records",
+        "openCapped": "More unfinished records than one completion lists: complete the sprint, then again for the rest.",
         "loadFailed": "The sprint could not be read. The board shows every record.",
         "complete": "Complete sprint",
         "completeTitle": "Complete {name}?",
@@ -14875,6 +14876,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, one {# record moved} other {# records moved}}",
         "someStayed": "{count, plural, one {# record changed since you opened the board and stayed. Complete the sprint again to move it.} other {# records changed since you opened the board and stayed. Complete the sprint again to move them.}}",
+        "alreadyOut": "{count, plural, one {# record was already out of this sprint.} other {# records were already out of this sprint.}}",
+        "gone": "{count, plural, one {# record could not be found: it was deleted, or you can no longer see it.} other {# records could not be found: they were deleted, or you can no longer see them.}}",
+        "refusedMoves": "{count, plural, one {# record could not be moved: {reason}} other {# records could not be moved, for one: {reason}}}",
         "settings": {
           "title": "Sprints",
           "link": "Sprint column",

@@ -16,7 +16,9 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } };
 });
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+}));
 vi.mock("@/hooks/use-table-principals", () => ({
   useTablePrincipals: () => ({ items: [{ kind: "user", id: "u1", name: "Ana" }] }),
 }));
@@ -185,6 +187,48 @@ describe("SprintHeader", () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.warning).toHaveBeenCalledWith(expect.stringMatching(/^1 record changed/));
+  });
+
+  it("completes every unfinished record in calls of 500, and says why each stayed", async () => {
+    // #3959 review: a record past the summary's first 500 was never offered, and
+    // every refusal read as "changed since, complete again".
+    const many = Array.from({ length: 501 }, (_, index) => ({
+      record_id: `r${index}`,
+      revision: 1,
+    }));
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({
+        moved: ["r0"],
+        failed: [
+          { record_id: "r1", code: "revision_conflict", message: "Changed" },
+          { record_id: "r2", code: "not_in_sprint", message: "Out" },
+          { record_id: "r3", code: "not_found", message: "Gone" },
+        ],
+      })
+      .mockResolvedValueOnce({
+        moved: [],
+        failed: [{ record_id: "r500", code: "refused", message: "Title is required" }],
+      });
+    const user = userEvent.setup();
+    header({ ...RUNNING, open_records: many, open_capped: true });
+    expect(screen.getByText(/complete the sprint, then again for the rest/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Complete sprint" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(2));
+    const sent = vi
+      .mocked(apiClient.post)
+      .mock.calls.map((call) => (call[1] as { records: unknown[] }).records.length);
+    expect(sent).toEqual([500, 1]);
+    expect(toast.success).toHaveBeenCalledWith("1 record moved");
+    expect(toast.warning).toHaveBeenCalledWith(expect.stringMatching(/^1 record changed/));
+    expect(toast.info).toHaveBeenCalledWith("1 record was already out of this sprint.");
+    expect(toast.warning).toHaveBeenCalledWith(
+      expect.stringMatching(/^1 record could not be found/),
+    );
+    expect(toast.error).toHaveBeenCalledWith("1 record could not be moved: Title is required");
   });
 
   it("says what moved, and why a refused completion moved nothing", async () => {

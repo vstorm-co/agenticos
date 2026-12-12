@@ -14751,6 +14751,7 @@
         "unassigned": "Niet toegewezen",
         "someone": "Een voormalig lid",
         "capped": "Telt de eerste 500 records",
+        "openCapped": "Meer onafgemaakte records dan één afronding toont: rond de sprint af en daarna nog eens voor de rest.",
         "loadFailed": "De sprint kon niet worden gelezen. Het bord toont alle records.",
         "complete": "Sprint afronden",
         "completeTitle": "{name} afronden?",
@@ -14759,6 +14760,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, one {# record verplaatst} other {# records verplaatst}}",
         "someStayed": "{count, plural, one {# record is gewijzigd sinds je het bord opende en bleef staan. Rond de sprint opnieuw af om het te verplaatsen.} other {# records zijn gewijzigd sinds je het bord opende en bleven staan. Rond de sprint opnieuw af om ze te verplaatsen.}}",
+        "alreadyOut": "{count, plural, one {# record zat al niet meer in deze sprint.} other {# records zaten al niet meer in deze sprint.}}",
+        "gone": "{count, plural, one {# record is niet gevonden: verwijderd, of je kunt het niet meer zien.} other {# records zijn niet gevonden: verwijderd, of je kunt ze niet meer zien.}}",
+        "refusedMoves": "{count, plural, one {# record kon niet worden verplaatst: {reason}} other {# records konden niet worden verplaatst, bijvoorbeeld: {reason}}}",
         "settings": {
           "title": "Sprints",
           "link": "Sprintkolom",

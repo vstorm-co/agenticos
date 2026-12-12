@@ -25,6 +25,7 @@ from app.db.models.virtual_table import VirtualTable
 from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import CellChange, SortClause
 from app.schemas.table_view import (
+    MAX_SPRINT_OPEN,
     MAX_SPRINT_RECORDS,
     BurndownPoint,
     KanbanConfig,
@@ -195,6 +196,7 @@ class SprintOperations(TimelineOperations):
         ):
             history[change.record_id].append(change)
         finished = {record.id for record in records if _lane(record, lane_key) in done}
+        unfinished, open_capped = await self._open_records(ctx, board, current.record_id)
         return SprintRead(
             view_id=view_id,
             sprint=current,
@@ -206,10 +208,9 @@ class SprintOperations(TimelineOperations):
             done=sum(_points(record, sum_field) for record in records if record.id in finished),
             records=len(records),
             open_records=[
-                SprintRecord(record_id=record.id, revision=record.revision)
-                for record in records
-                if record.id not in finished
+                SprintRecord(record_id=record.id, revision=record.revision) for record in unfinished
             ],
+            open_capped=open_capped,
             burndown=_burndown(
                 records,
                 history,
@@ -382,6 +383,40 @@ class SprintOperations(TimelineOperations):
             search=_search(board.columns, config.search),
             sort=SortClause(direction="asc"),
             cap=MAX_SPRINT_RECORDS,
+        )
+
+    async def _open_records(
+        self, ctx: AuthContext, board: _Board, sprint_id: UUID
+    ) -> tuple[list[RecordRead], bool]:
+        """The sprint's records outside its done lanes, read apart from the summary's sample.
+
+        Completing the sprint moves these: the summary stops at its first records, and
+        an unfinished one past them would otherwise never be offered (#3959 review). A
+        record in no lane is unfinished, and `ne` does not match an empty cell, so it is
+        a second query.
+        """
+        config = board.config
+        lane = board.group_by
+        in_sprint = RecordFilter(
+            column_id=board.sprint.link_field, op="contains", value=str(sprint_id)
+        )
+        base = [*config.filters, in_sprint]
+        outside = [
+            RecordFilter(column_id=lane, op="ne", value=str(done))
+            for done in board.sprint.done_lanes
+        ]
+        return await self._collect(
+            ctx,
+            board.table.id,
+            [
+                _filters(board.columns, [*base, *outside]),
+                _filters(
+                    board.columns, [*base, RecordFilter(column_id=lane, op="is_null", value=True)]
+                ),
+            ],
+            search=_search(board.columns, config.search),
+            sort=SortClause(direction="asc"),
+            cap=MAX_SPRINT_OPEN,
         )
 
     @staticmethod

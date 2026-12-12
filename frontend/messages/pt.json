@@ -14751,6 +14751,7 @@
         "unassigned": "Sem responsável",
         "someone": "Um ex-membro",
         "capped": "Conta os primeiros 500 registros",
+        "openCapped": "Há mais registros por terminar do que uma conclusão lista: conclua o sprint e depois de novo para o resto.",
         "loadFailed": "Não foi possível ler o sprint. O quadro mostra todos os registros.",
         "complete": "Concluir sprint",
         "completeTitle": "Concluir {name}?",
@@ -14759,6 +14760,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, one {# registro movido} other {# registros movidos}}",
         "someStayed": "{count, plural, one {# registro mudou depois que você abriu o quadro e ficou. Conclua o sprint de novo para movê-lo.} other {# registros mudaram depois que você abriu o quadro e ficaram. Conclua o sprint de novo para movê-los.}}",
+        "alreadyOut": "{count, plural, one {# registro já tinha saído deste sprint.} other {# registros já tinham saído deste sprint.}}",
+        "gone": "{count, plural, one {# registro não foi encontrado: foi excluído ou você não pode mais vê-lo.} other {# registros não foram encontrados: foram excluídos ou você não pode mais vê-los.}}",
+        "refusedMoves": "{count, plural, one {# registro não pôde ser movido: {reason}} other {# registros não puderam ser movidos, por exemplo: {reason}}}",
         "settings": {
           "title": "Sprints",
           "link": "Coluna do sprint",

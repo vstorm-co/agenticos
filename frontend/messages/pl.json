@@ -15654,6 +15654,7 @@
         "unassigned": "Nieprzypisane",
         "someone": "Były członek",
         "capped": "Liczy pierwsze 500 rekordów",
+        "openCapped": "Niedokończonych rekordów jest więcej, niż obejmuje jedno zamknięcie: zamknij sprint, a potem jeszcze raz dla reszty.",
         "loadFailed": "Nie udało się odczytać sprintu. Tablica pokazuje wszystkie rekordy.",
         "complete": "Zakończ sprint",
         "completeTitle": "Zakończyć {name}?",
@@ -15662,6 +15663,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, one {Przeniesiono # rekord} few {Przeniesiono # rekordy} many {Przeniesiono # rekordów} other {Przeniesiono # rekordu}}",
         "someStayed": "{count, plural, one {# rekord zmienił się po otwarciu tablicy i został. Zakończ sprint ponownie, żeby go przenieść.} few {# rekordy zmieniły się po otwarciu tablicy i zostały. Zakończ sprint ponownie, żeby je przenieść.} many {# rekordów zmieniło się po otwarciu tablicy i zostało. Zakończ sprint ponownie, żeby je przenieść.} other {# rekordu zmieniło się po otwarciu tablicy i zostało. Zakończ sprint ponownie, żeby je przenieść.}}",
+        "alreadyOut": "{count, plural, one {# rekord był już poza tym sprintem.} few {# rekordy były już poza tym sprintem.} many {# rekordów było już poza tym sprintem.} other {# rekordu było już poza tym sprintem.}}",
+        "gone": "{count, plural, one {Nie znaleziono # rekordu: został usunięty albo nie masz już do niego dostępu.} few {Nie znaleziono # rekordów: zostały usunięte albo nie masz już do nich dostępu.} many {Nie znaleziono # rekordów: zostały usunięte albo nie masz już do nich dostępu.} other {Nie znaleziono # rekordu: zostały usunięte albo nie masz już do nich dostępu.}}",
+        "refusedMoves": "{count, plural, one {Nie udało się przenieść # rekordu: {reason}} few {Nie udało się przenieść # rekordów, na przykład: {reason}} many {Nie udało się przenieść # rekordów, na przykład: {reason}} other {Nie udało się przenieść # rekordu, na przykład: {reason}}}",
         "settings": {
           "title": "Sprinty",
           "link": "Kolumna sprintu",

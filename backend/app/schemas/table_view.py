@@ -177,6 +177,9 @@ MAX_DONE_LANES = 20
 MAX_SPRINT_RECORDS = 500
 """The most records one sprint summary reads, and one completion moves."""
 
+MAX_SPRINT_OPEN = 10_000
+"""The most unfinished records a sprint read lists for completing it, in several calls."""
+
 
 class SprintConfig(_Request):
     """A board that runs in sprints: records link to a table of sprints with dates."""
@@ -445,7 +448,14 @@ class SprintRead(_Schema):
     records: int = Field(description="How many records the sprint holds.")
     open_records: list[SprintRecord] = Field(
         description="The sprint's records not in a done lane, at the revision read: what "
-        "completing it moves, each only while it is still at that revision."
+        "completing it moves, each only while it is still at that revision. Read apart "
+        f"from the summary, so past its first {MAX_SPRINT_RECORDS} records too, up to "
+        f"{MAX_SPRINT_OPEN}; a completion takes {MAX_SPRINT_RECORDS} of them per call."
+    )
+    open_capped: bool = Field(
+        default=False,
+        description=f"The sprint has more than {MAX_SPRINT_OPEN} unfinished records: "
+        "complete it, then read it again for the rest.",
     )
     burndown: list[BurndownPoint] = Field(
         description="One point per day from the start to the day read, from the records' "

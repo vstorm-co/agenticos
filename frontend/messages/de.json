@@ -14473,6 +14473,7 @@
         "unassigned": "Nicht zugewiesen",
         "someone": "Ein früheres Mitglied",
         "capped": "Zählt die ersten 500 Datensätze",
+        "openCapped": "Mehr offene Datensätze, als ein Abschluss erfasst: Schließen Sie den Sprint ab und dann noch einmal für den Rest.",
         "loadFailed": "Der Sprint konnte nicht gelesen werden. Das Board zeigt alle Datensätze.",
         "complete": "Sprint abschließen",
         "completeTitle": "{name} abschließen?",
@@ -14481,6 +14482,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, one {# Datensatz verschoben} other {# Datensätze verschoben}}",
         "someStayed": "{count, plural, one {# Datensatz wurde geändert, seit Sie das Board geöffnet haben, und ist geblieben. Schließen Sie den Sprint erneut ab, um ihn zu verschieben.} other {# Datensätze wurden geändert, seit Sie das Board geöffnet haben, und sind geblieben. Schließen Sie den Sprint erneut ab, um sie zu verschieben.}}",
+        "alreadyOut": "{count, plural, one {# Datensatz war schon nicht mehr in diesem Sprint.} other {# Datensätze waren schon nicht mehr in diesem Sprint.}}",
+        "gone": "{count, plural, one {# Datensatz wurde nicht gefunden: gelöscht oder für Sie nicht mehr sichtbar.} other {# Datensätze wurden nicht gefunden: gelöscht oder für Sie nicht mehr sichtbar.}}",
+        "refusedMoves": "{count, plural, one {# Datensatz konnte nicht verschoben werden: {reason}} other {# Datensätze konnten nicht verschoben werden, etwa: {reason}}}",
         "settings": {
           "title": "Sprints",
           "link": "Sprint-Spalte",

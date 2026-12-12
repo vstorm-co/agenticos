@@ -688,7 +688,10 @@ export interface SprintRead {
   total: number;
   done: number;
   records: number;
+  /** Every unfinished record, past the summary's first ones too; completed 500 a call. */
   open_records: { record_id: string; revision: number }[];
+  /** More unfinished records than one read lists: complete, then read again. */
+  open_capped?: boolean;
   burndown: { day: string; remaining: number; ideal: number }[];
   assignees: { user_id: string | null; total: number; done: number }[];
   capped: boolean;

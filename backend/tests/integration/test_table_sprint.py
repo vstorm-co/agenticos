@@ -218,3 +218,39 @@ async def test_a_sprint_board_refuses_dates_that_are_not_the_sprints_own(db) -> 
     )
     with pytest.raises(InvalidQueryError):
         await views.read_sprint(ctx, work.id, plain.id, on=date(2026, 12, 5), time_zone="UTC")
+
+
+async def test_unfinished_work_past_the_summary_s_records_is_still_offered(db, monkeypatch) -> None:
+    """#3959 review: with the first 500 records done, a 501st open one hid Complete."""
+    from app.services.virtual_tables import sprint as sprint_module
+
+    _, ctx, tables, views, work, board, sprint = await _team(db)
+    first = await sprint("Sprint 1", "2026-12-01", "2026-12-10")
+    status, done = cid(work, "Status"), _option(work, "Status", "Done")
+    todo = _option(work, "Status", "To do")
+
+    async def item(title: str, **values: object):
+        made = await tables.create_record(
+            ctx,
+            work.id,
+            RecordCreate(
+                values={cid(work, "Title"): title, cid(work, "Sprint"): [first], **values}
+            ),
+        )
+        return made.record
+
+    await item("Shipped", **{status: done})
+    await item("Also shipped", **{status: done})
+    waiting = await item("Waiting", **{status: todo})
+    unsorted = await item("No status")
+    monkeypatch.setattr(sprint_module, "MAX_SPRINT_RECORDS", 2)
+
+    read = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
+
+    assert read.capped and read.records == 2
+    assert {item.record_id for item in read.open_records} == {waiting.id, unsorted.id}
+    assert not read.open_capped
+
+    monkeypatch.setattr(sprint_module, "MAX_SPRINT_OPEN", 1)
+    capped = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
+    assert len(capped.open_records) == 1 and capped.open_capped

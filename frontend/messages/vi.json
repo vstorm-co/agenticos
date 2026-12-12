@@ -14828,6 +14828,7 @@
         "unassigned": "Chưa giao",
         "someone": "Một thành viên cũ",
         "capped": "Tính 500 bản ghi đầu tiên",
+        "openCapped": "Có nhiều bản ghi chưa xong hơn một lần hoàn tất liệt kê: hãy hoàn tất sprint, rồi làm lại cho phần còn lại.",
         "loadFailed": "Không đọc được sprint. Bảng hiển thị mọi bản ghi.",
         "complete": "Hoàn tất sprint",
         "completeTitle": "Hoàn tất {name}?",
@@ -14836,6 +14837,9 @@
         "backlog": "Backlog",
         "completed": "{count, plural, other {Đã chuyển # bản ghi}}",
         "someStayed": "{count, plural, other {# bản ghi đã thay đổi sau khi bạn mở bảng và ở lại. Hoàn tất sprint lần nữa để chuyển chúng.}}",
+        "alreadyOut": "{count, plural, other {# bản ghi đã nằm ngoài sprint này.}}",
+        "gone": "{count, plural, other {Không tìm thấy # bản ghi: đã bị xóa hoặc bạn không còn xem được.}}",
+        "refusedMoves": "{count, plural, other {Không thể chuyển # bản ghi, ví dụ: {reason}}}",
         "settings": {
           "title": "Sprint",
           "link": "Cột sprint",
