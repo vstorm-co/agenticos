@@ -87,6 +87,18 @@ describe("the meetings API", () => {
     );
   });
 
+  it("reads only the transcript lines and chat messages added after a seq", async () => {
+    client.get.mockResolvedValue({});
+
+    await getTranscript("m1", null, 4);
+    await getChat("m1", 3);
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/transcript", {
+      params: { after: "4" },
+    });
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/chat", { params: { after: "3" } });
+  });
+
   it("lists the transcript versions, reads one, and picks the one read", async () => {
     client.get.mockResolvedValue({});
     client.patch.mockResolvedValue({});
