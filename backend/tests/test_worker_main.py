@@ -101,6 +101,13 @@ def test_the_ingest_handlers_are_exactly_the_ingest_pools_kinds() -> None:
     assert set(handlers.ingest()) <= set(handlers.production())
 
 
+def test_every_kind_a_handler_runs_is_one_the_worker_knows() -> None:
+    """A kind missing from `jobs.TASKS` fails permanently the moment it is claimed."""
+    from app.worker import handlers, jobs
+
+    assert set(handlers.production()) <= set(jobs.TASKS)
+
+
 def test_main_sets_redaction_and_tracing_up_before_it_serves() -> None:
     order: list[str] = []
 

@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Removing a member, deleting an account or deleting an organization now deletes the subscription sign-ins it leaves behind. The job that deletes them from the subscription gateway was never registered with the worker, so each one failed as soon as a worker took it, and the sign-ins stayed in the gateway.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added
