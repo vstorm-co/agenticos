@@ -1,5 +1,5 @@
 ---
-source_sha: "a03a850de784"
+source_sha: "e8790ce18d5c"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1621,7 +1621,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `change_member_role` | `roles:manage`; nie zum Owner |
 | `start_mcp_connection` | `agents:view`; die Anmeldung geschieht in der eigenen Konsolensitzung der Person |
 | `list_chat_apps` | `channels:manage`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
-| `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers; nicht angeboten in einem Gruppenchat, einem Projektchat oder einem geteilten Chat) |
+| `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers; nicht angeboten in einem Gruppenchat, einem Projektchat oder einem geteilten Chat, auch nicht einem mit einem API-Schlüssel gestarteten Lauf oder für den Besucher eines veröffentlichten Chats, wo keine Person zuhört) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (die eigenen des Aufrufers; ein Schlüssel braucht `agents:run` für `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` und Lesezugriff auf den Agenten |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | Bearbeitungszugriff auf den Agenten und `runs:view`; Starten zusätzlich `datasets:run`, Veröffentlichen `agents:publish` |

@@ -877,8 +877,9 @@ class TestPrepare:
             # A waivable tool's `never` stands only with a person who wrote to it
             # and alone reads the answer: not an API key, not a publisher stand-in.
             "with_the_person": surface is not RunSurface.API and linked,
-            # No room and a chat nobody else reads: the person's own reads stay offered.
-            "read_alone": True,
+            # No room and a chat nobody else reads: the person's own reads stay offered,
+            # but only to a person - a publisher's stand-in for a visitor is not one.
+            "read_alone": linked,
             # Nobody else's words are quoted into the input.
             "quotes_others": False,
         }
@@ -8896,6 +8897,41 @@ class TestThePersonBehindTheRun:
 
         assert prepared.admitted_as.public_origin is True
         assert built_with["run_person"] is None
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_key_run_is_never_handed_the_issuer_s_personal_readers(self):
+        """Codex Security on #3959: an `agents:run` key holds its issuer's identity for
+        audit and budget, but whoever holds it is not that person, so tools such as
+        `list_my_chat_accounts` must not read the issuer's accounts for it."""
+        from dataclasses import replace as replace_ctx
+
+        from app.services import agent_runner
+
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            await self._prepare(
+                replace_ctx(_ctx(), api_key_id=uuid.uuid4()), surface=RunSurface.API
+            )
+
+        assert toolsets.await_args.kwargs["read_alone"] is False
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_person_alone_in_a_private_chat_is_handed_their_readers(self):
+        from app.services import agent_runner
+
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            await self._prepare(_ctx(), surface=RunSurface.WEB)
+
+        assert toolsets.await_args.kwargs["read_alone"] is True
 
     @pytest.mark.security
     @pytest.mark.anyio

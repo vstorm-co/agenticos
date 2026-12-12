@@ -5600,7 +5600,13 @@ class AgentRunnerService:
         with_the_person = _with_the_person(
             ctx, toolset_audience, surface=surface, routine=routine is not None
         )
-        read_alone = toolset_audience.private and not toolset_audience.shared_transcript
+        # A person must be listening: a key run or a hosted visitor has none, and the
+        # tools that read "my" day would read the key's issuer or the publisher's.
+        read_alone = (
+            toolset_audience.private
+            and toolset_audience.user_id is not None
+            and not toolset_audience.shared_transcript
+        )
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,
