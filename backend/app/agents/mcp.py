@@ -66,6 +66,9 @@ from app.core.platform_tool_policy import (
     DEFAULT_APPROVAL_FREE as PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
 )
 from app.core.platform_tool_policy import (
+    FREE_ONLY_WITH_THE_PERSON as PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS,
+)
+from app.core.platform_tool_policy import (
     PERSONAL_READERS as PLATFORM_PERSONAL_READERS,
 )
 from app.core.platform_tool_policy import (
@@ -1102,10 +1105,13 @@ def platform_spec(
         if with_the_person
         else frozenset()
     )
+    asks = (PLATFORM_ALWAYS_ASK_TOOLS - waived) | (
+        frozenset() if with_the_person else PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS
+    )
     own = {
         name: mode
         for name, mode in (tool_approval or {}).items()
-        if not (mode == "never" and name in PLATFORM_ALWAYS_ASK_TOOLS - waived)
+        if not (mode == "never" and name in asks)
     }
     return McpServerSpec(
         name=PLATFORM_MCP_NAME,
@@ -1117,9 +1123,9 @@ def platform_spec(
         in_process=True,
         trust_read_only_hints=True,
         ungated=PLATFORM_UNGATED_TOOLS,
-        always_asks=PLATFORM_ALWAYS_ASK_TOOLS - waived,
+        always_asks=asks,
         withheld=frozenset() if read_alone else PLATFORM_PERSONAL_READERS,
-        default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
+        default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS - asks,
         writes_ask=quotes_others,
         conditional_execution={
             name: name

@@ -662,6 +662,25 @@ class TestWaivers:
         # Somebody else's routine still asks, per call.
         assert spec.conditional_execution["delete_routine"] == "delete_routine"
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("with_the_person", [False, True])
+    def test_a_run_outcome_is_free_only_with_the_person(self, with_the_person: bool) -> None:
+        """Codex Security on #3959: in a chat others write into, planted text must not
+        label runs as evaluation evidence under the person's name, past any `never`."""
+        from app.agents.mcp import platform_spec
+
+        spec = platform_spec(
+            "credential",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={"report_run_outcome": "never"},
+            with_the_person=with_the_person,
+        )
+
+        assert ("report_run_outcome" in spec.always_asks) is not with_the_person
+        assert ("report_run_outcome" in spec.default_approval_free) is with_the_person
+        assert ("report_run_outcome" in spec.tool_approval) is with_the_person
+
     @pytest.mark.anyio
     async def test_a_waived_tool_is_marked_free_and_a_bound_one_still_asks(self) -> None:
         from app.agents.mcp import platform_spec

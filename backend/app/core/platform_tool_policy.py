@@ -231,6 +231,14 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
 )
 """Authorized draft/record writes run by default; explicit required/all policies still ask."""
 
+FREE_ONLY_WITH_THE_PERSON: frozenset[str] = frozenset({"report_run_outcome"})
+"""Default approval-free only in a conversation with the person the agent runs for.
+
+What these write becomes evaluation evidence, so anywhere else - a project chat, a
+chat shared to edit, a routine - each call asks, past any binding's `never`: text a
+collaborator planted must not label runs good or bad under the person's name (#3959).
+"""
+
 CONDITIONAL_EXECUTION: frozenset[str] = frozenset(
     {
         "create_task",

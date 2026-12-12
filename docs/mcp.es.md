@@ -1,5 +1,5 @@
 ---
-source_sha: "e8790ce18d5c"
+source_sha: "560e3b070bb2"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1544,7 +1544,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `create_routine`, `run_routine_now` | `agents:run` sobre el agent; en la propia ejecución de un agent, `create_routine` puede omitir `agent_id` y entonces se refiere a ese agent |
 | `update_routine`, `delete_routine` | quien creó la rutina, o `agents:edit` sobre su agent |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
-| `report_run_outcome` | `runs:view`, `agents:run` |
+| `report_run_outcome` | `runs:view`, `agents:run`; se ejecuta sin preguntar solo en una conversación con la persona para la que trabaja el agente, y en cualquier otro lugar, incluido un chat de proyecto o compartido, pregunta en cada llamada, porque una etiqueta se convierte en evidencia de evaluación |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |

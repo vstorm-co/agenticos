@@ -1,5 +1,5 @@
 ---
-source_sha: "e8790ce18d5c"
+source_sha: "560e3b070bb2"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1496,7 +1496,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_routine`, `run_routine_now` | `agents:run` na agencie; w przebiegu samego agenta `create_routine` może pominąć `agent_id`, co oznacza tego agenta |
 | `update_routine`, `delete_routine` | twórca rutyny albo `agents:edit` na jej agencie |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
-| `report_run_outcome` | `runs:view`, `agents:run` |
+| `report_run_outcome` | `runs:view`, `agents:run`; bez pytania działa tylko w rozmowie z osobą, dla której działa agent, a wszędzie indziej, także w czacie projektu lub udostępnionym, pyta przy każdym wywołaniu, bo etykieta staje się dowodem w ocenach |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |

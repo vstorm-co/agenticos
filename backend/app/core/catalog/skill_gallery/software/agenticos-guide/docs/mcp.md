@@ -1441,7 +1441,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `create_routine`, `run_routine_now` | `agents:run` on the agent; in an agent's own run, `create_routine` may leave `agent_id` out to mean that agent |
 | `update_routine`, `delete_routine` | the routine's creator, or `agents:edit` on its agent |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
-| `report_run_outcome` | `runs:view`, `agents:run` |
+| `report_run_outcome` | `runs:view`, `agents:run`; runs without asking only in a conversation with the person the agent runs for, and asks for every call anywhere else, a project or shared chat included, since a label becomes evaluation evidence |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |

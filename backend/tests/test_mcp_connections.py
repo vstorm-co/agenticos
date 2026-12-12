@@ -776,20 +776,23 @@ class TestApprovalMarks:
             ALWAYS_ASKS,
             NEEDS_APPROVAL,
             PLATFORM_ALWAYS_ASK_TOOLS,
+            PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS,
             ApprovalMarked,
             McpServerSpec,
             _make_toolset,
             platform_spec,
         )
 
+        # Not a conversation with the person: what is free only with them asks too.
+        asking = PLATFORM_ALWAYS_ASK_TOOLS | PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS
         platform = platform_spec("aos_key", allowed_tools=None, approval="writes")
-        assert platform.always_asks == PLATFORM_ALWAYS_ASK_TOOLS
+        assert platform.always_asks == asking
         assert (
             McpServerSpec(name="notion", url="https://mcp.notion.com/mcp").always_asks
             == frozenset()
         )
         assert _make_toolset(platform).always_asks == frozenset(
-            f"agenticos_{name}" for name in PLATFORM_ALWAYS_ASK_TOOLS
+            f"agenticos_{name}" for name in asking
         )
 
         inner = MagicMock()
