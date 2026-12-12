@@ -131,8 +131,9 @@ published specs keep loading.
 When the bot has left, the live transcript (version 1 in
 `meeting_transcript_versions`) is closed and, if minutes were recorded,
 `transcribe-meeting` is queued on the `agent` pool, never the `meeting` pool,
-whose slots stay free for bots joining calls. It hears every minute once more into version 2, naming a speaker only where
-the captions named one person alone in that minute. Version 2 becomes the one
+whose slots stay free for bots joining calls. It hears every minute once more
+into version 2, naming a speaker only where the captions named one person alone
+in that minute. Version 2 becomes the one
 `meet_transcript` reads (`current_version`) only where the live version holds no
 captions at all; beside captions it stays for a person to choose, because it
 names fewer speakers. A minute that fails stops the pass (`final_status`
