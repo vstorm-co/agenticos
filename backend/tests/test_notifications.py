@@ -1476,6 +1476,60 @@ class TestAnsweredWhileAway:
         assert written.calls == []
 
 
+class TestWorkflowFinished:
+    """#3959 review: a workflow an agent stopped waiting on tells its person how it ended."""
+
+    @staticmethod
+    def _workflow_run(status: str, principal: uuid.UUID | None) -> MagicMock:
+        return MagicMock(
+            id=uuid.uuid4(),
+            workflow_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            execution_principal_user_id=principal,
+            status=status,
+            error={"message": "secret upstream detail"},
+        )
+
+    @pytest.mark.anyio
+    async def test_a_finished_run_links_to_itself(self, written):
+        person = uuid.uuid4()
+        run = self._workflow_run("succeeded", person)
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).workflow_finished(run, workflow_name="Invoices")
+
+        call = written.calls[0]
+        assert call["event_type"] is NotificationEventType.RUN_COMPLETED
+        assert call["recipients"] == [person]
+        assert call["occurrence_id"] == str(run.id)
+        assert f"/workflows/{run.workflow_id}/runs/{run.id}" in call["context_url"]
+        assert call["summary"] == "Invoices finished."
+        assert call["render_context"]["wording"] == "workflow_finished"
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_run_that_did_not_finish_names_how_it_ended_never_its_error(self, written):
+        person = uuid.uuid4()
+        run = self._workflow_run("budget_exceeded", person)
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).workflow_finished(run, workflow_name="Invoices")
+
+        call = written.calls[0]
+        assert call["event_type"] is NotificationEventType.RUN_FAILED
+        assert call["summary"] == "Invoices did not finish: budget exceeded."
+        assert call["render_context"]["status"] == "budget_exceeded"
+        assert "secret upstream detail" not in str(call)
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("member", [True, False])
+    async def test_nobody_is_told_without_a_person_who_is_still_a_member(self, written, member):
+        person = uuid.uuid4()
+        run = self._workflow_run("succeeded", person if member else None)
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()):
+            await NotificationService(MagicMock()).workflow_finished(run, workflow_name="Invoices")
+
+        assert written.calls == []
+
+
 class TestRunCompletedAndFailed:
     """A run that ended off a surface nobody was watching live - `WEB`'s
     exclusion is `_notify`'s job (`tests/test_coverage_edges.py`), not this

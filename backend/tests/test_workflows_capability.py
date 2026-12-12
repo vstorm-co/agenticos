@@ -223,13 +223,18 @@ class _SlowRun:
 
 
 @contextlib.contextmanager
-def _worker(run: _SlowRun):
+def _worker(run: _SlowRun, *, marked: bool = True):
     context = MagicMock()
     context.__aenter__ = AsyncMock(return_value=MagicMock())
+    run.marked = AsyncMock(return_value=marked)
     with (
         patch.object(_toolset, "get_db_context", return_value=context),
         patch.object(_toolset, "acting_member", new=AsyncMock(return_value=MagicMock())),
-        patch.object(_toolset, "WorkflowExecutionService", return_value=MagicMock(get=run.get)),
+        patch.object(
+            _toolset,
+            "WorkflowExecutionService",
+            return_value=MagicMock(get=run.get, notify_when_done=run.marked),
+        ),
         patch.object(_toolset.workflow_repo, "get", new=AsyncMock(return_value=MagicMock())),
         patch.object(_toolset, "resolve_access", new=AsyncMock(return_value=True)),
         patch.object(_toolset, "POLL_SECONDS", 0),
@@ -271,6 +276,28 @@ async def test_a_run_still_working_when_the_wait_ends_says_how_long_it_has_run()
     assert answer["running_for_seconds"] == 60
     assert "Still running after 60 seconds" in answer["note"]
     assert "each call waits up to 0 seconds" in answer["note"]
+    # #3959 review: the wait ends, the watch does not - its person hears of the end.
+    run.marked.assert_awaited_once()
+    assert answer["note"].endswith(_toolset._TOLD)
+
+
+@pytest.mark.anyio
+async def test_a_run_that_ends_as_the_wait_does_is_read_again_and_not_handed_over():
+    run = _SlowRun(done_at=2)
+    with _worker(run, marked=False):
+        answer = json.loads(await _get(run, wait_seconds=0)(_ctx(), run.id))
+
+    assert run.reads == 2
+    assert answer == {"run_id": str(run.id), "status": "succeeded", "output": {"rows": 18234}}
+
+
+@pytest.mark.anyio
+async def test_a_finished_run_is_never_marked():
+    run = _SlowRun(done_at=1)
+    with _worker(run):
+        await _get(run, wait_seconds=60)(_ctx(), run.id)
+
+    run.marked.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -291,6 +318,7 @@ async def test_a_run_held_for_a_person_is_not_waited_on(status: WorkflowRunStatu
     assert run.reads == 2
     answer = json.loads(first)
     assert says in answer["note"] and "tell the person" in answer["note"]
+    assert answer["note"].endswith(_toolset._TOLD)
     assert "running_for_seconds" not in answer
     assert first == second
 

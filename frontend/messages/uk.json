@@ -12995,6 +12995,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "{agent} відповіла, коли вас не було.",
       "answerFailed": "{agent} не могли завершити своєї відповіді: {error}",
+      "workflowFinished": "{workflow} завершено.",
+      "workflowFailed": "{workflow} не завершено: {status, select, failed {сталася помилка} cancelled {скасовано} budget_exceeded {вичерпано бюджет} other {зупинено}}.",
       "runFailed": "{agent}: запуск завершився помилкою.",
       "runFailedError": "{agent}: запуск завершився помилкою — {error}",
       "routineBudgetPaused": "{named, select, yes {{routine}} other {Ваше регулярне завдання}} очікує: {kind, select, watch {місячний бюджет проактивної роботи} other {місячний бюджет регулярного завдання}} у розмірі {limit} вичерпано (витрачено {spent}). Щоб відновити роботу, {kind, select, watch {попросіть адміністратора переглянути ліміт} other {збільште ліміт}} або дочекайтеся наступного місяця.",

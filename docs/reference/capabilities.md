@@ -2913,6 +2913,11 @@ mistake waiting for a loop. A run waiting for an approval, an answer or someone'
 attention comes back at once, and the agent tells the person instead of polling;
 asking about it again and again is still a loop.
 
+
+A run still going when a call stops waiting, or held for a person, is not left
+unwatched: the person the agent acts for is told in their notifications when it
+ends, with a link to the run, so the agent can end its turn instead of polling.
+
 Each start is
 the API's own request, made as the member the run acts for, rebuilt from their
 membership on each call: their access, the declared input, budgets and admission

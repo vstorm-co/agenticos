@@ -51,6 +51,15 @@ describe("wordedSummary", () => {
       "Clerk could not finish its answer: Timed out",
     );
     expect(say({ wording: "run_failed", agent_name: "Clerk" })).toBe("Clerk's run failed.");
+    expect(say({ wording: "workflow_finished", workflow_name: "Invoices" })).toBe(
+      "Invoices finished.",
+    );
+    expect(
+      say({ wording: "workflow_failed", workflow_name: "Invoices", status: "budget_exceeded" }),
+    ).toBe("Invoices did not finish: its budget ran out.");
+    expect(
+      say({ wording: "workflow_failed", workflow_name: "Invoices", status: "cancelled" }, polish),
+    ).toBe("Workflow Invoices nie zakończył się: został anulowany.");
     expect(say({ wording: "run_failed", agent_name: "Clerk", error: "Timed out" }, polish)).toBe(
       "Run agenta Clerk nie powiódł się: Timed out",
     );

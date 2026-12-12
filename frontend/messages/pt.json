@@ -13137,6 +13137,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "{agent} respondeu enquanto você estava ausente.",
       "answerFailed": "{agent} não conseguiu concluir a resposta: {error}",
+      "workflowFinished": "{workflow} terminou.",
+      "workflowFailed": "{workflow} não terminou: {status, select, failed {falhou} cancelled {foi cancelado} budget_exceeded {o orçamento esgotou-se} other {parou}}.",
       "runFailed": "A execução de {agent} falhou.",
       "runFailedError": "A execução de {agent} falhou: {error}",
       "routineBudgetPaused": "{named, select, yes {{routine}} other {Sua rotina}} está aguardando: {kind, select, watch {seu orçamento mensal de trabalho proativo} other {o orçamento mensal de rotinas dela}} de {limit} foi esgotado ({spent} gastos). {kind, select, watch {Peça a um administrador para revisar o limite} other {Aumente o limite}} ou aguarde o próximo mês para retomar.",

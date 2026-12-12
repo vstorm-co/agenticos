@@ -727,6 +727,7 @@ CALLS.extend(
                         "mode": "real",
                         "input": {},
                         "entry_node_id": None,
+                        "notify_when_done": True,
                     }
                 },
             ),

@@ -1,5 +1,5 @@
 ---
-source_sha: "26c640e4f96c"
+source_sha: "0596a4556c4b"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3091,6 +3091,12 @@ detector de bucles no confunde la espera con un bucle. Una ejecución que espera
 aprobación, una respuesta o la atención de alguien vuelve al instante, y el agente se
 lo dice a la persona en lugar de consultar una y otra vez; preguntar por ella sin
 parar sigue siendo un bucle.
+
+
+Una ejecución que sigue en curso cuando una llamada deja de esperar, o que espera a
+una persona, no queda sin vigilar: la persona para la que actúa el agente recibe una
+notificación cuando termina, con un enlace a la ejecución, así que el agente puede
+terminar su turno en lugar de consultar.
 
 Cada
 inicio es la misma petición que hace la API, hecha como el miembro por quien actúa la

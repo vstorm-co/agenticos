@@ -1,5 +1,5 @@
 ---
-source_sha: "26c640e4f96c"
+source_sha: "0596a4556c4b"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3010,6 +3010,11 @@ Dopóki run pracuje, każda odpowiedź podaje, jak długo już trwa, więc
 strażnik pętli nie bierze czekania za pętlę. Run czekający na zatwierdzenie, odpowiedź
 lub czyjąś uwagę wraca od razu, a agent mówi o tym osobie zamiast odpytywać;
 pytanie o niego raz za razem nadal jest pętlą.
+
+
+Run, który wciąż trwa, gdy wywołanie przestaje czekać, albo czeka na osobę, nie
+zostaje bez nadzoru: osoba, w której imieniu działa agent, dostaje powiadomienie,
+gdy się skończy, z linkiem do runu, więc agent może zakończyć turę zamiast odpytywać.
 
 Każdy
 start to to samo żądanie co w API, wykonane jako członek, w którego imieniu działa run,

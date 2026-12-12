@@ -158,6 +158,10 @@ export function wordedSummary(
       return t("kind.answeredWhileAway", { agent: v("agent_name") });
     case "answer_failed":
       return t("kind.answerFailed", { agent: v("agent_name"), error: v("error") });
+    case "workflow_finished":
+      return t("kind.workflowFinished", { workflow: v("workflow_name") });
+    case "workflow_failed":
+      return t("kind.workflowFailed", { workflow: v("workflow_name"), status: v("status") });
     case "run_failed":
       return v("error")
         ? t("kind.runFailedError", { agent: v("agent_name"), error: v("error") })

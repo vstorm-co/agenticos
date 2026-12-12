@@ -525,6 +525,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "{agent} siz yokken yanıt verdi.",
       "answerFailed": "{agent} yanıtını tamamlayamadı: {error}",
+      "workflowFinished": "{workflow} tamamlandı.",
+      "workflowFailed": "{workflow} tamamlanmadı: {status, select, failed {başarısız oldu} cancelled {iptal edildi} budget_exceeded {bütçesi bitti} other {durdu}}.",
       "runFailed": "{agent} run'ı başarısız oldu.",
       "runFailedError": "{agent} run'ı başarısız oldu: {error}",
       "routineBudgetPaused": "{named, select, yes {{routine}} other {Rutininiz}} bekliyor: {limit} tutarındaki {kind, select, watch {aylık proaktif çalışma budget'ınız} other {aylık rutin budget'ı}} tükendi ({spent} harcandı). {kind, select, watch {Bir yöneticiden sınırı gözden geçirmesini isteyin} other {Sınırı artırın}} ya da devam etmesi için sonraki ayı bekleyin.",

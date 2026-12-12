@@ -139,11 +139,15 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _run(run: WorkflowRunRead, *, wait_seconds: int) -> str:
+_TOLD = " The person is told in their notifications when it ends."
+
+
+def _run(run: WorkflowRunRead, *, wait_seconds: int, told: bool = False) -> str:
     """A run as the model reads it: where it stands, and what it answered or why not.
 
     A working run says how long it has run, so each read differs from the last; a
-    run held for a person says what holds it and nothing that changes.
+    run held for a person says what holds it and nothing that changes. `told` says
+    the person hears when it ends, so the model need not stay to watch it.
     """
     shown: dict[str, Any] = {"run_id": str(run.id), "status": run.status.value}
     if run.output is not None:
@@ -165,12 +169,12 @@ def _run(run: WorkflowRunRead, *, wait_seconds: int) -> str:
                 " If that is too long for the person, tell them it is still running "
                 "and check again later."
             )
-        shown["note"] = note
+        shown["note"] = note + (_TOLD if told else "")
     elif (held := _HELD.get(run.status)) is not None:
         shown["note"] = (
             f"{held} Waiting won't help: tell the person what it is waiting for, and "
             "read it again only when they say it is done."
-        )
+        ) + (_TOLD if told else "")
     return _as_json(shown)
 
 
@@ -236,7 +240,25 @@ def build_workflows_toolset(
             run = await read(ctx, run.id)
         return run
 
-    def shown(run: WorkflowRunRead | str) -> str:
+    async def shown(ctx: RunContext[AgentDeps], run: WorkflowRunRead | str) -> str:
+        """The run as the model reads it, its person told of its end if it goes on.
+
+        A run that outlives this wait is marked first, and one that ended meanwhile
+        read again: the mark waits on the lock its ending holds, so a run is never
+        reported as going on with nobody told of its end.
+        """
+        if isinstance(run, str) or run.status.is_terminal:
+            return plain(run)
+        run_id = run.id
+
+        async def mark(db: AsyncSession, auth: AuthContext) -> bool:
+            return await WorkflowExecutionService(db).notify_when_done(auth, run_id)
+
+        if await act(ctx, mark) is True:
+            return _run(run, wait_seconds=wait_seconds, told=True)
+        return plain(await read(ctx, run_id))
+
+    def plain(run: WorkflowRunRead | str) -> str:
         return run if isinstance(run, str) else _run(run, wait_seconds=wait_seconds)
 
     @toolset.tool
@@ -359,7 +381,7 @@ def build_workflows_toolset(
             )
 
         run = await act(ctx, work)
-        return shown(await follow(ctx, run) if wait else run)
+        return await shown(ctx, await follow(ctx, run) if wait else run)
 
     @toolset.tool
     async def get_workflow_run(ctx: RunContext[AgentDeps], run_id: UUID) -> str:
@@ -376,6 +398,6 @@ def build_workflows_toolset(
             it failed. A run still going says how long it has run; one waiting for a
             person says what it waits for.
         """
-        return shown(await follow(ctx, await read(ctx, run_id)))
+        return await shown(ctx, await follow(ctx, await read(ctx, run_id)))
 
     return toolset

@@ -13214,6 +13214,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "{agent} đã trả lời khi bạn vắng mặt.",
       "answerFailed": "{agent} không thể hoàn tất câu trả lời: {error}",
+      "workflowFinished": "{workflow} đã xong.",
+      "workflowFailed": "{workflow} chưa xong: {status, select, failed {đã lỗi} cancelled {đã bị hủy} budget_exceeded {đã hết ngân sách} other {đã dừng}}.",
       "runFailed": "Run của {agent} đã thất bại.",
       "runFailedError": "Run của {agent} thất bại: {error}",
       "routineBudgetPaused": "{named, select, yes {{routine}} other {Tác vụ định kỳ của bạn}} đang chờ: {kind, select, watch {budget hằng tháng cho công việc chủ động của bạn} other {budget hằng tháng của tác vụ định kỳ}} là {limit} đã dùng hết ({spent} đã chi). {kind, select, watch {Hãy nhờ quản trị viên xem xét hạn mức} other {Hãy tăng hạn mức}} hoặc chờ đến tháng sau để tiếp tục.",

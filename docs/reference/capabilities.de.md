@@ -1,5 +1,5 @@
 ---
-source_sha: "26c640e4f96c"
+source_sha: "0596a4556c4b"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3230,6 +3230,12 @@ sodass der Schleifenschutz Warten nicht für eine Schleife hält. Ein Lauf, der 
 Freigabe, eine Antwort oder jemandes Aufmerksamkeit wartet, kommt sofort zurück, und
 der Agent sagt es der Person, statt abzufragen; immer wieder danach zu fragen, bleibt
 eine Schleife.
+
+
+Ein Lauf, der noch läuft, wenn ein Aufruf zu warten aufhört, oder der auf eine Person
+wartet, bleibt nicht unbeobachtet: Die Person, für die der Agent handelt, erfährt in
+ihren Benachrichtigungen, wenn er endet, mit einem Link zum Lauf, sodass der Agent
+seinen Zug beenden kann, statt abzufragen.
 
 Jeder Start ist dieselbe Anfrage wie in der API, ausgeführt als das Mitglied, für das
 der Lauf handelt, bei jedem Aufruf aus seiner Mitgliedschaft neu aufgebaut: Sein

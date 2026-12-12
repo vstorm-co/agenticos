@@ -4682,13 +4682,16 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         workflow_id: UUID,
         fields: dict[str, JsonValue] | None = None,
         entry_node_id: UUID | None = None,
+        notify_when_done: bool = True,
     ) -> dict[str, JsonValue]:
         """Start a published workflow as the caller. Needs run access; waits for approval.
 
         Read get_workflow_input_schema first and supply input that fits its contract.
         Returns the admitted run, not a completed result: poll get_workflow_execution
-        and inspect its steps. An agent inside a workflow must use a workflow.run
-        node instead of starting another root workflow.
+        and inspect its steps. With `notify_when_done` the caller is told in their
+        notifications when it ends, with a link to it, so a long run need not be
+        polled; turn it off when you will read it to its end. An agent inside a
+        workflow must use a workflow.run node instead of starting another root workflow.
         """
         if workflow_context.active() is not None:
             return api.refuse("A workflow step starts no root workflow; use a workflow.run node")
@@ -4700,6 +4703,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
                 "mode": "real",
                 "input": fields or {},
                 "entry_node_id": str(entry_node_id) if entry_node_id else None,
+                "notify_when_done": notify_when_done,
             },
         )
 

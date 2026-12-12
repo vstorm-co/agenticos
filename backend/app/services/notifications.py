@@ -86,6 +86,7 @@ from app.db.models.skill import Skill
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_log_alert import WorkflowLogAlertRule
+from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import agent as agent_repo
 from app.repositories import agent_exposure as agent_exposure_repo
 from app.repositories import agent_run as agent_run_repo
@@ -1809,6 +1810,53 @@ class NotificationService:
             },
             organization_id=run.organization_id,
             use_savepoint=use_savepoint,
+        )
+
+    async def workflow_finished(self, run: WorkflowRun, *, workflow_name: str) -> None:
+        """A workflow run its person asked to hear about ended (#3959 review).
+
+        An agent that started it stopped waiting before it ended, so nobody would
+        otherwise know. It reuses `run_completed` and `run_failed`, whose
+        preferences the person already set, names how the run ended, never its
+        output or error, and links to the run.
+        """
+        if run.execution_principal_user_id is None:
+            return
+        recipients = await member_repo.list_member_ids_for(
+            self.db,
+            organization_id=run.organization_id,
+            user_ids=[run.execution_principal_user_id],
+        )
+        if not recipients:
+            return
+        succeeded = run.status == WorkflowRunStatus.SUCCEEDED.value
+        path = self._link(f"/workflows/{run.workflow_id}/runs/{run.id}", run.organization_id)
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=(
+                NotificationEventType.RUN_COMPLETED
+                if succeeded
+                else NotificationEventType.RUN_FAILED
+            ),
+            occurrence_id=str(run.id),
+            summary=(
+                f"{workflow_name} finished."
+                if succeeded
+                else f"{workflow_name} did not finish: {run.status.replace('_', ' ')}."
+            ),
+            context_url=path,
+            render_context={
+                **(
+                    {"wording": "workflow_finished"}
+                    if succeeded
+                    else {"wording": "workflow_failed", "status": run.status}
+                ),
+                "workflow_name": workflow_name,
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(path),
+            },
+            organization_id=run.organization_id,
+            use_savepoint=True,
         )
 
     async def ingestion_failed(self, doc: RAGDocument, *, attempt: int, error_message: str) -> None:

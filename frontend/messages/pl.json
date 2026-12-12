@@ -14040,6 +14040,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "Agent {agent} odpowiedział podczas Twojej nieobecności.",
       "answerFailed": "Agent {agent} nie mógł dokończyć odpowiedzi: {error}",
+      "workflowFinished": "Workflow {workflow} zakończył się.",
+      "workflowFailed": "Workflow {workflow} nie zakończył się: {status, select, failed {wystąpił błąd} cancelled {został anulowany} budget_exceeded {skończył się budżet} other {zatrzymał się}}.",
       "runFailed": "Run agenta {agent} nie powiódł się.",
       "runFailedError": "Run agenta {agent} nie powiódł się: {error}",
       "routineBudgetPaused": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} czeka: {kind, select, watch {Twój miesięczny budget na pracę proaktywną} other {jej miesięczny budget rutyny}} w wysokości {limit} został wyczerpany (wydano {spent}). {kind, select, watch {Poproś administratora o przejrzenie limitu} other {Zwiększ limit}} albo poczekaj do następnego miesiąca, aby ją wznowić.",

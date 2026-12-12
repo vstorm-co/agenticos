@@ -13137,6 +13137,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "{agent} antwoordde terwijl je weg was.",
       "answerFailed": "{agent} kon zijn antwoord niet afmaken: {error}",
+      "workflowFinished": "{workflow} is klaar.",
+      "workflowFailed": "{workflow} is niet klaar: {status, select, failed {het is mislukt} cancelled {het is geannuleerd} budget_exceeded {het budget is op} other {het is gestopt}}.",
       "runFailed": "De run van {agent} is mislukt.",
       "runFailedError": "De run van {agent} is mislukt: {error}",
       "routineBudgetPaused": "{named, select, yes {{routine}} other {Je routine}} wacht: {kind, select, watch {je maandbudget voor proactief werk} other {het maandbudget van de routine}} van {limit} is op ({spent} uitgegeven). {kind, select, watch {Vraag een beheerder om de limiet te bekijken} other {Verhoog de limiet}} of wacht tot de volgende maand om te hervatten.",

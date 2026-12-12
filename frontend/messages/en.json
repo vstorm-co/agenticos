@@ -13253,6 +13253,8 @@
       "routineFinishedExcerpt": "{routine}: {excerpt}",
       "answeredWhileAway": "{agent} answered while you were away.",
       "answerFailed": "{agent} could not finish its answer: {error}",
+      "workflowFinished": "{workflow} finished.",
+      "workflowFailed": "{workflow} did not finish: {status, select, failed {it failed} cancelled {it was cancelled} budget_exceeded {its budget ran out} other {it stopped}}.",
       "runFailed": "{agent}'s run failed.",
       "runFailedError": "{agent}'s run failed: {error}",
       "routineBudgetPaused": "{named, select, yes {{routine}} other {Your routine}} is waiting: {kind, select, watch {your monthly proactive-work budget} other {its monthly routine budget}} of {limit} is used up ({spent} spent). {kind, select, watch {Ask an administrator to review the limit} other {Increase the limit}} or wait for the next month to resume.",
