@@ -590,11 +590,11 @@ class TestUserServicePostgresql:
         assert spawned.call_args.kwargs["name"] == "delete-account-attachments"
 
     @pytest.mark.anyio
-    async def test_deleting_an_account_deletes_its_meetings_audio_after_the_commit(
+    async def test_deleting_an_account_queues_its_meetings_audio_for_removal(
         self, user_service: UserService, mock_user: MockUser
     ):
         """A meeting bot's recorded minutes are named by rows that cascade with the
-        account, so their prefixes are read first and removed once it commits."""
+        account, so their prefixes are read first and queued, retried, in its transaction."""
         prefixes = ("meetings/o/m1/audio/", "meetings/o/m2/audio/")
         with (
             patch("app.services.user.user_repo") as mock_repo,
@@ -602,7 +602,10 @@ class TestUserServicePostgresql:
             patch("app.services.user.PersonalDataService") as mock_purge,
             patch("app.services.user.GeneratedMediaService") as mock_generated,
             patch("app.services.user.spawn_after_commit") as spawned,
-            patch("app.services.user.delete_prefix_best_effort") as removal,
+            patch(
+                "app.worker.tasks.teardown_tasks.queue_external_state_cleanup",
+                new=AsyncMock(),
+            ) as queued,
             _lock_phase(user_service, mock_user, meeting_audio=prefixes),
             patch.object(user_service, "_release_owned_rows", new=AsyncMock()),
         ):
@@ -613,10 +616,8 @@ class TestUserServicePostgresql:
 
             await user_service.delete(mock_user.id)
 
-        assert [call.args[0] for call in removal.call_args_list] == list(prefixes)
-        assert [call.kwargs["name"] for call in spawned.call_args_list] == [
-            "delete-account-meeting-audio"
-        ] * 2
+        queued.assert_awaited_once_with(user_service.db, [], [], prefixes=list(prefixes))
+        assert spawned.call_count == 0
 
     @pytest.mark.anyio
     async def test_deleting_an_account_forgets_what_its_agents_generated(

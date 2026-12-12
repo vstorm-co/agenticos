@@ -84,7 +84,6 @@ from app.services.email_confirmation import (
 from app.services.file_storage import (
     avatar_filename,
     delete_files_best_effort,
-    delete_prefix_best_effort,
     get_file_storage,
 )
 from app.services.generated_media import GeneratedMediaService
@@ -1162,6 +1161,12 @@ class UserService:
         from app.services.subscription_accounts import queue_wipe_person
 
         await queue_wipe_person(self.db, user_id)
+        if meeting_audio:
+            # Queued with the deletion and retried until the files go: the rows the
+            # audio's expiry sweep finds them by cascade with the account.
+            from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
+
+            await queue_external_state_cleanup(self.db, [], [], prefixes=meeting_audio)
         await user_repo.delete(self.db, user_id)
         if attachments:
             # After the commit, for the reason #1293 gives: an unlink undone by
@@ -1170,10 +1175,6 @@ class UserService:
                 self.db,
                 delete_files_best_effort(attachments),
                 name="delete-account-attachments",
-            )
-        for prefix in meeting_audio:
-            spawn_after_commit(
-                self.db, delete_prefix_best_effort(prefix), name="delete-account-meeting-audio"
             )
         return user
 

@@ -518,6 +518,24 @@ class TestWhatTheAssistantReads:
 
         assert "Bare" not in assistant.prompts[0]
 
+    async def test_an_edited_previous_summary_still_brings_its_action_items(
+        self, db, world, monkeypatch
+    ):
+        first = await held(db, world)
+        await summarized(db, world, monkeypatch, first)
+        first = await reread(db, first)
+        await service(db).edit(
+            world.ctx,
+            first.id,
+            SummaryEdit(expected_revision=first.revision, body="Reworded"),
+        )
+        meeting = await held(db, world)
+
+        _, assistant = await summarized(db, world, monkeypatch, meeting)
+
+        assert "Reworded" in assistant.prompts[0]
+        assert "- Send the brief (Ann)" in assistant.prompts[0]
+
     async def test_a_previous_meeting_with_no_summary_adds_nothing(self, db, world, monkeypatch):
         await held(db, world)
         meeting = await held(db, world)

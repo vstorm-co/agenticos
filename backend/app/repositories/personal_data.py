@@ -2186,10 +2186,11 @@ async def meeting_calendar_joins_of(db: AsyncSession, user_id: UUID) -> list[Mee
 
 
 async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
-    """Their meetings' transcripts, summaries and chat in characters, with an allowance per row.
+    """Their meetings' exported text in characters, with an allowance per row.
 
-    The fixed allowance per meeting covers what is short and bounded beside them:
-    participants, attachments' titles, corrections and task candidates.
+    The transcripts, summaries, chat, corrections, attachment notes and action items
+    are counted as long as they are, since none is bounded per meeting; the fixed
+    allowance per meeting covers what is short beside them, such as participants.
     """
     lines = await db.scalar(
         select(
@@ -2227,10 +2228,40 @@ async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
         .join(Meeting, Meeting.id == MeetingChatMessage.meeting_id)
         .where(Meeting.user_id == user_id)
     )
+    # An edit keeps the whole of what it changed, before and after.
+    corrections = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.coalesce(func.length(cast(MeetingCorrection.before, Text)), 0)
+                    + func.coalesce(func.length(cast(MeetingCorrection.after, Text)), 0)
+                    + 256
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingCorrection.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    attachments = await db.scalar(
+        select(
+            func.coalesce(func.sum(func.coalesce(func.length(MeetingAttachment.note), 0) + 512), 0)
+        )
+        .join(Meeting, Meeting.id == MeetingAttachment.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    items = await db.scalar(
+        select(func.coalesce(func.sum(func.length(MeetingTaskCandidate.details) + 512), 0))
+        .join(Meeting, Meeting.id == MeetingTaskCandidate.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
     meetings = await db.scalar(
         select(func.count(Meeting.id) * 16384).where(Meeting.user_id == user_id)
     )
-    return int(lines or 0) + int(summaries or 0) + int(chat or 0) + int(meetings or 0)
+    return sum(
+        int(part or 0)
+        for part in (lines, summaries, chat, corrections, attachments, items, meetings)
+    )
 
 
 async def phone_export_size(db: AsyncSession, user_id: UUID) -> int:

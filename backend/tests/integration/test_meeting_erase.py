@@ -35,7 +35,7 @@ from app.db.models.meeting import (
 )
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.organization import Organization
-from app.repositories import meeting_repo
+from app.repositories import meeting_repo, personal_data_repo
 from app.schemas.meeting import MeetingErase
 from app.services.meetings import MeetingService
 from app.services.meetings import transcripts as transcripts_module
@@ -375,3 +375,19 @@ class TestRetention:
 
         assert await db.get(Meeting, recent.id) is not None
         assert await _cleanups(db) == []
+
+
+class TestExportSize:
+    async def test_every_part_an_export_carries_counts_toward_its_size(self, db, world):
+        await ended_meeting(db, world)
+        assert world.ctx.user_id is not None
+
+        size = await personal_data_repo.meeting_export_size(db, world.ctx.user_id)
+
+        line = len("Ann") + len("Hi") + 128
+        summary = len("Agreed.") + 1024
+        chat = len("When?") + 128
+        corrections = 3 * (len("{}") * 2 + 256)
+        attachment = len("1.") + 512
+        item = 512
+        assert size == line + summary + chat + corrections + attachment + item + 16384

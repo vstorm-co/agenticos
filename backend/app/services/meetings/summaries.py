@@ -410,10 +410,16 @@ async def ask_material(db: AsyncSession, meeting: Meeting) -> str:
 
 async def _previous(db: AsyncSession, meeting: Meeting) -> list[str]:
     previous = await meeting_repo.previous_in_series(db, meeting)
-    if previous is None or previous.current_summary is None:
+    read = (
+        None
+        if previous is None or previous.current_summary is None
+        else await meeting_repo.get_summary(db, previous.id, previous.current_summary)
+    )
+    if previous is None or read is None:
         return []
+    # An edit keeps the action items of the summary it was copied from.
     items = await meeting_repo.open_candidates(
-        db, previous.id, summary_number=previous.current_summary
+        db, previous.id, summary_number=read.based_on or read.number
     )
     tasks = "".join(
         f"\n- {item.title}" + (f" ({item.assignee_name})" if item.assignee_name else "")

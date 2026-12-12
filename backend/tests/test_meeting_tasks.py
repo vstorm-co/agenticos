@@ -206,6 +206,10 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
 
     assert meeting_kinds <= set(jobs.TASKS)
     assert meeting_kinds <= set(handlers.production())
+    # Only bots hold the meeting pool: a pass after the call never keeps one from joining.
+    assert {task.kind for task in jobs.TASKS.values() if task.pool is jobs.Pool.MEETING} == {
+        jobs.RUN_MEETING_BOT.kind
+    }
     # A pass or a summary whose job is lost would otherwise stay "running" for good.
     assert {
         jobs.TRANSCRIBE_MEETING.kind,

@@ -939,12 +939,13 @@ TRANSCRIBE_MEETING_AUDIO = Task(
 
 # The whole recording once more after the call, a minute at a time. One attempt:
 # a pass that stops says why on the meeting, and the live transcript stays. On the
-# meeting pool, in the slot its bot just left, so an hours-long pass never holds
-# one of the sweeps' slots; a bot waiting to join still goes first.
+# agent pool, waiting on the speech-to-text provider as an agent run waits on a
+# model: never on the meeting pool, where hours-long passes would hold every slot
+# a bot admitted to a call needs, nor among the short sweeps of the system pool.
 TRANSCRIBE_MEETING = Task(
     kind="transcribe-meeting",
     payload_type=TranscribeMeeting,
-    pool=Pool.MEETING,
+    pool=Pool.AGENT,
     max_attempts=1,
     timeout=timedelta(hours=4),
     priority=Priority.SCHEDULED,
