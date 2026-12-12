@@ -179,7 +179,8 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
 
   // 5. the exchange, under the answer
   // The parent's own answer, which arrives after the delegation it waited on.
-  await expect(page.getByRole("main").getByText(parentToken)).toBeVisible({
+  // In the transcript: the conversation list beside it previews the answer too.
+  await expect(page.locator("[data-chat-scroller]").getByText(parentToken)).toBeVisible({
     timeout: TURN_TIMEOUT,
   });
 

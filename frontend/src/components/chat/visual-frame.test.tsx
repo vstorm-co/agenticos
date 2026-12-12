@@ -130,6 +130,23 @@ describe("VisualFrame", () => {
     expect(container.querySelector("[data-preview-skeleton]")).toHaveAttribute("data-leaving");
   });
 
+  it("keeps its width when the panel reports no entry", () => {
+    global.ResizeObserver = class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe() {
+        this.callback([], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      render(<VisualFrame kind="html" title="T" content="<p>a</p>" done height={480} />);
+      expect(frameOf()).toBeInTheDocument();
+    } finally {
+      global.ResizeObserver = original;
+    }
+  });
+
   it("does not leave a loading animation over a failed renderer", () => {
     const { container } = render(
       <VisualFrame kind="html" title="T" content="bad" done height={480} />,

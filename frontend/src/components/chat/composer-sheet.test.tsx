@@ -112,6 +112,29 @@ describe("the project a chat is in, behind the `+`", () => {
   });
 });
 
+describe("the main chat's `+`", () => {
+  it("marks the project the chat is in, and names it on hover", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={vi.fn()} project={{ name: "Q1 launch", open: vi.fn() }} />
+      </MainChatContext.Provider>,
+    );
+    const plus = screen.getByRole("button", { name: "Add to message" });
+    expect(plus).toHaveAttribute("title", "Project: Q1 launch");
+    expect(screen.getByTestId("composer-project-mark")).toBeInTheDocument();
+  });
+
+  it("marks nothing outside a project", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={vi.fn()} />
+      </MainChatContext.Provider>,
+    );
+    expect(screen.getByRole("button", { name: "Add to message" })).not.toHaveAttribute("title");
+    expect(screen.queryByTestId("composer-project-mark")).toBeNull();
+  });
+});
+
 describe("the phone composer's sheet", () => {
   it("opens from its `+` and closes on the action picked", () => {
     const onAttach = vi.fn();

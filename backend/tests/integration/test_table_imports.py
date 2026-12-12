@@ -24,7 +24,7 @@ from app.db.models.table_import import TableImport
 from app.repositories import table_import_repo
 from app.schemas.virtual_table import ImportCreate, RecordQuery, TableRead
 from app.services.file_storage import LocalFileStorage
-from app.services.virtual_tables import VirtualTableService, imports
+from app.services.virtual_tables import VirtualTableService, imports, quotas
 from app.services.virtual_tables.exceptions import QuotaExceededError
 from app.services.virtual_tables.imports import TableImporter, import_file, sweep_imports
 from app.worker.jobs import ImportTableFile
@@ -57,13 +57,14 @@ def small(monkeypatch) -> None:
     monkeypatch.setattr(imports, "WINDOW_BYTES", 40)
 
 
+@asynccontextmanager
+async def _same(db) -> AsyncGenerator[object]:
+    yield db
+
+
 @pytest.fixture
 def worker_db(db, monkeypatch):
-    @asynccontextmanager
-    async def same() -> AsyncGenerator[object]:
-        yield db
-
-    monkeypatch.setattr(imports, "get_worker_db_context", same)
+    monkeypatch.setattr(imports, "get_worker_db_context", lambda: _same(db))
     return db
 
 
@@ -140,7 +141,7 @@ async def test_a_file_is_uploaded_in_parts_and_read_row_by_row_across_them(db, s
     assert (done.state, done.offset, done.rows) == ("done", len(FILE), 6)
     assert (done.created, done.refused) == (3, 2)
     assert [(failure.line, failure.message) for failure in done.failures] == [
-        (3, "Quantity: Expected a whole number"),
+        (3, "Quantity: Expected a number"),
         (5, "Status: That is not one of the column's options"),
     ]
     status = next(column for column in table.columns if column.label == "Status")
@@ -171,8 +172,8 @@ async def test_a_timestamp_without_an_offset_is_read_in_the_zone_the_import_name
 
     records = await _records(service, ctx, table)
     placed = cid(table, "Placed")
-    assert records["A-1"][placed] == "2026-12-12T08:30:00+00:00"
-    assert records["A-2"][placed] == "2026-12-12T00:00:00+00:00"
+    assert records["A-1"][placed] == "2026-12-12T08:30:00.000000+00:00"
+    assert records["A-2"][placed] == "2026-12-12T00:00:00.000000+00:00"
 
 
 async def test_parts_go_in_order_at_their_length_from_the_member_who_started(db, storage, small):
@@ -254,6 +255,9 @@ async def test_the_file_stops_where_the_table_is_full(db, storage, monkeypatch):
     ctx, service, table = await _orders(db)
     read = await _upload(service, ctx, table)
     monkeypatch.setattr(settings, "TABLES_MAX_RECORDS_PER_TABLE", 2)
+    # The refusal audits in a session of its own, which would wait for the audit
+    # chain this test's open transaction already holds.
+    monkeypatch.setattr(quotas, "get_worker_db_context", lambda: _same(db))
 
     await _run(db, ctx, read)
 

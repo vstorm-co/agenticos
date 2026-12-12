@@ -297,6 +297,55 @@ describe("the workspace panel", () => {
     expect(within(tiles).getByText("report.csv")).toBeVisible();
   });
 
+  it("peeks at a picture by its thumbnail and at markdown by its first lines", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [
+          {
+            path: "/chart.png",
+            size: 900,
+            is_dir: false,
+            modified_at: null,
+            preview: null,
+            thumbnail: "data:image/png;base64,AAAA",
+          },
+          {
+            path: "/plan.md",
+            size: 12,
+            is_dir: false,
+            modified_at: null,
+            preview: "# Launch plan",
+            thumbnail: null,
+          },
+          { path: "/LICENSE", size: null, is_dir: false, modified_at: null },
+        ],
+        total: 3,
+      }),
+    );
+    draw(
+      <WorkspaceFiles
+        buttonSlot={document.body}
+        conversationId="c1"
+        attachments={[]}
+        revision={0}
+      />,
+    );
+    await openPanel();
+
+    const tiles = await waitFor(() => {
+      const found = document.querySelector("[data-workspace-tiles]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(tiles.querySelector('img[src^="data:image/png"]')).not.toBeNull();
+    expect(within(tiles).getByText(/Launch plan/)).toBeInTheDocument();
+
+    // Listed, a file with no suffix is named by its kind and shows no weight it lacks.
+    await asList();
+    const row = await screen.findByRole("treeitem", { name: /LICENSE/ });
+    expect(row).not.toHaveTextContent("B");
+  });
+
   it("says whose files these are", async () => {
     draw(
       <WorkspaceFiles
