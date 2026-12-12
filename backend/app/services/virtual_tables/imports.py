@@ -457,12 +457,16 @@ class ImportOperations(Operations):
         sent again after its answer was lost changes nothing.
 
         Raises:
-            NotFoundError: No such import, or not the caller's to upload.
+            NotFoundError: No such import, or not the caller's to upload: started by
+                another member, or by the same member under another key or none.
             ConflictError: The import is no longer uploading, or the part is not the next.
             BadRequestError: The part is not as long as its place in the file says.
         """
         _, row = await self._own(ctx, table_id, import_id, Perm.TABLES_EDIT)
-        if row.created_by != ctx.user_id:
+        # The same member with the same key, or none on both sides: the last part
+        # queues the import as whoever started it, so a narrower key of the same
+        # member must not hand the file to a broader one's scopes.
+        if row.created_by != ctx.user_id or row.api_key_id != ctx.api_key_id:
             raise NotFoundError(message="Import not found", details={"import_id": str(import_id)})
         expected = row.received_bytes // row.part_bytes
         if index < expected or (index == expected and row.state != ImportState.UPLOADING.value):

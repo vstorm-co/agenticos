@@ -179,6 +179,12 @@ async def test_parts_go_in_order_at_their_length_from_the_member_who_started(db,
         await service.upload_import_part(
             replace(ctx, user_id=other.id), table.id, started.id, 1, b"x" * 8
         )
+    # The same member under a key holds only that key's scopes, which the
+    # import queued as the session would not keep.
+    with pytest.raises(NotFoundError):
+        await service.upload_import_part(
+            replace(ctx, api_key_id=uuid.uuid4()), table.id, started.id, 1, b"x" * 8
+        )
     with pytest.raises(ConflictError, match="already importing"):
         await service.start_import(
             ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=4, mapping=_mapping(table))
