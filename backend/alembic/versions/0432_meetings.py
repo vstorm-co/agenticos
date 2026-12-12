@@ -127,6 +127,7 @@ def upgrade() -> None:
         sa.Column("final_error", sa.String(length=500), nullable=True),
         sa.Column("audio_segments", sa.Integer(), nullable=False),
         sa.Column("audio_bytes", sa.Integer(), nullable=False),
+        sa.Column("audio_gap_ms", sa.Integer(), nullable=False),
         sa.Column("audio_expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("audio_deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("current_version", sa.Integer(), nullable=False),

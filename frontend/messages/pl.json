@@ -17019,6 +17019,7 @@
         "edit": "Poprawiona kopia ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})"
       },
       "sourceGone": "Wiersza, na który wskazuje ten link, nie ma już w transkrypcji.",
+      "recordingGap": "Przez około {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}} rozmowy nic się nie nagrało, więc tej części brakuje w transkrypcji.",
       "conflict": "W międzyczasie spotkanie się zmieniło. Twoja zmiana została zachowana: zapisz ją ponownie.",
       "whoIs": "Kto to?",
       "correct": "Popraw ten wiersz",

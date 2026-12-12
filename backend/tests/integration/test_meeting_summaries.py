@@ -71,7 +71,7 @@ from app.services.meetings.summaries import (
 from app.services.meetings.transcripts import settle_lost_final_pass
 from app.services.system_agent_runner import SystemAgentResult
 from app.worker.jobs import SummarizeMeeting, TranscribeMeeting
-from tests.integration.test_meeting_records import email_of, held, project, stranger
+from tests.integration.test_meeting_records import AT, email_of, held, project, stranger
 from tests.integration.test_meetings import World, make_world, second_member, sessions
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -441,6 +441,29 @@ class TestWhatTheAssistantReads:
         assert "- Send the brief (Ann)" in prompt
         assert "[0] Ann: Hello\n[1] Bob: I will book it" in prompt
         assert earlier.status == "ready"
+
+    @pytest.mark.parametrize(("read", "warned"), [("final", True), ("live", False)])
+    async def test_a_summary_of_a_recording_with_gaps_is_told_what_it_misses(
+        self, db, world, monkeypatch, read, warned
+    ):
+        meeting = await held(db, world)
+        version = await meeting_repo.add_version(
+            db, meeting, origin=transcripts.TranscriptOrigin.FINAL, provider="x", model="y"
+        )
+        await meeting_repo.add_version_lines(
+            db,
+            version,
+            lines=[("Ann", "Hello there", AT)],
+            source=transcripts.LineSource.SPEECH_TO_TEXT,
+        )
+        meeting.audio_gap_ms = 170_000
+        meeting.current_version = version.number if read == "final" else 1
+        await db.commit()
+
+        _, assistant = await summarized(db, world, monkeypatch, meeting)
+
+        [prompt] = assistant.prompts
+        assert ("For about 3 minutes of the call nothing was recorded" in prompt) is warned
 
     async def test_a_meeting_in_no_project_is_offered_the_projects_its_owner_works_in(
         self, db, world, monkeypatch

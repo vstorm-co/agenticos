@@ -172,6 +172,7 @@ const detail: MeetingDetail = {
   current_summary: 1,
   final_error: null,
   audio_segments: 0,
+  audio_gap_ms: 0,
   audio_deleted_at: null,
   transcript_erased_at: null,
   summary_erased_at: null,
@@ -598,6 +599,18 @@ describe("the meeting page", () => {
       "href",
       "/meetings/m1?line=1&version=1",
     );
+  });
+
+  it("says how long the recording a transcript was written from missed", () => {
+    state.detail = { ...detail, audio_gap_ms: 130_000 };
+    state.versions = [version(1, "live"), version(2, "final")];
+    render(<MeetingPage id="m1" />);
+    const gap = "For about 2 minutes of the call nothing was recorded";
+    expect(screen.queryByText(new RegExp(gap))).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Transcript version"), { target: { value: "2" } });
+
+    expect(screen.getByText(new RegExp(gap))).toBeVisible();
   });
 
   it("says when the line a link points at is gone", () => {

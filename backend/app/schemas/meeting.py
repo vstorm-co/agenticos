@@ -135,6 +135,12 @@ class MeetingDetail(MeetingRead):
         description="Why transcribing the recording failed, when `final_status` is `failed`."
     )
     audio_segments: int = Field(description="How many recorded minutes are kept.")
+    audio_gap_ms: int = Field(
+        description=(
+            "How long nothing was recorded between the first recorded minute and the last: "
+            "what was said then is in no transcript written from the recording."
+        )
+    )
     audio_deleted_at: datetime | None = Field(
         description="When the recorded audio was deleted, by its owner or because it expired."
     )

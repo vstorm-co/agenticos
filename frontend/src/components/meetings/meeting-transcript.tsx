@@ -60,6 +60,9 @@ export function MeetingTranscript({
     meeting.owned && looking === null && !isLive(meeting.status) && !meeting.processing;
   const pointed = focus && read && (focus.version ?? read.version) === read.version;
   const missing = pointed && !lines.some((line) => line.seq === focus.line);
+  const number = looking ?? meeting.current_version;
+  const fromRecording = versions.some((v) => v.number === number && v.origin === "final");
+  const gapMinutes = Math.max(1, Math.round(meeting.audio_gap_ms / 60_000));
   const readThis = async (version: number) => {
     if (await run(() => choose.mutateAsync(version), t("chosen"))) setShown(null);
   };
@@ -99,6 +102,11 @@ export function MeetingTranscript({
       </CardHeader>
       <CardContent className="space-y-3">
         {missing && <p className="bg-muted rounded-lg px-3 py-2 text-sm">{t("sourceGone")}</p>}
+        {fromRecording && meeting.audio_gap_ms > 0 && (
+          <p className="bg-muted rounded-lg px-3 py-2 text-sm">
+            {t("recordingGap", { minutes: gapMinutes })}
+          </p>
+        )}
         {lines.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("empty")}</p>
         ) : (

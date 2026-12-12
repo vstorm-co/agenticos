@@ -17779,6 +17779,7 @@
         "edit": "Cópia corrigida ({lines, plural, one {# linha} other {# linhas}})"
       },
       "sourceGone": "A linha para a qual este link aponta não está mais na transcrição.",
+      "recordingGap": "Durante cerca de {minutes, plural, one {# minuto} other {# minutos}} da chamada nada foi gravado, por isso falta nesta transcrição o que foi dito nesse período.",
       "conflict": "A reunião mudou enquanto isso. Sua alteração foi mantida: salve-a de novo.",
       "whoIs": "Quem é?",
       "correct": "Corrigir esta linha",

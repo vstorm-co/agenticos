@@ -17779,6 +17779,7 @@
         "edit": "Gecorrigeerde kopie ({lines, plural, one {# regel} other {# regels}})"
       },
       "sourceGone": "De regel waar deze link naar wijst staat niet meer in het transcript.",
+      "recordingGap": "Ongeveer {minutes, plural, one {# minuut} other {# minuten}} van het gesprek is niets opgenomen, dus wat er toen gezegd is, ontbreekt in dit transcript.",
       "conflict": "De vergadering is intussen gewijzigd. Je wijziging blijft bewaard: sla haar opnieuw op.",
       "whoIs": "Wie is dit?",
       "correct": "Deze regel corrigeren",

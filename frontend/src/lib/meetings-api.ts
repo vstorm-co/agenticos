@@ -43,6 +43,7 @@ export interface MeetingDetail extends MeetingItem {
   final_error: string | null;
   /** How many recorded minutes are kept. */
   audio_segments: number;
+  audio_gap_ms: number;
   audio_deleted_at: string | null;
   transcript_erased_at: string | null;
   summary_erased_at: string | null;

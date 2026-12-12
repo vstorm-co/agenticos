@@ -57,6 +57,7 @@ from app.db.models.meeting import (
     SummaryHold,
     SummaryOrigin,
     SummaryStatus,
+    TranscriptOrigin,
 )
 from app.db.models.user import User
 from app.db.session import get_worker_db_context
@@ -379,6 +380,14 @@ async def _material(
             break
         parts.append(part)
         left -= len(part)
+    heard = await meeting_repo.get_version(db, meeting.id, version)
+    from_recording = heard is not None and heard.origin == TranscriptOrigin.FINAL.value
+    if from_recording and meeting.audio_gap_ms:
+        parts.append(
+            f"## Gaps in the recording\n\nFor about {_minutes(meeting.audio_gap_ms)} of the call "
+            "nothing was recorded, so what was said then is not in the transcript. Do not "
+            "present the summary as complete."
+        )
     parts.append(
         "## Transcript\n\nEach line is `[number] speaker: what they said`.\n\n" + transcript
     )
@@ -390,6 +399,11 @@ async def _material(
         settings=settings,
         sources=await _sources(db, meeting),
     )
+
+
+def _minutes(ms: int) -> str:
+    whole = max(1, round(ms / 60_000))
+    return "1 minute" if whole == 1 else f"{whole} minutes"
 
 
 def _chat_text(chat: Sequence[MeetingChatMessage], bot: str) -> str:

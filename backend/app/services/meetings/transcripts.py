@@ -24,6 +24,7 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from uuid import UUID, uuid4
 
 import anyio
@@ -32,9 +33,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import AppException, ConflictError
 from app.db.models.meeting import (
+    ACTIVE_MEETING_STATUSES,
     FinalPassStatus,
     LineSource,
     Meeting,
+    MeetingAudioSegment,
     MeetingTranscriptVersion,
     TranscriptOrigin,
 )
@@ -79,6 +82,16 @@ NO_ENGINE_ERROR = (
 UNREADABLE_ERROR = "A recorded minute could not be read back from file storage."
 CANCELLED_ERROR = "The transcription was stopped by its worker before it finished."
 LOST_ERROR = "The transcription's job ended before it finished."
+EMPTY_ERROR = (
+    "The recording was transcribed to nothing, though the live transcript holds what was "
+    "said; the live transcript stays the one read."
+)
+
+_ACTIVE = frozenset(status.value for status in ACTIVE_MEETING_STATUSES)
+
+SPEAKER_GAP = timedelta(seconds=15)
+"""The longest stretch of a minute without a caption line that still lets its captions name
+who spoke the whole of it."""
 
 
 def organization_audio_prefix(organization_id: UUID) -> str:
@@ -186,8 +199,10 @@ async def store_clips(
     """Keep each recorded minute, and transcribe it at once when the call showed no captions.
 
     The bytes are written before the row that names them, so a row never names
-    a file that is not there; a file whose meeting was deleted, or stopped
-    keeping audio, meanwhile is removed again.
+    a file that is not there; a file whose meeting was deleted, stopped keeping
+    audio or closed meanwhile is removed again. A bot hands over its last minutes
+    before its row closes, so one arriving later is from a bot the sweep already
+    closed, and its final pass has chosen the minutes it reads.
     """
     files = storage()
     for clip in clips:
@@ -197,7 +212,10 @@ async def store_clips(
         async with sessions() as db:
             meeting = await meeting_repo.lock(db, meeting_id)
             kept = (
-                meeting is not None and meeting.records_audio and meeting.audio_deleted_at is None
+                meeting is not None
+                and meeting.records_audio
+                and meeting.audio_deleted_at is None
+                and meeting.status in _ACTIVE
             )
             if meeting is not None and kept:
                 segment = await meeting_repo.add_segment(
@@ -345,6 +363,11 @@ async def _hear_live(
         return
     segment = await meeting_repo.get_segment(db, meeting.id, payload.seq)
     engine = await _engine(db, meeting)
+    if segment is not None and await _partly_captioned(db, segment):
+        # The captions wrote part of it: its text, a single line for the whole minute,
+        # would repeat what they wrote. The pass after the call hears it in full.
+        logger.info("meeting_live_minute_partly_captioned", extra={"meeting_id": str(meeting.id)})
+        return
     if segment is None or segment.live_settled or engine is None:
         if engine is None:
             logger.info(
@@ -368,6 +391,13 @@ async def _hear_live(
         await meeting_repo.append_lines(
             db, locked, lines=[("", text, minute.started_at)], source=LineSource.SPEECH_TO_TEXT
         )
+
+
+async def _partly_captioned(db: AsyncSession, segment: MeetingAudioSegment) -> bool:
+    end = segment.started_at + timedelta(milliseconds=segment.duration_ms)
+    return await meeting_repo.captioned_between(
+        db, segment.meeting_id, start=segment.started_at, end=end
+    )
 
 
 async def _settle_live(db: AsyncSession, payload: TranscribeMeetingAudio) -> None:
@@ -409,10 +439,19 @@ def _pass_open(meeting: Meeting, version: MeetingTranscriptVersion) -> bool:
 
 
 def speaker_in(minute: _Minute, captions: list[tuple[datetime, str]]) -> str:
-    """The one speaker the captions named during `minute`, or `""` when they named none or several."""
+    """The one speaker the captions named throughout `minute`, or `""` when unsure.
+
+    The minute's text is one line, so it is given a name only when the captions named
+    one speaker and nobody else, and showed no gap longer than `SPEAKER_GAP` in it: a
+    stretch with no captions could be anyone, and naming it would put another person's
+    words, and commitments, in that speaker's mouth.
+    """
     end = minute.started_at + timedelta(milliseconds=minute.duration_ms)
-    named = {speaker for at, speaker in captions if minute.started_at <= at < end and speaker}
-    return named.pop() if len(named) == 1 else ""
+    within = sorted((at, speaker) for at, speaker in captions if minute.started_at <= at < end)
+    named = {speaker for _, speaker in within}
+    marks = [minute.started_at, *(at for at, _ in within), end]
+    covered = all(later - earlier <= SPEAKER_GAP for earlier, later in pairwise(marks))
+    return named.pop() if len(named) == 1 and "" not in named and covered else ""
 
 
 async def _fail(db: AsyncSession, meeting_id: UUID, number: int, error: str) -> None:
@@ -576,6 +615,16 @@ async def _transcribe_minutes(
                     source=LineSource.SPEECH_TO_TEXT,
                 )
     async with sessions() as db:
+        heard = await meeting_repo.get_version(db, payload.meeting_id, number)
+        meeting = await meeting_repo.get(
+            db, payload.meeting_id, organization_id=payload.organization_id
+        )
+        # Nothing heard where the live transcript holds speech is a pass that went wrong,
+        # not a silent call: it is not made the one read, and can be run again.
+        live_lines = 0 if meeting is None else meeting.transcript_lines
+        if heard is not None and heard.lines == 0 and live_lines > 0:
+            await _fail(db, payload.meeting_id, number, EMPTY_ERROR)
+            return
         await _end(
             db,
             payload.meeting_id,

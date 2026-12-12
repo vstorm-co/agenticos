@@ -17856,6 +17856,7 @@
         "edit": "Bản đã sửa ({lines, plural, other {# dòng}})"
       },
       "sourceGone": "Dòng mà liên kết này trỏ tới không còn trong bản ghi.",
+      "recordingGap": "Khoảng {minutes, plural, other {# phút}} của cuộc gọi không được ghi âm, nên bản ghi này thiếu những gì được nói lúc đó.",
       "conflict": "Cuộc họp đã thay đổi trong lúc đó. Thay đổi của bạn được giữ lại: hãy lưu lại.",
       "whoIs": "Đây là ai?",
       "correct": "Sửa dòng này",

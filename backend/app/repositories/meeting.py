@@ -8,7 +8,7 @@ it was handed.
 """
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -57,6 +57,9 @@ from app.db.models.user import User
 
 _ACTIVE = [status.value for status in ACTIVE_MEETING_STATUSES]
 
+RECORDING_GAP = timedelta(seconds=3)
+"""Silence between two recorded minutes the recorder's own restart can leave; longer is a gap."""
+
 
 async def create(
     db: AsyncSession,
@@ -101,6 +104,7 @@ async def create(
         shows_avatar=shows_avatar,
         audio_segments=0,
         audio_bytes=0,
+        audio_gap_ms=0,
         current_version=LIVE_VERSION,
         revision=0,
         project_id=project_id,
@@ -355,6 +359,24 @@ async def list_lines(
     return list(reversed(result.scalars().all()))
 
 
+async def captioned_between(
+    db: AsyncSession, meeting_id: UUID, *, start: datetime, end: datetime
+) -> bool:
+    """Whether the call's captions wrote any live line from `start` until `end`."""
+    found = await db.scalar(
+        select(MeetingTranscriptLine.id)
+        .where(
+            MeetingTranscriptLine.meeting_id == meeting_id,
+            MeetingTranscriptLine.version == LIVE_VERSION,
+            MeetingTranscriptLine.source == LineSource.CAPTIONS.value,
+            MeetingTranscriptLine.spoken_at >= start,
+            MeetingTranscriptLine.spoken_at < end,
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 async def delete_closed(db: AsyncSession, meeting_id: UUID) -> Meeting | None:
     """Delete a meeting whose bot has left, and its transcript with it; `None` while the bot is not gone.
 
@@ -391,7 +413,17 @@ async def add_segment(
     size: int,
     live: bool,
 ) -> MeetingAudioSegment:
-    """Record one stored minute of audio after the meeting's last one."""
+    """Record one stored minute of audio after the meeting's last one.
+
+    Time between the last minute's end and this one's start that is longer than
+    `RECORDING_GAP` is added to the meeting's gap: nothing said in it was recorded.
+    """
+    previous = await get_segment(db, meeting.id, meeting.audio_segments - 1)
+    if previous is not None:
+        ended = previous.started_at + timedelta(milliseconds=previous.duration_ms)
+        missed = started_at - ended
+        if missed > RECORDING_GAP:
+            meeting.audio_gap_ms += int(missed.total_seconds() * 1000)
     segment = MeetingAudioSegment(
         meeting_id=meeting.id,
         seq=meeting.audio_segments,

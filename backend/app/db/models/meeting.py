@@ -383,6 +383,8 @@ class Meeting(Base, TimestampMixin):
     final_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     audio_segments: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     audio_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # How long, between the first recorded minute and the last, nothing was recorded.
+    audio_gap_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Set when the bot leaves; the audio is deleted once it passes.
     audio_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

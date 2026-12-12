@@ -227,17 +227,18 @@ class TestKeepingMinutes:
         [job] = await jobs(db, "transcribe-meeting-audio")
         assert TranscribeMeetingAudio.model_validate(job.payload).seq == 0
 
-    @pytest.mark.parametrize("why", ["deleted", "not_recording", "audio_deleted"])
+    @pytest.mark.parametrize("why", ["deleted", "not_recording", "audio_deleted", "closed"])
     async def test_a_minute_nobody_keeps_any_more_is_removed_again(self, db, world, storage, why):
         meeting = await committed(db, world)
         if why == "deleted":
             await db.delete(meeting)
         else:
-            values = (
-                {"records_audio": False}
-                if why == "not_recording"
-                else {"audio_deleted_at": datetime.now(UTC)}
-            )
+            values = {
+                "not_recording": {"records_audio": False},
+                "audio_deleted": {"audio_deleted_at": datetime.now(UTC)},
+                # Closed by the sweep while its bot still held a minute.
+                "closed": {"status": "failed", "final_status": "queued"},
+            }[why]
             await db.execute(update(Meeting).where(Meeting.id == meeting.id).values(**values))
         await db.commit()
 
@@ -245,6 +246,21 @@ class TestKeepingMinutes:
 
         assert storage.files == {}
         assert await db.scalar(select(MeetingAudioSegment.id).limit(1)) is None
+
+
+    async def test_time_between_minutes_nothing_recorded_is_counted_as_a_gap(
+        self, db, world, storage
+    ):
+        meeting = await committed(db, world)
+        webm = "audio/webm;codecs=opus"
+        # The second ends 2 s short of the first's restart; the third starts 42 s after it.
+        second = AudioClip(b"two", webm, AT + timedelta(minutes=1), 58_000)
+        third = AudioClip(b"three", webm, AT + timedelta(minutes=2, seconds=40), 60_000)
+
+        await store(db, world, meeting, [clip(b"one"), second, third], storage=storage)
+
+        meeting = await reread(db, meeting)
+        assert meeting.audio_gap_ms == 42_000
 
 
 class TestAfterTheCall:
@@ -406,6 +422,24 @@ class TestLiveTranscription:
         assert said[0].seq > said[1].seq
         last = await meeting_repo.list_lines(db, meeting.id, version=1, last=1)
         assert [line.text for line in last] == ["Make it Monday instead."]
+
+    async def test_a_minute_the_captions_wrote_part_of_is_left_to_the_pass_after_the_call(
+        self, db, world, storage, stt, caplog
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._minute(db, world, storage)
+        await meeting_repo.append_lines(
+            db, meeting, lines=[("Ann", "We ship", AT + timedelta(seconds=10))]
+        )
+        await db.commit()
+        stt.heard[b"one"] = "We ship on Friday, and Jan said the budget is fine."
+
+        await transcribe_live(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        # Its text would repeat the captions' line, under no speaker.
+        assert stt.sent == []
+        assert [line.text for line in await lines(db, meeting, 1)] == ["We ship"]
+        assert "meeting_live_minute_partly_captioned" in caplog.text
 
     async def test_a_silent_minute_adds_no_line(self, db, world, storage, stt):
         await speech_to_text(db, world)
@@ -573,9 +607,10 @@ class TestFinalPass:
         self, db, world, storage, stt
     ):
         await speech_to_text(db, world)
+        # Ann's captions run through the first minute; the second has Ann and Bob.
         captions = [
-            CaptionLine("Ann", "Hello", AT + timedelta(seconds=5)),
-            CaptionLine("Ann", "Agenda", AT + timedelta(seconds=30)),
+            *(CaptionLine("Ann", "Hello", AT + timedelta(seconds=s)) for s in (5, 18, 30)),
+            CaptionLine("Ann", "Agenda", AT + timedelta(seconds=45)),
             CaptionLine("Ann", "So", AT + timedelta(minutes=1, seconds=5)),
             CaptionLine("Bob", "Yes", AT + timedelta(minutes=1, seconds=20)),
         ]
@@ -605,12 +640,52 @@ class TestFinalPass:
         assert len(await usage(db)) == 3
         assert [
             line.text for line, _ in await MeetingService(db).transcript(meeting, last=None)
-        ] == [
-            "Hello",
-            "Agenda",
-            "So",
-            "Yes",
-        ]
+        ] == ["Hello", "Hello", "Hello", "Agenda", "So", "Yes"]
+
+    @pytest.mark.parametrize(
+        ("said_at", "named"),
+        [
+            ((2,), ""),
+            ((2, 16, 30, 44, 58), "Ann"),
+            ((10, 24, 50), ""),
+        ],
+    )
+    async def test_a_minute_is_named_only_when_its_captions_ran_through_it(
+        self, db, world, storage, stt, said_at, named
+    ):
+        await speech_to_text(db, world)
+        captions = [CaptionLine("Ann", "Hi", AT + timedelta(seconds=s)) for s in said_at]
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=captions)
+        stt.heard[b"one"] = "Hi, and then Jan took over."
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        [line] = await lines(db, meeting, 2)
+        assert line.speaker == named
+
+    async def test_a_pass_that_heard_nothing_beside_live_speech_fails_and_leaves_it_read(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        captions = [CaptionLine("Ann", "We ship on Friday.", AT + timedelta(seconds=5))]
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=captions)
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        meeting = await reread(db, meeting)
+        assert (meeting.final_status, meeting.final_error) == ("failed", transcripts.EMPTY_ERROR)
+        assert meeting.current_version == 1
+        version = await meeting_repo.get_version(db, meeting.id, 2)
+        assert version is not None and version.status == "failed"
+
+    async def test_a_silent_call_heard_as_silent_is_ready(self, db, world, storage, stt):
+        await speech_to_text(db, world)
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        meeting = await reread(db, meeting)
+        assert (meeting.final_status, meeting.current_version) == ("ready", 2)
 
     async def test_a_persons_export_and_its_size_hold_only_the_version_read(
         self, db, world, storage, stt

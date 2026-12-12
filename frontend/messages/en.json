@@ -17895,6 +17895,7 @@
         "edit": "Corrected copy ({lines, plural, one {# line} other {# lines}})"
       },
       "sourceGone": "The line this link points at is no longer in the transcript.",
+      "recordingGap": "For about {minutes, plural, one {# minute} other {# minutes}} of the call nothing was recorded, so this transcript misses what was said then.",
       "conflict": "The meeting changed meanwhile. Your change is kept: save it again.",
       "whoIs": "Who is this?",
       "correct": "Correct this line",

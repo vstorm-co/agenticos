@@ -17489,6 +17489,7 @@
         "edit": "Korrigierte Kopie ({lines, plural, one {# Zeile} other {# Zeilen}})"
       },
       "sourceGone": "Die Zeile, auf die dieser Link zeigt, ist nicht mehr im Transkript.",
+      "recordingGap": "Etwa {minutes, plural, one {# Minute} other {# Minuten}} des Gesprächs wurde nichts aufgezeichnet; was in dieser Zeit gesagt wurde, fehlt im Transkript.",
       "conflict": "Das Meeting hat sich inzwischen geändert. Deine Änderung bleibt erhalten: speichere sie erneut.",
       "whoIs": "Wer ist das?",
       "correct": "Diese Zeile korrigieren",

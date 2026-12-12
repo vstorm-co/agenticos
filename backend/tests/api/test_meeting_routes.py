@@ -73,6 +73,7 @@ def meeting(**overrides: object) -> SimpleNamespace:
         "current_summary": 1,
         "final_error": None,
         "audio_segments": 0,
+        "audio_gap_ms": 0,
         "audio_deleted_at": None,
         "transcript_erased_at": None,
         "summary_erased_at": None,
