@@ -19,7 +19,7 @@ from app.services.calendar_presence import (
     CalendarPresenceService,
     current_block,
 )
-from app.services.integrations.service import IntegrationService
+from app.services.integrations.service import IntegrationAccountRequired, IntegrationService
 
 pytestmark = pytest.mark.anyio
 
@@ -213,6 +213,24 @@ async def test_a_revoked_account_shows_no_meeting(
     _answers(
         monkeypatch,
         AuthorizationError(message="This integration account needs to be connected again"),
+    )
+
+    assert await _read(GOOGLE) == "free"
+
+    assert kept == {}
+
+
+async def test_an_account_disconnected_since_the_list_was_read_shows_no_meeting(
+    monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
+) -> None:
+    """The sweep lists everybody first and reads them after; an account removed in
+    between is no longer found by its name, which is an answer and not a bug."""
+    kept[(ORG, ANNA)] = _at(25)
+    _answers(
+        monkeypatch,
+        IntegrationAccountRequired(
+            message="Connect one integration account or select an unambiguous account name"
+        ),
     )
 
     assert await _read(GOOGLE) == "free"

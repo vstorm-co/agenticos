@@ -28,7 +28,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AuthorizationError, ExternalServiceError
 from app.repositories import mcp_connection_repo
 from app.services import change_feed, meeting_presence
-from app.services.integrations.service import AccountSelection, IntegrationService
+from app.services.integrations.service import (
+    AccountSelection,
+    IntegrationAccountRequired,
+    IntegrationService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -119,9 +123,10 @@ class CalendarPresenceService:
         for account in holder.accounts:
             try:
                 busy.extend(await self._busy(holder, account, now=now))
-            except AuthorizationError:
-                # Revoked, switched off, or no calendar permission: this calendar
-                # cannot say the person is busy, which is an answer.
+            except AuthorizationError, IntegrationAccountRequired:
+                # Revoked, switched off, without calendar permission, or removed
+                # since the sweep listed it: this calendar cannot say the person
+                # is busy, which is an answer.
                 answered = True
             except (ExternalServiceError, _Unreadable) as error:
                 logger.warning(

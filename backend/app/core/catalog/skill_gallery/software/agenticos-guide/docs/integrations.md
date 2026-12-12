@@ -65,6 +65,8 @@ Google products: Gmail (search/read, labels, draft/send), Calendar (events and f
 
 Microsoft products: Outlook mail, Calendar, OneDrive/SharePoint files, Excel and Word documents, and Teams chats/channels. Slack offers search, my mentions, history/threads, channels/users, lookup, posting/replies, DMs and reactions. IMAP offers search and message reads without marking them seen.
 
+A Google Calendar or Outlook Calendar connected as your own account also shows you to colleagues as **In a meeting** ([Who can be reached](https://vstorm-co.github.io/agenticos/console/#presence)). About every five minutes AgenticOS asks that account for your busy times over the next eight hours and keeps only when the current meeting ends; Outlook needs a work or school account for this. **Show meetings from my calendar** under **Status** in the account menu stops it.
+
 Choose **personal** to use the accounts of the person talking to the agent. The capability does not ask its author for user account names. Existing name filters in saved specs remain visible and can be explicitly removed. Personal tools require a private conversation and current organization membership; the agent never borrows another member’s or its publisher’s account.
 
 Choose **organization** and select the accounts the agent may use. Existing specs with one `connection_id` remain valid; `connection_ids` admits several accounts. Publication checks every selected account and its enabled operations. Each operation rechecks the binding author's current access.

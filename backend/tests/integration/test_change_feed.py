@@ -944,11 +944,46 @@ async def test_conversation_changes_preserve_legacy_socket_vocabulary(
     )
 
 
+class _Transaction:
+    """A MULTI/EXEC: the commands are queued and run together at `execute`."""
+
+    def __init__(self, store: _Hashes) -> None:
+        self.store = store
+        self.calls: list[tuple[str, tuple[object, ...]]] = []
+
+    async def __aenter__(self) -> _Transaction:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        return None
+
+    def hget(self, *args: object) -> _Transaction:
+        self.calls.append(("hget", args))
+        return self
+
+    def hset(self, *args: object) -> _Transaction:
+        self.calls.append(("hset", args))
+        return self
+
+    def expire(self, *args: object) -> _Transaction:
+        self.calls.append(("expire", args))
+        return self
+
+    async def execute(self) -> list[object]:
+        self.store.transactions.append([name for name, _ in self.calls])
+        return [await getattr(self.store, name)(*args) for name, args in self.calls]
+
+
 class _Hashes:
     """Redis hashes, in memory: who has which table open."""
 
     def __init__(self) -> None:
         self.hashes: dict[str, dict[str, str]] = {}
+        self.transactions: list[list[str]] = []
+
+    def pipeline(self, *, transaction: bool) -> _Transaction:
+        assert transaction
+        return _Transaction(self)
 
     async def hget(self, key: str, field: str) -> str | None:
         return self.hashes.get(key, {}).get(field)

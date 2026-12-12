@@ -103,10 +103,17 @@ async def view(
         }
     )
     try:
-        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-            before = _place(await _redis.raw.hget(_key(table_id), _entry(user_id, socket)))
-            await _redis.raw.hset(_key(table_id), _entry(user_id, socket), value)
-            await _redis.raw.expire(_key(table_id), VIEWING_FOR * 4)
+        # One transaction: a Redis that went away between the write and the
+        # lifetime would leave the hash, and the ids in it, kept for good.
+        async with (
+            asyncio.timeout(redis_view.TIMEOUT_SECONDS),
+            _redis.raw.pipeline(transaction=True) as pipe,
+        ):
+            pipe.hget(_key(table_id), _entry(user_id, socket))
+            pipe.hset(_key(table_id), _entry(user_id, socket), value)
+            pipe.expire(_key(table_id), VIEWING_FOR * 4)
+            stored, _, _ = await pipe.execute()
+        before = _place(stored)
     except Exception as error:
         redis_view.failed(logger, "table_viewers_view_failed", error)
         return False

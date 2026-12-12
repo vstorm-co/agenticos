@@ -22,16 +22,53 @@ RECORD = uuid4()
 COLUMN = uuid4()
 
 
+class _Transaction:
+    """A MULTI/EXEC: the commands are queued and run together at `execute`."""
+
+    def __init__(self, store: _Store) -> None:
+        self.store = store
+        self.calls: list[tuple[str, tuple[object, ...]]] = []
+
+    async def __aenter__(self) -> _Transaction:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        return None
+
+    def hget(self, *args: object) -> _Transaction:
+        self.calls.append(("hget", args))
+        return self
+
+    def hset(self, *args: object) -> _Transaction:
+        self.calls.append(("hset", args))
+        return self
+
+    def expire(self, *args: object) -> _Transaction:
+        self.calls.append(("expire", args))
+        return self
+
+    async def execute(self) -> list[object]:
+        if self.store.fail:
+            raise ConnectionError("redis went away")
+        self.store.transactions.append([name for name, _ in self.calls])
+        return [await getattr(self.store, name)(*args) for name, args in self.calls]
+
+
 class _Store:
     def __init__(self) -> None:
         self.now = 1000.0
         self.hashes: dict[str, dict[str, str]] = {}
+        self.transactions: list[list[str]] = []
         self.lifetimes: dict[str, int] = {}
         self.fail = False
 
     def _check(self) -> None:
         if self.fail:
             raise ConnectionError("redis went away")
+
+    def pipeline(self, *, transaction: bool) -> _Transaction:
+        assert transaction
+        return _Transaction(self)
 
     async def hget(self, key: str, field: str) -> str | None:
         self._check()
@@ -152,6 +189,15 @@ async def test_redis_failing_says_nobody_is_here_and_never_raises(
     assert not await table_viewers.leave(TABLE, uuid4(), "s1")
     assert await table_viewers.viewers(TABLE) == []
     assert "table_viewers_view_failed" in caplog.text
+
+
+async def test_a_place_is_written_with_its_lifetime_in_one_transaction(store: _Store) -> None:
+    """Written apart, a Redis that went away between the two would leave the hash
+    with no lifetime, and the ids in it kept for good."""
+    await _view(uuid4())
+
+    assert store.transactions == [["hget", "hset", "expire"]]
+    assert store.lifetimes == {f"table:{TABLE}:viewers": table_viewers.VIEWING_FOR * 4}
 
 
 async def test_without_redis_nothing_is_kept() -> None:
