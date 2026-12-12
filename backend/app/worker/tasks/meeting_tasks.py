@@ -1,5 +1,6 @@
 """Meeting bots (#2093): the job that attends a call, the sweeps behind it, its
-transcriptions, its summary and the questions asked of it in the call's chat."""
+transcriptions, its summary, the questions asked of it in the call's chat and the
+bots members' calendars send."""
 
 import logging
 
@@ -67,6 +68,13 @@ async def purge_meeting_audio() -> int:
     from app.services.meetings import purge_expired_audio
 
     return await purge_expired_audio()
+
+
+async def sync_meeting_calendars() -> int:
+    """Keep calendar bots in step with members' calendars and send those due. Returns how many."""
+    from app.services.meetings import sync_calendars
+
+    return await sync_calendars()
 
 
 async def answer_meeting_question(payload: AnswerMeetingQuestion) -> None:

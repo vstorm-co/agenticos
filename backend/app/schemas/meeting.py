@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, 
 
 from app.db.models.meeting import (
     AttachmentKind,
+    AutoJoin,
+    CalendarJoinStatus,
     Meeting,
     MeetingAssistantSettings,
     MeetingSummary,
@@ -452,3 +454,76 @@ class MeetingAssistantRead(BaseSchema):
             else AssistantSettingsRead.model_validate(own),
             effective=effective,
         )
+
+
+class CalendarSettingsWrite(BaseModel):
+    """Which calls on the member's calendar get a bot without being sent one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    auto_join: AutoJoin = Field(
+        description="`off`, `all`, `not_one_on_one` (every call with three or more people) or "
+        "`selected` (only the series in `series_keys`)"
+    )
+    agent_id: UUID | None = Field(
+        default=None,
+        description="The agent whose bot joins; none is the organization's AgenticOS agent",
+    )
+    series_keys: list[Annotated[str, StringConstraints(min_length=1, max_length=600)]] = Field(
+        default_factory=list,
+        max_length=200,
+        description="The series a `selected` rule sends a bot to, as upcoming meetings name them",
+    )
+
+
+class CalendarSettingsRead(BaseSchema):
+    auto_join: AutoJoin
+    agent_id: UUID | None
+    series_keys: list[str]
+    synced_at: datetime | None = Field(description="When the calendars were last read for the rule")
+    sync_error: str | None = Field(description="Why the last read of a calendar failed")
+
+
+class CalendarEventRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_key: str = Field(min_length=1, max_length=600)
+
+
+class CalendarJoinRead(BaseSchema):
+    """A bot due for one calendar occurrence, or kept from it."""
+
+    id: UUID
+    event_key: str
+    title: str | None
+    url: str
+    starts_at: datetime
+    ends_at: datetime
+    source: str = Field(description="`manual` when the member sent it, `rule` when their rule did")
+    status: CalendarJoinStatus
+    meeting_id: UUID | None = Field(description="The meeting the bot made, once it was sent")
+    error: str | None
+
+
+class UpcomingMeetingRead(BaseModel):
+    """A call on the member's calendar, and whether a bot goes to it."""
+
+    event_key: str = Field(description="Names the occurrence when sending or skipping its bot")
+    series_key: str | None = Field(description="The recurring event it belongs to, if any")
+    title: str | None
+    platform: str
+    url: str
+    starts_at: datetime
+    ends_at: datetime
+    attendees: list[str] = Field(description="The invitees' e-mail addresses")
+    one_on_one: bool
+    declined: bool = Field(description="The member declined it, so no rule sends a bot")
+    rule_sends_bot: bool = Field(description="Whether the member's rule sends a bot to it")
+    join: CalendarJoinRead | None
+
+
+class UpcomingMeetingList(BaseModel):
+    items: list[UpcomingMeetingRead]
+    calendars: int = Field(description="How many connected calendars were read")
+    errors: list[str] = Field(description="Why a connected calendar could not be read")
+    settings: CalendarSettingsRead | None

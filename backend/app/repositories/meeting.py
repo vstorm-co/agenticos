@@ -24,6 +24,8 @@ from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     LIVE_VERSION,
     AttachmentKind,
+    AutoJoin,
+    CalendarJoinStatus,
     CandidateState,
     ChatAnswerStatus,
     CorrectionKind,
@@ -33,6 +35,8 @@ from app.db.models.meeting import (
     MeetingAssistantSettings,
     MeetingAttachment,
     MeetingAudioSegment,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
     MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
@@ -1306,3 +1310,152 @@ async def list_chat(
         return list(result.scalars().all())
     result = await db.execute(query.order_by(MeetingChatMessage.seq.desc()).limit(last))
     return list(reversed(result.scalars().all()))
+
+
+async def calendar_settings(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> MeetingCalendarSettings | None:
+    result = await db.execute(
+        select(MeetingCalendarSettings).where(
+            MeetingCalendarSettings.organization_id == organization_id,
+            MeetingCalendarSettings.user_id == user_id,
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def ensure_calendar_settings(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> MeetingCalendarSettings:
+    """The member's calendar settings, made with auto-join off the first time."""
+    await db.execute(
+        pg_insert(MeetingCalendarSettings)
+        .values(
+            organization_id=organization_id,
+            user_id=user_id,
+            auto_join=AutoJoin.OFF.value,
+            series_keys=[],
+        )
+        .on_conflict_do_nothing(constraint="uq_meeting_calendar_settings_user")
+    )
+    result = await db.execute(
+        select(MeetingCalendarSettings).where(
+            MeetingCalendarSettings.organization_id == organization_id,
+            MeetingCalendarSettings.user_id == user_id,
+        )
+    )
+    return result.scalar_one()
+
+
+async def calendars_to_sync(
+    db: AsyncSession, *, before: datetime, limit: int
+) -> list[MeetingCalendarSettings]:
+    """Members whose calendars were last read before `before` and matter: a rule, or a bot due.
+
+    Least recently read first, so a slow pass never starves the members after it.
+    """
+    due = exists().where(
+        MeetingCalendarJoin.organization_id == MeetingCalendarSettings.organization_id,
+        MeetingCalendarJoin.user_id == MeetingCalendarSettings.user_id,
+        MeetingCalendarJoin.status == CalendarJoinStatus.SCHEDULED.value,
+    )
+    result = await db.execute(
+        select(MeetingCalendarSettings)
+        .where(
+            or_(
+                MeetingCalendarSettings.synced_at.is_(None),
+                MeetingCalendarSettings.synced_at < before,
+            ),
+            or_(MeetingCalendarSettings.auto_join != AutoJoin.OFF.value, due),
+        )
+        .order_by(MeetingCalendarSettings.synced_at.asc().nulls_first())
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def calendar_joins(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    event_keys: Sequence[str] | None = None,
+    ending_after: datetime | None = None,
+) -> list[MeetingCalendarJoin]:
+    """The member's calendar joins: for these occurrences, or those ending after a moment."""
+    query = select(MeetingCalendarJoin).where(
+        MeetingCalendarJoin.organization_id == organization_id,
+        MeetingCalendarJoin.user_id == user_id,
+    )
+    if event_keys is not None:
+        query = query.where(MeetingCalendarJoin.event_key.in_(event_keys))
+    if ending_after is not None:
+        query = query.where(MeetingCalendarJoin.ends_at > ending_after)
+    result = await db.execute(query.order_by(MeetingCalendarJoin.starts_at))
+    return list(result.scalars().all())
+
+
+async def add_calendar_join(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    event_key: str,
+    series_key: str | None,
+    title: str | None,
+    platform: str,
+    url: str,
+    starts_at: datetime,
+    ends_at: datetime,
+    attendees: list[dict[str, str]],
+    source: str,
+    status: CalendarJoinStatus,
+) -> MeetingCalendarJoin:
+    join = MeetingCalendarJoin(
+        organization_id=organization_id,
+        user_id=user_id,
+        event_key=event_key,
+        series_key=series_key,
+        title=title,
+        platform=platform,
+        url=url,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        attendees=attendees,
+        source=source,
+        status=status.value,
+    )
+    db.add(join)
+    await db.flush()
+    return join
+
+
+async def due_calendar_joins(
+    db: AsyncSession, *, starting_by: datetime
+) -> list[MeetingCalendarJoin]:
+    """Scheduled joins whose call starts by `starting_by`, soonest first."""
+    result = await db.execute(
+        select(MeetingCalendarJoin)
+        .where(
+            MeetingCalendarJoin.status == CalendarJoinStatus.SCHEDULED.value,
+            MeetingCalendarJoin.starts_at <= starting_by,
+        )
+        .order_by(MeetingCalendarJoin.starts_at)
+    )
+    return list(result.scalars().all())
+
+
+async def get_calendar_join(
+    db: AsyncSession, join_id: UUID, *, organization_id: UUID
+) -> MeetingCalendarJoin | None:
+    """One calendar join, locked so two sweeps never send its bot twice."""
+    result = await db.execute(
+        select(MeetingCalendarJoin)
+        .where(
+            MeetingCalendarJoin.id == join_id,
+            MeetingCalendarJoin.organization_id == organization_id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()

@@ -93,6 +93,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("reap-meetings", jobs.REAP_MEETINGS, _MINUTE),
     # A meeting bot's recorded audio is kept only for its retention days.
     Schedule("purge-meeting-audio", jobs.PURGE_MEETING_AUDIO, _HOUR),
+    # Keep meeting bots in step with members' calendars and send the ones due.
+    Schedule("meeting-calendars", jobs.SYNC_MEETING_CALENDARS, _MINUTE),
     # Schedule, start and settle the eval suites.
     Schedule("check-eval-suites", jobs.CHECK_EVAL_SUITES, _MINUTE),
     Schedule("sweep-improvements", jobs.SWEEP_IMPROVEMENTS, _MINUTE),

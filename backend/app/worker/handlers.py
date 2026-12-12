@@ -210,6 +210,9 @@ def production() -> Handlers:
             Handler(jobs.SUMMARIZE_MEETING, meeting_tasks.summarize_meeting),
             Handler(jobs.ANSWER_MEETING_QUESTION, meeting_tasks.answer_meeting_question),
             Handler(jobs.PURGE_MEETING_AUDIO, _each_tick(meeting_tasks.purge_meeting_audio)),
+            Handler(
+                jobs.SYNC_MEETING_CALENDARS, _each_tick(meeting_tasks.sync_meeting_calendars)
+            ),
             Handler(jobs.CHECK_EVAL_SUITES, _each_tick(eval_suite_tasks.check_eval_suites)),
             Handler(jobs.REAP_ABANDONED_EVALS, _each_tick(run_tasks.reap_abandoned_evals)),
             Handler(

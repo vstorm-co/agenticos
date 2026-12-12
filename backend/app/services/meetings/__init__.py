@@ -5,9 +5,12 @@ attends; `reap` is the sweep that closes a meeting whose job died;
 `transcribe_live`, `final_pass` and `purge_expired_audio` turn the recorded
 audio into transcript versions and delete it when it expires; `summarize` is the
 meeting assistant's job; `answer_question` answers what somebody asked the bot in
-the call's chat. The bot and its browser are internals of this package.
+the call's chat; `MeetingCalendarService` and the `sync_calendars` sweep send bots
+to the calls on members' calendars. The bot and its browser are internals of this
+package.
 """
 
+from app.services.meetings.calendar import MeetingCalendarService, sync_calendars
 from app.services.meetings.chat import answer_question, settle_lost_question
 from app.services.meetings.runner import reap, run_meeting
 from app.services.meetings.service import MeetingService
@@ -20,6 +23,7 @@ from app.services.meetings.transcripts import (
 )
 
 __all__ = [
+    "MeetingCalendarService",
     "MeetingService",
     "answer_question",
     "final_pass",
@@ -30,5 +34,6 @@ __all__ = [
     "settle_lost_question",
     "settle_lost_summary",
     "summarize",
+    "sync_calendars",
     "transcribe_live",
 ]

@@ -39,8 +39,15 @@ series or its project (`meeting_assistant_settings`), the narrower one winning.
 
 While it is in the call, the bot also reads the call's chat into
 `meeting_chat_messages`. With `answers_chat` on, a message that mentions the
-bot is a question: the meeting's agent answers it in a run of its own, limited
-to what an unverified asker may reach, and the bot writes the reply in the chat.
+bot is a question: the meeting's agent answers it in a full run of its own as
+the member who sent the bot, and the bot writes the reply in the chat.
+
+A member's connected Google or Outlook calendar lists their coming calls. They
+send a bot to one occurrence ahead of time, or set a rule
+(`meeting_calendar_settings`) that sends one to every call, every call but a
+one-on-one, or the series they picked. Each occurrence a bot is due for is a
+`meeting_calendar_joins` row, kept in step with the calendar as the call moves
+or is cancelled, and turned into a meeting when it starts.
 """
 
 import enum
@@ -196,6 +203,27 @@ class ChatAnswerStatus(enum.StrEnum):
     """The run failed; `reply` holds the apology the bot writes instead."""
     SKIPPED = "skipped"
     """Past the questions one call may ask, or asked after the bot left."""
+
+
+class AutoJoin(enum.StrEnum):
+    """Which calls on a member's calendar get a bot without being sent one."""
+
+    OFF = "off"
+    ALL = "all"
+    NOT_ONE_ON_ONE = "not_one_on_one"
+    SELECTED = "selected"
+    """Only occurrences of the series the member picked."""
+
+
+class CalendarJoinStatus(enum.StrEnum):
+    SCHEDULED = "scheduled"
+    SENT = "sent"
+    """The bot was sent; `meeting_id` is its meeting."""
+    SKIPPED = "skipped"
+    """The member said no bot for this occurrence, which a rule then leaves alone."""
+    CANCELLED = "cancelled"
+    """The calendar no longer has the call, or the member declined it."""
+    FAILED = "failed"
 
 
 def _values(kind: type[enum.StrEnum]) -> str:
@@ -798,3 +826,84 @@ class MeetingChatMessage(Base):
 
     def __repr__(self) -> str:
         return f"<MeetingChatMessage(meeting_id={self.meeting_id}, seq={self.seq})>"
+
+
+class MeetingCalendarSettings(Base, TimestampMixin):
+    """A member's calendar rule: which of their calls get a bot, and which agent sends it."""
+
+    __tablename__ = "meeting_calendar_settings"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "user_id", name="uq_meeting_calendar_settings_user"),
+        CheckConstraint(
+            f"auto_join IN ({_values(AutoJoin)})", name="ck_meeting_calendar_settings_auto_join"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    auto_join: Mapped[str] = mapped_column(String(16), nullable=False, default=AutoJoin.OFF.value)
+    # The agent that sends the bot; none is the organization's AgenticOS agent.
+    agent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agents.id", ondelete="SET NULL"), nullable=True
+    )
+    # The series a `selected` rule sends a bot to, as the calendar names them.
+    series_keys: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    # When the sweep last read this member's calendars.
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sync_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<MeetingCalendarSettings(user_id={self.user_id}, auto_join={self.auto_join})>"
+
+
+class MeetingCalendarJoin(Base, TimestampMixin):
+    """One calendar occurrence a bot is due for, or was kept from."""
+
+    __tablename__ = "meeting_calendar_joins"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "user_id", "event_key", name="uq_meeting_calendar_joins_event"
+        ),
+        CheckConstraint(
+            f"status IN ({_values(CalendarJoinStatus)})", name="ck_meeting_calendar_joins_status"
+        ),
+        Index(
+            "ix_meeting_calendar_joins_due",
+            "starts_at",
+            postgresql_where=text("status = 'scheduled'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    # `<connected account id>:<the calendar's id for the occurrence>`.
+    event_key: Mapped[str] = mapped_column(String(600), nullable=False)
+    # The recurring event the occurrence belongs to, when it is one.
+    series_key: Mapped[str | None] = mapped_column(String(600), nullable=True)
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    platform: Mapped[str] = mapped_column(String(16), nullable=False)
+    url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # The invitees as `{"email", "name"}`, who become the meeting's known participants.
+    attendees: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False, default=list)
+    # `manual` when the member sent it, `rule` when their calendar rule did.
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    meeting_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="SET NULL"), nullable=True
+    )
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<MeetingCalendarJoin(id={self.id}, status={self.status})>"

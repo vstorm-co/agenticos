@@ -1,0 +1,752 @@
+"""A member's calendar: the calls coming up, and the bots due for them (#2093).
+
+The calendars are the member's own connected Google and Outlook accounts, read
+with their consent like any integration tool, never an organization account.
+A call is an event with a Google Meet or Teams link, in its conference data, its
+location or its description.
+
+A bot goes to an occurrence because the member sent one (`manual`) or because
+their rule wants it (`rule`): every call, every call but a one-on-one, or the
+series they picked. Each is a `meeting_calendar_joins` row. The `meeting-calendars`
+sweep rereads the calendars of members with a rule or a bot due every few
+minutes and keeps those rows in step: a moved call moves its row, a cancelled or
+declined one cancels it, and one that comes back is scheduled again. A member's
+"no bot" for an occurrence (`skipped`) is never overridden by their rule. When the
+call starts the sweep sends the bot through `MeetingService.join`, as the member,
+with the agent their rule names or the organization's AgenticOS agent.
+"""
+
+import logging
+import re
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from math import ceil
+from uuid import UUID, uuid5
+
+from pydantic import JsonValue, SecretStr, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AppException, ConflictError, NotFoundError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import Agent
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import (
+    AutoJoin,
+    CalendarJoinStatus,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
+    ParticipantSource,
+)
+from app.db.session import get_worker_db_context
+from app.repositories import agent_repo, meeting_repo
+from app.schemas.meeting import (
+    CalendarJoinRead,
+    CalendarSettingsRead,
+    CalendarSettingsWrite,
+    GoogleMeetConfig,
+    UpcomingMeetingList,
+    UpcomingMeetingRead,
+)
+from app.services.access import member_context
+from app.services.integrations import client
+from app.services.integrations.catalog import PRODUCTS, Operation
+from app.services.integrations.service import AccountSelection, IntegrationService
+from app.services.meetings.service import MeetingService, meeting_link, member_of
+from app.services.meetings.transcripts import SessionFactory
+
+logger = logging.getLogger(__name__)
+
+UPCOMING_DAYS = 7
+# How far ahead the sweep keeps bots in step with the calendar.
+SYNC_AHEAD = timedelta(days=2)
+SYNC_EVERY = timedelta(minutes=5)
+SYNC_BATCH = 50
+# A bot is sent this long before its call starts, so it is in the lobby on time.
+LEAD = timedelta(minutes=1)
+# How long past its calendar end a bot may stay, for a call that runs over.
+OVERRUN = timedelta(minutes=15)
+# Events read from one calendar in one pass; a busier calendar is read only that far.
+MAX_EVENTS = 250
+MANUAL = "manual"
+RULE = "rule"
+_NAMESPACE = UUID("7f0f8a52-3c55-4f8e-9a51-5b0b8f5e2d61")
+_URL = re.compile(r"https://[^\s<>\"'()\[\]]+")
+
+
+def _scopes(product_id: str) -> tuple[str, ...]:
+    return next(op.scopes for op in PRODUCTS[product_id].operations if op.id == "list_events")
+
+
+# Single occurrences of recurring events, which the catalog's own tools leave folded.
+_GOOGLE_EVENTS = Operation(
+    "meeting_calendar_events",
+    "Read the calls on a calendar",
+    "GET",
+    "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    _scopes("google_calendar"),
+    (),
+    ("timeMin", "timeMax", "singleEvents", "maxResults"),
+)
+_OUTLOOK_VIEW = Operation(
+    "meeting_calendar_view",
+    "Read the calls on a calendar",
+    "GET",
+    "https://graph.microsoft.com/v1.0/me/calendarView",
+    _scopes("outlook_calendar"),
+    (),
+    ("startDateTime", "endDateTime", "$top", "$select"),
+)
+_OUTLOOK_FIELDS = (
+    "id,seriesMasterId,subject,start,end,isCancelled,responseStatus,"
+    "onlineMeeting,location,bodyPreview,attendees"
+)
+_PRODUCT_OF = {"google": "google_calendar", "microsoft": "outlook_calendar"}
+
+
+@dataclass(frozen=True)
+class CalendarEvent:
+    """One occurrence of a call on a member's calendar."""
+
+    event_key: str
+    series_key: str | None
+    title: str | None
+    platform: str
+    url: str
+    starts_at: datetime
+    ends_at: datetime
+    attendees: list[dict[str, str]]
+    declined: bool
+
+    @property
+    def one_on_one(self) -> bool:
+        return len(self.attendees) <= 2
+
+
+@dataclass
+class CalendarRead:
+    events: list[CalendarEvent] = field(default_factory=list)
+    calendars: int = 0
+    # The accounts read in full, whose missing events are really gone.
+    complete: set[str] = field(default_factory=set)
+    errors: list[str] = field(default_factory=list)
+
+
+def _object(value: JsonValue) -> dict[str, JsonValue]:
+    return value if isinstance(value, dict) else {}
+
+
+def _text(value: JsonValue) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def _items(value: JsonValue) -> list[JsonValue]:
+    return value if isinstance(value, list) else []
+
+
+def _moment(value: JsonValue) -> datetime | None:
+    """A Google or Graph `dateTime`; an all-day date is no call.
+
+    Graph writes seven fractional digits in UTC without an offset, which
+    `fromisoformat` does not take.
+    """
+    raw = _text(_object(value).get("dateTime"))
+    if raw is None:
+        return None
+    try:
+        moment = datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", raw))
+    except ValueError:
+        return None
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+def _call(*texts: str | None) -> tuple[str, str] | None:
+    """The first Google Meet or Teams link in these texts."""
+    for text in texts:
+        for candidate in _URL.findall(text or ""):
+            found = meeting_link(candidate.rstrip(".,;"))
+            if found is not None:
+                return found
+    return None
+
+
+def _attendee(email: str | None, name: str | None) -> dict[str, str] | None:
+    if email is None:
+        return None
+    return {"email": email.lower()[:320], "name": (name or email)[:200]}
+
+
+def _event(
+    account_id: UUID,
+    event_id: str | None,
+    series_id: str | None,
+    title: str | None,
+    found: tuple[str, str] | None,
+    span: tuple[datetime | None, datetime | None],
+    attendees: list[dict[str, str] | None],
+    declined: bool,
+) -> CalendarEvent | None:
+    starts_at, ends_at = span
+    if event_id is None or found is None or starts_at is None or ends_at is None:
+        return None
+    key = f"{account_id}:{event_id}"
+    if len(key) > 600:
+        return None
+    series_key = f"{account_id}:{series_id}" if series_id else None
+    platform, url = found
+    return CalendarEvent(
+        event_key=key,
+        series_key=series_key if series_key is None or len(series_key) <= 600 else None,
+        title=title[:200] if title else None,
+        platform=platform,
+        url=url,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        attendees=[person for person in attendees if person is not None],
+        declined=declined,
+    )
+
+
+def google_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
+    """A Google Calendar event as a call, or `None` when it has no call link or time."""
+    event = _object(item)
+    entry_points = [
+        _text(_object(point).get("uri"))
+        for point in _items(_object(event.get("conferenceData")).get("entryPoints"))
+        if _object(point).get("entryPointType") == "video"
+    ]
+    people = [_object(person) for person in _items(event.get("attendees"))]
+    return _event(
+        account_id,
+        _text(event.get("id")),
+        _text(event.get("recurringEventId")),
+        _text(event.get("summary")),
+        _call(
+            _text(event.get("hangoutLink")),
+            *entry_points,
+            _text(event.get("location")),
+            _text(event.get("description")),
+        ),
+        (_moment(event.get("start")), _moment(event.get("end"))),
+        [
+            _attendee(_text(person.get("email")), _text(person.get("displayName")))
+            for person in people
+            if not person.get("resource")
+        ],
+        event.get("status") == "cancelled"
+        or any(
+            person.get("self") is True and person.get("responseStatus") == "declined"
+            for person in people
+        ),
+    )
+
+
+def outlook_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
+    """An Outlook calendar event as a call, or `None` when it has no call link or time."""
+    event = _object(item)
+    people = [
+        _object(_object(person).get("emailAddress")) for person in _items(event.get("attendees"))
+    ]
+    return _event(
+        account_id,
+        _text(event.get("id")),
+        _text(event.get("seriesMasterId")),
+        _text(event.get("subject")),
+        _call(
+            _text(_object(event.get("onlineMeeting")).get("joinUrl")),
+            _text(_object(event.get("location")).get("displayName")),
+            _text(event.get("bodyPreview")),
+        ),
+        (_moment(event.get("start")), _moment(event.get("end"))),
+        [_attendee(_text(person.get("address")), _text(person.get("name"))) for person in people],
+        event.get("isCancelled") is True
+        or _object(event.get("responseStatus")).get("response") == "declined",
+    )
+
+
+async def _read_account(
+    account: McpConnection, token: SecretStr, *, start: datetime, end: datetime
+) -> list[CalendarEvent]:
+    if account.catalog_key == "google":
+        result = await client.execute(
+            _GOOGLE_EVENTS,
+            token,
+            parameters={},
+            query={
+                "timeMin": start.isoformat(),
+                "timeMax": end.isoformat(),
+                "singleEvents": "true",
+                "maxResults": str(MAX_EVENTS),
+            },
+            body=None,
+        )
+        return [
+            event
+            for item in _items(result.get("items"))
+            if (event := google_event(account.id, item)) is not None
+        ]
+    result = await client.execute(
+        _OUTLOOK_VIEW,
+        token,
+        parameters={},
+        query={
+            "startDateTime": start.isoformat(),
+            "endDateTime": end.isoformat(),
+            "$top": str(MAX_EVENTS),
+            "$select": _OUTLOOK_FIELDS,
+        },
+        body=None,
+    )
+    return [
+        event
+        for item in _items(result.get("value"))
+        if (event := outlook_event(account.id, item)) is not None
+    ]
+
+
+async def read_calendars(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, start: datetime, end: datetime
+) -> CalendarRead:
+    """The calls on the member's own connected calendars between `start` and `end`.
+
+    An account that cannot be read is reported in `errors` and skipped, so one
+    broken connection never hides the others. A call on two of their calendars
+    is listed once.
+    """
+    from app.services.mcp_connection import McpConnectionService
+
+    connections = McpConnectionService(db)
+    integrations = IntegrationService(db)
+    read = CalendarRead()
+    seen: set[tuple[str, datetime]] = set()
+    for provider, product_id in _PRODUCT_OF.items():
+        product = PRODUCTS[product_id]
+        operation = _GOOGLE_EVENTS if provider == "google" else _OUTLOOK_VIEW
+        for account in await integrations.accounts(
+            product, AccountSelection(), organization_id=organization_id, person_id=user_id
+        ):
+            if account.auth_type == "application" or not set(operation.scopes).intersection(
+                account.granted_scopes or ()
+            ):
+                continue
+            read.calendars += 1
+            token = await connections.integration_access_token(
+                account, organization_id=organization_id
+            )
+            if token is None:
+                read.errors.append(f"{account.name}: reconnect it to read its calendar"[:500])
+                continue
+            try:
+                events = await _read_account(account, token, start=start, end=end)
+            except AppException as error:
+                read.errors.append(f"{account.name}: {error.message}"[:500])
+                continue
+            read.complete.add(str(account.id))
+            for event in events:
+                call = (event.url.split("?", 1)[0], event.starts_at)
+                if call not in seen:
+                    seen.add(call)
+                    read.events.append(event)
+    read.events.sort(key=lambda event: (event.starts_at, event.event_key))
+    return read
+
+
+def rule_wants(settings: MeetingCalendarSettings | None, event: CalendarEvent) -> bool:
+    """Whether the member's rule sends a bot to this occurrence."""
+    if settings is None or event.declined:
+        return False
+    match settings.auto_join:
+        case AutoJoin.ALL:
+            return True
+        case AutoJoin.NOT_ONE_ON_ONE:
+            return not event.one_on_one
+        case AutoJoin.SELECTED:
+            return event.series_key is not None and event.series_key in settings.series_keys
+        case _:
+            return False
+
+
+def _keep_in_step(join: MeetingCalendarJoin, event: CalendarEvent) -> None:
+    join.series_key = event.series_key
+    join.title = event.title
+    join.platform = event.platform
+    join.url = event.url
+    join.starts_at = event.starts_at
+    join.ends_at = event.ends_at
+    join.attendees = event.attendees
+
+
+class MeetingCalendarService:
+    """What the console does with a member's calendar."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def upcoming(
+        self, ctx: AuthContext, *, days: int = UPCOMING_DAYS
+    ) -> UpcomingMeetingList:
+        """The calls on the caller's calendars in the coming `days`, with the bot due for each."""
+        user_id = member_of(ctx)
+        now = datetime.now(UTC)
+        read = await read_calendars(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            start=now,
+            end=now + timedelta(days=days),
+        )
+        settings = await meeting_repo.calendar_settings(
+            self.db, organization_id=ctx.organization_id, user_id=user_id
+        )
+        joins = {
+            join.event_key: join
+            for join in await meeting_repo.calendar_joins(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=user_id,
+                event_keys=[event.event_key for event in read.events],
+            )
+        }
+        return UpcomingMeetingList(
+            items=[
+                UpcomingMeetingRead(
+                    event_key=event.event_key,
+                    series_key=event.series_key,
+                    title=event.title,
+                    platform=event.platform,
+                    url=event.url,
+                    starts_at=event.starts_at,
+                    ends_at=event.ends_at,
+                    attendees=[person["email"] for person in event.attendees],
+                    one_on_one=event.one_on_one,
+                    declined=event.declined,
+                    rule_sends_bot=rule_wants(settings, event),
+                    join=CalendarJoinRead.model_validate(joins[event.event_key])
+                    if event.event_key in joins
+                    else None,
+                )
+                for event in read.events
+            ],
+            calendars=read.calendars,
+            errors=read.errors,
+            settings=None if settings is None else CalendarSettingsRead.model_validate(settings),
+        )
+
+    async def settings(self, ctx: AuthContext) -> MeetingCalendarSettings:
+        return await meeting_repo.ensure_calendar_settings(
+            self.db, organization_id=ctx.organization_id, user_id=member_of(ctx)
+        )
+
+    async def update_settings(
+        self, ctx: AuthContext, data: CalendarSettingsWrite
+    ) -> MeetingCalendarSettings:
+        """Set the caller's rule; their calendars are reread at the sweep's next pass.
+
+        Raises:
+            NotFoundError: The agent is not one they may run.
+        """
+        if data.agent_id is not None:
+            from app.services.agent_registry import AgentRegistryService
+
+            await AgentRegistryService(self.db).get(ctx, data.agent_id, perm=Perm.AGENTS_RUN)
+        settings = await self.settings(ctx)
+        settings.auto_join = data.auto_join.value
+        settings.agent_id = data.agent_id
+        settings.series_keys = list(dict.fromkeys(data.series_keys))
+        settings.synced_at = None
+        await self.db.flush()
+        return settings
+
+    async def send(self, ctx: AuthContext, event_key: str) -> MeetingCalendarJoin:
+        """Send a bot to one occurrence; one already under way is sent at once.
+
+        Raises:
+            NotFoundError: The occurrence is not a call on the caller's calendars.
+        """
+        join = await self._occurrence(ctx, event_key, CalendarJoinStatus.SCHEDULED)
+        if join.status != CalendarJoinStatus.SENT:
+            join.status = CalendarJoinStatus.SCHEDULED.value
+            join.source = MANUAL
+            join.error = None
+            await self.db.flush()
+        now = datetime.now(UTC)
+        if join.status == CalendarJoinStatus.SCHEDULED and join.starts_at <= now + LEAD:
+            await start_join(self.db, join, now=now)
+        return join
+
+    async def skip(self, ctx: AuthContext, event_key: str) -> MeetingCalendarJoin:
+        """Keep the bot from one occurrence, whatever the caller's rule says.
+
+        Raises:
+            NotFoundError: The occurrence is not a call on the caller's calendars.
+            ConflictError: Its bot was already sent; it leaves from the meeting.
+        """
+        join = await self._occurrence(ctx, event_key, CalendarJoinStatus.SKIPPED)
+        if join.status == CalendarJoinStatus.SENT:
+            raise ConflictError(
+                message="The bot is already on its way; make it leave from the meeting",
+                details={"meeting_id": str(join.meeting_id)},
+            )
+        join.status = CalendarJoinStatus.SKIPPED.value
+        join.error = None
+        await self.db.flush()
+        return join
+
+    async def _occurrence(
+        self, ctx: AuthContext, event_key: str, status: CalendarJoinStatus
+    ) -> MeetingCalendarJoin:
+        """The caller's join for the occurrence, made from their calendar when it has none."""
+        user_id = member_of(ctx)
+        await meeting_repo.ensure_calendar_settings(
+            self.db, organization_id=ctx.organization_id, user_id=user_id
+        )
+        existing = await meeting_repo.calendar_joins(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, event_keys=[event_key]
+        )
+        if existing:
+            return existing[0]
+        now = datetime.now(UTC)
+        read = await read_calendars(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            start=now,
+            end=now + timedelta(days=UPCOMING_DAYS),
+        )
+        event = next((event for event in read.events if event.event_key == event_key), None)
+        if event is None:
+            raise NotFoundError(
+                message="That call is not on your calendars in the coming week",
+                details={"event_key": event_key},
+            )
+        return await meeting_repo.add_calendar_join(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            event_key=event.event_key,
+            series_key=event.series_key,
+            title=event.title,
+            platform=event.platform,
+            url=event.url,
+            starts_at=event.starts_at,
+            ends_at=event.ends_at,
+            attendees=event.attendees,
+            source=MANUAL,
+            status=status,
+        )
+
+
+async def _bot_agent(db: AsyncSession, join: MeetingCalendarJoin) -> Agent | None:
+    """The agent the member's rule names, else the organization's AgenticOS agent."""
+    settings = await meeting_repo.calendar_settings(
+        db, organization_id=join.organization_id, user_id=join.user_id
+    )
+    if settings is not None and settings.agent_id is not None:
+        # Deleting the agent clears `agent_id`, so a named one is there.
+        return await agent_repo.get(db, settings.agent_id, organization_id=join.organization_id)
+    return await agent_repo.get_shipped_starter(db, organization_id=join.organization_id)
+
+
+async def _meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleMeetConfig:
+    """How the agent's published version sends a bot, or the defaults without one."""
+    from app.agents.spec import AgentSpec
+
+    if agent is None or agent.current_version_id is None:
+        return GoogleMeetConfig()
+    version = await agent_repo.get_version(
+        db, agent.current_version_id, organization_id=agent.organization_id
+    )
+    capabilities = [] if version is None else AgentSpec.model_validate(version.spec).capabilities
+    binding = next((binding for binding in capabilities if binding.id == "google_meet"), None)
+    try:
+        return GoogleMeetConfig.model_validate(binding.config if binding else {})
+    except ValidationError:
+        return GoogleMeetConfig()
+
+
+async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: datetime) -> None:
+    """Send the bot for a scheduled occurrence, in the caller's transaction.
+
+    A call that ended first fails the join. One that cannot start because the
+    organization or the deployment is at its limit of bots stays scheduled for the
+    next pass while the call lasts; any other refusal fails it with the reason.
+    """
+    if join.ends_at <= now:
+        join.status = CalendarJoinStatus.FAILED.value
+        join.error = "The call ended before the bot could be sent"
+        return
+    ctx = await member_context(db, organization_id=join.organization_id, user_id=join.user_id)
+    if ctx is None:
+        join.status = CalendarJoinStatus.CANCELLED.value
+        join.error = "Its member is no longer in the organization"
+        return
+    agent = await _bot_agent(db, join)
+    try:
+        meeting = await MeetingService(db).join(
+            ctx,
+            url=join.url,
+            config=await _meeting_config(db, agent),
+            request_key=uuid5(_NAMESPACE, str(join.id)),
+            agent_id=agent.id if agent is not None else None,
+            conversation_id=None,
+            run_id=None,
+            signed_in=False,
+            duration_minutes=ceil(
+                (join.ends_at + OVERRUN - max(join.starts_at, now)).total_seconds() / 60
+            ),
+        )
+    except ConflictError as error:
+        join.error = error.message[:500]
+        return
+    except AppException as error:
+        join.status = CalendarJoinStatus.FAILED.value
+        join.error = error.message[:500]
+        return
+    join.status = CalendarJoinStatus.SENT.value
+    join.meeting_id = meeting.id
+    join.error = None
+    if meeting.title is None:
+        meeting.title = join.title
+    known = {
+        participant.email
+        for participant in await meeting_repo.list_participants(db, meeting.id)
+        if participant.email
+    }
+    for person in join.attendees:
+        if person["email"] in known:
+            continue
+        known.add(person["email"])
+        await meeting_repo.add_participant(
+            db,
+            meeting.id,
+            name=person["name"],
+            speaker=None,
+            email=person["email"],
+            user_id=await meeting_repo.member_by_email(
+                db, organization_id=join.organization_id, email=person["email"]
+            ),
+            source=ParticipantSource.CALENDAR,
+        )
+
+
+async def sync_calendars(*, sessions: SessionFactory = get_worker_db_context) -> int:
+    """Reread the calendars that matter and send the bots that are due. Returns how many were sent.
+
+    Each member and each bot is its own transaction, and one that fails is logged
+    and left for the next pass rather than stopping the ones after it.
+    """
+    now = datetime.now(UTC)
+    async with sessions() as db:
+        members = [
+            (row.organization_id, row.user_id)
+            for row in await meeting_repo.calendars_to_sync(
+                db, before=now - SYNC_EVERY, limit=SYNC_BATCH
+            )
+        ]
+    for organization_id, user_id in members:
+        try:
+            async with sessions() as db:
+                await _sync_member(db, organization_id=organization_id, user_id=user_id, now=now)
+        except Exception as error:
+            _log("meeting_calendar_sync_failed", user_id, error)
+    async with sessions() as db:
+        due = [
+            (join.organization_id, join.id)
+            for join in await meeting_repo.due_calendar_joins(db, starting_by=now + LEAD)
+        ]
+    sent = 0
+    for organization_id, join_id in due:
+        try:
+            async with sessions() as db:
+                join = await meeting_repo.get_calendar_join(
+                    db, join_id, organization_id=organization_id
+                )
+                if join is None or join.status != CalendarJoinStatus.SCHEDULED:
+                    continue
+                await start_join(db, join, now=datetime.now(UTC))
+                if join.status == CalendarJoinStatus.SENT:
+                    sent += 1
+        except Exception as error:
+            _log("meeting_calendar_join_failed", join_id, error)
+    return sent
+
+
+def _log(event: str, subject: UUID, error: Exception) -> None:
+    # Only the type: a provider's error text can repeat the request it refused.
+    logger.warning(event, extra={"subject": str(subject), "error_type": type(error).__name__})
+
+
+async def _sync_member(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, now: datetime
+) -> None:
+    """Bring the member's joins for the coming days in step with their calendars."""
+    settings = await meeting_repo.calendar_settings(
+        db, organization_id=organization_id, user_id=user_id
+    )
+    if settings is None:
+        return
+    settings.synced_at = now
+    try:
+        read = await read_calendars(
+            db, organization_id=organization_id, user_id=user_id, start=now, end=now + SYNC_AHEAD
+        )
+    except AppException as error:
+        settings.sync_error = error.message[:500]
+        return
+    settings.sync_error = "; ".join(read.errors)[:500] or None
+    joins = {
+        join.event_key: join
+        for join in await meeting_repo.calendar_joins(
+            db, organization_id=organization_id, user_id=user_id, ending_after=now
+        )
+    }
+    # One call on two calendars, or sent by hand at its link, gets one bot.
+    calls = {
+        (join.url.split("?", 1)[0], join.starts_at)
+        for join in joins.values()
+        if join.status in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT}
+    }
+    for event in read.events:
+        wants = rule_wants(settings, event)
+        join = joins.get(event.event_key)
+        if join is None:
+            call = (event.url.split("?", 1)[0], event.starts_at)
+            if wants and call not in calls:
+                calls.add(call)
+                await meeting_repo.add_calendar_join(
+                    db,
+                    organization_id=organization_id,
+                    user_id=user_id,
+                    event_key=event.event_key,
+                    series_key=event.series_key,
+                    title=event.title,
+                    platform=event.platform,
+                    url=event.url,
+                    starts_at=event.starts_at,
+                    ends_at=event.ends_at,
+                    attendees=event.attendees,
+                    source=RULE,
+                    status=CalendarJoinStatus.SCHEDULED,
+                )
+            continue
+        if join.status not in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.CANCELLED}:
+            continue
+        _keep_in_step(join, event)
+        if wants or (join.source == MANUAL and not event.declined):
+            join.status, join.error = CalendarJoinStatus.SCHEDULED.value, None
+        else:
+            join.status = CalendarJoinStatus.CANCELLED.value
+            join.error = (
+                "Declined or cancelled on the calendar"
+                if event.declined
+                else "The calendar rule no longer sends a bot to it"
+            )
+    present = {event.event_key for event in read.events}
+    for join in joins.values():
+        if (
+            join.status == CalendarJoinStatus.SCHEDULED
+            and join.event_key not in present
+            and join.starts_at <= now + SYNC_AHEAD
+            and join.event_key.split(":", 1)[0] in read.complete
+        ):
+            join.status = CalendarJoinStatus.CANCELLED.value
+            join.error = "It is no longer on the calendar"

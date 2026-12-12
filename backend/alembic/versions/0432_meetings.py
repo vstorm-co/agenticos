@@ -14,7 +14,9 @@ sent a bot to at the same link. The meeting assistant's summaries go to
 how it works for a meeting, a series or a project to
 `meeting_assistant_settings`; `agents.kind` gains `summarizer`, the assistant's
 kind. What was written in a call's chat goes to `meeting_chat_messages`, with
-the agent's replies to the questions asked of the bot. All tables are new, so nothing is backfilled; downgrade drops them with
+the agent's replies to the questions asked of the bot. A member's auto-join rule
+for the calls on their calendars goes to `meeting_calendar_settings`, and each
+calendar occurrence a bot is due for to `meeting_calendar_joins`. All tables are new, so nothing is backfilled; downgrade drops them with
 every transcript in them and turns meeting assistants into ordinary agents. It
 does not delete audio files from storage, which their expiry sweep no longer
 finds.
@@ -631,6 +633,7 @@ def _assistant() -> None:
             postgresql_where=sa.text(f"{column} IS NOT NULL"),
         )
     _chat()
+    _calendar()
 
 
 def _chat() -> None:
@@ -660,8 +663,72 @@ def _chat() -> None:
     )
 
 
+def _calendar() -> None:
+    op.create_table(
+        "meeting_calendar_settings",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("organization_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=False),
+        sa.Column("auto_join", sa.String(length=16), nullable=False),
+        sa.Column("agent_id", _UUID, nullable=True),
+        sa.Column("series_keys", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("synced_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("sync_error", sa.String(length=500), nullable=True),
+        *_timestamps(),
+        sa.CheckConstraint(
+            "auto_join IN ('off', 'all', 'not_one_on_one', 'selected')",
+            name=op.f("meeting_calendar_settings_ck_meeting_calendar_settings_auto_join_check"),
+        ),
+        _fk("meeting_calendar_settings", "organization_id", "organizations.id", "CASCADE"),
+        _fk("meeting_calendar_settings", "user_id", "users.id", "CASCADE"),
+        _fk("meeting_calendar_settings", "agent_id", "agents.id", "SET NULL"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_calendar_settings_pkey")),
+        sa.UniqueConstraint(
+            "organization_id", "user_id", name="uq_meeting_calendar_settings_user"
+        ),
+    )
+    op.create_table(
+        "meeting_calendar_joins",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("organization_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=False),
+        sa.Column("event_key", sa.String(length=600), nullable=False),
+        sa.Column("series_key", sa.String(length=600), nullable=True),
+        sa.Column("title", sa.String(length=200), nullable=True),
+        sa.Column("platform", sa.String(length=16), nullable=False),
+        sa.Column("url", sa.String(length=2048), nullable=False),
+        sa.Column("starts_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("ends_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("attendees", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("source", sa.String(length=16), nullable=False),
+        sa.Column("status", sa.String(length=16), nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=True),
+        sa.Column("error", sa.String(length=500), nullable=True),
+        *_timestamps(),
+        sa.CheckConstraint(
+            "status IN ('scheduled', 'sent', 'skipped', 'cancelled', 'failed')",
+            name=op.f("meeting_calendar_joins_ck_meeting_calendar_joins_status_check"),
+        ),
+        _fk("meeting_calendar_joins", "organization_id", "organizations.id", "CASCADE"),
+        _fk("meeting_calendar_joins", "user_id", "users.id", "CASCADE"),
+        _fk("meeting_calendar_joins", "meeting_id", "meetings.id", "SET NULL"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_calendar_joins_pkey")),
+        sa.UniqueConstraint(
+            "organization_id", "user_id", "event_key", name="uq_meeting_calendar_joins_event"
+        ),
+    )
+    op.create_index(
+        "ix_meeting_calendar_joins_due",
+        "meeting_calendar_joins",
+        ["starts_at"],
+        postgresql_where=sa.text("status = 'scheduled'"),
+    )
+
+
 def downgrade() -> None:
     for table in (
+        "meeting_calendar_joins",
+        "meeting_calendar_settings",
         "meeting_chat_messages",
         "meeting_assistant_settings",
         "meeting_task_candidates",

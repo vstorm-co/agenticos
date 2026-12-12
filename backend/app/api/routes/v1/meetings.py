@@ -1,5 +1,6 @@
 """Meetings in the console: read them, correct them, share them, give them context, and
-work with their summaries and action items (#2093).
+work with their summaries and action items, and send bots to the calls on the
+reader's calendars (#2093).
 
 Console-only for now: the routes are not part of the public API. A meeting is its
 owner's record, so everything that changes one is refused to anyone else, and
@@ -12,12 +13,22 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import Auth, MeetingAssistantSvc, MeetingRecordSvc, MeetingSvc
+from app.api.deps import (
+    Auth,
+    MeetingAssistantSvc,
+    MeetingCalendarSvc,
+    MeetingRecordSvc,
+    MeetingSvc,
+)
 from app.schemas.meeting import (
     AssistantSettingsRead,
     AssistantSettingsWrite,
     AttachmentCreate,
     AttachmentRead,
+    CalendarEventRequest,
+    CalendarJoinRead,
+    CalendarSettingsRead,
+    CalendarSettingsWrite,
     CandidateDecision,
     ChatMessageRead,
     CorrectionRead,
@@ -42,6 +53,7 @@ from app.schemas.meeting import (
     TranscriptLineRead,
     TranscriptRead,
     TranscriptVersionRead,
+    UpcomingMeetingList,
 )
 
 router = APIRouter()
@@ -67,6 +79,46 @@ async def list_meetings(
         limit=limit,
     )
     return MeetingList(items=[MeetingItem.of(m, reader=ctx.user_id) for m in items], total=total)
+
+
+@router.get("/calendar", response_model=UpcomingMeetingList)
+async def upcoming_meetings(
+    service: MeetingCalendarSvc,
+    ctx: Auth,
+    days: int = Query(default=7, ge=1, le=14),
+) -> Any:
+    """The calls on the reader's connected calendars in the coming days, and the bot due for each."""
+    return await service.upcoming(ctx, days=days)
+
+
+@router.get("/calendar/settings", response_model=CalendarSettingsRead)
+async def get_calendar_settings(service: MeetingCalendarSvc, ctx: Auth) -> Any:
+    """Which of the reader's calls get a bot without being sent one."""
+    return await service.settings(ctx)
+
+
+@router.put("/calendar/settings", response_model=CalendarSettingsRead)
+async def set_calendar_settings(
+    data: CalendarSettingsWrite, service: MeetingCalendarSvc, ctx: Auth
+) -> Any:
+    """Set the reader's auto-join rule and the agent whose bot joins."""
+    return await service.update_settings(ctx, data)
+
+
+@router.post("/calendar/send", response_model=CalendarJoinRead)
+async def send_to_calendar_call(
+    data: CalendarEventRequest, service: MeetingCalendarSvc, ctx: Auth
+) -> Any:
+    """Send a bot to one call on the reader's calendar; one under way is sent at once."""
+    return await service.send(ctx, data.event_key)
+
+
+@router.post("/calendar/skip", response_model=CalendarJoinRead)
+async def skip_calendar_call(
+    data: CalendarEventRequest, service: MeetingCalendarSvc, ctx: Auth
+) -> Any:
+    """Keep the bot from one call on the reader's calendar, whatever their rule says."""
+    return await service.skip(ctx, data.event_key)
 
 
 @router.get("/{meeting_id}", response_model=MeetingDetail)

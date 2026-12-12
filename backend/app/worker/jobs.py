@@ -1292,6 +1292,7 @@ CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
 REAP_MEETINGS = _sweep("reap-meetings")
 PURGE_MEETING_AUDIO = _sweep("purge-meeting-audio")
+SYNC_MEETING_CALENDARS = _sweep("meeting-calendars", timeout=timedelta(minutes=5))
 CHECK_EVAL_SUITES = _sweep("check-eval-suites")
 REAP_ABANDONED_EVALS = _sweep("reap-abandoned-evals")
 GROUP_KNOWLEDGE_GAPS = _sweep("group-knowledge-gaps")
@@ -1609,6 +1610,7 @@ TASKS: dict[str, TaskKind] = {
         REAP_VOICE_CALLS,
         REAP_MEETINGS,
         PURGE_MEETING_AUDIO,
+        SYNC_MEETING_CALENDARS,
         CHECK_EVAL_SUITES,
         REAP_ABANDONED_EVALS,
         GROUP_KNOWLEDGE_GAPS,

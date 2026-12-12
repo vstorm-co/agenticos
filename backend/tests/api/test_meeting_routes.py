@@ -23,6 +23,7 @@ from app.main import app
 from app.schemas.meeting import (
     AssistantSettingsWrite,
     AttachmentCreate,
+    CalendarSettingsWrite,
     CandidateDecision,
     EffectiveAssistantSettings,
     LineCorrection,
@@ -30,6 +31,7 @@ from app.schemas.meeting import (
     SummaryEdit,
     SummaryRequest,
     TasksAdd,
+    UpcomingMeetingList,
 )
 
 pytestmark = pytest.mark.anyio
@@ -83,11 +85,15 @@ def services() -> Iterator[SimpleNamespace]:
     records = MagicMock()
     meetings = MagicMock()
     assistant = MagicMock()
+    calendar = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_meeting_record_service] = lambda: records
     app.dependency_overrides[deps.get_meeting_service] = lambda: meetings
     app.dependency_overrides[deps.get_meeting_assistant_service] = lambda: assistant
-    yield SimpleNamespace(records=records, meetings=meetings, assistant=assistant)
+    app.dependency_overrides[deps.get_meeting_calendar_service] = lambda: calendar
+    yield SimpleNamespace(
+        records=records, meetings=meetings, assistant=assistant, calendar=calendar
+    )
     app.dependency_overrides.clear()
 
 
@@ -559,3 +565,72 @@ async def test_the_chat_reads_with_the_bots_replies(services):
     [message] = response.json()
     assert (message["sender"], message["reply"], message["reply_sent"]) == ("Ann", "5k.", True)
     services.records.chat.assert_awaited_once_with(row)
+
+
+def calendar_join(**overrides: object) -> SimpleNamespace:
+    values: dict[str, object] = {
+        "id": uuid.uuid4(),
+        "event_key": "acct:evt1",
+        "title": "Weekly sync",
+        "url": "https://meet.google.com/abc-defg-hij",
+        "starts_at": NOW,
+        "ends_at": NOW,
+        "source": "manual",
+        "status": "scheduled",
+        "meeting_id": None,
+        "error": None,
+    }
+    return SimpleNamespace(**{**values, **overrides})
+
+
+async def test_the_calendar_lists_the_readers_coming_calls(services):
+    services.calendar.upcoming = AsyncMock(
+        return_value=UpcomingMeetingList(items=[], calendars=1, errors=[], settings=None)
+    )
+
+    response = await call("GET", "/calendar", params={"days": 3})
+
+    assert response.json() == {"items": [], "calendars": 1, "errors": [], "settings": None}
+    services.calendar.upcoming.assert_awaited_once_with(CTX, days=3)
+
+
+async def test_the_calendar_reads_at_most_two_weeks_ahead(services):
+    response = await call("GET", "/calendar", params={"days": 15})
+
+    assert response.status_code == 422
+
+
+async def test_the_calendar_settings_read_and_set(services):
+    row = SimpleNamespace(
+        auto_join="not_one_on_one",
+        agent_id=None,
+        series_keys=[],
+        synced_at=None,
+        sync_error=None,
+    )
+    services.calendar.settings = AsyncMock(return_value=row)
+    services.calendar.update_settings = AsyncMock(return_value=row)
+
+    read = await call("GET", "/calendar/settings")
+    written = await call("PUT", "/calendar/settings", json={"auto_join": "not_one_on_one"})
+
+    assert read.json()["auto_join"] == written.json()["auto_join"] == "not_one_on_one"
+    services.calendar.update_settings.assert_awaited_once_with(
+        CTX, CalendarSettingsWrite(auto_join="not_one_on_one")
+    )
+
+
+@pytest.mark.parametrize("action", ["send", "skip"])
+async def test_a_calendar_call_is_sent_or_skipped_by_its_key(services, action):
+    method = AsyncMock(return_value=calendar_join(status="skipped" if action == "skip" else "sent"))
+    setattr(services.calendar, action, method)
+
+    response = await call("POST", f"/calendar/{action}", json={"event_key": "acct:evt1"})
+
+    assert response.json()["event_key"] == "acct:evt1"
+    method.assert_awaited_once_with(CTX, "acct:evt1")
+
+
+def test_a_calendar_rule_takes_only_known_values():
+    with pytest.raises(ValidationError):
+        CalendarSettingsWrite.model_validate({"auto_join": "sometimes"})
