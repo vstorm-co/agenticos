@@ -70,6 +70,7 @@ def upgrade() -> None:
         sa.Column("started_by", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("trigger", sa.String(length=16), nullable=False),
         sa.Column("refill", sa.Boolean(), nullable=False),
+        sa.Column("refill_from", sa.DateTime(timezone=True), nullable=True),
         sa.Column("state", sa.String(length=16), nullable=False),
         sa.Column("stop_reason", sa.String(length=16), nullable=True),
         sa.Column("pending", postgresql.JSONB(astext_type=sa.Text()), nullable=False),

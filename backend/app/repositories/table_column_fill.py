@@ -171,17 +171,21 @@ async def reserve_cell(
 async def last_refill_start(
     db: AsyncSession, *, organization_id: UUID, table_id: UUID, column_id: UUID
 ) -> datetime | None:
-    """When the column's latest refill began; `None` when it has had none."""
+    """When the column's latest refill began - the first of a chain of fills that each
+    took the rest of it; `None` when it has had none."""
     return (
         await db.execute(
-            select(func.max(TableColumnFill.created_at)).where(
+            select(func.coalesce(TableColumnFill.refill_from, TableColumnFill.created_at))
+            .where(
                 TableColumnFill.organization_id == organization_id,
                 TableColumnFill.table_id == table_id,
                 TableColumnFill.column_id == column_id,
                 TableColumnFill.refill.is_(True),
             )
+            .order_by(TableColumnFill.created_at.desc())
+            .limit(1)
         )
-    ).scalar_one()
+    ).scalar_one_or_none()
 
 
 async def column_cost(

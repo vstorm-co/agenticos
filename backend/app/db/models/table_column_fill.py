@@ -86,6 +86,9 @@ class TableColumnFill(Base):
     )
     trigger: Mapped[str] = mapped_column(String(16), nullable=False)
     refill: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    refill_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the refill this one carries on began: the rest of a refill is what that
+    first one has not reached, however many fills it takes (#3959 review)."""
     state: Mapped[str] = mapped_column(String(16), nullable=False)
     stop_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     pending: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list)

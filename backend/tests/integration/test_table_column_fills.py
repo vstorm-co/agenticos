@@ -420,6 +420,21 @@ async def test_the_rest_of_a_refill_takes_only_what_it_did_not_reach(db):
 
     assert rest.estimate.cells == 2 and everything.estimate.cells == 3
 
+    # #3959 review: the next rest is still measured from the first refill's start,
+    # so the record that refill reached is not taken again ahead of the last one.
+    second = await service.start_fill(ctx, table.id, quantity, FillStart(refill=True, rest=True))
+    assert second.fill is not None
+    cell = await filler.next_cell(
+        FillColumn(organization_id=ctx.organization_id, fill_id=second.fill.id)
+    )
+    assert isinstance(cell, _Cell) and cell.record_id == records[1].id
+    await filler.settle(cell, _answer(8))
+    await service.stop_fill(ctx, table.id, quantity)
+    last = await service.start_fill(
+        ctx, table.id, quantity, FillStart(refill=True, rest=True, dry_run=True)
+    )
+    assert last.estimate.cells == 1
+
 
 async def test_empty_cells_no_fill_tried_come_before_ones_that_failed(db):
     """#3959 review: 500 cells that keep failing would otherwise take every next fill."""

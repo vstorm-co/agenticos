@@ -297,6 +297,7 @@ async def _queue(
     trigger: FillTrigger,
     runner: Runner,
     refill: bool = False,
+    refill_from: datetime | None = None,
 ) -> TableColumnFill:
     """Put records on the column's running fill as `runner`, starting one if none runs.
 
@@ -324,6 +325,8 @@ async def _queue(
         await db.flush()
         fill = await running()
     fill.refill = fill.refill or refill
+    if refill_from is not None and fill.refill_from is None:
+        fill.refill_from = refill_from
     seen = (
         await fill_repo.cell_fingerprints(
             db,
@@ -479,7 +482,7 @@ class FillOperations(Operations):
 
     async def _estimate(
         self, ctx: AuthContext, table: VirtualTable, column: ColumnDef, *, refill: bool, rest: bool
-    ) -> tuple[FillEstimate, list[UUID]]:
+    ) -> tuple[FillEstimate, list[UUID], datetime | None]:
         settings = column.fill
         if settings is None:
             raise NotFoundError(message="No agent fills this column")
@@ -518,7 +521,7 @@ class FillOperations(Operations):
             total_usd=None if per_cell is None else per_cell * len(ids),
             basis=basis,
         )
-        return estimate, ids
+        return estimate, ids, since
 
     async def start_fill(
         self, ctx: AuthContext, table_id: UUID, column_id: UUID, data: FillStart
@@ -543,7 +546,9 @@ class FillOperations(Operations):
             ctx, table_id, column_id, Perm.TABLES_EDIT
         )
         self._ensure_live(table)
-        estimate, ids = await self._estimate(ctx, table, column, refill=data.refill, rest=data.rest)
+        estimate, ids, since = await self._estimate(
+            ctx, table, column, refill=data.refill, rest=data.rest
+        )
         if data.dry_run or not ids:
             return FillOutcome(estimate=estimate)
         runner = runner_for(ctx)
@@ -562,6 +567,7 @@ class FillOperations(Operations):
             trigger=FillTrigger.MANUAL,
             runner=runner,
             refill=data.refill,
+            refill_from=since,
         )
         return FillOutcome(estimate=estimate, fill=_read(fill))
 
