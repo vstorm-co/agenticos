@@ -254,6 +254,8 @@ class CalendarOperations(TableViewOperations):
         ]
         return CalendarRead(
             view_id=view_id,
+            date_field=calendar.date_field,
+            end_field=calendar.end_field,
             records=records,
             capped=capped,
             undated=min(undated, MAX_COUNT),

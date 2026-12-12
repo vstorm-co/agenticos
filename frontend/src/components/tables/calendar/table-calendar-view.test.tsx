@@ -78,7 +78,16 @@ const full = (id: string, revision: number, due: string): RecordRead => ({
 function mockRead(read: Partial<CalendarRead>, records: Record<string, RecordRead> = {}) {
   vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
     if (url.endsWith("/calendar"))
-      return { view_id: "v1", records: [], capped: false, undated: 0, layers: [], ...read };
+      return {
+        view_id: "v1",
+        date_field: "due",
+        end_field: "ends",
+        records: [],
+        capped: false,
+        undated: 0,
+        layers: [],
+        ...read,
+      };
     const id = url.split("/").pop() as string;
     if (records[id]) return records[id];
     throw new ApiError(404, "Record not found");
@@ -348,6 +357,20 @@ describe("TableCalendarView", () => {
     mockRead({ records: [entry("a", "2026-12-03", { end: "2026-12-04", revision: 3 })] });
     vi.mocked(apiClient.patch).mockResolvedValue(full("a", 4, "2026-12-08"));
     renderCalendar();
+    await screen.findAllByRole("button", { name: "Record a" });
+    dragTo("Record a", "2026-12-08");
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {
+        expected_revision: 3,
+        values: { due: "2026-12-08", ends: "2026-12-09" },
+      }),
+    );
+  });
+
+  it("moves a record in the fields its dates were read from while a new Start loads", async () => {
+    mockRead({ records: [entry("a", "2026-12-03", { end: "2026-12-04", revision: 3 })] });
+    vi.mocked(apiClient.patch).mockResolvedValue(full("a", 4, "2026-12-08"));
+    renderCalendar({ config: { ...CONFIG, date_field: "ends", end_field: null } });
     await screen.findAllByRole("button", { name: "Record a" });
     dragTo("Record a", "2026-12-08");
     await waitFor(() =>

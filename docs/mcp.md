@@ -1476,7 +1476,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `list_project_resources` | access to the project. Not offered in a group chat, a project chat, a shared chat or a record thread, since readers may not all see the same linked resources. |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source. `get_sharing` names who holds access, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
-| `list_apps`, `get_app`, `list_app_versions` | access to the app. `list_apps` and `get_app` answer with an app's public link, so they are not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `list_apps`, `get_app`, `list_app_versions` | access to the app. `list_apps` and `get_app` answer with an app's public link and `list_app_versions` with its runs and consents, so none of them is offered in a group chat, a project chat, a shared chat or a record thread. |
 | `archive_app`, `restore_app` | edit access to the app. The answer leaves out the public link. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` on the agent |
 | `archive_workflow`, `restore_workflow` | `workflows:edit` on the workflow |
@@ -1486,7 +1486,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `add_group_member`, `remove_group_member` | `members:manage`, or leading that group |
 | `change_member_role` | `roles:manage`; never to owner |
 | `start_mcp_connection` | `agents:view`; the sign-in happens in the person's own console session |
-| `list_chat_apps` | `channels:manage` |
+| `list_chat_apps` | `channels:manage`. Not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `list_my_chat_accounts`, `get_my_agenda` | — (the caller's own; not offered in a group chat, a project chat or a shared chat) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (the caller's own; a key needs `agents:run` for `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view`, and read access to the agent |

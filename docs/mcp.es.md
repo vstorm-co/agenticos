@@ -1,5 +1,5 @@
 ---
-source_sha: "9168a844d932"
+source_sha: "193b19366c3a"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1579,7 +1579,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `list_project_resources` | acceso al proyecto. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro, porque no todos los lectores ven los mismos recursos vinculados. |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | acceso de edición al proyecto |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | el derecho a compartir el recurso; nunca un secreto, una conexión MCP ni una fuente de eventos. `get_sharing` nombra quién tiene acceso, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
-| `list_apps`, `get_app`, `list_app_versions` | acceso a la app. `list_apps` y `get_app` responden con el enlace público de una app, así que no se ofrecen en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `list_apps`, `get_app`, `list_app_versions` | acceso a la app. `list_apps` y `get_app` responden con el enlace público de una app y `list_app_versions` con sus ejecuciones y consentimientos, así que ninguna se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `archive_app`, `restore_app` | acceso de edición a la app. La respuesta omite el enlace público. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` sobre el agent |
 | `archive_workflow`, `restore_workflow` | `workflows:edit` sobre el workflow |
@@ -1589,7 +1589,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `add_group_member`, `remove_group_member` | `members:manage`, o dirigir ese grupo |
 | `change_member_role` | `roles:manage`; nunca a propietario |
 | `start_mcp_connection` | `agents:view`; el inicio de sesión ocurre en la propia sesión de consola de la persona |
-| `list_chat_apps` | `channels:manage` |
+| `list_chat_apps` | `channels:manage`. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `list_my_chat_accounts`, `get_my_agenda` | — (lo propio de quien llama; no se ofrece en un chat de grupo, un chat de proyecto ni un chat compartido) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (los de quien llama; una clave necesita `agents:run` para `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` y acceso de lectura al agente |

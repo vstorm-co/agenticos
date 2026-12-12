@@ -1,5 +1,5 @@
 ---
-source_sha: "9168a844d932"
+source_sha: "193b19366c3a"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1600,7 +1600,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `list_project_resources` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread, da nicht alle Leser dieselben verknüpften Ressourcen sehen. |
 | `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | Bearbeitungsrecht am Projekt |
 | `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | das Recht, die Ressource zu teilen; nie ein Secret, eine MCP-Verbindung oder eine Ereignisquelle. `get_sharing` nennt, wer Zugriff hat, und wird daher nicht in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread angeboten. |
-| `list_apps`, `get_app`, `list_app_versions` | Zugriff auf die App. `list_apps` und `get_app` antworten mit dem öffentlichen Link einer App und werden daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `list_apps`, `get_app`, `list_app_versions` | Zugriff auf die App. `list_apps` und `get_app` antworten mit dem öffentlichen Link einer App und `list_app_versions` mit ihren Ausführungen und Einwilligungen; keines davon wird daher angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `archive_app`, `restore_app` | Bearbeitungsrecht an der App. Die Antwort lässt den öffentlichen Link weg. |
 | `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` auf dem Agenten |
 | `archive_workflow`, `restore_workflow` | `workflows:edit` auf dem Workflow |
@@ -1610,7 +1610,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `add_group_member`, `remove_group_member` | `members:manage` oder die Leitung dieser Gruppe |
 | `change_member_role` | `roles:manage`; nie zum Owner |
 | `start_mcp_connection` | `agents:view`; die Anmeldung geschieht in der eigenen Konsolensitzung der Person |
-| `list_chat_apps` | `channels:manage` |
+| `list_chat_apps` | `channels:manage`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers; nicht angeboten in einem Gruppenchat, einem Projektchat oder einem geteilten Chat) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (die eigenen des Aufrufers; ein Schlüssel braucht `agents:run` für `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` und Lesezugriff auf den Agenten |

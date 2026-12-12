@@ -20,7 +20,9 @@ PERSONAL_READERS: frozenset[str] = frozenset(
         "get_app",
         "get_my_agenda",
         "get_sharing",
+        "list_app_versions",
         "list_apps",
+        "list_chat_apps",
         "list_my_chat_accounts",
         "list_pending_approvals",
         "list_project_files",
@@ -32,7 +34,8 @@ PERSONAL_READERS: frozenset[str] = frozenset(
 """Reads of what the acting person may see and the room may not: their own day,
 accounts and waiting calls, the files and linked resources of projects they belong
 to, the comments on records in tables they may open, the apps they may open, whose
-public links are bearer keys to them, and who a resource is shared with, which its
+public links are bearer keys to them, with their versions and runs, the chat apps
+they manage, and who a resource is shared with, which its
 other readers may not know. Offered only where they alone read the answer, never in
 a room or a chat others read. The approval queue is the organization's for a decider
 and their own calls' arguments for anyone else; a project's files are its members',

@@ -7735,6 +7735,12 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     def get_app() -> str:
         return "app"
 
+    def list_app_versions() -> str:
+        return "versions"
+
+    def list_chat_apps() -> str:
+        return "bots"
+
     inner = FunctionToolset(
         [
             get_my_agenda,
@@ -7747,6 +7753,8 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
             get_app,
             get_sharing,
             list_project_resources,
+            list_app_versions,
+            list_chat_apps,
         ]
     )
     spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
@@ -7770,3 +7778,7 @@ async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answ
     assert ("agenticos_get_sharing" in named) is read_alone
     # Codex Security on #3959: members may see different linked resources.
     assert ("agenticos_list_project_resources" in named) is read_alone
+    # Codex Security on #3959: an app's runs and consents, and the chat apps a member
+    # manages, are theirs to read, not the room's.
+    assert ("agenticos_list_app_versions" in named) is read_alone
+    assert ("agenticos_list_chat_apps" in named) is read_alone

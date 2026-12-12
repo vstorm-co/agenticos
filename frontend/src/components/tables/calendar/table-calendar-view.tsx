@@ -104,9 +104,14 @@ export function TableCalendarView({
   const days = useMemo(() => visibleDays(config.mode, anchor), [config.mode, anchor]);
   const calendar = useTableCalendar(tableId, viewId, days, working);
   const { conflict, write, dismiss, fetchRecord } = useDatedWrite<CalendarRecord>(tableId);
-  const startColumn = columns.find((column) => column.id === config.date_field);
-  const kind: DateKind = startColumn?.type === "date" ? "date" : "datetime";
   const data = calendar.data;
+  // The fields the records on screen were read from. A Start or End chosen a moment
+  // ago applies once its records arrive: a drag before then moves the dates shown
+  // in the fields they came from, never one field's date into another.
+  const dateField = data?.date_field ?? config.date_field;
+  const endField = data ? data.end_field : config.end_field;
+  const startColumn = columns.find((column) => column.id === dateField);
+  const kind: DateKind = startColumn?.type === "date" ? "date" : "datetime";
   const layers = useMemo(() => data?.layers ?? [], [data]);
   const shown = useMemo(
     () =>
@@ -126,10 +131,9 @@ export function TableCalendarView({
     const delta = day === null ? 0 : daysBetween(from, day);
     if (delta === 0) return;
     const values: Record<string, CellValue> = {
-      [config.date_field]: shiftCell(record.start, delta, kind),
+      [dateField]: shiftCell(record.start, delta, kind),
     };
-    if (config.end_field && record.end)
-      values[config.end_field] = shiftCell(record.end, delta, kind);
+    if (endField && record.end) values[endField] = shiftCell(record.end, delta, kind);
     write(record, values);
   };
   const { cardProps, laneProps, draggingItem, position, preview, previewRef } =

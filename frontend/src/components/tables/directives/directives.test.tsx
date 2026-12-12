@@ -367,6 +367,8 @@ describe("a record document's blocks", () => {
       if (url.endsWith("/calendar"))
         return Promise.resolve({
           view_id: VIEW,
+          date_field: "due",
+          end_field: null,
           records: [],
           capped: false,
           undated: 0,

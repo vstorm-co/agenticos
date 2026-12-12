@@ -800,6 +800,10 @@ export interface CalendarLayerRead {
 
 export interface CalendarRead {
   view_id: string;
+  /** The column each record's `start` was read from: what a drag writes, whatever is chosen since. */
+  date_field: string;
+  /** The column each record's `end` was read from, if any. */
+  end_field: string | null;
   records: CalendarRecord[];
   capped: boolean;
   /** Records the view matches that have no start date. */

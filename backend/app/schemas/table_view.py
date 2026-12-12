@@ -369,6 +369,10 @@ class CalendarRead(_Schema):
     """A calendar view's records in one visible range, and its layers."""
 
     view_id: UUID
+    date_field: UUID = Field(description="The column each record's `start` was read from.")
+    end_field: UUID | None = Field(
+        default=None, description="The column each record's `end` was read from, if any."
+    )
     records: list[CalendarRecord]
     capped: bool = Field(description="More records fall in the range than one read returns.")
     undated: int = Field(description="Records the view matches that have no start date.")

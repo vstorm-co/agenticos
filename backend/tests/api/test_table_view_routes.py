@@ -66,7 +66,14 @@ def service() -> MagicMock:
         update_view=AsyncMock(return_value=_view()),
         delete_view=AsyncMock(return_value=None),
         read_calendar=AsyncMock(
-            return_value=CalendarRead(view_id=_VIEW, records=[], capped=False, undated=2, layers=[])
+            return_value=CalendarRead(
+                view_id=_VIEW,
+                date_field=uuid.uuid4(),
+                records=[],
+                capped=False,
+                undated=2,
+                layers=[],
+            )
         ),
         read_agenda=AsyncMock(
             return_value=AgendaRead(
