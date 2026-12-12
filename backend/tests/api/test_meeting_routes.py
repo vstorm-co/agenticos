@@ -437,6 +437,7 @@ def candidate(**overrides: object) -> SimpleNamespace:
         "clear": True,
         "state": "proposed",
         "task_id": None,
+        "task_table_id": None,
     }
     values.update(overrides)
     return SimpleNamespace(**values)

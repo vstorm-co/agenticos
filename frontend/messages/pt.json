@@ -17709,6 +17709,8 @@
       "due": "prazo {date}",
       "dismiss": "Descartar",
       "addTask": "Adicionar tarefa",
+      "openTask": "Abrir no quadro",
+      "taskGone": "Removida do quadro",
       "state": {
         "added": "Adicionada",
         "dismissed": "Descartada"

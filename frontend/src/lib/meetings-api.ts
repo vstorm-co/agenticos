@@ -109,6 +109,8 @@ export interface TaskCandidate {
   clear: boolean;
   state: CandidateState;
   task_id: string | null;
+  /** The task board's table it was written to. */
+  task_table_id: string | null;
 }
 
 /** Why a summary added, posted and remembered nothing on its own. */

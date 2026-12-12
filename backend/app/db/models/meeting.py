@@ -756,6 +756,8 @@ class MeetingTaskCandidate(Base, TimestampMixin):
         ForeignKey("virtual_table_records.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # The task board's table the task was written to, for a link to it: no task changes table.
+    task_table_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

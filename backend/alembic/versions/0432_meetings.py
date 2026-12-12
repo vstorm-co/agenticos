@@ -588,6 +588,7 @@ def _assistant() -> None:
         sa.Column("clear", sa.Boolean(), nullable=False),
         sa.Column("state", sa.String(length=16), nullable=False),
         sa.Column("task_id", _UUID, nullable=True),
+        sa.Column("task_table_id", _UUID, nullable=True),
         sa.Column("decided_by_user_id", _UUID, nullable=True),
         *_timestamps(),
         sa.CheckConstraint(

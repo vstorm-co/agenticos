@@ -17709,6 +17709,8 @@
       "due": "uiterlijk {date}",
       "dismiss": "Afwijzen",
       "addTask": "Taak toevoegen",
+      "openTask": "Openen op het bord",
+      "taskGone": "Van het bord verwijderd",
       "state": {
         "added": "Toegevoegd",
         "dismissed": "Afgewezen"

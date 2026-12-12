@@ -17419,6 +17419,8 @@
       "due": "fällig {date}",
       "dismiss": "Verwerfen",
       "addTask": "Aufgabe hinzufügen",
+      "openTask": "Auf dem Board öffnen",
+      "taskGone": "Vom Board entfernt",
       "state": {
         "added": "Hinzugefügt",
         "dismissed": "Verworfen"

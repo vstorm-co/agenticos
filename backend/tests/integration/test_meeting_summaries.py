@@ -563,6 +563,43 @@ class TestWhatTheAssistantReads:
         assert "Reworded" in assistant.prompts[0]
         assert "- Send the brief (Ann)" in assistant.prompts[0]
 
+    @pytest.mark.parametrize("then", ["open", "done", "deleted"])
+    async def test_the_next_meeting_follows_up_what_the_board_still_holds_open(
+        self, db, world, monkeypatch, then
+    ):
+        from app.db.models.virtual_table import VirtualTableRecord
+        from app.schemas.task import TaskUpdate
+        from app.services.tasks import TaskService
+
+        first = await held(db, world)
+        await summarized(db, world, monkeypatch, first)
+        brief, room = await candidates(db, first)
+        await service(db).add_tasks(world.ctx, first.id, TasksAdd(candidate_ids=[brief.id]))
+        assert brief.task_id is not None
+        tasks = TaskService(db)
+        if then == "done":
+            task = await tasks.get(world.ctx, brief.task_id)
+            fields = task.model_dump(include=set(TaskUpdate.model_fields) - {"expected_revision"})
+            await tasks.update(
+                world.ctx,
+                task.id,
+                TaskUpdate(**{**fields, "status": "done"}, expected_revision=task.revision),
+            )
+        elif then == "deleted":
+            await db.delete(await db.get(VirtualTableRecord, brief.task_id))
+            await db.flush()
+            await db.refresh(brief)
+        await db.commit()
+        meeting = await held(db, world)
+
+        _, assistant = await summarized(db, world, monkeypatch, meeting)
+
+        [prompt] = assistant.prompts
+        open_items = "What it agreed and is still open on the task board:\n- Send the brief (Ann)"
+        assert (open_items in prompt) is (then == "open")
+        assert "What it suggested that nobody took up:\n- Book a room (Bob)" in prompt
+        assert room.state == "proposed"
+
     async def test_a_previous_meeting_with_no_summary_adds_nothing(self, db, world, monkeypatch):
         await held(db, world)
         meeting = await held(db, world)
@@ -1335,6 +1372,7 @@ class TestActionItems:
 
         task = await TaskService(db).get(world.ctx, room.task_id)
         assert task.scope == "private" and task.assignee_user_id == world.ctx.user_id
+        assert room.task_table_id == task.table_id
         assert "taken on by Bob" in task.description
         mine = await TaskService(db).get(world.ctx, brief.task_id)
         assert "taken on by" not in mine.description

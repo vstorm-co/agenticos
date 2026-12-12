@@ -353,7 +353,7 @@ async def _material(
         "People in the call: "
         + (", ".join(dict.fromkeys(p.name for p in participants)) or "not known"),
     ]
-    context = [*await _previous(db, meeting), *await _attachments(db, ctx, meeting)]
+    context = [*await _previous(db, ctx, meeting), *await _attachments(db, ctx, meeting)]
     projects: list[tuple[UUID, str, str]] = []
     if meeting.project_id is None:
         projects = await _usable_projects(db, ctx, meeting.user_id)
@@ -483,7 +483,7 @@ async def ask_material(db: AsyncSession, meeting: Meeting) -> str:
     return "\n\n".join(parts)
 
 
-async def _previous(db: AsyncSession, meeting: Meeting) -> list[str]:
+async def _previous(db: AsyncSession, ctx: AuthContext, meeting: Meeting) -> list[str]:
     previous = await meeting_repo.previous_in_series(db, meeting)
     read = (
         None
@@ -496,15 +496,54 @@ async def _previous(db: AsyncSession, meeting: Meeting) -> list[str]:
     items = await meeting_repo.open_candidates(
         db, previous.id, summary_number=read.based_on or read.number
     )
-    tasks = "".join(
-        f"\n- {item.title}" + (f" ({item.assignee_name})" if item.assignee_name else "")
-        for item in items
-    )
-    return [
-        f"## The previous meeting of this series ({previous.created_at:%Y-%m-%d})\n\n"
-        + await _summary_text(db, previous)
-        + (f"\n\nIts action items:{tasks}\n\nSay which of them came up again." if tasks else "")
-    ]
+    committed, suggested = await _follow_ups(db, ctx, items)
+    text = await _summary_text(db, previous)
+    if committed:
+        text += (
+            "\n\nWhat it agreed and is still open on the task board:"
+            + "".join(f"\n- {item}" for item in committed)
+            + "\n\nSay which of them came up again."
+        )
+    if suggested:
+        text += "\n\nWhat it suggested that nobody took up:" + "".join(
+            f"\n- {item}" for item in suggested
+        )
+    return [f"## The previous meeting of this series ({previous.created_at:%Y-%m-%d})\n\n{text}"]
+
+
+async def _follow_ups(
+    db: AsyncSession, ctx: AuthContext, items: Sequence[MeetingTaskCandidate]
+) -> tuple[list[str], list[str]]:
+    """The previous meeting's items still open on the task board, and those never added.
+
+    An added item is read from its task as the board has it now: one done, cancelled,
+    deleted, or on a board the reader can no longer see is not followed up.
+    """
+    from app.services.tasks import TaskService
+
+    tasks = TaskService(db)
+    committed: list[str] = []
+    suggested: list[str] = []
+    for item in items:
+        if item.state == CandidateState.PROPOSED.value:
+            suggested.append(_named(item.title, item.assignee_name))
+            continue
+        if item.task_id is None:
+            continue
+        try:
+            task = await tasks.get(ctx, item.task_id)
+        except NotFoundError:
+            continue
+        if task.status not in _CLOSED_TASK:
+            committed.append(_named(task.title, item.assignee_name))
+    return committed, suggested
+
+
+_CLOSED_TASK = frozenset({"done", "cancelled"})
+
+
+def _named(title: str, assignee: str | None) -> str:
+    return f"{title} ({assignee})" if assignee else title
 
 
 async def summarize(
@@ -743,6 +782,7 @@ async def add_tasks(
         )
         candidate.state = CandidateState.ADDED.value
         candidate.task_id = task.id
+        candidate.task_table_id = task.table_id
         candidate.decided_by_user_id = ctx.user_id
     await db.flush()
 

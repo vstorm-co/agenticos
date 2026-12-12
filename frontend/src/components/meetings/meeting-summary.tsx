@@ -475,8 +475,16 @@ function TaskRow({
             {t("addTask")}
           </Button>
         </>
+      ) : task.state === "added" && task.task_id && task.task_table_id ? (
+        <Button asChild size="sm" variant="outline">
+          <Link href={ROUTES.TABLE_DETAIL(task.task_table_id)}>{t("openTask")}</Link>
+        </Button>
       ) : (
-        task.state !== "proposed" && <Badge variant="secondary">{t(`state.${task.state}`)}</Badge>
+        task.state !== "proposed" && (
+          <Badge variant="secondary">
+            {t(task.state === "added" ? "taskGone" : `state.${task.state}`)}
+          </Badge>
+        )
       )}
     </li>
   );

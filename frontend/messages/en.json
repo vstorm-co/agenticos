@@ -17825,6 +17825,8 @@
       "due": "due {date}",
       "dismiss": "Dismiss",
       "addTask": "Add task",
+      "openTask": "Open on the board",
+      "taskGone": "Removed from the board",
       "state": {
         "added": "Added",
         "dismissed": "Dismissed"

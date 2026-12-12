@@ -462,6 +462,9 @@ class TaskCandidateRead(BaseSchema):
     clear: bool = Field(description="The assistant was sure it was agreed and has an owner")
     state: str = Field(description="`proposed`, `added` or `dismissed`")
     task_id: UUID | None = Field(description="The task it became, while that task exists")
+    task_table_id: UUID | None = Field(
+        description="The table of the task board it was written to, to open it there"
+    )
 
 
 class SummaryRead(SummaryVersionRead):

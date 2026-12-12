@@ -202,6 +202,7 @@ const summary: Summary = {
       clear: true,
       state: "proposed",
       task_id: null,
+      task_table_id: null,
     },
     {
       id: "c2",
@@ -213,6 +214,7 @@ const summary: Summary = {
       clear: false,
       state: "added",
       task_id: "t1",
+      task_table_id: "tb1",
     },
   ],
   error: null,
@@ -420,9 +422,22 @@ describe("the meeting page", () => {
     expect(screen.getByText("The reply could not be posted in the call.")).toBeVisible();
     expect(screen.getByText("Ship on Friday")).toBeVisible();
     expect(screen.getByText("ana@example.com")).toBeVisible();
-    expect(screen.getByText("Added")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open on the board" })).toHaveAttribute(
+      "href",
+      "/tables/tb1",
+    );
     // The promised day, whatever the reader's time zone.
     expect(screen.getByText(/Ana · due Dec 20, 2026/)).toBeVisible();
+  });
+
+  it("says when a task an item became was removed from the board", () => {
+    state.summary = {
+      ...summary,
+      tasks: summary.tasks.map((task) => ({ ...task, task_id: null })),
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Removed from the board")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open on the board" })).not.toBeInTheDocument();
   });
 
   it("says the summary is being written while the call's processing goes on", () => {

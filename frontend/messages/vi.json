@@ -17786,6 +17786,8 @@
       "due": "hạn {date}",
       "dismiss": "Bỏ qua",
       "addTask": "Thêm việc",
+      "openTask": "Mở trên bảng",
+      "taskGone": "Đã xóa khỏi bảng",
       "state": {
         "added": "Đã thêm",
         "dismissed": "Đã bỏ qua"
