@@ -53,6 +53,20 @@ from app.services.virtual_tables import TableViewService, VirtualTableService
 _SOURCE_FINDING: ContextVar[bool] = ContextVar("task_source_finding", default=False)
 
 
+def _board_description(scope: str, name: str | None) -> str:
+    """What the board is, for the person reading it: whose tasks, and where else
+    they show. "Shared task state ... Start at launches work" described the
+    mechanism instead (#3959 round 3)."""
+    whose = {
+        "private": "Your own tasks",
+        "organization": "The organization's tasks",
+        "project": f"Tasks of the {name} project" if name else "The project's tasks",
+        "group": f"Tasks of {name}" if name else "The group's tasks",
+        "agent": f"Tasks for {name}" if name else "The agent's tasks",
+    }.get(scope, "Tasks")
+    return f"{whose}, shared with chat and Inbox."
+
+
 class TaskService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -191,7 +205,7 @@ class TaskService:
             ctx,
             TableCreate(
                 name=table_name,
-                description="Shared task state for chat, Tables and Inbox. Start at launches work; Due at is the deadline.",
+                description=_board_description(data.scope, scope_name),
                 visibility="private",
                 columns=task_columns(),
             ),

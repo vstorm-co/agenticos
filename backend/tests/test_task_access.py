@@ -10,6 +10,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import virtual_table_repo
 from app.services import task_access as access
+from app.services.tasks import _board_description
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -233,3 +234,17 @@ async def test_an_agent_deleted_after_scope_admission_cannot_gain_a_task_board(
         await tasks.TaskService(MagicMock()).ensure_board(
             ctx, BoardEnsure(scope="agent", scope_id=uuid4())
         )
+
+
+@pytest.mark.parametrize(
+    ("scope", "name", "said"),
+    [
+        ("project", "Q1 launch", "Tasks of the Q1 launch project, shared with chat and Inbox."),
+        ("private", "Ada", "Your own tasks, shared with chat and Inbox."),
+        ("group", None, "The group's tasks, shared with chat and Inbox."),
+        ("agent", "Nora", "Tasks for Nora, shared with chat and Inbox."),
+    ],
+)
+def test_a_board_says_whose_tasks_it_holds(scope: str, name: str | None, said: str) -> None:
+    # #3959 round 3: the description read as the mechanism, not the board.
+    assert _board_description(scope, name) == said
