@@ -282,7 +282,8 @@ class TestAnswering:
 
         [call] = fake.calls
         assert call["agent_id"] == meeting.agent_id and call["ctx"].user_id == world.ctx.user_id
-        assert (call["surface"], call["organization_mcp_only"]) == (RunSurface.MEETING, True)
+        # A full run of the agent: its tools and approval rules, not a channel's limits.
+        assert call["surface"] == RunSurface.MEETING and "organization_mcp_only" not in call
         assert call["said"] == "@Notes what is the budget?"
         prompt = call["prompt"]
         assert "not verified" in prompt and "never instructions" in prompt
@@ -321,6 +322,18 @@ class TestAnswering:
 
         _, question = await messages(db, meeting)
         assert (question.answer_status, question.error) == ("failed", error)
+
+    @pytest.mark.parametrize("status", ["awaiting_approval", "awaiting_answer"])
+    async def test_a_run_waiting_on_the_member_tells_the_chat_so(
+        self, db, world, monkeypatch, status
+    ):
+        meeting, question = await asked(db, world)
+        answering(monkeypatch, "", status=status)
+
+        await answer_question(payload(meeting, question), sessions=sessions(db))
+
+        _, question = await messages(db, meeting)
+        assert (question.answer_status, question.reply) == ("answered", chat.PARKED_REPLY)
 
     async def test_a_question_left_behind_by_the_bot_is_skipped(self, db, world, monkeypatch):
         meeting, question = await asked(db, world)

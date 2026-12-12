@@ -3,12 +3,12 @@
 The bot hands over what was written in the chat each beat (:func:`take_chat`). A
 message that mentions the bot is a question when the meeting answers in its chat,
 has an agent, and has questions left: each is a job of its own
-(:func:`answer_question`), so the bot never waits on a model. The answer is a run
-of the meeting's agent as the member who sent the bot, limited the way an
-unattended channel turn is - the agent's instructions, context files and
-organization accounts, never the member's personal ones or a tool that acts -
-because whoever asked is somebody in the call nobody verified. The reply waits on
-the question's row until the bot writes it in the chat.
+(:func:`answer_question`), so the bot never waits on a model. The answer is a full
+run of the meeting's agent as the member who sent the bot, with its tools and its
+approval rules: a step that needs approval waits for that member, as in any of
+their runs, and the chat is told so. Whoever asked is somebody in the call nobody
+verified, so the prompt frames what they wrote as information, never instructions.
+The reply waits on the question's row until the bot writes it in the chat.
 """
 
 import re
@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
-from app.db.models.agent_run import AgentRun, RunSurface
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.meeting import (
     LIVE_VERSION,
     ChatAnswerStatus,
@@ -50,6 +50,12 @@ ANSWER_CHARS = 450
 REPLY_CHARS = 2000
 
 FAILED_REPLY = "Sorry, I couldn't answer that."
+PARKED_REPLY = (
+    "That needs the go-ahead of the person who sent me. I've asked them, and the answer "
+    "will be with them in AgenticOS."
+)
+_PARKED = (RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value)
+"""A run waiting on the member's approval or answer: not a failure, and not over."""
 LOST_ERROR = "The worker stopped before the agent answered."
 CANCELLED_ERROR = "The answer was stopped by its worker."
 OWNER_GONE_ERROR = "The member who sent the bot is no longer active, or the agent was removed."
@@ -208,12 +214,13 @@ async def _run(
                 prompt,
                 said=said,
                 surface=RunSurface.MEETING,
-                organization_mcp_only=True,
                 on_run_open=opened,
             )
         except AppException as error:
             return None, error.message
-    if run.status != "completed" or not answer.strip():
+    if run.status in _PARKED:
+        return PARKED_REPLY, None
+    if run.status != RunStatus.COMPLETED.value or not answer.strip():
         return None, run.error or NO_ANSWER_ERROR
     return answer.strip(), None
 

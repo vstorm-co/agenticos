@@ -49,7 +49,7 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
             + (
                 "While it is in the call, anyone there can mention it in the chat to ask you "
                 "something, and it writes your answer there; you answer those in runs of their "
-                "own, with your organization accounts only. "
+                "own, as the member who sent it, and a step that needs approval waits for them. "
                 if self.config.answer_in_chat
                 else ""
             )

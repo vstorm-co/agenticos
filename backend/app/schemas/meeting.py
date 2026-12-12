@@ -57,7 +57,7 @@ class GoogleMeetConfig(BaseModel):
     answer_in_chat: bool = Field(
         default=True,
         title="Answer questions in the call's chat",
-        description="Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a run charged to the member who sent the bot, which uses only the agent's instructions, context files and organization accounts: never that member's personal accounts or other tools.",
+        description="Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a full run of the agent as the member who sent the bot, charged to them, with the agent's tools and approval rules: a step that needs approval waits for that member. Anyone in the call can ask, so turn this off for an agent whose tools reach what the call should not hear.",
     )
     show_avatar: bool = Field(
         default=True,
