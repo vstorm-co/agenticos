@@ -6,7 +6,7 @@ and a clock the test moves to let a socket that stopped saying so drop out.
 
 from collections.abc import Iterator
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -79,9 +79,10 @@ class _Store:
         self.hashes.setdefault(key, {})[field] = value
         return 1
 
-    async def hdel(self, key: str, field: str) -> int:
+    async def hdel(self, key: str, *fields: str) -> int:
         self._check()
-        return 1 if self.hashes.get(key, {}).pop(field, None) is not None else 0
+        held = self.hashes.get(key, {})
+        return sum(held.pop(field, None) is not None for field in fields)
 
     async def hgetall(self, key: str) -> dict[str, str]:
         self._check()
@@ -176,6 +177,48 @@ async def test_an_entry_it_cannot_read_is_skipped(store: _Store) -> None:
     store.hashes[f"table:{TABLE}:viewers"].update(
         {"not-a-person:s": '{"at": 1000}', f"{uuid4()}:s": "not json", f"{uuid4()}:t": "[]"}
     )
+
+    assert [viewing.user_id for viewing in await table_viewers.viewers(TABLE)] == [anna]
+
+
+async def test_entries_long_gone_or_unreadable_are_dropped_as_the_table_is_read(
+    store: _Store,
+) -> None:
+    """Codex on #3945: a socket whose leave never arrived - a replica died, or
+    Redis was away - stays in the hash, whose lifetime every other viewer's
+    heartbeat renews, so it is dropped once it is well past counting."""
+    anna, piotr, gone = uuid4(), uuid4(), uuid4()
+    await _view(gone, "dead", record_id=RECORD, column_id=COLUMN)
+    store.now += table_viewers.FORGOTTEN_AFTER + 1
+    await _view(anna)
+    key = f"table:{TABLE}:viewers"
+    store.hashes[key].update({"not-a-person:s": '{"at": 1000}', f"{piotr}:s": "not json"})
+
+    assert [viewing.user_id for viewing in await table_viewers.viewers(TABLE)] == [anna]
+
+    assert list(store.hashes[key]) == [f"{anna}:s1"]
+
+
+async def test_a_socket_only_just_stale_is_kept_for_its_heartbeat_to_come_back(
+    store: _Store,
+) -> None:
+    anna = uuid4()
+    await _view(anna)
+    store.now += table_viewers.VIEWING_FOR + 1
+
+    assert await table_viewers.viewers(TABLE) == []
+
+    assert list(store.hashes[f"table:{TABLE}:viewers"]) == [f"{anna}:s1"]
+
+
+async def test_dropping_old_entries_failing_still_answers_who_is_here(
+    store: _Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    anna = uuid4()
+    await _view(anna, "dead")
+    store.now += table_viewers.FORGOTTEN_AFTER + 1
+    await _view(anna, "live")
+    monkeypatch.setattr(store, "hdel", AsyncMock(side_effect=ConnectionError("redis went away")))
 
     assert [viewing.user_id for viewing in await table_viewers.viewers(TABLE)] == [anna]
 

@@ -36,6 +36,15 @@ VIEWING_FOR = 45
 HEARTBEAT_SECONDS = 20
 """How often an open tab says it is still here - well inside `VIEWING_FOR`."""
 
+FORGOTTEN_AFTER = VIEWING_FOR * 2
+"""Seconds after which a silent socket's entry is dropped as the table is read.
+
+A socket whose leave never arrived - its replica died, or Redis was away - would
+otherwise stay for as long as anybody else keeps the table open, since each of
+their heartbeats renews the whole hash's lifetime. Well past `VIEWING_FOR`, so a
+heartbeat still on its way finds its entry.
+"""
+
 _redis: RedisClient | None = None
 
 
@@ -153,24 +162,41 @@ async def viewers(table_id: UUID) -> list[Viewing]:
     except Exception as error:
         redis_view.failed(logger, "table_viewers_read_failed", error)
         return []
-    cutoff = time.time() - VIEWING_FOR
+    now = time.time()
+    cutoff = now - VIEWING_FOR
     shown: dict[UUID, tuple[float, UUID | None, UUID | None]] = {}
     spoke: dict[UUID, float] = {}
+    gone: list[str] = []
     for entry, value in seen.items():
         place = _place(str(value))
         try:
             person = UUID(str(entry).partition(":")[0])
         except ValueError:
+            person = None
+        if person is None or place is None or place[0] < now - FORGOTTEN_AFTER:
+            gone.append(str(entry))
             continue
-        if place is None or place[0] < cutoff:
+        if place[0] < cutoff:
             continue
         spoke[person] = max(place[0], spoke.get(person, place[0]))
         if person not in shown or _telling(place) > _telling(shown[person]):
             shown[person] = place
+    if gone:
+        await _forget(table_id, gone)
     return [
         Viewing(user_id=person, record_id=shown[person][1], column_id=shown[person][2])
         for person in sorted(shown, key=spoke.__getitem__, reverse=True)
     ]
+
+
+async def _forget(table_id: UUID, entries: list[str]) -> None:
+    """Drop entries no socket will speak for again. Never raises: the next read tries again."""
+    assert _redis is not None
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            await _redis.raw.hdel(_key(table_id), *entries)
+    except Exception as error:
+        redis_view.failed(logger, "table_viewers_prune_failed", error)
 
 
 def _telling(place: tuple[float, UUID | None, UUID | None]) -> tuple[int, float]:

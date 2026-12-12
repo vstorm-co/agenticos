@@ -994,8 +994,9 @@ class _Hashes:
         self.hashes.setdefault(key, {})[field] = value
         return 1
 
-    async def hdel(self, key: str, field: str) -> int:
-        return 1 if self.hashes.get(key, {}).pop(field, None) is not None else 0
+    async def hdel(self, key: str, *fields: str) -> int:
+        held = self.hashes.get(key, {})
+        return sum(held.pop(field, None) is not None for field in fields)
 
     async def hgetall(self, key: str) -> dict[str, str]:
         return dict(self.hashes.get(key, {}))
