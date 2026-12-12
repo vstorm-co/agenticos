@@ -31,8 +31,8 @@ def _ctx(role: OrgRoleName = OrgRoleName.OPERATOR, **fields: object) -> AuthCont
     return AuthContext(user_id=PERSON, organization_id=ORG, role=role.value, **fields)
 
 
-def _run(*, ended_at: datetime | None = ENDED) -> SimpleNamespace:
-    return SimpleNamespace(id=uuid4(), agent_id=uuid4(), ended_at=ended_at, status="completed")
+def _run(*, ended_at: datetime | None = ENDED, status: str = "completed") -> SimpleNamespace:
+    return SimpleNamespace(id=uuid4(), agent_id=uuid4(), ended_at=ended_at, status=status)
 
 
 class TestTheLabel:
@@ -113,6 +113,14 @@ class TestReporting:
         with pytest.raises(BadRequestError, match="not ended"):
             await self._report(
                 _ctx(), _run(ended_at=None), RunOutcomeCreate(label="x", verdict="bad")
+            )
+
+    @pytest.mark.parametrize("status", ["awaiting_approval", "awaiting_answer", "running"])
+    async def test_a_parked_run_has_no_outcome_though_it_has_an_end_time(self, status) -> None:
+        # #3959 review: a parked run carries `ended_at`, and resumes on the same row.
+        with pytest.raises(BadRequestError, match="not ended"):
+            await self._report(
+                _ctx(), _run(status=status), RunOutcomeCreate(label="x", verdict="bad")
             )
 
     async def test_a_new_label_past_the_runs_limit_is_refused_and_a_held_one_replaced(

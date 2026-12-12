@@ -13,13 +13,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
-from app.db.models.agent_run import AgentRun
+from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.run_outcome import RunOutcomeReport
 from app.repositories import agent_run_repo, run_outcome_repo
 from app.schemas.run_outcome import RunOutcomeCreate
 
 MAX_OUTCOMES_PER_RUN = 20
 """How many labels one run may hold; reporting one it already has replaces it."""
+
+
+_UNFINISHED = frozenset(
+    {RunStatus.RUNNING.value, RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value}
+)
 
 
 class RunOutcomeService:
@@ -51,7 +56,9 @@ class RunOutcomeService:
                 already holds `MAX_OUTCOMES_PER_RUN`.
         """
         run = await self._run(ctx, run_id, lock=True)
-        if run.ended_at is None:
+        # A run parked on an approval or a question has `ended_at` set too, yet it
+        # resumes on the same row: only a terminal status has an outcome (#3959 review).
+        if run.ended_at is None or run.status in _UNFINISHED:
             raise BadRequestError(
                 message="This run has not ended, so it has no outcome yet",
                 details={"run_id": str(run_id), "status": run.status},
