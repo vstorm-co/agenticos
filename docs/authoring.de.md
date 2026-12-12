@@ -1,5 +1,5 @@
 ---
-source_sha: "27da51fffcb5"
+source_sha: "af09216fed41"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -70,9 +70,10 @@ geantwortet, der Deal ist abgeschlossen, die E-Mail kam zurück. Melden Sie es m
 `POST /runs/{run_id}/outcomes` - ein `label` wie `deal_won`, ein `verdict` aus
 `good`, `bad` oder `neutral` und optional `value`, `note` und wann es geschah -
 oder lassen Sie einen Agenten es mit dem Plattform-Tool `report_run_outcome`
-melden. Beides braucht `runs:view`, und ein noch laufender Run wird abgelehnt.
+melden. Beides braucht `runs:view` und `agents:run`, sodass ein schreibgeschützter
+Schlüssel keine Belege schreiben kann, und ein noch laufender Run wird abgelehnt.
 Dasselbe Label erneut zu melden ersetzt es, ein wiederholendes System zählt also
-nicht doppelt.
+nicht doppelt; ein Run hält höchstens 20 Labels.
 
 Ein `bad`-Ergebnis wird dann hier gelesen, und ein mit **Zum Dataset hinzufügen**
 aus dieser Antwort behaltener Fall übernimmt es als Notiz, wenn niemand die

@@ -59,14 +59,20 @@ class TestTheLabel:
 class TestReporting:
     @staticmethod
     async def _report(
-        ctx: AuthContext, run: SimpleNamespace | None, data: RunOutcomeCreate
+        ctx: AuthContext,
+        run: SimpleNamespace | None,
+        data: RunOutcomeCreate,
+        labels: frozenset[str] = frozenset(),
     ) -> AsyncMock:
         put = AsyncMock(return_value="report")
+        get_run = AsyncMock(return_value=run)
         with (
-            patch.object(module.agent_run_repo, "get_run", AsyncMock(return_value=run)),
+            patch.object(module.agent_run_repo, "get_run", get_run),
+            patch.object(module.run_outcome_repo, "labels", AsyncMock(return_value=set(labels))),
             patch.object(module.run_outcome_repo, "put", put),
         ):
             assert await RunOutcomeService(AsyncMock()).report(ctx, uuid4(), data) == "report"
+        assert get_run.await_args.kwargs["for_update"] is True
         return put
 
     async def test_an_integration_reports_as_the_api(self) -> None:
@@ -108,6 +114,22 @@ class TestReporting:
             await self._report(
                 _ctx(), _run(ended_at=None), RunOutcomeCreate(label="x", verdict="bad")
             )
+
+    async def test_a_new_label_past_the_runs_limit_is_refused_and_a_held_one_replaced(
+        self,
+    ) -> None:
+        full = frozenset(f"label_{at}" for at in range(module.MAX_OUTCOMES_PER_RUN))
+
+        with pytest.raises(BadRequestError, match="as many outcomes") as refused:
+            await self._report(
+                _ctx(), _run(), RunOutcomeCreate(label="one_more", verdict="bad"), full
+            )
+        assert refused.value.details["max_outcomes"] == module.MAX_OUTCOMES_PER_RUN
+
+        put = await self._report(
+            _ctx(), _run(), RunOutcomeCreate(label="label_0", verdict="good"), full
+        )
+        assert put.await_args.kwargs["label"] == "label_0"
 
     async def test_another_organizations_run_reads_as_absent(self) -> None:
         with pytest.raises(NotFoundError):
@@ -181,6 +203,27 @@ class TestTheRoutes:
         assert not ctx.has(Perm.RUNS_VIEW)
 
         async with _client(service, ctx) as client:
+            response = await client.post(
+                f"/api/v1/runs/{uuid4()}/outcomes", json={"label": "x", "verdict": "bad"}
+            )
+
+        assert response.status_code == 403
+        service.report.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        "scopes",
+        [
+            # The Read-only key preset: everything it holds is a view.
+            frozenset({Perm.RUNS_VIEW, Perm.AGENTS_VIEW}),
+            frozenset({Perm.AGENTS_RUN}),
+        ],
+    )
+    async def test_reporting_needs_agents_run_beside_runs_view(
+        self, scopes: frozenset[Perm]
+    ) -> None:
+        service = MagicMock(report=AsyncMock())
+
+        async with _client(service, _ctx(key_scopes=scopes)) as client:
             response = await client.post(
                 f"/api/v1/runs/{uuid4()}/outcomes", json={"label": "x", "verdict": "bad"}
             )

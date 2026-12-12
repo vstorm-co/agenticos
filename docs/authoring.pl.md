@@ -1,5 +1,5 @@
 ---
-source_sha: "27da51fffcb5"
+source_sha: "af09216fed41"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -66,9 +66,10 @@ umowa została podpisana, mail wrócił. Zgłoś to przez
 `POST /runs/{run_id}/outcomes` - `label` taki jak `deal_won`, `verdict` równy
 `good`, `bad` albo `neutral` i opcjonalnie `value`, `note` oraz chwilę, w której
 się wydarzyło - albo pozwól agentowi zgłosić to narzędziem platformy
-`report_run_outcome`. Oba wymagają `runs:view`, a run, który jeszcze trwa, jest
-odrzucany. Ponowne zgłoszenie tej samej etykiety ją zastępuje, więc system, który
-ponawia wywołanie, nie liczy się dwa razy.
+`report_run_outcome`. Oba wymagają `runs:view` i `agents:run`, więc klucz tylko do
+odczytu nie zapisze dowodów, a run, który jeszcze trwa, jest odrzucany. Ponowne
+zgłoszenie tej samej etykiety ją zastępuje, więc system, który ponawia wywołanie, nie
+liczy się dwa razy; run mieści najwyżej 20 etykiet.
 
 Wynik `bad` jest potem czytany tutaj, a przypadek zachowany z tej odpowiedzi
 przez **Dodaj do datasetu** bierze go jako notatkę, gdy nikt nie skomentował

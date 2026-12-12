@@ -357,7 +357,7 @@ async def get_run(
 @router.post(
     "/runs/{run_id}/outcomes",
     response_model=RunOutcomeRead,
-    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+    dependencies=[Depends(require(Perm.RUNS_VIEW, Perm.AGENTS_RUN))],
 )
 async def report_run_outcome(
     run_id: UUID, data: RunOutcomeCreate, service: RunOutcomeSvc, ctx: Auth
@@ -368,7 +368,9 @@ async def report_run_outcome(
     system that retries does not count twice. `bad` counts against the run as a
     down-rating does - Improve reads it as evidence, with the label and the note
     as its comment, and a case kept from the answer takes that as its note -
-    and `good` counts for it. 400 for a run that has not ended.
+    and `good` counts for it. Needs `agents:run` beside `runs:view`, so a
+    read-only key cannot write evidence. 400 for a run that has not ended, or
+    for a new label on a run that already holds `MAX_OUTCOMES_PER_RUN` (20).
     """
     return await service.report(ctx, run_id, data)
 

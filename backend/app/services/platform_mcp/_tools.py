@@ -1682,7 +1682,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         value: Decimal | None = None,
         observed_at: AwareDatetime | None = None,
     ) -> dict[str, Any]:
-        """Record what came of an ended run, learned later. Needs `runs:view`.
+        """Record what came of an ended run, learned later. Needs `runs:view` and `agents:run`.
 
         Use it when evidence shows a run's result: the customer replied, the deal
         closed, the reply bounced. `label` names the outcome (`reply_received`);

@@ -116,6 +116,17 @@ async def put(
     return result.scalar_one()
 
 
+async def labels(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> set[str]:
+    """The labels a run's outcomes are reported under."""
+    result = await db.scalars(
+        select(RunOutcomeReport.label).where(
+            RunOutcomeReport.run_id == run_id,
+            RunOutcomeReport.organization_id == organization_id,
+        )
+    )
+    return set(result.all())
+
+
 async def for_run(
     db: AsyncSession, run_id: UUID, *, organization_id: UUID
 ) -> Sequence[RunOutcomeReport]:

@@ -1,5 +1,5 @@
 ---
-source_sha: "27da51fffcb5"
+source_sha: "af09216fed41"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -66,9 +66,10 @@ respondió, el trato se cerró, el correo rebotó. Infórmalo con
 `POST /runs/{run_id}/outcomes` - una `label` como `deal_won`, un `verdict` entre
 `good`, `bad` o `neutral` y, opcionalmente, `value`, `note` y cuándo ocurrió - o
 deja que un agent lo informe con la herramienta de la plataforma
-`report_run_outcome`. Ambos necesitan `runs:view`, y un run que sigue en marcha
-se rechaza. Informar de nuevo la misma etiqueta la reemplaza, así que un sistema
-que reintenta no cuenta dos veces.
+`report_run_outcome`. Ambos necesitan `runs:view` y `agents:run`, así que una
+clave de solo lectura no puede escribir evidencia, y un run que sigue en marcha se
+rechaza. Informar de nuevo la misma etiqueta la reemplaza, así que un sistema que
+reintenta no cuenta dos veces; un run admite como máximo 20 etiquetas.
 
 Un resultado `bad` se lee entonces aquí, y un caso guardado de esa respuesta con
 **Añadir al dataset** lo toma como nota cuando nadie comentó la respuesta; las

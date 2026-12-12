@@ -64,9 +64,10 @@ replied, the deal closed, the email bounced. Report it with
 `POST /runs/{run_id}/outcomes` - a `label` such as `deal_won`, a `verdict` of
 `good`, `bad` or `neutral`, and optionally a `value`, a `note` and when it
 happened - or let an agent report it with the platform tool
-`report_run_outcome`. Both need `runs:view`, and a run still going is refused.
-Reporting the same label again replaces it, so a retrying system does not count
-twice.
+`report_run_outcome`. Both need `runs:view` and `agents:run`, so a read-only key
+cannot write evidence, and a run still going is refused. Reporting the same label
+again replaces it, so a retrying system does not count twice; a run holds at most
+20 labels.
 
 A `bad` outcome is then read here, and a case kept from that answer with **Add
 to dataset** takes it as its note when nobody commented on the answer; evals of
