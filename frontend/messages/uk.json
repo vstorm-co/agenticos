@@ -2505,7 +2505,6 @@
     "browserStarting": "Відкриття сторінки...",
     "browserShowSteps": "{count, plural, =0 {Кроки} one {# крок} other {# steps} few {# кроки} many {# кроків}}",
     "browserOpenNewTab": "Відкрити у новій вкладці",
-    "showWholeApp": "Показати весь застосунок",
     "openApp": "Відкрити програму",
     "browserNoSteps": "Пока никаких шагов.",
     "browserLineBrowsed": "Перегляд {host}",

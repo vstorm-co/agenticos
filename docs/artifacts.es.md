@@ -1,5 +1,5 @@
 ---
-source_sha: "2596b04b07a9"
+source_sha: "5d53759be484"
 ---
 
 # Aplicaciones { #artifacts }
@@ -1605,7 +1605,7 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 
 ## Carga de vistas previas y uso compartido { #preview-loading-and-sharing }
 
-Una App que publicó una ejecución en el chat aparece bajo la respuesta como la página en vivo de la versión que escribió esa ejecución, en el mismo marco aislado que el visor de Apps, con su título, su versión y un botón que la abre en una pestaña nueva. La página solo se carga cuando su tarjeta se acerca a la pantalla, así que una conversación larga no ejecuta todas las Apps que creó.
+Una App que publicó una ejecución en el chat aparece bajo la respuesta como una vista previa de enlace: una imagen pequeña e inactiva de la versión que escribió esa ejecución, dibujada en el mismo marco aislado que el visor de Apps, junto a su título, su versión y **Abrir el app**, que la abre en una pestaña nueva. La imagen solo se carga cuando su tarjeta se acerca a la pantalla, así que una conversación larga no ejecuta todas las Apps que creó.
 
 Las vistas previas de visuales reservan espacio mientras carga el renderizador y aparecen gradualmente al terminar el renderizado; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
 

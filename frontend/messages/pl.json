@@ -1450,7 +1450,6 @@
     "browserStarting": "Otwieranie strony…",
     "browserShowSteps": "{count, plural, =0 {Kroki} one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
     "browserOpenNewTab": "Otwórz w nowej karcie",
-    "showWholeApp": "Pokaż całą aplikację",
     "openApp": "Otwórz appkę",
     "browserNoSteps": "Jeszcze bez kroków.",
     "browserLineBrowsed": "Przeglądał {host}",

@@ -1543,7 +1543,7 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Preview loading and sharing { #preview-loading-and-sharing }
 
-An App a chat run published appears under the answer as the live page of the version that run wrote, in the same sandboxed frame as the App viewer, with its title, its version and a button that opens it in a new tab. The page loads only once its card comes near the screen, so a long conversation does not run every App it made.
+An App a chat run published appears under the answer as a link preview: a small, inert picture of the version that run wrote, drawn by the same sandboxed frame as the App viewer, beside its title, its version and **Open the app**, which opens it in a new tab. The picture loads only once its card comes near the screen, so a long conversation does not run every App it made.
 
 Visual previews reserve their space while the renderer loads and fade in only when rendering finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
 

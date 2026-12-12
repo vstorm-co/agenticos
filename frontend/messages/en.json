@@ -2532,7 +2532,6 @@
     "browserStarting": "Opening the page…",
     "browserShowSteps": "{count, plural, =0 {Steps} one {# step} other {# steps}}",
     "browserOpenNewTab": "Open in a new tab",
-    "showWholeApp": "Show the whole app",
     "openApp": "Open the app",
     "browserNoSteps": "No steps yet.",
     "browserLineBrowsed": "Browsed {host}",

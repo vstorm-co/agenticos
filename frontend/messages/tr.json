@@ -12295,7 +12295,6 @@
     "browserStarting": "Sayfa açılıyor…",
     "browserShowSteps": "{count, plural, =0 {Adımlar} one {# adım} other {# adım}}",
     "browserOpenNewTab": "Yeni sekmede aç",
-    "showWholeApp": "Uygulamanın tamamını göster",
     "openApp": "App'i aç",
     "browserNoSteps": "Henüz adım yok.",
     "browserLineBrowsed": "{host} gezildi",

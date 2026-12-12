@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { PublishedArtifactResult, parsePublishedArtifact, publishedApps } from "./artifact";
@@ -63,17 +62,19 @@ const DATA = {
 };
 
 describe("PublishedArtifactResult", () => {
-  it("shows the version this run published, live, and opens it in a new tab", () => {
+  it("shows a picture of the version this run published, and opens it in a new tab", () => {
     seen = true;
     render(<PublishedArtifactResult data={DATA} />);
-    const link = screen.getByRole("link", { name: "Open in a new tab" });
+    const link = screen.getByRole("link", { name: /Open the app/ });
     expect(link).toHaveAttribute("href", "/apps/a1?version=v%203");
     // A new tab, so the conversation stays where it was.
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Version 3")).toBeInTheDocument();
-    // The page itself, of that version, not of whatever the link shows today.
+    // The page of that version, not of whatever the link shows today - drawn small
+    // and inert, a picture to recognise rather than a window to use in the chat.
     expect(screen.getByTestId("app-frame")).toHaveTextContent("a1@v 3");
+    expect(screen.getByTestId("app-frame").closest("[inert]")).not.toBeNull();
   });
 
   it("runs no page before the card comes near the screen", () => {
@@ -137,37 +138,4 @@ it("finds renamed published apps and ignores an external call using the built-in
       { ...common, name: "publish_artifact", tool_id: null, presentation_kind: "generic" },
     ]),
   ).toEqual([]);
-});
-
-describe("the looks compared by ?app=", () => {
-  const show = (variant: string) => {
-    window.sessionStorage.clear();
-    window.history.replaceState(null, "", `/chat?app=${variant}`);
-    return render(<PublishedArtifactResult data={DATA} />);
-  };
-
-  it("names the app on a card that opens it, with no page inside the chat", () => {
-    show("card");
-    expect(screen.queryByTestId("app-frame")).toBeNull();
-    expect(screen.getByRole("link", { name: /Open the app/ })).toHaveAttribute(
-      "href",
-      expect.stringContaining("/apps/a1"),
-    );
-    window.history.replaceState(null, "", "/chat");
-  });
-
-  it("draws a small picture of the page beside its name", () => {
-    show("tile");
-    expect(screen.getByTestId("app-frame").closest("[inert]")).not.toBeNull();
-    window.history.replaceState(null, "", "/chat");
-  });
-
-  it("shows the top of the page until asked for the whole of it", async () => {
-    const view = show("peek");
-    const window_ = view.container.querySelector(".h-48");
-    expect(window_).toContainElement(screen.getByTestId("app-frame"));
-    await userEvent.click(screen.getByRole("button", { name: /Show the whole app/ }));
-    expect(view.container.querySelector(".h-\\[32rem\\]")).not.toBeNull();
-    window.history.replaceState(null, "", "/chat");
-  });
 });

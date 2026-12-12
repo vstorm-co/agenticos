@@ -1,5 +1,5 @@
 ---
-source_sha: "2596b04b07a9"
+source_sha: "5d53759be484"
 ---
 
 # Apps { #artifacts }
@@ -1744,7 +1744,7 @@ Deployments, unter `artifacts/<organization>/<artifact>/`.
 
 ## Vorschauen laden und teilen { #preview-loading-and-sharing }
 
-Eine App, die ein Run im Chat veröffentlicht hat, erscheint unter der Antwort als live geladene Seite der Version, die dieser Run geschrieben hat, im selben isolierten Frame wie der App-Viewer, mit Titel, Version und einer Schaltfläche, die sie in einem neuen Tab öffnet. Die Seite lädt erst, wenn ihre Karte in die Nähe des Bildschirms kommt, damit ein langes Gespräch nicht jede App ausführt, die es erstellt hat.
+Eine App, die ein Run im Chat veröffentlicht hat, erscheint unter der Antwort als Linkvorschau: ein kleines, inaktives Bild der Version, die dieser Run geschrieben hat, gezeichnet im selben isolierten Frame wie der App-Viewer, neben Titel, Version und **App öffnen**, das sie in einem neuen Tab öffnet. Das Bild lädt erst, wenn seine Karte in die Nähe des Bildschirms kommt, damit ein langes Gespräch nicht jede App ausführt, die es erstellt hat.
 
 Visual-Vorschauen reservieren Platz, während der Renderer lädt, und werden nach dem Rendern eingeblendet; die Einstellung für reduzierte Bewegung deaktiviert die Animation. App-Listen verwenden zwischengespeicherte statische Vorschaubilder pro Version, statt beim Zurückkehren jede App erneut auszuführen.
 

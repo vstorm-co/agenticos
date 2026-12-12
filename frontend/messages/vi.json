@@ -2505,7 +2505,6 @@
     "browserStarting": "Đang mở trang…",
     "browserShowSteps": "{count, plural, =0 {Các bước} other {# bước}}",
     "browserOpenNewTab": "Mở trong tab mới",
-    "showWholeApp": "Hiện toàn bộ ứng dụng",
     "openApp": "Mở ứng dụng",
     "browserNoSteps": "Chưa có bước nào.",
     "browserLineBrowsed": "Đã duyệt {host}",

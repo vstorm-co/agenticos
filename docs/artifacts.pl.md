@@ -1,5 +1,5 @@
 ---
-source_sha: "2596b04b07a9"
+source_sha: "5d53759be484"
 ---
 
 # Aplikacje { #artifacts }
@@ -1585,7 +1585,7 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Ładowanie podglądów i udostępnianie { #preview-loading-and-sharing }
 
-Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jako żywa strona wersji zapisanej przez ten run, w tej samej izolowanej ramce co podgląd Apps, z tytułem, wersją i przyciskiem otwierającym ją w nowej karcie. Strona ładuje się dopiero, gdy jej karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
+Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jak podgląd linku: mały, nieaktywny obrazek wersji zapisanej przez ten run, rysowany w tej samej izolowanej ramce co podgląd Apps, obok tytułu, wersji i przycisku **Otwórz appkę**, który otwiera ją w nowej karcie. Obrazek ładuje się dopiero, gdy jego karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
 
 Podglądy wizualizacji rezerwują miejsce podczas ładowania renderera i pojawiają się płynnie po zakończeniu renderowania; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
 

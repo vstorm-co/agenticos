@@ -2532,7 +2532,6 @@
     "browserStarting": "De pagina openen…",
     "browserShowSteps": "{count, plural, =0 {Stappen} one {# stap} other {# stappen}}",
     "browserOpenNewTab": "Openen in een nieuw tabblad",
-    "showWholeApp": "Hele app tonen",
     "openApp": "De app openen",
     "browserNoSteps": "Nog geen stappen.",
     "browserLineBrowsed": "{host} bezocht",
