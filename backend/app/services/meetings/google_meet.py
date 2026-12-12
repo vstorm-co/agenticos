@@ -1,4 +1,4 @@
-"""A listen-only Google Meet guest: join, wait to be admitted, read live captions, leave.
+"""A Google Meet guest that never speaks: join, wait to be admitted, read live captions, leave.
 
 Ported from the Hermes Agent `google-meet` plugin (MIT, Nous Research): the same
 guest join flow, admission and denial probes, caption observer and leave

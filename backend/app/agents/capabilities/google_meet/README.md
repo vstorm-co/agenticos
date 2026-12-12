@@ -1,7 +1,7 @@
 # Meeting notetaker
 
-Meeting bots (#2093). The capability has five tools. `meet_join` sends a visible,
-listen-only bot into a Google Meet or Microsoft Teams call. `meet_status` reports where
+Meeting bots (#2093). The capability has five tools. `meet_join` sends a visible
+bot that never speaks into a Google Meet or Microsoft Teams call. `meet_status` reports where
 the bot is. `meet_transcript` reads the transcript: the call's live captions and, where
 the call shows none, speech to text on the recorded audio. `meet_leave` calls the
 bot back. `meet_delete` deletes a meeting the bot has left, with everything kept about

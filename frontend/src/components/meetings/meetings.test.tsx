@@ -41,7 +41,9 @@ const state = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
-vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [{ id: "a1", name: "Sales" }] }) }));
+vi.mock("@/hooks", () => ({
+  useAgents: () => ({ agents: [{ id: "a1", name: "Sales", current_version_id: "v1" }] }),
+}));
 vi.mock("@/hooks/use-meetings", () => ({
   useMeetings: () => ({
     meetings: state.meetings,
@@ -320,6 +322,11 @@ describe("sending a bot", () => {
       request_key: expect.any(String),
     });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says what the bot will do in the call before it is sent", () => {
+    render(<SendBotDialog onClose={vi.fn()} />);
+    expect(screen.getByText(/A visible guest in the call, under the agent's name/)).toBeVisible();
   });
 
   it("keeps its key for the same link and takes a new one for another", async () => {

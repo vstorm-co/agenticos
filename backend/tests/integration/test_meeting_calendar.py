@@ -16,7 +16,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import AppException, ConflictError, NotFoundError
+from app.core.exceptions import AppException, BadRequestError, ConflictError, NotFoundError
 from app.db.models.meeting import (
     AutoJoin,
     CalendarJoinStatus,
@@ -965,7 +965,7 @@ class TestTheSweep:
         meeting = await db.get(Meeting, (await joins(db))["evt1"].meeting_id)
         assert meeting is not None and meeting.guest_name == "Sales notes"
 
-    async def test_an_invalid_stored_configuration_falls_back_to_the_defaults(
+    async def test_an_invalid_stored_configuration_fails_the_bot_with_the_reason(
         self, db, world, calendars
     ):
         agent = await published_agent(db, world.ctx, config={"max_duration_minutes": -1})
@@ -974,8 +974,17 @@ class TestTheSweep:
 
         await sweep(db)
 
-        meeting = await db.get(Meeting, (await joins(db))["evt1"].meeting_id)
-        assert meeting is not None and meeting.records_audio is True
+        join = (await joins(db))["evt1"]
+        assert (join.status, join.meeting_id) == ("failed", None)
+        assert join.error is not None and "publish it again" in join.error
+
+    async def test_a_rule_cannot_name_an_agent_never_published(self, db, world):
+        agent = await test_meetings.an_agent(db, world.ctx)
+        agent.visibility = "org"
+        await db.commit()
+
+        with pytest.raises(BadRequestError, match="Publish"):
+            await rule(db, world, AutoJoin.ALL, agent_id=agent.id)
 
     async def test_a_full_organization_keeps_the_bot_waiting_while_the_call_lasts(
         self, db, world, calendars, monkeypatch

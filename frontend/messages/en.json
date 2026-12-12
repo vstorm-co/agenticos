@@ -15489,11 +15489,11 @@
     },
     "google_meet": {
       "name": "Meeting notetaker",
-      "does": "Sends a visible, listen-only guest into a Google Meet or Microsoft Teams call and keeps the call's live captions as a transcript.",
+      "does": "Sends a visible guest into a Google Meet or Microsoft Teams call that keeps the live captions as a transcript, records the audio for transcription when set to, shows the agent's avatar and can answer questions in the chat.",
       "example1": "Join my 10:00 standup and summarize it afterwards",
       "example2": "Take notes in a customer call and list the action items",
       "needs": "The sandbox browser, set up by an administrator. The host usually has to let the guest in.",
-      "never": "Never speaks or shares its screen, and joins only a link it was given. Its one chat message tells the call it is being transcribed."
+      "never": "Never speaks or shares its screen, and joins only a link it was given. In the chat it says the call is transcribed and whether its audio is recorded, and answers questions only when the agent may."
     },
     "monitor": {
       "name": "Watch a command",
@@ -17772,6 +17772,7 @@
       "description": "The bot joins under the agent's name, transcribes the call and writes the summary when it ends.",
       "url": "Call link",
       "agent": "Agent",
+      "behaviour": "A visible guest in the call, under the agent's name and with its avatar. It records the audio when the agent does, and answers questions in the chat when the agent allows, as a run charged to you.",
       "cancel": "Cancel",
       "submit": "Send bot",
       "sent": "The bot is on its way"

@@ -1,4 +1,4 @@
-"""A listen-only Microsoft Teams guest: join on the web, wait in the lobby, read live captions, leave.
+"""A Microsoft Teams guest that never speaks: join on the web, wait in the lobby, read live captions, leave.
 
 Teams lets anyone with a meeting link join in a browser as a named guest, unless
 the organizer's tenant turned anonymous join off. The bot never signs in to

@@ -1,4 +1,4 @@
-"""A meeting a listen-only bot attends, and the transcript it captures (#2093).
+"""A meeting a bot attends without speaking, and the transcript it captures (#2093).
 
 One row per capture: a member asks an agent to join a Google Meet or Microsoft
 Teams call, a worker job opens a private Chromium in the organization's sandbox,

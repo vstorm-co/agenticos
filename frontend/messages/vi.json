@@ -15450,11 +15450,11 @@
     },
     "google_meet": {
       "name": "Bot ghi chú cuộc họp",
-      "does": "Gửi một khách hiển thị, chỉ nghe, vào cuộc gọi Google Meet hoặc Microsoft Teams và lưu phụ đề trực tiếp thành bản ghi.",
+      "does": "Gửi một khách hiển thị vào cuộc gọi Google Meet hoặc Microsoft Teams, lưu phụ đề trực tiếp thành bản ghi, ghi âm để chép lời khi được bật, hiển thị ảnh đại diện của tác tử và có thể trả lời câu hỏi trong khung chat.",
       "example1": "Tham gia buổi họp nhanh lúc 10:00 của tôi và tóm tắt sau đó",
       "example2": "Ghi chú cuộc gọi với khách hàng và liệt kê các việc cần làm",
       "needs": "Trình duyệt sandbox do quản trị viên thiết lập. Người chủ trì thường phải cho khách vào.",
-      "never": "Không bao giờ nói hay chia sẻ màn hình, và chỉ tham gia qua liên kết được đưa. Tin nhắn duy nhất trong khung chat báo rằng cuộc gọi đang được chép lời."
+      "never": "Không bao giờ nói hay chia sẻ màn hình, và chỉ tham gia qua liên kết được đưa. Trong khung chat, nó báo cuộc gọi đang được chép lời và âm thanh có được ghi hay không, và chỉ trả lời câu hỏi khi tác tử được phép."
     },
     "monitor": {
       "name": "Theo dõi một lệnh",
@@ -17733,6 +17733,7 @@
       "description": "Bot tham gia dưới tên của tác tử, ghi lời cuộc gọi và viết bản tóm tắt khi cuộc gọi kết thúc.",
       "url": "Liên kết cuộc gọi",
       "agent": "Tác tử",
+      "behaviour": "Một khách hiển thị trong cuộc gọi, mang tên và ảnh đại diện của tác tử. Nó ghi âm khi tác tử bật ghi âm, và trả lời câu hỏi trong khung chat khi tác tử cho phép, như một lần chạy tính phí cho bạn.",
       "cancel": "Hủy",
       "submit": "Gửi bot",
       "sent": "Bot đang trên đường tới"

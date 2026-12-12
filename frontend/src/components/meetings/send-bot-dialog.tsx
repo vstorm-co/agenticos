@@ -78,7 +78,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
               placeholder="https://meet.google.com/abc-defg-hij"
             />
           </FormField>
-          <FormField label={t("agent")} htmlFor="meeting-agent">
+          <FormField label={t("agent")} htmlFor="meeting-agent" description={t("behaviour")}>
             <AgentSelect id="meeting-agent" value={agentId} onChange={setAgentId} />
           </FormField>
           <DialogFooter>

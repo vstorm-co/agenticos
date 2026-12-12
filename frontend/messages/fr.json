@@ -14725,11 +14725,11 @@
     },
     "google_meet": {
       "name": "Preneur de notes de réunion",
-      "does": "Envoie un invité visible, qui ne fait qu'écouter, dans un appel Google Meet ou Microsoft Teams et conserve les sous-titres en direct comme transcription.",
+      "does": "Envoie un invité visible dans un appel Google Meet ou Microsoft Teams qui garde les sous-titres en direct comme transcription, enregistre l'audio pour le transcrire quand c'est activé, montre l'avatar de l'agent et peut répondre aux questions dans le chat.",
       "example1": "Rejoins mon point de 10 h et résume-le ensuite",
       "example2": "Prends des notes pendant un appel client et liste les actions",
       "needs": "Le navigateur du bac à sable, configuré par un administrateur. L'organisateur doit généralement admettre l'invité.",
-      "never": "Ne parle jamais, ne partage pas son écran et ne rejoint qu'un lien qu'on lui a donné. Son seul message dans le chat annonce que l'appel est transcrit."
+      "never": "Ne parle jamais, ne partage pas son écran et ne rejoint qu'un lien qu'on lui a donné. Dans le chat, il annonce que l'appel est transcrit et si l'audio est enregistré, et ne répond aux questions que si l'agent le peut."
     },
     "monitor": {
       "name": "Surveiller une commande",

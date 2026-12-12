@@ -83,8 +83,25 @@ def member_of(ctx: AuthContext) -> UUID:
     return ctx.user_id
 
 
+def require_published(agent: Agent) -> None:
+    """Refuse an agent picked to send a bot that has no published version to answer with.
+
+    Raises:
+        BadRequestError: It was never published.
+    """
+    if agent.current_version_id is None:
+        raise BadRequestError(
+            message=f"Publish {agent.name} before it sends a bot to a call",
+            details={"agent_id": agent.id},
+        )
+
+
 async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleMeetConfig:
-    """How the agent's published version sends a bot, or the defaults without one."""
+    """How the agent's published version sends a bot, or the defaults without one.
+
+    Raises:
+        BadRequestError: The published version's meeting settings no longer validate.
+    """
     from app.agents.spec import AgentSpec
 
     if agent is None or agent.current_version_id is None:
@@ -96,8 +113,12 @@ async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleM
     binding = next((binding for binding in capabilities if binding.id == "google_meet"), None)
     try:
         return GoogleMeetConfig.model_validate(binding.config if binding else {})
-    except ValidationError:
-        return GoogleMeetConfig()
+    except ValidationError as error:
+        raise BadRequestError(
+            message=f"The meeting settings {agent.name} was published with are not valid; "
+            "publish it again with valid ones",
+            details={"agent_id": agent.id, "errors": error.errors(include_url=False)},
+        ) from error
 
 
 def _call(link: str) -> str:
@@ -127,6 +148,7 @@ class MeetingService:
             from app.services.agent_registry import AgentRegistryService
 
             agent = await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+            require_published(agent)
         else:
             agent = await agent_repo.get_shipped_starter(
                 self.db, organization_id=ctx.organization_id
@@ -264,8 +286,14 @@ class MeetingService:
             signed_in=signed_in and platform == GOOGLE_MEET,
             caption_language=config.caption_language,
             records_audio=config.record_audio,
-            # Only an agent answers; a bot sent without one has nobody to ask.
-            answers_chat=config.answer_in_chat and agent_id is not None,
+            # Only a published agent answers, and only while a meeting may ask anything:
+            # otherwise the bot invites no questions it would leave unanswered.
+            answers_chat=(
+                config.answer_in_chat
+                and agent is not None
+                and agent.current_version_id is not None
+                and settings.MEETING_CHAT_QUESTIONS_MAX > 0
+            ),
             shows_avatar=config.show_avatar and agent is not None,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,

@@ -15373,11 +15373,11 @@
     },
     "google_meet": {
       "name": "Vergadernotulist",
-      "does": "Stuurt een zichtbare gast die alleen luistert naar een Google Meet- of Microsoft Teams-gesprek en bewaart de live ondertiteling als transcript.",
+      "does": "Stuurt een zichtbare gast naar een Google Meet- of Microsoft Teams-gesprek die de live ondertiteling als transcript bewaart, het geluid opneemt om te transcriberen als dat is ingesteld, de avatar van de agent toont en vragen in de chat kan beantwoorden.",
       "example1": "Neem deel aan mijn standup van 10:00 en vat hem daarna samen",
       "example2": "Notuleer een klantgesprek en zet de actiepunten op een rij",
       "needs": "De sandboxbrowser, ingericht door een beheerder. Meestal moet de host de gast toelaten.",
-      "never": "Spreekt nooit, deelt nooit zijn scherm en neemt alleen deel via een gegeven link. Zijn enige chatbericht meldt dat het gesprek wordt getranscribeerd."
+      "never": "Spreekt nooit, deelt nooit zijn scherm en neemt alleen deel via een gegeven link. In de chat meldt hij dat het gesprek wordt getranscribeerd en of het geluid wordt opgenomen, en beantwoordt alleen vragen als de agent dat mag."
     },
     "monitor": {
       "name": "Een commando volgen",
@@ -17656,6 +17656,7 @@
       "description": "De bot neemt deel onder de naam van de agent, transcribeert het gesprek en schrijft na afloop de samenvatting.",
       "url": "Gesprekslink",
       "agent": "Agent",
+      "behaviour": "Een zichtbare gast in het gesprek, onder de naam van de agent en met zijn avatar. Hij neemt het geluid op als de agent dat doet, en beantwoordt vragen in de chat als de agent dat toestaat, als een run op jouw kosten.",
       "cancel": "Annuleren",
       "submit": "Bot sturen",
       "sent": "De bot is onderweg"

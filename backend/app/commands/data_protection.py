@@ -154,8 +154,8 @@ OUTBOUND_CAPABILITIES: dict[str, str] = {
     # The bot's browser runs in the sandbox and joins the call from there; a signed-in
     # bot carries the member's Google cookies, only to a sandbox host the deployment runs.
     "google_meet": (
-        "Google Meet, from the organization's default sandboxd connection, with the member's "
-        "Google sign-in cookies when sent signed in"
+        "Google Meet or Microsoft Teams, from the organization's default sandboxd connection, "
+        "with the member's Google sign-in cookies when sent signed in to Google Meet"
     ),
     "image_generation": "the image provider named in the binding",
     "knowledge": "the collection's embedding endpoint",

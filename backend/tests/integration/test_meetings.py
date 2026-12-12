@@ -215,6 +215,48 @@ class TestSendingFromTheConsole:
             )
 
 
+    async def test_an_agent_never_published_is_refused_with_a_reason(self, db, world):
+        agent = await an_agent(db, world.ctx)
+        agent.visibility = "org"
+        await db.flush()
+
+        with pytest.raises(BadRequestError, match="Publish Sales assistant"):
+            await MeetingService(db).send(
+                world.ctx, url=LINK, agent_id=agent.id, request_key=uuid.uuid4()
+            )
+
+    async def test_meeting_settings_that_no_longer_validate_are_refused_with_a_reason(
+        self, db, world
+    ):
+        agent = await published_agent(db, world.ctx, config={"guest_name": "Notes"})
+        version = await db.get(AgentVersion, agent.current_version_id)
+        assert version is not None
+        version.spec = {
+            **version.spec,
+            "capabilities": [{"id": "google_meet", "config": {"lobby_timeout_seconds": -5}}],
+        }
+        await db.flush()
+
+        with pytest.raises(BadRequestError, match="publish it again"):
+            await MeetingService(db).send(
+                world.ctx, url=LINK, agent_id=agent.id, request_key=uuid.uuid4()
+            )
+
+    @pytest.mark.parametrize(
+        ("published", "questions", "answers"),
+        [(True, 20, True), (False, 20, False), (True, 0, False)],
+    )
+    async def test_the_bot_invites_questions_only_when_one_can_be_answered(
+        self, db, world, monkeypatch, published, questions, answers
+    ):
+        monkeypatch.setattr(settings, "MEETING_CHAT_QUESTIONS_MAX", questions)
+        agent = await (published_agent(db, world.ctx) if published else an_agent(db, world.ctx))
+
+        meeting = await join(db, world.ctx, agent_id=agent.id)
+
+        assert meeting.answers_chat is answers
+
+
 class TestNamingAndAvatar:
     async def test_a_bot_joins_under_its_agents_name_and_shows_its_avatar(self, db, world):
         agent = await an_agent(db, world.ctx)

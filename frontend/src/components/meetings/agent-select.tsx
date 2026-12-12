@@ -8,7 +8,10 @@ import { useAgents } from "@/hooks";
 /** The select's value for "no agent picked": the organization's AgenticOS agent. */
 const DEFAULT_AGENT = "default";
 
-/** Which agent's bot joins; `null` is the organization's AgenticOS agent. */
+/**
+ * Which agent's bot joins; `null` is the organization's AgenticOS agent. Only a published
+ * agent can send one, so a draft is not offered, unless it is the one already chosen.
+ */
 export function AgentSelect({
   id,
   value,
@@ -34,11 +37,13 @@ export function AgentSelect({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={DEFAULT_AGENT}>{t("defaultAgent")}</SelectItem>
-        {agents.map((agent) => (
-          <SelectItem key={agent.id} value={agent.id}>
-            {agent.name}
-          </SelectItem>
-        ))}
+        {agents
+          .filter((agent) => agent.current_version_id !== null || agent.id === value)
+          .map((agent) => (
+            <SelectItem key={agent.id} value={agent.id}>
+              {agent.name}
+            </SelectItem>
+          ))}
       </SelectContent>
     </Select>
   );

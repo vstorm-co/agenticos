@@ -15373,11 +15373,11 @@
     },
     "google_meet": {
       "name": "Anotador de reuniões",
-      "does": "Envia um convidado visível, que apenas ouve, para uma chamada do Google Meet ou do Microsoft Teams e guarda as legendas ao vivo como transcrição.",
+      "does": "Envia um convidado visível para uma chamada do Google Meet ou do Microsoft Teams que guarda as legendas ao vivo como transcrição, grava o áudio para transcrever quando configurado, mostra o avatar do agente e pode responder a perguntas no chat.",
       "example1": "Entre na minha reunião diária das 10:00 e resuma-a depois",
       "example2": "Faça anotações em uma chamada com um cliente e liste as ações",
       "needs": "O navegador da sandbox, configurado por um administrador. Normalmente o organizador precisa admitir o convidado.",
-      "never": "Nunca fala nem compartilha a tela, e só entra por um link que recebeu. Sua única mensagem no chat avisa que a chamada está sendo transcrita."
+      "never": "Nunca fala nem compartilha a tela, e só entra por um link que recebeu. No chat, avisa que a chamada está sendo transcrita e se o áudio é gravado, e só responde a perguntas quando o agente pode."
     },
     "monitor": {
       "name": "Monitorar um comando",
@@ -17656,6 +17656,7 @@
       "description": "O bot entra com o nome do agente, transcreve a chamada e escreve o resumo quando ela termina.",
       "url": "Link da chamada",
       "agent": "Agente",
+      "behaviour": "Um convidado visível na chamada, com o nome do agente e o seu avatar. Grava o áudio quando o agente grava, e responde a perguntas no chat quando o agente permite, como uma execução cobrada a você.",
       "cancel": "Cancelar",
       "submit": "Enviar bot",
       "sent": "O bot está a caminho"

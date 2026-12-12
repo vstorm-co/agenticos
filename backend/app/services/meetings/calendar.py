@@ -59,6 +59,7 @@ from app.services.meetings.service import (
     agent_meeting_config,
     meeting_link,
     member_of,
+    require_published,
 )
 from app.services.meetings.transcripts import SessionFactory
 
@@ -538,11 +539,14 @@ class MeetingCalendarService:
 
         Raises:
             NotFoundError: The agent is not one they may run.
+            BadRequestError: It was never published.
         """
         if data.agent_id is not None:
             from app.services.agent_registry import AgentRegistryService
 
-            await AgentRegistryService(self.db).get(ctx, data.agent_id, perm=Perm.AGENTS_RUN)
+            require_published(
+                await AgentRegistryService(self.db).get(ctx, data.agent_id, perm=Perm.AGENTS_RUN)
+            )
         settings = await self.settings(ctx)
         settings.auto_join = data.auto_join.value
         settings.agent_id = data.agent_id
@@ -711,12 +715,14 @@ async def _bot_agent(db: AsyncSession, ctx: AuthContext, join: MeetingCalendarJo
         from app.services.agent_registry import AgentRegistryService
 
         try:
-            return await AgentRegistryService(db).get(ctx, settings.agent_id, perm=Perm.AGENTS_RUN)
+            agent = await AgentRegistryService(db).get(ctx, settings.agent_id, perm=Perm.AGENTS_RUN)
         except NotFoundError as error:
             raise NotFoundError(
                 message="The agent your calendar rule names is no longer one you may run",
                 details=error.details,
             ) from error
+        require_published(agent)
+        return agent
     return await agent_repo.get_shipped_starter(db, organization_id=join.organization_id)
 
 
