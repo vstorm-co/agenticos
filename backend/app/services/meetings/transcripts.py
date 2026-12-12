@@ -241,14 +241,23 @@ async def store_clips(
             await files.delete(path)
 
 
-async def _engine(db: AsyncSession, meeting: Meeting) -> ResolvedSpeechToText | None:
-    """The speech to text the meeting's agent dictates with, or the organization's once it is gone."""
-    if meeting.agent_id is not None:
-        agent = await agent_repo.get(db, meeting.agent_id, organization_id=meeting.organization_id)
+async def speech_engine(
+    db: AsyncSession, *, organization_id: UUID, agent_id: UUID | None
+) -> ResolvedSpeechToText | None:
+    """The speech to text the agent dictates with, or the organization's without one."""
+    if agent_id is not None:
+        agent = await agent_repo.get(db, agent_id, organization_id=organization_id)
         if agent is not None:
             return await SpeechToTextSettingsService(db).for_agent(agent)
-    organization = await organization_repo.get_by_id(db, meeting.organization_id)
+    organization = await organization_repo.get_by_id(db, organization_id)
     return resolve(organization=organization, agent=None) if organization is not None else None
+
+
+async def _engine(db: AsyncSession, meeting: Meeting) -> ResolvedSpeechToText | None:
+    """The speech to text the meeting's agent dictates with, or the organization's once it is gone."""
+    return await speech_engine(
+        db, organization_id=meeting.organization_id, agent_id=meeting.agent_id
+    )
 
 
 @dataclass(frozen=True)

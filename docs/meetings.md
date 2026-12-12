@@ -17,7 +17,12 @@ There are three ways to send one:
   sends its bot when the member gives it a link.
 - **From the console.** **Meetings → Send bot** takes a Google Meet or Teams link
   and the agent whose bot joins. With no agent picked, it is the organization's
-  AgenticOS agent.
+  AgenticOS agent. Before it is sent, the dialog says what would stop the bot (no
+  sandboxd host, the organization's or the deployment's limit, an agent that is not
+  published), what it would miss (no worker serving the `meeting` pool, so it waits
+  in the queue; no speech to text for a bot that records; no answers in the chat)
+  and how it joins, with what to do about each. `GET /meetings/readiness` answers
+  the same.
 - **From the calendar.** **Meetings → Calendar** lists the coming week's calls on
   the member's connected Google and Outlook calendars, with **Send bot** and
   **Skip** for each. A rule sends a bot without being asked: to every call, to

@@ -20,6 +20,7 @@ import {
   getChat,
   getMeeting,
   getMeetingAssistant,
+  getReadiness,
   getSummary,
   getTranscript,
   isLive,
@@ -56,6 +57,7 @@ import {
   type MeetingErase,
   type MeetingItem,
   type MeetingListPage,
+  type MeetingPlatform,
   type SendBot,
   type SpeakerMapping,
   type SummaryPreset,
@@ -424,6 +426,14 @@ export function useSendBot() {
   return useMutation({
     mutationFn: (body: SendBot) => sendBot(body),
     onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.all() }),
+  });
+}
+
+/** Whether a bot sent now would join, read again as the agent or the link's platform changes. */
+export function useMeetingReadiness(agentId: string | null, platform: MeetingPlatform | null) {
+  return useQuery({
+    queryKey: qk.meetings.readiness(agentId, platform),
+    queryFn: () => getReadiness(agentId, platform),
   });
 }
 

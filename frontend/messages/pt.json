@@ -17659,7 +17659,35 @@
       "behaviour": "Um convidado visível na chamada, com o nome do agente e o seu avatar. Grava o áudio quando o agente grava, e responde a perguntas no chat quando o agente permite, como uma execução cobrada a você.",
       "cancel": "Cancelar",
       "submit": "Enviar bot",
-      "sent": "O bot está a caminho"
+      "sent": "O bot está a caminho",
+      "readiness": {
+        "title": "Antes de enviar",
+        "sandbox": {
+          "browser_disabled": "Os bots de reunião precisam do navegador do sandbox, que esta implantação não ativou. Peça a um administrador para ativá-lo.",
+          "no_host": "Não há um host de sandbox para executar o bot. Peça a um administrador para configurar uma conexão sandboxd.",
+          "not_sandboxd": "A conexão de sandbox padrão não é um host sandboxd. Peça a um administrador para tornar um host sandboxd o padrão."
+        },
+        "workers": {
+          "none": "Nenhum worker está executando bots de reunião agora, então o bot espera na fila até que um comece. Peça a um administrador para dar o pool meeting a um worker."
+        },
+        "capacity": {
+          "organization_full": "Sua organização já tem {limit} bots em chamadas. Envie este quando uma chamada terminar.",
+          "deployment_full": "Esta implantação já executa {limit} bots em chamadas. Tente de novo mais tarde."
+        },
+        "agent": {
+          "not_published": "Publique este agente antes que ele envie um bot.",
+          "invalid_settings": "Este agente foi publicado com configurações de reunião que não são mais válidas. Publique-o de novo com configurações válidas.",
+          "transcribes_only": "O bot não vai responder perguntas no chat da chamada; ele só transcreve. Escolha um agente publicado que responda."
+        },
+        "speech_to_text": {
+          "none": "Não há reconhecimento de fala configurado, então os minutos sem legendas ficam sem texto e a chamada não é ouvida de novo depois. Configure-o nas configurações de voz do agente ou da organização."
+        },
+        "join": {
+          "guest": "O bot entra como convidado com o nome do agente, e o anfitrião precisa admiti-lo. O Google barra muitos convidados automatizados.",
+          "guest_with_google_sign_in": "Daqui o bot entra como convidado. Para entrar com sua conta Google, envie-o do seu chat privado com o agente.",
+          "teams_guest": "O bot entra no Teams como convidado com nome, então a reunião precisa permitir entrada anônima."
+        }
+      }
     },
     "calendar": {
       "title": "A seguir",

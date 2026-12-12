@@ -6,6 +6,7 @@ import type {
   Correction,
   MeetingDetail,
   MeetingItem,
+  MeetingReadiness,
   Summary,
   SummaryVersion,
   TranscriptVersion,
@@ -47,6 +48,8 @@ const state = vi.hoisted(() => ({
   participants: undefined as unknown[] | null | undefined,
   lines: undefined as unknown[] | undefined,
   noTranscript: false,
+  readiness: undefined as MeetingReadiness | undefined,
+  readinessAsked: null as [string | null, string | null] | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -169,6 +172,10 @@ vi.mock("@/hooks/use-meetings", () => ({
   }),
   useMeetingOwner: () => state.owner,
   useSendBot: () => state.sendBot,
+  useMeetingReadiness: (agentId: string | null, platform: string | null) => {
+    state.readinessAsked = [agentId, platform];
+    return { data: state.readiness };
+  },
   useUpcomingMeetings: () => state.upcoming,
   useCalendarSettings: () => ({
     settings: state.settings,
@@ -364,6 +371,8 @@ beforeEach(() => {
   state.params = new URLSearchParams();
   state.versions = [];
   state.sendBot = mutation();
+  state.readiness = undefined;
+  state.readinessAsked = null;
   state.upcoming = { send: mutation(), skip: mutation() };
   state.settings = { auto_join: "off", agent_id: null, series_keys: [] };
   state.save = mutation();
@@ -420,6 +429,48 @@ describe("sending a bot", () => {
   it("says what the bot will do in the call before it is sent", () => {
     render(<SendBotDialog onClose={vi.fn()} />);
     expect(screen.getByText(/A visible guest in the call, under the agent's name/)).toBeVisible();
+  });
+
+  it("says before sending what would stop the bot, what it would miss and how it joins", () => {
+    state.readiness = {
+      ready: false,
+      checks: [
+        { key: "sandbox", status: "ok", code: "ready", limit: null },
+        { key: "workers", status: "warning", code: "none", limit: null },
+        { key: "capacity", status: "blocked", code: "organization_full", limit: 3 },
+        { key: "speech_to_text", status: "warning", code: "none", limit: null },
+        { key: "join", status: "ok", code: "teams_guest", limit: null },
+      ],
+    };
+    render(<SendBotDialog onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Call link/), {
+      target: { value: "https://teams.microsoft.com/l/meetup-join/abc" },
+    });
+
+    expect(state.readinessAsked).toEqual([null, "teams"]);
+    expect(screen.getByText(/No worker is running meeting bots now/)).toBeVisible();
+    expect(screen.getByText(/already has 3 bots in calls/)).toBeVisible();
+    expect(screen.getByText(/No speech to text is set up/)).toBeVisible();
+    expect(screen.getByText(/allow anonymous join/)).toBeVisible();
+    // What stands as it should is left out, except how the bot joins.
+    const listed = screen.getByRole("list", { name: "Before you send" });
+    expect(within(listed).getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getByRole("button", { name: "Send bot" })).toBeDisabled();
+  });
+
+  it("lets a bot go when nothing would stop it", () => {
+    state.readiness = {
+      ready: true,
+      checks: [{ key: "join", status: "ok", code: "guest", limit: null }],
+    };
+    render(<SendBotDialog onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Call link/), {
+      target: { value: "https://meet.google.com/abc-defg-hij" },
+    });
+
+    expect(state.readinessAsked).toEqual([null, "google_meet"]);
+    expect(screen.getByText(/The bot joins as a guest named after the agent/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Send bot" })).toBeEnabled();
   });
 
   it("keeps its key for the same link and takes a new one for another", async () => {

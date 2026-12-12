@@ -331,6 +331,43 @@ export interface SendBot {
   request_key: string;
 }
 
+export type MeetingPlatform = "google_meet" | "teams";
+
+/** One thing a bot sent now depends on: `blocked` refuses the send, `warning` loses something. */
+export interface ReadinessCheck {
+  key: "sandbox" | "workers" | "capacity" | "agent" | "speech_to_text" | "join";
+  status: "ok" | "warning" | "blocked";
+  code: string;
+  /** The limit a full `capacity` reached. */
+  limit: number | null;
+}
+
+export interface MeetingReadiness {
+  ready: boolean;
+  checks: ReadinessCheck[];
+}
+
+/** The platform a link is on, as far as its host tells; the server checks the whole link. */
+export function platformOf(url: string): MeetingPlatform | null {
+  let host: string;
+  try {
+    host = new URL(url.trim()).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (host === "meet.google.com") return "google_meet";
+  return host.endsWith("teams.microsoft.com") || host.endsWith("teams.live.com") ? "teams" : null;
+}
+
+/** Whether a bot sent now as `agentId`, or the AgenticOS agent, would join, and what it would do. */
+export const getReadiness = (agentId: string | null, platform: MeetingPlatform | null) =>
+  apiClient.get<MeetingReadiness>("/meetings/readiness", {
+    params: {
+      ...(agentId === null ? {} : { agent_id: agentId }),
+      ...(platform === null ? {} : { platform }),
+    },
+  });
+
 const base = (id: string) => `/meetings/${id}`;
 
 export interface MeetingListPage {

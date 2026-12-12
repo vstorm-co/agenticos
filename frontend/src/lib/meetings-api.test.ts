@@ -27,6 +27,7 @@ import {
   getChat,
   getMeeting,
   getMeetingAssistant,
+  getReadiness,
   getSummary,
   getTranscript,
   isLive,
@@ -41,6 +42,7 @@ import {
   listUpcoming,
   listVersions,
   mapSpeaker,
+  platformOf,
   redeliverSummary,
   removeAttachment,
   requestSummary,
@@ -66,6 +68,26 @@ describe("the meetings API", () => {
     expect(client.get).toHaveBeenLastCalledWith("/meetings", {
       params: { skip: "50", limit: "50" },
     });
+  });
+
+  it("asks whether a bot would join, for the agent and platform known", async () => {
+    client.get.mockResolvedValue({ ready: true, checks: [] });
+
+    await getReadiness(null, null);
+    await getReadiness("a1", "teams");
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/readiness", { params: {} });
+    expect(client.get).toHaveBeenCalledWith("/meetings/readiness", {
+      params: { agent_id: "a1", platform: "teams" },
+    });
+  });
+
+  it("tells a link's platform by its host alone", () => {
+    expect(platformOf(" https://meet.google.com/abc-defg-hij ")).toBe("google_meet");
+    expect(platformOf("https://teams.microsoft.com/l/meetup-join/x")).toBe("teams");
+    expect(platformOf("https://teams.live.com/meet/123")).toBe("teams");
+    expect(platformOf("https://zoom.us/j/1")).toBeNull();
+    expect(platformOf("not a link")).toBeNull();
   });
 
   it("reads one meeting and what it captured by its id", async () => {

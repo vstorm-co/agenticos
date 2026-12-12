@@ -16899,7 +16899,35 @@
       "behaviour": "Widoczny gość na spotkaniu, pod nazwą agenta i z jego awatarem. Nagrywa dźwięk, gdy agent to robi, i odpowiada na pytania na czacie, gdy agent na to pozwala, jako uruchomienie na Twój koszt.",
       "cancel": "Anuluj",
       "submit": "Wyślij bota",
-      "sent": "Bot jest w drodze"
+      "sent": "Bot jest w drodze",
+      "readiness": {
+        "title": "Zanim wyślesz",
+        "sandbox": {
+          "browser_disabled": "Boty spotkań potrzebują przeglądarki w sandboksie, której to wdrożenie nie włączyło. Poproś administratora o jej włączenie.",
+          "no_host": "Nie ma hosta sandboksa, na którym bot mógłby działać. Poproś administratora o skonfigurowanie połączenia sandboxd.",
+          "not_sandboxd": "Domyślne połączenie sandboksa nie jest hostem sandboxd. Poproś administratora, by ustawił host sandboxd jako domyślny."
+        },
+        "workers": {
+          "none": "Żaden worker nie obsługuje teraz botów spotkań, więc bot poczeka w kolejce, aż któryś ruszy. Poproś administratora o dodanie puli meeting do workera."
+        },
+        "capacity": {
+          "organization_full": "Twoja organizacja ma już {limit} botów w rozmowach. Wyślij tego, gdy któraś rozmowa się skończy.",
+          "deployment_full": "To wdrożenie obsługuje już {limit} botów w rozmowach. Spróbuj później."
+        },
+        "agent": {
+          "not_published": "Opublikuj tego agenta, zanim wyśle bota.",
+          "invalid_settings": "Ten agent został opublikowany z ustawieniami spotkań, które nie są już poprawne. Opublikuj go ponownie z poprawnymi.",
+          "transcribes_only": "Bot nie będzie odpowiadał na pytania w czacie rozmowy, tylko transkrybuje. Wybierz opublikowanego agenta, który odpowiada."
+        },
+        "speech_to_text": {
+          "none": "Rozpoznawanie mowy nie jest skonfigurowane, więc minuty bez napisów zostaną bez tekstu, a rozmowa nie zostanie po wszystkim przesłuchana ponownie. Skonfiguruj je w ustawieniach głosu agenta albo organizacji."
+        },
+        "join": {
+          "guest": "Bot dołącza jako gość nazwany jak agent, a gospodarz musi go wpuścić. Google nie wpuszcza wielu automatycznych gości.",
+          "guest_with_google_sign_in": "Stąd bot dołącza jako gość. Żeby dołączył jako Twoje konto Google, wyślij go z prywatnego czatu z agentem.",
+          "teams_guest": "Bot dołącza do Teams jako gość z nazwą, więc spotkanie musi pozwalać na anonimowe dołączanie."
+        }
+      }
     },
     "calendar": {
       "title": "Nadchodzące",

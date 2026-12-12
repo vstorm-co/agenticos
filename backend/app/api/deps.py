@@ -2693,6 +2693,15 @@ def get_meeting_assistant_service(db: DBSession) -> MeetingAssistantService:
 
 MeetingAssistantSvc = Annotated[MeetingAssistantService, Depends(get_meeting_assistant_service)]
 
+from app.services.meetings.readiness import MeetingReadinessService
+
+
+def get_meeting_readiness_service(db: DBSession) -> MeetingReadinessService:
+    return MeetingReadinessService(db)
+
+
+MeetingReadinessSvc = Annotated[MeetingReadinessService, Depends(get_meeting_readiness_service)]
+
 from app.services.meetings.calendar import MeetingCalendarService
 
 

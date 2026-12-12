@@ -1,5 +1,6 @@
 """What a member's agent may do with meetings: send a bot, read on it, call it back, delete it."""
 
+import enum
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -26,7 +27,7 @@ from app.services.meetings.google_meet import meet_url
 from app.services.meetings.summaries import queue_summary
 from app.services.meetings.teams import teams_url
 from app.services.meetings.transcripts import audio_prefix, stop_final_pass
-from app.services.sandbox_connection import SandboxConnectionService
+from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
 
 DEFAULT_GUEST_NAME = "AgenticOS"
@@ -124,6 +125,46 @@ async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleM
             "publish it again with valid ones",
             details={"agent_id": agent.id, "errors": error.errors(include_url=False)},
         ) from error
+
+
+class SandboxProblem(enum.StrEnum):
+    NO_HOST = "no_host"
+    NOT_SANDBOXD = "not_sandboxd"
+
+
+SANDBOX_MESSAGES = {
+    SandboxProblem.NO_HOST: "Meeting bots need a sandbox host; ask an administrator to set one up",
+    SandboxProblem.NOT_SANDBOXD: (
+        "Meeting bots need a sandboxd host, and the default sandbox connection is not one"
+    ),
+}
+
+
+async def meeting_sandbox(
+    db: AsyncSession, ctx: AuthContext
+) -> ResolvedConnection | SandboxProblem:
+    """The organization's default sandbox connection a bot runs on, or why there is none."""
+    try:
+        connection = await SandboxConnectionService(db).resolve(ctx, None, ensure_default=False)
+    except BadRequestError:
+        return SandboxProblem.NO_HOST
+    if connection.kind != "docker" or not connection.row.base_url:
+        return SandboxProblem.NOT_SANDBOXD
+    return connection
+
+
+def answers_chat(config: GoogleMeetConfig, agent: Agent | None) -> bool:
+    """Whether the bot answers questions in the call's chat.
+
+    Only a published agent answers, and only while a meeting may ask anything:
+    otherwise the bot invites no questions it would leave unanswered.
+    """
+    return (
+        config.answer_in_chat
+        and agent is not None
+        and agent.current_version_id is not None
+        and settings.MEETING_CHAT_QUESTIONS_MAX > 0
+    )
 
 
 def _call(link: str) -> str:
@@ -247,18 +288,9 @@ class MeetingService:
                 message="This deployment already has as many meeting bots in calls as it can run; try again later",
                 details={"limit": settings.MEETINGS_MAX_ACTIVE},
             )
-        try:
-            connection = await SandboxConnectionService(self.db).resolve(
-                ctx, None, ensure_default=False
-            )
-        except BadRequestError as error:
-            raise BadRequestError(
-                message="Meeting bots need a sandbox host; ask an administrator to set one up"
-            ) from error
-        if connection.kind != "docker" or not connection.row.base_url:
-            raise BadRequestError(
-                message="Meeting bots need a sandboxd host, and the default sandbox connection is not one"
-            )
+        connection = await meeting_sandbox(self.db, ctx)
+        if isinstance(connection, SandboxProblem):
+            raise BadRequestError(message=SANDBOX_MESSAGES[connection])
         minutes = min(
             duration_minutes or config.max_duration_minutes,
             config.max_duration_minutes,
@@ -295,14 +327,7 @@ class MeetingService:
             signed_in=signed_in and platform == GOOGLE_MEET,
             caption_language=config.caption_language,
             records_audio=config.record_audio,
-            # Only a published agent answers, and only while a meeting may ask anything:
-            # otherwise the bot invites no questions it would leave unanswered.
-            answers_chat=(
-                config.answer_in_chat
-                and agent is not None
-                and agent.current_version_id is not None
-                and settings.MEETING_CHAT_QUESTIONS_MAX > 0
-            ),
+            answers_chat=answers_chat(config, agent),
             shows_avatar=config.show_avatar and agent is not None,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,

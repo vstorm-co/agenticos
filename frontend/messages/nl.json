@@ -17659,7 +17659,35 @@
       "behaviour": "Een zichtbare gast in het gesprek, onder de naam van de agent en met zijn avatar. Hij neemt het geluid op als de agent dat doet, en beantwoordt vragen in de chat als de agent dat toestaat, als een run op jouw kosten.",
       "cancel": "Annuleren",
       "submit": "Bot sturen",
-      "sent": "De bot is onderweg"
+      "sent": "De bot is onderweg",
+      "readiness": {
+        "title": "Voordat je verstuurt",
+        "sandbox": {
+          "browser_disabled": "Vergaderbots hebben de sandboxbrowser nodig, die deze installatie niet heeft aangezet. Vraag een beheerder om die aan te zetten.",
+          "no_host": "Er is geen sandboxhost om de bot op te draaien. Vraag een beheerder om een sandboxd-verbinding in te stellen.",
+          "not_sandboxd": "De standaard sandboxverbinding is geen sandboxd-host. Vraag een beheerder om een sandboxd-host de standaard te maken."
+        },
+        "workers": {
+          "none": "Er draait nu geen worker voor vergaderbots, dus de bot wacht in de wachtrij tot er een start. Vraag een beheerder om een worker de meeting-pool te geven."
+        },
+        "capacity": {
+          "organization_full": "Je organisatie heeft al {limit} bots in gesprekken. Stuur deze als er een gesprek eindigt.",
+          "deployment_full": "Deze installatie draait al {limit} bots in gesprekken. Probeer het later opnieuw."
+        },
+        "agent": {
+          "not_published": "Publiceer deze agent voordat hij een bot stuurt.",
+          "invalid_settings": "Deze agent is gepubliceerd met vergaderinstellingen die niet meer geldig zijn. Publiceer hem opnieuw met geldige.",
+          "transcribes_only": "De bot beantwoordt geen vragen in de chat van het gesprek; hij transcribeert alleen. Kies een gepubliceerde agent die antwoordt."
+        },
+        "speech_to_text": {
+          "none": "Er is geen spraakherkenning ingesteld, dus minuten zonder ondertitels blijven zonder tekst en het gesprek wordt achteraf niet opnieuw beluisterd. Stel het in bij de spraakinstellingen van de agent of de organisatie."
+        },
+        "join": {
+          "guest": "De bot neemt deel als gast met de naam van de agent, en de host moet hem toelaten. Google laat veel geautomatiseerde gasten niet toe.",
+          "guest_with_google_sign_in": "Vanaf hier neemt de bot deel als gast. Om als je Google-account deel te nemen, stuur je hem vanuit je privéchat met de agent.",
+          "teams_guest": "De bot neemt deel aan Teams als gast met een naam, dus de vergadering moet anoniem deelnemen toestaan."
+        }
+      }
     },
     "calendar": {
       "title": "Binnenkort",

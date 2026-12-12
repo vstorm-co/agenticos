@@ -280,6 +280,31 @@ class MeetingUpdate(BaseModel):
     )
 
 
+class ReadinessCheck(BaseModel):
+    """One thing a bot sent now depends on, and how it stands."""
+
+    key: Literal["sandbox", "workers", "capacity", "agent", "speech_to_text", "join"]
+    status: Literal["ok", "warning", "blocked"] = Field(
+        description="`blocked`: a send is refused; `warning`: it is sent, and something "
+        "it would do will not happen"
+    )
+    code: str = Field(
+        description="What stands: `sandbox` - `ready`, `browser_disabled`, `no_host`, "
+        "`not_sandboxd`; `workers` - `running`, `none`; `capacity` - `free`, "
+        "`organization_full`, `deployment_full`; `agent` - `answers`, `transcribes_only`, "
+        "`not_published`, `invalid_settings`; `speech_to_text` - `ready`, `none`, "
+        "`not_recording`; `join` - `guest`, `guest_with_google_sign_in`, `teams_guest`"
+    )
+    limit: int | None = Field(default=None, description="The limit a full `capacity` reached")
+
+
+class MeetingReadiness(BaseModel):
+    """Whether a bot sent from the console now would join, and what it would do there."""
+
+    ready: bool = Field(description="No check is `blocked`")
+    checks: list[ReadinessCheck]
+
+
 class TranscriptVersionRead(BaseSchema):
     number: int
     origin: str

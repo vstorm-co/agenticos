@@ -1,5 +1,5 @@
 ---
-source_sha: "0a36ee0250c5"
+source_sha: "8d9ce9287826"
 ---
 
 # Meetings { #meetings }
@@ -22,7 +22,13 @@ Es gibt drei Wege:
   (`google_meet`) schickt seinen Bot, wenn das Mitglied ihm einen Link gibt.
 - **Aus der Konsole.** **Meetings → Bot senden** nimmt einen Google Meet- oder
   Teams-Link und den Agenten, dessen Bot beitritt. Ohne gewählten Agenten ist es
-  der AgenticOS-Agent der Organisation.
+  der AgenticOS-Agent der Organisation. Vor dem Senden zeigt der Dialog, was den
+  Bot aufhalten würde (kein sandboxd-Host, das Limit der Organisation oder des
+  Deployments, ein nicht veröffentlichter Agent), was er verpassen würde (kein
+  Worker für den `meeting`-Pool, sodass er in der Warteschlange wartet; keine
+  Spracherkennung für einen aufnehmenden Bot; keine Antworten im Chat) und wie er
+  beitritt, jeweils mit dem, was zu tun ist. `GET /meetings/readiness` antwortet
+  dasselbe.
 - **Aus dem Kalender.** **Meetings → Kalender** zeigt die Anrufe der kommenden
   Woche aus den verbundenen Google- und Outlook-Kalendern des Mitglieds, mit
   **Bot senden** und **Überspringen** bei jedem. Eine Regel schickt einen Bot,

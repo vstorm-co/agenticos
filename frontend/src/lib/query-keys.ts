@@ -952,6 +952,8 @@ export const qk = {
     assistant: (id: string) => ["meetings", "detail", id, "assistant"] as const,
     upcoming: () => ["meetings", "calendar"] as const,
     calendarSettings: () => ["meetings", "calendar", "settings"] as const,
+    readiness: (agentId: string | null, platform: string | null) =>
+      ["meetings", "readiness", agentId, platform] as const,
   },
   // What the platform proposed to the signed-in person overnight (#2301).
   watches: {

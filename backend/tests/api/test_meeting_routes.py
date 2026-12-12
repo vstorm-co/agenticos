@@ -30,7 +30,9 @@ from app.schemas.meeting import (
     MeetingDetail,
     MeetingItem,
     MeetingKept,
+    MeetingReadiness,
     MeetingUpdate,
+    ReadinessCheck,
     SeriesFollow,
     SummaryEdit,
     SummaryRedelivery,
@@ -112,13 +114,19 @@ def services() -> Iterator[SimpleNamespace]:
     meetings = MagicMock()
     assistant = MagicMock()
     calendar = MagicMock()
+    readiness = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_meeting_record_service] = lambda: records
     app.dependency_overrides[deps.get_meeting_service] = lambda: meetings
     app.dependency_overrides[deps.get_meeting_assistant_service] = lambda: assistant
     app.dependency_overrides[deps.get_meeting_calendar_service] = lambda: calendar
+    app.dependency_overrides[deps.get_meeting_readiness_service] = lambda: readiness
     yield SimpleNamespace(
-        records=records, meetings=meetings, assistant=assistant, calendar=calendar
+        records=records,
+        meetings=meetings,
+        assistant=assistant,
+        calendar=calendar,
+        readiness=readiness,
     )
     app.dependency_overrides.clear()
 
@@ -126,6 +134,27 @@ def services() -> Iterator[SimpleNamespace]:
 async def call(method: str, path: str, **kwargs: object):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         return await client.request(method, f"{settings.API_V1_STR}/meetings{path}", **kwargs)
+
+
+async def test_readiness_is_read_for_the_agent_and_platform_asked_about(services):
+    agent_id = uuid.uuid4()
+    services.readiness.check = AsyncMock(
+        return_value=MeetingReadiness(
+            ready=False,
+            checks=[ReadinessCheck(key="workers", status="blocked", code="none")],
+        )
+    )
+
+    response = await call("GET", f"/readiness?agent_id={agent_id}&platform=teams")
+    refused = await call("GET", "/readiness?platform=zoom")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "ready": False,
+        "checks": [{"key": "workers", "status": "blocked", "code": "none", "limit": None}],
+    }
+    services.readiness.check.assert_awaited_once_with(CTX, agent_id=agent_id, platform="teams")
+    assert refused.status_code == 422
 
 
 async def test_the_list_says_which_meetings_are_the_readers_own(services):

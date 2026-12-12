@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
   getChat: vi.fn(),
   getMeeting: vi.fn(),
   getSummary: vi.fn(),
+  getReadiness: vi.fn(),
   getTranscript: vi.fn(),
   leaveMeeting: vi.fn(),
   transcribeAgain: vi.fn(),
@@ -61,6 +62,7 @@ import {
   useMeetingActions,
   useMeetingHistory,
   useMeetingOwner,
+  useMeetingReadiness,
   useMeetings,
   useSendBot,
   useSummaryVersions,
@@ -537,6 +539,16 @@ describe("useSendBot", () => {
     await result.current.mutateAsync(body);
 
     expect(api.sendBot).toHaveBeenCalledWith(body);
+  });
+});
+
+describe("useMeetingReadiness", () => {
+  it("asks whether a bot would join as the agent, on the link's platform", async () => {
+    api.getReadiness.mockResolvedValue({ ready: true, checks: [] });
+    const { result } = renderHook(() => useMeetingReadiness("a1", "google_meet"), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual({ ready: true, checks: [] }));
+    expect(api.getReadiness).toHaveBeenCalledWith("a1", "google_meet");
   });
 });
 

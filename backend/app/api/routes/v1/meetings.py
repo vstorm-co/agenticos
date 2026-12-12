@@ -8,7 +8,7 @@ everything that reads one is open to whoever it is shared with or whose project
 holds it.
 """
 
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
@@ -17,6 +17,7 @@ from app.api.deps import (
     Auth,
     MeetingAssistantSvc,
     MeetingCalendarSvc,
+    MeetingReadinessSvc,
     MeetingRecordSvc,
     MeetingSvc,
 )
@@ -38,6 +39,7 @@ from app.schemas.meeting import (
     MeetingDetail,
     MeetingErase,
     MeetingList,
+    MeetingReadiness,
     MeetingSend,
     MeetingShareRead,
     MeetingUpdate,
@@ -94,6 +96,22 @@ async def send_bot(
         ctx, url=data.url, agent_id=data.agent_id, request_key=data.request_key
     )
     return await records.detail(ctx, meeting)
+
+
+@router.get("/readiness", response_model=MeetingReadiness)
+async def meeting_readiness(
+    service: MeetingReadinessSvc,
+    ctx: Auth,
+    agent_id: UUID | None = Query(
+        default=None, description="The agent to send as; the AgenticOS agent without one."
+    ),
+    platform: Literal["google_meet", "teams"] | None = Query(
+        default=None, description="The call's platform, when the link is known."
+    ),
+) -> Any:
+    """Whether a bot sent now would join, and what it would do there: the sandbox, a worker for
+    the meeting pool, the limits, the agent, speech to text and how it joins."""
+    return await service.check(ctx, agent_id=agent_id, platform=platform)
 
 
 @router.get("/calendar", response_model=UpcomingMeetingList)

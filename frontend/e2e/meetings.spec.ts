@@ -184,6 +184,14 @@ async function stubMeetings(page: Page): Promise<{ unexpected: string[]; sent: u
       settings: RULE,
     },
     "GET /api/meetings/calendar/settings": RULE,
+    "GET /api/meetings/readiness": {
+      ready: true,
+      checks: [
+        { key: "sandbox", status: "ok", code: "ready", limit: null },
+        { key: "workers", status: "warning", code: "none", limit: null },
+        { key: "join", status: "ok", code: "guest", limit: null },
+      ],
+    },
   };
   // A meeting's page polls while it reads; every one of its routes answers the same way.
   for (const id of ["m2"]) {
@@ -235,6 +243,7 @@ test.describe("Meetings", () => {
     await page.getByRole("button", { name: "Send bot" }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(/Call link/).fill("https://meet.google.com/abc-defg-hij");
+    await expect(dialog.getByText(/No worker is running meeting bots now/)).toBeVisible();
     await dialog.getByRole("button", { name: "Send bot" }).click();
 
     await expect(page).toHaveURL(/\/meetings\/m2$/);

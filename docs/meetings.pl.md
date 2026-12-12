@@ -1,5 +1,5 @@
 ---
-source_sha: "0a36ee0250c5"
+source_sha: "8d9ce9287826"
 ---
 
 # Spotkania { #meetings }
@@ -21,7 +21,12 @@ Bota można wysłać na trzy sposoby:
   bota, gdy członek poda mu link.
 - **Z konsoli.** **Spotkania → Wyślij bota** przyjmuje link do Google Meet albo
   Teams i agenta, którego bot dołączy. Bez wybranego agenta jest to agent
-  AgenticOS organizacji.
+  AgenticOS organizacji. Przed wysłaniem okno mówi, co zatrzyma bota (brak hosta
+  sandboxd, limit organizacji albo wdrożenia, nieopublikowany agent), czego bot nie
+  zrobi (żaden worker nie obsługuje puli `meeting`, więc bot czeka w kolejce; brak
+  rozpoznawania mowy dla bota, który nagrywa; brak odpowiedzi w czacie) i jak
+  dołączy, a przy każdym punkcie, co można zrobić. To samo zwraca
+  `GET /meetings/readiness`.
 - **Z kalendarza.** **Spotkania → Kalendarz** pokazuje spotkania z najbliższego
   tygodnia z połączonych kalendarzy Google i Outlook członka, z przyciskami
   **Wyślij bota** i **Pomiń** przy każdym. Reguła wysyła bota bez pytania: na każde
