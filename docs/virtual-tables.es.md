@@ -1,5 +1,5 @@
 ---
-source_sha: "3a8a75f35fbc"
+source_sha: "8641be2faabe"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -1183,7 +1183,7 @@ escritura lo superaría.
 | `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Un archivo CSV importado en segundo plano |
 | `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Archivos que las importaciones en segundo plano de una organización guardan a la vez |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Los valores serializados de un registro, en bytes |
-| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bytes JSONB almacenados en PostgreSQL por organización entre registros, historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte |
+| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bytes JSONB almacenados en PostgreSQL por organización entre registros (sus valores y lo que un relleno del agente anotó de cada celda), historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte |
 
 El límite total se comprueba en el savepoint de la modificación, bajo un bloqueo de la organización, antes del commit. Superarlo revierte el registro y todas sus copias, también en una fila de importación; las filas restantes se informan como rechazadas. Repetir un recibo, escribir sin cambios, leer y borrar siguen funcionando tras reducir el límite. La retención libera los bytes eliminados.
 

@@ -160,6 +160,12 @@ async def enforce_storage(db: AsyncSession, ctx: AuthContext, table: VirtualTabl
         )
 
 
+async def storage_has_room(db: AsyncSession, ctx: AuthContext, size_bytes: int) -> bool:
+    """Whether `size_bytes` more fit under the tenant ceiling. Under `lock_storage`."""
+    used = await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id)
+    return used + size_bytes <= settings.TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION
+
+
 async def enforce_staged_import_bytes(
     db: AsyncSession, ctx: AuthContext, table: VirtualTable, size_bytes: int
 ) -> None:

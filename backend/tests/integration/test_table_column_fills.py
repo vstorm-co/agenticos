@@ -173,6 +173,42 @@ async def test_a_fill_runs_as_its_member_writes_as_the_agent_and_a_person_takes_
     assert edited.record.cell_meta == {}
 
 
+async def test_a_fill_s_sources_count_against_table_storage(db, monkeypatch):
+    """#3959 review: a fill's sources and note were stored past the organization's
+    table storage ceiling and never counted toward it."""
+    from app.core.config import settings as app_settings
+    from app.repositories import virtual_table_repo
+    from app.services.virtual_tables import quotas
+
+    ctx, service, table = await _leads(db)
+    quantity = cid(table, "Quantity")
+    record = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+        )
+    ).record
+    started = await service.start_fill(ctx, table.id, uuid.UUID(quantity), FillStart())
+    assert started.fill is not None
+    filler = ColumnFiller(db)
+    cell = await filler.next_cell(
+        FillColumn(organization_id=ctx.organization_id, fill_id=started.fill.id)
+    )
+    assert isinstance(cell, _Cell)
+
+    # The value itself fits; the room for the sources and note is what has run out.
+    monkeypatch.setattr(quotas, "enforce_storage", AsyncMock())
+    used = await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id)
+    monkeypatch.setattr(app_settings, "TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION", used + 64)
+    await filler.settle(cell, _answer(12))
+
+    filled = await service.get_record(ctx, table.id, record.id)
+    assert filled.values[quantity] == 12
+    meta = filled.cell_meta[quantity]
+    assert (meta.state, meta.sources, meta.note) == ("filled", [], None)
+    # What the cell's meta holds now counts, so the next write sees it.
+    assert await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id) > used
+
+
 async def test_each_new_record_is_asked_as_its_writer_and_one_who_left_is_skipped(db):
     """Codex Security on #3959: a fill never answers one member's write with another's access."""
     ctx, service, table = await _leads(db, when_added=True)

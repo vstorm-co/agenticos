@@ -83,9 +83,13 @@ async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
             func.coalesce(func.sum(func.octet_length(VirtualTableMedia.data)), 0).label("bytes")
         ).where(VirtualTableMedia.organization_id == organization_id),
         select(
-            func.coalesce(func.sum(func.pg_column_size(VirtualTableRecord.values)), 0).label(
-                "bytes"
-            )
+            func.coalesce(
+                func.sum(
+                    func.pg_column_size(VirtualTableRecord.values)
+                    + func.coalesce(func.pg_column_size(VirtualTableRecord.cell_meta), 0)
+                ),
+                0,
+            ).label("bytes")
         ).where(VirtualTableRecord.organization_id == organization_id),
         select(
             func.coalesce(

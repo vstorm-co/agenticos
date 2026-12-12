@@ -28,6 +28,7 @@ changes a cell while the agent works on it keeps their value.
 """
 
 import enum
+import json
 import logging
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
@@ -969,7 +970,16 @@ class ColumnFiller(RecordOperations):
                 note=None if note is None else note[:_NOTE],
                 filled_at=datetime.now(UTC),
             )
-            record.cell_meta = {**(record.cell_meta or {}), key: meta.model_dump(mode="json")}
+            dumped = meta.model_dump(mode="json")
+            # Its sources and note count against the organization's table storage like
+            # its values (#3959 review); past the ceiling the cell keeps only its state.
+            if not await quotas.storage_has_room(
+                self.db, cell.ctx, len(json.dumps(dumped).encode())
+            ):
+                dumped = meta.model_copy(update={"sources": [], "note": None}).model_dump(
+                    mode="json"
+                )
+            record.cell_meta = {**(record.cell_meta or {}), key: dumped}
             await self.db.flush()
         return state
 

@@ -756,6 +756,7 @@ def _filler(monkeypatch, fill, *, columns=None, record=None) -> module.ColumnFil
     )
     monkeypatch.setattr(module.virtual_table_repo, "get_record", AsyncMock(return_value=record))
     monkeypatch.setattr(module.quotas, "lock_storage", AsyncMock())
+    monkeypatch.setattr(module.quotas, "storage_has_room", AsyncMock(return_value=True))
     return filler
 
 
