@@ -1,5 +1,5 @@
 ---
-source_sha: "3b4bc614d2cc"
+source_sha: "d4aa5e642a3d"
 ---
 
 # Meetings { #meetings }
@@ -127,6 +127,13 @@ Projekt liegt, das sie sehen. Der Eigentümer kann Agenda-Notizen, Dateien und
 frühere Meetings anhängen, die der Assistent liest. Das Dashboard-Widget
 **Anstehende Meetings** zeigt die nächsten Anrufe und welche davon einen Bot
 bekommen.
+
+**Agent fragen** öffnet allen, die das Meeting lesen, einen privaten Chat, in dem
+der Agent antwortet, dessen Bot im Anruf war. Sein erster Zug gibt dem Agenten die
+Zusammenfassung, den Chat des Anrufs und das Transkript als Daten zum Lesen, nicht
+als Anweisungen; ein langes Transkript wird gekürzt. Jeder Klick öffnet einen
+neuen Chat, und ein späteres Löschen des Meetings lässt die daraus geöffneten
+Chats bestehen.
 
 ## Löschen und Aufbewahren { #deleting }
 

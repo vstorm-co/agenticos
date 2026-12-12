@@ -1,5 +1,5 @@
 ---
-source_sha: "3b4bc614d2cc"
+source_sha: "d4aa5e642a3d"
 ---
 
 # Reuniones { #meetings }
@@ -117,6 +117,12 @@ Los demás la leen cuando el propietario la comparte con ellos o cuando está en
 proyecto que pueden ver. El propietario puede adjuntar notas de agenda, archivos y
 reuniones anteriores para que las lea el asistente. El widget del panel **Próximas
 reuniones** muestra las siguientes llamadas y a cuáles irá un bot.
+
+**Preguntar a un agente** abre un chat privado para quien lea la reunión, en el
+que responde el agente cuyo bot estuvo en la llamada. Su primer turno entrega al
+agente el resumen, el chat de la llamada y la transcripción como datos que leer,
+no como instrucciones; una transcripción larga se recorta. Cada clic abre un chat
+nuevo, y borrar después la reunión deja los chats abiertos desde ella.
 
 ## Borrar y conservar { #deleting }
 

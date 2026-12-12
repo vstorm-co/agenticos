@@ -53,6 +53,11 @@ export interface MeetingErase {
   records: boolean;
 }
 
+export interface MeetingAsk {
+  conversation_id: string;
+  agent_id: string | null;
+}
+
 export interface TranscriptLine {
   seq: number;
   source: string;
@@ -186,6 +191,8 @@ export const deleteMeeting = (id: string) => apiClient.delete<void>(base(id));
 
 export const eraseMeeting = (id: string, parts: MeetingErase) =>
   apiClient.post<MeetingDetail>(`${base(id)}/erase`, parts);
+
+export const askAboutMeeting = (id: string) => apiClient.post<MeetingAsk>(`${base(id)}/ask`);
 
 export const getTranscript = (id: string) => apiClient.get<Transcript>(`${base(id)}/transcript`);
 

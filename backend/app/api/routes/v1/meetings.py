@@ -33,6 +33,7 @@ from app.schemas.meeting import (
     ChatMessageRead,
     CorrectionRead,
     LineCorrection,
+    MeetingAskRead,
     MeetingAssistantRead,
     MeetingDetail,
     MeetingErase,
@@ -180,6 +181,15 @@ async def erase_meeting(
     """
     meeting = await meetings.erase(await service.owned(ctx, meeting_id), data)
     return MeetingDetail.of(meeting, reader=ctx.user_id)
+
+
+@router.post(
+    "/{meeting_id}/ask", response_model=MeetingAskRead, status_code=status.HTTP_201_CREATED
+)
+async def ask_about_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """Open a private chat about the meeting, its summary and transcript given to the agent."""
+    conversation, meeting = await service.ask(ctx, meeting_id)
+    return MeetingAskRead(conversation_id=conversation.id, agent_id=meeting.agent_id)
 
 
 @router.get("/{meeting_id}/versions", response_model=list[TranscriptVersionRead])

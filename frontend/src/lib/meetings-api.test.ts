@@ -11,6 +11,7 @@ vi.mock("./api-client", () => ({ apiClient: client }));
 
 import {
   addTasks,
+  askAboutMeeting,
   deleteMeeting,
   dismissTask,
   eraseMeeting,
@@ -70,8 +71,10 @@ describe("the meetings API", () => {
     await eraseMeeting("m1", { audio: false, transcript: true, summary: false, records: false });
     await addTasks("m1", ["c1", "c2"]);
     await dismissTask("m1", "c1");
+    await askAboutMeeting("m1");
 
     expect(client.post).toHaveBeenCalledWith("/meetings", body);
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/ask");
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/leave");
     expect(client.delete).toHaveBeenCalledWith("/meetings/m1");
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/erase", {

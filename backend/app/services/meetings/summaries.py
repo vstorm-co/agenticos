@@ -68,6 +68,8 @@ TRANSCRIPT_CHARS = 400_000
 """The most transcript one summary reads; a longer meeting is cut, and the prompt says so."""
 
 ATTACHMENT_CHARS = 20_000
+# A chat about a meeting carries its transcript in every turn's history, so less of it.
+ASK_TRANSCRIPT_CHARS = 120_000
 """The most of one attachment the assistant reads."""
 
 PROJECTS_OFFERED = 50
@@ -375,6 +377,35 @@ async def _summary_text(db: AsyncSession, meeting: Meeting) -> str:
         return ""
     decisions = "".join(f"\n- {decision}" for decision in summary.decisions)
     return summary.body + (f"\n\nDecisions:{decisions}" if decisions else "")
+
+
+async def ask_material(db: AsyncSession, meeting: Meeting) -> str:
+    """What a chat opened from a meeting tells its agent: summary, the call's chat, transcript."""
+    names = await meeting_repo.speaker_names(db, meeting.id)
+    lines = await meeting_repo.list_lines(db, meeting.id, version=meeting.current_version)
+    transcript = "\n".join(
+        f"[{line.spoken_at:%H:%M:%S}] {names.get(line.speaker, line.speaker) or 'Unknown'}: "
+        f"{line.text}"
+        for line in lines
+    )
+    parts = [f"Title: {meeting.title or '(none)'}\nHeld: {meeting.created_at:%Y-%m-%d}"]
+    summary = await _summary_text(db, meeting)
+    if summary:
+        parts.append(f"## Summary\n\n{summary}")
+    chat = await meeting_repo.list_chat(db, meeting.id)
+    if chat:
+        parts.append(
+            "## The call's chat\n\n" + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS)
+        )
+    parts.append(
+        "## Transcript (UTC)\n\n"
+        + (
+            _cut(transcript, ASK_TRANSCRIPT_CHARS)
+            if transcript
+            else "None: nothing was captured, or it was deleted."
+        )
+    )
+    return "\n\n".join(parts)
 
 
 async def _previous(db: AsyncSession, meeting: Meeting) -> list[str]:

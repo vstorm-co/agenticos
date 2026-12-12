@@ -1,5 +1,5 @@
 ---
-source_sha: "3b4bc614d2cc"
+source_sha: "d4aa5e642a3d"
 ---
 
 # Spotkania { #meetings }
@@ -114,6 +114,12 @@ czytają je, gdy właściciel im je udostępni albo gdy jest w projekcie, który
 Właściciel może dołączyć notatki z agendy, pliki i wcześniejsze spotkania, które
 przeczyta asystent. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
 spotkania i to, na które z nich pójdzie bot.
+
+**Zapytaj agenta** otwiera prywatny czat dla każdego, kto czyta spotkanie, w
+którym odpowiada agent, którego bot był na spotkaniu. Pierwsza tura przekazuje
+agentowi podsumowanie, czat spotkania i transkrypcję jako dane do przeczytania, a
+nie instrukcje; długa transkrypcja jest przycinana. Każde kliknięcie otwiera nowy
+czat, a późniejsze usunięcie spotkania zostawia otwarte z niego czaty.
 
 ## Usuwanie i przechowywanie { #deleting }
 

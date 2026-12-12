@@ -13,6 +13,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.untrusted_text import as_data
+
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.meeting import (
@@ -32,8 +34,9 @@ from app.db.models.meeting import (
     SummaryStatus,
     TranscriptOrigin,
 )
+from app.db.models.conversation import Conversation
 from app.db.models.user import User
-from app.repositories import meeting_repo, project_repo
+from app.repositories import conversation_repo, meeting_repo, project_repo
 from app.schemas.meeting import (
     AttachmentCreate,
     LineCorrection,
@@ -133,6 +136,42 @@ class MeetingRecordService:
             ):
                 return meeting
         raise _missing(meeting_id)
+
+    async def ask(self, ctx: AuthContext, meeting_id: UUID) -> tuple[Conversation, Meeting]:
+        """Open the member's private chat about a meeting they may read.
+
+        The chat starts with the member's turn naming the meeting, and the meeting's
+        summary, call chat and transcript reach the agent with that turn, fenced as data:
+        anyone in the call could have said something that reads as an instruction. Each
+        call opens a new chat.
+
+        Raises:
+            NotFoundError: There is no such meeting they may read.
+        """
+        from app.services.meetings.summaries import ask_material
+
+        meeting = await self.readable(ctx, meeting_id)
+        user_id = member_of(ctx)
+        title = meeting.title or "Untitled meeting"
+        conversation = await conversation_repo.create_conversation(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            title=f"About: {title}"[:255],
+        )
+        await conversation_repo.create_message(
+            self.db,
+            conversation_id=conversation.id,
+            role="user",
+            content=f"I have questions about the meeting “{title}” of {meeting.created_at:%Y-%m-%d}.",
+            attachment_context="\n\n"
+            + as_data(
+                "The meeting, as the platform recorded it:",
+                await ask_material(self.db, meeting),
+            ),
+            author_user_id=user_id,
+        )
+        return conversation, meeting
 
     async def owned(self, ctx: AuthContext, meeting_id: UUID) -> Meeting:
         """The member's own meeting, locked.

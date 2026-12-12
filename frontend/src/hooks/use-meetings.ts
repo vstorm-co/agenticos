@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addTasks,
+  askAboutMeeting,
   deleteMeeting,
   dismissTask,
   eraseMeeting,
@@ -115,7 +116,12 @@ export function useMeetingActions(meeting: MeetingDetail) {
     mutationFn: (parts: MeetingErase) => eraseMeeting(meeting.id, parts),
     ...settle,
   });
-  return { leave, add, dismiss, remove, erase };
+  // Anyone who reads the meeting may ask about it; the new chat joins their list.
+  const ask = useMutation({
+    mutationFn: () => askAboutMeeting(meeting.id),
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.conversations.all() }),
+  });
+  return { leave, add, dismiss, remove, erase, ask };
 }
 
 /** Send a bot to a link; the list of meetings is read again with it in. */

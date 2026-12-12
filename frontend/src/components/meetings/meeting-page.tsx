@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, LogOut, Trash2 } from "lucide-react";
+import { ExternalLink, LogOut, MessageSquare, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui";
+import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useMeeting, useMeetingActions } from "@/hooks/use-meetings";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -48,8 +49,19 @@ function MeetingHeader({ meeting, live }: { meeting: MeetingDetail; live: boolea
   const tm = useTranslations("meetings");
   const tErrors = useTranslations("errors");
   const name = useMeetingName();
-  const { leave } = useMeetingActions(meeting);
+  const router = useRouter();
+  const { leave, ask } = useMeetingActions(meeting);
   const [deleting, setDeleting] = useState(false);
+  const askAgent = async () => {
+    try {
+      const { conversation_id, agent_id } = await ask.mutateAsync();
+      const params = new URLSearchParams({ id: conversation_id });
+      if (agent_id) params.set("answerer", agent_id);
+      router.push(`${ROUTES.CHAT}?${params.toString()}`);
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  };
   const leaveCall = async () => {
     try {
       await leave.mutateAsync();
@@ -66,12 +78,18 @@ function MeetingHeader({ meeting, live }: { meeting: MeetingDetail; live: boolea
         breadcrumbs={[{ label: tm("title"), href: ROUTES.MEETINGS }, { label: name(meeting) }]}
         badges={<MeetingStatusBadge status={meeting.status} />}
         secondaryActions={
-          <Button asChild variant="outline">
-            <a href={meeting.url} target="_blank" rel="noreferrer">
-              <ExternalLink className="h-4 w-4" />
-              {t("openCall")}
-            </a>
-          </Button>
+          <>
+            <Button variant="outline" loading={ask.isPending} onClick={() => void askAgent()}>
+              <MessageSquare className="h-4 w-4" />
+              {t("ask")}
+            </Button>
+            <Button asChild variant="outline">
+              <a href={meeting.url} target="_blank" rel="noreferrer">
+                <ExternalLink className="h-4 w-4" />
+                {t("openCall")}
+              </a>
+            </Button>
+          </>
         }
         actions={
           meeting.owned &&

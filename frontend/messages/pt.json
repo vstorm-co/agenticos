@@ -17736,6 +17736,7 @@
     },
     "page": {
       "openCall": "Abrir chamada",
+      "ask": "Perguntar a um agente",
       "leave": "Sair da chamada",
       "left": "O bot está a sair da chamada",
       "delete": "Eliminar"

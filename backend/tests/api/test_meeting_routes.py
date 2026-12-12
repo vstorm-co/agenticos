@@ -186,6 +186,21 @@ async def test_parts_of_a_meeting_are_erased_as_chosen(services):
     assert nothing.status_code == 422
 
 
+async def test_asking_about_a_meeting_opens_a_chat_for_its_agent(services):
+    row, agent_id, conversation_id = meeting(), uuid.uuid4(), uuid.uuid4()
+    row.agent_id = agent_id
+    services.records.ask = AsyncMock(return_value=(SimpleNamespace(id=conversation_id), row))
+
+    response = await call("POST", f"/{row.id}/ask")
+
+    assert response.status_code == 201
+    assert response.json() == {
+        "conversation_id": str(conversation_id),
+        "agent_id": str(agent_id),
+    }
+    services.records.ask.assert_awaited_once_with(CTX, row.id)
+
+
 async def test_the_transcript_names_speakers_as_corrected(services):
     row = meeting()
     services.records.readable = AsyncMock(return_value=row)

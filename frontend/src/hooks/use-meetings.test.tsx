@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   addTasks: vi.fn(),
+  askAboutMeeting: vi.fn(),
   deleteMeeting: vi.fn(),
   dismissTask: vi.fn(),
   eraseMeeting: vi.fn(),
@@ -114,6 +115,7 @@ describe("useMeetingActions", () => {
     api.dismissTask.mockResolvedValue({});
     api.deleteMeeting.mockResolvedValue(undefined);
     api.eraseMeeting.mockResolvedValue(meeting());
+    api.askAboutMeeting.mockResolvedValue({ conversation_id: "c9", agent_id: null });
     const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
     const parts = { audio: true, transcript: false, summary: false, records: false };
 
@@ -122,12 +124,14 @@ describe("useMeetingActions", () => {
     await result.current.dismiss.mutateAsync("c2");
     await result.current.remove.mutateAsync();
     await result.current.erase.mutateAsync(parts);
+    await result.current.ask.mutateAsync();
 
     expect(api.leaveMeeting).toHaveBeenCalledWith("m1");
     expect(api.addTasks).toHaveBeenCalledWith("m1", ["c1"]);
     expect(api.dismissTask).toHaveBeenCalledWith("m1", "c2");
     expect(api.deleteMeeting).toHaveBeenCalledWith("m1");
     expect(api.eraseMeeting).toHaveBeenCalledWith("m1", parts);
+    expect(api.askAboutMeeting).toHaveBeenCalledWith("m1");
   });
 });
 

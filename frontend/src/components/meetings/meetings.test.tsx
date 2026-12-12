@@ -174,6 +174,7 @@ beforeEach(() => {
     dismiss: mutation(),
     remove: mutation(),
     erase: mutation(),
+    ask: mutation(),
   };
   state.sendBot = mutation();
   state.upcoming = { send: mutation(), skip: mutation() };
@@ -297,6 +298,20 @@ describe("the meeting page", () => {
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Leave call" }));
     expect(state.actions.leave!.mutateAsync).toHaveBeenCalled();
+  });
+
+  it("opens a chat about the meeting with the agent whose bot was there", async () => {
+    state.actions.ask!.mutateAsync.mockResolvedValue({ conversation_id: "c9", agent_id: "a1" });
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask an agent" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/chat?id=c9&answerer=a1"));
+  });
+
+  it("leaves the agent to the chat when no bot's agent is known", async () => {
+    state.actions.ask!.mutateAsync.mockResolvedValue({ conversation_id: "c9", agent_id: null });
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask an agent" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/chat?id=c9"));
   });
 
   it("deletes only the parts chosen, and keeps the meeting", async () => {

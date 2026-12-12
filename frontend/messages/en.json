@@ -17852,6 +17852,7 @@
     },
     "page": {
       "openCall": "Open call",
+      "ask": "Ask an agent",
       "leave": "Leave call",
       "left": "The bot is leaving the call",
       "delete": "Delete"

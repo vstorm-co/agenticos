@@ -17813,6 +17813,7 @@
     },
     "page": {
       "openCall": "Mở cuộc gọi",
+      "ask": "Hỏi tác tử",
       "leave": "Rời cuộc gọi",
       "left": "Bot đang rời cuộc gọi",
       "delete": "Xóa"

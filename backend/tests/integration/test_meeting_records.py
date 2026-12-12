@@ -16,15 +16,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.chat_file import ChatFile
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
 from app.db.models.meeting import (
     AttachmentKind,
     LineSource,
     Meeting,
+    MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
     MeetingSeries,
     MeetingStatus,
+    MeetingSummary,
     TranscriptOrigin,
 )
 from app.db.models.project import Project
@@ -806,3 +808,74 @@ class TestAttachments:
             select(MeetingCorrection).where(MeetingCorrection.meeting_id == meeting.id)
         )
         assert left.scalars().all() == []
+
+
+class TestAskingAnAgent:
+    async def _turns(self, db: AsyncSession, conversation: Conversation) -> list[Message]:
+        rows = await db.scalars(select(Message).where(Message.conversation_id == conversation.id))
+        return list(rows.all())
+
+    async def test_the_owner_gets_a_private_chat_given_the_whole_meeting(self, db, world):
+        meeting = await held(db, world)
+        meeting.title = "Launch sync"
+        meeting.agent_id = None
+        meeting.current_summary = 1
+        db.add_all(
+            [
+                MeetingSummary(
+                    meeting_id=meeting.id,
+                    number=1,
+                    origin="assistant",
+                    status="ready",
+                    body="We ship on Friday.",
+                    decisions=["Ship Friday"],
+                ),
+                MeetingChatMessage(
+                    meeting_id=meeting.id,
+                    seq=1,
+                    sender="Bob",
+                    text="When?",
+                    said_at=AT,
+                    reply="Friday",
+                    reply_sent=True,
+                ),
+            ]
+        )
+        await db.flush()
+
+        conversation, asked = await records(db).ask(world.ctx, meeting.id)
+
+        assert asked.id == meeting.id
+        assert conversation.user_id == world.ctx.user_id
+        assert conversation.organization_id == world.ctx.organization_id
+        assert conversation.title == "About: Launch sync"
+        [turn] = await self._turns(db, conversation)
+        assert turn.role == "user"
+        assert turn.author_user_id == world.ctx.user_id
+        assert "Launch sync" in turn.content
+        assert "Ann: Hello" not in turn.content
+        context = turn.attachment_context or ""
+        assert "The meeting, as the platform recorded it:" in context
+        for said in ("We ship on Friday.", "- Ship Friday", "Bob: When?", "Friday", "Ann: Hello"):
+            assert said in context
+
+    async def test_a_reader_gets_a_chat_of_their_own_and_a_stranger_none(self, db, world):
+        meeting = await held(db, world)
+        reader = await stranger(db, world.ctx)
+        await records(db).share(world.ctx, meeting.id, reader.user_id)
+
+        conversation, _ = await records(db).ask(reader, meeting.id)
+
+        assert conversation.user_id == reader.user_id
+        assert conversation.title == "About: Untitled meeting"
+        with pytest.raises(NotFoundError):
+            await records(db).ask(await stranger(db, world.ctx), meeting.id)
+
+    async def test_a_meeting_with_no_transcript_says_so(self, db, world):
+        meeting = await close(db, await join(db, world.ctx))
+
+        conversation, _ = await records(db).ask(world.ctx, meeting.id)
+
+        [turn] = await self._turns(db, conversation)
+        assert "None: nothing was captured, or it was deleted." in (turn.attachment_context or "")
+        assert "## Summary" not in (turn.attachment_context or "")

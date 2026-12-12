@@ -109,6 +109,12 @@ owner can attach agenda notes, files and earlier meetings for the assistant to
 read. The **Upcoming meetings** dashboard widget shows the next calls and which of
 them get a bot.
 
+**Ask an agent** opens a private chat for whoever reads the meeting, answered by
+the agent whose bot was in the call. Its first turn hands the agent the summary,
+the call's chat and the transcript, as data to read rather than instructions; a
+long transcript is cut. Each click opens a new chat, and deleting the meeting
+later leaves the chats opened from it.
+
 ## Deleting and keeping { #deleting }
 
 **Delete** on a meeting's page lets its owner delete, for good:

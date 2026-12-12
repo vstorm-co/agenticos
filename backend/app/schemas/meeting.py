@@ -164,6 +164,15 @@ class MeetingSend(BaseModel):
     request_key: UUID = Field(description="The same key returns the meeting it made")
 
 
+class MeetingAskRead(BaseModel):
+    """The private chat a member opened about a meeting, and the agent to answer in it."""
+
+    conversation_id: UUID
+    agent_id: UUID | None = Field(
+        default=None, description="The agent whose bot was in the call, where one was."
+    )
+
+
 class MeetingErase(BaseModel):
     """Which parts of a meeting to delete for good; the meeting itself stays (#2093 Q17).
 

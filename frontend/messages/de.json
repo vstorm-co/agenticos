@@ -17446,6 +17446,7 @@
     },
     "page": {
       "openCall": "Anruf öffnen",
+      "ask": "Agent fragen",
       "leave": "Anruf verlassen",
       "left": "Der Bot verlässt den Anruf",
       "delete": "Löschen"

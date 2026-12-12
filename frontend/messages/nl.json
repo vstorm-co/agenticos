@@ -17736,6 +17736,7 @@
     },
     "page": {
       "openCall": "Gesprek openen",
+      "ask": "Vraag een agent",
       "leave": "Gesprek verlaten",
       "left": "De bot verlaat het gesprek",
       "delete": "Verwijderen"

@@ -16976,6 +16976,7 @@
     },
     "page": {
       "openCall": "Otwórz rozmowę",
+      "ask": "Zapytaj agenta",
       "leave": "Opuść rozmowę",
       "left": "Bot opuszcza rozmowę",
       "delete": "Usuń"
