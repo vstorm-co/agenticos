@@ -2079,6 +2079,18 @@ function ChatUIContent({
                           placement="above"
                           detached={minimalComposer}
                         />
+                        {/* What a new chat has waiting, on a strip the box rises over. */}
+                        {showDailyBriefing &&
+                          (homePending ? (
+                            <ChatHomeInboxSkeleton />
+                          ) : homeOptions.inbox ? (
+                            <ChatHomeInbox
+                              agentId={selectedAgentId}
+                              onDiscuss={composeSuggestion}
+                            />
+                          ) : (
+                            <ChatHomeInboxReserve />
+                          ))}
                         <div
                           data-tour="chat-composer"
                           data-keyboard-anchor
@@ -2156,18 +2168,6 @@ function ChatUIContent({
                                 incoming={incoming}
                                 onTyping={onTyping}
                                 onDraftChange={setDrafting}
-                                headerSlot={
-                                  !showDailyBriefing ? undefined : homePending ? (
-                                    <ChatHomeInboxSkeleton />
-                                  ) : homeOptions.inbox ? (
-                                    <ChatHomeInbox
-                                      agentId={selectedAgentId}
-                                      onDiscuss={composeSuggestion}
-                                    />
-                                  ) : (
-                                    <ChatHomeInboxReserve />
-                                  )
-                                }
                                 offline={!isConnected}
                                 projects={projectMentions.items}
                                 onPickProject={projectMentions.pick}

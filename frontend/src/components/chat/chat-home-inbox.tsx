@@ -231,7 +231,7 @@ export function ChatHomeInbox({
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   {entry.mark}
                 </span>
-                <div className="min-w-0 flex-1 text-sm font-medium">{entry.title}</div>
+                <div className="min-w-0 flex-1 text-sm">{entry.title}</div>
                 <div className="flex shrink-0 items-center gap-1.5 [&_a,&_button]:h-7 [&_a,&_button]:px-2.5 [&_a,&_button]:text-xs">
                   {entry.actions}
                 </div>

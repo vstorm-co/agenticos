@@ -254,8 +254,6 @@ interface ChatInputProps {
   onTyping?: () => void;
   /** Whether the box holds words of the person's own, as it changes. */
   onDraftChange?: (drafting: boolean) => void;
-  /** Drawn inside the box over the text: what a new chat has waiting (#3959). */
-  headerSlot?: ReactNode;
   /**
    * Projects `@` offers beside what the agent reaches, before the first message;
    * picking one starts the chat in it rather than mentioning it.
@@ -329,7 +327,6 @@ export function ChatInput({
   agentName,
   onTyping,
   onDraftChange,
-  headerSlot,
   composerDraft,
   projects,
   people,
@@ -1174,8 +1171,6 @@ export function ChatInput({
           />
         </div>
       )}
-
-      {headerSlot}
 
       <LocalAgentChip />
 

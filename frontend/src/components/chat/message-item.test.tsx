@@ -762,7 +762,7 @@ describe("an app the turn published", () => {
 
     const card = screen.getByRole("region", { name: "Revenue dashboard" });
     expect(card).toHaveTextContent("page of Revenue dashboard");
-    expect(within(card).getByRole("link", { name: "Open in a new tab" })).toHaveAttribute(
+    expect(within(card).getByRole("link", { name: /Open the app/ })).toHaveAttribute(
       "href",
       "/apps/app-1?version=v-2",
     );

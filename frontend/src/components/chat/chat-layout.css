@@ -872,45 +872,26 @@
    its height above the box, so the greeting and the composer stay put. */
 .chat-layout {
   --chat-home-inbox-lead: 0rem;
-  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 3.5rem);
+  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 4rem);
 }
+/* As Mistral has it: the line is a soft grey strip of its own, and the box the
+   person types in rises over its lower edge, shadow and all. */
 .chat-layout [data-chat-home-inbox] {
-  /* The composer body's own padding, which the strip reaches across to the box's edges. */
-  --inbox-bleed-x: 0.625rem;
-  --inbox-bleed-top: 0.25rem;
   position: relative;
+  z-index: 0;
   box-sizing: border-box;
   block-size: var(--chat-home-inbox-block);
-  margin: calc(-1 * var(--inbox-bleed-top)) calc(-1 * var(--inbox-bleed-x)) 0.25rem;
-  padding: 0 calc(var(--inbox-bleed-x) - 0.25rem) 1rem;
-  border-start-start-radius: calc(24px - 1px);
-  border-start-end-radius: calc(24px - 1px);
-  background: color-mix(in oklab, var(--color-foreground) 5%, var(--color-card));
+  margin-block-end: -1.25rem;
+  padding: 0.375rem 1rem 1.25rem;
+  border-radius: 24px 24px 0 0;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
 }
-@media (min-width: 40rem) {
-  .chat-layout [data-chat-home-inbox] {
-    --inbox-bleed-x: 1rem;
-    --inbox-bleed-top: 0.75rem;
-  }
-}
-/* As Mistral has it: the strip sits behind, and the box the person types in
-   rises over its lower edge with rounded corners of its own. */
-.chat-layout [data-chat-home-inbox]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 0.75rem;
-  border-start-start-radius: 24px;
-  border-start-end-radius: 24px;
-  background: var(--color-card);
-  box-shadow: 0 -1px 0 color-mix(in oklab, var(--color-foreground) 6%, transparent);
+.chat-layout [data-chat-home-inbox] + .composer-box {
+  position: relative;
+  z-index: 1;
 }
 .chat-layout [data-chat-home-inbox][data-empty] {
-  display: none;
-}
-.chat-layout .composer-box:has([data-chat-home-inbox][data-empty]) {
-  margin-block-start: calc(var(--chat-home-inbox-block) + 0.5rem);
+  visibility: hidden;
 }
 .chat-home-inbox-track {
   display: grid;
