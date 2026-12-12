@@ -39,7 +39,10 @@ const state = vi.hoisted(() => ({
   owner: {} as Record<string, unknown>,
 }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => state.params,
+  usePathname: () => "/meetings",
+}));
 
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
 vi.mock("@/hooks/use-projects", () => ({
@@ -501,6 +504,7 @@ describe("the meeting page", () => {
 
   it("says the summary is being written while the call's processing goes on", () => {
     state.summary = undefined;
+    state.summaries = [];
     state.detail = { ...detail, current_summary: null, processing: true };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("Writing the summary…")).toBeVisible();
@@ -508,6 +512,7 @@ describe("the meeting page", () => {
 
   it("says there is no summary once nothing is being written", () => {
     state.summary = undefined;
+    state.summaries = [];
     state.detail = { ...detail, current_summary: null };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("No summary for this meeting.")).toBeVisible();
@@ -616,9 +621,7 @@ describe("the meeting page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Agreed Friday." } });
     fireEvent.change(screen.getByLabelText("Decisions, one a line"), {
-      target: { value: "Release on Friday
-
- Freeze on Thursday " },
+      target: { value: "Release on Friday\n\n Freeze on Thursday " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

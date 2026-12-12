@@ -393,7 +393,8 @@ export function useCalendarSettings() {
   });
   const saved = (settings: CalendarSettings) => {
     client.setQueryData(qk.meetings.calendarSettings(), settings);
-    return client.invalidateQueries({ queryKey: qk.meetings.upcoming() });
+    // Exact: the rule's own key sits under the calendar's, and was just set from the answer.
+    return client.invalidateQueries({ queryKey: qk.meetings.upcoming(), exact: true });
   };
   const save = useMutation({
     mutationFn: (body: CalendarSettingsWrite) => setCalendarSettings(body),
