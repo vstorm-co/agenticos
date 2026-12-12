@@ -59,7 +59,7 @@ import {
 } from "./usage-meter";
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
-import { usePhoneChatBarSlot } from "./phone-chat-bar";
+import { usePhoneChatBarSlot, usePhoneChatBarTitle } from "./phone-chat-bar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
@@ -1563,6 +1563,9 @@ function ChatUIContent({
   // On a phone the ⋯ sits in the bar over the transcript, and the workspace is a
   // row in it: the folder button stays mounted, hidden, as the one that opens it.
   const barSlot = usePhoneChatBarSlot();
+  usePhoneChatBarTitle(
+    conversationActions && !accessState ? conversationActions.title || t("newChat") : null,
+  );
   const menuInBar = mainChat && phoneLayout && barSlot !== null;
   const hasWorkspace = conversationId !== null && messages.length > 0;
   const openWorkspace = () =>
