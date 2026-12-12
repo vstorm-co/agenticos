@@ -569,6 +569,24 @@ async def add_version_lines(
     await db.flush()
 
 
+async def set_chat_run(db: AsyncSession, message_id: UUID, run_id: UUID) -> None:
+    """Record the run answering a chat message, as the run opens."""
+    await db.execute(
+        sql_update(MeetingChatMessage)
+        .where(MeetingChatMessage.id == message_id)
+        .values(run_id=run_id)
+    )
+
+
+async def set_summary_run(db: AsyncSession, summary_id: UUID, run_id: UUID) -> None:
+    """Record the run writing a summary - and the decisions it keeps - as the run opens."""
+    await db.execute(
+        sql_update(MeetingSummary)
+        .where(MeetingSummary.id == summary_id)
+        .values(run_id=run_id, memory_run_id=run_id)
+    )
+
+
 async def lines_read(db: AsyncSession, meetings: Sequence[Meeting]) -> dict[UUID, int]:
     """Meeting id -> how many lines the transcript version it reads holds."""
     result = await db.execute(

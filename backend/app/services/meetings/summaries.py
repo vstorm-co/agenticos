@@ -36,7 +36,6 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import anyio
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import MEETING_ASSISTANT
@@ -698,11 +697,7 @@ async def _run(
 
         async def opened(run: AgentRun) -> None:
             if run.parent_run_id is None:
-                await db.execute(
-                    sql_update(MeetingSummary)
-                    .where(MeetingSummary.id == summary_id)
-                    .values(run_id=run.id, memory_run_id=run.id)
-                )
+                await meeting_repo.set_summary_run(db, summary_id, run.id)
 
         try:
             result = await SystemAgentRunner(db).run(

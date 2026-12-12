@@ -17,7 +17,6 @@ from datetime import datetime
 from uuid import UUID
 
 import anyio
-from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -199,11 +198,7 @@ async def _run(
 
         async def opened(run: AgentRun) -> None:
             if run.parent_run_id is None:
-                await db.execute(
-                    sql_update(MeetingChatMessage)
-                    .where(MeetingChatMessage.id == payload.message_id)
-                    .values(run_id=run.id)
-                )
+                await meeting_repo.set_chat_run(db, payload.message_id, run.id)
 
         try:
             answer, run = await AgentRunnerService(db).execute(
