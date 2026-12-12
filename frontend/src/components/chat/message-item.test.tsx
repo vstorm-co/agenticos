@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MessageItem } from "./message-item";
 import { MainChatContext } from "./main-chat-context";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
+import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import * as motion from "@/lib/motion";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TurnParts } from "./turn-parts";
@@ -515,6 +516,23 @@ describe("the ordered timeline", () => {
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
         "Here you go.\n\n" + draftsAsText(draftsOf([write])),
       );
+    });
+
+    it("copies a part the person corrected as corrected, not as the agent wrote it", async () => {
+      // Codex on #3959: the card showed the correction, the message's Copy the original.
+      useDraftCorrectionsStore.getState().correct(correctionKey("tc-d", 0, 0), "Hi Marta!");
+      try {
+        item({ content: "Here you go.", toolCalls: [write] });
+
+        await openActions();
+        await userEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+
+        const copied = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0];
+        expect(copied).toContain("Hi Marta!");
+        expect(copied).not.toContain("Hi Marta,");
+      } finally {
+        useDraftCorrectionsStore.getState().reset();
+      }
     });
 
     it("offers the copy action when the draft is all the turn produced", async () => {

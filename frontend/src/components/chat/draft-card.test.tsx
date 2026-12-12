@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DraftCardView, TurnDrafts } from "./draft-card";
+import { useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import { type DraftCard, type DraftField } from "@/lib/drafts";
 import type { ToolCall } from "@/types";
 
@@ -10,6 +11,7 @@ const writeText = vi.fn().mockResolvedValue(undefined);
 const write = vi.fn().mockResolvedValue(undefined);
 
 beforeEach(() => {
+  useDraftCorrectionsStore.getState().reset();
   writeText.mockClear();
   write.mockClear();
   vi.stubGlobal("navigator", { clipboard: { writeText, write } });

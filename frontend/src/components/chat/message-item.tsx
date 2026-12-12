@@ -38,6 +38,7 @@ import { isRenderSafeImage } from "@/lib/file-kinds";
 import { FileCard, FileIcon } from "@/components/files";
 import { extractSources, toolCallsOf } from "@/lib/chat-sources";
 import { draftsOf, withDraftText } from "@/lib/drafts";
+import { useDraftCorrectionsStore, withCorrections } from "@/stores/draft-corrections-store";
 import type { DelegateRef } from "@/lib/delegations";
 import type { AskedBefore } from "@/components/datasets/follows-on";
 import { publishedApps, PublishedArtifactResult } from "./tool-results/artifact";
@@ -175,6 +176,7 @@ export const MessageItem = memo(function MessageItem({
   const openSources = useSourcesPanelStore((s) => s.open);
   const toggleSources = useSourcesPanelStore((s) => s.toggle);
   const sourcesExpanded = useSourcesPanelStore((s) => s.isOpen && s.messageId === message.id);
+  const corrections = useDraftCorrectionsStore((s) => s.texts);
   const { user: authUser } = useAuthStore();
   // A teammate's words in a project's chat: theirs, not the reader's "You".
   const teammate =
@@ -222,7 +224,10 @@ export const MessageItem = memo(function MessageItem({
   const routines = !isUser && authUser ? writtenRoutines(toolCallsOf(message)) : [];
   const watches = !isUser && authUser ? writtenWatches(toolCallsOf(message)) : [];
   // What the Copy action takes: the answer and the drafts the turn wrote, as plain text.
-  const copyText = withDraftText(message.content, isUser ? [] : draftsOf(toolCallsOf(message)));
+  const copyText = withDraftText(
+    message.content,
+    isUser ? [] : withCorrections(draftsOf(toolCallsOf(message)), corrections),
+  );
   const onCiteClick = hasSources
     ? (index: number) => openSources(sources, index, message.id)
     : undefined;

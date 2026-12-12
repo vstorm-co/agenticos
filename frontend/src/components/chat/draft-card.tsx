@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent } from "react";
+import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import { useTranslations } from "next-intl";
 import { FilePenLine } from "lucide-react";
 
@@ -26,7 +27,8 @@ export function DraftCardView({
   const t = useTranslations("chat.drafts");
   const [open, setOpen] = useState(0);
   // The person's own versions, by version and part, shown and copied in place of the agent's.
-  const [edited, setEdited] = useState<Record<string, string>>({});
+  const edited = useDraftCorrectionsStore((state) => state.texts);
+  const correct = useDraftCorrectionsStore((state) => state.correct);
   const id = useId();
   const selected = Math.min(open, card.versions.length - 1);
   const version = card.versions[selected]!;
@@ -98,7 +100,7 @@ export function DraftCardView({
         aria-labelledby={tabbed ? `${id}-tab-${selected}` : undefined}
       >
         {version.fields.map((field, index) => {
-          const key = `${selected}:${index}`;
+          const key = correctionKey(card.id, selected, index);
           const mine = edited[key];
           return (
             <DraftSegment
@@ -114,7 +116,7 @@ export function DraftCardView({
                         field: index,
                         text,
                       });
-                      setEdited((before) => ({ ...before, [key]: text }));
+                      correct(key, text);
                       return lesson_queued;
                     }
               }

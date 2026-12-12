@@ -7,6 +7,7 @@ import { useAgentSelectionStore } from "./agent-selection-store";
 import { useBrowserPanelStore } from "./browser-panel-store";
 import { useChatStore } from "./chat-store";
 import { useConversationStore } from "./conversation-store";
+import { useDraftCorrectionsStore } from "./draft-corrections-store";
 import { useFilePreviewStore } from "./file-preview-store";
 import { useOnboardingStore } from "./onboarding-store";
 import { useOrgStore } from "./org-store";
@@ -37,6 +38,7 @@ export function resetTenantState(): void {
   useConversationStore.getState().reset();
   useWorkOnStore.getState().resetDraft();
   useChatStore.getState().clearMessages();
+  useDraftCorrectionsStore.getState().reset();
   useChatStore.getState().setStreaming(false);
   useWorkingStore.getState().reset();
   useFilePreviewStore.getState().close();
