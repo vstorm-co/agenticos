@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -206,6 +206,18 @@ export function LinkedTableView({
     enabled: !!table && !awaitingView && !viewHidden && (layout === "table" || layout === "list"),
     refetchInterval: REFRESH_MS,
   });
+  // A board's lanes and a calendar's range are their own queries, all under the
+  // table's records: refresh them on the same beat as the list (Codex on #3959).
+  const client = useQueryClient();
+  const delegated = !!table && (layout === "board" || layout === "calendar");
+  useEffect(() => {
+    if (!delegated) return;
+    const timer = window.setInterval(
+      () => void client.invalidateQueries({ queryKey: qk.tables.recordsAll(directive.table) }),
+      REFRESH_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [client, delegated, directive.table]);
 
   if (isLoading || (table && directive.view && viewsLoading))
     return <div aria-busy="true" className="bg-muted/40 my-4 h-24 animate-pulse rounded-xl" />;

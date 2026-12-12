@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -348,6 +348,27 @@ describe("a record document's blocks", () => {
     document(`\`\`\`table-view\ntable: ${DEALS}\nlayout: board\n\`\`\`\n`);
     expect(await screen.findByText("Deals")).toBeTruthy();
     expect(await screen.findByText("Won")).toBeTruthy();
+  });
+
+  it("reads a board's lanes again on the list's beat while the page stays open", async () => {
+    // Codex on #3959: only the list polled, so a board kept its first records.
+    const timers: Array<() => void> = [];
+    const every = vi.spyOn(window, "setInterval").mockImplementation(((tick: () => void) => {
+      timers.push(tick);
+      return 0;
+    }) as never);
+    try {
+      document(`\`\`\`table-view\ntable: ${DEALS}\nlayout: board\n\`\`\`\n`);
+      expect(await screen.findByText("Won")).toBeTruthy();
+      await waitFor(() => expect(timers.length).toBeGreaterThan(0));
+      const before = vi.mocked(apiClient.post).mock.calls.length;
+      act(() => timers.forEach((tick) => tick()));
+      await waitFor(() =>
+        expect(vi.mocked(apiClient.post).mock.calls.length).toBeGreaterThan(before),
+      );
+    } finally {
+      every.mockRestore();
+    }
   });
 
   it("draws a saved calendar, and lists the rows of a calendar view that has no dates set", async () => {
