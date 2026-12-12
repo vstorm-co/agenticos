@@ -24,6 +24,7 @@ from app.schemas.meeting import GoogleMeetConfig, MeetingErase
 from app.services.access import PROJECT, resolve_access
 from app.services.background_jobs import enqueue
 from app.services.meetings.google_meet import meet_url
+from app.services.meetings.summaries import queue_summary
 from app.services.meetings.teams import teams_url
 from app.services.meetings.transcripts import audio_prefix
 from app.services.sandbox_connection import SandboxConnectionService
@@ -398,10 +399,11 @@ class MeetingService:
             meeting.transcript_lines = 0
             meeting.current_version = LIVE_VERSION
             meeting.transcript_erased_at = now
-        if (parts.audio or parts.transcript) and meeting.final_status in (
+        pass_cancelled = (parts.audio or parts.transcript) and meeting.final_status in (
             FinalPassStatus.QUEUED.value,
             FinalPassStatus.RUNNING.value,
-        ):
+        )
+        if pass_cancelled:
             meeting.final_status = FinalPassStatus.UNAVAILABLE.value
             meeting.final_error = None
         if parts.summary:
@@ -414,6 +416,14 @@ class MeetingService:
         if parts.records:
             await meeting_repo.erase_records(self.db, meeting.id)
             meeting.records_erased_at = now
+        if (
+            pass_cancelled
+            and meeting.current_summary is None
+            and not await meeting_repo.summary_in_progress(self.db, meeting.id)
+        ):
+            # The summary waited for the pass, which no longer comes: the transcript
+            # kept is summarized now, unless it or the summary went with this erasure.
+            await queue_summary(self.db, meeting, created_by=None)
         meeting.revision += 1
         await self.db.flush()
         return meeting

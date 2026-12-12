@@ -5,7 +5,7 @@ import { Video } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
-import { ListCard, ListCardEmpty } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty } from "@/components/ui";
 import { useMeetings } from "@/hooks/use-meetings";
 import { ROUTES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/utils";
@@ -17,14 +17,15 @@ export function MeetingList() {
   const tc = useTranslations("common");
   const locale = useLocale();
   const name = useMeetingName();
-  const { meetings, isLoading, error, refetch } = useMeetings();
+  const { meetings, total, hasMore, loadMore, isLoadingMore, isLoading, error, refetch } =
+    useMeetings();
 
   return (
     <ListCard
       fill
       namedByPage
       title={t("title")}
-      counted={isLoading || error ? null : t("count", { count: meetings.length })}
+      counted={isLoading || error ? null : t("count", { count: total })}
       empty={!isLoading && !error && meetings.length === 0}
       contentClassName="p-0"
       headerTour="meetings-list"
@@ -54,6 +55,19 @@ export function MeetingList() {
               </Link>
             </li>
           ))}
+          {hasMore && (
+            <li className="px-4 py-3 sm:px-5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="touch:min-h-11"
+                disabled={isLoadingMore}
+                onClick={loadMore}
+              >
+                {t("loadMore")}
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </ListCard>

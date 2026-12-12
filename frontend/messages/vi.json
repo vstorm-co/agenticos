@@ -17711,6 +17711,7 @@
     "untitled": "{platform, select, google_meet {Cuộc gọi Google Meet} teams {Cuộc gọi Teams} other {Cuộc gọi}}",
     "count": "{count, plural, other {# cuộc họp}}",
     "lines": "{count, plural, other {# dòng}}",
+    "loadMore": "Tải thêm",
     "emptyTitle": "Chưa có cuộc họp nào",
     "emptyBody": "Gửi bot tới một liên kết Google Meet hoặc Teams, hoặc để bot tham gia các cuộc gọi trong lịch của bạn.",
     "defaultAgent": "Tác tử AgenticOS",

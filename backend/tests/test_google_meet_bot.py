@@ -1232,9 +1232,15 @@ class TestChatNotice:
         notice = core.notice_text("Notes", "Meet", audio_days=7)
 
         assert notice.startswith("Notes: this call is being transcribed for the person who sent me")
-        assert "a recording of its audio that is kept for 7 days only to transcribe it" in notice
+        assert "an audio recording kept 7 days only to transcribe it" in notice
         assert "don't record audio" not in notice
         assert "won't speak" in notice
+
+    @pytest.mark.parametrize("platform", ["Meet", "Teams"])
+    async def test_the_longest_notice_a_member_can_set_fits_the_chat(self, platform):
+        longest = core.notice_text("N" * 100, platform, audio_days=90, answers=True)
+
+        assert len(longest) <= gm.GoogleMeetBot.chat.limit
 
     async def test_a_recording_bot_writes_the_recording_notice_into_the_chat(self):
         page = chat_page()
@@ -1444,9 +1450,7 @@ class TestChatAnswers:
         assert all(chats == [] for chats in sink.chats[1:])
 
     async def test_its_notice_says_how_to_ask_it(self):
-        assert ASKING.endswith(
-            "To ask me something, write @Notes in this chat; everyone here reads my answer."
-        )
+        assert ASKING.endswith("To ask me, write @Notes here; everyone reads my answer.")
 
     async def test_a_reply_the_chat_never_shows_is_reported_unsent(self):
         page = answering_page(reply_shows=False)

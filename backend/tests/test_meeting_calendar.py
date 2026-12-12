@@ -156,6 +156,24 @@ class TestOutlookEvents:
         assert (event.starts_at, event.ends_at) == (START, START + timedelta(minutes=45))
         assert not event.one_on_one
 
+    def test_a_booked_room_is_no_one_in_the_call(self):
+        event = outlook_event(
+            ACCOUNT,
+            outlook(
+                attendees=[
+                    {"type": "required", "emailAddress": {"address": "ann@example.com"}},
+                    {"type": "optional", "emailAddress": {"address": "bob@example.com"}},
+                    {"type": "resource", "emailAddress": {"address": "room@example.com"}},
+                ]
+            ),
+        )
+
+        assert event is not None and event.one_on_one
+        assert [person["email"] for person in event.attendees] == [
+            "ann@example.com",
+            "bob@example.com",
+        ]
+
     def test_a_link_in_the_location_or_preview_counts(self):
         located = outlook_event(
             ACCOUNT, outlook(onlineMeeting=None, location={"displayName": MEET})

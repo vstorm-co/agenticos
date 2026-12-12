@@ -32,8 +32,20 @@ CAPTURE_JS = r"""
 (() => {
   if (window.__agenticosAudio) return;
   const tracks = [];
+  const state = { ctx: null, dest: null, joined: new Set(), recorder: null, ready: [], type: '' };
+  const connect = (track) => {
+    if (!state.dest || state.joined.has(track) || track.readyState !== 'live') return;
+    try {
+      state.ctx.createMediaStreamSource(new MediaStream([track])).connect(state.dest);
+      state.joined.add(track);
+    } catch (error) {}
+  };
+  // A track that arrives while recording is mixed in at once, so its first words are
+  // kept; the sweep on each drain only catches one this missed.
   const remember = (track) => {
-    if (track && track.kind === 'audio' && !tracks.includes(track)) tracks.push(track);
+    if (!track || track.kind !== 'audio') return;
+    if (!tracks.includes(track)) tracks.push(track);
+    connect(track);
   };
   for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) {
     const Native = window[name];
@@ -48,7 +60,6 @@ CAPTURE_JS = r"""
     Wrapped.__agenticosWrapped = true;
     window[name] = Wrapped;
   }
-  const state = { ctx: null, dest: null, joined: new Set(), recorder: null, ready: [], type: '' };
   const fromElements = () => {
     for (const el of document.querySelectorAll('audio, video')) {
       const stream = el.srcObject;
@@ -57,13 +68,7 @@ CAPTURE_JS = r"""
   };
   const join = () => {
     fromElements();
-    for (const track of tracks) {
-      if (state.joined.has(track) || track.readyState !== 'live') continue;
-      try {
-        state.ctx.createMediaStreamSource(new MediaStream([track])).connect(state.dest);
-        state.joined.add(track);
-      } catch (error) {}
-    }
+    tracks.forEach(connect);
   };
   const encode = (blob) => new Promise((resolve) => {
     const reader = new FileReader();

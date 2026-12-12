@@ -46,6 +46,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 const meeting = (overrides: Partial<MeetingDetail> = {}) =>
   ({ id: "m1", status: "ended", current_summary: null, ...overrides }) as MeetingDetail;
+const page = (items: MeetingDetail[], total = items.length) => ({ items, total });
 
 afterEach(() => {
   vi.useRealTimers();
@@ -54,20 +55,39 @@ afterEach(() => {
 
 describe("useMeetings", () => {
   it("is empty until the list arrives", async () => {
-    api.listMeetings.mockResolvedValue([meeting()]);
+    api.listMeetings.mockResolvedValue(page([meeting()]));
     const { result } = renderHook(() => useMeetings(), { wrapper });
 
     expect(result.current.meetings).toEqual([]);
     await waitFor(() => expect(result.current.meetings).toEqual([meeting()]));
+    expect(result.current.total).toBe(1);
+    expect(result.current.hasMore).toBe(false);
+  });
+
+  it("reads older meetings a page at a time, each shown once", async () => {
+    const newest = Array.from({ length: 50 }, (_, i) => meeting({ id: `m${i}` }));
+    // A meeting sent meanwhile pushes the last of the first page onto the second.
+    api.listMeetings.mockImplementation(async (skip = 0) =>
+      skip === 0 ? page(newest, 52) : page([newest[49], meeting({ id: "old" })], 52),
+    );
+    const { result } = renderHook(() => useMeetings(), { wrapper });
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+
+    act(() => result.current.loadMore());
+
+    await waitFor(() => expect(result.current.meetings).toHaveLength(51));
+    expect(api.listMeetings).toHaveBeenLastCalledWith(50);
+    expect(result.current.meetings.at(-1)?.id).toBe("old");
+    expect(result.current.hasMore).toBe(false);
   });
 
   it("reads the list again while a bot is in a call, and not once none is", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    api.listMeetings.mockResolvedValue([meeting({ status: "in_call" })]);
+    api.listMeetings.mockResolvedValue(page([meeting({ status: "in_call" })]));
     renderHook(() => useMeetings(), { wrapper });
     await waitFor(() => expect(api.listMeetings).toHaveBeenCalledTimes(1));
 
-    api.listMeetings.mockResolvedValue([meeting()]);
+    api.listMeetings.mockResolvedValue(page([meeting()]));
     await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
     await waitFor(() => expect(api.listMeetings).toHaveBeenCalledTimes(2));
     await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));

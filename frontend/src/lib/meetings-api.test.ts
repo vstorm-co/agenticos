@@ -35,8 +35,14 @@ describe("the meetings API", () => {
   it("lists the meetings a person may read", async () => {
     client.get.mockResolvedValueOnce({ items: [{ id: "m1" }], total: 1 });
 
-    expect(await listMeetings()).toEqual([{ id: "m1" }]);
-    expect(client.get).toHaveBeenCalledWith("/meetings", { params: { limit: "100" } });
+    expect(await listMeetings()).toEqual({ items: [{ id: "m1" }], total: 1 });
+    expect(client.get).toHaveBeenCalledWith("/meetings", { params: { skip: "0", limit: "50" } });
+
+    client.get.mockResolvedValueOnce({ items: [], total: 1 });
+    await listMeetings(50);
+    expect(client.get).toHaveBeenLastCalledWith("/meetings", {
+      params: { skip: "50", limit: "50" },
+    });
   });
 
   it("reads one meeting and what it captured by its id", async () => {

@@ -273,6 +273,32 @@ class TestNoResurrection:
 
         assert erased.final_status == FinalPassStatus.UNAVAILABLE.value
 
+    @pytest.mark.parametrize(
+        ("parts", "queued"),
+        [
+            (MeetingErase(audio=True), 1),
+            (MeetingErase(audio=True, summary=True), 0),
+            (MeetingErase(transcript=True), 0),
+        ],
+        ids=["audio", "audio_and_summary", "transcript"],
+    )
+    async def test_a_pass_the_erase_cancels_leaves_the_kept_transcript_summarized(
+        self, db, world, parts, queued
+    ):
+        meeting, _ = await ended_meeting(db, world)
+        # The summary waited for the pass.
+        meeting.final_status = FinalPassStatus.QUEUED.value
+        meeting.current_summary = None
+
+        await MeetingService(db).erase(meeting, parts)
+
+        waiting = await db.scalars(
+            select(MeetingSummary).where(
+                MeetingSummary.meeting_id == meeting.id, MeetingSummary.status == "queued"
+            )
+        )
+        assert len(waiting.all()) == queued
+
     async def test_a_final_pass_ending_after_the_erase_writes_nothing_back(self, db, world):
         meeting, _ = await ended_meeting(db, world)
         meeting.final_status = FinalPassStatus.RUNNING.value

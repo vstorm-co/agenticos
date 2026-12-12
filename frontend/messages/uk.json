@@ -17492,6 +17492,7 @@
     "untitled": "{platform, select, google_meet {Дзвінок Google Meet} teams {Дзвінок Teams} other {Дзвінок}}",
     "count": "{count, plural, one {# зустріч} few {# зустрічі} many {# зустрічей} other {# зустрічі}}",
     "lines": "{count, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}",
+    "loadMore": "Завантажити ще",
     "emptyTitle": "Зустрічей ще немає",
     "emptyBody": "Надішліть бота за посиланням Google Meet або Teams чи дозвольте йому приєднуватися до дзвінків із вашого календаря.",
     "defaultAgent": "Агент AgenticOS",

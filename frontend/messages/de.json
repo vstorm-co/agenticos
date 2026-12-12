@@ -17344,6 +17344,7 @@
     "untitled": "{platform, select, google_meet {Google-Meet-Anruf} teams {Teams-Anruf} other {Anruf}}",
     "count": "{count, plural, one {# Meeting} other {# Meetings}}",
     "lines": "{count, plural, one {# Zeile} other {# Zeilen}}",
+    "loadMore": "Mehr laden",
     "emptyTitle": "Noch keine Meetings",
     "emptyBody": "Senden Sie einen Bot zu einem Google-Meet- oder Teams-Link oder lassen Sie ihn den Anrufen in Ihrem Kalender beitreten.",
     "defaultAgent": "AgenticOS-Agent",

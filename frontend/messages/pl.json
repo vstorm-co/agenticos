@@ -16874,6 +16874,7 @@
     "untitled": "{platform, select, google_meet {Rozmowa Google Meet} teams {Rozmowa w Teams} other {Rozmowa}}",
     "count": "{count, plural, one {# spotkanie} few {# spotkania} many {# spotkań} other {# spotkania}}",
     "lines": "{count, plural, one {# linia} few {# linie} many {# linii} other {# linii}}",
+    "loadMore": "Wczytaj więcej",
     "emptyTitle": "Nie ma jeszcze spotkań",
     "emptyBody": "Wyślij bota na link Google Meet lub Teams albo pozwól mu dołączać do rozmów z twojego kalendarza.",
     "defaultAgent": "Agent AgenticOS",

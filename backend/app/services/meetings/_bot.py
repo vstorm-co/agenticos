@@ -558,19 +558,19 @@ def chat_text(text: str, limit: int) -> str:
 def notice_text(
     guest_name: str, platform: str, audio_days: int | None = None, *, answers: bool = False
 ) -> str:
-    """What the bot writes in the call's chat once it is let in."""
+    """What the bot writes in the call's chat once it is let in.
+
+    Sent whole, never split: with the longest guest name and retention a member
+    may set, it stays within the 500 characters a call's chat takes.
+    """
     if audio_days is None:
         source = f"from {platform}'s live captions for the person who sent me. I don't record audio"
     else:
         source = (
-            f"for the person who sent me, from {platform}'s live captions and a recording of its "
-            f"audio that is kept for {audio_days} days only to transcribe it. I don't play or share it"
+            f"for the person who sent me, from {platform}'s live captions and an audio "
+            f"recording kept {audio_days} days only to transcribe it. I never share it"
         )
-    asking = (
-        f" To ask me something, write @{guest_name} in this chat; everyone here reads my answer."
-        if answers
-        else ""
-    )
+    asking = f" To ask me, write @{guest_name} here; everyone reads my answer." if answers else ""
     return (
         f"{guest_name}: this call is being transcribed {source} and I won't speak. "
         f"If you object, ask them or the host to remove me.{asking}"

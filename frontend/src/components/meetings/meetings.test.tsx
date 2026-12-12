@@ -11,6 +11,8 @@ const push = vi.fn();
 const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
 const state = vi.hoisted(() => ({
   meetings: [] as MeetingItem[],
+  total: 0,
+  loadMore: vi.fn(),
   detail: undefined as MeetingDetail | undefined,
   summary: undefined as Summary | undefined,
   live: false,
@@ -26,6 +28,10 @@ vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [{ id: "a1", name: "Sale
 vi.mock("@/hooks/use-meetings", () => ({
   useMeetings: () => ({
     meetings: state.meetings,
+    total: state.total,
+    hasMore: state.meetings.length < state.total,
+    loadMore: state.loadMore,
+    isLoadingMore: false,
     isLoading: false,
     error: null,
     refetch: vi.fn(),
@@ -166,6 +172,8 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
 beforeEach(() => {
   push.mockReset();
   state.meetings = [];
+  state.total = 0;
+  state.loadMore = vi.fn();
   state.detail = detail;
   state.summary = summary;
   state.live = false;
@@ -192,6 +200,16 @@ describe("the meeting list", () => {
       "/meetings/m1",
     );
     expect(screen.getByText("12 lines")).toBeVisible();
+  });
+
+  it("counts every meeting and loads the older ones on request", () => {
+    state.meetings = [item];
+    state.total = 51;
+    render(<MeetingList />);
+
+    expect(screen.getByText("51 meetings")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(state.loadMore).toHaveBeenCalled();
   });
 
   it("says how to start when there are none", () => {

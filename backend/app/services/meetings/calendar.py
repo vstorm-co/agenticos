@@ -250,8 +250,11 @@ def google_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
 def outlook_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
     """An Outlook calendar event as a call, or `None` when it has no call link or time."""
     event = _object(item)
+    # A booked room or piece of equipment is an attendee, but no one in the call.
     people = [
-        _object(_object(person).get("emailAddress")) for person in _items(event.get("attendees"))
+        _object(attendee.get("emailAddress"))
+        for person in _items(event.get("attendees"))
+        if (attendee := _object(person)).get("type") != "resource"
     ]
     return _event(
         account_id,

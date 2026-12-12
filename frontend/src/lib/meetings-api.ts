@@ -176,12 +176,18 @@ export interface SendBot {
 
 const base = (id: string) => `/meetings/${id}`;
 
-export async function listMeetings(): Promise<MeetingItem[]> {
-  const page = await apiClient.get<{ items: MeetingItem[] }>("/meetings", {
-    params: { limit: "100" },
-  });
-  return page.items;
+export interface MeetingListPage {
+  items: MeetingItem[];
+  total: number;
 }
+
+/** How many meetings one page of the list holds. */
+export const MEETING_PAGE_SIZE = 50;
+
+export const listMeetings = (skip = 0) =>
+  apiClient.get<MeetingListPage>("/meetings", {
+    params: { skip: String(skip), limit: String(MEETING_PAGE_SIZE) },
+  });
 
 export const getMeeting = (id: string) => apiClient.get<MeetingDetail>(base(id));
 

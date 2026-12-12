@@ -17634,6 +17634,7 @@
     "untitled": "{platform, select, google_meet {Chamada do Google Meet} teams {Chamada do Teams} other {Chamada}}",
     "count": "{count, plural, one {# reunião} other {# reuniões}}",
     "lines": "{count, plural, one {# linha} other {# linhas}}",
+    "loadMore": "Carregar mais",
     "emptyTitle": "Ainda não há reuniões",
     "emptyBody": "Envie um bot para um link do Google Meet ou do Teams, ou deixe-o entrar nas chamadas da sua agenda.",
     "defaultAgent": "Agente AgenticOS",

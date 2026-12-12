@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addTasks,
@@ -26,6 +26,7 @@ import {
   type MeetingDetail,
   type MeetingErase,
   type MeetingItem,
+  type MeetingListPage,
   type SendBot,
 } from "@/lib/meetings-api";
 import { qk } from "@/lib/query-keys";
@@ -33,21 +34,39 @@ import { qk } from "@/lib/query-keys";
 /** How often a meeting whose bot is in the call is read again. */
 export const LIVE_REFRESH_MS = 5_000;
 
+const holdsLive = (page: MeetingListPage) => page.items.some((meeting) => isLive(meeting.status));
+
 /**
  * The meetings the person may read, newest first (#2093). Read again every few
  * seconds while a bot of theirs is on its way in or in a call, so its status moves.
  */
 export function useMeetings() {
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: qk.meetings.list(),
-    queryFn: listMeetings,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => listMeetings(pageParam),
+    // An offset page: the next one starts after every meeting read so far.
+    getNextPageParam: (last, pages) => {
+      const read = pages.reduce((sum, page) => sum + page.items.length, 0);
+      return last.items.length > 0 && read < last.total ? read : undefined;
+    },
     refetchInterval: (current) =>
-      (current.state.data ?? []).some((meeting: MeetingItem) => isLive(meeting.status))
-        ? LIVE_REFRESH_MS
-        : false,
+      current.state.data?.pages.some(holdsLive) ? LIVE_REFRESH_MS : false,
   });
+  // A meeting sent while older pages load shifts them by one; it is shown once.
+  const seen = new Set<string>();
+  const meetings: MeetingItem[] = [];
+  for (const meeting of (query.data?.pages ?? []).flatMap((page) => page.items)) {
+    if (seen.has(meeting.id)) continue;
+    seen.add(meeting.id);
+    meetings.push(meeting);
+  }
   return {
-    meetings: query.data ?? [],
+    meetings,
+    total: query.data?.pages.at(-1)?.total ?? 0,
+    hasMore: query.hasNextPage,
+    loadMore: () => void query.fetchNextPage(),
+    isLoadingMore: query.isFetchingNextPage,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

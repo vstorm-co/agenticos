@@ -17634,6 +17634,7 @@
     "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
     "count": "{count, plural, one {# vergadering} other {# vergaderingen}}",
     "lines": "{count, plural, one {# regel} other {# regels}}",
+    "loadMore": "Meer laden",
     "emptyTitle": "Nog geen vergaderingen",
     "emptyBody": "Stuur een bot naar een Google Meet- of Teams-link, of laat hem deelnemen aan de gesprekken in je agenda.",
     "defaultAgent": "AgenticOS-agent",

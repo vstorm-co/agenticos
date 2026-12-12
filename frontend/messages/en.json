@@ -17750,6 +17750,7 @@
     "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
     "count": "{count, plural, one {# meeting} other {# meetings}}",
     "lines": "{count, plural, one {# line} other {# lines}}",
+    "loadMore": "Load more",
     "emptyTitle": "No meetings yet",
     "emptyBody": "Send a bot to a Google Meet or Teams link, or let it join the calls on your calendar.",
     "defaultAgent": "AgenticOS agent",
