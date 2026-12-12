@@ -1,5 +1,5 @@
 ---
-source_sha: "aaa413b1e970"
+source_sha: "9531aeec3e01"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1204,7 +1204,9 @@ Twarz osoby ma kropkę, która mówi, czy można się z nią teraz skontaktować
 
 Kropka pojawia się przy twarzach na górze wspólnego czatu, w menu `@`, przy czatach projektu, przy rekordzie tabeli zapisanym przez osobę, na twarzy w karcie osoby i na Twojej własnej twarzy u dołu paska bocznego. W menu `@` osoby dostępne są na początku. Przyjście albo zmiana statusu widać od razu; przejście w offline w ciągu minuty. Agenci zachowują kropkę opisaną w [Twoi agenci w pasku bocznym](#agents-sidebar).
 
-Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”. Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. **Wyczyść status** usuwa status przed jego końcem. Status należy do organizacji, którą masz otwartą, a pozycja w menu pokazuje ten, który teraz widzą inni.
+Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”.
+
+Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa Twoje Skupienie, powiadomienie push o tym, że ktoś Cię wspomniał, nadal przychodzi, ale bez dźwięku i wibracji; pozostałe powiadomienia push się nie zmieniają. **Wyczyść status** usuwa status przed jego końcem. Status należy do organizacji, którą masz otwartą, a pozycja w menu pokazuje ten, który teraz widzą inni.
 
 Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
 

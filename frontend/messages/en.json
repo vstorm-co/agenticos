@@ -31025,6 +31025,8 @@
     "state": "Status",
     "focus": "Focus",
     "away": "Away",
+    "focusMeans": "Mention notifications reach your devices without a sound.",
+    "awayMeans": "Colleagues see that you are out and when you are back.",
     "until": "Until",
     "untilHint": "In your time zone, {zone}. Focus lasts up to 24 hours, Away up to 30 days.",
     "text": "What you are doing (optional)",

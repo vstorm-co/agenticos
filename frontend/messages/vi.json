@@ -31025,6 +31025,8 @@
     "state": "Trạng thái",
     "focus": "Tập trung",
     "away": "Vắng mặt",
+    "focusMeans": "Thông báo nhắc đến bạn đến thiết bị của bạn mà không có âm thanh.",
+    "awayMeans": "Đồng nghiệp thấy bạn đang vắng mặt và khi nào bạn quay lại.",
     "until": "Đến",
     "untilHint": "Theo múi giờ của bạn, {zone}. Tập trung kéo dài tối đa 24 giờ, vắng mặt tối đa 30 ngày.",
     "text": "Bạn đang làm gì (không bắt buộc)",

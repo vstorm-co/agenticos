@@ -27795,6 +27795,8 @@
     "state": "Durum",
     "focus": "Odak",
     "away": "Uzakta",
+    "focusMeans": "Bahsedilme bildirimleri cihazlarınıza sessiz ulaşır.",
+    "awayMeans": "İş arkadaşlarınız dışarıda olduğunuzu ve ne zaman döneceğinizi görür.",
     "until": "Bitiş",
     "untilHint": "Saat diliminizde, {zone}. Odak en fazla 24 saat, uzakta en fazla 30 gün sürer.",
     "text": "Ne yapıyorsunuz (isteğe bağlı)",

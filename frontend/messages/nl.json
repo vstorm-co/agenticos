@@ -30909,6 +30909,8 @@
     "state": "Status",
     "focus": "Focus",
     "away": "Afwezig",
+    "focusMeans": "Meldingen van vermeldingen komen zonder geluid binnen op je apparaten.",
+    "awayMeans": "Collega's zien dat je weg bent en wanneer je terug bent.",
     "until": "Tot",
     "untilHint": "In je tijdzone, {zone}. Focus duurt hoogstens 24 uur, Afwezig hoogstens 30 dagen.",
     "text": "Waar je mee bezig bent (optioneel)",

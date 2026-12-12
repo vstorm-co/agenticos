@@ -152,11 +152,14 @@ def _payload(message: PushMessage, session_id: uuid.UUID | None) -> bytes:
     title, body, url = message.title, message.body, message.url
 
     def encode(title: str, body: str, url: str) -> bytes:
+        # A quiet message plays nothing and waits in the notification center
+        # without lighting the screen (#3902).
+        quiet = {"interruption-level": "passive"} if message.silent else {"sound": "default"}
         return json.dumps(
             {
                 "aps": {
                     "alert": {"title": title, "body": body},
-                    "sound": "default",
+                    **quiet,
                     "thread-id": "agenticos",
                 },
                 "url": url,

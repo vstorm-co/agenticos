@@ -1180,7 +1180,9 @@ A person's face carries a dot that says whether they can be reached now. Green m
 
 The dot appears on the faces at the top of a shared chat, in the `@` menu, on a project's chats, on a table record written by a person, on the face in a person's card and on your own face at the foot of the sidebar. In the `@` menu the available people come first. An arrival or a status change shows at once; going offline shows within a minute. Agents keep the dot described in [Your agents in the sidebar](#agents-sidebar).
 
-Set your own status from **Status** in the account menu at the foot of the sidebar. **Focus for an hour** and **Away until** nine tomorrow morning take one click, on your own clock. **Custom…** opens a dialog for Focus or Away, an end time in your time zone and a line of text such as "Back at 3". Focus lasts at most 24 hours and Away at most 30 days. **Clear status** removes a status before it ends. A status belongs to the organization you have open, and the item shows the one colleagues see now.
+Set your own status from **Status** in the account menu at the foot of the sidebar. **Focus for an hour** and **Away until** nine tomorrow morning take one click, on your own clock. **Custom…** opens a dialog for Focus or Away, an end time in your time zone and a line of text such as "Back at 3".
+
+Focus lasts at most 24 hours and Away at most 30 days. While your Focus runs, a push telling you someone mentioned you still arrives, but without a sound or vibration; other pushes are unchanged. **Clear status** removes a status before it ends. A status belongs to the organization you have open, and the item shows the one colleagues see now.
 
 Click a person's face to open their card: their name, whether they can be reached, their role in the organization, their job title, the time where they are, and up to five projects you both work in, with how many more there are. A project is listed only when you can open it yourself.
 

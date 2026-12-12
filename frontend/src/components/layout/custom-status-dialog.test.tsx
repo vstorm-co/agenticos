@@ -56,6 +56,20 @@ describe("CustomStatusDialog", () => {
     expect(screen.getByLabelText("Until")).toHaveValue("2026-12-09T11:15");
   });
 
+  it("says in one line what each state means", async () => {
+    draw();
+    expect(
+      screen.getByText("Mention notifications reach your devices without a sound."),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Away" }));
+
+    expect(
+      screen.getByText("Colleagues see that you are out and when you are back."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/without a sound/)).not.toBeInTheDocument();
+  });
+
   it("sets the chosen state, end and line of text, then closes", async () => {
     const onOpenChange = draw();
     await userEvent.click(screen.getByRole("radio", { name: "Away" }));

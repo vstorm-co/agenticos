@@ -30792,6 +30792,8 @@
     "state": "Status",
     "focus": "Skupienie",
     "away": "Nieobecność",
+    "focusMeans": "Powiadomienia o wzmiankach docierają na Twoje urządzenia bez dźwięku.",
+    "awayMeans": "Współpracownicy widzą, że Cię nie ma i kiedy wrócisz.",
     "until": "Do",
     "untilHint": "W Twojej strefie czasowej, {zone}. Skupienie trwa najwyżej 24 godziny, nieobecność najwyżej 30 dni.",
     "text": "Czym się zajmujesz (opcjonalnie)",

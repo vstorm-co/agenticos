@@ -201,3 +201,14 @@ async def test_clearing_a_status_announces_only_a_status_that_was_there(
 
     delete.assert_awaited_once_with(mock_db_session, organization_id=ORG, user_id=anna)
     assert announced == ([(ORG, anna)] if cleared else [])
+
+
+@pytest.mark.parametrize(("state", "focused"), [("focus", True), ("away", False), (None, False)])
+async def test_only_a_focus_still_running_counts_as_focus(
+    monkeypatch: pytest.MonkeyPatch, state: str | None, focused: bool
+) -> None:
+    person = uuid4()
+    asked = _statuses(monkeypatch, *([_status(person, state)] if state else []))
+
+    assert await PresenceService(AsyncMock()).in_focus(ORG, person) is focused
+    assert asked == [[person]]

@@ -29062,6 +29062,8 @@
     "state": "Statut",
     "focus": "Concentration",
     "away": "Absent",
+    "focusMeans": "Les notifications de mention arrivent sur vos appareils sans son.",
+    "awayMeans": "Vos collègues voient que vous êtes absent et quand vous revenez.",
     "until": "Jusqu’à",
     "untilHint": "Dans votre fuseau horaire, {zone}. La concentration dure 24 heures au plus, l’absence 30 jours au plus.",
     "text": "Ce que vous faites (facultatif)",

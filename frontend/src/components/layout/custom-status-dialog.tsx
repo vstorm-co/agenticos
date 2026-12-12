@@ -104,6 +104,9 @@ function CustomStatusForm({ userId, onDone }: { userId: string; onDone: () => vo
           ]}
           onChange={setState}
         />
+        <p className="text-muted-foreground text-xs">
+          {state === "focus" ? t("focusMeans") : t("awayMeans")}
+        </p>
       </div>
       <FormField
         label={t("until")}

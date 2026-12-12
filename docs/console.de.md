@@ -1,5 +1,5 @@
 ---
-source_sha: "aaa413b1e970"
+source_sha: "9531aeec3e01"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1281,7 +1281,9 @@ Das Gesicht einer Person trägt einen Punkt, der zeigt, ob sie gerade erreichbar
 
 Der Punkt erscheint an den Gesichtern oben in einem geteilten Chat, im `@`-Menü, an den Chats eines Projekts, an einem Tabellendatensatz, den eine Person geschrieben hat, am Gesicht auf der Karte einer Person und an Ihrem eigenen Gesicht unten in der Seitenleiste. Im `@`-Menü stehen verfügbare Personen zuerst. Eine Ankunft oder eine Statusänderung zeigt sich sofort, das Offline-Gehen innerhalb einer Minute. Agents behalten den Punkt, der unter [Ihre Agents in der Seitenleiste](#agents-sidebar) beschrieben ist.
 
-Ihren eigenen Status setzen Sie unter **Status** im Kontomenü unten in der Seitenleiste. **Fokus für eine Stunde** und **Abwesend bis morgen** neun Uhr früh brauchen einen Klick, nach Ihrer eigenen Uhr. **Eigener…** öffnet einen Dialog für Fokus oder Abwesend, eine Endzeit in Ihrer Zeitzone und eine Textzeile wie „Ab 15 Uhr zurück“. Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. **Status entfernen** beendet einen Status vorzeitig. Ein Status gilt für die Organisation, die Sie geöffnet haben, und der Menüeintrag zeigt den, den andere gerade sehen.
+Ihren eigenen Status setzen Sie unter **Status** im Kontomenü unten in der Seitenleiste. **Fokus für eine Stunde** und **Abwesend bis morgen** neun Uhr früh brauchen einen Klick, nach Ihrer eigenen Uhr. **Eigener…** öffnet einen Dialog für Fokus oder Abwesend, eine Endzeit in Ihrer Zeitzone und eine Textzeile wie „Ab 15 Uhr zurück“.
+
+Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. Solange Ihr Fokus läuft, kommt eine Push-Benachrichtigung, dass Sie jemand erwähnt hat, weiterhin an, aber ohne Ton und Vibration; andere Push-Benachrichtigungen bleiben unverändert. **Status entfernen** beendet einen Status vorzeitig. Ein Status gilt für die Organisation, die Sie geöffnet haben, und der Menüeintrag zeigt den, den andere gerade sehen.
 
 Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können.
 

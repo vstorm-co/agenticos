@@ -30909,6 +30909,8 @@
     "state": "Status",
     "focus": "Foco",
     "away": "Ausente",
+    "focusMeans": "As notificações de menções chegam aos seus dispositivos sem som.",
+    "awayMeans": "Os colegas veem que você está fora e quando volta.",
     "until": "Até",
     "untilHint": "No seu fuso horário, {zone}. O foco dura no máximo 24 horas, a ausência no máximo 30 dias.",
     "text": "O que você está fazendo (opcional)",

@@ -58,6 +58,14 @@ class PresenceService:
                 )
         return answer
 
+    async def in_focus(self, organization_id: UUID, user_id: UUID) -> bool:
+        """Whether the person's Focus in the organization is still running, which
+        quiets the pushes that tell them about a message."""
+        statuses = await user_status_repo.list_current(
+            self.db, organization_id=organization_id, user_ids=[user_id], now=datetime.now(UTC)
+        )
+        return any(status.state == "focus" for status in statuses)
+
     async def set_status(
         self, organization_id: UUID, user_id: UUID, data: StatusUpdate
     ) -> PersonPresence:
