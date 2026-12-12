@@ -380,11 +380,11 @@ describe("a turn in the transcript", () => {
     expect(screen.queryByText("Support")).toBeNull();
   });
 
-  it("says it is thinking until anything arrives", () => {
+  it("says what it is doing until anything arrives", () => {
     // An empty bubble reads as an answer of nothing.
     item({ content: "", isStreaming: true });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Thinking...");
+    expect(screen.getByRole("status")).toHaveTextContent("Working out what you need");
   });
 
   it("stops saying so as soon as a tool call lands", () => {
@@ -603,23 +603,35 @@ describe("the ordered timeline", () => {
     expect(queryByText("Asked you")).not.toBeInTheDocument();
   });
 
-  it("keeps live reasoning behind the activity disclosure, and shows it once opened", () => {
+  it("says what the reasoning is about while it runs, and leaves no line once it answered", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
-    const toggle = screen.getByRole("button", { name: /Thinking/ });
+    const toggle = screen.getByRole("button", { name: /Working out the answer/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
     expect(screen.getByText("Checking.")).toBeVisible();
     unmount();
-    const closed = item({ parts, isStreaming: false });
+    item({ parts, isStreaming: false });
+    // "Thought for 3s" over an answer said nothing the answer does not.
+    expect(screen.queryByRole("button", { name: /Thought/ })).toBeNull();
     expect(screen.queryByText("Checking.")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Thought about it" }));
-    // The fold's own label names the thoughts; no second row repeats it.
-    expect(screen.getByText("Checking.")).toBeVisible();
-    expect(screen.getAllByText("Thought about it")).toHaveLength(1);
     expect(container.querySelector("details")).toBeNull();
-    expect(closed.container.querySelector("details")).toBeNull();
+  });
+
+  it("names the step the reasoning is on by the heading it last wrote", () => {
+    item({
+      isStreaming: true,
+      content: "",
+      parts: [
+        {
+          id: "p-1",
+          type: "thinking",
+          content: "**Reading the file**\nok\n\n**Comparing the totals**\nhm",
+        },
+      ],
+    });
+    expect(screen.getByRole("button", { name: /Comparing the totals/ })).toBeInTheDocument();
   });
 
   it("shows a concise answer receipt with one disclosure for its full question", async () => {
@@ -636,7 +648,7 @@ describe("the ordered timeline", () => {
     );
   });
 
-  it("leaves the reasoning folded once something newer is streaming", async () => {
+  it("drops the reasoning's line once the answer is streaming", async () => {
     const reduced = vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(true);
     const { container } = item({
       isStreaming: true,
@@ -649,8 +661,7 @@ describe("the ordered timeline", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(await screen.findByText("Thirty")).toBeVisible();
     expect(screen.queryByText("Checking.")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Thought about it" }));
-    expect(screen.getByText("Checking.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Working out the answer|Thought/ })).toBeNull();
     reduced.mockRestore();
   });
 
@@ -1115,6 +1126,17 @@ describe("what can be done with a message", () => {
     expect(row).toHaveClass("opacity-0", "focus-within:opacity-100");
     await userEvent.tab();
     expect(row).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("puts the row beside the author's name, or on the corner of a later part of the turn", () => {
+    const { unmount } = item({ conversationId: "c-1" });
+    const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
+    expect(row.parentElement).toHaveTextContent(/^Agent/);
+    expect(row).not.toHaveClass("absolute");
+    unmount();
+
+    item({ conversationId: "c-1" }, { continuesTurn: true });
+    expect(document.querySelector("[data-message-toolbar]")).toHaveClass("absolute", "left-0");
   });
 
   it("asks whether the latest answer helped until it is rated, and no other", () => {

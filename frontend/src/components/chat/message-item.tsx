@@ -8,7 +8,6 @@ import { ModelSetupReply } from "./model-setup-reply";
 import { MentionChip } from "./mention-chip";
 import { stillMentioned } from "@/lib/mentions";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { ThinkingOrb } from "@/components/ui/thinking-orb";
 import { cn } from "@/lib/utils";
 import type { ChatMessage, ChatMessageFile, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -51,6 +50,7 @@ import { PlatformObjects } from "./tool-results/platform-objects";
 import { TurnFiles } from "./turn-files";
 import { TurnExtras } from "./turn-extras";
 import { AGENT_BUBBLE, BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
+import { StartingLine, useTurnElapsed } from "./work-fold";
 import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./message-actions";
 import { ReactionChips } from "./reaction-chips";
 import { blobLook } from "@/lib/avatar-blob";
@@ -330,8 +330,16 @@ export const MessageItem = memo(function MessageItem({
       )}
       {...touch.handlers}
     >
-      {reachable && (
-        <MessageToolbar actions={actions} reply={reply} react={react} mine={mine} meta={meta} />
+      {reachable && continuesTurn && (
+        <MessageToolbar
+          actions={actions}
+          reply={reply}
+          react={react}
+          mine={mine}
+          meta={meta}
+          placement="corner"
+          end={own}
+        />
       )}
       {touch.progress > 0 && (
         <span
@@ -372,6 +380,9 @@ export const MessageItem = memo(function MessageItem({
               <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
             )}
           </span>
+          {reachable && (
+            <MessageToolbar actions={actions} reply={reply} react={react} mine={mine} meta={meta} />
+          )}
         </div>
       )}
       <BubbleVoiceProvider value={voice}>
@@ -680,7 +691,6 @@ function MessageBody({
   );
   const startedAt =
     (workingSince ? new Date(workingSince) : message.runStartedAt) ?? message.timestamp;
-  const t = useTranslations("chat");
   const parts = message.parts?.length
     ? message.parts
     : !isUser
@@ -689,8 +699,10 @@ function MessageBody({
   const useParts = !isUser && parts.length > 0;
   const setupPart = parts.find((part) => part.type === "model_setup");
 
-  // "Thinking…" placeholder - shown until anything streams in.
-  const showPlaceholder = !isUser && message.isStreaming && !message.content && parts.length === 0;
+  // The turn's live line, until its first step, thought or word streams in.
+  const showPlaceholder =
+    !isUser && !!message.isStreaming && !message.content && parts.length === 0;
+  const elapsed = useTurnElapsed(startedAt, showPlaceholder);
 
   return (
     <>
@@ -698,14 +710,7 @@ function MessageBody({
           in a turn with nothing else on screen to look at. A capsule rather than
           a mark beside loose text: it is one object saying one thing, and it
           holds its shape while the word inside it changes. */}
-      {showPlaceholder && (
-        <div className="py-1" role="status" aria-live="polite">
-          <span className="bg-foreground/[0.04] inline-flex items-center gap-1.5 rounded-full py-1 pr-3.5 pl-1.5">
-            <ThinkingOrb state="breathing" size={20} className="h-7 w-7" />
-            <span className="text-muted-foreground text-xs">{t("thinking")}</span>
-          </span>
-        </div>
-      )}
+      {showPlaceholder && <StartingLine elapsedMs={elapsed} />}
 
       {!isUser && message.animateSetupReply && setupPart ? (
         <ModelSetupReply text={message.content} agentId={setupPart.setupAgentId} />

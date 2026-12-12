@@ -2055,7 +2055,9 @@
       "publishedApp": "{title} publicado",
       "madeImage": "Imagem criada",
       "madeVideo": "Vídeo criado",
-      "madeSpeech": "Gravação criada"
+      "madeSpeech": "Gravação criada",
+      "starting": "Entendendo o que você precisa",
+      "workingOutAnswer": "Elaborando a resposta"
     },
     "stopNotSent": "Não foi possível enviar a solicitação de parada. A conexão está fechada.",
     "stopUnconfirmed": "A solicitação de parada está sem confirmação. Confira o status do run no chat.",

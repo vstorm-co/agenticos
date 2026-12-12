@@ -960,7 +960,7 @@ describe("what the page does with the frames it is sent", () => {
     act(() => socket().deliver({ type: "thinking_delta", data: { content: "Checking policy." } }));
 
     expect(screen.queryByText("Checking policy.")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Thinking/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Working out the answer/ }));
     expect(screen.getByText("Checking policy.")).toBeVisible();
   });
 

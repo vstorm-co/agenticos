@@ -2051,7 +2051,9 @@
       "publishedApp": "{title} veröffentlicht",
       "madeImage": "Bild erstellt",
       "madeVideo": "Video erstellt",
-      "madeSpeech": "Aufnahme erstellt"
+      "madeSpeech": "Aufnahme erstellt",
+      "starting": "Kläre, was du brauchst",
+      "workingOutAnswer": "Arbeite die Antwort aus"
     },
     "stopNotSent": "Die Stoppanfrage konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
     "stopUnconfirmed": "Die Stoppanfrage ist unbestätigt. Prüfen Sie den Status des Runs im Chat.",

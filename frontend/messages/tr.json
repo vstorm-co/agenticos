@@ -11839,7 +11839,9 @@
       "publishedApp": "{title} yayımlandı",
       "madeImage": "Görsel oluşturuldu",
       "madeVideo": "Video oluşturuldu",
-      "madeSpeech": "Kayıt oluşturuldu"
+      "madeSpeech": "Kayıt oluşturuldu",
+      "starting": "Neye ihtiyacın olduğunu anlıyorum",
+      "workingOutAnswer": "Yanıtı hazırlıyorum"
     },
     "stopNotSent": "Durdurma isteği gönderilemedi. Bağlantı kapalı.",
     "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",

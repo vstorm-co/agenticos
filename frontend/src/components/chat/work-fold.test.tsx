@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useTurnElapsed, WorkFold, WorkingLine } from "./work-fold";
+import { reasoningHeadline, StartingLine, useTurnElapsed, WorkFold } from "./work-fold";
 
 describe("useTurnElapsed", () => {
   beforeEach(() => {
@@ -50,26 +50,23 @@ describe("useTurnElapsed", () => {
   });
 });
 
-describe("WorkingLine", () => {
-  it("says the turn is working before the first second has passed", () => {
-    render(<WorkingLine elapsedMs={null} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Working…");
-  });
-
-  it("counts how long it has been working", () => {
-    render(<WorkingLine elapsedMs={5_000} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Working for 5s…");
+describe("StartingLine", () => {
+  it("says what the turn is doing before anything has arrived, with its seconds", () => {
+    const { rerender } = render(<StartingLine elapsedMs={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Working out what you need");
+    rerender(<StartingLine elapsedMs={5_000} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Working out what you need 5s");
   });
 });
 
-it("lets the live progress line expand and collapse with the keyboard", async () => {
-  const toggle = vi.fn();
-  render(<WorkingLine elapsedMs={5000} expanded={false} onToggle={toggle} />);
-  const button = screen.getByRole("button", { name: "Working for 5s…" });
-  expect(button).toHaveAttribute("aria-expanded", "false");
-  button.focus();
-  await userEvent.keyboard("{Enter}");
-  expect(toggle).toHaveBeenCalledOnce();
+describe("reasoningHeadline", () => {
+  it("takes the last heading the reasoning wrote, or none", () => {
+    expect(reasoningHeadline("**Reading the file**\nok\n\n**Comparing the totals**\nhm")).toBe(
+      "Comparing the totals",
+    );
+    expect(reasoningHeadline("just thinking")).toBeNull();
+    expect(reasoningHeadline(undefined)).toBeNull();
+  });
 });
 
 describe("WorkFold", () => {

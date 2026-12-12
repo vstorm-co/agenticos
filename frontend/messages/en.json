@@ -2055,7 +2055,9 @@
       "publishedApp": "Published {title}",
       "madeImage": "Made an image",
       "madeVideo": "Made a video",
-      "madeSpeech": "Made a recording"
+      "madeSpeech": "Made a recording",
+      "starting": "Working out what you need",
+      "workingOutAnswer": "Working out the answer"
     },
     "stopNotSent": "Could not send the stop request. The connection is closed.",
     "stopUnconfirmed": "The stop request is unconfirmed. Check the chat for the run's status.",

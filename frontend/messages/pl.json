@@ -973,7 +973,9 @@
       "publishedApp": "Opublikowano {title}",
       "madeImage": "Utworzono obraz",
       "madeVideo": "Utworzono wideo",
-      "madeSpeech": "Utworzono nagranie"
+      "madeSpeech": "Utworzono nagranie",
+      "starting": "Ustalam, czego potrzebujesz",
+      "workingOutAnswer": "Obmyślam odpowiedź"
     },
     "stopNotSent": "Nie udało się wysłać żądania zatrzymania. Połączenie jest zamknięte.",
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",

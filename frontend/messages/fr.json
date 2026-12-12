@@ -2007,7 +2007,9 @@
       "publishedApp": "{title} publié",
       "madeImage": "Image créée",
       "madeVideo": "Vidéo créée",
-      "madeSpeech": "Enregistrement créé"
+      "madeSpeech": "Enregistrement créé",
+      "starting": "Je cerne ce dont vous avez besoin",
+      "workingOutAnswer": "Je prépare la réponse"
     },
     "stopNotSent": "La demande d’arrêt n’a pas pu être envoyée. La connexion est fermée.",
     "stopUnconfirmed": "La demande d’arrêt reste sans confirmation. Consultez le chat pour connaître l’état du run.",

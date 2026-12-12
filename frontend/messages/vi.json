@@ -2028,7 +2028,9 @@
       "publishedApp": "Đã xuất bản {title}",
       "madeImage": "Đã tạo hình ảnh",
       "madeVideo": "Đã tạo video",
-      "madeSpeech": "Đã tạo bản ghi âm"
+      "madeSpeech": "Đã tạo bản ghi âm",
+      "starting": "Đang tìm hiểu bạn cần gì",
+      "workingOutAnswer": "Đang soạn câu trả lời"
     },
     "stopNotSent": "Không thể gửi yêu cầu dừng. Kết nối đã đóng.",
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",

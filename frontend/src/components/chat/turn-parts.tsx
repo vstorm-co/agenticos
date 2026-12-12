@@ -40,7 +40,7 @@ import { TurnVisuals } from "./visual-panel";
 import { ChartMessage, parseChartResult } from "./chart-message";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
-import { useTurnElapsed, WorkFold } from "./work-fold";
+import { reasoningHeadline, useTurnElapsed, WorkFold } from "./work-fold";
 import { workOutcome } from "./work-outcome";
 import { useQuestionInteraction } from "./question-interaction";
 import { QuestionTurnCard } from "./question-turn-card";
@@ -125,7 +125,6 @@ export function TurnParts({
             ? "awaiting_approval"
             : undefined;
   const elapsed = useTurnElapsed(startedAt, isStreaming && !waiting);
-  const tChat = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
   const tSteps = useTranslations("chat.steps");
   const hasQuestion =
@@ -144,7 +143,7 @@ export function TurnParts({
         latest.toolCall,
       ).label
     : latest?.type === "thinking"
-      ? tChat("thinking")
+      ? (reasoningHeadline(latest.content) ?? tSteps("workingOutAnswer"))
       : undefined;
   // A browse is shown in the turn whether or not the steps around it fold:
   // inside a folded run it would be a live browser nobody can see is running.
@@ -259,6 +258,10 @@ export function TurnParts({
         ? run.parts.flatMap((part) => (part.toolCall ? [part.toolCall] : []))
         : [],
     );
+    // A turn that only thought and then answered leaves no line behind: the
+    // answer is what came of it, and "Thought for 3s" over it said nothing the
+    // answer does not. While it thinks, the line says what about.
+    if (steps === 0 && !live && !(latestWork && (stopped || failed))) return null;
     return (
       <div
         key={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
@@ -464,8 +467,8 @@ export function TextBubble({
     return (
       <div
         className={cn(
-          "relative rounded-2xl",
-          personBubble(voice),
+          "relative",
+          voice ? personBubble(voice) : ["rounded-2xl", personBubble(voice)],
           compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-2.5",
           replyTo && "max-w-[min(85%,28rem)] min-w-[min(100%,12rem)]",
         )}

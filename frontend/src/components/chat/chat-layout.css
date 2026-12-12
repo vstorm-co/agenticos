@@ -936,3 +936,121 @@
     padding-block-end: 0.5rem;
   }
 }
+
+/*
+ * Chat bubbles (#3959). `tint`, the default: an agent's words in a whisper of its
+ * face's colour with a hairline of it around, the reader's own in a soft grey, a
+ * teammate's on white. The other looks are picked with `?variant=` to compare
+ * (`useBubbleVariant`), set on the document so a portal's bubbles follow them.
+ */
+.chat-bubble {
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+.chat-bubble-agent {
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  padding: 0.5rem 0.875rem;
+  background: color-mix(in oklab, var(--bubble-tint) 9%, var(--color-background));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bubble-tint) 22%, transparent);
+}
+@media (width >= 40rem) {
+  .chat-bubble-agent {
+    padding: 0.625rem 1rem;
+  }
+}
+:root.dark .chat-bubble-agent {
+  background: color-mix(in oklab, var(--bubble-tint) 12%, var(--color-background));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bubble-tint) 28%, transparent);
+}
+.chat-bubble-self {
+  border-radius: 1rem 1rem 0.375rem 1rem;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+}
+:root.dark .chat-bubble-self {
+  background: color-mix(in oklab, var(--color-foreground) 12%, var(--color-background));
+}
+.chat-bubble-person {
+  border-radius: 1rem 1rem 1rem 0.375rem;
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 0 0 1px color-mix(in oklab, var(--color-foreground) 4%, transparent);
+}
+
+/* grok: one even grey for every agent, no edge, round on every corner, roomy, as
+   Grok Bot draws its answers; the reader's own a shade darker. */
+:root[data-bubbles="grok"] .chat-bubble-agent {
+  border-radius: 1.5rem;
+  padding: 0.75rem 1.125rem;
+  background: color-mix(in oklab, var(--color-foreground) 5%, var(--color-background));
+  box-shadow: none;
+}
+:root.dark[data-bubbles="grok"] .chat-bubble-agent {
+  background: color-mix(in oklab, var(--color-foreground) 9%, var(--color-background));
+}
+:root[data-bubbles="grok"] .chat-bubble-self {
+  border-radius: 1.5rem;
+  background: color-mix(in oklab, var(--color-foreground) 10%, var(--color-background));
+}
+:root.dark[data-bubbles="grok"] .chat-bubble-self {
+  background: color-mix(in oklab, var(--color-foreground) 16%, var(--color-background));
+}
+:root[data-bubbles="grok"] .chat-bubble-person {
+  border-radius: 1.5rem;
+}
+
+/* plain: an agent's answer straight on the page, as Claude and Codex set it; only
+   people's words are bubbles. */
+:root[data-bubbles="plain"] .chat-bubble-agent {
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* contrast: a grey page, agents on white cards, the reader's own words in ink. */
+:root[data-bubbles="contrast"] .chat-layout {
+  background: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
+}
+:root[data-bubbles="contrast"] .chat-bubble-agent {
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  background: var(--color-card);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.07),
+    0 0 0 1px color-mix(in oklab, var(--color-foreground) 6%, transparent);
+}
+:root[data-bubbles="contrast"] .chat-bubble-self {
+  background: var(--color-foreground);
+  color: var(--color-background);
+}
+
+/* messenger: the reader's own words in a bright blue with white text, agents and
+   teammates on an even grey, round on every corner but the one by the speaker. */
+:root[data-bubbles="messenger"] .chat-bubble-agent,
+:root[data-bubbles="messenger"] .chat-bubble-person {
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+  box-shadow: none;
+}
+:root.dark[data-bubbles="messenger"] .chat-bubble-agent,
+:root.dark[data-bubbles="messenger"] .chat-bubble-person {
+  background: color-mix(in oklab, var(--color-foreground) 11%, var(--color-background));
+}
+:root[data-bubbles="messenger"] .chat-bubble-self {
+  border-radius: 1.25rem 1.25rem 0.375rem 1.25rem;
+  background: var(--color-blue-600);
+  color: white;
+}
+
+/* solid: each agent in a fuller pastel of its own colour, with no edge. */
+:root[data-bubbles="solid"] .chat-bubble-agent {
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  background: color-mix(in oklab, var(--bubble-tint) 17%, var(--color-background));
+  box-shadow: none;
+}
+:root.dark[data-bubbles="solid"] .chat-bubble-agent {
+  background: color-mix(in oklab, var(--bubble-tint) 22%, var(--color-background));
+}
+:root[data-bubbles="solid"] .chat-bubble-self {
+  background: color-mix(in oklab, var(--color-foreground) 8%, var(--color-background));
+}

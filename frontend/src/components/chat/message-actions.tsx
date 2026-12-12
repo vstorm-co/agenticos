@@ -259,15 +259,32 @@ interface MessageToolbarProps {
   react: ((emoji: string) => void) | null;
   mine: ReadonlySet<string>;
   meta: ReactNode;
+  /**
+   * `inline` beside the author's name over the message; `corner` on the top
+   * corner of a message drawn without one, a later part of the same turn.
+   */
+  placement?: "inline" | "corner";
+  /** The side the message hangs from, which a corner row sits on. */
+  end?: boolean;
 }
 
 /**
  * A desktop's row over a message while the pointer rests on it: the six
  * reactions, Reply, and "⋯" for the rest with the time and the cost under them.
- * Floating on the message's top corner rather than in a line under it, so a
- * transcript is the messages and nothing else until somebody reaches for one.
+ * Beside the author's name rather than in a line under the message, so a
+ * transcript is the messages and nothing else until somebody reaches for one,
+ * and the row appears next to the words it acts on - not at the far edge of a
+ * wide column, over the message before.
  */
-export function MessageToolbar({ actions, reply, react, mine, meta }: MessageToolbarProps) {
+export function MessageToolbar({
+  actions,
+  reply,
+  react,
+  mine,
+  meta,
+  placement = "inline",
+  end = false,
+}: MessageToolbarProps) {
   const t = useTranslations("chat");
   const [menuOpen, setMenuOpen] = useState(false);
   if (!react && !reply && actions.length === 0) return null;
@@ -275,7 +292,11 @@ export function MessageToolbar({ actions, reply, react, mine, meta }: MessageToo
     <div
       data-message-toolbar
       className={cn(
-        "bg-popover absolute -top-3.5 right-0 z-20 flex items-center gap-0.5 rounded-full border p-0.5 shadow-md",
+        "bg-popover z-20 flex items-center gap-0.5 rounded-full border p-0.5 shadow-md",
+        placement === "inline"
+          ? // Out of the line's height, so a row that is unseen costs no space.
+            "relative -my-2"
+          : cn("absolute -top-4", end ? "right-0" : "left-0"),
         // Unseen rather than `hidden` until the pointer rests on the message, so Tab
         // still reaches its buttons and focusing one shows the row.
         !menuOpen &&

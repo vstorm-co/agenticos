@@ -2055,7 +2055,9 @@
       "publishedApp": "{title} gepubliceerd",
       "madeImage": "Afbeelding gemaakt",
       "madeVideo": "Video gemaakt",
-      "madeSpeech": "Opname gemaakt"
+      "madeSpeech": "Opname gemaakt",
+      "starting": "Uitzoeken wat je nodig hebt",
+      "workingOutAnswer": "Het antwoord uitwerken"
     },
     "stopNotSent": "Het stopverzoek kon niet worden verzonden. De verbinding is gesloten.",
     "stopUnconfirmed": "Het stopverzoek is onbevestigd. Controleer de status van de run in de chat.",

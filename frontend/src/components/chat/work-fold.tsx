@@ -47,52 +47,40 @@ export function useTurnElapsed(startedAt: Date | undefined, running: boolean): n
   return elapsed;
 }
 
-/** "Working for 5s…" over a turn still at work, with a light passing over it. */
-export function WorkingLine({
-  elapsedMs,
-  expanded,
-  onToggle,
-}: {
-  elapsedMs: number | null;
-  expanded?: boolean;
-  onToggle?: () => void;
-}) {
+/**
+ * The turn's one live line before anything has arrived: what it is doing, in
+ * plain words, with the seconds beside it - the line `WorkFold` keeps once the
+ * first step or thought comes in, so the turn opens on the same line it runs on.
+ */
+export function StartingLine({ elapsedMs }: { elapsedMs: number | null }) {
   const t = useTranslations("chat.steps");
-  const Line = onToggle ? "button" : "p";
   return (
-    // The orb sits in the same slot as the finished fold's mark, inside the
-    // column: a negative margin pulled it past the transcript's edge, which
-    // clips it.
-    <Line
-      type={onToggle ? "button" : undefined}
-      role={onToggle ? undefined : "status"}
-      aria-expanded={expanded}
-      onClick={onToggle}
-      className={cn(
-        "flex items-center gap-2 py-0.5 text-left text-[13px]",
-        onToggle &&
-          "text-muted-foreground hover:text-foreground min-h-9 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2",
-      )}
-    >
-      <span className="flex size-5 shrink-0 items-center justify-center">
-        <ThinkingOrb state="breathing" size={20} className="h-6 w-6 opacity-80" />
+    <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-[13px]">
+      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
+        <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
       </span>
-      <span className="shimmer-text font-medium">
-        {elapsedMs === null
-          ? t("working")
-          : t("workingFor", { duration: formatElapsed(elapsedMs, t) })}
-      </span>
-      {onToggle && (
-        <ChevronRight
-          aria-hidden
-          className={cn(
-            "size-3.5 shrink-0 transition-transform motion-reduce:transition-none",
-            expanded && "rotate-90",
-          )}
-        />
+      <span className="shimmer-text text-foreground/85 font-medium">{t("starting")}</span>
+      {elapsedMs !== null && (
+        <>
+          {" "}
+          <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums">
+            {formatElapsed(elapsedMs, t)}
+          </span>
+        </>
       )}
-    </Line>
+    </p>
   );
+}
+
+/**
+ * What a model's reasoning says it is doing now: the last heading it wrote, as
+ * the models that expose their reasoning head each block -
+ * `**Analyzing attached files**`. Null when it wrote none.
+ */
+export function reasoningHeadline(text: string | undefined): string | null {
+  if (!text) return null;
+  const headings = [...text.matchAll(/\*\*([^*\n]{3,80})\*\*/g)];
+  return headings.at(-1)?.[1]?.trim() ?? null;
 }
 
 /**
