@@ -115,6 +115,16 @@ take a meeting out of its series (**Take out of series** on its page, or
 `leave_series` on `PATCH /meetings/{id}`): later
 meetings no longer read it as the previous one, and it never joins a series again.
 
+**Before the next meeting**, on the page of a meeting in a series, shows what the
+series' next meeting starts from, which is what the assistant reads for it: the
+latest summarized meeting's decisions, its items still open on the task board,
+those closed there since, and the suggestions nobody added
+(`GET /meetings/{id}/preparation`). Each item is read from its task as the board
+has it now and says what people changed there: its title, its assignee or its due
+date. When that meeting was matched to the series by mistake, its owner takes it
+out with **Take out of series** on the card, and its material leaves the
+preparation.
+
 Where the first summary goes is set per meeting, per series or per project. On a
 meeting's page, **Assistant** sets the meeting's own and shows, for each setting,
 the value that applies and whether it comes from the meeting, its series, its

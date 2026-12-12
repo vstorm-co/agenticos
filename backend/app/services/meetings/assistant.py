@@ -35,6 +35,9 @@ from app.schemas.meeting import (
     AssistantSettingsWrite,
     CandidateDecision,
     EffectiveAssistantSettings,
+    MeetingPreparation,
+    PreparationSource,
+    PreparedItem,
     SummaryEdit,
     SummaryRedelivery,
     SummaryRequest,
@@ -44,8 +47,10 @@ from app.services.access import PROJECT, resolve_access
 from app.services.meetings.records import MeetingRecordService, transcript_settled
 from app.services.meetings.service import member_of
 from app.services.meetings.summaries import (
+    OnBoard,
     SettingsSource,
     add_tasks,
+    follow_up,
     merge_settings,
     participant_accounts,
     queue_summary,
@@ -61,6 +66,20 @@ _SINGLE_FIELDS = (
     "notify",
     "remember_decisions",
 )
+
+
+def _on_board(entry: OnBoard) -> PreparedItem:
+    return PreparedItem(
+        candidate_id=entry.item.id,
+        title=entry.task.title,
+        heard_title=entry.item.title,
+        assignee_name=entry.item.assignee_name,
+        status=entry.task.status,
+        due_at=entry.task.due_at,
+        heard_due_on=entry.item.due_on,
+        task_table_id=entry.task.table_id,
+        changed=list(entry.changed),
+    )
 
 
 def _no_summary(number: int | None) -> NotFoundError:
@@ -252,6 +271,51 @@ class MeetingAssistantService:
         candidate.decided_by_user_id = member_of(ctx)
         await self.db.flush()
         return candidate
+
+    async def preparation(self, ctx: AuthContext, meeting: Meeting) -> MeetingPreparation:
+        """What the next meeting of this one's series starts from, as the reader may see it.
+
+        It is what the assistant is given for that meeting: the series' latest meeting
+        with a summary, its decisions, and its action items read from the task board.
+        """
+        latest = await meeting_repo.previous_in_series(self.db, meeting, before_it=False)
+        if latest is not None and latest.id != meeting.id:
+            try:
+                latest = await self.records.readable(ctx, latest.id)
+            except NotFoundError:
+                latest = None
+        found = await follow_up(self.db, ctx, latest)
+        if found is None:
+            return MeetingPreparation(source=None, decisions=[], open=[], closed=[], suggested=[])
+        return MeetingPreparation(
+            source=PreparationSource(
+                meeting_id=found.meeting.id,
+                title=found.meeting.title,
+                platform=found.meeting.platform,
+                created_at=found.meeting.created_at,
+                summary_number=found.summary.number,
+                revision=found.meeting.revision,
+                by_person=found.summary.origin == SummaryOrigin.EDIT,
+                owned=found.meeting.user_id == ctx.user_id,
+            ),
+            decisions=list(found.summary.decisions),
+            open=[_on_board(entry) for entry in found.open],
+            closed=[_on_board(entry) for entry in found.closed],
+            suggested=[
+                PreparedItem(
+                    candidate_id=item.id,
+                    title=item.title,
+                    heard_title=item.title,
+                    assignee_name=item.assignee_name,
+                    status=None,
+                    due_at=None,
+                    heard_due_on=item.due_on,
+                    task_table_id=None,
+                    changed=[],
+                )
+                for item in found.suggested
+            ],
+        )
 
     async def meeting_settings(
         self, ctx: AuthContext, meeting_id: UUID

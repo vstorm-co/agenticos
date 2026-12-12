@@ -18125,6 +18125,28 @@
         "recording": "The recording of the meeting from {date} is deleted, but its files are still in file storage: removing them failed. Try again to finish deleting it."
       },
       "retry": "Try again"
+    },
+    "preparation": {
+      "title": "Before the next meeting",
+      "from": "From the meeting of {date}",
+      "thisMeeting": "This meeting",
+      "editedSummary": "Summary edited by a person",
+      "decisions": "Decisions",
+      "open": "Still open on the task board",
+      "noneOpen": "Nothing it agreed is still open.",
+      "closed": "Closed on the board since",
+      "suggested": "Suggested, nobody took it up",
+      "openTask": "Open task",
+      "due": "Due {date}",
+      "heard": "The call said: {title}",
+      "changed": {
+        "title": "Title changed",
+        "assignee": "Assignee changed",
+        "due": "Due date changed"
+      },
+      "wrongSeries": "Not part of this series? Take that meeting out, and the next one will not follow it up.",
+      "detach": "Take out of series",
+      "detached": "Taken out of the series"
     }
   },
   "datasets": {

@@ -18086,6 +18086,28 @@
         "recording": "Bản ghi âm của cuộc họp lúc {date} đã bị xóa, nhưng các tệp của nó vẫn còn trong kho tệp: việc xóa không thành công. Hãy thử lại để xóa hẳn."
       },
       "retry": "Thử lại"
+    },
+    "preparation": {
+      "title": "Trước cuộc họp tiếp theo",
+      "from": "Từ cuộc họp ngày {date}",
+      "thisMeeting": "Cuộc họp này",
+      "editedSummary": "Bản tóm tắt do người chỉnh sửa",
+      "decisions": "Quyết định",
+      "open": "Vẫn mở trên bảng công việc",
+      "noneOpen": "Không còn việc đã thống nhất nào đang mở.",
+      "closed": "Đã đóng trên bảng kể từ đó",
+      "suggested": "Được gợi ý, chưa ai nhận",
+      "openTask": "Mở công việc",
+      "due": "Hạn {date}",
+      "heard": "Trong cuộc gọi: {title}",
+      "changed": {
+        "title": "Đã đổi tiêu đề",
+        "assignee": "Đã đổi người phụ trách",
+        "due": "Đã đổi hạn"
+      },
+      "wrongSeries": "Không thuộc chuỗi này? Đưa cuộc họp đó ra, cuộc họp tiếp theo sẽ không theo dõi nó.",
+      "detach": "Đưa ra khỏi chuỗi",
+      "detached": "Đã đưa ra khỏi chuỗi"
     }
   },
   "datasets": {

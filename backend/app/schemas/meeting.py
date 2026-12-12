@@ -155,6 +155,50 @@ class MeetingFileRemovalRead(BaseModel):
     finished_at: datetime | None = Field(description="When the files were removed.")
 
 
+class PreparedItem(BaseModel):
+    """An action item the series' next meeting follows up, as the task board has it now."""
+
+    candidate_id: UUID
+    title: str = Field(description="The task's title on the board; a suggestion's as heard.")
+    heard_title: str = Field(description="What the summary heard.")
+    assignee_name: str | None = Field(description="Who took it on, as the call said.")
+    status: str | None = Field(description="The task's status on the board; none for a suggestion.")
+    due_at: datetime | None = Field(description="When the board has it due.")
+    heard_due_on: date | None = Field(description="The day the call promised.")
+    task_table_id: UUID | None = Field(description="The board's table, to open the task on.")
+    changed: list[Literal["title", "assignee", "due"]] = Field(
+        description="What people changed on the board since the item was added."
+    )
+
+
+class PreparationSource(BaseModel):
+    """The meeting the series' next meeting follows up: its latest one with a summary."""
+
+    meeting_id: UUID
+    title: str | None
+    platform: str
+    created_at: datetime
+    summary_number: int
+    revision: int = Field(description="Send it back to take the meeting out of the series.")
+    by_person: bool = Field(description="The summary read is a person's edit.")
+    owned: bool = Field(description="The reader sent it, so may take it out of the series.")
+
+
+class MeetingPreparation(BaseModel):
+    """What the series' next meeting starts from: decisions, open tasks, and what changed."""
+
+    source: PreparationSource | None = Field(
+        description="None when the meeting has no series, or no meeting of it the reader "
+        "may read has a summary."
+    )
+    decisions: list[str]
+    open: list[PreparedItem] = Field(description="Still open on the task board.")
+    closed: list[PreparedItem] = Field(
+        description="Done or cancelled on the board since: no longer followed up."
+    )
+    suggested: list[PreparedItem] = Field(description="Suggested, and nobody took them up.")
+
+
 class MeetingDetail(MeetingRead):
     """One meeting with what its page shows beside the bot's state."""
 

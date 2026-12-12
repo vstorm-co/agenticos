@@ -24,6 +24,7 @@ const api = vi.hoisted(() => ({
   getMeeting: vi.fn(),
   getSummary: vi.fn(),
   getReadiness: vi.fn(),
+  getPreparation: vi.fn(),
   getFileRemoval: vi.fn(),
   listFileRemovals: vi.fn(),
   retryFileRemoval: vi.fn(),
@@ -67,6 +68,7 @@ import {
   useMeetingActions,
   useMeetingHistory,
   useMeetingOwner,
+  useMeetingPreparation,
   useMeetingReadiness,
   useMeetings,
   useRetryFileRemoval,
@@ -615,6 +617,27 @@ describe("useMeetingReadiness", () => {
 
     await waitFor(() => expect(result.current.data).toEqual({ ready: true, checks: [] }));
     expect(api.getReadiness).toHaveBeenCalledWith("a1", "google_meet");
+  });
+});
+
+describe("useMeetingPreparation", () => {
+  it("reads what the series' next meeting starts from, and takes a meeting out of it", async () => {
+    const prepared = { source: null, decisions: [], open: [], closed: [], suggested: [] };
+    api.getPreparation.mockResolvedValue(prepared);
+    api.changeMeeting.mockResolvedValue(meeting());
+    const { result } = renderHook(() => useMeetingPreparation("m1", true), { wrapper });
+
+    await waitFor(() => expect(result.current.preparation.data).toEqual(prepared));
+    await result.current.detach.mutateAsync({ meetingId: "m0", revision: 3 });
+
+    expect(api.getPreparation).toHaveBeenCalledWith("m1");
+    expect(api.changeMeeting).toHaveBeenCalledWith("m0", 3, { leave_series: true });
+  });
+
+  it("asks nothing for a meeting outside a series", () => {
+    renderHook(() => useMeetingPreparation("m1", false), { wrapper });
+
+    expect(api.getPreparation).not.toHaveBeenCalled();
   });
 });
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "9634ac6a43dd"
+source_sha: "7ca46ab335a1"
 ---
 
 # Spotkania { #meetings }
@@ -122,6 +122,15 @@ nigdy ich nie łączy. Każdy inny link staje się serią, gdy członek wysyła 
 bota drugi raz. Właściciel może wyłączyć spotkanie z serii (**Wyłącz z serii** na
 jego stronie albo `leave_series` w `PATCH /meetings/{id}`): kolejne spotkania nie czytają go już jako poprzedniego, a
 ono nigdy więcej nie trafia do serii.
+
+**Przed następnym spotkaniem**, na stronie spotkania z serii, pokazuje, od czego
+zacznie się następne spotkanie serii, czyli to, co przeczyta przy nim asystent:
+decyzje ostatniego podsumowanego spotkania, jego zadania wciąż otwarte na tablicy
+zadań, te zamknięte tam od tamtej pory i sugestie, których nikt nie dodał
+(`GET /meetings/{id}/preparation`). Każde zadanie jest czytane z tablicy w obecnym
+stanie i mówi, co ludzie tam zmienili: tytuł, osobę albo termin. Gdy tamto
+spotkanie trafiło do serii omyłkowo, jego właściciel wyłącza je przyciskiem
+**Wyłącz z serii** na tej karcie, a jego materiał znika z przygotowania.
 
 Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu.
 Na stronie spotkania **Asystent** ustawia ustawienia samego spotkania i pokazuje

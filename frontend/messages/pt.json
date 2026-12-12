@@ -18009,6 +18009,28 @@
         "recording": "A gravação da reunião de {date} foi excluída, mas os arquivos ainda estão no armazenamento de arquivos: a remoção falhou. Tente de novo para concluir a exclusão."
       },
       "retry": "Tentar de novo"
+    },
+    "preparation": {
+      "title": "Antes da próxima reunião",
+      "from": "Da reunião de {date}",
+      "thisMeeting": "Esta reunião",
+      "editedSummary": "Resumo editado por uma pessoa",
+      "decisions": "Decisões",
+      "open": "Ainda abertas no quadro de tarefas",
+      "noneOpen": "Nada do que foi combinado continua aberto.",
+      "closed": "Fechadas no quadro desde então",
+      "suggested": "Sugeridas, ninguém assumiu",
+      "openTask": "Abrir tarefa",
+      "due": "Prazo {date}",
+      "heard": "Na chamada: {title}",
+      "changed": {
+        "title": "Título alterado",
+        "assignee": "Responsável alterado",
+        "due": "Prazo alterado"
+      },
+      "wrongSeries": "Não faz parte desta série? Retire essa reunião e a próxima não lhe dará seguimento.",
+      "detach": "Retirar da série",
+      "detached": "Retirada da série"
     }
   },
   "datasets": {

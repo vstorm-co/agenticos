@@ -75,7 +75,9 @@ async def remove_files(
         await storage().delete_prefix(prefix)
     except Exception:
         logger.warning(
-            "meeting_files_not_removed", extra={"removal_id": str(payload.removal_id)}, exc_info=True
+            "meeting_files_not_removed",
+            extra={"removal_id": str(payload.removal_id)},
+            exc_info=True,
         )
         await _settle(payload, sessions, status=FileRemovalStatus.REMOVING, error=STORAGE_ERROR)
         raise

@@ -517,6 +517,51 @@ export const dismissTask = (id: string, candidateId: string) =>
 export const editTask = (id: string, candidateId: string, change: TaskCandidateEdit) =>
   apiClient.patch<TaskCandidate>(`${base(id)}/tasks/${candidateId}`, change);
 
+export type BoardChange = "title" | "assignee" | "due";
+
+/** An action item the series' next meeting follows up, as the task board has it now. */
+export interface PreparedItem {
+  candidate_id: string;
+  /** The task's title on the board; a suggestion's as heard. */
+  title: string;
+  heard_title: string;
+  assignee_name: string | null;
+  /** The task's status on the board; null for a suggestion. */
+  status: string | null;
+  due_at: string | null;
+  heard_due_on: string | null;
+  task_table_id: string | null;
+  /** What people changed on the board since the item was added. */
+  changed: BoardChange[];
+}
+
+/** The series' latest meeting with a summary, which its next meeting follows up. */
+export interface PreparationSource {
+  meeting_id: string;
+  title: string | null;
+  platform: string;
+  created_at: string;
+  summary_number: number;
+  revision: number;
+  /** The summary read is a person's edit. */
+  by_person: boolean;
+  /** The reader sent it, so may take it out of the series. */
+  owned: boolean;
+}
+
+/** What the series' next meeting starts from: decisions, open tasks, and what changed. */
+export interface MeetingPreparation {
+  /** Null when no meeting of the series the reader may read has a summary. */
+  source: PreparationSource | null;
+  decisions: string[];
+  open: PreparedItem[];
+  closed: PreparedItem[];
+  suggested: PreparedItem[];
+}
+
+export const getPreparation = (id: string) =>
+  apiClient.get<MeetingPreparation>(`${base(id)}/preparation`);
+
 /** Change the meeting's project or series; refused once the meeting moved past `revision`. */
 export const changeMeeting = (id: string, revision: number, change: MeetingChange) =>
   apiClient.patch<MeetingDetail>(base(id), { expected_revision: revision, ...change });

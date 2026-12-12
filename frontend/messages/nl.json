@@ -18009,6 +18009,28 @@
         "recording": "De opname van de vergadering van {date} is verwijderd, maar de bestanden staan nog in de bestandsopslag: verwijderen is mislukt. Probeer het opnieuw om het verwijderen af te maken."
       },
       "retry": "Opnieuw proberen"
+    },
+    "preparation": {
+      "title": "Voor de volgende vergadering",
+      "from": "Uit de vergadering van {date}",
+      "thisMeeting": "Deze vergadering",
+      "editedSummary": "Samenvatting bewerkt door een persoon",
+      "decisions": "Besluiten",
+      "open": "Nog open op het takenbord",
+      "noneOpen": "Niets van wat is afgesproken staat nog open.",
+      "closed": "Sindsdien gesloten op het bord",
+      "suggested": "Voorgesteld, niemand pakte het op",
+      "openTask": "Taak openen",
+      "due": "Uiterlijk {date}",
+      "heard": "In het gesprek: {title}",
+      "changed": {
+        "title": "Titel gewijzigd",
+        "assignee": "Uitvoerder gewijzigd",
+        "due": "Deadline gewijzigd"
+      },
+      "wrongSeries": "Hoort het niet bij deze reeks? Haal die vergadering eruit, dan volgt de volgende het niet op.",
+      "detach": "Uit de reeks halen",
+      "detached": "Uit de reeks gehaald"
     }
   },
   "datasets": {

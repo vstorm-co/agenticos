@@ -30,6 +30,7 @@ from app.schemas.meeting import (
     MeetingDetail,
     MeetingItem,
     MeetingKept,
+    MeetingPreparation,
     MeetingReadiness,
     MeetingUpdate,
     ReadinessCheck,
@@ -204,6 +205,20 @@ async def test_file_removals_are_listed_read_and_tried_again(services):
     services.removals.unfinished.assert_awaited_once_with(CTX)
     services.removals.get.assert_awaited_once_with(CTX, failed.id)
     services.removals.retry.assert_awaited_once_with(CTX, failed.id)
+
+
+async def test_the_preparation_is_read_for_a_meeting_the_reader_may_read(services):
+    row = meeting()
+    services.records.readable = AsyncMock(return_value=row)
+    services.assistant.preparation = AsyncMock(
+        return_value=MeetingPreparation(source=None, decisions=[], open=[], closed=[], suggested=[])
+    )
+
+    response = await call("GET", f"/{row.id}/preparation")
+
+    assert response.status_code == 200
+    assert response.json()["source"] is None
+    services.assistant.preparation.assert_awaited_once_with(CTX, row)
 
 
 async def test_the_list_says_which_meetings_are_the_readers_own(services):

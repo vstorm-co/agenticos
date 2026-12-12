@@ -17719,6 +17719,28 @@
         "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht, aber ihre Dateien liegen noch im Dateispeicher: Das Entfernen ist fehlgeschlagen. Versuche es erneut, um das Löschen abzuschließen."
       },
       "retry": "Erneut versuchen"
+    },
+    "preparation": {
+      "title": "Vor dem nächsten Meeting",
+      "from": "Aus dem Meeting vom {date}",
+      "thisMeeting": "Dieses Meeting",
+      "editedSummary": "Zusammenfassung von einer Person bearbeitet",
+      "decisions": "Entscheidungen",
+      "open": "Noch offen auf dem Aufgabenboard",
+      "noneOpen": "Nichts Vereinbartes ist noch offen.",
+      "closed": "Seitdem auf dem Board geschlossen",
+      "suggested": "Vorgeschlagen, niemand hat es übernommen",
+      "openTask": "Aufgabe öffnen",
+      "due": "Fällig {date}",
+      "heard": "Im Gespräch: {title}",
+      "changed": {
+        "title": "Titel geändert",
+        "assignee": "Zuständige Person geändert",
+        "due": "Fälligkeit geändert"
+      },
+      "wrongSeries": "Gehört nicht zu dieser Serie? Nehmen Sie das Meeting heraus, dann greift das nächste es nicht auf.",
+      "detach": "Aus der Serie nehmen",
+      "detached": "Aus der Serie genommen"
     }
   },
   "datasets": {

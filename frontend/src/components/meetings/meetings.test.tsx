@@ -8,6 +8,7 @@ import type {
   FileRemoval,
   MeetingDetail,
   MeetingItem,
+  MeetingPreparation,
   MeetingReadiness,
   Summary,
   SummaryVersion,
@@ -54,6 +55,8 @@ const state = vi.hoisted(() => ({
   readinessAsked: null as [string | null, string | null] | null,
   followed: undefined as FileRemoval | undefined,
   retryRemoval: undefined as unknown as ReturnType<typeof mutation>,
+  preparation: undefined as MeetingPreparation | undefined,
+  detach: undefined as unknown as ReturnType<typeof mutation>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -178,6 +181,7 @@ vi.mock("@/hooks/use-meetings", () => ({
   useSendBot: () => state.sendBot,
   useFileRemoval: () => ({ data: state.followed }),
   useRetryFileRemoval: () => state.retryRemoval,
+  useMeetingPreparation: () => ({ preparation: { data: state.preparation }, detach: state.detach }),
   useMeetingReadiness: (agentId: string | null, platform: string | null) => {
     state.readinessAsked = [agentId, platform];
     return { data: state.readiness };
@@ -316,6 +320,8 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
 
 beforeEach(() => {
   push.mockReset();
+  state.preparation = undefined;
+  state.detach = mutation();
   state.refetch = vi.fn();
   state.listError = null;
   state.listLoading = false;
@@ -1455,6 +1461,111 @@ describe("what only the owner decides", () => {
     await waitFor(() =>
       expect(owner().change!.mutateAsync).toHaveBeenCalledWith({ leave_series: true }),
     );
+  });
+
+  it("prepares the next meeting from the latest summary and the board as it is", async () => {
+    const success = vi.spyOn(toast, "success");
+    state.detail = { ...detail, series_id: "s1" };
+    const board = {
+      assignee_name: "Ana",
+      due_at: null,
+      heard_due_on: null,
+      task_table_id: "t1",
+      changed: [],
+    } as const;
+    state.preparation = {
+      source: {
+        meeting_id: "m0",
+        title: "Last week's sync",
+        platform: "google_meet",
+        created_at: "2026-12-05T09:00:00Z",
+        summary_number: 2,
+        revision: 4,
+        by_person: true,
+        owned: true,
+      },
+      decisions: ["Launch on Monday"],
+      open: [
+        {
+          ...board,
+          candidate_id: "c1",
+          title: "Send the final brief",
+          heard_title: "Send the brief",
+          status: "planned",
+          heard_due_on: "2026-12-20",
+          changed: ["title", "assignee"],
+        },
+      ],
+      closed: [
+        {
+          ...board,
+          candidate_id: "c2",
+          title: "Book a room",
+          heard_title: "Book a room",
+          status: "done",
+        },
+      ],
+      suggested: [
+        {
+          ...board,
+          candidate_id: "c3",
+          title: "Invite legal",
+          heard_title: "Invite legal",
+          status: null,
+          task_table_id: null,
+        },
+      ],
+    };
+    render(<MeetingPage id="m1" />);
+
+    const card = within(screen.getByRole("region", { name: "Before the next meeting" }));
+    expect(card.getByRole("link", { name: "Last week's sync" })).toHaveAttribute(
+      "href",
+      "/meetings/m0",
+    );
+    expect(card.getByText("Summary edited by a person")).toBeVisible();
+    expect(card.getByText("Launch on Monday")).toBeVisible();
+    expect(card.getByText("Send the final brief")).toBeVisible();
+    expect(card.getByText("The call said: Send the brief")).toBeVisible();
+    expect(card.getByText("Title changed")).toBeVisible();
+    expect(card.getByText("Assignee changed")).toBeVisible();
+    expect(card.getByText("Book a room")).toHaveClass("line-through");
+    expect(card.getByText("Invite legal")).toBeVisible();
+    expect(card.getAllByRole("link", { name: "Open task" })).toHaveLength(2);
+
+    fireEvent.click(card.getByRole("button", { name: "Take out of series" }));
+    await waitFor(() =>
+      expect(state.detach.mutateAsync).toHaveBeenCalledWith({ meetingId: "m0", revision: 4 }),
+    );
+    expect(success).toHaveBeenCalledWith("Taken out of the series");
+  });
+
+  it("prepares nothing outside a series; this meeting leaves it from its owner card", () => {
+    state.preparation = {
+      source: {
+        meeting_id: "m1",
+        title: null,
+        platform: "google_meet",
+        created_at: "2026-12-12T09:00:00Z",
+        summary_number: 1,
+        revision: 0,
+        by_person: false,
+        owned: true,
+      },
+      decisions: [],
+      open: [],
+      closed: [],
+      suggested: [],
+    };
+    const { unmount } = render(<MeetingPage id="m1" />);
+    expect(screen.queryByText("Before the next meeting")).not.toBeInTheDocument();
+    unmount();
+
+    state.detail = { ...detail, series_id: "s1" };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("This meeting")).toBeVisible();
+    expect(screen.getByText("Nothing it agreed is still open.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Take out of series" })).toBeNull();
   });
 
   it("shares with someone recognized in the call and adds a note", async () => {

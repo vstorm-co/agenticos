@@ -173,9 +173,7 @@ class TestReadiness:
         # This organization has no AgenticOS agent: the bot only transcribes.
         assert statuses(readiness)["agent"] == ("warning", "transcribes_only")
 
-    async def test_how_the_bot_joins_depends_on_the_platform_and_a_google_sign_in(
-        self, db, world
-    ):
+    async def test_how_the_bot_joins_depends_on_the_platform_and_a_google_sign_in(self, db, world):
         assert statuses(await check(db, world.ctx, platform="teams"))["join"] == (
             "ok",
             "teams_guest",

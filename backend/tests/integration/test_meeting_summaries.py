@@ -675,6 +675,146 @@ class TestWhatTheAssistantReads:
         assert "## Left out" in assistant.prompts[0]
 
 
+class TestBeforeTheNextMeeting:
+    async def _added(self, db, world, monkeypatch) -> tuple[Meeting, MeetingTaskCandidate]:
+        """A summarized meeting whose first action item is on the board."""
+        first = await held(db, world)
+        await summarized(db, world, monkeypatch, first)
+        brief, _ = await candidates(db, first)
+        await service(db).add_tasks(world.ctx, first.id, TasksAdd(candidate_ids=[brief.id]))
+        assert brief.task_id is not None
+        return await reread(db, first), brief
+
+    async def _board(self, db, world, task_id, **change):
+        from app.schemas.task import TaskUpdate
+        from app.services.tasks import TaskService
+
+        tasks = TaskService(db)
+        task = await tasks.get(world.ctx, task_id)
+        fields = task.model_dump(include=set(TaskUpdate.model_fields) - {"expected_revision"})
+        await tasks.update(
+            world.ctx,
+            task.id,
+            TaskUpdate(**{**fields, **change}, expected_revision=task.revision),
+        )
+
+    async def test_it_holds_the_decisions_open_tasks_with_people_s_changes_and_suggestions(
+        self, db, world, monkeypatch
+    ):
+        first, brief = await self._added(db, world, monkeypatch)
+        await self._board(
+            db,
+            world,
+            brief.task_id,
+            title="Send the final brief",
+            due_at=datetime(2026, 12, 22, 12, tzinfo=UTC),
+        )
+        meeting = await held(db, world)
+
+        prepared = await service(db).preparation(world.ctx, meeting)
+
+        assert prepared.source is not None
+        assert (prepared.source.meeting_id, prepared.source.owned, prepared.source.by_person) == (
+            first.id,
+            True,
+            False,
+        )
+        assert prepared.decisions == ["Launch on Monday"]
+        [task] = prepared.open
+        assert (task.title, task.heard_title, task.status) == (
+            "Send the final brief",
+            "Send the brief",
+            "planned",
+        )
+        assert task.changed == ["title", "due"]
+        assert task.task_table_id is not None
+        assert [item.title for item in prepared.suggested] == ["Book a room"]
+        assert prepared.suggested[0].status is None and prepared.closed == []
+
+    async def test_a_task_closed_on_the_board_leaves_the_open_items(self, db, world, monkeypatch):
+        _, brief = await self._added(db, world, monkeypatch)
+        await self._board(db, world, brief.task_id, status="done")
+
+        prepared = await service(db).preparation(world.ctx, await held(db, world))
+
+        assert prepared.open == []
+        assert [(task.title, task.status, task.changed) for task in prepared.closed] == [
+            ("Send the brief", "done", [])
+        ]
+
+    async def test_a_meeting_taken_out_of_the_series_leaves_the_preparation(
+        self, db, world, monkeypatch
+    ):
+        first, _ = await self._added(db, world, monkeypatch)
+        meeting = await held(db, world)
+        await MeetingRecordService(db).update(
+            world.ctx,
+            first.id,
+            MeetingUpdate(expected_revision=first.revision, leave_series=True),
+        )
+
+        prepared = await service(db).preparation(world.ctx, meeting)
+
+        assert prepared.source is None
+        assert (prepared.decisions, prepared.open, prepared.suggested) == ([], [], [])
+
+    async def test_the_latest_summarized_meeting_is_what_every_meeting_of_it_shows(
+        self, db, world, monkeypatch
+    ):
+        first, _ = await self._added(db, world, monkeypatch)
+        second = await held(db, world)
+        await summarized(db, world, monkeypatch, second)
+        await service(db).edit(
+            world.ctx,
+            second.id,
+            SummaryEdit(expected_revision=(await reread(db, second)).revision, body="Edited"),
+        )
+
+        from_first = await service(db).preparation(world.ctx, first)
+        from_second = await service(db).preparation(world.ctx, second)
+
+        assert from_first.source is not None and from_second.source is not None
+        assert from_first.source.meeting_id == from_second.source.meeting_id == second.id
+        assert from_second.source.by_person
+
+    async def test_no_series_and_a_meeting_the_reader_may_not_read_bring_nothing(
+        self, db, world, monkeypatch
+    ):
+        first, _ = await self._added(db, world, monkeypatch)
+        alone = await held(db, world, url="https://meet.google.com/xyz-abcd-efg")
+        later = await held(db, world)
+        reader = await second_member(db, world.ctx)
+        await MeetingRecordService(db).share(world.ctx, later.id, reader.user_id)
+
+        assert (await service(db).preparation(world.ctx, alone)).source is None
+        assert (await service(db).preparation(reader, later)).source is None
+        assert first.series_id == later.series_id
+
+
+@pytest.mark.parametrize(
+    ("scope", "assignee", "due_at", "changed"),
+    [
+        ("project", "named", None, ("due",)),
+        ("project", "other", datetime(2026, 12, 20, 12, tzinfo=UTC), ("assignee",)),
+        ("private", "owner", datetime(2026, 12, 20, 23, tzinfo=UTC), ()),
+    ],
+)
+def test_a_board_task_says_what_people_changed_on_it(scope, assignee, due_at, changed):
+    from types import SimpleNamespace
+
+    named, owner, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    item = SimpleNamespace(title="Send the brief", assignee_user_id=named, due_on=date(2026, 12, 20))
+    task = SimpleNamespace(
+        title="Send the brief",
+        scope=scope,
+        assignee_user_id={"named": named, "owner": owner, "other": other}[assignee],
+        due_at=due_at,
+    )
+
+    # Late on the 20th in UTC is still the 20th in UTC, the owner's zone here.
+    assert summaries._changed(item, task, owner=owner, zone=UTC) == changed
+
+
 class TestWhatIsKept:
     async def test_the_answer_becomes_the_summary_read_with_its_action_items(
         self, db, world, monkeypatch

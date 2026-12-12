@@ -41,6 +41,7 @@ from app.schemas.meeting import (
     MeetingErase,
     MeetingFileRemovalRead,
     MeetingList,
+    MeetingPreparation,
     MeetingReadiness,
     MeetingSend,
     MeetingShareRead,
@@ -250,6 +251,16 @@ async def ask_about_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Au
     """Open a private chat about the meeting, its summary and transcript given to the agent."""
     conversation, meeting = await service.ask(ctx, meeting_id)
     return MeetingAskRead(conversation_id=conversation.id, agent_id=meeting.agent_id)
+
+
+@router.get("/{meeting_id}/preparation", response_model=MeetingPreparation)
+async def meeting_preparation(
+    meeting_id: UUID, service: MeetingRecordSvc, assistant: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """What the next meeting of this one's series starts from: the latest summarized meeting's
+    decisions, its tasks still open or closed on the board with what people changed there,
+    and its suggestions nobody took up. The assistant is given the same for that meeting."""
+    return await assistant.preparation(ctx, await service.readable(ctx, meeting_id))
 
 
 @router.get("/{meeting_id}/versions", response_model=list[TranscriptVersionRead])

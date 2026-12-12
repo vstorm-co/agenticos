@@ -71,7 +71,7 @@ from app.db.session import get_worker_db_context
 from app.repositories import conversation_repo, meeting_repo, member_repo, project_repo
 from app.repositories.meeting import SettingsScope
 from app.repositories.memory_claim import ClaimScope
-from app.schemas.task import TaskCreate
+from app.schemas.task import TaskCreate, TaskRead
 from app.services.access import PROJECT, resolve_access, visible_resource_ids
 from app.services.background_jobs import enqueue
 from app.services.notification_center import absolute_context_url
@@ -570,21 +570,15 @@ async def ask_material(db: AsyncSession, meeting: Meeting) -> AskMaterial:
 
 
 async def _previous(db: AsyncSession, ctx: AuthContext, meeting: Meeting) -> list[str]:
-    previous = await meeting_repo.previous_in_series(db, meeting)
-    read = (
-        None
-        if previous is None or previous.current_summary is None
-        else await meeting_repo.get_summary(db, previous.id, previous.current_summary)
-    )
-    if previous is None or read is None:
+    found = await follow_up(db, ctx, await meeting_repo.previous_in_series(db, meeting))
+    if found is None:
         return []
-    # An edit keeps the action items of the summary it was copied from.
-    items = await meeting_repo.open_candidates(
-        db, previous.id, summary_number=read.based_on or read.number
-    )
-    committed, suggested = await _follow_ups(db, ctx, items)
-    text = _with_follow_ups(await _summary_text(db, previous), committed, suggested)
-    return [f"## The previous meeting of this series ({previous.created_at:%Y-%m-%d})\n\n{text}"]
+    committed = [_named(entry.task.title, entry.item.assignee_name) for entry in found.open]
+    suggested = [_named(item.title, item.assignee_name) for item in found.suggested]
+    text = _with_follow_ups(await _summary_text(db, found.meeting), committed, suggested)
+    return [
+        f"## The previous meeting of this series ({found.meeting.created_at:%Y-%m-%d})\n\n{text}"
+    ]
 
 
 def _with_follow_ups(text: str, committed: list[str], suggested: list[str]) -> str:
@@ -603,22 +597,60 @@ def _with_follow_ups(text: str, committed: list[str], suggested: list[str]) -> s
     )
 
 
-async def _follow_ups(
-    db: AsyncSession, ctx: AuthContext, items: Sequence[MeetingTaskCandidate]
-) -> tuple[list[str], list[str]]:
-    """The previous meeting's items still open on the task board, and those never added.
+type BoardChange = Literal["title", "assignee", "due"]
 
-    An added item is read from its task as the board has it now: one done, cancelled,
-    deleted, or on a board the reader can no longer see is not followed up.
+
+@dataclass(frozen=True)
+class OnBoard:
+    """An action item added to a task board, read from its task as the board has it now."""
+
+    item: MeetingTaskCandidate
+    task: TaskRead
+    changed: tuple[BoardChange, ...]
+    """What people changed on the board since the item was added."""
+
+
+@dataclass(frozen=True)
+class FollowUp:
+    """What a series' next meeting follows up from the meeting before it."""
+
+    meeting: Meeting
+    summary: MeetingSummary
+    open: list[OnBoard]
+    closed: list[OnBoard]
+    """Done or cancelled on the board since: no longer followed up."""
+    suggested: list[MeetingTaskCandidate]
+    """Proposed and never added nor dismissed."""
+
+
+async def follow_up(
+    db: AsyncSession, ctx: AuthContext, previous: Meeting | None
+) -> FollowUp | None:
+    """What a meeting's summary the reader can see left for the next meeting of its series.
+
+    An added item is read from its task as the board has it now: one deleted, or on a
+    board the reader can no longer see, is not followed up.
     """
     from app.services.tasks import TaskService
 
+    summary = (
+        None
+        if previous is None or previous.current_summary is None
+        else await meeting_repo.get_summary(db, previous.id, previous.current_summary)
+    )
+    if previous is None or summary is None:
+        return None
+    # An edit keeps the action items of the summary it was copied from.
+    items = await meeting_repo.open_candidates(
+        db, previous.id, summary_number=summary.based_on or summary.number
+    )
+    owner = await db.get(User, previous.user_id)
+    zone = _zone(owner.time_zone if owner else None)
     tasks = TaskService(db)
-    committed: list[str] = []
-    suggested: list[str] = []
+    found = FollowUp(meeting=previous, summary=summary, open=[], closed=[], suggested=[])
     for item in items:
         if item.state == CandidateState.PROPOSED.value:
-            suggested.append(_named(item.title, item.assignee_name))
+            found.suggested.append(item)
             continue
         if item.task_id is None:
             continue
@@ -626,9 +658,31 @@ async def _follow_ups(
             task = await tasks.get(ctx, item.task_id)
         except NotFoundError:
             continue
-        if task.status not in _CLOSED_TASK:
-            committed.append(_named(task.title, item.assignee_name))
-    return committed, suggested
+        entry = OnBoard(
+            item=item, task=task, changed=_changed(item, task, owner=previous.user_id, zone=zone)
+        )
+        (found.closed if task.status in _CLOSED_TASK else found.open).append(entry)
+    return found
+
+
+def _changed(
+    item: MeetingTaskCandidate, task: TaskRead, *, owner: UUID, zone: tzinfo
+) -> tuple[BoardChange, ...]:
+    """What the board's task says differently from the item it was added as.
+
+    A task was given the person the call named on a project's board, and otherwise
+    went to the owner, as a board gives every task nobody was named for.
+    """
+    named = item.assignee_user_id if task.scope == "project" else None
+    due = None if task.due_at is None else task.due_at.astimezone(zone).date()
+    changes: list[BoardChange] = []
+    if task.title != item.title:
+        changes.append("title")
+    if task.assignee_user_id != (named or owner):
+        changes.append("assignee")
+    if due != item.due_on:
+        changes.append("due")
+    return tuple(changes)
 
 
 _CLOSED_TASK = frozenset({"done", "cancelled"})

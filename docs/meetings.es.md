@@ -1,5 +1,5 @@
 ---
-source_sha: "9634ac6a43dd"
+source_sha: "7ca46ab335a1"
 ---
 
 # Reuniones { #meetings }
@@ -127,6 +127,15 @@ vez que el miembro envía un bot a él. El propietario puede sacar una reunión 
 serie (**Sacar de la serie** en su página, o `leave_series` en
 `PATCH /meetings/{id}`): las reuniones siguientes ya no la
 leen como la anterior, y nunca vuelve a entrar en una serie.
+
+**Antes de la próxima reunión**, en la página de una reunión de una serie, muestra
+desde dónde empieza la próxima reunión de la serie, que es lo que el asistente lee
+para ella: las decisiones de la última reunión resumida, sus tareas aún abiertas en
+el tablero de tareas, las cerradas allí desde entonces y las sugerencias que nadie
+añadió (`GET /meetings/{id}/preparation`). Cada tarea se lee tal como el tablero la
+tiene ahora y dice qué cambiaron las personas allí: el título, el responsable o la
+fecha límite. Si esa reunión entró en la serie por error, su propietario la saca con
+**Sacar de la serie** en la tarjeta, y su material sale de la preparación.
 
 En la página de una reunión, **Asistente** fija los ajustes propios de la reunión y
 muestra, para cada uno, el valor que se aplica y si viene de la reunión, de su

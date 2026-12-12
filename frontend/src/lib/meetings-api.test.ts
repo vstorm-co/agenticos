@@ -28,6 +28,7 @@ import {
   getFileRemoval,
   getMeeting,
   getMeetingAssistant,
+  getPreparation,
   getReadiness,
   getSummary,
   getTranscript,
@@ -84,6 +85,12 @@ describe("the meetings API", () => {
     expect(client.get).toHaveBeenCalledWith("/meetings/file-removals");
     expect(client.get).toHaveBeenCalledWith("/meetings/file-removals/r1");
     expect(client.post).toHaveBeenCalledWith("/meetings/file-removals/r1/retry");
+  });
+
+  it("reads what the series' next meeting starts from", async () => {
+    await getPreparation("m1");
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/preparation");
   });
 
   it("asks whether a bot would join, for the agent and platform known", async () => {

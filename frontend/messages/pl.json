@@ -17249,6 +17249,28 @@
         "recording": "Nagranie spotkania z {date} jest usunięte, ale jego pliki wciąż są w magazynie plików: usuwanie się nie powiodło. Spróbuj ponownie, żeby dokończyć usuwanie."
       },
       "retry": "Spróbuj ponownie"
+    },
+    "preparation": {
+      "title": "Przed następnym spotkaniem",
+      "from": "Ze spotkania z {date}",
+      "thisMeeting": "To spotkanie",
+      "editedSummary": "Podsumowanie poprawione przez człowieka",
+      "decisions": "Decyzje",
+      "open": "Nadal otwarte na tablicy zadań",
+      "noneOpen": "Nic z ustaleń nie jest już otwarte.",
+      "closed": "Zamknięte na tablicy od tamtej pory",
+      "suggested": "Sugerowane, nikt nie podjął",
+      "openTask": "Otwórz zadanie",
+      "due": "Termin {date}",
+      "heard": "Na rozmowie: {title}",
+      "changed": {
+        "title": "Zmieniony tytuł",
+        "assignee": "Zmieniona osoba",
+        "due": "Zmieniony termin"
+      },
+      "wrongSeries": "To nie ta seria? Wyłącz to spotkanie z serii, a następne nie będzie do niego wracać.",
+      "detach": "Wyłącz z serii",
+      "detached": "Wyłączono z serii"
     }
   },
   "agentLimit": {

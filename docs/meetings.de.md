@@ -1,5 +1,5 @@
 ---
-source_sha: "9634ac6a43dd"
+source_sha: "7ca46ab335a1"
 ---
 
 # Meetings { #meetings }
@@ -135,6 +135,16 @@ wenn das Mitglied zum zweiten Mal einen Bot dorthin schickt. Der Eigentümer kan
 Meeting aus seiner Serie nehmen (**Aus der Serie nehmen** auf seiner Seite oder
 `leave_series` in `PATCH /meetings/{id}`): spätere
 Meetings lesen es nicht mehr als das vorige, und es kommt nie wieder in eine Serie.
+
+**Vor dem nächsten Meeting** zeigt auf der Seite eines Meetings einer Serie, womit
+das nächste Meeting der Serie beginnt, also das, was der Assistent dafür liest: die
+Entscheidungen des letzten zusammengefassten Meetings, seine Aufgaben, die auf dem
+Aufgabenboard noch offen sind, die seitdem dort geschlossenen und die Vorschläge,
+die niemand hinzugefügt hat (`GET /meetings/{id}/preparation`). Jede Aufgabe wird
+so gelesen, wie das Board sie jetzt hat, und sagt, was dort geändert wurde: Titel,
+zuständige Person oder Fälligkeit. Wurde dieses Meeting irrtümlich der Serie
+zugeordnet, nimmt sein Eigentümer es mit **Aus der Serie nehmen** auf der Karte
+heraus, und sein Material verschwindet aus der Vorbereitung.
 
 Auf der Seite eines Meetings setzt **Assistent** die Einstellungen des Meetings
 selbst und zeigt bei jeder den geltenden Wert und ob er vom Meeting, seiner Serie,
