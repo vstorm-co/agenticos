@@ -265,13 +265,15 @@ async def transcribe_live(
 ) -> None:
     """Transcribe one minute the call showed no captions for into the live transcript.
 
-    A minute that fails is logged and left for the final pass; the bot goes on.
+    A minute that fails is logged and left for the final pass; the bot goes on. Nothing
+    is written once the owner deleted the audio or the transcript, checked again under
+    the meeting's lock, since either can go while the minute is being transcribed.
     """
     async with sessions() as db:
         meeting = await meeting_repo.get(
             db, payload.meeting_id, organization_id=payload.organization_id
         )
-        if meeting is None or meeting.audio_deleted_at is not None:
+        if meeting is None or _erased(meeting):
             return
         segment = await meeting_repo.get_segment(db, meeting.id, payload.seq)
         engine = await _engine(db, meeting)
@@ -293,10 +295,15 @@ async def transcribe_live(
             )
             return
         locked = await meeting_repo.lock(db, meeting.id)
-        if text and locked is not None:
+        if text and locked is not None and not _erased(locked):
             await meeting_repo.append_lines(
                 db, locked, lines=[("", text, minute.started_at)], source=LineSource.SPEECH_TO_TEXT
             )
+
+
+def _erased(meeting: Meeting) -> bool:
+    """Whether the owner deleted what a live minute would be read from or written to."""
+    return meeting.audio_deleted_at is not None or meeting.transcript_erased_at is not None
 
 
 def speaker_in(minute: _Minute, captions: list[tuple[datetime, str]]) -> str:
@@ -379,6 +386,8 @@ async def final_pass(
         if engine is None or not segments or meeting.audio_deleted_at is not None:
             meeting.final_status = FinalPassStatus.UNAVAILABLE.value
             meeting.final_error = NO_ENGINE_ERROR if engine is None and segments else None
+            # The summary waited for this pass; it is written from the captions instead.
+            await queue_summary(db, meeting, created_by=None)
             return
         version = await meeting_repo.add_version(
             db, meeting, origin=TranscriptOrigin.FINAL, provider=engine.provider, model=engine.model

@@ -565,9 +565,10 @@ def meeting_path(meeting_id: UUID, *, line: int | None = None) -> str:
     return f"/meetings/{meeting_id}" + ("" if line is None else f"?line={line}")
 
 
-def _task_description(meeting: Meeting, candidate: MeetingTaskCandidate) -> str:
+def _task_description(meeting: Meeting, candidate: MeetingTaskCandidate, *, assigned: bool) -> str:
+    """The item's details and where it came from, naming its assignee where the task cannot."""
     source = f"From the meeting “{meeting.title or 'Untitled meeting'}”"
-    if candidate.assignee_name and candidate.assignee_user_id is None:
+    if candidate.assignee_name and not assigned:
         source += f", taken on by {candidate.assignee_name}"
     link = absolute_context_url(meeting_path(meeting.id, line=candidate.line_seq))
     return "\n\n".join(part for part in (candidate.details, f"{source}: {link}") if part)
@@ -594,11 +595,14 @@ async def add_tasks(
     for candidate in candidates:
         if candidate.state == CandidateState.ADDED.value:
             continue
+        # A private board gives every task to the owner: anyone else is named instead.
+        assignee = candidate.assignee_user_id
+        assigned = assignee is not None and (scope == "project" or assignee == meeting.user_id)
         task = await tasks.create(
             ctx,
             TaskCreate(
                 title=candidate.title,
-                description=_task_description(meeting, candidate)[:9000],
+                description=_task_description(meeting, candidate, assigned=assigned)[:9000],
                 due_at=candidate.due_at,
                 assignee_user_id=candidate.assignee_user_id if scope == "project" else None,
                 scope=scope,

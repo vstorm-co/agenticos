@@ -1419,10 +1419,19 @@ def answering_page(*, reply_shows: bool = True) -> FakePage:
 class TestChatAnswers:
     async def test_a_bot_that_answers_keeps_the_chat_open_and_writes_each_reply(self):
         page = answering_page()
-        page.chat = [
-            {"sender": " Ann ", "text": "@Notes what is   the budget?"},
-            {"sender": "You", "text": ASKING},
-        ]
+        page.chat = [{"sender": "Bob", "text": "@Notes before you came?"}]
+        send_notice = page.on_click[p(gm._SEND)]
+
+        def asked_at_once() -> None:
+            # Asked the moment the notice shows, before the bot first reads the chat itself.
+            send_notice()
+            page.chat = [
+                {"sender": " Ann ", "text": "@Notes what is   the budget?"},
+                {"sender": "You", "text": ASKING},
+            ]
+            page.on_click[p(gm._SEND)] = send_notice
+
+        page.on_click[p(gm._SEND)] = asked_at_once
         sink = FakeSink(pending=[Reply(REPLY_ID, "The budget\nis 5k.")])
 
         await bot(page, sink, Clock(), max_seconds=30, answers=True).run()

@@ -146,10 +146,19 @@ class MeetingDetail(MeetingRead):
     owned: bool = Field(
         default=False, description="The reader sent the bot, so they may correct and share it."
     )
+    processing: bool = Field(
+        default=False,
+        description=(
+            "The pass over the recording or a summary is still being written after the call: "
+            "read the meeting again for the transcript and summary it leads to."
+        ),
+    )
 
     @classmethod
-    def of(cls, meeting: Meeting, *, reader: UUID | None) -> Self:
-        return cls.model_validate(meeting).model_copy(update={"owned": meeting.user_id == reader})
+    def of(cls, meeting: Meeting, *, reader: UUID | None, processing: bool = False) -> Self:
+        return cls.model_validate(meeting).model_copy(
+            update={"owned": meeting.user_id == reader, "processing": processing}
+        )
 
 
 class MeetingSend(BaseModel):

@@ -19,6 +19,7 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.meeting import (
     AttachmentKind,
+    FinalPassStatus,
     LineSource,
     Meeting,
     MeetingChatMessage,
@@ -29,7 +30,9 @@ from app.db.models.meeting import (
     MeetingSummary,
     TranscriptOrigin,
 )
+from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
+from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.user import User
 from app.repositories import meeting_repo
 from app.schemas.meeting import (
@@ -131,6 +134,34 @@ class TestSeries:
 
         assert again.series_id == series_id
 
+
+    async def test_a_link_used_in_another_organization_is_another_series(self, db, world):
+        first = await close(db, await join(db, world.ctx))
+        mine = await close(db, await join(db, world.ctx))
+        _, other_org = await seed_member(db)
+        db.add(
+            OrganizationMember(
+                organization_id=other_org.id, user_id=world.ctx.user_id, role="member"
+            )
+        )
+        world.connection = SandboxConnection(
+            id=uuid.uuid4(),
+            organization_id=other_org.id,
+            name="sandboxd",
+            kind="docker",
+            base_url="http://sandboxd:8080",
+        )
+        db.add(world.connection)
+        await db.flush()
+        there = AuthContext(user_id=world.ctx.user_id, organization_id=other_org.id, role="member")
+
+        await close(db, await join(db, there))
+        theirs = await join(db, there)
+
+        assert mine.series_id is not None and first.series_id == mine.series_id
+        assert theirs.series_id is not None and theirs.series_id != mine.series_id
+        series = await db.get(MeetingSeries, theirs.series_id)
+        assert series is not None and series.organization_id == other_org.id
 
 class TestProjectOfANewMeeting:
     async def test_a_meeting_sent_from_a_project_chat_goes_to_that_project(self, db, world):
@@ -809,6 +840,23 @@ class TestAttachments:
         )
         assert left.scalars().all() == []
 
+
+class TestProcessing:
+    async def test_a_meeting_is_processing_while_its_pass_or_a_summary_is_being_written(
+        self, db, world
+    ):
+        meeting = await held(db, world)
+        assert await records(db).processing(meeting) is False
+
+        meeting.final_status = FinalPassStatus.RUNNING.value
+        assert await records(db).processing(meeting) is True
+
+        meeting.final_status = FinalPassStatus.READY.value
+        db.add(
+            MeetingSummary(meeting_id=meeting.id, number=1, origin="assistant", status="queued")
+        )
+        await db.flush()
+        assert await records(db).processing(meeting) is True
 
 class TestAskingAnAgent:
     async def _turns(self, db: AsyncSession, conversation: Conversation) -> list[Message]:

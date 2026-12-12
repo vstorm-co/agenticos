@@ -106,6 +106,27 @@ describe("useMeeting", () => {
     await waitFor(() => expect(api.getMeeting.mock.calls.length).toBeGreaterThan(1));
     expect(api.getSummary).not.toHaveBeenCalled();
   });
+
+  it("keeps reading an ended meeting while its transcript or summary is being written", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getMeeting.mockResolvedValue(meeting({ processing: true, current_version: 1 }));
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+    api.getChat.mockResolvedValue([]);
+    api.listParticipants.mockResolvedValue([]);
+    renderHook(() => useMeeting("m1"), { wrapper });
+    await waitFor(() => expect(api.getTranscript).toHaveBeenCalledTimes(1));
+
+    // The pass settles a second version and the summary is written.
+    api.getMeeting.mockResolvedValue(meeting({ current_version: 2, current_summary: 1 }));
+    api.getSummary.mockResolvedValue({ number: 1 });
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+
+    await waitFor(() => expect(api.getTranscript).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.getSummary).toHaveBeenCalledTimes(1));
+    const reads = api.getMeeting.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
+    expect(api.getMeeting.mock.calls.length).toBe(reads);
+  });
 });
 
 describe("useMeetingActions", () => {

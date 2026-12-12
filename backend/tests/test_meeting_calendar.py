@@ -282,6 +282,12 @@ class TestReadingCalendars:
             "evt1_20261214T090000Z",
             "evt2",
         ]
+        # Shown once, but still there on both calendars.
+        assert sorted(key.split(":")[1] for key in found.present) == [
+            "AAMk1",
+            "evt1_20261214T090000Z",
+            "evt2",
+        ]
         assert found.calendars == 2 and found.errors == []
         assert len(found.complete) == 2
         google_query = dict(connected.calls)["meeting_calendar_events"]

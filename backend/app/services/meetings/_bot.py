@@ -944,7 +944,8 @@ class MeetingBot:
             answers=self.settings.answers_chat,
         )
         self._said.add(notice)
-        return await self._say(notice, keep_open=self.settings.answers_chat)
+        answers = self.settings.answers_chat
+        return await self._say(notice, keep_open=answers, start_reading=answers)
 
     async def _converse(self) -> None:
         """Hand the sink what was written in the chat since the last beat, and write the replies due."""
@@ -967,8 +968,12 @@ class MeetingBot:
             self._status = status
             await self.page.evaluate(status_js(status))
 
-    async def _say(self, text: str, *, keep_open: bool = True) -> bool:
-        """Write `text` in the call's chat, opening it when it is closed; true once the chat shows it."""
+    async def _say(self, text: str, *, keep_open: bool = True, start_reading: bool = False) -> bool:
+        """Write `text` in the call's chat, opening it when it is closed; true once the chat shows it.
+
+        With `start_reading`, what the open chat already holds is marked read first,
+        so a question asked in answer to `text` comes after the mark and is answered.
+        """
         # Not the words still in the message field, which a rich-text box holds as text.
         exclude = ", ".join(css for css in (self.said, self.chat.box.css) if css)
         posted = Target(pattern=f"^\\s*{re.escape(text)}\\s*$", text=True, exclude=exclude)
@@ -980,6 +985,8 @@ class MeetingBot:
         box = await self._find(chat.box, scroll=True)
         if box is None:
             return False
+        if start_reading:
+            await self.page.evaluate(chat.reader())
         # The same words may already be in the chat - this bot sent into the call
         # before, or another one with the same name - so only one more counts.
         earlier = await self._count(posted)

@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -46,6 +46,7 @@ from tests.integration.test_meetings import (
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 ACCOUNT = uuid.UUID("00000000-0000-0000-0000-0000000000a1")
+OTHER_ACCOUNT = uuid.UUID("00000000-0000-0000-0000-0000000000b2")
 MEET = "https://meet.google.com/abc-defg-hij"
 
 
@@ -59,6 +60,8 @@ class Calendars:
 
     def __init__(self) -> None:
         self.events: list[CalendarEvent] = []
+        # The same calls read on another calendar too, and folded into `events`.
+        self.elsewhere: set[str] = set()
         self.complete: set[str] = {str(ACCOUNT)}
         self.errors: list[str] = []
         self.failure: AppException | None = None
@@ -68,10 +71,10 @@ class Calendars:
         self.windows.append((start, end))
         if self.failure is not None:
             raise self.failure
+        shown = [event for event in self.events if event.ends_at > start and event.starts_at < end]
         return CalendarRead(
-            events=[
-                event for event in self.events if event.ends_at > start and event.starts_at < end
-            ],
+            events=shown,
+            present={event.event_key for event in shown} | self.elsewhere,
             calendars=1,
             complete=set(self.complete),
             errors=list(self.errors),
@@ -305,6 +308,55 @@ class TestTheSweep:
         assert join.status == "scheduled"
         assert join.ends_at - join.starts_at == timedelta(minutes=60)
         assert join.starts_at > datetime.now(UTC) + timedelta(hours=4)
+
+    async def test_a_call_moved_from_a_time_already_past_reuses_its_join(
+        self, db, world, calendars
+    ):
+        calendars.events = [event()]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+        past = datetime.now(UTC) - timedelta(hours=3)
+        await db.execute(
+            update(MeetingCalendarJoin).values(
+                status="cancelled", starts_at=past, ends_at=past + timedelta(minutes=30)
+            )
+        )
+        await db.commit()
+
+        await sweep(db)
+
+        [(key, join)] = (await joins(db)).items()
+        assert (key, join.status, join.error) == ("evt1", "scheduled", None)
+        assert join.starts_at > datetime.now(UTC)
+
+    async def test_a_bot_sent_from_one_of_two_calendars_holding_the_call_stays(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.OFF)
+        shown = event()
+        await meeting_repo.add_calendar_join(
+            db,
+            organization_id=world.ctx.organization_id,
+            user_id=world.ctx.user_id,
+            event_key=f"{OTHER_ACCOUNT}:mine",
+            series_key=None,
+            title=shown.title,
+            platform=shown.platform,
+            url=shown.url,
+            starts_at=shown.starts_at,
+            ends_at=shown.ends_at,
+            attendees=shown.attendees,
+            source="manual",
+            status=CalendarJoinStatus.SCHEDULED,
+        )
+        await db.commit()
+        calendars.events = [shown]
+        calendars.elsewhere = {f"{OTHER_ACCOUNT}:mine"}
+        calendars.complete = {str(ACCOUNT), str(OTHER_ACCOUNT)}
+
+        await sweep(db)
+
+        assert (await joins(db))["mine"].status == "scheduled"
 
     async def test_a_declined_call_is_cancelled_and_comes_back_when_accepted(
         self, db, world, calendars

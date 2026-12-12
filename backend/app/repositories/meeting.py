@@ -672,9 +672,16 @@ async def earlier_for_call(
     return result.scalar_one_or_none()
 
 
-async def series_for_call(db: AsyncSession, *, user_id: UUID, call: str) -> MeetingSeries | None:
+async def series_for_call(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, call: str
+) -> MeetingSeries | None:
+    """The member's series at this call link in this organization; another's stays apart."""
     result = await db.execute(
-        select(MeetingSeries).where(MeetingSeries.user_id == user_id, MeetingSeries.call == call)
+        select(MeetingSeries).where(
+            MeetingSeries.organization_id == organization_id,
+            MeetingSeries.user_id == user_id,
+            MeetingSeries.call == call,
+        )
     )
     return result.scalar_one_or_none()
 

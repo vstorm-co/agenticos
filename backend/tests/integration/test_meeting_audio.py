@@ -24,6 +24,7 @@ from app.db.models.meeting import (
     Meeting,
     MeetingAudioSegment,
     MeetingLeaveReason,
+    MeetingSummary,
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
 )
@@ -422,7 +423,9 @@ class TestLiveTranscription:
         assert stt.sent == [] and await lines(db, meeting, 1) == []
         assert "meeting_live_transcription_unconfigured" in caplog.text
 
-    @pytest.mark.parametrize("why", ["no_meeting", "audio_deleted", "no_segment"])
+    @pytest.mark.parametrize(
+        "why", ["no_meeting", "audio_deleted", "transcript_erased", "no_segment"]
+    )
     async def test_a_minute_that_is_no_longer_there_is_skipped(self, db, world, storage, stt, why):
         await speech_to_text(db, world)
         meeting = await self._minute(db, world, storage)
@@ -431,17 +434,37 @@ class TestLiveTranscription:
             payload = TranscribeMeetingAudio(
                 organization_id=uuid.uuid4(), meeting_id=meeting.id, seq=0
             )
-        elif why == "audio_deleted":
+        else:
+            column = "transcript_erased_at" if why == "transcript_erased" else "audio_deleted_at"
             await db.execute(
-                update(Meeting)
-                .where(Meeting.id == meeting.id)
-                .values(audio_deleted_at=datetime.now(UTC))
+                update(Meeting).where(Meeting.id == meeting.id).values({column: datetime.now(UTC)})
             )
             await db.commit()
 
         await transcribe_live(payload, sessions=sessions(db), storage=storage)
 
         assert stt.sent == []
+
+    async def test_a_transcript_erased_while_a_minute_is_heard_gets_no_line(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._minute(db, world, storage)
+        stt.heard[b"one"] = "We ship on Friday."
+
+        async def erase_it() -> None:
+            async with sessions(db)() as session:
+                locked = await meeting_repo.lock(session, meeting.id)
+                assert locked is not None
+                locked.status = "ended"
+                await MeetingService(session).erase(locked, MeetingErase(transcript=True))
+
+        stt.on_call = erase_it
+
+        await transcribe_live(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        assert len(stt.sent) == 1
+        assert await lines(db, meeting, 1) == []
 
     async def test_the_meetings_own_agent_chooses_the_engine_while_it_exists(
         self, db, world, monkeypatch
@@ -631,6 +654,19 @@ class TestFinalPass:
         assert meeting.final_status == "unavailable"
         assert meeting.final_error == transcripts.NO_ENGINE_ERROR
         assert await meeting_repo.get_version(db, meeting.id, 2) is None
+
+    async def test_with_no_speech_to_text_the_captions_are_summarized_instead(
+        self, db, world, storage, stt
+    ):
+        captions = [CaptionLine("Ann", "We ship on Friday", AT)]
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=captions)
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        [summary] = (
+            await db.scalars(select(MeetingSummary).where(MeetingSummary.meeting_id == meeting.id))
+        ).all()
+        assert (summary.status, summary.transcript_version) == ("queued", 1)
 
     async def test_a_pass_that_is_not_queued_does_nothing(self, db, world, storage, stt):
         await speech_to_text(db, world)

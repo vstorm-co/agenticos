@@ -54,18 +54,23 @@ export function useMeetings() {
   };
 }
 
-/** One meeting, read again while its bot is live; the transcript and chat follow it. */
+/**
+ * One meeting, read again while its bot is live or what the call leaves is still being
+ * written; the transcript and chat follow it, and a new transcript version is read afresh.
+ */
 export function useMeeting(id: string) {
   const meeting = useQuery({
     queryKey: qk.meetings.detail(id),
     queryFn: () => getMeeting(id),
     refetchInterval: (current) =>
-      current.state.data && isLive(current.state.data.status) ? LIVE_REFRESH_MS : false,
+      current.state.data && (isLive(current.state.data.status) || current.state.data.processing)
+        ? LIVE_REFRESH_MS
+        : false,
   });
   const live = meeting.data ? isLive(meeting.data.status) : false;
   const every = live ? LIVE_REFRESH_MS : false;
   const transcript = useQuery({
-    queryKey: qk.meetings.transcript(id),
+    queryKey: [...qk.meetings.transcript(id), meeting.data?.current_version ?? null],
     queryFn: () => getTranscript(id),
     enabled: !!meeting.data,
     refetchInterval: every,

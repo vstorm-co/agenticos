@@ -128,7 +128,10 @@ class CalendarEvent:
 
 @dataclass
 class CalendarRead:
+    # One per call: a call on two calendars is shown, and joined, once.
     events: list[CalendarEvent] = field(default_factory=list)
+    # Every occurrence read, on each calendar it is on: what is still there.
+    present: set[str] = field(default_factory=set)
     calendars: int = 0
     # The accounts read in full, whose missing events are really gone.
     complete: set[str] = field(default_factory=set)
@@ -346,6 +349,7 @@ async def read_calendars(
                 continue
             read.complete.add(str(account.id))
             for event in events:
+                read.present.add(event.event_key)
                 call = (event.url.split("?", 1)[0], event.starts_at)
                 if call not in seen:
                     seen.add(call)
@@ -684,6 +688,14 @@ async def _sync_member(
             db, organization_id=organization_id, user_id=user_id, ending_after=now
         )
     }
+    # An occurrence moved here from a time already past keeps its join, found by its key.
+    for join in await meeting_repo.calendar_joins(
+        db,
+        organization_id=organization_id,
+        user_id=user_id,
+        event_keys=sorted(read.present - joins.keys()),
+    ):
+        joins[join.event_key] = join
     # One call on two calendars, or sent by hand at its link, gets one bot.
     calls = {
         (join.url.split("?", 1)[0], join.starts_at)
@@ -725,11 +737,10 @@ async def _sync_member(
                 if event.declined
                 else "The calendar rule no longer sends a bot to it"
             )
-    present = {event.event_key for event in read.events}
     for join in joins.values():
         if (
             join.status == CalendarJoinStatus.SCHEDULED
-            and join.event_key not in present
+            and join.event_key not in read.present
             and join.starts_at <= now + SYNC_AHEAD
             and join.event_key.split(":", 1)[0] in read.complete
         ):

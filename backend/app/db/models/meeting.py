@@ -241,7 +241,9 @@ class MeetingSeries(Base, TimestampMixin):
     """
 
     __tablename__ = "meeting_series"
-    __table_args__ = (UniqueConstraint("user_id", "call", name="uq_meeting_series_call"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "user_id", "call", name="uq_meeting_series_call"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id: Mapped[uuid.UUID] = mapped_column(

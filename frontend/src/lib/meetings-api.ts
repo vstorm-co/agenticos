@@ -43,6 +43,8 @@ export interface MeetingDetail extends MeetingItem {
   transcript_erased_at: string | null;
   summary_erased_at: string | null;
   records_erased_at: string | null;
+  /** The pass over the recording or a summary is still being written after the call. */
+  processing: boolean;
 }
 
 /** The parts of a meeting deleted for good while the meeting itself stays. */

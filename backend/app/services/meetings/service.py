@@ -272,7 +272,9 @@ class MeetingService:
         self, ctx: AuthContext, *, user_id: UUID, platform: str, call: str
     ) -> MeetingSeries | None:
         """The member's series at this call link; one is made the second time they use it."""
-        series = await meeting_repo.series_for_call(self.db, user_id=user_id, call=call)
+        series = await meeting_repo.series_for_call(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
+        )
         if series is not None:
             return series
         earlier = await meeting_repo.earlier_for_call(

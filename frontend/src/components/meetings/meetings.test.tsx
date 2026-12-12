@@ -111,6 +111,7 @@ const detail: MeetingDetail = {
   transcript_erased_at: null,
   summary_erased_at: null,
   records_erased_at: null,
+  processing: false,
 };
 
 const summary: Summary = {
@@ -277,6 +278,20 @@ describe("the meeting page", () => {
     expect(screen.getByText("Ship on Friday")).toBeVisible();
     expect(screen.getByText("ana@example.com")).toBeVisible();
     expect(screen.getByText("Added")).toBeVisible();
+  });
+
+  it("says the summary is being written while the call's processing goes on", () => {
+    state.summary = undefined;
+    state.detail = { ...detail, current_summary: null, processing: true };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Writing the summary…")).toBeVisible();
+  });
+
+  it("says there is no summary once nothing is being written", () => {
+    state.summary = undefined;
+    state.detail = { ...detail, current_summary: null };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("No summary for this meeting.")).toBeVisible();
   });
 
   it("adds the clear action items to the task board", async () => {

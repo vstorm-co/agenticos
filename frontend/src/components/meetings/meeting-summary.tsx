@@ -45,7 +45,9 @@ export function MeetingSummary({
       </CardHeader>
       <CardContent className="space-y-5">
         {!summary ? (
-          <p className="text-muted-foreground text-sm">{live ? t("pendingLive") : t("none")}</p>
+          <p className="text-muted-foreground text-sm">
+            {live ? t("pendingLive") : meeting.processing ? t("writing") : t("none")}
+          </p>
         ) : summary.status === "failed" ? (
           <p className="text-destructive-ink text-sm">{summary.error ?? t("failed")}</p>
         ) : summary.status !== "ready" ? (

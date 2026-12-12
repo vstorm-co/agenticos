@@ -1050,6 +1050,28 @@ class TestActionItems:
         assert "taken on by" not in mine.description
         assert mine.description.endswith(f"/meetings/{meeting.id}?line=0")
 
+    async def test_a_colleague_on_a_private_board_is_named_since_the_task_is_the_owners(
+        self, db, world, monkeypatch
+    ):
+        meeting = await held(db, world)
+        colleague = await second_member(db, world.ctx)
+        await MeetingRecordService(db).add_participant(
+            world.ctx,
+            meeting.id,
+            ParticipantCreate(name="Bob", email=await email_of(db, colleague.user_id)),
+        )
+        await summarized(db, world, monkeypatch, meeting)
+        _, room = await candidates(db, meeting)
+        assert room.assignee_user_id == colleague.user_id
+
+        await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[room.id]))
+
+        from app.services.tasks import TaskService
+
+        task = await TaskService(db).get(world.ctx, room.task_id)
+        assert task.assignee_user_id == world.ctx.user_id
+        assert "taken on by Bob" in task.description
+
     async def test_an_item_of_another_meeting_is_not_found(self, db, world, monkeypatch):
         meeting = await ready(db, world, monkeypatch)
 

@@ -172,6 +172,12 @@ class MeetingRecordService:
         )
         return conversation, meeting
 
+    async def processing(self, meeting: Meeting) -> bool:
+        """Whether the pass over the recording, or a summary, is still being written."""
+        return meeting.final_status in _BUSY or await meeting_repo.summary_in_progress(
+            self.db, meeting.id
+        )
+
     async def owned(self, ctx: AuthContext, meeting_id: UUID) -> Meeting:
         """The member's own meeting, locked.
 

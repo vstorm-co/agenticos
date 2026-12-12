@@ -135,8 +135,11 @@ async def skip_calendar_call(
 
 @router.get("/{meeting_id}", response_model=MeetingDetail)
 async def get_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
-    """One meeting the reader may read."""
-    return MeetingDetail.of(await service.readable(ctx, meeting_id), reader=ctx.user_id)
+    """One meeting the reader may read, and whether its transcript or summary is still coming."""
+    meeting = await service.readable(ctx, meeting_id)
+    return MeetingDetail.of(
+        meeting, reader=ctx.user_id, processing=await service.processing(meeting)
+    )
 
 
 @router.patch("/{meeting_id}", response_model=MeetingDetail)

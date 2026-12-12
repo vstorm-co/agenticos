@@ -131,11 +131,14 @@ async def test_the_list_says_which_meetings_are_the_readers_own(services):
 async def test_a_meeting_reads_with_its_revision(services):
     row = meeting(user_id=uuid.uuid4())
     services.records.readable = AsyncMock(return_value=row)
+    services.records.processing = AsyncMock(return_value=True)
 
     response = await call("GET", f"/{row.id}")
 
     body = response.json()
     assert (body["revision"], body["owned"], body["title"]) == (3, False, "Weekly sync")
+    assert body["processing"] is True
+    services.records.processing.assert_awaited_once_with(row)
     assert "user_id" not in body
 
 

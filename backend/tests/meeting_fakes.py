@@ -88,6 +88,7 @@ class FakePage:
     audio_left: object = field(default_factory=list)
     """What stopping the recorder hands over: the minute it was in the middle of."""
     chat: object = field(default_factory=list)
+    chat_reads: int = 0
     """Messages written in the call's chat since the chat reader last read it."""
     _aimed: str = ""
 
@@ -133,8 +134,10 @@ class FakePage:
                 queued, self.queue = self.queue, []
                 return queued
             if script == "chat":
+                # The first read only marks what the chat already holds, as the page's does.
                 written, self.chat = self.chat, []
-                return written
+                self.chat_reads += 1
+                return written if self.chat_reads > 1 else []
             return None
         spec = json.loads(expression[expression.rindex("})(") + 3 : expression.rindex(")")])
         pattern = key(spec["css"], spec["pattern"])

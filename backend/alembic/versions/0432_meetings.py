@@ -88,7 +88,7 @@ def upgrade() -> None:
             ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("meeting_series_pkey")),
-        sa.UniqueConstraint("user_id", "call", name="uq_meeting_series_call"),
+        sa.UniqueConstraint("organization_id", "user_id", "call", name="uq_meeting_series_call"),
     )
     op.create_table(
         "meetings",
