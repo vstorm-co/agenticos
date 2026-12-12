@@ -20,8 +20,8 @@ from app.db.models.meeting import (
 )
 from app.services import meetings
 from app.worker.jobs import (
-    RunMeetingBot,
     AnswerMeetingQuestion,
+    RunMeetingBot,
     SummarizeMeeting,
     TranscribeMeeting,
     TranscribeMeetingAudio,

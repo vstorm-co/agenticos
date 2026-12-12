@@ -8,7 +8,7 @@ The model is never called: `SystemAgentRunner.run` answers from the test.
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -40,7 +40,6 @@ from app.db.models.meeting import (
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
-from app.db.models.project import Project
 from app.repositories import meeting_repo
 from app.schemas.meeting import (
     AssistantSettingsWrite,
@@ -175,7 +174,9 @@ async def candidates(db: AsyncSession, meeting: Meeting) -> list[MeetingTaskCand
     return list(rows.all())
 
 
-async def chat(db: AsyncSession, world: World, *, project_id: uuid.UUID | None = None) -> Conversation:
+async def chat(
+    db: AsyncSession, world: World, *, project_id: uuid.UUID | None = None
+) -> Conversation:
     conversation = Conversation(
         organization_id=world.ctx.organization_id,
         user_id=world.ctx.user_id,
@@ -225,8 +226,16 @@ class TestSettings:
         ).id
         await db.flush()
         for scope, scope_id, values in (
-            ("project_id", launch.id, {"preset": "project", "notify": False, "instructions": "Be brief"}),
-            ("series_id", meeting.series_id, {"auto_add_tasks": True, "instructions": "Name owners"}),
+            (
+                "project_id",
+                launch.id,
+                {"preset": "project", "notify": False, "instructions": "Be brief"},
+            ),
+            (
+                "series_id",
+                meeting.series_id,
+                {"auto_add_tasks": True, "instructions": "Name owners"},
+            ),
             ("meeting_id", meeting.id, {"preset": "sales", "instructions": "  "}),
         ):
             await meeting_repo.put_settings(
@@ -351,10 +360,15 @@ class TestWhatTheAssistantReads:
         first = await held(db, world)
         earlier, _ = await summarized(db, world, monkeypatch, first)
         meeting = await held(db, world, lines=(("Ann", "Hello"), ("Bob", "I will book it")))
-        assert meeting.series_id is not None and meeting.series_id == (await reread(db, first)).series_id
+        assert (
+            meeting.series_id is not None
+            and meeting.series_id == (await reread(db, first)).series_id
+        )
         records = MeetingRecordService(db)
         await records.add_participant(
-            world.ctx, meeting.id, ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id))
+            world.ctx,
+            meeting.id,
+            ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id)),
         )
         await records.add_participant(
             world.ctx, meeting.id, ParticipantCreate(name="Nobody", email="nobody@example.com")
@@ -371,9 +385,23 @@ class TestWhatTheAssistantReads:
         )
         db.add(upload)
         await db.flush()
-        await records.attach(world.ctx, meeting.id, AttachmentCreate(kind=AttachmentKind.NOTE, title="Goal", note="Pick a date"))
-        await records.attach(world.ctx, meeting.id, AttachmentCreate(kind=AttachmentKind.FILE, title="Agenda", chat_file_id=upload.id))
-        await records.attach(world.ctx, meeting.id, AttachmentCreate(kind=AttachmentKind.MEETING, title="Kick-off", linked_meeting_id=first.id))
+        await records.attach(
+            world.ctx,
+            meeting.id,
+            AttachmentCreate(kind=AttachmentKind.NOTE, title="Goal", note="Pick a date"),
+        )
+        await records.attach(
+            world.ctx,
+            meeting.id,
+            AttachmentCreate(kind=AttachmentKind.FILE, title="Agenda", chat_file_id=upload.id),
+        )
+        await records.attach(
+            world.ctx,
+            meeting.id,
+            AttachmentCreate(
+                kind=AttachmentKind.MEETING, title="Kick-off", linked_meeting_id=first.id
+            ),
+        )
         unread = ChatFile(
             user_id=world.ctx.user_id,
             organization_id=world.ctx.organization_id,
@@ -385,7 +413,11 @@ class TestWhatTheAssistantReads:
         )
         db.add(unread)
         await db.flush()
-        await records.attach(world.ctx, meeting.id, AttachmentCreate(kind=AttachmentKind.FILE, title="Blank", chat_file_id=unread.id))
+        await records.attach(
+            world.ctx,
+            meeting.id,
+            AttachmentCreate(kind=AttachmentKind.FILE, title="Blank", chat_file_id=unread.id),
+        )
         await meeting_repo.put_settings(
             db,
             "meeting_id",
@@ -453,7 +485,9 @@ class TestWhatTheAssistantReads:
         await MeetingRecordService(db).attach(
             world.ctx,
             meeting.id,
-            AttachmentCreate(kind=AttachmentKind.MEETING, title="Theirs", linked_meeting_id=theirs.id),
+            AttachmentCreate(
+                kind=AttachmentKind.MEETING, title="Theirs", linked_meeting_id=theirs.id
+            ),
         )
         await MeetingRecordService(db).unshare(other, theirs.id, world.ctx.user_id)
 
@@ -512,7 +546,9 @@ class TestWhatIsKept:
     ):
         meeting = await held(db, world)
         await MeetingRecordService(db).add_participant(
-            world.ctx, meeting.id, ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id))
+            world.ctx,
+            meeting.id,
+            ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id)),
         )
         run = await assistant_run(db, world.ctx)
         summary = await queued(db, world, meeting)
@@ -571,7 +607,9 @@ class TestWhatIsKept:
         summary = await queued(db, world, meeting)
         answering(
             monkeypatch,
-            SystemAgentUnavailableError(message="No model", key="meeting_assistant", reason="no_model"),
+            SystemAgentUnavailableError(
+                message="No model", key="meeting_assistant", reason="no_model"
+            ),
             run=run,
         )
 
@@ -609,9 +647,13 @@ class TestWhatIsKept:
             SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=meeting.id, number=1),
             sessions=sessions(db),
         )
-        await summarize(payload(meeting, summary).model_copy(update={"number": 9}), sessions=sessions(db))
         await summarize(
-            SummarizeMeeting(organization_id=meeting.organization_id, meeting_id=uuid.uuid4(), number=1),
+            payload(meeting, summary).model_copy(update={"number": 9}), sessions=sessions(db)
+        )
+        await summarize(
+            SummarizeMeeting(
+                organization_id=meeting.organization_id, meeting_id=uuid.uuid4(), number=1
+            ),
             sessions=sessions(db),
         )
 
@@ -680,7 +722,9 @@ class TestDelivery:
 
         [message] = await messages(db, conversation)
         assert message.role == "assistant"
-        assert message.content.startswith("**Summary of Launch sync**\n\nWe agreed the launch date.")
+        assert message.content.startswith(
+            "**Summary of Launch sync**\n\nWe agreed the launch date."
+        )
         assert "**Decisions**\n- Launch on Monday" in message.content
         assert f"/meetings/{meeting.id})" in message.content
         [notice] = await notifications(db, world.ctx.user_id)
@@ -708,7 +752,9 @@ class TestDelivery:
         self, db, world, monkeypatch, why
     ):
         launch = await project(db, world.ctx.user_id, world.ctx.organization_id)
-        conversation = await chat(db, world, project_id=launch.id if why == "other_project" else None)
+        conversation = await chat(
+            db, world, project_id=launch.id if why == "other_project" else None
+        )
         conversation.is_archived = why == "archived"
         if why == "gone":
             conversation.user_id = (await second_member(db, world.ctx)).user_id
@@ -813,7 +859,10 @@ class TestDelivery:
         await summarized(db, world, monkeypatch, mine)
         await summarized(db, world, monkeypatch, shared)
 
-        assert (await db.scalars(select(MemoryClaim).where(MemoryClaim.organization_id == world.ctx.organization_id))).all() == []
+        claims = await db.scalars(
+            select(MemoryClaim).where(MemoryClaim.organization_id == world.ctx.organization_id)
+        )
+        assert claims.all() == []
 
     async def test_an_item_the_board_refuses_stays_proposed(self, db, world, monkeypatch):
         meeting = await held(db, world)
@@ -985,12 +1034,16 @@ class TestActionItems:
     ):
         meeting = await held(db, world)
         await MeetingRecordService(db).add_participant(
-            world.ctx, meeting.id, ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id))
+            world.ctx,
+            meeting.id,
+            ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id)),
         )
         await summarized(db, world, monkeypatch, meeting)
         brief, room = await candidates(db, meeting)
 
-        added = await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id, room.id]))
+        added = await service(db).add_tasks(
+            world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id, room.id])
+        )
         task_id = brief.task_id
         await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
 
@@ -1009,21 +1062,31 @@ class TestActionItems:
         meeting = await ready(db, world, monkeypatch)
 
         with pytest.raises(NotFoundError):
-            await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[uuid.uuid4()]))
+            await service(db).add_tasks(
+                world.ctx, meeting.id, TasksAdd(candidate_ids=[uuid.uuid4()])
+            )
 
     async def test_dismissing_and_proposing_again(self, db, world, monkeypatch):
         meeting = await ready(db, world, monkeypatch)
         brief, room = await candidates(db, meeting)
         await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
 
-        dismissed = await service(db).decide(world.ctx, meeting.id, room.id, CandidateDecision(state="dismissed"))
+        dismissed = await service(db).decide(
+            world.ctx, meeting.id, room.id, CandidateDecision(state="dismissed")
+        )
         assert dismissed.state == "dismissed"
-        again = await service(db).decide(world.ctx, meeting.id, room.id, CandidateDecision(state="proposed"))
+        again = await service(db).decide(
+            world.ctx, meeting.id, room.id, CandidateDecision(state="proposed")
+        )
         assert again.state == "proposed"
         with pytest.raises(ConflictError):
-            await service(db).decide(world.ctx, meeting.id, brief.id, CandidateDecision(state="dismissed"))
+            await service(db).decide(
+                world.ctx, meeting.id, brief.id, CandidateDecision(state="dismissed")
+            )
         with pytest.raises(NotFoundError):
-            await service(db).decide(world.ctx, meeting.id, uuid.uuid4(), CandidateDecision(state="dismissed"))
+            await service(db).decide(
+                world.ctx, meeting.id, uuid.uuid4(), CandidateDecision(state="dismissed")
+            )
 
 
 class TestSettingsInTheConsole:
@@ -1035,7 +1098,8 @@ class TestSettingsInTheConsole:
         )
 
         assert own is not None and (own.preset, own.instructions) == ("sales", "Focus")
-        assert (effective.preset, effective.instructions, effective.notify) == ("sales", ["Focus"], True)
+        assert effective.preset == "sales" and effective.notify is True
+        assert effective.instructions == ["Focus"]
 
     async def test_a_reader_sees_but_does_not_set_a_meetings_settings(self, db, world):
         meeting = await held(db, world)
@@ -1066,7 +1130,9 @@ class TestSettingsInTheConsole:
         self, db, world
     ):
         other = await stranger(db, world.ctx)
-        open_project = await project(db, world.ctx.user_id, world.ctx.organization_id, visibility="org")
+        open_project = await project(
+            db, world.ctx.user_id, world.ctx.organization_id, visibility="org"
+        )
         private = await project(db, world.ctx.user_id, world.ctx.organization_id)
 
         row = await service(db).put_project_settings(
