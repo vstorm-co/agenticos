@@ -760,5 +760,12 @@ def downgrade() -> None:
     op.drop_constraint("ck_agent_kind", "agents", type_="check")
     op.execute("UPDATE agents SET kind = 'agent', system_key = NULL WHERE kind = 'summarizer'")
     op.create_check_constraint("ck_agent_kind", "agents", _KINDS_BEFORE)
-    op.execute("DELETE FROM background_jobs WHERE pool = 'meeting'")
+    # Meeting work queued in another pool - a transcription, a summary, a question, a
+    # sweep's tick - is a kind an older worker does not know, so it goes too.
+    op.execute(
+        "DELETE FROM background_jobs WHERE pool = 'meeting' OR kind IN ("
+        "'transcribe-meeting-audio', 'transcribe-meeting', 'summarize-meeting', "
+        "'answer-meeting-question', 'reap-meetings', 'purge-meeting-audio', "
+        "'meeting-calendars', 'meeting-calendar-bots')"
+    )
     _pools("'agent', 'eval', 'ingest', 'system', 'workflow'")
