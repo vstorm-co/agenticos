@@ -525,8 +525,27 @@ describe("CreateTableDialog", () => {
             ["Globex", "12", "no", "b", "y", "two"],
           ],
           labels: ["Company", "Seats", "Paid", "Column 4", "Company 2", null],
+          file: expect.any(File),
+          delimiter: ",",
+          whole: true,
         },
       );
+    });
+
+    it("reads only the first rows of a large file, which is imported in the background", async () => {
+      renderDialog();
+      const file = new File(["Company,Seats\nAcme,3\nGlobex,1"], "Leads.csv");
+      Object.defineProperty(file, "size", { value: 3 * 1024 * 1024 * 1024 });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Start from a CSV file"), {
+          target: { files: [file] },
+        });
+      });
+
+      expect(
+        screen.getByText("Leads.csv - 3.00 GB, imported in the background"),
+      ).toBeInTheDocument();
+      expect(screen.getAllByLabelText("Column label")).toHaveLength(2);
     });
 
     it("keeps a name already typed, and shortens a header too long for a label", async () => {

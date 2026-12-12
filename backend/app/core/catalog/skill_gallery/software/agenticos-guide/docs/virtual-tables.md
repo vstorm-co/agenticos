@@ -666,6 +666,34 @@ clock, and the rest send it back. A row repeating an external id the file alread
 is listed rather than sent, and the batch refuses one repeating an id it already holds
 with `INVALID_RECORD`.
 
+#### A large file { #import-a-large-file }
+
+A file over 10 MB is not read in the browser past its first rows. The import shows its
+size and how many more records the table takes (`TABLES_MAX_RECORDS_PER_TABLE`), then
+sends it to the server in 8 MB parts and a worker imports it there, a batch at a time,
+under the same rules as above: each row checked against its column, an external id
+matched or refused, and each record the member's own write, which starts the table's
+triggers.
+
+Rows past the table's limit are not imported; the import stops there and
+says so. A part that fails is sent again, up to four times, and choosing the same file
+again picks up an upload left unfinished. The upload needs the tab open; the import
+after it does not.
+
+The table shows the import above its records while it uploads or runs, with **Stop**,
+and for a day after it ends what it added, updated and refused, with the first 100
+refused rows and their lines. A table runs one import at a time. An upload left
+unfinished for a day is cancelled, and the parts of an ended import are deleted.
+An import stops by itself when the member who started it can no longer edit the table,
+the table is archived, or a row cannot be read as CSV.
+
+`POST /tables/{id}/imports` starts one with the file's name, size, delimiter (`,`, `;`
+or a tab) and the target of each file column (a column id, `external_id` or `null`);
+it is refused for an agent's key and past `TABLES_MAX_IMPORT_BYTES` (5 GiB). Each part
+is the raw bytes of `PUT /tables/{id}/imports/{import_id}/parts/{index}`, in order;
+`GET /tables/{id}/imports` and `GET /tables/{id}/imports/{import_id}` read the progress,
+and `POST /tables/{id}/imports/{import_id}/stop` stops it.
+
 **New table** starts with a **Name** column. Name the table, choose who can see it and add its columns; the description is under **More options**. A table starts as **Only me**; **Everyone** opens it to the organization, and **Some people** shares it with the groups and members you pick, each at `read`, in the same request (`group_ids` and `user_ids` on `POST /tables`). It can start from a file instead: **Start
 from a CSV file** turns
 the header into columns and gives each the narrowest type all its values read as -
@@ -1067,6 +1095,7 @@ against another's, and is refused with `QUOTA_EXCEEDED` (402) when a write would
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tables an organization has. Archived ones count, because a table is never deleted |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100,000 | Records in one table. Updating a record in a full table is allowed |
+| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | One CSV file imported in the background |
 | `TABLES_MAX_RECORD_BYTES` | 1,000,000 | The serialized values of one record, in bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Stored PostgreSQL JSONB payload bytes per organization across records, history, receipts and outbox; physical table/index overhead is separate |
 

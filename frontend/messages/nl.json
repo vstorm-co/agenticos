@@ -14637,7 +14637,8 @@
       "firstColumn": "Naam",
       "columnsHeading": "Kolommen",
       "moreOptions": "Meer opties",
-      "options": "Opties, één per regel"
+      "options": "Opties, één per regel",
+      "fromCsvChosenLarge": "{file} - {size}, op de achtergrond geïmporteerd"
     },
     "schema": {
       "title": "Kolommen",
@@ -15015,6 +15016,32 @@
         "rating": "geen beoordeling van 1 tot 5",
         "link": "geen record-id's gescheiden door ;",
         "computed": "berekend uit andere kolommen, dus het kan niet worden geïmporteerd"
+      },
+      "tooLarge": "Dit bestand is groter dan een import aanneemt ({max}).",
+      "foundLarge": "{file} is {size}. Het gaat in delen naar de server en wordt daar geïmporteerd; na het uploaden kun je dit venster sluiten.",
+      "capacity": "Deze tabel kan nog {free, plural, one {# record} other {# records}} van {limit} hebben. Rijen daarna worden niet geïmporteerd.",
+      "importLarge": "Uploaden en importeren",
+      "uploading": "{sent} van {total} geüpload",
+      "uploadingHint": "Houd dit tabblad open tot het uploaden klaar is. Dit venster kun je sluiten.",
+      "backgroundProgress": "{rows, plural, one {# rij gelezen} other {# rijen gelezen}}, {created, plural, one {# record toegevoegd} other {# records toegevoegd}}",
+      "backgroundQueued": "Geüpload. De import begint zo.",
+      "backgroundHint": "De import loopt op de achtergrond door. Je kunt dit venster sluiten; de voortgang staat bij de tabel.",
+      "stopped": {
+        "asked": "Gestopt voor het einde van het bestand.",
+        "limit": "De tabel is vol, dus de rest van het bestand is niet geïmporteerd.",
+        "access": "Gestopt: wie hem startte kan deze tabel niet meer bewerken, of de tabel is gearchiveerd.",
+        "unreadable": "Gestopt bij een rij die niet te lezen was.",
+        "expired": "Het uploaden bleef een dag onafgemaakt en is geannuleerd.",
+        "failed": "Gestopt: de import kwam al uren niet verder."
+      },
+      "strip": {
+        "uploading": "{file} uploaden: {sent} van {total}",
+        "running": "{file} importeren: {rows, plural, one {# rij gelezen} other {# rijen gelezen}}, {created} toegevoegd, {refused} niet geïmporteerd",
+        "done": "{file} geïmporteerd: {created} toegevoegd of bijgewerkt, {refused} niet geïmporteerd",
+        "stopped": "Import van {file} gestopt: {created} toegevoegd of bijgewerkt, {refused} niet geïmporteerd",
+        "stop": "Stoppen",
+        "details": "Details",
+        "dismiss": "Sluiten"
       }
     },
     "dependents": {

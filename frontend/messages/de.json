@@ -14359,7 +14359,8 @@
       "firstColumn": "Name",
       "columnsHeading": "Spalten",
       "moreOptions": "Weitere Optionen",
-      "options": "Optionen, eine pro Zeile"
+      "options": "Optionen, eine pro Zeile",
+      "fromCsvChosenLarge": "{file} - {size}, Import im Hintergrund"
     },
     "schema": {
       "title": "Spalten",
@@ -14737,6 +14738,32 @@
         "rating": "keine Bewertung von 1 bis 5",
         "link": "keine durch ; getrennten Datensatz-IDs",
         "computed": "aus anderen Spalten ermittelt und daher nicht importierbar"
+      },
+      "tooLarge": "Diese Datei ist größer, als ein Import annimmt ({max}).",
+      "foundLarge": "{file} ist {size} groß. Sie wird in Teilen an den Server gesendet und dort importiert; nach dem Hochladen können Sie dieses Fenster schließen.",
+      "capacity": "Diese Tabelle fasst noch {free, plural, one {# Datensatz} other {# Datensätze}} von {limit}. Weitere Zeilen werden nicht importiert.",
+      "importLarge": "Hochladen und importieren",
+      "uploading": "{sent} von {total} hochgeladen",
+      "uploadingHint": "Lassen Sie diesen Tab offen, bis das Hochladen fertig ist. Dieses Fenster können Sie schließen.",
+      "backgroundProgress": "{rows, plural, one {# Zeile gelesen} other {# Zeilen gelesen}}, {created, plural, one {# Datensatz hinzugefügt} other {# Datensätze hinzugefügt}}",
+      "backgroundQueued": "Hochgeladen. Der Import beginnt gleich.",
+      "backgroundHint": "Der Import läuft im Hintergrund weiter. Sie können dieses Fenster schließen; der Fortschritt steht an der Tabelle.",
+      "stopped": {
+        "asked": "Vor dem Ende der Datei angehalten.",
+        "limit": "Die Tabelle ist voll, daher wurde der Rest der Datei nicht importiert.",
+        "access": "Angehalten: Wer ihn gestartet hat, kann diese Tabelle nicht mehr bearbeiten, oder die Tabelle wurde archiviert.",
+        "unreadable": "An einer Zeile angehalten, die nicht gelesen werden konnte.",
+        "expired": "Das Hochladen blieb einen Tag unvollständig und wurde abgebrochen.",
+        "failed": "Angehalten: Der Import kam seit Stunden nicht voran."
+      },
+      "strip": {
+        "uploading": "{file} wird hochgeladen: {sent} von {total}",
+        "running": "{file} wird importiert: {rows, plural, one {# Zeile gelesen} other {# Zeilen gelesen}}, {created} hinzugefügt, {refused} nicht importiert",
+        "done": "{file} importiert: {created} hinzugefügt oder aktualisiert, {refused} nicht importiert",
+        "stopped": "Import von {file} angehalten: {created} hinzugefügt oder aktualisiert, {refused} nicht importiert",
+        "stop": "Anhalten",
+        "details": "Details",
+        "dismiss": "Ausblenden"
       }
     },
     "dependents": {

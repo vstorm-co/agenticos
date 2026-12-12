@@ -56,7 +56,7 @@ export function parseCsv(text: string): string[][] {
  * Comma, unless the first record holds more semicolons outside quotes.
  * A quote opens a field only while the cell is empty, as `parseCsv` does.
  */
-function delimiterOf(source: string): "," | ";" {
+export function delimiterOf(source: string): "," | ";" {
   let commas = 0;
   let semicolons = 0;
   let quoted = false;

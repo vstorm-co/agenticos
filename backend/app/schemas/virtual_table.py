@@ -36,6 +36,7 @@ from pydantic import (
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger
+from app.db.models.table_import import ImportState, ImportStop
 from app.schemas.agent import RunRequestRead
 from app.schemas.agent_trigger import valid_time_zone
 
@@ -713,6 +714,72 @@ class RecordBatchResult(_Schema):
         description="When the import began, by the server's clock: send it as `as_of` with "
         "the rest of the import's batches"
     )
+
+
+MAX_IMPORT_COLUMNS = 500
+"""The most columns a file imported in the background may have."""
+
+IMPORT_EXTERNAL_ID = "external_id"
+"""What `ImportCreate.mapping` names the file's external-id column with."""
+
+
+class ImportCreate(_Request):
+    """A CSV file to import in the background: its size, and where each of its columns goes."""
+
+    file_name: str = Field(min_length=1, max_length=255)
+    size_bytes: int = Field(gt=0, description="The file's exact size; its parts must add up to it")
+    delimiter: Literal[",", ";", "\t"] = Field(
+        default=",", description="What separates the file's cells"
+    )
+    mapping: list[str | None] = Field(
+        min_length=1,
+        max_length=MAX_IMPORT_COLUMNS,
+        description="The column each of the file's columns goes to, in the file's order: a "
+        f"column id, `{IMPORT_EXTERNAL_ID}`, or null for one not imported. The file's first "
+        "row is its header and is not imported.",
+    )
+    update_existing: bool = Field(
+        default=False,
+        description="Update a record whose external id the table already holds, as a batch "
+        "with `update_existing` does",
+    )
+
+
+class ImportFailure(_Schema):
+    line: int = Field(description="The row's place in the file, the header being 1")
+    message: str
+
+
+class ImportRead(_Schema):
+    """How far a background import got. `offset` over `size_bytes` is how much of the file it read."""
+
+    id: UUID
+    table_id: UUID
+    created_by: UUID | None
+    file_name: str
+    size_bytes: int
+    received_bytes: int = Field(description="How much of the file has been uploaded")
+    part_bytes: int = Field(description="How long every part but the last must be")
+    state: ImportState
+    stop_reason: ImportStop | None = None
+    offset: int = Field(description="How many of the file's bytes have been imported")
+    rows: int = Field(description="How many of the file's rows have been read, the header not")
+    created: int
+    updated: int
+    refused: int = Field(description="How many rows were not imported")
+    failures: list[ImportFailure] = Field(description="The first rows refused, and why")
+    created_at: datetime
+    finished_at: datetime | None = None
+
+
+class TableImports(_Schema):
+    """A table's recent background imports, and what one more may hold."""
+
+    imports: list[ImportRead] = Field(description="Newest first")
+    records: int = Field(description="How many records the table holds")
+    record_limit: int = Field(description="How many records a table may hold")
+    max_bytes: int = Field(description="The largest file an import takes")
+    part_bytes: int = Field(description="How long every part but the last must be")
 
 
 class RecordUpdate(_Request):

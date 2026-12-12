@@ -498,6 +498,14 @@ function views(overrides: Partial<TableViewList> = {}): TableViewList {
   };
 }
 
+const NO_IMPORTS = {
+  imports: [],
+  records: 1,
+  record_limit: 100_000,
+  max_bytes: 5_368_709_120,
+  part_bytes: 8_388_608,
+};
+
 /** Arrive at the page with this query string, as a pasted link would. */
 function arriveAt(query: string) {
   params = new URLSearchParams(query);
@@ -512,6 +520,7 @@ function serve({
     if (path === "/tables/t1") return Promise.resolve(tableFixture);
     if (path === "/tables/t1/views") return Promise.resolve(viewsFixture);
     if (path === "/tables/t1/records/r1") return Promise.resolve({ ...RECORD, revision: 2 });
+    if (path === "/tables/t1/imports") return Promise.resolve(NO_IMPORTS);
     return Promise.resolve({ items: [], total: 0 });
   });
   vi.mocked(apiClient.post).mockImplementation((path: string) => {
@@ -1633,6 +1642,7 @@ describe("the table detail page", () => {
     vi.mocked(apiClient.get).mockImplementation((path: string) => {
       if (path === "/tables/t1") return Promise.resolve(table());
       if (path === "/tables/t1/views") return Promise.resolve(views());
+      if (path === "/tables/t1/imports") return Promise.resolve(NO_IMPORTS);
       return Promise.resolve({ items: [], total: 0 });
     });
     const queryBodies: { skip?: number }[] = [];

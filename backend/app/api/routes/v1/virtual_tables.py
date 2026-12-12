@@ -44,7 +44,7 @@ is refused. Keys are scoped to the caller and the kind of write. A replayed dele
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Path, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import (
@@ -61,6 +61,7 @@ from app.api.public_api import PUBLIC
 from app.api.routes.v1._path_convertors import ANYTEXT
 from app.api.routes.v1._table_responses import answer
 from app.core.config import settings
+from app.core.exceptions import BadRequestError
 from app.core.permissions import Perm
 from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
@@ -70,6 +71,8 @@ from app.schemas.virtual_table import (
     FillRead,
     FillStart,
     FillStatus,
+    ImportCreate,
+    ImportRead,
     OperationKey,
     PageSearch,
     RecordBatchCreate,
@@ -101,6 +104,7 @@ from app.schemas.virtual_table import (
     SortDirection,
     TableCreate,
     TableImageRead,
+    TableImports,
     TableList,
     TableRead,
     TableScope,
@@ -108,6 +112,7 @@ from app.schemas.virtual_table import (
     TableTemplateList,
     TableUpdate,
 )
+from app.services.virtual_tables.imports import PART_BYTES
 from app.services.virtual_tables.media import MAX_IMAGE_BYTES, media_url
 from app.services.virtual_tables.templates import list_templates
 
@@ -387,6 +392,98 @@ async def stop_fill(table_id: UUID, column_id: UUID, service: VirtualTableSvc, c
 async def fill_status(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
     """The column's latest fill: how many cells are done, for review or failed, and its cost."""
     return await service.fill_status(ctx, table_id, column_id)
+
+
+_NOT_ACCEPTABLE: dict[int | str, dict[str, Any]] = {
+    400: {"model": ErrorEnvelope, "description": "The file or a part of it is not acceptable"},
+}
+_IMPORT_REFUSALS: dict[int | str, dict[str, Any]] = {**_STORING_REFUSALS, **_NOT_ACCEPTABLE}
+# A part is not metered as a write: it stores no record, and the declared size bounds them.
+_PART_REFUSALS: dict[int | str, dict[str, Any]] = {**_REFUSALS, **_NOT_ACCEPTABLE}
+
+
+@router.get("/{table_id}/imports", response_model=TableImports, responses=_REFUSALS)
+async def list_imports(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """The table's latest background imports, and how many more records it holds."""
+    return await service.list_imports(ctx, table_id)
+
+
+@router.post(
+    "/{table_id}/imports",
+    status_code=201,
+    response_model=ImportRead,
+    responses=_IMPORT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def start_import(
+    table_id: UUID, data: ImportCreate, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Import a CSV file in the background: say its size and where its columns go, then
+    send it with `PUT .../parts/{index}`.
+
+    The import runs once its last part arrives, as the caller, whose access bounds every
+    row it writes; the first row is the file's header. A table imports one file at a time.
+    """
+    return await service.start_import(ctx, table_id, data)
+
+
+@router.get("/{table_id}/imports/{import_id}", response_model=ImportRead, responses=_REFUSALS)
+async def get_import(table_id: UUID, import_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """How far an import got: the bytes uploaded and read, the rows written and refused."""
+    return await service.get_import(ctx, table_id, import_id)
+
+
+# routes-helper: bound the raw part read before handing its bytes to the service.
+async def _part(request: Request) -> bytes:
+    """The request's body, refused once it is longer than any part may be."""
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > PART_BYTES:
+            raise BadRequestError(
+                message="A part is longer than a part may be", details={"max_bytes": PART_BYTES}
+            )
+        body.extend(chunk)
+    return bytes(body)
+
+
+@router.put(
+    "/{table_id}/imports/{import_id}/parts/{index}",
+    response_model=ImportRead,
+    responses=_PART_REFUSALS,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
+async def upload_import_part(
+    table_id: UUID,
+    import_id: UUID,
+    index: Annotated[int, Path(ge=0)],
+    request: Request,
+    service: VirtualTableSvc,
+    ctx: Auth,
+) -> Any:
+    """Send the file's part `index`, the bytes from `index` times `part_bytes`.
+
+    Every part but the last is exactly `part_bytes` long, and they go in order. A part
+    sent again is answered with the import as it stands. The last one starts the import.
+    """
+    return await service.upload_import_part(ctx, table_id, import_id, index, await _part(request))
+
+
+@router.post(
+    "/{table_id}/imports/{import_id}/stop",
+    response_model=ImportRead,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def stop_import(table_id: UUID, import_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """Stop an import. The rows it wrote stay; the rest of the file is not read."""
+    return await service.stop_import(ctx, table_id, import_id)
 
 
 @router.get("/{table_id}/schema-versions", response_model=SchemaVersionList, responses=_REFUSALS)

@@ -14637,7 +14637,8 @@
       "firstColumn": "Nome",
       "columnsHeading": "Colunas",
       "moreOptions": "Mais opções",
-      "options": "Opções, uma por linha"
+      "options": "Opções, uma por linha",
+      "fromCsvChosenLarge": "{file} - {size}, importado em segundo plano"
     },
     "schema": {
       "title": "Colunas",
@@ -15015,6 +15016,32 @@
         "rating": "não é uma avaliação de 1 a 5",
         "link": "não são ids de registros separados por ;",
         "computed": "calculado a partir de outras colunas, por isso não pode ser importado"
+      },
+      "tooLarge": "Este arquivo é maior do que uma importação aceita ({max}).",
+      "foundLarge": "{file} tem {size}. Ele é enviado ao servidor em partes e importado lá; depois do envio, você pode fechar esta janela.",
+      "capacity": "Esta tabela ainda comporta {free, plural, one {# registro} other {# registros}} de {limit}. As linhas além disso não são importadas.",
+      "importLarge": "Enviar e importar",
+      "uploading": "{sent} de {total} enviados",
+      "uploadingHint": "Mantenha esta aba aberta até o envio terminar. Você pode fechar esta janela.",
+      "backgroundProgress": "{rows, plural, one {# linha lida} other {# linhas lidas}}, {created, plural, one {# registro adicionado} other {# registros adicionados}}",
+      "backgroundQueued": "Enviado. A importação começa em instantes.",
+      "backgroundHint": "A importação continua em segundo plano. Você pode fechar esta janela; o progresso aparece na tabela.",
+      "stopped": {
+        "asked": "Interrompida antes do fim do arquivo.",
+        "limit": "A tabela está cheia, então o resto do arquivo não foi importado.",
+        "access": "Interrompida: quem a iniciou não pode mais editar esta tabela, ou a tabela foi arquivada.",
+        "unreadable": "Interrompida em uma linha que não pôde ser lida.",
+        "expired": "O envio ficou incompleto por um dia e foi cancelado.",
+        "failed": "Interrompida: a importação não avançava havia horas."
+      },
+      "strip": {
+        "uploading": "Enviando {file}: {sent} de {total}",
+        "running": "Importando {file}: {rows, plural, one {# linha lida} other {# linhas lidas}}, {created} adicionados, {refused} não importados",
+        "done": "{file} importado: {created} adicionados ou atualizados, {refused} não importados",
+        "stopped": "Importação de {file} interrompida: {created} adicionados ou atualizados, {refused} não importados",
+        "stop": "Interromper",
+        "details": "Detalhes",
+        "dismiss": "Dispensar"
       }
     },
     "dependents": {

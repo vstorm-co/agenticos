@@ -14753,7 +14753,8 @@
       "firstColumn": "Name",
       "columnsHeading": "Columns",
       "moreOptions": "More options",
-      "options": "Options, one per line"
+      "options": "Options, one per line",
+      "fromCsvChosenLarge": "{file} - {size}, imported in the background"
     },
     "schema": {
       "title": "Columns",
@@ -15131,6 +15132,32 @@
         "rating": "not a rating from 1 to 5",
         "link": "not record ids separated by ;",
         "computed": "worked out from other columns, so it cannot be imported"
+      },
+      "tooLarge": "That file is larger than an import takes ({max}).",
+      "foundLarge": "{file} is {size}. It is sent to the server in parts and imported there, so you can close this window once it is uploaded.",
+      "capacity": "This table can take {free, plural, one {# more record} other {# more records}} of {limit}. Rows past that are not imported.",
+      "importLarge": "Upload and import",
+      "uploading": "{sent} of {total} uploaded",
+      "uploadingHint": "Keep this tab open until the upload finishes. You can close this window.",
+      "backgroundProgress": "{rows, plural, one {# row read} other {# rows read}}, {created, plural, one {# record added} other {# records added}}",
+      "backgroundQueued": "Uploaded. The import starts in a moment.",
+      "backgroundHint": "The import goes on in the background. You can close this window; its progress shows on the table.",
+      "stopped": {
+        "asked": "Stopped before the end of the file.",
+        "limit": "The table is full, so the rest of the file was not imported.",
+        "access": "Stopped: whoever started it can no longer edit this table, or the table was archived.",
+        "unreadable": "Stopped at a row it could not read.",
+        "expired": "The upload was left unfinished for a day and was cancelled.",
+        "failed": "Stopped: the import made no progress for hours."
+      },
+      "strip": {
+        "uploading": "Uploading {file}: {sent} of {total}",
+        "running": "Importing {file}: {rows, plural, one {# row read} other {# rows read}}, {created} added, {refused} not imported",
+        "done": "Imported {file}: {created} added or updated, {refused} not imported",
+        "stopped": "Import of {file} stopped: {created} added or updated, {refused} not imported",
+        "stop": "Stop",
+        "details": "Details",
+        "dismiss": "Dismiss"
       }
     },
     "dependents": {

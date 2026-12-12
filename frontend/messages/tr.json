@@ -1985,7 +1985,8 @@
       "firstColumn": "Ad",
       "columnsHeading": "Sütunlar",
       "moreOptions": "Daha fazla seçenek",
-      "options": "Seçenekler (her satıra bir tane)"
+      "options": "Seçenekler (her satıra bir tane)",
+      "fromCsvChosenLarge": "{file} - {size}, arka planda içe aktarılır"
     },
     "schema": {
       "title": "Sütunlar",
@@ -2361,6 +2362,32 @@
         "rating": "1 ile 5 arasında bir puan değil",
         "link": "Noktalı virgülle ayrılmış kayıt kimlikleri değil",
         "computed": "diğer sütunlardan hesaplanıyor, bu yüzden içe aktarılamaz"
+      },
+      "tooLarge": "Bu dosya bir içe aktarmanın kabul ettiğinden büyük ({max}).",
+      "foundLarge": "{file} {size} boyutunda. Sunucuya parçalar halinde gönderilip orada içe aktarılır; yüklendikten sonra bu pencereyi kapatabilirsiniz.",
+      "capacity": "Bu tablo {limit} kayıttan {free, plural, one {# kayıt} other {# kayıt}} daha alabilir. Sonraki satırlar içe aktarılmaz.",
+      "importLarge": "Yükle ve içe aktar",
+      "uploading": "{total} içinden {sent} yüklendi",
+      "uploadingHint": "Yükleme bitene kadar bu sekmeyi açık tutun. Bu pencereyi kapatabilirsiniz.",
+      "backgroundProgress": "{rows, plural, one {# satır okundu} other {# satır okundu}}, {created, plural, one {# kayıt eklendi} other {# kayıt eklendi}}",
+      "backgroundQueued": "Yüklendi. İçe aktarma birazdan başlıyor.",
+      "backgroundHint": "İçe aktarma arka planda sürüyor. Bu pencereyi kapatabilirsiniz; ilerleme tabloda görünür.",
+      "stopped": {
+        "asked": "Dosyanın sonundan önce durduruldu.",
+        "limit": "Tablo dolu, bu yüzden dosyanın geri kalanı içe aktarılmadı.",
+        "access": "Durduruldu: başlatan kişi artık bu tabloyu düzenleyemiyor ya da tablo arşivlendi.",
+        "unreadable": "Okunamayan bir satırda durduruldu.",
+        "expired": "Yükleme bir gün yarım kaldı ve iptal edildi.",
+        "failed": "Durduruldu: içe aktarma saatlerdir ilerlemiyordu."
+      },
+      "strip": {
+        "uploading": "{file} yükleniyor: {total} içinden {sent}",
+        "running": "{file} içe aktarılıyor: {rows, plural, one {# satır okundu} other {# satır okundu}}, {created} eklendi, {refused} içe aktarılmadı",
+        "done": "{file} içe aktarıldı: {created} eklendi veya güncellendi, {refused} içe aktarılmadı",
+        "stopped": "{file} içe aktarması durduruldu: {created} eklendi veya güncellendi, {refused} içe aktarılmadı",
+        "stop": "Durdur",
+        "details": "Ayrıntılar",
+        "dismiss": "Kapat"
       }
     },
     "dependents": {

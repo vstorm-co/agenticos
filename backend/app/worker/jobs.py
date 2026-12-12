@@ -396,6 +396,13 @@ class FillColumn(Payload):
     fill_id: UUID
 
 
+class ImportTableFile(Payload):
+    """Import the next rows of a CSV file into a table; the import row holds where it got."""
+
+    organization_id: UUID
+    import_id: UUID
+
+
 class CommentReply(Payload):
     """Where a run asked from a record comment posts its answer (#3900)."""
 
@@ -976,6 +983,24 @@ FILL_COLUMN = Task(
     timeout=timedelta(minutes=30),
     priority=Priority.SCHEDULED,
 )
+# A batch of rows at a time, each in its own transaction with the offset it reached,
+# then the next batch queued: a retry re-reads nothing already written.
+IMPORT_TABLE_FILE = Task(
+    kind="import-table-file",
+    payload_type=ImportTableFile,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=10),
+    priority=Priority.BULK,
+)
+SWEEP_TABLE_IMPORTS = Task(
+    kind="sweep-table-imports",
+    payload_type=Tick,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1525,6 +1550,8 @@ TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
         FILL_COLUMN,
+        IMPORT_TABLE_FILE,
+        SWEEP_TABLE_IMPORTS,
         SEND_ADDRESS_PROOF,
         SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,

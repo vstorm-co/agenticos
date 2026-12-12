@@ -798,6 +798,50 @@ export interface CalendarLayerRead {
   items: CalendarLayerItem[];
 }
 
+/** A CSV file imported in the background, and how far it got. */
+export interface TableImport {
+  id: string;
+  table_id: string;
+  created_by: string | null;
+  file_name: string;
+  size_bytes: number;
+  /** How much of the file has been uploaded. */
+  received_bytes: number;
+  /** How long every part but the last is. */
+  part_bytes: number;
+  state: "uploading" | "running" | "done" | "stopped";
+  stop_reason: "asked" | "limit" | "access" | "unreadable" | "expired" | "failed" | null;
+  /** How many of the file's bytes have been imported. */
+  offset: number;
+  /** Rows read so far, the header not counted. */
+  rows: number;
+  created: number;
+  updated: number;
+  refused: number;
+  /** The first rows refused, with their line in the file. */
+  failures: { line: number; message: string }[];
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface TableImports {
+  /** Newest first. */
+  imports: TableImport[];
+  records: number;
+  record_limit: number;
+  max_bytes: number;
+  part_bytes: number;
+}
+
+export interface ImportCreate {
+  file_name: string;
+  size_bytes: number;
+  delimiter: "," | ";";
+  /** Per file column: a column id, `external_id`, or null for one not imported. */
+  mapping: (string | null)[];
+  update_existing: boolean;
+}
+
 export interface CalendarRead {
   view_id: string;
   /** The column each record's `start` was read from: what a drag writes, whatever is chosen since. */

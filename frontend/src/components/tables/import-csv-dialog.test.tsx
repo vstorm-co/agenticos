@@ -1,16 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImportCsvDialog } from "./import-csv-dialog";
 import { apiClient, ApiError } from "@/lib/api-client";
-import type { ColumnDef } from "@/types/tables";
+import { useAuthStore } from "@/stores/auth-store";
+import type { ColumnDef, TableImport } from "@/types/tables";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
-  return { ...actual, apiClient: { post: vi.fn() } };
+  return { ...actual, apiClient: { post: vi.fn(), get: vi.fn(), put: vi.fn() } };
 });
 
 const base = { nullable: true, default: null, options: [], archived: false };
@@ -45,9 +46,54 @@ const sent = () =>
       ([, body]) => (body as { records: { external_id: string | null; values: object }[] }).records,
     );
 
+const MIB = 1024 * 1024;
+const capacity = (imports: Partial<TableImport>[] = [], max_bytes = 5000 * MIB) => ({
+  imports: imports.map(importRead),
+  records: 10,
+  record_limit: 100,
+  max_bytes,
+  part_bytes: 16 * MIB,
+});
+const importRead = (overrides: Partial<TableImport> = {}): TableImport => ({
+  id: "i1",
+  table_id: "t1",
+  created_by: "me",
+  file_name: "people.csv",
+  size_bytes: 20 * MIB,
+  received_bytes: 0,
+  part_bytes: 16 * MIB,
+  state: "uploading",
+  stop_reason: null,
+  offset: 0,
+  rows: 0,
+  created: 0,
+  updated: 0,
+  refused: 0,
+  failures: [],
+  created_at: "2026-12-12T00:00:00Z",
+  finished_at: null,
+  ...overrides,
+});
+
+/** A file the size of a large one, whose bytes are the few rows given. */
+function large(content: string): File {
+  const file = new File([content], "people.csv");
+  Object.defineProperty(file, "size", { value: 20 * MIB });
+  return file;
+}
+
+async function chooseFile(file: File) {
+  const input = screen.getByLabelText("Choose a CSV file");
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.mocked(apiClient.get).mockResolvedValue(capacity());
+  useAuthStore.setState({ user: { id: "me" } as never });
 });
 
 describe("ImportCsvDialog", () => {
@@ -68,6 +114,9 @@ describe("ImportCsvDialog", () => {
             ["Globex", "4", "y"],
           ],
           mapping: ["name", "seats", null],
+          file: new File([""], "people.csv"),
+          delimiter: ",",
+          whole: true,
         }}
       />,
       { wrapper },
@@ -296,5 +345,140 @@ describe("ImportCsvDialog", () => {
     renderDialog();
     fireEvent.change(screen.getByLabelText("Choose a CSV file"), { target: { files: [] } });
     expect(screen.getByLabelText("Choose a CSV file")).toBeInTheDocument();
+  });
+
+  describe("a large file", () => {
+    it("is sent in parts to be imported on the server, with the room the table has left", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue(importRead());
+      vi.mocked(apiClient.put)
+        .mockResolvedValueOnce(importRead({ received_bytes: 16 * MIB }))
+        .mockResolvedValueOnce(importRead({ received_bytes: 20 * MIB, state: "running" }));
+      const user = userEvent.setup();
+      renderDialog();
+      await screen.findByLabelText("Choose a CSV file");
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name,Seats,Notes\nAcme,3,x\nGlobex,4,y\nCut sho"));
+
+      expect(screen.getByText(/people\.csv is 20\.0 MB/)).toBeInTheDocument();
+      expect(screen.getByText(/can take 90 more records of 100/)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Upload and import" }));
+
+      await screen.findByText(/import starts in a moment|rows read/);
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/imports", {
+        file_name: "people.csv",
+        size_bytes: 20 * MIB,
+        delimiter: ",",
+        mapping: ["name", "seats", null],
+        update_existing: false,
+      });
+      expect(vi.mocked(apiClient.put).mock.calls.map(([url]) => url)).toEqual([
+        "/tables/t1/imports/i1/parts/0",
+        "/tables/t1/imports/i1/parts/1",
+      ]);
+    });
+
+    it("picks up an upload of the same file the member left unfinished", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue(
+        capacity([{ received_bytes: 16 * MIB }, { id: "other", created_by: "someone" }]),
+      );
+      vi.mocked(apiClient.put).mockResolvedValue(
+        importRead({ received_bytes: 20 * MIB, state: "running" }),
+      );
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name,Seats\nAcme,3\n\n"));
+
+      await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(apiClient.put).mock.calls[0]?.[0]).toBe("/tables/t1/imports/i1/parts/1");
+      expect(apiClient.post).not.toHaveBeenCalled();
+    });
+
+    it("sends a part again after a dropped connection, but takes a refusal as final", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue(
+        importRead({ size_bytes: 10, part_bytes: 16 * MIB }),
+      );
+      vi.mocked(apiClient.put)
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockRejectedValueOnce(new ApiError(409, "The import is no longer taking parts"));
+      const user = userEvent.setup();
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name,Seats\nAcme,3\n\n"));
+      await user.click(screen.getByRole("button", { name: "Upload and import" }));
+
+      expect(
+        await screen.findByText("The import is no longer taking parts", {}, { timeout: 3000 }),
+      ).toBeInTheDocument();
+      expect(apiClient.put).toHaveBeenCalledTimes(2);
+    });
+
+    it("matches rows by their external id and updates the records already there", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue(importRead());
+      vi.mocked(apiClient.put).mockResolvedValue(
+        importRead({ received_bytes: 20 * MIB, state: "running" }),
+      );
+      const user = userEvent.setup();
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("External ID,Name\nx-1,Acme\n\n"));
+      await user.click(screen.getByRole("checkbox", { name: /Update records already here/ }));
+      await user.click(screen.getByRole("button", { name: "Upload and import" }));
+
+      await waitFor(() =>
+        expect(apiClient.post).toHaveBeenCalledWith(
+          "/tables/t1/imports",
+          expect.objectContaining({ mapping: ["external_id", "name"], update_existing: true }),
+        ),
+      );
+    });
+
+    it("is refused before anything is sent when larger than an import takes", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue(capacity([], 10 * MIB));
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name\nAcme\n\n"));
+
+      expect(screen.getByText(/larger than an import takes \(10\.0 MB\)/)).toBeInTheDocument();
+    });
+
+    it("says so when the table's imports cannot be read", async () => {
+      vi.mocked(apiClient.get).mockRejectedValue(new ApiError(500, "Imports unavailable"));
+      renderDialog();
+      await chooseFile(large("Name\nAcme\n\n"));
+
+      expect(await screen.findByText("Imports unavailable")).toBeInTheDocument();
+    });
+
+    it("says why starting the import was refused", async () => {
+      vi.mocked(apiClient.post).mockRejectedValue(
+        new ApiError(409, "The table is already importing a file"),
+      );
+      const user = userEvent.setup();
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name\nAcme\n\n"));
+      await user.click(screen.getByRole("button", { name: "Upload and import" }));
+
+      expect(await screen.findByText("The table is already importing a file")).toBeInTheDocument();
+    });
+
+    it("shows what the import did once the server has finished it", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue(importRead());
+      vi.mocked(apiClient.put).mockResolvedValue(
+        importRead({ received_bytes: 20 * MIB, state: "running" }),
+      );
+      vi.mocked(apiClient.get)
+        .mockResolvedValueOnce(capacity())
+        .mockResolvedValue(
+          capacity([{ state: "done", created: 2, finished_at: "2026-12-12T01:00:00Z" }]),
+        );
+      const user = userEvent.setup();
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name\nAcme\n\n"));
+      await user.click(screen.getByRole("button", { name: "Upload and import" }));
+
+      expect(await screen.findByText("2 records added.")).toBeInTheDocument();
+    });
   });
 });

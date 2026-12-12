@@ -310,8 +310,24 @@ async def _queue(
     return fill
 
 
-def _runner(ctx: AuthContext) -> Runner | None:
-    """Who a fill `ctx` wants runs as: a member acting as themselves, or the key they hold.
+async def runner_context(
+    db: AsyncSession, organization_id: UUID, runner: Runner
+) -> AuthContext | None:
+    """The runner as they stand now, through their key's scopes; `None` once gone."""
+    if runner.api_key_id is None:
+        return await member_context(db, organization_id=organization_id, user_id=runner.user_id)
+    from app.services.api_key import ApiKeyService
+
+    try:
+        return await ApiKeyService(db).context_for_key(
+            runner.api_key_id, organization_id=organization_id
+        )
+    except AuthenticationError:
+        return None
+
+
+def runner_for(ctx: AuthContext) -> Runner | None:
+    """Who background work `ctx` starts runs as: a member as themselves, or the key they hold.
 
     Not an agent, a routine, a run's own credential or a visitor a publisher stands in
     for: the worker rebuilds the context from the member and the key alone, which
@@ -376,7 +392,7 @@ async def react_to_write(
     is worked out from, is among them and its own cell is not (Codex on #3959). It is asked as the writer, who must be able to run the agent; otherwise the
     record waits for a Start. A fill's own write starts nothing (`filling`).
     """
-    runner = _runner(ctx)
+    runner = runner_for(ctx)
     if filling_now() is not None or runner is None:
         return
     for column in columns:
@@ -483,7 +499,7 @@ class FillOperations(Operations):
         estimate, ids = await self._estimate(ctx, table, column, refill=data.refill)
         if data.dry_run or not ids:
             return FillOutcome(estimate=estimate)
-        runner = _runner(ctx)
+        runner = runner_for(ctx)
         if runner is None:
             raise AuthorizationError(message="Only a member can start a fill: it runs as them")
         from app.services.agent_registry import AgentRegistryService
@@ -648,19 +664,7 @@ class ColumnFiller(RecordOperations):
         )
 
     async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
-        """The runner as they stand now, through their key's scopes; `None` once gone."""
-        if runner.api_key_id is None:
-            return await member_context(
-                self.db, organization_id=organization_id, user_id=runner.user_id
-            )
-        from app.services.api_key import ApiKeyService
-
-        try:
-            return await ApiKeyService(self.db).context_for_key(
-                runner.api_key_id, organization_id=organization_id
-            )
-        except AuthenticationError:
-            return None
+        return await runner_context(self.db, organization_id, runner)
 
     async def _reaches(self, ctx: AuthContext, table_id: UUID, agent_id: UUID) -> bool:
         """Whether `ctx` may still edit the table and run the agent."""

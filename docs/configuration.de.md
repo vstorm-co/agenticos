@@ -1,5 +1,5 @@
 ---
-source_sha: "7e6ed73215cd"
+source_sha: "c6a2def314bb"
 ---
 
 # Konfiguration { #configuration }
@@ -1653,6 +1653,7 @@ einem Audit-Eintrag abgelehnt, der das Limit nennt, nie den Inhalt.
 | --- | --- | --- |
 | `TABLES_MAX_PER_ORGANIZATION` | `200` | Tabellen je Organisation. Archivierte zählen mit, weil nichts eine Tabelle löscht |
 | `TABLES_MAX_RECORDS_PER_TABLE` | `100000` | Datensätze in einer Tabelle |
+| `TABLES_MAX_IMPORT_BYTES` | `5368709120` | Größe einer im Hintergrund in eine Tabelle importierten CSV-Datei, in Bytes |
 | `TABLES_MAX_RECORD_BYTES` | `1000000` | Serialisierte Größe der Werte eines Datensatzes in Bytes. Minimum `1`. Begrenzt auch, was die History-Zeile eines Create und eines Delete und ein Receipt enthalten; ein bereits über dem Limit liegender Datensatz wird trotzdem gelöscht und behält nur eine Größenmarkierung statt der Werte |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze, Historie, Quittungen und Outbox; Tabellen- und Index-Overhead zählt separat |
 | `TABLES_RECEIPT_TTL_HOURS` | `24` | Wie lange ein Idempotenz-Receipt eine Wiederholung beantwortet. Danach ist derselbe Schlüssel ein neuer Schreibzugriff |

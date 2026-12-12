@@ -99,6 +99,8 @@ function serve({
     if (path === "/tables/pages") return { items: pages, has_more: false };
     if (path === "/tasks/boards") return boards;
     if (path.endsWith("/views")) return { items: [] };
+    if (path.endsWith("/imports"))
+      return { imports: [], records: 0, record_limit: 100_000, max_bytes: 1, part_bytes: 1 };
     if (path.startsWith("/tables/")) return { ...table(), columns: [] };
     return {};
   });

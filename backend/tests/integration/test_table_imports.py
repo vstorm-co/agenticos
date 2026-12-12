@@ -1,0 +1,386 @@
+"""A CSV file imported into a table in the background, on the real database.
+
+The parts are stored in a directory of the test's own and the worker's sessions are
+the test's, so everything else is real: the import row and its one-at-a-time index,
+the parts in order, the rows read across parts and windows, refusals kept with their
+line, the table filling up, a Stop, a member who loses the table, and the sweep.
+"""
+
+import uuid
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
+
+from app.core.config import settings
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from app.db.models.background_job import BackgroundJob
+from app.db.models.organization import OrganizationMember
+from app.db.models.table_import import TableImport
+from app.repositories import table_import_repo
+from app.schemas.virtual_table import ImportCreate, RecordQuery, TableRead
+from app.services.file_storage import LocalFileStorage
+from app.services.virtual_tables import VirtualTableService, imports
+from app.services.virtual_tables.exceptions import QuotaExceededError
+from app.services.virtual_tables.imports import TableImporter, import_file, sweep_imports
+from app.worker.jobs import ImportTableFile
+from tests.integration.virtual_table_support import cid, ctx_for, make_org, make_user, orders_table
+
+pytestmark = pytest.mark.anyio
+
+FILE = (
+    "﻿Customer,Quantity,Status,Ref,Paid\n"
+    "Acme,3,open,A-1,yes\n"
+    '"Bolt, Inc.",four,Shipped,A-2,no\n'
+    "\n"
+    "Cog,5,Closed,A-3,1\n"
+    '"Dyn\namo",7,OPEN,A-4,0\n'
+    "Echo,8,Shipped,A-5,true"
+).encode()
+
+
+@pytest.fixture
+def storage(tmp_path, monkeypatch) -> LocalFileStorage:
+    local = LocalFileStorage(tmp_path)
+    monkeypatch.setattr(imports, "get_file_storage", lambda: local)
+    return local
+
+
+@pytest.fixture
+def small(monkeypatch) -> None:
+    """Parts and windows a few rows long, so a row crosses both."""
+    monkeypatch.setattr(imports, "PART_BYTES", 32)
+    monkeypatch.setattr(imports, "WINDOW_BYTES", 40)
+
+
+@pytest.fixture
+def worker_db(db, monkeypatch):
+    @asynccontextmanager
+    async def same() -> AsyncGenerator[object]:
+        yield db
+
+    monkeypatch.setattr(imports, "get_worker_db_context", same)
+    return db
+
+
+async def _orders(db):
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    return ctx, service, await orders_table(service, ctx)
+
+
+def _mapping(table: TableRead) -> list[str | None]:
+    return [
+        cid(table, "Customer"),
+        cid(table, "Quantity"),
+        cid(table, "Status"),
+        "external_id",
+        None,
+    ]
+
+
+async def _upload(service, ctx, table, data: bytes = FILE, **create: object):
+    started = await service.start_import(
+        ctx,
+        table.id,
+        ImportCreate.model_validate(
+            {
+                "file_name": "orders.csv",
+                "size_bytes": len(data),
+                "mapping": _mapping(table),
+                **create,
+            }
+        ),
+    )
+    size = started.part_bytes
+    read = started
+    for index in range(0, len(data), size):
+        read = await service.upload_import_part(
+            ctx, table.id, started.id, index // size, data[index : index + size]
+        )
+    return read
+
+
+async def _run(db, ctx, read) -> int:
+    """Step the import until it ends; how many steps left more to read."""
+    payload = ImportTableFile(organization_id=ctx.organization_id, import_id=read.id)
+    steps = 0
+    while await TableImporter(db).step(payload):
+        steps += 1
+    return steps
+
+
+async def _records(service, ctx, table) -> dict[str, dict[str, object]]:
+    listed = await service.list_records(ctx, table.id, RecordQuery(limit=50))
+    return {record.external_id: record.values for record in listed.items}
+
+
+async def test_a_file_is_uploaded_in_parts_and_read_row_by_row_across_them(db, storage, small):
+    ctx, service, table = await _orders(db)
+
+    read = await _upload(service, ctx, table)
+
+    assert read.state == "running" and read.received_bytes == len(FILE)
+    jobs = (
+        await db.execute(
+            select(func.count())
+            .select_from(BackgroundJob)
+            .where(BackgroundJob.kind == "import-table-file")
+        )
+    ).scalar_one()
+    assert jobs == 1
+    assert await _run(db, ctx, read) > 1
+    done = await service.get_import(ctx, table.id, read.id)
+    assert (done.state, done.offset, done.rows) == ("done", len(FILE), 6)
+    assert (done.created, done.refused) == (3, 2)
+    assert [(failure.line, failure.message) for failure in done.failures] == [
+        (3, "Quantity: Expected a whole number"),
+        (5, "Status: That is not one of the column's options"),
+    ]
+    status = next(column for column in table.columns if column.label == "Status")
+    open_id, shipped_id = (str(option.id) for option in status.options)
+    records = await _records(service, ctx, table)
+    assert records["A-1"] == {
+        cid(table, "Customer"): "Acme",
+        cid(table, "Quantity"): 3,
+        cid(table, "Status"): open_id,
+    }
+    assert records["A-4"][cid(table, "Customer")] == "Dyn\namo"
+    assert records["A-5"][cid(table, "Status")] == shipped_id
+
+
+async def test_parts_go_in_order_at_their_length_from_the_member_who_started(db, storage, small):
+    ctx, service, table = await _orders(db)
+    started = await service.start_import(
+        ctx,
+        table.id,
+        ImportCreate(file_name="o.csv", size_bytes=40, mapping=_mapping(table)),
+    )
+
+    with pytest.raises(ConflictError) as early:
+        await service.upload_import_part(ctx, table.id, started.id, 1, b"x" * 8)
+    assert early.value.details == {"expected_index": 0}
+    with pytest.raises(BadRequestError) as short:
+        await service.upload_import_part(ctx, table.id, started.id, 0, b"x" * 31)
+    assert short.value.details == {"expected_bytes": 32}
+    first = await service.upload_import_part(ctx, table.id, started.id, 0, b"x" * 32)
+    again = await service.upload_import_part(ctx, table.id, started.id, 0, b"y" * 32)
+    assert first.received_bytes == again.received_bytes == 32
+    other = await make_user(db)
+    db.add(OrganizationMember(organization_id=ctx.organization_id, user_id=other.id, role="admin"))
+    await db.flush()
+    with pytest.raises(NotFoundError):
+        await service.upload_import_part(
+            replace(ctx, user_id=other.id), table.id, started.id, 1, b"x" * 8
+        )
+    with pytest.raises(ConflictError, match="already importing"):
+        await service.start_import(
+            ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=4, mapping=_mapping(table))
+        )
+
+
+@pytest.mark.parametrize(
+    ("mapping", "message"),
+    [
+        ([None, None], "at least one column"),
+        (["external_id", "external_id"], "same column"),
+        ([str(uuid.uuid4())], "not one this table can write"),
+    ],
+)
+async def test_a_mapping_that_writes_nothing_or_nowhere_is_refused(db, mapping, message):
+    ctx, service, table = await _orders(db)
+
+    with pytest.raises(BadRequestError, match=message):
+        await service.start_import(
+            ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=4, mapping=mapping)
+        )
+
+
+async def test_a_file_larger_than_an_import_takes_is_refused(db, monkeypatch):
+    ctx, service, table = await _orders(db)
+    monkeypatch.setattr(settings, "TABLES_MAX_IMPORT_BYTES", 10)
+
+    with pytest.raises(BadRequestError) as refused:
+        await service.start_import(
+            ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=11, mapping=_mapping(table))
+        )
+    assert refused.value.details == {"max_bytes": 10}
+
+
+async def test_an_import_runs_as_a_member_never_as_an_agent(db):
+    ctx, service, table = await _orders(db)
+
+    with pytest.raises(BadRequestError, match="runs as a member"):
+        await service.start_import(
+            replace(ctx, principal_agent_id=uuid.uuid4()),
+            table.id,
+            ImportCreate(file_name="o.csv", size_bytes=4, mapping=_mapping(table)),
+        )
+
+
+async def test_the_file_stops_where_the_table_is_full(db, storage, monkeypatch):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    monkeypatch.setattr(settings, "TABLES_MAX_RECORDS_PER_TABLE", 2)
+
+    await _run(db, ctx, read)
+
+    done = await service.get_import(ctx, table.id, read.id)
+    assert (done.state, done.stop_reason, done.created) == ("stopped", "limit", 2)
+    listed = await service.list_imports(ctx, table.id)
+    assert (listed.records, listed.record_limit) == (2, 2)
+    with pytest.raises(QuotaExceededError):
+        await service.start_import(
+            ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=4, mapping=_mapping(table))
+        )
+
+
+async def test_a_file_that_is_not_utf8_stops_at_the_line_that_is_not(db, storage):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table, b"Customer,Quantity\nAcme,1\nB\xf3br,2\nCog,3\n")
+
+    await _run(db, ctx, read)
+
+    done = await service.get_import(ctx, table.id, read.id)
+    assert (done.state, done.stop_reason, done.created) == ("stopped", "unreadable", 1)
+    assert [(failure.line, failure.message) for failure in done.failures] == [
+        (3, "The row is not UTF-8 text")
+    ]
+
+
+async def test_a_row_longer_than_any_window_stops_the_import(db, storage, monkeypatch):
+    monkeypatch.setattr(imports, "WINDOW_BYTES", 8)
+    monkeypatch.setattr(imports, "MAX_WINDOW_BYTES", 16)
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table, b'Customer\n"' + b"x" * 40 + b'"\nAcme\n')
+
+    await _run(db, ctx, read)
+
+    done = await service.get_import(ctx, table.id, read.id)
+    assert (done.stop_reason, done.failures[0].message) == (
+        "unreadable",
+        "The row is longer than a row may be",
+    )
+
+
+async def test_a_stopped_import_reads_no_further_and_its_parts_are_removed(db, storage, worker_db):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    stopped = await service.stop_import(ctx, table.id, read.id)
+    assert (stopped.state, stopped.stop_reason) == ("stopped", "asked")
+    assert (await service.stop_import(ctx, table.id, read.id)).finished_at == stopped.finished_at
+
+    await import_file(ImportTableFile(organization_id=ctx.organization_id, import_id=read.id))
+
+    assert (await service.get_import(ctx, table.id, read.id)).created == 0
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and row.stored is False
+    assert not list(storage.base_dir.rglob("*/table-imports/*/*"))
+
+
+async def test_a_member_who_lost_the_table_stops_the_import(db, storage):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    await db.execute(delete(OrganizationMember).where(OrganizationMember.user_id == ctx.user_id))
+
+    await _run(db, ctx, read)
+
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and (row.state, row.stop_reason) == ("stopped", "access")
+
+
+async def test_an_archived_table_stops_the_import(db, storage):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    await service.archive_table(ctx, table.id)
+
+    await _run(db, ctx, read)
+
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and row.stop_reason == "access"
+
+
+async def test_a_job_imports_its_windows_then_queues_the_rest(
+    db, storage, small, worker_db, monkeypatch
+):
+    monkeypatch.setattr(imports, "TRANSACTIONS_PER_JOB", 1)
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    await db.execute(
+        update(BackgroundJob)
+        .where(BackgroundJob.kind == "import-table-file")
+        .values(status="succeeded")
+    )
+
+    await import_file(ImportTableFile(organization_id=ctx.organization_id, import_id=read.id))
+
+    moved = await service.get_import(ctx, table.id, read.id)
+    assert moved.state == "running" and 0 < moved.offset < len(FILE)
+    queued = (
+        await db.execute(
+            select(func.count())
+            .select_from(BackgroundJob)
+            .where(BackgroundJob.kind == "import-table-file", BackgroundJob.status == "queued")
+        )
+    ).scalar_one()
+    assert queued == 1
+
+
+async def test_the_sweep_ends_what_was_left_and_removes_ended_parts(db, storage, worker_db):
+    ctx, service, table = await _orders(db)
+    left = await service.start_import(
+        ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=64, mapping=_mapping(table))
+    )
+    second = await orders_table(service, ctx, name="Orders 2")
+    stalled = await _upload(service, ctx, second)
+    await db.execute(
+        update(TableImport)
+        .where(TableImport.id.in_([left.id, stalled.id]))
+        .values(updated_at=func.now() - timedelta(days=2))
+    )
+
+    await sweep_imports()
+
+    assert (await service.get_import(ctx, table.id, left.id)).stop_reason == "expired"
+    swept = await table_import_repo.get(db, stalled.id, organization_id=ctx.organization_id)
+    assert swept is not None and (swept.stop_reason, swept.stored) == ("failed", False)
+
+
+async def test_one_unfinished_import_a_table_is_held_by_the_database(db, storage):
+    ctx, service, table = await _orders(db)
+    started = await service.start_import(
+        ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=4, mapping=_mapping(table))
+    )
+    row = await table_import_repo.get(db, started.id, organization_id=ctx.organization_id)
+    assert row is not None
+
+    with pytest.raises(IntegrityError):
+        async with db.begin_nested():
+            db.add(
+                TableImport(
+                    organization_id=row.organization_id,
+                    table_id=row.table_id,
+                    file_name="again.csv",
+                    size_bytes=4,
+                    received_bytes=0,
+                    part_bytes=4,
+                    delimiter=",",
+                    mapping=[None],
+                    update_existing=False,
+                    state="running",
+                    offset=0,
+                    rows_read=0,
+                    created=0,
+                    updated=0,
+                    refused=0,
+                    failures=[],
+                    stored=True,
+                )
+            )
+            await db.flush()

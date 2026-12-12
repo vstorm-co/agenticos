@@ -15541,7 +15541,8 @@
       "firstColumn": "Nazwa",
       "columnsHeading": "Kolumny",
       "moreOptions": "Więcej opcji",
-      "options": "Opcje, po jednej w wierszu"
+      "options": "Opcje, po jednej w wierszu",
+      "fromCsvChosenLarge": "{file} - {size}, import w tle"
     },
     "schema": {
       "title": "Kolumny",
@@ -15919,6 +15920,32 @@
         "rating": "to nie ocena od 1 do 5",
         "link": "to nie identyfikatory rekordów rozdzielone ;",
         "computed": "jest wyliczana z innych kolumn, więc nie można jej importować"
+      },
+      "tooLarge": "Ten plik jest większy, niż przyjmuje import ({max}).",
+      "foundLarge": "{file} ma {size}. Trafi na serwer w częściach i tam zostanie zaimportowany, więc po wysłaniu możesz zamknąć to okno.",
+      "capacity": "Ta tabela pomieści jeszcze {free, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}} z {limit}. Dalsze wiersze nie zostaną zaimportowane.",
+      "importLarge": "Wyślij i zaimportuj",
+      "uploading": "Wysłano {sent} z {total}",
+      "uploadingHint": "Nie zamykaj karty do końca wysyłania. To okno możesz zamknąć.",
+      "backgroundProgress": "{rows, plural, one {Odczytano # wiersz} few {Odczytano # wiersze} many {Odczytano # wierszy} other {Odczytano # wiersza}}, {created, plural, one {dodano # rekord} few {dodano # rekordy} many {dodano # rekordów} other {dodano # rekordu}}",
+      "backgroundQueued": "Wysłano. Import zaraz się zacznie.",
+      "backgroundHint": "Import trwa w tle. Możesz zamknąć to okno, postęp widać na tabeli.",
+      "stopped": {
+        "asked": "Zatrzymano przed końcem pliku.",
+        "limit": "Tabela jest pełna, więc reszta pliku nie została zaimportowana.",
+        "access": "Zatrzymano: osoba, która go zaczęła, nie może już edytować tej tabeli albo tabelę zarchiwizowano.",
+        "unreadable": "Zatrzymano na wierszu, którego nie dało się odczytać.",
+        "expired": "Wysyłanie było niedokończone przez dobę i zostało anulowane.",
+        "failed": "Zatrzymano: import nie posuwał się od kilku godzin."
+      },
+      "strip": {
+        "uploading": "Wysyłanie {file}: {sent} z {total}",
+        "running": "Import {file}: {rows, plural, one {odczytano # wiersz} few {odczytano # wiersze} many {odczytano # wierszy} other {odczytano # wiersza}}, dodano {created}, pominięto {refused}",
+        "done": "Zaimportowano {file}: dodano lub zaktualizowano {created}, pominięto {refused}",
+        "stopped": "Import {file} zatrzymany: dodano lub zaktualizowano {created}, pominięto {refused}",
+        "stop": "Zatrzymaj",
+        "details": "Szczegóły",
+        "dismiss": "Zamknij"
       }
     },
     "dependents": {

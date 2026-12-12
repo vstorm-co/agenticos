@@ -14041,7 +14041,8 @@
       "firstColumn": "Nom",
       "columnsHeading": "Colonnes",
       "moreOptions": "Plus d’options",
-      "options": "Options, une par ligne"
+      "options": "Options, une par ligne",
+      "fromCsvChosenLarge": "{file} - {size}, importé en arrière-plan"
     },
     "schema": {
       "title": "Colonnes",
@@ -14419,6 +14420,32 @@
         "rating": "pas une note de 1 à 5",
         "link": "pas des ID d’enregistrement séparés par ;",
         "computed": "calculée à partir d’autres colonnes, elle ne peut donc pas être importée"
+      },
+      "tooLarge": "Ce fichier dépasse la taille qu’un import accepte ({max}).",
+      "foundLarge": "{file} pèse {size}. Il est envoyé au serveur par parties et importé là-bas ; une fois envoyé, vous pouvez fermer cette fenêtre.",
+      "capacity": "Cette table peut encore recevoir {free, plural, one {# enregistrement} other {# enregistrements}} sur {limit}. Les lignes au-delà ne sont pas importées.",
+      "importLarge": "Envoyer et importer",
+      "uploading": "{sent} sur {total} envoyés",
+      "uploadingHint": "Gardez cet onglet ouvert jusqu’à la fin de l’envoi. Vous pouvez fermer cette fenêtre.",
+      "backgroundProgress": "{rows, plural, one {# ligne lue} other {# lignes lues}}, {created, plural, one {# enregistrement ajouté} other {# enregistrements ajoutés}}",
+      "backgroundQueued": "Envoyé. L’import commence dans un instant.",
+      "backgroundHint": "L’import continue en arrière-plan. Vous pouvez fermer cette fenêtre ; sa progression s’affiche sur la table.",
+      "stopped": {
+        "asked": "Arrêté avant la fin du fichier.",
+        "limit": "La table est pleine, le reste du fichier n’a donc pas été importé.",
+        "access": "Arrêté : la personne qui l’a lancé ne peut plus modifier cette table, ou la table a été archivée.",
+        "unreadable": "Arrêté sur une ligne illisible.",
+        "expired": "L’envoi est resté inachevé un jour et a été annulé.",
+        "failed": "Arrêté : l’import n’avançait plus depuis des heures."
+      },
+      "strip": {
+        "uploading": "Envoi de {file} : {sent} sur {total}",
+        "running": "Import de {file} : {rows, plural, one {# ligne lue} other {# lignes lues}}, {created} ajoutés, {refused} non importés",
+        "done": "{file} importé : {created} ajoutés ou mis à jour, {refused} non importés",
+        "stopped": "Import de {file} arrêté : {created} ajoutés ou mis à jour, {refused} non importés",
+        "stop": "Arrêter",
+        "details": "Détails",
+        "dismiss": "Masquer"
       }
     },
     "dependents": {

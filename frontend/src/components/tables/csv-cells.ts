@@ -1,4 +1,4 @@
-import { parseCsv } from "@/lib/csv";
+import { delimiterOf, parseCsv } from "@/lib/csv";
 import { MAX_RATING, type CellValue, type ColumnDef, type ColumnTypeName } from "@/types/tables";
 
 /** A CSV cell read as a column's value, or the reason it cannot be one. */
@@ -172,11 +172,33 @@ export function inferType(values: string[]): ColumnTypeName {
     : "text";
 }
 
-/** A file's header and the rows under it that hold anything; null when none do. */
-export async function readCsvFile(
-  file: File,
-): Promise<{ headers: string[]; rows: string[][] } | null> {
-  const [headers, ...rest] = parseCsv(await file.text());
-  const rows = rest.filter((row) => row.some((cell) => cell.trim() !== ""));
-  return headers !== undefined && rows.length > 0 ? { headers, rows } : null;
+/** A file larger than this is imported in the background: only its head is read here. */
+export const BACKGROUND_FROM_BYTES = 10 * 1024 * 1024;
+/** How much of a file imported in the background is read to show and map its columns. */
+const HEAD_BYTES = 256 * 1024;
+
+/** A file read for an import: its header, rows to show, and how its cells are separated. */
+export interface CsvRead {
+  headers: string[];
+  /** Every row that holds anything, or with `whole` false the first ones only. */
+  rows: string[][];
+  delimiter: "," | ";";
+  /** The whole file was read; otherwise it is large and goes to the server to import. */
+  whole: boolean;
+}
+
+/**
+ * A file's header and the rows under it that hold anything; null when none do.
+ * A large file is read only as far as its first rows, the last of which may be
+ * cut short and is dropped, so a file of gigabytes never has to fit in the tab.
+ */
+export async function readCsvFile(file: File): Promise<CsvRead | null> {
+  const whole = file.size <= BACKGROUND_FROM_BYTES;
+  const text = await (whole ? file : file.slice(0, HEAD_BYTES)).text();
+  const [headers, ...rest] = parseCsv(text);
+  const rows = (whole ? rest : rest.slice(0, -1)).filter((row) =>
+    row.some((cell) => cell.trim() !== ""),
+  );
+  if (headers === undefined || rows.length === 0) return null;
+  return { headers, rows, delimiter: delimiterOf(text.replace(/^\uFEFF/, "")), whole };
 }

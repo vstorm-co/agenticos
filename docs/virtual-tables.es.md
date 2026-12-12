@@ -1,5 +1,5 @@
 ---
-source_sha: "098d84af1074"
+source_sha: "c19337e9bc73"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -702,6 +702,35 @@ empezó según el reloj del servidor, y los demás lo devuelven. Una fila que re
 externo que el archivo ya nombró se lista en lugar de enviarse, y el lote rechaza con
 `INVALID_RECORD` una fila que repite un id que ya contiene.
 
+#### Un archivo grande { #import-a-large-file }
+
+Un archivo de más de 10 MB no se lee en el navegador más allá de sus primeras filas. La
+importación muestra su tamaño y cuántos registros más admite la tabla
+(`TABLES_MAX_RECORDS_PER_TABLE`), lo envía al servidor en partes de 8 MB y un worker lo
+importa allí lote a lote, con las mismas reglas de arriba: cada fila se comprueba con su
+columna, un id externo se empareja o se rechaza, y cada registro es una escritura propia
+del miembro, que inicia los triggers de la tabla.
+
+Las filas que superan el límite de la
+tabla no se importan; la importación se detiene ahí y lo indica. Una parte que falla se
+envía de nuevo, hasta cuatro veces, y elegir otra vez el mismo archivo retoma un envío
+que quedó a medias. El envío necesita la pestaña abierta; la importación posterior, no.
+
+La tabla muestra la importación sobre sus registros mientras se envía o se ejecuta, con
+**Detener**, y durante un día tras terminar lo que añadió, actualizó y rechazó, con las
+primeras 100 filas rechazadas y sus números de línea. Una tabla ejecuta una importación
+a la vez. Un envío que queda a medias un día se cancela, y las partes de una importación
+terminada se borran. Una importación se detiene sola cuando el miembro que la inició ya
+no puede editar la tabla, la tabla se archiva o una fila no se puede leer como CSV.
+
+`POST /tables/{id}/imports` inicia una con el nombre del archivo, su tamaño, el
+delimitador (`,`, `;` o un tabulador) y el destino de cada columna del archivo (un id de
+columna, `external_id` o `null`); se rechaza para la clave de un agente y por encima de
+`TABLES_MAX_IMPORT_BYTES` (5 GiB). Cada parte son los bytes en bruto de
+`PUT /tables/{id}/imports/{import_id}/parts/{index}`, en orden;
+`GET /tables/{id}/imports` y `GET /tables/{id}/imports/{import_id}` leen el progreso, y
+`POST /tables/{id}/imports/{import_id}/stop` la detiene.
+
 **New table** empieza con una columna **Name**. Indica el nombre, elige quién puede verla y añade las columnas; la descripción está en **More options**. Una tabla empieza como **Only me**; **Everyone** la abre a la organización y **Some people** la comparte con los grupos y miembros que elijas, cada uno con `read`, en la misma solicitud (`group_ids` y `user_ids` en `POST /tables`). En su lugar puede empezar desde un
 archivo: **Start from a CSV file** convierte la cabecera en columnas y da a cada una el tipo más estrecho
 en que se leen todos sus valores - entero, número, sí/no, fecha, fecha y hora ISO, una dirección de correo o un enlace -
@@ -1129,6 +1158,7 @@ escritura lo superaría.
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tablas de una organización. Las archivadas cuentan, porque una tabla nunca se borra |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Registros en una tabla. Actualizar un registro en una tabla llena está permitido |
+| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Un archivo CSV importado en segundo plano |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Los valores serializados de un registro, en bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bytes JSONB almacenados en PostgreSQL por organización entre registros, historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte |
 

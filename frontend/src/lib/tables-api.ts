@@ -10,6 +10,9 @@ import { apiClient } from "./api-client";
 import { ApiError } from "./api-error";
 import { saveBlob } from "./file-access";
 import type {
+  ImportCreate,
+  TableImport,
+  TableImports,
   FillOutcome,
   FillRead,
   FillStart,
@@ -192,6 +195,29 @@ export function batchRefusal(failure: RecordBatchFailure): ApiError {
   return new ApiError(422, failure.message, {
     error: { code: failure.code, message: failure.message, details: failure.details },
   });
+}
+
+export function listImports(tableId: string): Promise<TableImports> {
+  return apiClient.get<TableImports>(`/tables/${tableId}/imports`);
+}
+
+export function startImport(tableId: string, body: ImportCreate): Promise<TableImport> {
+  return apiClient.post<TableImport>(`/tables/${tableId}/imports`, body);
+}
+
+export function uploadImportPart(
+  tableId: string,
+  importId: string,
+  index: number,
+  part: Blob,
+): Promise<TableImport> {
+  // Sent as bytes whatever the file's type: a CSV part is not JSON to the server.
+  const bytes = new Blob([part], { type: "application/octet-stream" });
+  return apiClient.put<TableImport>(`/tables/${tableId}/imports/${importId}/parts/${index}`, bytes);
+}
+
+export function stopImport(tableId: string, importId: string): Promise<TableImport> {
+  return apiClient.post<TableImport>(`/tables/${tableId}/imports/${importId}/stop`);
 }
 
 /** The records a query matches, as a CSV file saved to disk under the name the server gives. */

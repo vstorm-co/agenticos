@@ -21,9 +21,11 @@ from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.table_import import ImportState
 from app.main import app
 from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
+    ImportRead,
     PageSearch,
     RecordBatchResult,
     RecordCommentAnswerList,
@@ -39,6 +41,7 @@ from app.schemas.virtual_table import (
     RecordRevisionList,
     RecordSource,
     SchemaPreview,
+    TableImports,
     TableList,
     TableRead,
     TableScope,
@@ -1122,8 +1125,10 @@ def test_the_openapi_document_lists_429_on_every_write_and_402_only_where_someth
         (f"{prefix}/{{table_id}}/records/query", "post"),
         (f"{prefix}/{{table_id}}/records/count", "post"),
         (f"{prefix}/{{table_id}}/records/export", "post"),
+        (f"{prefix}/{{table_id}}/imports/{{import_id}}/parts/{{index}}", "put"),
     }
     storing = {
+        (f"{prefix}/{{table_id}}/imports", "post"),
         (f"{prefix}/{{table_id}}/media", "post"),
         (prefix, "post"),
         (f"{prefix}/{{table_id}}/records", "post"),
@@ -1205,3 +1210,69 @@ async def test_starting_and_stopping_a_fill_spend_the_write_allowance(client, li
 
     assert [a.status_code for a in answers] == [200, 404, 200, 429]
     assert len(limiter.keys) == 4
+
+
+def _import_read(state: str = "uploading") -> ImportRead:
+    return ImportRead(
+        id=uuid.uuid4(),
+        table_id=_TABLE,
+        created_by=None,
+        file_name="leads.csv",
+        size_bytes=10,
+        received_bytes=0,
+        part_bytes=8,
+        state=ImportState(state),
+        offset=0,
+        rows=0,
+        created=0,
+        updated=0,
+        refused=0,
+        failures=[],
+        created_at=_AS_OF,
+    )
+
+
+async def test_a_background_import_is_started_sent_in_parts_watched_and_stopped(client, service):
+    read = _import_read()
+    service.list_imports = AsyncMock(
+        return_value=TableImports(
+            imports=[read], records=3, record_limit=100, max_bytes=50, part_bytes=8
+        )
+    )
+    service.start_import = AsyncMock(return_value=read)
+    service.get_import = AsyncMock(return_value=read)
+    service.upload_import_part = AsyncMock(return_value=_import_read("running"))
+    service.stop_import = AsyncMock(return_value=_import_read("stopped"))
+    imports = _url(f"/{_TABLE}/imports")
+    async with client() as http:
+        listed = await http.get(imports)
+        started = await http.post(
+            imports,
+            json={"file_name": "leads.csv", "size_bytes": 10, "mapping": [None, "external_id"]},
+        )
+        got = await http.get(f"{imports}/{read.id}")
+        part = await http.put(f"{imports}/{read.id}/parts/1", content=b"ab")
+        stopped = await http.post(f"{imports}/{read.id}/stop")
+
+    assert listed.json()["records"] == 3
+    assert started.status_code == 201
+    assert service.start_import.await_args.args[2].mapping == [None, "external_id"]
+    assert got.json()["file_name"] == "leads.csv"
+    assert part.json()["state"] == "running"
+    assert service.upload_import_part.await_args.args[2:] == (read.id, 1, b"ab")
+    assert stopped.json()["state"] == "stopped"
+
+
+async def test_a_part_longer_than_a_part_may_be_is_refused_before_the_service(
+    client, service, monkeypatch
+):
+    monkeypatch.setattr("app.api.routes.v1.virtual_tables.PART_BYTES", 4)
+    service.upload_import_part = AsyncMock()
+    async with client() as http:
+        response = await http.put(
+            _url(f"/{_TABLE}/imports/{uuid.uuid4()}/parts/0"), content=b"too long"
+        )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"max_bytes": 4}
+    service.upload_import_part.assert_not_awaited()

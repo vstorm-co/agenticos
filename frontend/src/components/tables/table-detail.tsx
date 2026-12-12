@@ -55,6 +55,7 @@ import { SchemaEditorDialog } from "@/components/tables/schema-editor-dialog";
 import { ChangeTypeDialog } from "@/components/tables/change-type-dialog";
 import { ColumnFillDialog } from "@/components/tables/column-fill-dialog";
 import { ColumnFillStrip } from "@/components/tables/column-fill-strip";
+import { TableImportsStrip } from "@/components/tables/table-imports-strip";
 import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/table-archive";
 import { TableGridView } from "@/components/tables/table-grid-view";
 import { TableKanbanView } from "@/components/tables/table-kanban-view";
@@ -1154,6 +1155,7 @@ export function TableDetail({
         </div>
 
         <div data-table-view-content className="bg-card flex min-h-0 flex-1 flex-col gap-3">
+          <TableImportsStrip tableId={id} canEdit={canEdit} />
           {liveColumns
             .filter((column) => column.fill)
             .map((column) => (

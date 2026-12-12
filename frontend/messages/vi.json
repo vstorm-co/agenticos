@@ -14714,7 +14714,8 @@
       "firstColumn": "Tên",
       "columnsHeading": "Cột",
       "moreOptions": "Thêm tuỳ chọn",
-      "options": "Các tuỳ chọn, mỗi dòng một tuỳ chọn"
+      "options": "Các tuỳ chọn, mỗi dòng một tuỳ chọn",
+      "fromCsvChosenLarge": "{file} - {size}, nhập ở chế độ nền"
     },
     "schema": {
       "title": "Cột",
@@ -15092,6 +15093,32 @@
         "rating": "không phải xếp hạng từ 1 đến 5",
         "link": "không phải ID bản ghi phân tách bằng ;",
         "computed": "được tính từ các cột khác nên không thể nhập"
+      },
+      "tooLarge": "Tệp này lớn hơn mức một lần nhập cho phép ({max}).",
+      "foundLarge": "{file} có dung lượng {size}. Tệp được gửi lên máy chủ theo từng phần và nhập tại đó; sau khi tải lên xong, bạn có thể đóng cửa sổ này.",
+      "capacity": "Bảng này còn chứa được {free, plural, other {# bản ghi}} trên {limit}. Các dòng vượt quá sẽ không được nhập.",
+      "importLarge": "Tải lên và nhập",
+      "uploading": "Đã tải lên {sent} / {total}",
+      "uploadingHint": "Giữ tab này mở cho đến khi tải lên xong. Bạn có thể đóng cửa sổ này.",
+      "backgroundProgress": "Đã đọc {rows, plural, other {# dòng}}, đã thêm {created, plural, other {# bản ghi}}",
+      "backgroundQueued": "Đã tải lên. Việc nhập sẽ bắt đầu ngay.",
+      "backgroundHint": "Việc nhập tiếp tục ở chế độ nền. Bạn có thể đóng cửa sổ này; tiến độ hiển thị trên bảng.",
+      "stopped": {
+        "asked": "Đã dừng trước khi hết tệp.",
+        "limit": "Bảng đã đầy nên phần còn lại của tệp không được nhập.",
+        "access": "Đã dừng: người bắt đầu không còn quyền sửa bảng này, hoặc bảng đã được lưu trữ.",
+        "unreadable": "Đã dừng ở một dòng không đọc được.",
+        "expired": "Lần tải lên bị bỏ dở một ngày nên đã bị hủy.",
+        "failed": "Đã dừng: việc nhập không tiến triển trong nhiều giờ."
+      },
+      "strip": {
+        "uploading": "Đang tải lên {file}: {sent} / {total}",
+        "running": "Đang nhập {file}: đã đọc {rows, plural, other {# dòng}}, đã thêm {created}, không nhập {refused}",
+        "done": "Đã nhập {file}: thêm hoặc cập nhật {created}, không nhập {refused}",
+        "stopped": "Đã dừng nhập {file}: thêm hoặc cập nhật {created}, không nhập {refused}",
+        "stop": "Dừng",
+        "details": "Chi tiết",
+        "dismiss": "Đóng"
       }
     },
     "dependents": {

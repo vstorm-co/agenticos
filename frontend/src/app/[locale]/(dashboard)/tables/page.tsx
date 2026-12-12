@@ -51,6 +51,9 @@ function presetFor(table: TableRead, csv: CsvStart): CsvPreset {
     fileName: csv.fileName,
     headers: csv.headers,
     rows: csv.rows,
+    file: csv.file,
+    delimiter: csv.delimiter,
+    whole: csv.whole,
     mapping: csv.labels.map(
       (label) => table.columns.find((column) => column.label === label)?.id ?? null,
     ),

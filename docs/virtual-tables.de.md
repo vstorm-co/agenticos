@@ -1,5 +1,5 @@
 ---
-source_sha: "098d84af1074"
+source_sha: "c19337e9bc73"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -745,6 +745,37 @@ externe ID wiederholt, die die Datei schon genannt hat, wird aufgeführt statt g
 und der Batch lehnt eine Zeile, die eine ID wiederholt, die er schon enthält, mit
 `INVALID_RECORD` ab.
 
+#### Eine große Datei { #import-a-large-file }
+
+Eine Datei über 10 MB wird im Browser nur bis zu ihren ersten Zeilen gelesen. Der Import
+zeigt ihre Größe und wie viele Datensätze die Tabelle noch aufnimmt
+(`TABLES_MAX_RECORDS_PER_TABLE`), sendet sie dann in Teilen zu 8 MB an den Server, und
+ein Worker importiert sie dort Batch für Batch nach denselben Regeln wie oben: Jede Zeile
+wird gegen ihre Spalte geprüft, eine externe ID zugeordnet oder abgelehnt, und jeder
+Datensatz ist ein eigener Schreibvorgang des Mitglieds, der die Trigger der Tabelle
+startet.
+
+Zeilen über dem Limit der Tabelle werden nicht importiert; der Import hält dort
+an und sagt es. Ein fehlgeschlagener Teil wird erneut gesendet, bis zu viermal, und wer
+dieselbe Datei erneut wählt, setzt ein unvollständiges Hochladen fort. Das Hochladen
+braucht den offenen Tab, der Import danach nicht.
+
+Die Tabelle zeigt den Import über ihren Datensätzen, solange er hochlädt oder läuft, mit
+**Anhalten**, und einen Tag nach seinem Ende, was er hinzugefügt, aktualisiert und
+abgelehnt hat, mit den ersten 100 abgelehnten Zeilen und ihren Nummern. Eine Tabelle
+führt einen Import zur Zeit. Ein Hochladen, das einen Tag unvollständig bleibt, wird
+abgebrochen, und die Teile eines beendeten Imports werden gelöscht. Ein Import hält von
+selbst an, wenn das Mitglied, das ihn gestartet hat, die Tabelle nicht mehr bearbeiten
+kann, die Tabelle archiviert wird oder eine Zeile nicht als CSV lesbar ist.
+
+`POST /tables/{id}/imports` startet einen mit Dateiname, Größe, Trennzeichen (`,`, `;`
+oder Tabulator) und dem Ziel jeder Dateispalte (eine Spalten-ID, `external_id` oder
+`null`); für den Schlüssel eines Agenten und über `TABLES_MAX_IMPORT_BYTES` (5 GiB)
+wird er abgelehnt. Jeder Teil sind die rohen Bytes von
+`PUT /tables/{id}/imports/{import_id}/parts/{index}`, der Reihe nach;
+`GET /tables/{id}/imports` und `GET /tables/{id}/imports/{import_id}` lesen den
+Fortschritt, und `POST /tables/{id}/imports/{import_id}/stop` hält ihn an.
+
 **New table** beginnt mit einer Spalte **Name**. Geben Sie den Tabellennamen an, wählen Sie, wer sie sehen kann, und fügen Sie die Spalten hinzu; die Beschreibung steht unter **More options**. Eine Tabelle beginnt als **Only me**; **Everyone** öffnet sie für die Organisation, und **Some people** teilt sie mit den gewählten Gruppen und Mitgliedern, jeweils auf `read`, in derselben Anfrage (`group_ids` und `user_ids` bei `POST /tables`). Stattdessen kann sie mit einer Datei
 beginnen: **Start from a CSV file** macht aus der Kopfzeile Spalten und gibt jeder den engsten Typ, als den
 sich alle ihre Werte lesen lassen - Ganzzahl, Zahl, Ja/Nein, Datum, Datum und
@@ -1203,6 +1234,7 @@ die Nutzung eines Tenants nie auf einen anderen angerechnet wird, und wird mit
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tabellen einer Organisation. Archivierte zählen mit, weil eine Tabelle nie gelöscht wird |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Datensätze in einer Tabelle. Ein Update eines Datensatzes in einer vollen Tabelle ist erlaubt |
+| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Eine im Hintergrund importierte CSV-Datei |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Die serialisierten Werte eines Datensatzes in Bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze, Historie, Quittungen und Outbox; Tabellen- und Index-Overhead zählt separat |
 

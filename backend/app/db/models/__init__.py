@@ -151,6 +151,7 @@ from app.db.models.virtual_table import (
     VirtualTableSchemaVersion,
 )
 from app.db.models.table_column_fill import TableColumnFill
+from app.db.models.table_import import TableImport
 from app.db.models.record_comment import RecordComment, RecordCommentAnswer
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
@@ -465,6 +466,7 @@ __all__ = [
     "VirtualTableRecordHistory",
     "VirtualTableSchemaVersion",
     "TableColumnFill",
+    "TableImport",
     "RecordComment",
     "RecordCommentAnswer",
     "TableView",
