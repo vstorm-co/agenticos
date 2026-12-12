@@ -418,6 +418,41 @@ describe("ImportCsvDialog", () => {
       expect(localStorage.getItem("table-import:i1")).toBeNull();
     });
 
+    it("starts again when the browser will not say which file the upload came from", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue(capacity([{ received_bytes: 16 * MIB }]));
+      vi.mocked(apiClient.post).mockResolvedValue(importRead({ state: "stopped" }));
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      const read = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+        throw new DOMException("Storage is disabled", "SecurityError");
+      });
+      try {
+        await chooseFile(large("Name,Seats\nAcme,3\n\n"));
+        await screen.findByRole("button", { name: "Upload and import" });
+      } finally {
+        read.mockRestore();
+      }
+
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/imports/i1/stop");
+      expect(apiClient.put).not.toHaveBeenCalled();
+    });
+
+    it("keeps the old upload and says why when it cannot be stopped", async () => {
+      localStorage.setItem(
+        "table-import:i1",
+        `people.csv\u0000${20 * MIB}\u0000${1_700_000_000_000}`,
+      );
+      vi.mocked(apiClient.get).mockResolvedValue(capacity([{ received_bytes: 16 * MIB }]));
+      vi.mocked(apiClient.post).mockRejectedValue(new ApiError(409, "The import already finished"));
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name,Seats\nAcme,3\n\n", 1_700_000_999_000));
+
+      expect(await screen.findByText("The import already finished")).toBeInTheDocument();
+      expect(apiClient.put).not.toHaveBeenCalled();
+      expect(localStorage.getItem("table-import:i1")).not.toBeNull();
+    });
+
     it("sends a part again after a dropped connection, but takes a refusal as final", async () => {
       vi.mocked(apiClient.post).mockResolvedValue(
         importRead({ size_bytes: 10, part_bytes: 16 * MIB }),

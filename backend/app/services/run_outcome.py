@@ -18,7 +18,6 @@ from app.db.models.run_outcome import RunOutcomeReport
 from app.repositories import agent_run_repo, run_outcome_repo
 from app.schemas.run_outcome import RunOutcomeCreate
 
-
 MAX_OUTCOMES_PER_RUN = 20
 """How many labels one run may hold; reporting one it already has replaces it."""
 

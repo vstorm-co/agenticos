@@ -171,9 +171,9 @@ export default function OrgsPage() {
                         className="size-14 shrink-0 rounded-full text-base max-sm:size-11"
                       />
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        <h3 className="text-foreground line-clamp-2 font-semibold break-words">
+                        <h2 className="text-foreground line-clamp-2 font-semibold break-words">
                           {org.name}
-                        </h3>
+                        </h2>
                         {/* Its address, as an agent card names who may use it. */}
                         <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
                           {org.is_personal ? (

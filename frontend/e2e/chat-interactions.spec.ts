@@ -247,10 +247,9 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(async () => (await receipt.boundingBox())?.y).toBeCloseTo(revealed.y, 0);
         await expect(receipt).toContainText("List");
         await expect(receipt).toContainText("Short");
-        await expect(page.getByRole("button", { name: /Thought/ }).first()).toHaveAttribute(
-          "aria-expanded",
-          "false",
-        );
+        // A turn that only thought, asked and answered leaves no thinking line
+        // over its answer: the answer is what came of it.
+        await expect(page.getByText(/^Thought/)).toHaveCount(0);
         await expect
           .poll(async () => (await composer.boundingBox())?.y)
           .toBeCloseTo(inputBefore.y, 0);
@@ -260,10 +259,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(receipt).toContainText("List");
         await expect(receipt).toContainText("Short");
         await expect(page.locator("[data-question-pending]")).toHaveCount(0);
-        await expect(page.getByRole("button", { name: /Thought/ }).first()).toHaveAttribute(
-          "aria-expanded",
-          "false",
-        );
+        await expect(page.getByText(/^Thought/)).toHaveCount(0);
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /\bdark\b/ : /\blight\b/);
       } finally {
         const removed = await page.request.delete(`/api/conversations/${conversationId}`);

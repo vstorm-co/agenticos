@@ -6,6 +6,7 @@ import {
   agentCard,
   nowListed,
   nowMatching,
+  openConnectionSettings,
   pageHeading,
   pageStatus,
   submitDialog,
@@ -151,13 +152,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // decide, and the form says which it is using instead.
   // Existing profiles keep connection details folded; open them before choosing
   // the credential and endpoint so this run exercises the intended connection.
-  const connectionSettings = page.getByRole("button", { name: /^Connection settings ·/ });
-  if (
-    (await connectionSettings.isVisible()) &&
-    (await connectionSettings.getAttribute("aria-expanded")) === "false"
-  ) {
-    await connectionSettings.click();
-  }
+  await openConnectionSettings(page);
 
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {

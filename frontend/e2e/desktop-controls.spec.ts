@@ -339,6 +339,8 @@ test.describe("desktop pointer controls", () => {
       await page.getByRole("tab", { name: "Files", exact: true }).click();
       const panel = page.getByRole("tabpanel", { name: "Files", exact: true });
       const close = panel.getByRole("button", { name: "Close workspace", exact: true });
+      // Files open as tiles; the list is the long, narrow column this test scrolls.
+      await panel.getByRole("button", { name: "Show as a list", exact: true }).click();
       await expect(panel.getByRole("treeitem")).toHaveCount(120);
       await settleEntrances(page);
 

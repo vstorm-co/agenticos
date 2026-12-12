@@ -115,6 +115,21 @@ describe("VisualFrame", () => {
     expect(container.querySelector("[data-preview-skeleton]")).toHaveAttribute("data-leaving");
   });
 
+  it("brings its outline back while a finished page is drawn again", () => {
+    const { container, rerender } = render(
+      <VisualFrame kind="html" title="T" content="<p>a" done={false} height={480} />,
+    );
+    say({ type: "agenticos:visual-ready" });
+    say({ type: "agenticos:visual-size", height: 480, drawn: true });
+    expect(container.querySelector("[data-preview-skeleton]")).toHaveAttribute("data-leaving");
+
+    rerender(<VisualFrame kind="html" title="T" content="<p>ab</p>" done height={480} />);
+    expect(container.querySelector("[data-preview-skeleton]:not([data-leaving])")).not.toBeNull();
+
+    say({ type: "agenticos:visual-rendered" });
+    expect(container.querySelector("[data-preview-skeleton]")).toHaveAttribute("data-leaving");
+  });
+
   it("does not leave a loading animation over a failed renderer", () => {
     const { container } = render(
       <VisualFrame kind="html" title="T" content="bad" done height={480} />,

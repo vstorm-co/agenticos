@@ -2,7 +2,14 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading, pageStatus } from "./helpers";
+import {
+  AUTH_STATE,
+  FAKE_KEY_LABEL,
+  openBuilderTab,
+  openConnectionSettings,
+  pageHeading,
+  pageStatus,
+} from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -309,13 +316,7 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   // the stub; no request is authenticated, because the stub does not check.
   // Existing profiles keep connection details folded; open them before choosing
   // the credential and endpoint so this run exercises the intended connection.
-  const connectionSettings = page.getByRole("button", { name: /^Connection settings ·/ });
-  if (
-    (await connectionSettings.isVisible()) &&
-    (await connectionSettings.getAttribute("aria-expanded")) === "false"
-  ) {
-    await connectionSettings.click();
-  }
+  await openConnectionSettings(page);
 
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {

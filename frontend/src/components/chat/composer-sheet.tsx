@@ -96,6 +96,8 @@ export function ComposerSheet({
   const ios = useShell()?.platform === "ios";
   const t = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
+  // A new chat picks its project here; one that has begun opens the one it is in.
+  const openProject = onProject ?? project?.open;
   const actions: Action[] = [
     {
       key: "attach",
@@ -114,9 +116,8 @@ export function ComposerSheet({
           },
         ]
       : []),
-    // Picked, the row names the project: a new chat can change it there or
-    // start outside it, and a chat that has begun opens it.
-    ...(onProject || project
+    // Picked, the row names the project.
+    ...(openProject
       ? [
           {
             key: "project",
@@ -127,7 +128,7 @@ export function ComposerSheet({
               : onProject
                 ? t("projectChangeHint")
                 : t("projectOpenHint"),
-            run: onProject ?? project?.open ?? (() => undefined),
+            run: openProject,
           },
         ]
       : []),

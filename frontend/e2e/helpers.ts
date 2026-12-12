@@ -577,6 +577,24 @@ export async function scopeInMatrix(
 }
 
 /** The disclosure listing the organization's existing model profiles. */
+/**
+ * Unfolds the add-model form's connection settings, where its key and endpoint are.
+ *
+ * An agent that already has a model keeps them folded behind a button; one with
+ * none shows them open. Waiting for either before deciding matters: the button
+ * renders a moment after a provider is picked, and checking for it sooner reads
+ * an unfolded form and then waits forever for a field the fold hides.
+ */
+export async function openConnectionSettings(page: Page): Promise<void> {
+  const fold = page.getByRole("button", { name: /^Connection settings ·/ });
+  const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
+  await expect(fold.or(endpoint).first()).toBeVisible();
+  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+    await fold.click();
+  }
+  await expect(endpoint).toBeVisible();
+}
+
 export function savedModels(page: Page): Locator {
   return page.getByRole("radiogroup", { name: "Model" });
 }
