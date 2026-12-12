@@ -203,10 +203,48 @@ class TestSend:
         assert isinstance(result, Failed) and result.error.code == "CHANNEL_CALL_FAILED"
         assert result.error.retryable
 
-    async def test_a_post_teams_returns_no_id_for_fails(self, teams):
+    async def test_a_post_teams_returns_no_id_for_fails_and_says_it_was_posted(self, teams):
         teams.answer = {}
         result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_SENT_WITHOUT_ID"
+        assert not result.error.retryable
+        assert "posts it twice" in result.error.message
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            httpx.ReadTimeout("slow"),
+            httpx.ReadError("cut"),
+            httpx.WriteError("cut"),
+            httpx.RemoteProtocolError("closed"),
+        ],
+    )
+    async def test_no_answer_after_sending_names_the_uncertainty(self, teams, error):
+        """#3959 review: a post Teams may have taken read as a failure to retry."""
+
+        def silent(request: httpx.Request) -> httpx.Response:
+            teams.requests.append(request)
+            raise error
+
+        adapter = _channels.teams_adapter()
+        adapter._client = httpx.AsyncClient(transport=httpx.MockTransport(silent))
+
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
+
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_SEND_UNCERTAIN"
+        assert not result.error.retryable
+        assert "Check the channel" in result.error.message
+
+    async def test_a_connection_never_made_is_still_a_retryable_failure(self, teams):
+        adapter = _channels.teams_adapter()
+
+        def refused(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("refused")
+
+        adapter._client = httpx.AsyncClient(transport=httpx.MockTransport(refused))
+        result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
         assert isinstance(result, Failed) and result.error.code == "CHANNEL_CALL_FAILED"
+        assert result.error.retryable
 
     async def test_a_bot_that_is_not_usable_stops_the_step(self, teams, monkeypatch):
         monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=None))

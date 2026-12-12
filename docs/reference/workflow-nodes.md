@@ -786,6 +786,11 @@ thread of a channel post, given that post's `message_id`; a message id Teams doe
 know fails with `CHANNEL_MESSAGE_NOT_FOUND`. Bots cannot add emoji reactions in Teams,
 so there is no reaction step.
 
+A send is never retried, because a second try posts a second message. When Teams
+posts the message but returns no id for it, the step fails with
+`CHANNEL_SENT_WITHOUT_ID`; when Teams stops answering after the message was sent, it
+fails with `CHANNEL_SEND_UNCERTAIN`. Check the channel before you run either again.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig

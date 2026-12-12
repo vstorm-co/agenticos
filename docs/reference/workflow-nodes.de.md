@@ -1,5 +1,5 @@
 ---
-source_sha: "b655024b604e"
+source_sha: "fac5a2c4c7a4"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -851,6 +851,12 @@ Gruppenchat oder ein Kanal, den der Bot laut Teams verlassen hat, scheitert mit
 angegeben mit dessen `message_id`; eine Nachrichten-ID, die Teams nicht kennt,
 scheitert mit `CHANNEL_MESSAGE_NOT_FOUND`. Bots können in Teams keine Emoji-Reaktionen
 setzen, daher gibt es keinen Reaktionsschritt.
+
+Ein Senden wird nie wiederholt, weil ein zweiter Versuch eine zweite Nachricht
+postet. Postet Teams die Nachricht, gibt aber keine ID dafür zurück, scheitert der
+Schritt mit `CHANNEL_SENT_WITHOUT_ID`; antwortet Teams nach dem Senden nicht mehr,
+scheitert er mit `CHANNEL_SEND_UNCERTAIN`. Prüfen Sie den Kanal, bevor Sie ihn erneut
+ausführen.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

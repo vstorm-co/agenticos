@@ -8,6 +8,7 @@ See `app.workflows.nodes._teams`.
 
 from uuid import UUID
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.channels.base import OutgoingMessage
@@ -56,13 +57,24 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         return refused
 
     async def send(adapter: TeamsAdapter, token: str, chat_id: str) -> NodeResult:
-        message_id = await adapter.begin_reply(
-            token, OutgoingMessage(platform_chat_id=chat_id, text=node_input.text)
-        )
+        # A send is not safe to repeat, so a failure after the message may have been
+        # posted says so rather than read as one to retry (#3959 review).
+        try:
+            message_id = await adapter.begin_reply(
+                token, OutgoingMessage(platform_chat_id=chat_id, text=node_input.text)
+            )
+        except httpx.ReadTimeout, httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError:
+            return failed(
+                "CHANNEL_SEND_UNCERTAIN",
+                "Teams did not answer after the message was sent, so it may have been "
+                "posted. Check the channel before running this step again",
+                platform="teams",
+            )
         if message_id is None:
             return failed(
-                "CHANNEL_CALL_FAILED",
-                "Teams accepted the message but returned no id for it",
+                "CHANNEL_SENT_WITHOUT_ID",
+                "Teams posted the message but returned no id for it, so later steps "
+                "cannot address it. Running this step again posts it twice",
                 platform="teams",
             )
         return Completed[TeamsMessageOutput](

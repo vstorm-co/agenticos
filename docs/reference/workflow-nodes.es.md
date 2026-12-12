@@ -1,5 +1,5 @@
 ---
-source_sha: "b655024b604e"
+source_sha: "fac5a2c4c7a4"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -827,6 +827,12 @@ abandonó falla con `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` responde en el hil
 una publicación del canal, indicando su `message_id`; un identificador de mensaje que
 Teams no conoce falla con `CHANNEL_MESSAGE_NOT_FOUND`. Los bots no pueden añadir
 reacciones con emoji en Teams, así que no hay paso de reacción.
+
+Un envío nunca se reintenta, porque un segundo intento publica un segundo mensaje.
+Cuando Teams publica el mensaje pero no devuelve su id, el paso falla con
+`CHANNEL_SENT_WITHOUT_ID`; cuando Teams deja de responder después de enviar el
+mensaje, falla con `CHANNEL_SEND_UNCERTAIN`. Revisa el canal antes de ejecutarlo otra
+vez.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

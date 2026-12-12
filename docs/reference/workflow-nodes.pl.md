@@ -1,5 +1,5 @@
 ---
-source_sha: "b655024b604e"
+source_sha: "fac5a2c4c7a4"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -810,6 +810,12 @@ kończy krok błędem `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` odpowiada w wąt
 kanale, podając jego `message_id`; identyfikator wiadomości nieznany Teams kończy krok
 błędem `CHANNEL_MESSAGE_NOT_FOUND`. Boty nie mogą dodawać reakcji emoji w Teams, więc
 nie ma kroku reakcji.
+
+Wysyłka nigdy nie jest ponawiana, bo druga próba publikuje drugą wiadomość. Gdy
+Teams opublikuje wiadomość, ale nie zwróci jej id, krok kończy się błędem
+`CHANNEL_SENT_WITHOUT_ID`; gdy Teams przestanie odpowiadać po wysłaniu wiadomości,
+kończy się błędem `CHANNEL_SEND_UNCERTAIN`. Zanim uruchomisz go ponownie, sprawdź
+kanał.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
