@@ -185,21 +185,28 @@ async def create_personal_note(
     return await db.scalar(statement)
 
 
-async def personal_note_chars(
-    db: AsyncSession, *, organization_id: UUID, owner_key: str, excluding: UUID | None = None
-) -> int:
-    """How many characters a person's own notes in an organization hold, across agents."""
-    filters = [
+async def personal_note_chars(db: AsyncSession, *, organization_id: UUID, owner_key: str) -> int:
+    """How many characters a person's own notes in an organization hold, across agents:
+    their bodies and every earlier body their history keeps."""
+    owned = (
+        select(AgentMemoryFile.id)
+        .where(
+            AgentMemoryFile.organization_id == organization_id,
+            AgentMemoryFile.owner_key == owner_key,
+        )
+        .scalar_subquery()
+    )
+    bodies = select(func.coalesce(func.sum(func.char_length(AgentMemoryFile.content)), 0)).where(
         AgentMemoryFile.organization_id == organization_id,
         AgentMemoryFile.owner_key == owner_key,
-    ]
-    if excluding is not None:
-        filters.append(AgentMemoryFile.id != excluding)
-    used = await db.scalar(
-        select(func.coalesce(func.sum(func.char_length(AgentMemoryFile.content)), 0)).where(
-            *filters
-        )
     )
+    history = select(
+        func.coalesce(func.sum(func.char_length(MemoryNoteRevision.content)), 0)
+    ).where(
+        MemoryNoteRevision.organization_id == organization_id,
+        MemoryNoteRevision.note_id.in_(owned),
+    )
+    used = await db.scalar(select(bodies.scalar_subquery() + history.scalar_subquery()))
     return int(used or 0)
 
 

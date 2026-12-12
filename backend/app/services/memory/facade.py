@@ -116,10 +116,10 @@ from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)
 
-MAX_PERSONAL_NOTE_CHARS = 1_000_000
+MAX_PERSONAL_NOTE_CHARS = 5_000_000
 """What a person's own notes may hold in one organization, across agents and whoever
-wrote them: ten full notes. Each keeps up to `MAX_NOTE_REVISIONS` earlier bodies, so this also
-bounds their history."""
+wrote them, their history included: fifty full bodies. Deleting a note frees its
+history with it."""
 
 _LIVE_STATUSES = ("current", "disputed")
 _ALL_STATUSES = ("current", "disputed", "superseded", "merged", "retracted")
@@ -1215,20 +1215,19 @@ class MemoryService:
         ctx: AuthContext,
         owner_key: str,
         content: str,
-        *,
-        excluding: UUID | None = None,
     ) -> None:
-        """Refuse a note that would take a person's own notes past `MAX_PERSONAL_NOTE_CHARS`.
+        """Refuse a body that would take a person's own notes past `MAX_PERSONAL_NOTE_CHARS`.
 
-        Called under the person's lock, so two saves at once cannot both fit in the
-        room one of them leaves.
+        Everything already kept counts, the body an edit replaces included, since it
+        stays in the history: shrinking a note frees nothing. Called under the person's
+        lock, so two saves at once cannot both fit in the room one of them leaves.
         """
         used = await memory_repo.personal_note_chars(
-            self.db, organization_id=ctx.organization_id, owner_key=owner_key, excluding=excluding
+            self.db, organization_id=ctx.organization_id, owner_key=owner_key
         )
         if used + len(content) > MAX_PERSONAL_NOTE_CHARS:
             raise BadRequestError(
-                message="Your notes here are full. Shorten or delete a note first.",
+                message="Your notes here are full. Delete a note you no longer need first.",
                 details={"used": used, "limit": MAX_PERSONAL_NOTE_CHARS},
             )
 
@@ -1286,7 +1285,7 @@ class MemoryService:
             raise AlreadyExistsError(
                 message="This note changed. Reopen it before saving your correction."
             )
-        await self._within_note_allowance(ctx, row.owner_key, data.content, excluding=row.id)
+        await self._within_note_allowance(ctx, row.owner_key, data.content)
         await memory_repo.replace_content(
             self.db, file=row, content=data.content, changed_by="person"
         )
@@ -1372,6 +1371,7 @@ class MemoryService:
     async def restore_note_revision(
         self, ctx: AuthContext, file_id: UUID, revision_id: UUID, data: MemoryNoteRestore
     ) -> MemoryNoteRead:
+        await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
         row = await self._own_note(ctx, file_id, for_update=True)
         if row.updated_at != data.expected_updated_at:
             raise ConflictError(
@@ -1382,6 +1382,7 @@ class MemoryService:
         )
         if revision is None:
             raise NotFoundError(message="Memory note revision not found")
+        await self._within_note_allowance(ctx, row.owner_key, revision.content)
         await memory_repo.replace_content(
             self.db, file=row, content=revision.content, changed_by="restore"
         )

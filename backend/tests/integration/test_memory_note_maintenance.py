@@ -606,10 +606,11 @@ async def test_a_person_s_own_notes_stop_at_their_allowance(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A note of 100,000 characters per request with no total let one member fill the
-    shared database; creating and correcting both count against one allowance."""
+    shared database. Creating, correcting and restoring count against one allowance,
+    and the bodies a history keeps count too, so shrinking a note frees nothing."""
     from app.services.memory import facade
 
-    monkeypatch.setattr(facade, "MAX_PERSONAL_NOTE_CHARS", 40)
+    monkeypatch.setattr(facade, "MAX_PERSONAL_NOTE_CHARS", 59)
     data = await world(db)
     svc = MemoryService(db)
     await svc.create_note(
@@ -617,22 +618,38 @@ async def test_a_person_s_own_notes_stop_at_their_allowance(
     )
     with pytest.raises(BadRequestError) as full:
         await svc.create_note(
-            data.owner, MemoryNoteCreate(agent_id=data.agent_id, name="third", content="y" * 10)
+            data.owner, MemoryNoteCreate(agent_id=data.agent_id, name="third", content="y" * 30)
         )
-    assert full.value.details == {"used": 35, "limit": 40}
+    assert full.value.details == {"used": 35, "limit": 59}
 
     note = data.note
-    # A correction counts its new body, not the one it replaces.
+    # The 15-character body it replaces stays in the history: 20 + 10 + 15 kept.
     edited = await svc.edit_note(
         data.owner,
         note.id,
-        MemoryNoteEdit(content="z" * 20, expected_updated_at=note.updated_at),
+        MemoryNoteEdit(content="z" * 10, expected_updated_at=note.updated_at),
+    )
+    assert (
+        await memory_repo.personal_note_chars(
+            db, organization_id=data.owner.organization_id, owner_key=note.owner_key
+        )
+        == 45
     )
     with pytest.raises(BadRequestError):
         await svc.edit_note(
             data.owner,
             note.id,
-            MemoryNoteEdit(content="z" * 21, expected_updated_at=edited.updated_at),
+            MemoryNoteEdit(content="z" * 16, expected_updated_at=edited.updated_at),
+        )
+    (earlier,), _ = await memory_repo.note_revisions(
+        db, organization_id=note.organization_id, note_id=note.id, skip=0, limit=10
+    )
+    with pytest.raises(BadRequestError):
+        await svc.restore_note_revision(
+            data.owner,
+            note.id,
+            earlier.id,
+            MemoryNoteRestore(expected_updated_at=edited.updated_at),
         )
 
 

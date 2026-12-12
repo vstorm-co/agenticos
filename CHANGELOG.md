@@ -290,7 +290,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The backend audit excepts four orjson advisories (PYSEC-2026-4403 to 4406) that have no fixed release: orjson arrives only through Mirage, which serializes what its mounts read with it. Track #4029 for the upstream fix and the removal of the named exception; any other advisory still fails the audit.
 - **A member may write at most 20 record comments a minute**, beside the table write limit, since each comment can notify every reader it names.
 - **A member may write into memory at most 30 times a minute**: creating, correcting, restoring or sharing a claim or a note, personal or shared. Each write keeps a revision and an audit entry, so without a rate one script could grow the database without end.
-- **A memory note keeps its 50 newest earlier versions, and a person's own notes hold at most 1,000,000 characters per organization.** Each edit kept the whole earlier body and each new note took up to 100,000 characters without a total, so one member could fill the database. A note that would pass the allowance is refused until a note is shortened or deleted.
+- **A memory note keeps its 50 newest earlier versions, and a person's own notes hold at most 5,000,000 characters per organization, their history included.** Each edit kept the whole earlier body and each new note took up to 100,000 characters without a total, so one member could fill the database. Creating, correcting or restoring a note past the allowance is refused until a note is deleted, which frees its history with it.
 
 ### Upgrading
 
