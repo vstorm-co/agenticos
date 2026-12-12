@@ -1,5 +1,5 @@
 ---
-source_sha: "81f8df9a4d7d"
+source_sha: "8fefb3fe6eaa"
 ---
 
 # Licencias y avisos de terceros { #licences-and-third-party-notices }
@@ -130,6 +130,7 @@ cifra actual es la del propio archivo de avisos.
 | OFL-1.1 (Inter, Bricolage Grotesque, Geist Mono) | 3 familias | Texto de la licencia y avisos de copyright junto con las tipografías; no vender las tipografías por sí solas; no reutilizar los nombres reservados para tipografías modificadas | `frontend/src/app/fonts/OFL.txt` lleva los tres avisos; las tipografías se sirven sin modificar |
 | MIT, ISC, BSD-2-Clause, 0BSD (el [conjunto de bibliotecas](artifacts.md#the-library-set)) | 7 bibliotecas y código adaptado de Open Intelligent UI | Conservar los avisos con las copias | Chart.js, d3, Lucide, three.js, Mermaid, idiomorph y Leaflet se copian byte a byte en `backend/app/core/catalog/artifact_lib/`, cuyo README lleva el texto de cada licencia; `agenticos-map-1.js` adapta la temporización de las chinchetas de Open Intelligent UI (MIT) y conserva su aviso en la cabecera, y el skill `visual-design` toma prestadas sus pautas. `NOTICE` y `licenses/components.toml` los nombran a todos |
 | MIT (plugin `google-meet` de Hermes Agent) | Código adaptado de un plugin | Conservar el aviso con la copia | El flujo de entrada, las sondas, el observador de subtítulos y las condiciones de salida del tomador de notas de Google Meet están adaptados en `backend/app/services/meetings/google_meet.py` y `_bot.py`; el docstring de módulo de `google_meet.py` lleva el aviso MIT. `NOTICE` y `licenses/components.toml` lo nombran |
+| MIT (Live-Captions-Saver) | Código adaptado de una extensión de navegador | Conservar el aviso con la copia | Los selectores de subtítulos, barra de herramientas y salida de Teams del tomador de notas de reuniones están adaptados en `backend/app/services/meetings/teams.py`, cuyo docstring de módulo lleva el aviso MIT. `licenses/components.toml` lo nombra |
 | CC0-1.0, MIT (glifos de marca) | 4 fuentes | Avisos MIT para @lobehub/icons y theSVG; las marcas siguen siendo marcas registradas de sus dueños | `NOTICE` nombra las fuentes y la posición sobre las marcas registradas |
 
 **De un paquete que no publica archivo de licencia** no se puede copiar ninguno.

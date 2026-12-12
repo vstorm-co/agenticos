@@ -1,9 +1,9 @@
 """A meeting a listen-only bot attends, and the transcript it captures (#2093).
 
-One row per capture: a member asks an agent to join a Google Meet call, a worker
-job opens a private Chromium in the organization's sandbox, joins as a visible
-guest with no camera or microphone, writes a transcription notice in the call's
-chat, turns Meet's live captions on and writes what they show to
+One row per capture: a member asks an agent to join a Google Meet or Microsoft
+Teams call, a worker job opens a private Chromium in the organization's sandbox,
+joins with no camera or microphone, writes a transcription notice in the call's
+chat, turns the call's live captions on and writes what they show to
 `meeting_transcript_lines`. The bot never speaks.
 
 The job heartbeats `heartbeat_at` while it holds the call and polls
@@ -81,7 +81,7 @@ class Meeting(Base, TimestampMixin):
             "heartbeat_at",
             postgresql_where=text("status IN ('joining', 'waiting', 'in_call')"),
         ),
-        CheckConstraint("platform IN ('google_meet')", name="ck_meetings_platform"),
+        CheckConstraint("platform IN ('google_meet', 'teams')", name="ck_meetings_platform"),
         CheckConstraint(
             "status IN ('joining', 'waiting', 'in_call', 'ended', 'failed')",
             name="ck_meetings_status",

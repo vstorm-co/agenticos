@@ -15334,8 +15334,8 @@
       "never": "Nunca autentica quem liga com base no identificador de chamada, não disca um número arbitrário, não rediscar um envio incerto nem amplia o limite da chamada original."
     },
     "google_meet": {
-      "name": "Anotador do Google Meet",
-      "does": "Envia um convidado visível, que apenas ouve, para uma chamada do Google Meet e guarda as legendas ao vivo como transcrição.",
+      "name": "Anotador de reuniões",
+      "does": "Envia um convidado visível, que apenas ouve, para uma chamada do Google Meet ou do Microsoft Teams e guarda as legendas ao vivo como transcrição.",
       "example1": "Entre na minha reunião diária das 10:00 e resuma-a depois",
       "example2": "Faça anotações em uma chamada com um cliente e liste as ações",
       "needs": "O navegador da sandbox, configurado por um administrador. Normalmente o organizador precisa admitir o convidado.",
@@ -16257,7 +16257,7 @@
       },
       "caption_language": {
         "title": "Idioma das legendas",
-        "description": "O idioma falado como as configurações de legendas do Meet o nomeiam, por exemplo Polish ou German. Vazio mantém o padrão do Meet, inglês."
+        "description": "Somente Google Meet: o idioma falado como as configurações de legendas do Meet o nomeiam, por exemplo Polish ou German. Vazio mantém o padrão do Meet, inglês. As legendas do Teams mantêm o idioma falado definido para a reunião."
       }
     },
     "mirage": {

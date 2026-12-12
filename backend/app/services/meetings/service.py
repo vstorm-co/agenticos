@@ -17,10 +17,21 @@ from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services.background_jobs import enqueue
 from app.services.meetings.google_meet import meet_url
+from app.services.meetings.teams import teams_url
 from app.services.sandbox_connection import SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
 
 GOOGLE_MEET = "google_meet"
+TEAMS = "teams"
+
+
+def meeting_link(url: str) -> tuple[str, str] | None:
+    """The platform and canonical link of the meeting `url` is, or `None` when a bot joins no such call."""
+    for platform, canonical in ((GOOGLE_MEET, meet_url), (TEAMS, teams_url)):
+        link = canonical(url)
+        if link is not None:
+            return platform, link
+    return None
 
 
 def bot_job_key(meeting_id: UUID) -> str:
@@ -60,11 +71,12 @@ class MeetingService:
         The same request key returns the meeting it made, and the member's bot
         already in this call is returned rather than a second one sent. The stay
         is the shortest of what was asked, the agent's configuration and the
-        deployment's limit. `signed_in` lets the bot start with the member's saved
-        Google sign-in, and is for a run that is the member, privately.
+        deployment's limit. `signed_in` lets a Google Meet bot start with the
+        member's saved Google sign-in, and is for a run that is the member,
+        privately; a Teams bot always joins as a guest.
 
         Raises:
-            BadRequestError: The link is not a Google Meet meeting, or there is
+            BadRequestError: The link is not a Google Meet or Teams meeting, or there is
                 no sandbox browser to send the bot from.
             ConflictError: The organization or the deployment already has its limit
                 of bots in calls, or the request key belongs to another member's meeting.
@@ -80,11 +92,15 @@ class MeetingService:
             raise BadRequestError(
                 message="Meeting bots need the sandbox browser, which this deployment has not enabled"
             )
-        link = meet_url(url)
-        if link is None:
+        found = meeting_link(url)
+        if found is None:
             raise BadRequestError(
-                message="That is not a Google Meet meeting link, such as https://meet.google.com/abc-defg-hij"
+                message=(
+                    "That is not a Google Meet or Microsoft Teams meeting link, such as "
+                    "https://meet.google.com/abc-defg-hij or a Teams meeting's Join link"
+                )
             )
+        platform, link = found
         same_call = await meeting_repo.active_for_call(
             self.db,
             organization_id=ctx.organization_id,
@@ -130,10 +146,10 @@ class MeetingService:
             run_id=run_id,
             request_key=request_key,
             sandbox_connection_id=connection.row.id,
-            platform=GOOGLE_MEET,
+            platform=platform,
             url=link,
             guest_name=config.guest_name,
-            signed_in=signed_in,
+            signed_in=signed_in and platform == GOOGLE_MEET,
             caption_language=config.caption_language,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,

@@ -12510,7 +12510,7 @@
       },
       "caption_language": {
         "title": "Język napisów",
-        "description": "Język mówiony tak, jak nazywają go ustawienia napisów w Meet, np. Polish lub German. Puste pole zostawia domyślny angielski."
+        "description": "Tylko Google Meet: język mówiony tak, jak nazywają go ustawienia napisów w Meet, np. Polish lub German. Puste pole zostawia domyślny angielski. Napisy w Teams zachowują język mówiony ustawiony dla spotkania."
       }
     },
     "mirage": {
@@ -16253,8 +16253,8 @@
       "never": "Nie uwierzytelnia dzwoniącego numerem, nie wybiera dowolnych numerów, nie ponawia niepewnego połączenia ani nie przedłuża pierwotnego limitu czasu."
     },
     "google_meet": {
-      "name": "Notatnik Google Meet",
-      "does": "Wysyła widocznego, tylko słuchającego gościa na spotkanie Google Meet i zapisuje napisy na żywo jako transkrypcję.",
+      "name": "Notatnik spotkań",
+      "does": "Wysyła widocznego, tylko słuchającego gościa na spotkanie Google Meet lub Microsoft Teams i zapisuje napisy na żywo jako transkrypcję.",
       "example1": "Dołącz do mojego standupu o 10:00 i podsumuj go potem",
       "example2": "Notuj rozmowę z klientem i wypisz zadania do zrobienia",
       "needs": "Przeglądarka w piaskownicy skonfigurowana przez administratora. Gospodarz zwykle musi wpuścić gościa.",

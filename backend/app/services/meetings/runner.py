@@ -33,9 +33,10 @@ from app.repositories import meeting_repo
 from app.services import browser_sign_in
 from app.services.access import member_context
 from app.services.meetings import _browser
-from app.services.meetings._bot import BotOutcome, BotSettings, CaptionLine
+from app.services.meetings._bot import BotOutcome, BotSettings, CaptionLine, MeetingBot
 from app.services.meetings.google_meet import GoogleMeetBot
-from app.services.meetings.service import bot_job_key
+from app.services.meetings.service import TEAMS, bot_job_key
+from app.services.meetings.teams import TeamsBot
 from app.services.sandbox_connection import LOCAL_SERVICE_URLS, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 
@@ -156,9 +157,14 @@ class _Reports:
             return meeting.stop_requested_at is not None
 
 
+def _bot_for(platform: str) -> type[MeetingBot]:
+    return TeamsBot if platform == TEAMS else GoogleMeetBot
+
+
 @dataclass(frozen=True)
 class _Admitted:
     target: _browser.SandboxTarget
+    bot: type[MeetingBot]
     settings: BotSettings
     signed_in_as: UUID | None
     """The member whose saved Google sign-in the bot starts with, if it may use one."""
@@ -200,6 +206,7 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
         )
     return _Admitted(
         _browser.SandboxTarget(connection.row.base_url, connection.token),
+        _bot_for(meeting.platform),
         BotSettings(
             url=meeting.url,
             guest_name=meeting.guest_name,
@@ -237,8 +244,8 @@ async def run_meeting(
 ) -> None:
     """Attend the meeting `payload` names and record why the bot left.
 
-    A meeting sent from a run that is the member, privately, starts with their
-    saved Google sign-in when they kept one; any other joins as a guest.
+    A Google Meet meeting sent from a run that is the member, privately, starts
+    with their saved Google sign-in when they kept one; any other joins as a guest.
 
     The row is claimed with a heartbeat before the browser opens, so a sweep that
     closed it first is seen here and nothing is opened. A job cancelled under the
@@ -279,7 +286,7 @@ async def run_meeting(
             settings, cut_short = _within(
                 replace(admitted.settings, signed_in=bool(cookies)), opened.lifetime_seconds
             )
-            outcome = await GoogleMeetBot(opened.page, settings, reports).run()
+            outcome = await admitted.bot(opened.page, settings, reports).run()
         if reports.member_gone:
             outcome = BotOutcome(MeetingLeaveReason.MEMBER_INACTIVE, MEMBER_GONE_ERROR)
         elif cut_short and outcome.reason is MeetingLeaveReason.DURATION:

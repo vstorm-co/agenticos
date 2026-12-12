@@ -9,7 +9,7 @@ from app.schemas.base import BaseSchema
 
 
 class GoogleMeetConfig(BaseModel):
-    """How an agent's notetaker shows up in a Google Meet call and how long it stays."""
+    """How an agent's notetaker shows up in a Google Meet or Microsoft Teams call and how long it stays."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -38,7 +38,7 @@ class GoogleMeetConfig(BaseModel):
         default=None,
         max_length=64,
         title="Caption language",
-        description="The spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English.",
+        description="Google Meet only: the spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English. Teams captions keep the meeting's own spoken language.",
     )
 
 

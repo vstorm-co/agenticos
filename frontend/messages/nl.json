@@ -15334,8 +15334,8 @@
       "never": "Authenticeert nooit een inkomende beller op basis van nummerweergave, belt nooit een willekeurig nummer, belt nooit opnieuw na een onzekere verzending en verlengt nooit de limiet van het oorspronkelijke gesprek."
     },
     "google_meet": {
-      "name": "Google Meet-notulist",
-      "does": "Stuurt een zichtbare gast die alleen luistert naar een Google Meet-gesprek en bewaart de live ondertiteling als transcript.",
+      "name": "Vergadernotulist",
+      "does": "Stuurt een zichtbare gast die alleen luistert naar een Google Meet- of Microsoft Teams-gesprek en bewaart de live ondertiteling als transcript.",
       "example1": "Neem deel aan mijn standup van 10:00 en vat hem daarna samen",
       "example2": "Notuleer een klantgesprek en zet de actiepunten op een rij",
       "needs": "De sandboxbrowser, ingericht door een beheerder. Meestal moet de host de gast toelaten.",
@@ -16257,7 +16257,7 @@
       },
       "caption_language": {
         "title": "Ondertitelingstaal",
-        "description": "De gesproken taal zoals de ondertitelinstellingen van Meet die noemen, zoals Polish of German. Leeg houdt de standaard van Meet, Engels."
+        "description": "Alleen Google Meet: de gesproken taal zoals de ondertitelinstellingen van Meet die noemen, zoals Polish of German. Leeg houdt de standaard van Meet, Engels. Teams-ondertiteling houdt de gesproken taal die voor de vergadering is ingesteld."
       }
     },
     "mirage": {

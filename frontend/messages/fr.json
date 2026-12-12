@@ -14715,8 +14715,8 @@
       "never": "N’authentifie jamais un appelant entrant à partir de l’identifiant de l’appelant, ne compose jamais un numéro arbitraire, ne recompose jamais après un envoi incertain et ne prolonge jamais le plafond de l’appel initial."
     },
     "google_meet": {
-      "name": "Preneur de notes Google Meet",
-      "does": "Envoie un invité visible, qui ne fait qu'écouter, dans un appel Google Meet et conserve les sous-titres en direct comme transcription.",
+      "name": "Preneur de notes de réunion",
+      "does": "Envoie un invité visible, qui ne fait qu'écouter, dans un appel Google Meet ou Microsoft Teams et conserve les sous-titres en direct comme transcription.",
       "example1": "Rejoins mon point de 10 h et résume-le ensuite",
       "example2": "Prends des notes pendant un appel client et liste les actions",
       "needs": "Le navigateur du bac à sable, configuré par un administrateur. L'organisateur doit généralement admettre l'invité.",
@@ -15465,7 +15465,7 @@
       },
       "caption_language": {
         "title": "Langue des sous-titres",
-        "description": "La langue parlée telle que la nomment les paramètres de sous-titres de Meet, par exemple Polish ou German. Vide garde l'anglais par défaut."
+        "description": "Google Meet uniquement : la langue parlée telle que la nomment les paramètres de sous-titres de Meet, par exemple Polish ou German. Vide garde l'anglais par défaut. Les sous-titres Teams gardent la langue parlée définie pour la réunion."
       }
     },
     "mirage": {

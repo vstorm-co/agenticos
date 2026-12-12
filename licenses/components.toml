@@ -255,7 +255,7 @@ obligations = "Keep the copyright notice and the permission notice with the copi
 fulfilled_by = "The pin-drop timing of createTripAnimator is adapted in backend/app/core/catalog/artifact_lib/agenticos-map-1.js and agenticos-map-2.js, whose headers carry the MIT notice with the copyright line; the visual-design skill's guidance on choosing the form of an answer, follow-ups and itineraries borrows from its playbook and skills. backend/app/core/catalog/artifact_lib/README.md and NOTICE name it (#2302)."
 
 [[component]]
-name = "Hermes Agent google-meet plugin, adapted into the Google Meet notetaker"
+name = "Hermes Agent google-meet plugin, adapted into the meeting notetaker"
 version = "a2cd37a61a887b9f82125be046bb7e096e349610"
 kind = "source, backend image"
 license = "MIT"
@@ -263,6 +263,16 @@ source = "https://github.com/NousResearch/hermes-official-plugins"
 status = "accepted"
 obligations = "Keep the copyright notice and the permission notice with the copies or substantial portions of the software."
 fulfilled_by = "The guest join flow, admission probes, caption observer and leave conditions are adapted in backend/app/services/meetings/google_meet.py and backend/app/services/meetings/_bot.py; google_meet.py's module docstring carries the MIT notice with the copyright line, and backend/app/agents/capabilities/google_meet/README.md and NOTICE name it (#2093)."
+
+[[component]]
+name = "Live-Captions-Saver, adapted into the meeting notetaker's Microsoft Teams bot"
+version = "a680fd08598d8c7d1e88ee6844a72d6c0c8ff9f0"
+kind = "source, backend image"
+license = "MIT"
+source = "https://github.com/Zerg00s/Live-Captions-Saver"
+status = "accepted"
+obligations = "Keep the copyright notice and the permission notice with the copies or substantial portions of the software."
+fulfilled_by = "The Teams caption, toolbar and leave selectors are adapted in backend/app/services/meetings/teams.py, whose module docstring carries the MIT notice with the copyright line; backend/app/agents/capabilities/google_meet/README.md names it (#2093)."
 
 # Images a deployment runs beside the two published ones. These are pulled by the
 # operator's compose file and are not redistributed by this project, so what the
