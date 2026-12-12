@@ -213,6 +213,8 @@ export function TableGridView({
       editingRecord && editingColumn ? { recordId: editingRecord, columnId: editingColumn } : null,
     );
   }, [editingRecord, editingColumn, onEditingChange]);
+  // A grid that goes mid-edit - an error state replacing it - edits nothing.
+  useEffect(() => () => onEditingChange?.(null), [onEditingChange]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
 

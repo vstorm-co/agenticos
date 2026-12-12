@@ -260,6 +260,20 @@ async def test_one_calendar_down_does_not_hide_a_meeting_in_another(
     assert kept == {(ORG, ANNA): _at(20)}
 
 
+async def test_a_free_calendar_beside_one_that_did_not_answer_keeps_the_meeting(
+    monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
+) -> None:
+    """Codex on #3945: the meeting may be in the calendar that did not answer, so
+    the free one cannot say the person is free."""
+    kept[(ORG, ANNA)] = _at(25)
+    _answers(monkeypatch, ExternalServiceError(message="down"), _outlook())
+
+    assert await _read(GOOGLE, OUTLOOK) == "unreadable"
+
+    assert kept == {(ORG, ANNA): _at(25)}
+    published.assert_not_awaited()
+
+
 async def test_an_answer_that_is_not_a_calendar_is_unreadable(
     monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
 ) -> None:

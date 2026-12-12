@@ -116,10 +116,12 @@ class CalendarPresenceService:
         """Ask each of the person's calendars and keep what they say together.
 
         `meeting` and `free` are kept, and the organization is told when that
-        changed what colleagues see; `unreadable` when no calendar could say.
+        changed what colleagues see; `unreadable` when no calendar could say, or
+        when the ones that answered are free and another did not answer.
         """
         busy: list[tuple[datetime, datetime]] = []
         answered = False
+        complete = True
         for account in holder.accounts:
             try:
                 busy.extend(await self._busy(holder, account, now=now))
@@ -129,15 +131,18 @@ class CalendarPresenceService:
                 # is busy, which is an answer.
                 answered = True
             except (ExternalServiceError, _Unreadable) as error:
+                complete = False
                 logger.warning(
                     "calendar_presence_unreadable",
                     extra={"provider": account.provider, "reason": type(error).__name__},
                 )
             else:
                 answered = True
-        if not answered:
-            return "unreadable"
         until = current_block(busy, now)
+        # A calendar that did not answer may hold the meeting, so the ones that did
+        # can say the person is busy but not that they are free.
+        if not answered or (until is None and not complete):
+            return "unreadable"
         if until is not None:
             changed = await meeting_presence.mark(
                 holder.organization_id, holder.user_id, until, now=now

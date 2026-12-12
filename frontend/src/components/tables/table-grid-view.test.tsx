@@ -427,6 +427,18 @@ describe("TableGridView", () => {
       expect(onEditingChange).toHaveBeenLastCalledWith(null);
     });
 
+    it("says no cell is being edited once the grid goes, mid-edit", () => {
+      const onEditingChange = vi.fn();
+      const props = gridProps({ onEditingChange });
+      const { unmount } = render(<TableGridView {...props} />, { wrapper });
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
+
+      unmount();
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+    });
+
     it("Escape leaves a cell without writing what was typed", () => {
       renderEditable();
 
