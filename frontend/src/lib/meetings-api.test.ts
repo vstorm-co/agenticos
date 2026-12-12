@@ -41,6 +41,7 @@ import {
   listUpcoming,
   listVersions,
   mapSpeaker,
+  redeliverSummary,
   removeAttachment,
   requestSummary,
   sendBot,
@@ -125,12 +126,16 @@ describe("the meetings API", () => {
     await listSummaries("m1");
     await getSummary("m1", 2);
     await requestSummary("m1", "sales");
+    await redeliverSummary("m1", 1, "notification");
     await editSummary("m1", 3, "Agreed.", ["Ship"]);
     await chooseSummary("m1", 2, 4);
 
     expect(client.get).toHaveBeenCalledWith("/meetings/m1/summaries");
     expect(client.get).toHaveBeenCalledWith("/meetings/m1/summary", { params: { number: "2" } });
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/summaries", { preset: "sales" });
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/summaries/1/redeliver", {
+      effect: "notification",
+    });
     expect(client.patch).toHaveBeenCalledWith("/meetings/m1/summary", {
       expected_revision: 3,
       body: "Agreed.",

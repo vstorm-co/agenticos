@@ -49,6 +49,7 @@ from app.schemas.meeting import (
     SpeakerMapping,
     SummaryEdit,
     SummaryRead,
+    SummaryRedelivery,
     SummaryRequest,
     SummaryVersionRead,
     TaskCandidateRead,
@@ -465,6 +466,20 @@ async def request_summary(
 ) -> Any:
     """Ask the assistant for another summary, a version to review beside the one read. Owner only."""
     return await service.resummarize(ctx, meeting_id, data)
+
+
+@router.post("/{meeting_id}/summaries/{number}/redeliver", response_model=SummaryRead)
+async def redeliver_summary(
+    meeting_id: UUID,
+    number: int,
+    data: SummaryRedelivery,
+    service: MeetingAssistantSvc,
+    ctx: Auth,
+) -> Any:
+    """Deliver once more the one place a summary's delivery failed, without a new summary
+    and without sending the others again; 409 unless that delivery failed. Owner only."""
+    summary, tasks = await service.redeliver(ctx, meeting_id, number, data)
+    return SummaryRead.of(summary, tasks)
 
 
 @router.post("/{meeting_id}/tasks", response_model=list[TaskCandidateRead])

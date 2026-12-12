@@ -17771,7 +17771,31 @@
       "save": "Opslaan",
       "saved": "Samenvatting opgeslagen.",
       "conflict": "De vergadering is intussen gewijzigd. Je tekst blijft bewaard: sla hem opnieuw op.",
-      "source": "Tonen in transcript"
+      "source": "Tonen in transcript",
+      "deliveries": {
+        "title": "Vanzelf bezorgd",
+        "effects": {
+          "tasks": "Takenbord",
+          "conversation": "Chat",
+          "notification": "Melding",
+          "memory": "Geheugen"
+        },
+        "delivered": {
+          "tasks": "Duidelijke actiepunten toegevoegd",
+          "conversation": "Geplaatst in de chat die de bot stuurde",
+          "notification": "Je hebt een melding gekregen",
+          "memory": "Besluiten in het geheugen bewaard"
+        },
+        "failed": "Mislukt: {detail}",
+        "skipped": {
+          "nothing_to_add": "Geen actiepunt was duidelijk genoeg om vanzelf toe te voegen",
+          "conversation_unavailable": "Niet geplaatst: de chat is weg, gearchiveerd of niet meer de jouwe om in te schrijven",
+          "other_project": "Niet geplaatst: de chat hoort bij een ander project",
+          "no_memory": "Niet bewaard: geen agent om ze te onthouden, of je mag het project niet bewerken"
+        },
+        "retry": "Opnieuw proberen",
+        "retried": "Opnieuw bezorgd"
+      }
     },
     "transcript": {
       "title": "Transcript",

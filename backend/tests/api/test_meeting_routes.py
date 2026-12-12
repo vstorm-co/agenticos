@@ -33,6 +33,7 @@ from app.schemas.meeting import (
     MeetingUpdate,
     SeriesFollow,
     SummaryEdit,
+    SummaryRedelivery,
     SummaryRequest,
     TasksAdd,
     UpcomingMeetingList,
@@ -424,6 +425,7 @@ def summary(**overrides: object) -> SimpleNamespace:
         "based_on": None,
         "run_id": uuid.uuid4(),
         "held": None,
+        "deliveries": [],
         "error": None,
         "created_by_user_id": None,
         "created_at": NOW,
@@ -514,6 +516,27 @@ class TestSummaries:
         services.assistant.edit.assert_awaited_once_with(
             CTX, meeting_id, SummaryEdit(expected_revision=3, body="Ours")
         )
+
+    async def test_a_failed_delivery_is_tried_again_through_the_service(self, services):
+        meeting_id = uuid.uuid4()
+        delivery = {"effect": "tasks", "status": "delivered", "detail": None, "at": NOW}
+        services.assistant.redeliver = AsyncMock(
+            return_value=(summary(deliveries=[delivery]), [candidate()])
+        )
+
+        response = await call(
+            "POST", f"/{meeting_id}/summaries/1/redeliver", json={"effect": "tasks"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["deliveries"][0]["status"] == "delivered"
+        services.assistant.redeliver.assert_awaited_once_with(
+            CTX, meeting_id, 1, SummaryRedelivery(effect="tasks")
+        )
+        refused = await call(
+            "POST", f"/{meeting_id}/summaries/1/redeliver", json={"effect": "everything"}
+        )
+        assert refused.status_code == 422
 
     async def test_another_summary_is_accepted_for_later(self, services):
         meeting_id = uuid.uuid4()

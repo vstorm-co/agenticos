@@ -1,5 +1,5 @@
 ---
-source_sha: "9b3053b89cd7"
+source_sha: "0a36ee0250c5"
 ---
 
 # Spotkania { #meetings }
@@ -142,6 +142,14 @@ Pierwsze podsumowanie nic nie robi samo i podaje przyczynę na stronie spotkania
 gdy przepisanie nagrania się nie udało albo nie mogło się odbyć, albo gdy projekt,
 ustawienia, załączniki lub transkrypcja spotkania zmieniły się w trakcie pisania.
 Nadal można je przeczytać, a właściciel dodaje jego zadania ręcznie.
+
+Pod pierwszym podsumowaniem strona spotkania pokazuje, dokąd trafiło: na tablicę
+zadań, do czatu, do powiadomienia i do pamięci. Każde miejsce jest oznaczone jako
+dostarczone, pominięte z przyczyną albo nieudane z błędem. Odmowa w jednym miejscu
+nie zatrzymuje pozostałych. Właściciel może ponowić nieudane miejsce (**Spróbuj
+ponownie** albo `POST /meetings/{id}/summaries/{number}/redeliver`): ponawiane jest
+tylko to miejsce, asystent nie uruchamia się ponownie i nic, co już dotarło, nie
+jest wysyłane drugi raz.
 
 Na stronie spotkania właściciel edytuje czytane podsumowanie (jego tekst i decyzje),
 prosi o kolejne w dowolnym presecie, poprawia tytuł, osobę albo termin zadania oraz

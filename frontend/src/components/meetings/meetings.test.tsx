@@ -236,6 +236,7 @@ const summary: Summary = {
   transcript_version: 1,
   based_on: null,
   held: null,
+  deliveries: [],
   body: "The team agreed the release date.",
   decisions: ["Release on Friday"],
   proposed_project_id: "pr1",
@@ -317,6 +318,7 @@ beforeEach(() => {
     transcribe: mutation(),
     chooseSummary: mutation(),
     resummarize: mutation(),
+    redeliver: mutation(),
     editSummary: mutation(),
     correct: mutation(),
     nameSpeaker: mutation(),
@@ -529,6 +531,48 @@ describe("the meeting page", () => {
     );
     // The promised day, whatever the reader's time zone.
     expect(screen.getByText(/Ana · due Dec 20, 2026/)).toBeVisible();
+  });
+
+  it("lists where the first summary went and tries a failed place again", async () => {
+    const at = "2026-12-12T11:00:00Z";
+    state.summary = {
+      ...summary,
+      deliveries: [
+        { effect: "tasks", status: "failed", detail: "Board is full", at },
+        { effect: "conversation", status: "skipped", detail: "other_project", at },
+        { effect: "notification", status: "delivered", detail: null, at },
+        { effect: "memory", status: "failed", detail: null, at },
+      ],
+    };
+    state.actions.redeliver!.mutateAsync.mockResolvedValue(summary);
+    render(<MeetingPage id="m1" />);
+
+    expect(screen.getByText("Delivered on its own")).toBeVisible();
+    expect(screen.getByText("Failed: Board is full")).toBeVisible();
+    expect(screen.getByText("Not posted: the chat is in another project")).toBeVisible();
+    expect(screen.getByText("You were notified")).toBeVisible();
+    const retries = screen.getAllByRole("button", { name: "Try again" });
+    expect(retries).toHaveLength(2);
+    fireEvent.click(retries[0]!);
+    await waitFor(() =>
+      expect(state.actions.redeliver!.mutateAsync).toHaveBeenCalledWith({
+        number: 1,
+        effect: "tasks",
+      }),
+    );
+  });
+
+  it("shows a reader where the summary went without a way to try it again", () => {
+    state.detail = { ...detail, owned: false };
+    state.summary = {
+      ...summary,
+      deliveries: [
+        { effect: "tasks", status: "failed", detail: "Board is full", at: summary.created_at },
+      ],
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Failed: Board is full")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
   it("says when a task an item became was removed from the board", () => {

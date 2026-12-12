@@ -17481,7 +17481,31 @@
       "save": "Speichern",
       "saved": "Zusammenfassung gespeichert.",
       "conflict": "Das Meeting hat sich inzwischen geändert. Dein Text bleibt erhalten: speichere ihn erneut.",
-      "source": "Im Transkript zeigen"
+      "source": "Im Transkript zeigen",
+      "deliveries": {
+        "title": "Von selbst zugestellt",
+        "effects": {
+          "tasks": "Aufgabenboard",
+          "conversation": "Chat",
+          "notification": "Benachrichtigung",
+          "memory": "Gedächtnis"
+        },
+        "delivered": {
+          "tasks": "Klare Aufgaben hinzugefügt",
+          "conversation": "Im Chat gepostet, aus dem der Bot geschickt wurde",
+          "notification": "Du wurdest benachrichtigt",
+          "memory": "Entscheidungen im Gedächtnis behalten"
+        },
+        "failed": "Fehlgeschlagen: {detail}",
+        "skipped": {
+          "nothing_to_add": "Keine Aufgabe war klar genug, um sie von selbst hinzuzufügen",
+          "conversation_unavailable": "Nicht gepostet: Der Chat ist weg, archiviert oder du darfst dort nicht mehr schreiben",
+          "other_project": "Nicht gepostet: Der Chat gehört zu einem anderen Projekt",
+          "no_memory": "Nicht behalten: Kein Agent, der sie sich merkt, oder du darfst das Projekt nicht bearbeiten"
+        },
+        "retry": "Erneut versuchen",
+        "retried": "Erneut zugestellt"
+      }
     },
     "transcript": {
       "title": "Transkript",

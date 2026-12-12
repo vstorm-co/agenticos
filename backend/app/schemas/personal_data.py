@@ -202,6 +202,7 @@ class MeetingSummaryExport(BaseModel):
     body: str
     decisions: list[str]
     held: str | None
+    deliveries: list[dict[str, JsonValue]]
     error: str | None
     created_at: datetime
     tasks: list[MeetingTaskCandidateExport] = Field(default_factory=list)

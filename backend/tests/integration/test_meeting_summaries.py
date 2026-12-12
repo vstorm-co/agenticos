@@ -45,7 +45,7 @@ from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
 from app.db.models.user import User
-from app.repositories import meeting_repo
+from app.repositories import conversation_repo, meeting_repo
 from app.schemas.meeting import (
     AssistantSettingsWrite,
     AttachmentCreate,
@@ -53,6 +53,7 @@ from app.schemas.meeting import (
     MeetingUpdate,
     ParticipantCreate,
     SummaryEdit,
+    SummaryRedelivery,
     SummaryRequest,
     TasksAdd,
 )
@@ -847,6 +848,10 @@ class TestWhatIsKept:
         assert (summary.status, summary.error) == ("failed", summaries.LOST_ERROR)
 
 
+def delivered(summary: MeetingSummary) -> dict[str, str]:
+    return {str(row["effect"]): str(row["status"]) for row in summary.deliveries}
+
+
 async def notifications(db: AsyncSession, user_id: uuid.UUID) -> list[Notification]:
     rows = await db.scalars(select(Notification).where(Notification.recipient_user_id == user_id))
     return list(rows.all())
@@ -1034,8 +1039,9 @@ class TestDelivery:
         meeting.conversation_id = conversation.id
         await db.flush()
 
-        await summarized(db, world, monkeypatch, meeting)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
 
+        assert delivered(summary) == {"conversation": "delivered", "notification": "delivered"}
         [message] = await messages(db, conversation)
         assert message.role == "assistant"
         assert message.content.startswith(
@@ -1062,6 +1068,7 @@ class TestDelivery:
 
         assert await messages(db, conversation) == []
         assert await notifications(db, world.ctx.user_id) == []
+        assert (await reread(db, summary)).deliveries == []
 
     @pytest.mark.parametrize("why", ["archived", "other_project", "gone"])
     async def test_it_is_not_posted_where_the_owner_may_no_longer_write_or_others_read(
@@ -1078,9 +1085,12 @@ class TestDelivery:
         meeting.conversation_id = conversation.id
         await db.flush()
 
-        await summarized(db, world, monkeypatch, meeting)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
 
         assert await messages(db, conversation) == []
+        [posted] = [row for row in summary.deliveries if row["effect"] == "conversation"]
+        reason = "other_project" if why == "other_project" else "conversation_unavailable"
+        assert (posted["status"], posted["detail"]) == ("skipped", reason)
 
     async def test_nothing_is_delivered_that_the_settings_turn_off(self, db, world, monkeypatch):
         conversation = await chat(db, world)
@@ -1095,18 +1105,24 @@ class TestDelivery:
             updated_by_user_id=world.ctx.user_id,
         )
 
-        await summarized(db, world, monkeypatch, meeting)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
 
         assert await messages(db, conversation) == []
         assert await notifications(db, world.ctx.user_id) == []
+        assert summary.deliveries == []
 
     async def test_clear_items_go_to_the_project_board_and_decisions_to_its_memory(
         self, db, world, monkeypatch
     ):
         launch, meeting = await automated(db, world)
 
-        await summarized(db, world, monkeypatch, meeting)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
 
+        assert delivered(summary) == {
+            "tasks": "delivered",
+            "notification": "delivered",
+            "memory": "delivered",
+        }
         brief, room = await candidates(db, meeting)
         assert (brief.state, room.state) == ("added", "proposed")
         assert brief.task_id is not None and brief.decided_by_user_id == world.ctx.user_id
@@ -1162,8 +1178,10 @@ class TestDelivery:
                 updated_by_user_id=world.ctx.user_id,
             )
 
-        await summarized(db, world, monkeypatch, mine)
-        await summarized(db, world, monkeypatch, shared)
+        for meeting in (mine, shared):
+            summary, _ = await summarized(db, world, monkeypatch, meeting)
+            [kept] = [row for row in summary.deliveries if row["effect"] == "memory"]
+            assert (kept["status"], kept["detail"]) == ("skipped", "no_memory")
 
         claims = await db.scalars(
             select(MemoryClaim).where(MemoryClaim.organization_id == world.ctx.organization_id)
@@ -1191,10 +1209,100 @@ class TestDelivery:
 
         monkeypatch.setattr("app.services.tasks.TaskService.create", refuse)
 
-        await summarized(db, world, monkeypatch, meeting)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
 
         assert [c.state for c in await candidates(db, meeting)] == ["proposed", "proposed"]
         assert "meeting_task_not_added" in caplog.text
+        [added] = [row for row in summary.deliveries if row["effect"] == "tasks"]
+        assert (added["status"], added["detail"]) == ("failed", "Board is full")
+
+        monkeypatch.undo()
+        meeting = await reread(db, meeting)
+        retried, tasks = await service(db).redeliver(
+            world.ctx, meeting.id, summary.number, SummaryRedelivery(effect="tasks")
+        )
+
+        assert delivered(retried)["tasks"] == "delivered"
+        assert {task.title: task.state for task in tasks} == {
+            "Send the brief": "added",
+            "Book a room": "proposed",
+        }
+        assert len(await notifications(db, world.ctx.user_id)) == 1
+
+    async def test_one_failed_place_is_tried_again_alone_and_nothing_twice(
+        self, db, world, monkeypatch
+    ):
+        from app.services.notifications import NotificationService
+
+        conversation = await chat(db, world)
+        meeting = await held(db, world)
+        meeting.conversation_id = conversation.id
+        await db.flush()
+        sent = NotificationService.meeting_summary_ready
+
+        async def down(self, **kwargs):
+            raise BadRequestError(message="Notifications are down")
+
+        monkeypatch.setattr(NotificationService, "meeting_summary_ready", down)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
+        assert delivered(summary) == {"conversation": "delivered", "notification": "failed"}
+        monkeypatch.setattr(NotificationService, "meeting_summary_ready", sent)
+
+        retried, _ = await service(db).redeliver(
+            world.ctx, meeting.id, summary.number, SummaryRedelivery(effect="notification")
+        )
+
+        assert delivered(retried) == {"conversation": "delivered", "notification": "delivered"}
+        assert len(await notifications(db, world.ctx.user_id)) == 1
+        assert len(await messages(db, conversation)) == 1
+        for effect in ("notification", "conversation", "memory"):
+            with pytest.raises(ConflictError, match="Only a delivery that failed"):
+                await service(db).redeliver(
+                    world.ctx, meeting.id, summary.number, SummaryRedelivery(effect=effect)
+                )
+
+    async def test_a_post_tried_again_after_its_conversation_was_deleted_is_skipped(
+        self, db, world, monkeypatch
+    ):
+        conversation = await chat(db, world)
+        meeting = await held(db, world)
+        meeting.conversation_id = conversation.id
+        await db.flush()
+
+        async def refused(self, *args, **kwargs):
+            raise BadRequestError(message="Could not write")
+
+        monkeypatch.setattr(conversation_repo, "create_message", refused)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
+        assert delivered(summary)["conversation"] == "failed"
+        monkeypatch.undo()
+        meeting = await reread(db, meeting)
+        meeting.conversation_id = None
+        await db.flush()
+
+        retried, _ = await service(db).redeliver(
+            world.ctx, meeting.id, summary.number, SummaryRedelivery(effect="conversation")
+        )
+
+        [posted] = [row for row in retried.deliveries if row["effect"] == "conversation"]
+        assert (posted["status"], posted["detail"]) == ("skipped", "conversation_unavailable")
+
+    async def test_only_its_owner_tries_a_delivery_again_and_only_of_a_summary_it_has(
+        self, db, world, monkeypatch
+    ):
+        meeting = await held(db, world)
+        summary, _ = await summarized(db, world, monkeypatch, meeting)
+        reader = await stranger(db, world.ctx)
+        await MeetingRecordService(db).share(world.ctx, meeting.id, reader.user_id)
+
+        with pytest.raises(AuthorizationError):
+            await service(db).redeliver(
+                reader, meeting.id, summary.number, SummaryRedelivery(effect="notification")
+            )
+        with pytest.raises(NotFoundError):
+            await service(db).redeliver(
+                world.ctx, meeting.id, 99, SummaryRedelivery(effect="notification")
+            )
 
 
 async def ready(db: AsyncSession, world: World, monkeypatch, **kwargs) -> Meeting:

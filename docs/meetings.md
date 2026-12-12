@@ -135,6 +135,13 @@ when the transcription of the recording failed or could not run, or when the
 meeting's project, settings, attachments or transcript changed while it was written.
 It is still ready to read, and its owner adds its items by hand.
 
+Under the first summary, the meeting's page lists where it went: the task board,
+the chat, the notification and memory, each delivered, skipped with the reason, or
+failed with the error. One place refusing does not stop the others. The owner can
+try a failed place again (**Try again**, or
+`POST /meetings/{id}/summaries/{number}/redeliver`): only that place is tried, the
+assistant does not run again, and nothing already delivered is sent twice.
+
 On the meeting's page the owner edits the summary read (its text and its decisions),
 asks for another one in any preset, corrects an action item's title, owner or due
 day, and adds action items to a task board or dismisses them. Only the first summary becomes the one read by itself: a later one

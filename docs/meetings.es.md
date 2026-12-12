@@ -1,5 +1,5 @@
 ---
-source_sha: "9b3053b89cd7"
+source_sha: "0a36ee0250c5"
 ---
 
 # Reuniones { #meetings }
@@ -150,6 +150,13 @@ reunión, cuando la transcripción de la grabación falló o no pudo ejecutarse,
 cuando el proyecto, los ajustes, los adjuntos o la transcripción de la reunión
 cambiaron mientras se escribía. Sigue listo para leer, y su propietario añade sus
 tareas a mano.
+
+Bajo el primer resumen, la página de la reunión muestra adónde fue: el tablero de
+tareas, el chat, la notificación y la memoria, cada uno entregado, omitido con el
+motivo o fallido con el error. Que un destino lo rechace no detiene a los demás. El
+propietario puede reintentar un destino fallido (**Intentar de nuevo**, o
+`POST /meetings/{id}/summaries/{number}/redeliver`): solo se intenta ese destino, el
+asistente no vuelve a ejecutarse y nada ya entregado se envía dos veces.
 
 En la página de la reunión, el propietario edita el resumen que se lee (su texto y
 sus decisiones), pide otro en cualquier preset, corrige el título, el responsable

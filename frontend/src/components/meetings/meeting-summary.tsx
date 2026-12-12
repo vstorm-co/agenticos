@@ -21,14 +21,17 @@ import { useMeetingActions, useSummaryVersions } from "@/hooks/use-meetings";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type {
+  DeliveryEffect,
+  DeliverySkip,
   MeetingDetail,
   Summary,
+  SummaryDelivery,
   SummaryPreset,
   SummaryVersion,
   TaskCandidate,
   TaskCandidateEdit,
 } from "@/lib/meetings-api";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 /** The summary read, its decisions, and its action items to add to a task board. */
 export function MeetingSummary({
@@ -48,7 +51,7 @@ export function MeetingSummary({
   const looking = shown !== null && shown !== meeting.current_summary ? shown : null;
   const { summaries, summary: other } = useSummaryVersions(meeting, looking);
   const actions = useMeetingActions(meeting);
-  const { add, dismiss, editTask, transcribe, chooseSummary, resummarize } = actions;
+  const { add, dismiss, editTask, transcribe, chooseSummary, resummarize, redeliver } = actions;
   // The newest attempt, when it is not the one read: a failure or one still being written
   // stays visible instead of leaving the card looking as if nothing was tried.
   const latest = summaries.at(-1);
@@ -193,6 +196,19 @@ export function MeetingSummary({
                 </ul>
               </section>
             )}
+            {displayed.deliveries.length > 0 && (
+              <Deliveries
+                deliveries={displayed.deliveries}
+                owned={meeting.owned}
+                busy={redeliver.isPending}
+                onRetry={(effect) =>
+                  void run(
+                    () => redeliver.mutateAsync({ number: displayed.number, effect }),
+                    t("deliveries.retried"),
+                  )
+                }
+              />
+            )}
           </>
         )}
       </CardContent>
@@ -252,6 +268,59 @@ function Attempt({
         </Button>
       )}
     </div>
+  );
+}
+
+/** Where the first summary went on its own, and a way to try a place that failed again. */
+function Deliveries({
+  deliveries,
+  owned,
+  busy,
+  onRetry,
+}: {
+  deliveries: SummaryDelivery[];
+  owned: boolean;
+  busy: boolean;
+  onRetry: (effect: DeliveryEffect) => void;
+}) {
+  const t = useTranslations("meetings.summary.deliveries");
+  const outcome = (delivery: SummaryDelivery) =>
+    delivery.status === "delivered"
+      ? t(`delivered.${delivery.effect}`)
+      : delivery.status === "failed"
+        ? t("failed", { detail: delivery.detail ?? "" })
+        : t(`skipped.${delivery.detail as DeliverySkip}`);
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-medium">{t("title")}</h3>
+      <ul className="divide-border divide-y rounded-lg border">
+        {deliveries.map((delivery) => (
+          <li key={delivery.effect} className="flex flex-wrap items-center gap-3 px-3 py-2">
+            <span className="w-28 shrink-0 text-sm font-medium">
+              {t(`effects.${delivery.effect}`)}
+            </span>
+            <span
+              className={cn(
+                "min-w-0 flex-1 text-sm",
+                delivery.status === "failed" ? "text-destructive-ink" : "text-muted-foreground",
+              )}
+            >
+              {outcome(delivery)}
+            </span>
+            {owned && delivery.status === "failed" && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => onRetry(delivery.effect)}
+              >
+                {t("retry")}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

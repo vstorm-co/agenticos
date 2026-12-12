@@ -200,6 +200,34 @@ class SummaryHold(enum.StrEnum):
     """The meeting's project, settings or sources changed while it was written."""
 
 
+class DeliveryEffect(enum.StrEnum):
+    """Where the first summary goes on its own, as the meeting's settings say."""
+
+    TASKS = "tasks"
+    CONVERSATION = "conversation"
+    NOTIFICATION = "notification"
+    MEMORY = "memory"
+
+
+class DeliveryStatus(enum.StrEnum):
+    DELIVERED = "delivered"
+    FAILED = "failed"
+    """Refused; its owner can try that one again."""
+    SKIPPED = "skipped"
+    """Nothing to do there, or no longer the owner's to write: `detail` is a `DeliverySkip`."""
+
+
+class DeliverySkip(enum.StrEnum):
+    NOTHING_TO_ADD = "nothing_to_add"
+    """No action item was agreed, owned by an account and cited, or each was decided already."""
+    CONVERSATION_UNAVAILABLE = "conversation_unavailable"
+    """The conversation is gone, archived, or no longer the owner's to write in."""
+    OTHER_PROJECT = "other_project"
+    """The conversation is in another project than the meeting."""
+    NO_MEMORY = "no_memory"
+    """The owner may not edit the project's memory, or the meeting has no agent to remember."""
+
+
 class CandidateState(enum.StrEnum):
     PROPOSED = "proposed"
     ADDED = "added"
@@ -718,6 +746,10 @@ class MeetingSummary(Base, TimestampMixin):
     memory_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     held: Mapped[str | None] = mapped_column(String(32), nullable=True)
     """A `SummaryHold`: why it added no task, posted nothing and kept nothing in memory."""
+    deliveries: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    """What delivering it did, one `{effect, status, detail, at}` per `DeliveryEffect` tried."""
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

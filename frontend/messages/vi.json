@@ -17848,7 +17848,31 @@
       "save": "Lưu",
       "saved": "Đã lưu bản tóm tắt.",
       "conflict": "Cuộc họp đã thay đổi trong lúc đó. Văn bản của bạn được giữ lại: hãy lưu lại.",
-      "source": "Hiện trong bản ghi"
+      "source": "Hiện trong bản ghi",
+      "deliveries": {
+        "title": "Tự động gửi",
+        "effects": {
+          "tasks": "Bảng công việc",
+          "conversation": "Trò chuyện",
+          "notification": "Thông báo",
+          "memory": "Bộ nhớ"
+        },
+        "delivered": {
+          "tasks": "Đã thêm các việc cần làm rõ ràng",
+          "conversation": "Đã đăng trong cuộc trò chuyện đã gửi bot",
+          "notification": "Bạn đã được thông báo",
+          "memory": "Đã lưu các quyết định vào bộ nhớ"
+        },
+        "failed": "Thất bại: {detail}",
+        "skipped": {
+          "nothing_to_add": "Không có việc cần làm nào đủ rõ để tự động thêm",
+          "conversation_unavailable": "Chưa đăng: cuộc trò chuyện đã bị xóa, lưu trữ hoặc bạn không còn được viết vào",
+          "other_project": "Chưa đăng: cuộc trò chuyện thuộc dự án khác",
+          "no_memory": "Chưa lưu: không có tác tử nào để ghi nhớ, hoặc bạn không được sửa dự án"
+        },
+        "retry": "Thử lại",
+        "retried": "Đã gửi lại"
+      }
     },
     "transcript": {
       "title": "Bản ghi lời",

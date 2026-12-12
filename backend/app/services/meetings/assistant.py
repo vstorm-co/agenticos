@@ -2,9 +2,10 @@
 
 Readers of a meeting read its summaries and action items; only its owner edits a
 summary, asks for another one, chooses the one read, adds action items to a task
-board or dismisses them. An edit names the meeting's `revision`, is kept in its
-corrections, and goes to a version of its own: the first edit copies the summary
-read, later ones change that copy, as transcript corrections do.
+board or dismisses them, and tries again a delivery of the first summary that
+failed. An edit names the meeting's `revision`, is kept in its corrections, and
+goes to a version of its own: the first edit copies the summary read, later ones
+change that copy, as transcript corrections do.
 
 The assistant's settings are kept per meeting by its owner, per series by the
 member whose series it is, and per project by those who may edit the project.
@@ -20,6 +21,7 @@ from app.db.models.meeting import (
     AssistantPreset,
     CandidateState,
     CorrectionKind,
+    DeliveryEffect,
     Meeting,
     MeetingAssistantSettings,
     MeetingSummary,
@@ -34,6 +36,7 @@ from app.schemas.meeting import (
     CandidateDecision,
     EffectiveAssistantSettings,
     SummaryEdit,
+    SummaryRedelivery,
     SummaryRequest,
     TasksAdd,
 )
@@ -46,6 +49,7 @@ from app.services.meetings.summaries import (
     merge_settings,
     participant_accounts,
     queue_summary,
+    redeliver,
     settings_rows,
 )
 
@@ -166,6 +170,23 @@ class MeetingAssistantService:
                 details={"version": meeting.current_version},
             )
         return summary
+
+    async def redeliver(
+        self, ctx: AuthContext, meeting_id: UUID, number: int, data: SummaryRedelivery
+    ) -> tuple[MeetingSummary, list[MeetingTaskCandidate]]:
+        """Deliver once more the one effect of a summary that failed, and nothing else.
+
+        Raises:
+            NotFoundError: They may not read the meeting, or it has no such summary.
+            AuthorizationError: It is not theirs.
+            ConflictError: That effect of the summary did not fail.
+        """
+        meeting = await self.records.owned(ctx, meeting_id)
+        summary = await meeting_repo.get_summary(self.db, meeting.id, number)
+        if summary is None:
+            raise _no_summary(number)
+        await redeliver(self.db, ctx, meeting, summary, DeliveryEffect(data.effect))
+        return await self.summary(meeting, number=number)
 
     async def add_tasks(
         self, ctx: AuthContext, meeting_id: UUID, data: TasksAdd

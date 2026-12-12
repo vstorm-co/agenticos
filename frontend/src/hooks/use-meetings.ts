@@ -34,6 +34,7 @@ import {
   listUpcoming,
   listVersions,
   mapSpeaker,
+  redeliverSummary,
   removeAttachment,
   requestSummary,
   sendBot,
@@ -48,6 +49,7 @@ import {
   type CalendarSettings,
   type CalendarSettingsWrite,
   type ChatMessage,
+  type DeliveryEffect,
   type LineCorrection,
   type MeetingChange,
   type MeetingDetail,
@@ -317,6 +319,11 @@ export function useMeetingActions(meeting: MeetingDetail) {
     mutationFn: (preset: SummaryPreset | null) => requestSummary(meeting.id, preset),
     ...settle,
   });
+  const redeliver = useMutation({
+    mutationFn: ({ number, effect }: { number: number; effect: DeliveryEffect }) =>
+      redeliverSummary(meeting.id, number, effect),
+    ...settle,
+  });
   const editSummaryText = useMutation({
     mutationFn: ({ body, decisions }: { body: string; decisions: string[] }) =>
       editSummary(meeting.id, meeting.revision, body, decisions),
@@ -343,6 +350,7 @@ export function useMeetingActions(meeting: MeetingDetail) {
     transcribe,
     chooseSummary: chooseSummaryNumber,
     resummarize,
+    redeliver,
     editSummary: editSummaryText,
     correct,
     nameSpeaker,

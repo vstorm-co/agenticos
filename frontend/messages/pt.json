@@ -17771,7 +17771,31 @@
       "save": "Salvar",
       "saved": "Resumo salvo.",
       "conflict": "A reunião mudou enquanto isso. Seu texto foi mantido: salve-o de novo.",
-      "source": "Mostrar na transcrição"
+      "source": "Mostrar na transcrição",
+      "deliveries": {
+        "title": "Entregue automaticamente",
+        "effects": {
+          "tasks": "Quadro de tarefas",
+          "conversation": "Chat",
+          "notification": "Notificação",
+          "memory": "Memória"
+        },
+        "delivered": {
+          "tasks": "Itens de ação claros adicionados",
+          "conversation": "Publicado no chat que enviou o bot",
+          "notification": "Você foi notificado",
+          "memory": "Decisões guardadas na memória"
+        },
+        "failed": "Falhou: {detail}",
+        "skipped": {
+          "nothing_to_add": "Nenhum item de ação era claro o bastante para ser adicionado automaticamente",
+          "conversation_unavailable": "Não publicado: o chat foi apagado, arquivado ou você não pode mais escrever nele",
+          "other_project": "Não publicado: o chat está em outro projeto",
+          "no_memory": "Não guardado: nenhum agente para lembrá-las, ou você não pode editar o projeto"
+        },
+        "retry": "Tentar de novo",
+        "retried": "Entregue de novo"
+      }
     },
     "transcript": {
       "title": "Transcrição",

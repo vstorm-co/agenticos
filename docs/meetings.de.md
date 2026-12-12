@@ -1,5 +1,5 @@
 ---
-source_sha: "9b3053b89cd7"
+source_sha: "0a36ee0250c5"
 ---
 
 # Meetings { #meetings }
@@ -159,6 +159,15 @@ Meetings den Grund, wenn die Transkription der Aufnahme fehlschlug oder nicht
 laufen konnte, oder wenn sich Projekt, Einstellungen, Anhänge oder Transkript des
 Meetings geändert haben, während sie geschrieben wurde. Sie ist trotzdem lesbar,
 und der Eigentümer fügt ihre Aufgaben von Hand hinzu.
+
+Unter der ersten Zusammenfassung zeigt die Seite des Meetings, wohin sie ging: auf
+das Aufgabenboard, in den Chat, in die Benachrichtigung und ins Gedächtnis, jeweils
+zugestellt, mit Grund übersprungen oder mit dem Fehler fehlgeschlagen. Verweigert
+ein Ziel, hält das die anderen nicht auf. Der Eigentümer kann ein fehlgeschlagenes
+Ziel erneut versuchen (**Erneut versuchen** oder
+`POST /meetings/{id}/summaries/{number}/redeliver`): Nur dieses Ziel wird versucht,
+der Assistent läuft nicht noch einmal, und nichts bereits Zugestellte wird doppelt
+gesendet.
 
 Auf der Seite des Meetings bearbeitet der Eigentümer die gelesene Zusammenfassung
 (ihren Text und ihre Entscheidungen), fordert eine weitere in einem beliebigen

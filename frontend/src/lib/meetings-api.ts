@@ -118,6 +118,25 @@ export type SummaryHold = "transcript_incomplete" | "changed";
 
 export type SummaryPreset = "general" | "project" | "sales";
 
+/** A place the first summary goes on its own, as the meeting's settings say. */
+export type DeliveryEffect = "tasks" | "conversation" | "notification" | "memory";
+
+/** Why a delivery had nothing to do, or was no longer the owner's to make. */
+export type DeliverySkip =
+  | "nothing_to_add"
+  | "conversation_unavailable"
+  | "other_project"
+  | "no_memory";
+
+/** How delivering the first summary to one place went, its last attempt. */
+export interface SummaryDelivery {
+  effect: DeliveryEffect;
+  status: "delivered" | "failed" | "skipped";
+  /** Why it failed; for `skipped`, a `DeliverySkip`. */
+  detail: string | null;
+  at: string;
+}
+
 /** One summary: the assistant's, or a person's edit of one. */
 export interface SummaryVersion {
   number: number;
@@ -129,6 +148,8 @@ export interface SummaryVersion {
   /** The summary an edit was copied from. */
   based_on: number | null;
   held: SummaryHold | null;
+  /** Where the first summary went on its own; empty for any other. */
+  deliveries: SummaryDelivery[];
   error: string | null;
   created_at: string;
 }
@@ -415,6 +436,10 @@ export const getChat = (id: string, after?: number) =>
 
 export const listParticipants = (id: string) =>
   apiClient.get<Participant[]>(`${base(id)}/participants`);
+
+/** Deliver once more the one place summary `number`'s delivery failed, and nothing else. */
+export const redeliverSummary = (id: string, number: number, effect: DeliveryEffect) =>
+  apiClient.post<Summary>(`${base(id)}/summaries/${number}/redeliver`, { effect });
 
 export const addTasks = (id: string, candidateIds: string[]) =>
   apiClient.post<TaskCandidate[]>(`${base(id)}/tasks`, { candidate_ids: candidateIds });

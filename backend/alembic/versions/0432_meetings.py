@@ -10,9 +10,9 @@ to `meeting_corrections`; `meeting_participants` are the people in a call (a
 member only by e-mail), `meeting_shares` the members a meeting is shared with,
 `meeting_attachments` its context, and `meeting_series` the meetings one member
 sent a bot to at the same link. The meeting assistant's summaries go to
-`meeting_summaries`, the action items it heard to `meeting_task_candidates`, and
-how it works for a meeting, a series or a project to
-`meeting_assistant_settings`; `agents.kind` gains `summarizer`, the assistant's
+`meeting_summaries`, with what delivering each did, the action items it heard to
+`meeting_task_candidates`, and how it works for a meeting, a series or a project
+to `meeting_assistant_settings`; `agents.kind` gains `summarizer`, the assistant's
 kind. What was written in a call's chat goes to `meeting_chat_messages`, with
 the agent's replies to the questions asked of the bot. A member's auto-join rule
 for the calls on their calendars goes to `meeting_calendar_settings`, and each
@@ -546,6 +546,12 @@ def _assistant() -> None:
         sa.Column("run_id", _UUID, nullable=True),
         sa.Column("memory_run_id", _UUID, nullable=True),
         sa.Column("held", sa.String(length=32), nullable=True),
+        sa.Column(
+            "deliveries",
+            postgresql.JSONB(astext_type=sa.Text()),
+            server_default=sa.text("'[]'::jsonb"),
+            nullable=False,
+        ),
         sa.Column("error", sa.Text(), nullable=True),
         sa.Column("created_by_user_id", _UUID, nullable=True),
         *_timestamps(),

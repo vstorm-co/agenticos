@@ -72,6 +72,7 @@ const FAILED_SUMMARY = {
   transcript_version: 1,
   based_on: null,
   held: null,
+  deliveries: [],
   body: "",
   decisions: [],
   proposed_project_id: null,

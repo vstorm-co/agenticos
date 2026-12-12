@@ -17011,7 +17011,31 @@
       "save": "Zapisz",
       "saved": "Zapisano podsumowanie.",
       "conflict": "W międzyczasie spotkanie się zmieniło. Twój tekst został zachowany: zapisz go ponownie.",
-      "source": "Pokaż w transkrypcji"
+      "source": "Pokaż w transkrypcji",
+      "deliveries": {
+        "title": "Dostarczone automatycznie",
+        "effects": {
+          "tasks": "Tablica zadań",
+          "conversation": "Czat",
+          "notification": "Powiadomienie",
+          "memory": "Pamięć"
+        },
+        "delivered": {
+          "tasks": "Dodano jasne zadania",
+          "conversation": "Opublikowano w czacie, z którego wysłano bota",
+          "notification": "Wysłano Ci powiadomienie",
+          "memory": "Decyzje zapisano w pamięci"
+        },
+        "failed": "Nie udało się: {detail}",
+        "skipped": {
+          "nothing_to_add": "Żadne zadanie nie było na tyle jasne, by dodać je automatycznie",
+          "conversation_unavailable": "Nie opublikowano: czat nie istnieje, jest zarchiwizowany albo nie możesz już w nim pisać",
+          "other_project": "Nie opublikowano: czat należy do innego projektu",
+          "no_memory": "Nie zapisano: brak agenta, który by je zapamiętał, albo nie możesz edytować projektu"
+        },
+        "retry": "Spróbuj ponownie",
+        "retried": "Dostarczono ponownie"
+      }
     },
     "transcript": {
       "title": "Transkrypcja",

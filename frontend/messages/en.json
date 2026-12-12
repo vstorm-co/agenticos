@@ -17887,7 +17887,31 @@
       "save": "Save",
       "saved": "Summary saved.",
       "conflict": "The meeting changed meanwhile. Your text is kept: save it again.",
-      "source": "Show in transcript"
+      "source": "Show in transcript",
+      "deliveries": {
+        "title": "Delivered on its own",
+        "effects": {
+          "tasks": "Task board",
+          "conversation": "Chat",
+          "notification": "Notification",
+          "memory": "Memory"
+        },
+        "delivered": {
+          "tasks": "Clear action items added",
+          "conversation": "Posted in the chat that sent the bot",
+          "notification": "You were notified",
+          "memory": "Decisions kept in memory"
+        },
+        "failed": "Failed: {detail}",
+        "skipped": {
+          "nothing_to_add": "No action item was clear enough to add on its own",
+          "conversation_unavailable": "Not posted: the chat is gone, archived or no longer yours to write in",
+          "other_project": "Not posted: the chat is in another project",
+          "no_memory": "Not kept: no agent to remember them, or the project is not yours to edit"
+        },
+        "retry": "Try again",
+        "retried": "Delivered again"
+      }
     },
     "transcript": {
       "title": "Transcript",

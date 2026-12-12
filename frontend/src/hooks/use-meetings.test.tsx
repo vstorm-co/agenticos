@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   listSummaries: vi.fn(),
   mapSpeaker: vi.fn(),
   requestSummary: vi.fn(),
+  redeliverSummary: vi.fn(),
   deleteMeeting: vi.fn(),
   dismissTask: vi.fn(),
   eraseMeeting: vi.fn(),
@@ -411,6 +412,15 @@ describe("useMeetingActions", () => {
     expect(api.editSummary).toHaveBeenCalledWith("m1", 4, "Agreed.", []);
     expect(api.correctLine).toHaveBeenCalledWith("m1", 1, 4, { text: "Fixed" });
     expect(api.mapSpeaker).toHaveBeenCalledWith("m1", 4, mapping);
+  });
+
+  it("tries one failed delivery of a summary again", async () => {
+    api.redeliverSummary.mockResolvedValue({});
+    const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
+
+    await result.current.redeliver.mutateAsync({ number: 1, effect: "tasks" });
+
+    expect(api.redeliverSummary).toHaveBeenCalledWith("m1", 1, "tasks");
   });
 
   it("corrects an action item before it is added", async () => {

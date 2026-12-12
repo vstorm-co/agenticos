@@ -452,6 +452,18 @@ PresetName = Literal["general", "project", "sales"]
 Decision = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+class SummaryDeliveryRead(BaseModel):
+    """How delivering the first summary to one place went, its last attempt."""
+
+    effect: Literal["tasks", "conversation", "notification", "memory"]
+    status: Literal["delivered", "failed", "skipped"]
+    detail: str | None = Field(
+        description="Why it failed; for `skipped`, `nothing_to_add`, `conversation_unavailable`, "
+        "`other_project` or `no_memory`"
+    )
+    at: datetime
+
+
 class SummaryVersionRead(BaseSchema):
     number: int
     origin: str = Field(description="`assistant`, or `edit` for a person's edit of one")
@@ -468,6 +480,10 @@ class SummaryVersionRead(BaseSchema):
     error: str | None
     created_by_user_id: UUID | None = Field(
         description="Who asked for it or edited it; none for the automatic first summary"
+    )
+    deliveries: list[SummaryDeliveryRead] = Field(
+        default_factory=list,
+        description="Where the first summary went on its own, one per place its settings named",
     )
     created_at: datetime
 
@@ -515,6 +531,14 @@ class SummaryEdit(BaseModel):
     decisions: list[Decision] | None = Field(
         default=None, max_length=50, description="The decisions; left as they are when not sent"
     )
+
+
+class SummaryRedelivery(BaseModel):
+    """Try one failed delivery of a summary again."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    effect: Literal["tasks", "conversation", "notification", "memory"]
 
 
 class SummaryRequest(BaseModel):
