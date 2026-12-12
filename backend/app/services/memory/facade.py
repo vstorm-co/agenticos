@@ -116,6 +116,11 @@ from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)
 
+MAX_PERSONAL_NOTE_CHARS = 1_000_000
+"""What a person's own notes may hold in one organization, across agents and whoever
+wrote them: ten full notes. Each keeps up to `MAX_NOTE_REVISIONS` earlier bodies, so this also
+bounds their history."""
+
 _LIVE_STATUSES = ("current", "disputed")
 _ALL_STATUSES = ("current", "disputed", "superseded", "merged", "retracted")
 
@@ -1205,6 +1210,28 @@ class MemoryService:
         )
         return notes
 
+    async def _within_note_allowance(
+        self,
+        ctx: AuthContext,
+        owner_key: str,
+        content: str,
+        *,
+        excluding: UUID | None = None,
+    ) -> None:
+        """Refuse a note that would take a person's own notes past `MAX_PERSONAL_NOTE_CHARS`.
+
+        Called under the person's lock, so two saves at once cannot both fit in the
+        room one of them leaves.
+        """
+        used = await memory_repo.personal_note_chars(
+            self.db, organization_id=ctx.organization_id, owner_key=owner_key, excluding=excluding
+        )
+        if used + len(content) > MAX_PERSONAL_NOTE_CHARS:
+            raise BadRequestError(
+                message="Your notes here are full. Shorten or delete a note first.",
+                details={"used": used, "limit": MAX_PERSONAL_NOTE_CHARS},
+            )
+
     async def _personal_write_key(self, ctx: AuthContext) -> str:
         key = (await self._library_keys(ctx, "personal"))[0]
         if not await person_still_exists(self.db, key):
@@ -1218,6 +1245,8 @@ class MemoryService:
             self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
         ):
             raise NotFoundError(message="Agent not found")
+        await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
+        await self._within_note_allowance(ctx, key, data.content)
         note = await memory_repo.create_personal_note(
             self.db,
             organization_id=ctx.organization_id,
@@ -1243,6 +1272,7 @@ class MemoryService:
         self, ctx: AuthContext, file_id: UUID, data: MemoryNoteEdit
     ) -> MemoryNoteRead:
         """Correct only the subject's own note, refusing a stale editor revision."""
+        await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
         row = await memory_repo.get_owned(
             self.db,
             organization_id=ctx.organization_id,
@@ -1256,6 +1286,7 @@ class MemoryService:
             raise AlreadyExistsError(
                 message="This note changed. Reopen it before saving your correction."
             )
+        await self._within_note_allowance(ctx, row.owner_key, data.content, excluding=row.id)
         await memory_repo.replace_content(
             self.db, file=row, content=data.content, changed_by="person"
         )

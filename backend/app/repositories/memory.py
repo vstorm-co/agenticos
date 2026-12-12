@@ -185,6 +185,24 @@ async def create_personal_note(
     return await db.scalar(statement)
 
 
+async def personal_note_chars(
+    db: AsyncSession, *, organization_id: UUID, owner_key: str, excluding: UUID | None = None
+) -> int:
+    """How many characters a person's own notes in an organization hold, across agents."""
+    filters = [
+        AgentMemoryFile.organization_id == organization_id,
+        AgentMemoryFile.owner_key == owner_key,
+    ]
+    if excluding is not None:
+        filters.append(AgentMemoryFile.id != excluding)
+    used = await db.scalar(
+        select(func.coalesce(func.sum(func.char_length(AgentMemoryFile.content)), 0)).where(
+            *filters
+        )
+    )
+    return int(used or 0)
+
+
 MAX_NOTE_REVISIONS = 50
 """Earlier bodies kept per note, newest first: each edit keeps a whole body, up to
 100,000 characters, so an unbounded history let one member fill the database."""

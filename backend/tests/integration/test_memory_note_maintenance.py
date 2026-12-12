@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
@@ -22,7 +22,12 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import memory_repo
 from app.repositories.memory_claim import ClaimScope
-from app.schemas.memory import MemoryNoteAutoUpdate, MemoryNoteEdit, MemoryNoteRestore
+from app.schemas.memory import (
+    MemoryNoteAutoUpdate,
+    MemoryNoteCreate,
+    MemoryNoteEdit,
+    MemoryNoteRestore,
+)
 from app.services.memory import MemoryService, extraction, runtime
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -595,6 +600,40 @@ async def test_a_note_keeps_only_its_newest_earlier_bodies(
     assert total == 3
     assert [row.content for row in kept] == ["four", "three", "two"]
     assert first not in {row.content for row in kept}
+
+
+async def test_a_person_s_own_notes_stop_at_their_allowance(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A note of 100,000 characters per request with no total let one member fill the
+    shared database; creating and correcting both count against one allowance."""
+    from app.services.memory import facade
+
+    monkeypatch.setattr(facade, "MAX_PERSONAL_NOTE_CHARS", 40)
+    data = await world(db)
+    svc = MemoryService(db)
+    await svc.create_note(
+        data.owner, MemoryNoteCreate(agent_id=data.agent_id, name="second", content="x" * 20)
+    )
+    with pytest.raises(BadRequestError) as full:
+        await svc.create_note(
+            data.owner, MemoryNoteCreate(agent_id=data.agent_id, name="third", content="y" * 10)
+        )
+    assert full.value.details == {"used": 35, "limit": 40}
+
+    note = data.note
+    # A correction counts its new body, not the one it replaces.
+    edited = await svc.edit_note(
+        data.owner,
+        note.id,
+        MemoryNoteEdit(content="z" * 20, expected_updated_at=note.updated_at),
+    )
+    with pytest.raises(BadRequestError):
+        await svc.edit_note(
+            data.owner,
+            note.id,
+            MemoryNoteEdit(content="z" * 21, expected_updated_at=edited.updated_at),
+        )
 
 
 @pytest.mark.parametrize(
