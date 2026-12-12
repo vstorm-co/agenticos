@@ -366,6 +366,16 @@ class TestLeaving:
 
         assert outcome.reason is MeetingLeaveReason.ALONE
 
+    async def test_the_alone_check_never_reads_what_people_wrote_in_the_chat(self):
+        meeting_bot = bot(joined(), FakeSink(), Clock())
+
+        alone = meeting_bot._outside_chat(teams._ALONE)
+
+        assert alone.exclude == f"{teams._SAID}, {teams.TeamsBot.chat.message}"
+        assert (alone.css, alone.pattern) == (teams._ALONE.css, teams._ALONE.pattern)
+        # A control is found by its own element, never in the chat's text.
+        assert meeting_bot._outside_chat(teams._JOIN) is teams._JOIN
+
     async def test_leaving_never_ends_the_meeting_for_everyone(self):
         page = joined()
 

@@ -12,6 +12,7 @@ vi.mock("./api-client", () => ({ apiClient: client }));
 import {
   addTasks,
   askAboutMeeting,
+  chooseVersion,
   deleteMeeting,
   dismissTask,
   eraseMeeting,
@@ -25,6 +26,7 @@ import {
   listMeetings,
   listParticipants,
   listUpcoming,
+  listVersions,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
@@ -63,6 +65,24 @@ describe("the meetings API", () => {
         "/meetings/m1/participants",
       ]),
     );
+  });
+
+  it("lists the transcript versions, reads one, and picks the one read", async () => {
+    client.get.mockResolvedValue({});
+    client.patch.mockResolvedValue({});
+
+    await listVersions("m1");
+    await getTranscript("m1", 2);
+    await chooseVersion("m1", 2, 7);
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/versions");
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/transcript", {
+      params: { version: "2" },
+    });
+    expect(client.patch).toHaveBeenCalledWith("/meetings/m1", {
+      expected_revision: 7,
+      current_version: 2,
+    });
   });
 
   it("sends a bot, makes it leave, deletes the meeting and works its action items", async () => {

@@ -530,6 +530,23 @@ class TestTheSweep:
         # The calendar hour, the overrun and a minute's rounding at most.
         assert 75 * 60 <= meeting.max_seconds <= 76 * 60
 
+    async def test_an_agent_the_member_may_no_longer_run_sends_no_bot(self, db, world, calendars):
+        agent = await published_agent(db, world.ctx, config={"guest_name": "Deal notes"})
+        calendars.events = [event(starts_in=timedelta(seconds=30))]
+        await rule(db, world, AutoJoin.ALL, agent_id=agent.id)
+        # Made private to a colleague after the rule was saved.
+        colleague = await second_member(db, world.ctx)
+        agent.visibility = "private"
+        agent.owner_user_id = colleague.user_id
+        await db.commit()
+
+        await sweep(db)
+
+        join = (await joins(db))["evt1"]
+        assert (join.status, join.meeting_id) == ("failed", None)
+        assert join.error == "The agent your calendar rule names is no longer one you may run"
+        assert (await db.scalars(select(Meeting))).all() == []
+
     async def test_an_agent_without_the_meeting_capability_sends_a_default_bot(
         self, db, world, calendars
     ):

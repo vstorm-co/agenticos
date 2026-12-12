@@ -18,7 +18,7 @@ import re
 import time
 import unicodedata
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from typing import ClassVar, Protocol
@@ -201,23 +201,36 @@ BUTTON = 'button, [role="button"]'
 
 _CHAT_JS = r"""
 ((spec) => {
-  const read = (el) => {
-    const group = spec.group ? el.closest(spec.group) : null;
-    const named = group && spec.sender ? group.querySelector(spec.sender) : null;
-    const sender = named ? named.innerText || named.textContent || '' : '';
-    const text = el.innerText || el.textContent || '';
-    // A message drawn again is a new element: an id, or who wrote what, says it was read.
-    return {key: (spec.key && el.getAttribute(spec.key)) || sender + '\u0000' + text, sender, text};
+  // A message drawn again is a new element: its id says it was read. Without one, who
+  // wrote what and how many times it is shown so far does, so the same question asked
+  // again later is a message of its own.
+  const shownNow = () => {
+    const times = new Map();
+    const messages = [];
+    for (const el of document.querySelectorAll(spec.message)) {
+      if (spec.box && el.closest(spec.box)) continue;
+      const group = spec.group ? el.closest(spec.group) : null;
+      const named = group && spec.sender ? group.querySelector(spec.sender) : null;
+      const sender = named ? named.innerText || named.textContent || '' : '';
+      const text = el.innerText || el.textContent || '';
+      const id = spec.key ? el.getAttribute(spec.key) : null;
+      let key = id;
+      if (!key) {
+        const said = sender + '\u0000' + text;
+        const n = (times.get(said) || 0) + 1;
+        times.set(said, n);
+        key = said + '\u0000' + n;
+      }
+      messages.push({key, sender, text});
+    }
+    return messages;
   };
   if (!window.__agenticosChat) {
-    const seen = new Set();
-    const queue = [];
     // What the chat held before the bot first read it was not asked of the bot.
-    for (const el of document.querySelectorAll(spec.message)) seen.add(read(el).key);
+    const seen = new Set(shownNow().map((message) => message.key));
+    const queue = [];
     window.__agenticosChat = () => {
-      for (const el of document.querySelectorAll(spec.message)) {
-        if (spec.box && el.closest(spec.box)) continue;
-        const message = read(el);
+      for (const message of shownNow()) {
         if (seen.has(message.key)) continue;
         seen.add(message.key);
         queue.push({sender: message.sender, text: message.text});
@@ -693,7 +706,8 @@ class MeetingBot:
         counts more. A count the call has not drawn yet is no evidence that
         anybody came, so it never starts the countdown to leaving alone.
         """
-        if await self._shown(self.alone):
+        # What people wrote in the chat is theirs, not the call saying who is left.
+        if await self._shown(self._outside_chat(self.alone)):
             return False
         count = await self.page.evaluate(self.people_js)
         if isinstance(count, bool) or not isinstance(count, int):
@@ -701,6 +715,13 @@ class MeetingBot:
         if count == 1:
             return False
         return True if count > 1 else None
+
+    def _outside_chat(self, target: Target) -> Target:
+        """`target`, not looked for in what people wrote in the chat."""
+        if not target.text or not self.chat.message:
+            return target
+        exclude = ", ".join(css for css in (target.exclude, self.chat.message) if css)
+        return replace(target, exclude=exclude)
 
     async def _out_of_call(self, now: float) -> MeetingLeaveReason | None:
         """Why the bot is no longer in the call; `None` while it is, or the page does not say yet."""

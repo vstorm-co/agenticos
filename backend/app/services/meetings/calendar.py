@@ -551,14 +551,28 @@ class MeetingCalendarService:
         )
 
 
-async def _bot_agent(db: AsyncSession, join: MeetingCalendarJoin) -> Agent | None:
-    """The agent the member's rule names, else the organization's AgenticOS agent."""
+async def _bot_agent(db: AsyncSession, ctx: AuthContext, join: MeetingCalendarJoin) -> Agent | None:
+    """The agent the member's rule names, else the organization's AgenticOS agent.
+
+    A named agent is checked against what the member may run now, as a send from the
+    console is: access lost since the rule was saved refuses the bot.
+
+    Raises:
+        NotFoundError: The member may no longer run the agent their rule names.
+    """
     settings = await meeting_repo.calendar_settings(
         db, organization_id=join.organization_id, user_id=join.user_id
     )
     if settings is not None and settings.agent_id is not None:
-        # Deleting the agent clears `agent_id`, so a named one is there.
-        return await agent_repo.get(db, settings.agent_id, organization_id=join.organization_id)
+        from app.services.agent_registry import AgentRegistryService
+
+        try:
+            return await AgentRegistryService(db).get(ctx, settings.agent_id, perm=Perm.AGENTS_RUN)
+        except NotFoundError as error:
+            raise NotFoundError(
+                message="The agent your calendar rule names is no longer one you may run",
+                details=error.details,
+            ) from error
     return await agent_repo.get_shipped_starter(db, organization_id=join.organization_id)
 
 
@@ -578,8 +592,8 @@ async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: dateti
         join.status = CalendarJoinStatus.CANCELLED.value
         join.error = "Its member is no longer in the organization"
         return
-    agent = await _bot_agent(db, join)
     try:
+        agent = await _bot_agent(db, ctx, join)
         meeting = await MeetingService(db).join(
             ctx,
             url=join.url,
