@@ -284,13 +284,13 @@ class TestOneStepAtATime:
     """#3959 review: a plan's approval assumed each step before the next worked."""
 
     @staticmethod
-    def _channel() -> ApprovalChannel:
+    def _channel(consent: AsyncMock | None = None) -> ApprovalChannel:
         person, plan = uuid.uuid4(), uuid.uuid4()
         return ApprovalChannel(
             organization_id=uuid.uuid4(),
             agent_id=uuid.uuid4(),
             run_id=uuid.uuid4(),
-            plan_consent=AsyncMock(return_value=PlanGrant(person, plan)),
+            plan_consent=consent or AsyncMock(return_value=PlanGrant(person, plan)),
         )
 
     @pytest.mark.parametrize(
@@ -337,9 +337,9 @@ class TestOneStepAtATime:
         assert len(decided) == 1 and isinstance(decided[0], ApprovalPending)
 
     async def test_a_call_the_plan_does_not_cover_does_not_wait(self) -> None:
-        channel = self._channel()
+        grant = PlanGrant(uuid.uuid4(), uuid.uuid4())
+        channel = self._channel(AsyncMock(side_effect=[grant, None]))
         assert isinstance(await channel(_request(call="first")), ApprovalGranted)
-        channel.plan_consent = AsyncMock(return_value=None)
         with anyio.fail_after(1):
             assert isinstance(await channel(_request(call="other")), ApprovalPending)
 

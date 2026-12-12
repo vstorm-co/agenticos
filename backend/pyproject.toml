@@ -910,6 +910,7 @@ include = [
     "app/services/embedding_resolution.py",
     "app/services/approvals.py",
     "app/services/operator_plan.py",
+    "app/services/plan_coordinator.py",
     "app/schemas/operator_plan.py",
     "app/services/audit.py",
     "app/services/impersonation.py",
@@ -2068,6 +2069,7 @@ include = [
     "app/services/embedding_resolution.py",
     "app/services/approvals.py",
     "app/services/operator_plan.py",
+    "app/services/plan_coordinator.py",
     "app/schemas/operator_plan.py",
     # The read half of the audit trail. `audit:read` is the only way to see who
     # did what in an organization, and the scope is the whole point of the

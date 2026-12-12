@@ -479,7 +479,7 @@ from app.services.mirage_mounts import MirageMountService
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import ModelProfileService, reaches_a_sign_in
 from app.services.notifications import NotificationService
-from app.services.operator_plan import PlanGrant, step_failed
+from app.services.operator_plan import PlanGrant
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.personal_model_key import PersonalModelKeyService
@@ -487,6 +487,7 @@ from app.services.personal_model_policy import (
     personal_delegate_problem,
     require_personal_model_run,
 )
+from app.services.plan_coordinator import PlanConsent, PlanCoordinator
 from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
@@ -1551,28 +1552,14 @@ class ApprovalChannel:
 
     tool_consent: Callable[[ApprovalRequest], Awaitable[UUID | None]] | None = None
 
-    plan_consent: (
-        Callable[[ApprovalRequest, Callable[[UUID], int]], Awaitable[PlanGrant | None]] | None
-    ) = None
+    plan_consent: PlanConsent | None = None
     """The person's approved plan that covers a platform call exactly, if any (#3904).
 
     Asked even for a call that always asks: `plan_may_cover` decides which tools a
     plan may stand in for, and the plan card told the person before they clicked.
-    The second argument counts this live run's own grants under a plan, which are
-    not rows yet."""
+    `PlanCoordinator` decides when each covered step may run."""
 
-    _plan_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
-    """Serialises plan grants: a plan step is counted used only once its entry is in
-    `requested`, and `plan_consent` awaits the database in between, so two gated
-    calls in flight together would otherwise both take the same one-use step."""
-
-    _plan_running: dict[UUID, asyncio.Event] = field(default_factory=dict, repr=False)
-    """The plan whose step is running now, set once it has settled. A plan's steps
-    run one at a time: the next waits for the one before (#3959 review)."""
-
-    _plan_stopped: set[UUID] = field(default_factory=set, repr=False)
-    """Plans a step of which failed in this run. Their later steps ask the person
-    again, who sees what failed: a plan's approval assumed each step before it worked."""
+    _plans: PlanCoordinator | None = field(init=False, repr=False)
 
     requested: list[ParkedApproval] = field(default_factory=list)
     """Audit entries for pending and automatically granted calls.
@@ -1584,6 +1571,9 @@ class ApprovalChannel:
     rows do not exist yet while the run is going, and re-reading them would be a
     query per parked call to recover what this object already had in hand.
     """
+
+    def __post_init__(self) -> None:
+        self._plans = None if self.plan_consent is None else PlanCoordinator(self.plan_consent)
 
     async def live(
         self,
@@ -1659,44 +1649,31 @@ class ApprovalChannel:
             consenting = self.standing_consent_by or request.routine_consented_by
             if consenting is None and delegate is None and self.tool_consent is not None:
                 consenting = await self.tool_consent(request)
-        plan_approval_id = None
-        while True:
-            async with self._plan_lock:
-                running = None
-                if (
-                    consenting is None
-                    and delegate is None
-                    and request.platform_call
-                    and self.plan_consent is not None
-                ):
-                    grant = await self.plan_consent(request, partial(self._plan_uses, request))
-                    if grant is not None and grant.plan_approval_id not in self._plan_stopped:
-                        running = self._plan_running.get(grant.plan_approval_id)
-                        if running is None:
-                            consenting, plan_approval_id = grant.person, grant.plan_approval_id
-                            self._plan_running[plan_approval_id] = asyncio.Event()
-                if running is None:
-                    self._record(
-                        request, approval_id, context, consenting, plan_approval_id, delegate
-                    )
-                    break
-            # Outside the lock: the step running now settles without it.
-            await running.wait()
-        if plan_approval_id is not None:
-            return ApprovalGranted(
-                request.tool_args, on_result=partial(self._plan_settled, plan_approval_id)
+        if self._plans is None:
+            self._record(request, approval_id, context, consenting, None, delegate)
+        else:
+            already = consenting
+            grant = await self._plans.admit(
+                request,
+                eligible=already is None and delegate is None and request.platform_call,
+                uses=partial(self._plan_uses, request),
+                record=lambda grant: self._record(
+                    request,
+                    approval_id,
+                    context,
+                    already if grant is None else grant.person,
+                    None if grant is None else grant.plan_approval_id,
+                    delegate,
+                ),
             )
+            if grant is not None:
+                return ApprovalGranted(
+                    request.tool_args,
+                    on_result=partial(self._plans.settled, grant.plan_approval_id),
+                )
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
-
-    def _plan_settled(self, plan_approval_id: UUID, result: object | None) -> None:
-        """A plan step ran: stop the plan if it failed, and let its next step go."""
-        if step_failed(result):
-            self._plan_stopped.add(plan_approval_id)
-        running = self._plan_running.pop(plan_approval_id, None)
-        if running is not None:
-            running.set()
 
     def _record(
         self,
