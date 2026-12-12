@@ -136,8 +136,8 @@ describe("a text parameter", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Insert data from an earlier step into Message" }),
     );
-    expect(screen.getByText("Form")).toBeTruthy();
-    await userEvent.click(screen.getByRole("menuitem", { name: /^payload/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Form" }));
+    await userEvent.click(screen.getByRole("option", { name: /^payload/ }));
     expect(onUpsert).toHaveBeenLastCalledWith(templated("Hi ", ref("payload")));
 
     const box = screen.getByLabelText("Message");
@@ -145,6 +145,15 @@ describe("a text parameter", () => {
     expect(onUpsert).toHaveBeenLastCalledWith(
       templated("Hi ", ref("payload"), ref("payload", "email")),
     );
+  });
+
+  it("opens the steps the text already names in the Data picker", async () => {
+    mount([templated("Hi ", ref("payload", "name"))]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Insert data from an earlier step into Message" }),
+    );
+    expect(screen.getByRole("option", { name: "Form" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("option", { name: /^payload/ })).toBeInTheDocument();
   });
 
   it("inserts at the cursor while it is being typed in", () => {
@@ -180,9 +189,41 @@ describe("a text parameter", () => {
     expect(screen.getByText("Hi Ada")).toBeTruthy();
   });
 
+  describe("a long preview", () => {
+    const seen = (name: string) =>
+      useWorkflowEditorStore
+        .getState()
+        .mergeStepData({ A: { output: { payload: { name } }, error: null, runId: "r" } });
+
+    it("keeps the line breaks the text has", () => {
+      seen("Ada\nLovelace");
+      mount([templated("Hi ", ref("payload", "name"))]);
+      const preview = screen.getByText(/Ada/);
+      expect(preview).toHaveClass("whitespace-pre-wrap", "break-words");
+      expect(preview.textContent).toContain("Ada\nLovelace");
+    });
+
+    it("clamps text of more lines than that, and offers the rest", async () => {
+      seen("1\n2\n3\n4\n5\n6");
+      mount([templated("Hi ", ref("payload", "name"))]);
+      const preview = screen.getByText(/1/);
+      expect(preview).toHaveClass("line-clamp-4");
+      await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+      expect(preview).not.toHaveClass("line-clamp-4");
+      await userEvent.click(screen.getByRole("button", { name: "Show less" }));
+      expect(preview).toHaveClass("line-clamp-4");
+    });
+
+    it("offers nothing for text that fits", () => {
+      seen("Ada\nLovelace");
+      mount([templated("Hi ", ref("payload", "name"))]);
+      expect(screen.queryByRole("button", { name: /Show (more|less)/ })).toBeNull();
+    });
+  });
+
   it("shows no preview before a run has anything for it", () => {
     mount([templated("Hi ", ref("payload", "name"))]);
-    expect(screen.queryByText("Preview:")).toBeNull();
+    expect(screen.queryByText("Preview")).toBeNull();
   });
 
   it("is several lines tall for a long text, says what it is for, and marks what is required", () => {

@@ -108,8 +108,17 @@ class TestWhichResultsAreSigned:
                 },
             ),
             ("abc_video.mp4", {"kind": "generated_video", "prompt": "x"}),
+            (
+                "abc_picture.png",
+                {
+                    "kind": "document_picture",
+                    "picture_id": "00000000-0000-4000-8000-000000000001",
+                    "document": "manual.pdf",
+                    "page": 3,
+                },
+            ),
         ],
-        ids=["image", "speech", "video"],
+        ids=["image", "speech", "video", "document picture"],
     )
     def test_a_media_payload_naming_a_file_the_run_stored_carries_a_link(
         self, name: str, fields: dict[str, Any]

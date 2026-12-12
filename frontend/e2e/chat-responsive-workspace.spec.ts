@@ -6,9 +6,6 @@ test.use({ storageState: AUTH_STATE });
 test("sidebars yield in order before a workspace can cover the conversation", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/chat");
-  // Preferences from other journeys must not change this test's starting layout.
-  const expand = page.getByRole("button", { name: "Expand the sidebar", exact: true });
-  if (await expand.isVisible()) await expand.click();
   const created = await page.request.post("/api/conversations", {
     data: { title: "Responsive workspace geometry" },
   });
@@ -34,9 +31,10 @@ test("sidebars yield in order before a workspace can cover the conversation", as
     await expect(panel).toBeVisible();
     const nav = page.locator("[data-app-sidebar]");
     const list = page.locator("[data-conversation-sidebar]:visible");
-    // The list starts folded until the reader opens it; opened, it stays open
-    // wherever the width allows. Wide first, or the rail would open the sheet.
-    await page.setViewportSize({ width: 1600, height: 900 });
+    // Both sidebars start on rails in chat. Widen them where they fit so the
+    // resize exercises their automatic collapse and their remembered choices.
+    await nav.getByRole("button", { name: "Expand the sidebar", exact: true }).click();
+    await expect(nav).not.toHaveAttribute("data-collapsed");
     await page.getByRole("button", { name: "Expand conversations sidebar", exact: true }).click();
     for (const [width, navigationCollapsed, listCollapsed] of [
       [1600, false, false],

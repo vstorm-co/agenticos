@@ -462,6 +462,7 @@ class TestTheRequest:
 
         assert isinstance(refused, Failed) and refused.error.message == "No model selected"
         assert isinstance(broken, Failed) and "sk-123" not in broken.error.message
+        assert "(RuntimeError)" in broken.error.message
 
     @pytest.mark.parametrize(
         "raised",

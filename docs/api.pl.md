@@ -1,5 +1,5 @@
 ---
-source_sha: "d83754ccc3c6"
+source_sha: "0e6923fe51c0"
 ---
 
 # API HTTP { #the-http-api }
@@ -367,9 +367,16 @@ serwer kontynuuje run jako ona i wysyła odpowiedź na czat. Decyzja klucza nie
 kontynuuje niczego: osoba musi wznowić ten run z konsoli w ciągu około godziny od
 ostatniej decyzji, inaczej zostanie zakończony.
 
+Run zadany na czacie webowym konsoli również kontynuuje serwer, gdy osoba
+rozstrzygnie jego ostatnie oczekujące zatwierdzenie, a jego postęp dociera na czat
+jako bieżąca tura. Gdy decyzja została zapisana, worker kontynuuje wykonanie
+również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji.
+
 Mówi o tym `continues_in_chat`: jest na `ApprovalRead`, na `AgentRunRead` (pojedynczy odczyt)
 i w wyniku wznowienia oraz odpowiedzi. Na `POST /agents/{id}/run` zawsze jest false,
-podobnie dla klucza API. Gdy jest true, nie wołaj `/resume`. `/resume`, które
+podobnie dla klucza API. Przy decyzji osoby w sprawie runa z czatu webowego jest true,
+a `AgentRunRead` tego runa nadal ma false: nie ma innego czatu, na który można by
+wysłać odpowiedź. Gdy jest true, nie wołaj `/resume`. `/resume`, które
 przyjdzie jako drugie, dostaje istniejące `400` ze `status` runa. Zob.
 [Rozstrzygnięte poza czatem](channels.md#decided-outside-the-chat).
 
@@ -600,8 +607,8 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` zwraca linie od najnowszej - według `created_at`,
 potem `seq`, czyli miejsca, które linia zajęła w logu przy zapisie. Zawężają je
 `node_instance_id` (jeden krok), `outcome` (port albo `error`; powtórz go, by dopasować dowolny z kilku, a wiersz, który
-wyszedł kilkoma portami, pasuje do każdego z nich), `run` (id runa albo jego
-pierwsze 4 lub więcej znaków), `q` (tekst w wiadomości) oraz okno czasu `from` (włącznie)
+wyszedł kilkoma portami, pasuje do każdego z nich), `run` (id runa, jego
+pierwsze 4 lub więcej znaków albo `last` dla najnowszego runa, który zapisał linię), `q` (tekst w wiadomości) oraz okno czasu `from` (włącznie)
 i `to` (wyłącznie); `include_test=true` dodaje linie zapisane przez runy testowe. `skip`
 i `limit` przeglądają wynik - `limit` to najwyżej 100 - a `total` liczy wszystkie
 pasujące linie, więc klient pobiera strony, aż `skip` go osiągnie.

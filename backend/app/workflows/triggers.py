@@ -119,6 +119,6 @@ def entry_graph(graph: WorkflowGraph, node_id: UUID) -> WorkflowGraph:
                 if edge.source_node_id in active and edge.target_node_id in active
             ],
             "bindings": [binding for binding in graph.bindings if binding.target_node_id in active],
-            "scopes": [],
+            "scopes": [scope for scope in graph.scopes if scope.scope_node_id in active],
         }
     )

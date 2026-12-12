@@ -82,6 +82,8 @@ export interface AppTaskSummary {
   project_id: string | null;
   folder: string | null;
   title: string;
+  /** The conversation the task's agent runs continue, once one has run (#3898). */
+  conversation_id?: string | null;
   status: AppTaskStatus;
   revision: number;
   created_by_user_id: string | null;

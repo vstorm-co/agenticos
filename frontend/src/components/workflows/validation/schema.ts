@@ -276,6 +276,77 @@ export function outputFieldNames(
   return isObject(properties) ? Object.keys(properties) : [];
 }
 
+/** The schema node for each step of `fieldPath` under `schema`, or null where it is not declared. */
+function walkFields(schema: JsonSchema, fieldPath: readonly string[]): JsonSchema | null {
+  const defs = defsOf(schema);
+  let current: JsonSchema = schema;
+  for (const part of fieldPath) {
+    const properties = unwrapOptional(resolveRef(current, defs), defs)["properties"];
+    if (!isObject(properties) || !isObject(properties[part])) return null;
+    current = properties[part] as JsonSchema;
+  }
+  return current;
+}
+
+/**
+ * What a field says about itself: the `description` the catalog gives it, on the field
+ * or on the model it refers to. Null when the schema does not declare the field or
+ * gives it no description.
+ */
+function describeField(schema: JsonSchema, fieldPath: readonly string[]): string | null {
+  const field = walkFields(schema, fieldPath);
+  if (field === null) return null;
+  for (const candidate of [field, resolveRef(field, defsOf(schema))]) {
+    const description = candidate["description"];
+    if (typeof description === "string" && description.trim() !== "") return description.trim();
+  }
+  return null;
+}
+
+/** The description of a field of an output port, or null. */
+export function outputFieldDescription(
+  definition: NodeDefinition,
+  portId: string,
+  fieldPath: readonly string[],
+): string | null {
+  const schema = portSchema(definition, portId, "output");
+  return schema === UNKNOWN || schema === null ? null : describeField(schema, fieldPath);
+}
+
+/** The names a step's input offers under `fieldPath`: the properties of its `input_schema`. */
+export function inputFieldNames(
+  definition: NodeDefinition,
+  fieldPath: readonly string[],
+): string[] {
+  if (definition.input_schema === null) return [];
+  const schema = definition.input_schema;
+  const field = walkFields(schema, fieldPath);
+  if (field === null) return [];
+  const defs = defsOf(schema);
+  const properties = unwrapOptional(resolveRef(field, defs), defs)["properties"];
+  return isObject(properties) ? Object.keys(properties) : [];
+}
+
+/** The declared type of a field of a step's input, or UNKNOWN. */
+export function inputFieldType(
+  definition: NodeDefinition,
+  fieldPath: readonly string[],
+): ResolvedType {
+  if (definition.input_schema === null) return UNKNOWN;
+  const field = walkFields(definition.input_schema, fieldPath);
+  return field === null ? UNKNOWN : resolveRef(field, defsOf(definition.input_schema));
+}
+
+/** The description of a field of a step's input, or null. */
+export function inputFieldDescription(
+  definition: NodeDefinition,
+  fieldPath: readonly string[],
+): string | null {
+  return definition.input_schema === null
+    ? null
+    : describeField(definition.input_schema, fieldPath);
+}
+
 /**
  * The declared type of a target field — its `input_schema` field, or its
  * `config_schema` field, in that order. The analog of `_field_type`. {@link UNKNOWN}

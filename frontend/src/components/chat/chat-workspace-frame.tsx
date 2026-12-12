@@ -64,6 +64,7 @@ function Frame({
       style={style}
       className={cn(
         "bg-background inset-0 z-50 flex min-h-0 min-w-0 flex-col",
+        workspace.shared && workspace.arriving && visible && "workspace-arrive",
         contained ? "absolute" : "fixed",
         !contained && workspace.shared && "md:absolute",
         !contained &&

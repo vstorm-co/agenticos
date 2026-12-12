@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, type ComponentProps } from "react";
+import { useRef, type ComponentProps, type MouseEvent } from "react";
 
 import { Button } from "@/components/ui";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
@@ -20,6 +20,35 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
   const t = useTranslations("chat.copy");
   const table = useRef<HTMLTableElement>(null);
   const { copy, copied } = useCopyToClipboard();
+
+  // A header sorts its column, the third click restoring the order it was written
+  // in. The rows are moved in the DOM rather than re-rendered: they are the
+  // answer's own markup, and the order is a view of it, not a change to it.
+  const sortByHeader = (event: MouseEvent<HTMLTableElement>) => {
+    const header = (event.target as HTMLElement).closest("thead th");
+    const body = table.current?.tBodies[0];
+    if (!(header instanceof HTMLTableCellElement) || !body) return;
+    const column = header.cellIndex;
+    const next =
+      header.getAttribute("aria-sort") === "ascending"
+        ? "descending"
+        : header.getAttribute("aria-sort") === "descending"
+          ? "none"
+          : "ascending";
+    for (const other of header.parentElement?.children ?? []) other.removeAttribute("aria-sort");
+    const rows = [...body.rows];
+    rows.forEach((row, index) => (row.dataset.order ??= String(index)));
+    rows.sort((a, b) => {
+      if (next === "none") return Number(a.dataset.order) - Number(b.dataset.order);
+      const order = compareCells(
+        a.cells[column]?.textContent ?? "",
+        b.cells[column]?.textContent ?? "",
+      );
+      return next === "ascending" ? order : -order;
+    });
+    if (next !== "none") header.setAttribute("aria-sort", next);
+    body.append(...rows);
+  };
 
   const copyTable = async () => {
     /* v8 ignore next -- the button is only clickable once the table is mounted */
@@ -39,7 +68,8 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       >
         <table
           ref={table}
-          className="w-full border-collapse text-sm [&_th:last-child]:pr-11"
+          onClick={sortByHeader}
+          className="w-full border-collapse text-sm [&_th:last-child]:pr-11 [&_thead_th]:cursor-pointer [&_thead_th]:select-none [&_thead_th[aria-sort=ascending]]:after:content-['_↑'] [&_thead_th[aria-sort=descending]]:after:content-['_↓']"
           {...props}
         >
           {children}
@@ -66,4 +96,21 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       </Button>
     </div>
   );
+}
+
+/** Numbers by value - "$1,200" after "$900" - and anything else as text. */
+function compareCells(a: string, b: string): number {
+  const number = (text: string) => {
+    const digits = text
+      .replace(/[^\d.,\-\u2212]/g, "")
+      .replace(/,/g, "")
+      .replace("\u2212", "-");
+    return /\d/.test(digits) && /^[\s\d.,:%/+\-\u2212\u2013$€£x×a-zA-Z]*$/.test(text)
+      ? Number.parseFloat(digits)
+      : Number.NaN;
+  };
+  const x = number(a);
+  const y = number(b);
+  if (!Number.isNaN(x) && !Number.isNaN(y)) return x - y;
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 }

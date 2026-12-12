@@ -103,31 +103,27 @@
   inline-size: 1.75rem;
   block-size: 0.25rem;
   border-radius: 999px;
-  background: var(--color-muted);
-  transition: background-color 300ms ease;
+  /* One strip, three segments wide - filled, half-filled, empty - that each
+     segment shows a third of: moving from one state to the next slides the
+     fill in from the left. Same time and curve as the thread's glide to the
+     answer (GLIDE_MS), so the bar and the conversation move together. */
+  background: linear-gradient(
+      to right,
+      var(--color-foreground) 33.333%,
+      color-mix(in oklab, var(--color-foreground) 30%, var(--color-muted)) 33.333% 66.667%,
+      var(--color-muted) 66.667%
+    )
+    100% 0 / 300% 100%;
+  transition: background-position 700ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 .segments > span[data-chapter-start] {
   margin-inline-start: 0.5rem;
 }
 .segments > span[data-state="done"] {
-  background: var(--color-foreground);
+  background-position: 0 0;
 }
 .segments > span[data-state="current"] {
-  background: linear-gradient(
-    to right,
-    var(--color-foreground) 50%,
-    color-mix(in oklab, var(--color-foreground) 30%, var(--color-muted)) 50%
-  );
-  background-size: 200% 100%;
-  animation: segment-fill 700ms ease-out both;
-}
-@keyframes segment-fill {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 50% 0;
-  }
+  background-position: 25% 0;
 }
 @media (max-width: 560px) {
   .segments > span {
@@ -312,26 +308,6 @@
   position: relative;
   padding: 0 1.25rem max(1rem, env(safe-area-inset-bottom, 0px));
 }
-/* Eases between one question's controls and the next one's; holds its
-   height while the agent types. The fade above stays on .dock, unclipped. */
-.dockViewport {
-  min-block-size: 3.5rem;
-  overflow: hidden;
-  /* The panels' focus rings and shadows sit just outside their boxes. */
-  margin: -4px;
-  padding: 4px;
-  box-sizing: content-box;
-  transition: block-size 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.dockViewport[data-still],
-:global(html[data-motion="reduce"]) .dockViewport {
-  transition: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .dockViewport {
-    transition: none;
-  }
-}
 /* The thread fades out under the dock instead of being cut by an edge. */
 .dock::before {
   content: "";
@@ -342,31 +318,74 @@
   background: linear-gradient(to bottom, transparent, var(--color-background));
   pointer-events: none;
 }
+/* One composer, the same size on every question: a typed question's own, or
+   the waiting one in its place. */
 .dockContent {
-  display: grid;
-  gap: 0.625rem;
   max-inline-size: 48rem;
   margin-inline: auto;
-  animation: dock-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-@keyframes dock-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+.composerSlot:empty,
+.composerSlot:not(:empty) + .idle {
+  display: none;
+}
+.idle .composerInput {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+.idle .send {
+  opacity: 0.35;
 }
 .dockHint {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+  min-block-size: 1rem;
   margin: 0.375rem 0 0;
   padding-inline: 1.125rem;
   color: var(--color-muted-foreground);
   font-size: 0.75rem;
+  line-height: 1rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* The current question's options, under it in the thread as part of the
+   agent's turn. */
+.answers {
+  display: grid;
+  gap: 0.625rem;
+  margin-block-start: -0.75rem;
+  animation: turn-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.thread[data-still] .answers {
+  animation: none;
+}
+.dockHint > p {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
 }
 .dockHint [data-over] {
   color: var(--color-destructive);
+}
+.skip {
+  margin-inline-start: auto;
+  border-radius: 0.375rem;
+  color: var(--color-muted-foreground);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.skip:hover:not(:disabled) {
+  color: var(--color-foreground);
+}
+.skip:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 .composer {
@@ -389,6 +408,14 @@
   color: inherit;
   font-size: 1rem;
   outline: none;
+}
+/* Grows with what is typed, up to a few lines, then scrolls. */
+.composerArea {
+  field-sizing: content;
+  max-block-size: 9rem;
+  padding-block: 0.5625rem;
+  resize: none;
+  line-height: 1.4;
 }
 .composerInput::placeholder {
   color: var(--color-muted-foreground);
@@ -616,19 +643,24 @@
   justify-content: flex-end;
   gap: 0.5rem;
 }
-/* A longer note above the replies, across the column rather than squeezed
-   beside the buttons. */
-.dockNote {
+/* The last turn's way on: under its message, as wide as the text. */
+.body > .goChat {
+  inline-size: 100%;
+  block-size: 3rem;
+  margin-block-start: 0.5rem;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}
+.body > .goNote {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
-.dockNote > svg {
-  margin-block-start: 0.0625rem;
+.goNote > svg {
+  margin-block-start: 0.125rem;
 }
 .repliesNote {
   display: inline-flex;
@@ -641,82 +673,14 @@
   line-height: 1.45;
 }
 
-.examples {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@media (max-width: 720px) {
-  .examples {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.example {
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  gap: 0.375rem;
-  inline-size: 100%;
-  block-size: 100%;
-  padding: 0.875rem 1rem;
-  border-radius: 1rem;
-  color: inherit;
-  text-align: start;
-  transition:
-    border-color 150ms ease,
-    transform 150ms ease;
-}
-.example:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
-  transform: translateY(-1px);
-}
-.example:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-.example:disabled {
-  cursor: default;
-}
-.exampleIcon {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  color: var(--color-muted-foreground);
-}
-.exampleTitle {
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.exampleHint {
-  color: var(--color-muted-foreground);
-  font-size: 0.75rem;
-  line-height: 1.45;
-}
-.exampleGo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-block-start: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-.example:disabled .exampleGo {
-  color: var(--color-muted-foreground);
-}
-@media (max-width: 720px) {
-  .exampleHint {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .agent,
   .person,
-  .dockContent,
-  .segments > span[data-state="current"] {
+  .answers {
     animation: none;
+  }
+  .segments > span {
+    transition: none;
   }
   .spin {
     animation-duration: 2.4s;
@@ -790,4 +754,37 @@
 .changeBack:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
+}
+
+/* A typed answer of a few lines keeps Send at its last line. */
+.composer:has(textarea) {
+  align-items: flex-end;
+}
+
+/* The time zone the hours are read in, above the week's choices. */
+.zoneRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+  border-block-end: 1px solid var(--color-border);
+}
+.zoneLabel {
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+.zonePicker {
+  flex: 1 1 14rem;
+  max-inline-size: 18rem;
+  margin-inline-start: auto;
+}
+.hoursPanel {
+  overflow: hidden;
+  border-radius: 20px;
+}
+.hoursBody {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
 }

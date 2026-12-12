@@ -359,6 +359,36 @@ class TestMembers:
 
 
 class TestActions:
+    async def test_an_agent_action_is_queued_and_its_run_read_by_its_request(
+        self, client: OpenClient
+    ) -> None:
+        request_id = uuid.uuid4()
+        started = ArtifactActionRunStarted(run_id=request_id, status="queued")
+        state = ArtifactActionRun(
+            status="awaiting_answer", finished=False, paused=True, run_path=None
+        )
+        page, version, agent = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        with (
+            patch.object(
+                ArtifactService, "start_agent_action", new=AsyncMock(return_value=started)
+            ) as start,
+            patch.object(
+                ArtifactService, "agent_action_run", new=AsyncMock(return_value=state)
+            ) as read_run,
+        ):
+            async with client() as http:
+                created = await http.post(
+                    _url(f"/{page}/versions/{version}/agent-actions/{agent}/runs"),
+                    json={"input": {"prompt": "Check"}},
+                )
+                read = await http.get(_url(f"/{page}/actions/agent-runs/{request_id}"))
+        assert created.status_code == 201
+        assert created.json() == {"run_id": str(request_id), "status": "queued"}
+        assert start.await_args.args[1:4] == (page, version, agent)
+        assert start.await_args.args[4].input == {"prompt": "Check"}
+        assert read_run.await_args.args[1:] == (page, request_id)
+        assert read.json()["paused"] is True
+
     async def test_starting_an_action_is_created_and_reading_its_run_is_the_projection(
         self, client: OpenClient
     ) -> None:
@@ -402,6 +432,11 @@ class TestActions:
             "files",
             "delivering",
             "delivery_error",
+            # An agent run's own: its questions, run, conversation and presented files.
+            "questions",
+            "agent_run_id",
+            "conversation_id",
+            "results",
         }
 
     async def test_a_start_without_a_body_object_is_refused_at_the_edge(
@@ -1791,6 +1826,23 @@ class TestTheVisualFrame:
         assert response.headers["cache-control"] == "no-cache"
         assert response.headers["x-content-type-options"] == "nosniff"
         assert "__agenticosVisualDocument" in response.text
+
+    @pytest.mark.security
+    async def test_diagram_frame_has_no_network_images_even_when_tiles_are_configured(
+        self, client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(settings, "VISUAL_MAP_TILES", "openstreetmap")
+        app.dependency_overrides.pop(deps.get_auth_context)
+        async with client() as http:
+            response = await http.get(
+                f"{settings.API_V1_STR}/artifact-content/visual-frame?diagram=true"
+            )
+        assert response.status_code == 200
+        directives = response.headers["content-security-policy"].split("; ")
+        assert "sandbox allow-scripts" in directives
+        assert "img-src data: blob:" in directives
+        assert "connect-src 'none'" in directives
+        assert "frame-src 'none'" in directives
 
     async def test_a_module_library_answers_cors_for_an_opaque_origin(
         self, client: OpenClient

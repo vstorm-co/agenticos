@@ -738,6 +738,19 @@ class TestAttaching:
         assert "2 delegations run at once" in instructions
         assert "background" in instructions
 
+    @pytest.mark.security
+    def test_delegating_unasked_is_the_authors_choice_and_never_waives_approval(self):
+        """Off, the agent's own instructions decide; on, it says what still waits."""
+        asked = a_capability(a_runtime(a_delegate())).get_instructions()
+        unasked = a_capability(
+            a_runtime(a_delegate()), {"delegate_without_asking": True}
+        ).get_instructions()
+
+        assert "without asking" not in asked
+        assert "without asking first" in unasked
+        assert "decision that is theirs to make" in unasked
+        assert "needs approval wait for it" in unasked
+
     def test_a_binding_with_no_config_at_all_gets_the_defaults(self):
         """The builder is called with `config=None` by the registry's drift test."""
         capability = get("subagents").builder(

@@ -1,7 +1,7 @@
 """A real web browser the agent works step by step, on the run's own model."""
 
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue, field_validator
@@ -289,6 +289,29 @@ class WebBrowserConfig(BaseModel):
         return None if value == "" else value
 
 
+_HOSTED_URL_MAX_LENGTH = 8192
+_HOSTED_QUERY_MAX_FIELDS = 128
+
+
+def _hosted_address_problem(url: str, key_param: str) -> str | None:
+    if len(url) > _HOSTED_URL_MAX_LENGTH:
+        return "The hosted browser's address is too long"
+    if (problem := address_problem(url, kind="hosted")) is not None:
+        return f"The hosted browser's address cannot be used: {problem}"
+    try:
+        query = parse_qs(
+            urlsplit(url).query, keep_blank_values=True, max_num_fields=_HOSTED_QUERY_MAX_FIELDS
+        )
+    except ValueError:
+        return "The hosted browser's address has too many query parameters"
+    if key_param in query:
+        return (
+            f"Take {key_param} out of the hosted browser's address: "
+            "save its value as the binding's key, and each browse adds it back"
+        )
+    return None
+
+
 def connection_problems(config: WebBrowserConfig, *, has_secret: bool) -> list[str]:
     """What is wrong with how this binding says its browses reach the web.
 
@@ -311,8 +334,8 @@ def connection_problems(config: WebBrowserConfig, *, has_secret: bool) -> list[s
     if config.connection == "hosted":
         if not config.hosted_url:
             problems.append("Say where the hosted browser is")
-        elif (problem := address_problem(config.hosted_url, kind="hosted")) is not None:
-            problems.append(f"The hosted browser's address cannot be used: {problem}")
+        elif problem := _hosted_address_problem(config.hosted_url, config.hosted_key_param):
+            problems.append(problem)
     if (problem := timezone_problem(config.timezone)) is not None:
         problems.append(problem)
     return problems

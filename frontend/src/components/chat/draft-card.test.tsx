@@ -157,15 +157,20 @@ describe("a draft card", () => {
     expect(screen.getByRole("tab", { name: "2" })).toBeVisible();
   });
 
-  it("hints the format of each part", () => {
+  it("names the language of a code part and nothing for prose", () => {
     render(
       <DraftCardView
-        card={card([field({ text: "a" }), field({ text: "print(1)", format: "python" })])}
+        card={card([
+          field({ text: "a" }),
+          field({ text: "b", format: "markdown" }),
+          field({ text: "print(1)", format: "python" }),
+        ])}
       />,
     );
 
-    expect(screen.getByText("text")).toBeVisible();
     expect(screen.getByText("python")).toBeVisible();
+    expect(screen.queryByText("text")).toBeNull();
+    expect(screen.queryByText("markdown")).toBeNull();
   });
 
   it("shows markup as typed in a text field", () => {
@@ -251,36 +256,35 @@ describe("the drafts of a turn", () => {
   });
 });
 
-describe("previewing a markdown part", () => {
+describe("a markdown part", () => {
   const md = "# Title\n\n**bold** text";
   const mdCard = (text = md) => card([field({ text, format: "markdown" })]);
 
-  it("shows the source first, renders on Preview and returns on Source", async () => {
+  it("reads as rendered first, shows the source on Source and returns on Preview", async () => {
     const { container } = render(<DraftCardView card={mdCard()} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Title" })).toBeVisible();
+    expect(container.querySelector("strong")).not.toBeNull();
+    expect(screen.queryByText(/\*\*bold\*\*/)).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Source" }));
     expect(container.querySelector("h1, strong")).toBeNull();
     expect(screen.getByText(/# Title/)).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Title" })).toBeVisible();
-    expect(container.querySelector("strong")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
-
-    await userEvent.click(screen.getByRole("button", { name: "Source" }));
-    expect(container.querySelector("h1, strong")).toBeNull();
-    expect(screen.getByRole("button", { name: "Preview" })).toBeVisible();
   });
 
   it("copies the source in both views, with one copy button in a code fence", async () => {
     render(<DraftCardView card={mdCard("# Title\n\n```\ncode\n```")} />);
-    await userEvent.click(screen.getAllByRole("button", { name: "Copy to clipboard" })[0]!);
-    expect(writeText).toHaveBeenLastCalledWith("# Title\n\n```\ncode\n```");
-    writeText.mockClear();
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
     await screen.findByRole("heading", { level: 1 });
-
     const copy = screen.getAllByRole("button", { name: /^Cop/ });
     expect(copy).toHaveLength(1);
     await userEvent.click(copy[0]!);
+    expect(writeText).toHaveBeenLastCalledWith("# Title\n\n```\ncode\n```");
+    writeText.mockClear();
+
+    await userEvent.click(screen.getByRole("button", { name: "Source" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Cop/ }));
     expect(writeText).toHaveBeenCalledWith("# Title\n\n```\ncode\n```");
   });
 
@@ -294,9 +298,8 @@ describe("previewing a markdown part", () => {
       />,
     );
     const segments = Array.from(container.querySelectorAll("[data-draft-segment]"));
-    for (const button of screen.getAllByRole("button", { name: "Preview" })) {
+    for (const button of screen.getAllByRole("button", { name: "Source" })) {
       expect(button.closest("[data-draft-segment]")?.firstElementChild).toContainElement(button);
-      await userEvent.click(button);
     }
     expect(segments[0]?.firstElementChild).toContainElement(screen.getByText("Subject"));
     for (const segment of segments) {
@@ -306,11 +309,10 @@ describe("previewing a markdown part", () => {
     }
   });
 
-  it("loads no image and interprets no raw HTML in the preview", async () => {
+  it("loads no image and interprets no raw HTML", async () => {
     const { container } = render(
       <DraftCardView card={mdCard("# Hi\n\n![x](https://tracker.example/p.png) <b>hi</b>")} />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
     await screen.findByRole("heading", { level: 1 });
 
     expect(container.querySelector("img, b")).toBeNull();
@@ -321,13 +323,14 @@ describe("previewing a markdown part", () => {
     );
   });
 
-  it("offers no toggle on a text or a python part", () => {
+  it("offers no switch on a text or a python part", () => {
     render(<DraftCardView card={card([field(), field({ text: "x = 1", format: "python" })])} />);
 
+    expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
   });
 
-  it("previews one part at a time", async () => {
+  it("shows one part's source at a time", async () => {
     render(
       <DraftCardView
         card={card([
@@ -336,13 +339,14 @@ describe("previewing a markdown part", () => {
         ])}
       />,
     );
-    await userEvent.click(screen.getAllByRole("button", { name: "Preview" })[0]!);
+    await screen.findByRole("heading", { level: 1, name: "Two" });
+    await userEvent.click(screen.getAllByRole("button", { name: "Source" })[0]!);
 
-    await screen.findByRole("heading", { level: 1, name: "One" });
-    expect(screen.getByText("# Two")).toBeVisible();
+    expect(screen.getByText("# One")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Two" })).toBeVisible();
   });
 
-  it("returns to the source when another version is opened", async () => {
+  it("reads as rendered again when another version is opened", async () => {
     render(
       <DraftCardView
         card={card([], {
@@ -353,11 +357,11 @@ describe("previewing a markdown part", () => {
         })}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
     await screen.findByRole("heading", { level: 1, name: "One" });
+    await userEvent.click(screen.getByRole("button", { name: "Source" }));
+    expect(screen.getByText("# One")).toBeVisible();
 
     await userEvent.click(screen.getByRole("tab", { name: "B" }));
-    expect(screen.getByText("# Two")).toBeVisible();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Two" })).toBeVisible();
   });
 });

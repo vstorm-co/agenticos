@@ -1,5 +1,5 @@
 ---
-source_sha: "7b0d98240610"
+source_sha: "e8fe70a5fbab"
 ---
 
 # Architektur { #architecture }
@@ -976,10 +976,13 @@ Upload (POST /files/upload)
 
 ### Wahl des Parsers { #parser-selection }
 
-Chat-Anhänge werden mit PyMuPDF gelesen und sind nicht konfigurierbar: Ein Anhang
-gehört zu keiner Collection, es gibt also keine gespeicherte Konfiguration, aus der
-sich eine Parser-Wahl lesen ließe. Die Wahl des Parsers gilt für
-Knowledge-Collections, wo sie eine Einstellung je Collection ist.
+Einen Chat-Anhang liest der Leser, den seine Organisation gewählt hat, es sei
+denn, die Spec des Agenten nennt einen anderen: die eingebauten Leser, eine
+Dokumentparser-Verbindung (Docling Serve, ein Vision-Modell oder ein
+Markdown-Server) oder keiner. Eine Verbindung liest in einem Hintergrundjob, und
+der Zug wartet darauf. Eine Wissens-Collection wählt ihren Parser in ihrer
+eigenen Ingestion-Konfiguration. Siehe
+[Wer einen Anhang liest](file-processing.md#who-reads-an-attachment).
 
 ### Ablage { #storage }
 
@@ -1097,7 +1100,7 @@ durchgearbeitetes Beispiel.
 Telefonaktionen benötigen ebenfalls eine dauerhafte Grenze: `telephony.runtime.dial`, Eingangsannahme, Weiterleitung und Auflegen bestätigen ihre Absicht vor dem Provideraufruf. Unklare Annahme bleibt für signierte Callbacks und Bereinigung gespeichert, ohne automatische Neuwahl. Die Medienannahme bestätigt ihren einmaligen Anspruch vor der Modellsitzung.
 
 
-Auch die Kanalannahme bestätigt ihre Transaktion vor der Run-Vorbereitung: `ChannelMessageRouter._route_inner` speichert Identität, Sitzung und Unterhaltung nach Zugriffs- und Limitprüfungen. Der Plattform-MCP-Schlüssel entsteht in einer unabhängigen Transaktion und verweist auf die Unterhaltung; ein Flush allein macht sie dort nicht sichtbar. Schlägt der Commit fehl, beginnt die Vorbereitung nicht.
+Auch die Kanalannahme bestätigt ihre Transaktion vor der Run-Vorbereitung: `ChannelMessageRouter._route_inner` speichert Identität, Sitzung und Unterhaltung nach Zugriffs- und Limitprüfungen. Der Plattform-MCP-Schlüssel entsteht in einer unabhängigen Transaktion und verweist auf die Unterhaltung; ein Flush allein macht sie dort nicht sichtbar. Schlägt der Commit fehl, beginnt die Vorbereitung nicht. Die gespeicherten Anhänge der Nachricht werden vor dem Run erneut bestätigt, weil der Turn sie in eigenen Sitzungen liest, während ein Dokumentparser sie im Hintergrund liest.
 
 
 Persönliche Coding-Sitzungen überschreiten ebenfalls Grenzen externer Effekte: `PersonalCodingSessionFactory` bestätigt den privaten Workspace-Besitz vor Arbeiten mit Zugangsdaten, danach die Ausgangsquellen und den Zulassungsaudit vor der nativen Aufgabe. Vor Abbruch geschützte Abschlussbereinigung bestätigt Aufbewahrung oder eingereihte Container-Löschung auch bei Fehlern und Abbruch. Änderungen der Kontofreigabe und Eigentümerlöschung reihen die Bereinigung in derselben Transaktion ein, bevor Konto- und Workspace-Zeilen kaskadieren. Ein Rollback behält Sitzungsmetadaten und Bereinigungspflicht.

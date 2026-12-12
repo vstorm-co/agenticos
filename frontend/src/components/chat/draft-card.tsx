@@ -11,7 +11,8 @@ import { DraftSegment } from "./draft-segment";
 
 /**
  * A draft the agent wrote: parts to copy, versions as tabs. Text is shown as
- * typed; a markdown part can be previewed, raw HTML is never interpreted.
+ * typed, a markdown part as it will read (its source a click away), and raw
+ * HTML is never interpreted.
  */
 export function DraftCardView({ card }: { card: DraftCard }) {
   const t = useTranslations("chat.drafts");
@@ -30,46 +31,54 @@ export function DraftCardView({ card }: { card: DraftCard }) {
     document.getElementById(`${id}-tab-${next}`)?.focus();
   };
   return (
-    <div className="bg-card border-border my-3 w-full min-w-0 overflow-hidden rounded-2xl border">
-      <div className="bg-muted/25 flex items-center gap-3 px-4 py-3">
-        <span className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
-          <FilePenLine className="size-4" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1 text-sm leading-5 font-medium wrap-anywhere">
-          {card.title}
-        </span>
-        <span
-          title={card.kind}
-          className="text-muted-foreground bg-muted max-w-[35%] min-w-0 truncate rounded-md px-2 py-1 text-xs"
-        >
-          {card.kind}
-        </span>
-      </div>
-      {tabbed && (
-        <div role="tablist" aria-label={t("versions")} className="flex flex-wrap gap-1 px-3.5 pb-2">
-          {card.versions.map((one, index) => (
-            <button
-              key={index}
-              type="button"
-              role="tab"
-              onKeyDown={onKeyDown}
-              id={`${id}-tab-${index}`}
-              aria-selected={index === selected}
-              aria-controls={`${id}-panel`}
-              tabIndex={index === selected ? 0 : -1}
-              onClick={() => setOpen(index)}
-              className={cn(
-                "pressable-control focus-visible:ring-ring min-h-8 rounded-lg px-2.5 py-1 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                index === selected
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {one.label ?? index + 1}
-            </button>
-          ))}
+    <div className="border-border/70 my-3 w-full min-w-0 overflow-hidden rounded-xl border">
+      {/* One quiet line for what it is, so the draft itself is what the eye lands on. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pt-3 pb-1">
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+          <FilePenLine
+            className="text-muted-foreground size-3.5 shrink-0 translate-y-0.5"
+            aria-hidden
+          />
+          <span className="min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">
+            {card.title}
+          </span>
+          <span
+            title={card.kind}
+            className="text-muted-foreground max-w-[40%] min-w-0 shrink-0 truncate text-xs"
+          >
+            {card.kind}
+          </span>
         </div>
-      )}
+        {tabbed && (
+          <div
+            role="tablist"
+            aria-label={t("versions")}
+            className="bg-muted/60 flex max-w-full flex-wrap gap-0.5 rounded-lg p-0.5"
+          >
+            {card.versions.map((one, index) => (
+              <button
+                key={index}
+                type="button"
+                role="tab"
+                onKeyDown={onKeyDown}
+                id={`${id}-tab-${index}`}
+                aria-selected={index === selected}
+                aria-controls={`${id}-panel`}
+                tabIndex={index === selected ? 0 : -1}
+                onClick={() => setOpen(index)}
+                className={cn(
+                  "focus-visible:ring-ring touch:min-h-9 min-h-6 rounded-md px-2 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  index === selected
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {one.label ?? index + 1}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div
         key={selected}
         className={tabbed ? "tab-panel" : undefined}

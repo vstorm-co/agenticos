@@ -1,5 +1,5 @@
 ---
-source_sha: "4b0a7ebc0dc0"
+source_sha: "76744da2d9b9"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -853,9 +853,17 @@ Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
 ## agent.run { #agent-run }
 
 Fragt einen veröffentlichten Agent in genau der Version, die der Schritt
-festlegt, über denselben Runner wie Chat und API, mit Budget, Freigaben,
-Guardrails und Run-Historie des Agents. Der Run wird mit der Oberfläche
-`workflow` festgehalten. Gebundene `sources` werden als nummerierter Kontext an
+festlegt, oder mit `agent.follow_live` in der Version, die beim Ausführen des
+Schritts live ist, über denselben Runner wie Chat und API, mit Budget, Freigaben,
+Guardrails und Run-Historie des Agents.
+
+Eine Live-Version, die nicht laufen kann -
+der Agent wurde archiviert, nie veröffentlicht oder abgeschaltet, oder dem Principal
+des Runs fehlt `agents:run` -, lässt den Schritt mit dem Grund der Registry
+fehlschlagen; es gibt nie einen Rückgriff auf eine ältere Version. Der Agent-Run
+hält die antwortende Version fest, und die Run-Ansicht zeigt sie als „live (vN)“.
+
+Der Run wird mit der Oberfläche `workflow` festgehalten. Gebundene `sources` werden als nummerierter Kontext an
 den Prompt angehängt. Ein freigabepflichtiger Tool-Aufruf hält den Schritt an,
 und die Entscheidung setzt denselben Agent-Run fort.
 
@@ -878,8 +886,17 @@ Ein Agent mit eigenem Antwortformat gibt sein Objekt als `structured` weiter.
 mit diesem Schema, und eine Antwort, die es verletzt, geht zum Korrigieren an das
 Modell zurück. Das Objekt wird noch einmal geprüft, bevor irgendetwas danach läuft.
 Ein Agent, der nie ein passendes liefert, lässt den Schritt mit `AGENT_RUN_FAILED`
-fehlschlagen, und eine Antwort ohne Objekt, wo eines verlangt war, mit
-`STRUCTURED_OUTPUT_MISMATCH`.
+fehlschlagen, und die Fehlermeldung nennt die Regel, die die letzte Antwort
+verletzt hat, oder sagt, dass das Modell weiter in einer anderen Form antwortete.
+Sie zitiert die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt
+den Schritt mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+
+Ein Modell, das sich beim Denken nicht zu einem Tool-Aufruf zwingen lässt, etwa
+Claude, das ab der 5er-Familie standardmäßig denkt, bekommt das Schema über die
+native JSON-Schema-Ausgabe seines Anbieters statt über ein `answer`-Tool. Ein
+Schema, das eine strikte Grammatik nicht ausdrücken kann, etwa mit einem freien
+JSON-Wert oder numerischen Grenzen, geht immer als nicht striktes Tool. Ein
+solches Modell kann es mit Text beantworten und wird dann erneut gefragt.
 
 | Wie der Agent-Run endete | Ergebnis des Schritts |
 |---|---|
@@ -888,7 +905,7 @@ fehlschlagen, und eine Antwort ohne Objekt, wo eines verlangt war, mit
 | Wartet auf Antwort | Wartet auf die Person und setzt dieselbe Unterhaltung fort |
 | Budget überschritten | `AGENT_BUDGET_EXCEEDED` |
 | Von einem Guardrail blockiert | `AGENT_GUARDRAIL_BLOCKED` |
-| Sonst | `AGENT_RUN_FAILED` |
+| Sonst | `AGENT_RUN_FAILED` mit dem Grund, den der Run gespeichert hat |
 
 Gebundene `attachments` sind Bilder aus den Dateien des Runs - ein Download, eine
 gerenderte PDF-Seite, ein umgewandeltes Foto -, die dem Agenten als Bilder gezeigt
@@ -1436,8 +1453,21 @@ Herunterladen bereit.
 | `convert.csv_to_json` | Eine CSV-Datei als JSON-Datei mit Zeilen | write |
 | `convert.json_to_csv` | Eine JSON-Liste flacher Objekte als CSV-Datei | write |
 | `convert.text_to_file` | Text als TXT-Datei | write |
+| `convert.markdown_to_email` | Markdown als E-Mail-Text, Bilder aus Tabellen und Dokumenten inline angehängt | read |
 | `convert.pdf_to_png` | Ausgewählte PDF-Seiten als PNG-Bilder | write |
 | `image.transform` | Schneidet ein Bild zu, skaliert, dreht oder konvertiert es | write |
+
+`convert.markdown_to_email` macht aus einer Rich-Text-Zelle oder der Antwort eines
+Agenten einen E-Mail-Text. Jedes Bild, das der Text aus einer Tabelle oder als
+`picture:<id>` aus einem Dokument einer Wissensdatenbank zeigt, wird als Principal
+des Runs gelesen und inline angehängt, im HTML über `cid:` benannt; ein öffentliches
+`https://`-Bild bleibt, wie es steht.
+
+`body` und `attachments` haben die Form, in
+der Microsoft Graph eine Nachricht annimmt, und lassen sich direkt an `message` des
+Outlook-Schritts *Send mail* oder *Create draft* binden. Ein Bild, das der Run nicht
+lesen kann, ergibt `EMAIL_IMAGE_NOT_FOUND`, Bilder über 3 MiB insgesamt ergeben
+`EMAIL_IMAGES_TOO_LARGE`, unter den 4 MB, die Graph in einer Anfrage annimmt.
 
 Ein Download folgt denselben SSRF- und Credential-Regeln wie `http.request`, bis zu
 fünf Weiterleitungen. Sein Body wird beim Eintreffen gezählt und über `max_bytes`

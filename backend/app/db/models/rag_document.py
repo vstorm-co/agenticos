@@ -30,6 +30,19 @@ class DocumentStatus(enum.StrEnum):
     ERROR = "error"
 
 
+class ParseState(enum.StrEnum):
+    """Where a stored original's preview parse is: parsed without being indexed.
+
+    Null on a row nobody asked to preview. A preview writes the parsed-text
+    snapshot (`parsed_content_path`) and leaves the row `STORED`; indexing it is
+    a separate, explicit step.
+    """
+
+    PARSING = "parsing"
+    PARSED = "parsed"
+    FAILED = "failed"
+
+
 class RAGDocument(TimestampMixin, Base):
     """Tracks ingested documents with processing status."""
 
@@ -80,6 +93,11 @@ class RAGDocument(TimestampMixin, Base):
         String(20), nullable=False, default=DocumentStatus.PROCESSING
     )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parse_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Which `parse-document` job the current preview parse is: written when a parse
+    # starts and required to settle it, so a job a retry has replaced cannot end
+    # the parse that replaced it.
+    parse_dispatch: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     vector_document_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # A collection's configuration changes; a document does not get re-parsed
@@ -100,12 +118,24 @@ class RAGDocument(TimestampMixin, Base):
     parser_task: Mapped[dict[str, object] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
+    # Problems that did not fail the ingest, as `IngestionWarnings`: how many
+    # pictures could not be described. Null when there are none; written by every
+    # completion and cleared by a retry.
+    ingestion_warnings: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # The model that described the images in this document, as `provider:model`.
     # Null means none did - either the configuration had image description off,
     # or the document predates this column. Stored resolved rather than as the
     # profile id, because a profile can be edited or deleted and what read this
     # document must not change when it is.
     image_description_model: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # The pictures the last preview parse found, as `PictureRecord`s: where each is
+    # drawn and what the model said. Null until a preview parse completes, and
+    # cleared when another starts. Read by the upload preview only.
+    parse_pictures: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # The embedding model this document's vectors were produced by, copied from
     # the collection at ingestion.
     embedding_model: Mapped[str | None] = mapped_column(String(128), nullable=True)

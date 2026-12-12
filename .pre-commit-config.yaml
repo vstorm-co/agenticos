@@ -16,7 +16,7 @@
 
 # Lockfiles, generated files and the libraries served to artifacts are not
 # source. Keep the whitespace and end-of-file hooks from rewriting them - a
-# vendored library stays byte for byte what its registry published - and the
+# vendored library or table stays byte for byte what its source published - and the
 # large-file hook from tripping.
 exclude: |
   (?x)^(
@@ -26,6 +26,7 @@ exclude: |
     backend/app/core/catalog/artifact_lib/leaflet-[^/]+/.*|
     backend/app/core/catalog/artifact_lib/world-atlas-[^/]+\.js|
     frontend/src/lib/mcp-logos\.generated\.ts|
+    backend/app/services/rag/symbol\.txt|
     site/.*|
     backend/media/.*
   )$

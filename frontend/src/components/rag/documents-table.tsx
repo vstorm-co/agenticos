@@ -29,7 +29,7 @@ import {
 } from "@/components/ui";
 import { FileIcon } from "@/components/files/file-icon";
 import { DocumentProvenance } from "@/components/rag/document-cells";
-import { RagStatusBadge } from "@/components/rag/rag-status-badge";
+import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
 import { formatBytes } from "@/lib/utils";
 import type { KBDocument } from "@/types";
@@ -159,11 +159,14 @@ export function DocumentsTable({
         className:
           "@max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:ps-5 @max-md/table:pt-1 [&>[data-slot=stacked-column-label]]:sr-only",
         cell: (doc) => (
-          <RagStatusBadge
-            status={doc.status}
-            message={doc.error_message}
-            className="@max-md/table:whitespace-normal [&>svg]:shrink-0"
-          />
+          <div className="flex flex-col items-start gap-1">
+            <RagStatusBadge
+              status={doc.status}
+              message={doc.error_message}
+              className="@max-md/table:whitespace-normal [&>svg]:shrink-0"
+            />
+            <PictureWarning document={doc} />
+          </div>
         ),
       },
       {

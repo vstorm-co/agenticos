@@ -175,6 +175,49 @@ export function initialValues(fields: readonly InputField[]): Record<string, For
   );
 }
 
+/**
+ * The Run form's values for an input a run had before: the inverse of
+ * `runInputFrom`. A file field is never filled - a reference names one run's
+ * file - and a value of the wrong type for its field is left out rather than
+ * shown as something it is not. So is a list the form's lines cannot give back
+ * as it was: an item that is empty, spans lines or has spaces around it.
+ */
+export function formValuesFrom(
+  fields: readonly InputField[],
+  input: Readonly<Record<string, unknown>>,
+): Record<string, FormValue> {
+  const values: Record<string, FormValue> = {};
+  for (const field of fields) {
+    const value = input[field.name];
+    if (isFileField(field)) continue;
+    switch (field.type) {
+      case "boolean":
+        if (typeof value === "boolean") values[field.name] = value;
+        break;
+      case "number":
+      case "integer":
+        if (typeof value === "number" && Number.isFinite(value)) values[field.name] = String(value);
+        break;
+      case "string_list":
+        if (
+          Array.isArray(value) &&
+          value.every(
+            (item) =>
+              typeof item === "string" &&
+              item !== "" &&
+              item === item.trim() &&
+              !item.includes("\n"),
+          )
+        )
+          values[field.name] = value.join("\n");
+        break;
+      default:
+        if (typeof value === "string") values[field.name] = value;
+    }
+  }
+  return values;
+}
+
 /** Why a field's value cannot start the run. */
 export type FieldProblem =
   "required" | "number" | "integer" | "date" | "choice" | "invalid" | "file" | "chooseFile";

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
+import { ImageSizePreview } from "@/components/kb/image-size-preview";
 import { InlineServiceConnection } from "@/components/kb/inline-service-connection";
 import {
   Badge,
@@ -18,31 +19,39 @@ import {
   SelectValue,
   Switch,
   MarkdownEditor,
+  MoreOptions,
 } from "@/components/ui";
 import { InlineSecret } from "@/components/vault/inline-secret";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { useServiceConnections, useModelProviders, usePermissions, useSecrets } from "@/hooks";
 import {
+  chooseParser,
   CHUNKING_STRATEGIES,
+  CONNECTED_PARSERS,
   DEFAULT_IMAGE_PROMPT,
   DOCLING_LANGUAGE_PATTERN,
   DOCLING_TABLE_MODES,
   hintOf,
   INGESTION_LIMITS,
+  isConnectedParser,
   LITEPARSE_OUTPUT_FORMATS,
+  PYMUPDF_OUTPUT_FORMATS,
   LLAMAPARSE_TIERS,
   OCR_APPLIES,
   PDF_PARSERS,
+  readsWithModel,
   settleHiddenFields,
   THINKING_EFFORTS,
   toNumber,
 } from "@/lib/ingestion-config";
 import type {
   ChunkingStrategy,
+  ConnectedPdfParser,
   DoclingTableMode,
   ImageDescriptionConfig,
   IngestionConfig,
   LiteParseOutputFormat,
+  PyMuPDFOutputFormat,
   LlamaParseTier,
   PdfParser,
   ThinkingEffort,
@@ -75,17 +84,23 @@ export interface IngestionSettingsProps {
    * and folds the rest of these settings away.
    */
   withoutParser?: boolean;
+  /**
+   * Leave out what a model reads, for a form that shows `ModelReadingSettings`
+   * on its own above the fold.
+   */
+  withoutModelReading?: boolean;
   /** App-scoped collections cannot use organization keys or connections. */
   deploymentOnly?: boolean;
   /**
-   * Offer Docling as a parser. False for one upload's override of a collection
-   * that is not on Docling: the connection is the collection's own, and an upload
-   * cannot name one.
+   * The parsers with a connection this form may offer. Only the collection's own
+   * for one upload's override: the connection is the collection's, and an upload
+   * cannot name one, so a parser needing another would have nothing to read with.
    */
-  docling?: boolean;
+  connectedParsers?: readonly ConnectedPdfParser[];
   /**
-   * Show the collection's Docling connection read-only. An upload's override
-   * cannot change it, so offering a picker would ignore the choice.
+   * Show the collection's parser connection read-only, and leave out its vision
+   * prompt. An upload's override changes neither, so offering them would ignore
+   * the choice.
    */
   connectionLocked?: boolean;
   /** Told whether a language typed but not yet added is refused, so the form can hold submit. */
@@ -108,13 +123,22 @@ export interface IngestionSettingsProps {
 const LLAMAPARSE = "llamaparse";
 
 // What the OCR switch does under the parser that is chosen - one parser's
-// behaviour, not a list of all four.
+// behaviour, not a list of all of them.
 const SCANNED_PAGES_HINT = {
   pymupdf: "scannedPagesPymupdf",
   liteparse: "scannedPagesLiteparse",
   llamaparse: "scannedPagesLlamaparse",
   docling: "scannedPagesDocling",
+  openai_vision: "scannedPagesVision",
+  markdown_http: "scannedPagesMarkdown",
 } as const satisfies Record<PdfParser, string>;
+
+// Where a page limit and timeout are explained, per parser that has them.
+const PAGE_LIMIT_HINTS = {
+  docling: { pages: "whereDoclingStops", timeout: "howLongDoclingMay" },
+  openai_vision: { pages: "whereVisionStops", timeout: "howLongVisionMay" },
+  markdown_http: { pages: "whereMarkdownStops", timeout: "howLongMarkdownMay" },
+} as const satisfies Record<ConnectedPdfParser, { pages: string; timeout: string }>;
 
 /** Sentinel for the Tesseract bundled with the worker - a Select item may not be empty. */
 const BUILT_IN_OCR = "__built_in__";
@@ -126,8 +150,9 @@ export function IngestionSettings({
   errors = {},
   disabled,
   withoutParser = false,
+  withoutModelReading = false,
   deploymentOnly = false,
-  docling = true,
+  connectedParsers = CONNECTED_PARSERS,
   connectionLocked = false,
   onDraftInvalid,
 }: IngestionSettingsProps) {
@@ -135,10 +160,10 @@ export function IngestionSettings({
   const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   const llamaparseKeys = secrets.filter((secret) => secret.purpose === LLAMAPARSE);
-  // Only LiteParse sends pages anywhere, so the list of OCR servers is fetched
-  // only while it is the parser on screen.
+  // Only LiteParse and the connected parsers send pages anywhere, so the list of
+  // servers is fetched only while one of them is the parser on screen.
   const { connections: services } = useServiceConnections(
-    value.pdf_parser === "liteparse" || value.pdf_parser === "docling",
+    value.pdf_parser === "liteparse" || isConnectedParser(value.pdf_parser),
   );
   const scopedServices = services.filter(
     (service) => !deploymentOnly || service.organization_id === null,
@@ -146,8 +171,12 @@ export function IngestionSettings({
   const ocrServers = scopedServices.filter(
     (service) => service.kind === "ocr" && service.is_active,
   );
-  const doclingServers = scopedServices.filter(
-    (service) => service.kind === "document_parser" && service.is_active,
+  // A connection reads for the parser of its own name: a vision model is no Docling Serve.
+  const parserServers = scopedServices.filter(
+    (service) =>
+      service.kind === "document_parser" &&
+      service.provider === value.pdf_parser &&
+      service.is_active,
   );
   const [languageDraft, setLanguageDraft] = useState("");
   const [languageProblem, setLanguageProblem] = useState(false);
@@ -164,21 +193,12 @@ export function IngestionSettings({
   // cannot leave a refused value behind a field that is no longer on screen.
   const set = <K extends keyof IngestionConfig>(key: K, next: IngestionConfig[K]) =>
     onChange(settleHiddenFields({ ...value, [key]: next }, t));
-  const setImage = <K extends keyof ImageDescriptionConfig>(
-    key: K,
-    next: ImageDescriptionConfig[K],
-  ) =>
-    onChange(
-      settleHiddenFields(
-        { ...value, image_description: { ...value.image_description, [key]: next } },
-        t,
-      ),
-    );
 
   const parser = PDF_PARSERS.find((choice) => choice.value === value.pdf_parser);
   const parsers = PDF_PARSERS.filter(
     (choice) =>
-      (docling || choice.value !== "docling") && (!deploymentOnly || choice.value !== "llamaparse"),
+      (!isConnectedParser(choice.value) || connectedParsers.includes(choice.value)) &&
+      (!deploymentOnly || choice.value !== "llamaparse"),
   );
 
   const maxPagesField = (description: string) => (
@@ -264,7 +284,7 @@ export function IngestionSettings({
               <Select
                 value={value.pdf_parser}
                 disabled={disabled}
-                onValueChange={(next) => set("pdf_parser", next as PdfParser)}
+                onValueChange={(next) => onChange(chooseParser(value, next as PdfParser, t))}
               >
                 <SelectTrigger id={id("parser")} aria-invalid={errors.pdf_parser !== undefined}>
                   <SelectValue />
@@ -365,33 +385,33 @@ export function IngestionSettings({
             </OptionalSetting>
           )}
 
-          {value.pdf_parser === "docling" && (
+          {isConnectedParser(value.pdf_parser) && (
             <OptionalSetting
-              htmlFor={id("docling-connection")}
-              label={t("doclingConnection")}
-              description={t("doclingConnectionHint")}
-              error={errors.docling_connection_id}
+              htmlFor={id("parser-connection")}
+              label={t("parserConnection")}
+              description={t("parserConnectionHint")}
+              error={errors.parser_connection_id}
               disabled={disabled}
             >
               {connectionLocked ? (
                 <p className="text-sm">
-                  {services.find((service) => service.id === value.docling_connection_id)?.name ??
+                  {services.find((service) => service.id === value.parser_connection_id)?.name ??
                     ""}
                 </p>
               ) : (
                 <Select
-                  value={value.docling_connection_id ?? ""}
+                  value={value.parser_connection_id ?? ""}
                   disabled={disabled}
-                  onValueChange={(next) => set("docling_connection_id", next)}
+                  onValueChange={(next) => set("parser_connection_id", next)}
                 >
                   <SelectTrigger
-                    id={id("docling-connection")}
-                    aria-invalid={errors.docling_connection_id !== undefined}
+                    id={id("parser-connection")}
+                    aria-invalid={errors.parser_connection_id !== undefined}
                   >
                     <SelectValue placeholder={t("chooseServer")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {doclingServers.map((service) => (
+                    {parserServers.map((service) => (
                       <SelectItem key={service.id} value={service.id} textValue={service.name}>
                         {service.organization_id === null
                           ? t("deploymentWideNamed", { name: service.name })
@@ -405,23 +425,26 @@ export function IngestionSettings({
               {!connectionLocked && !deploymentOnly && (
                 <InlineServiceConnection
                   kind="document_parser"
-                  provider="docling"
+                  provider={value.pdf_parser}
                   disabled={disabled}
-                  onCreated={(serviceId) => set("docling_connection_id", serviceId)}
+                  onCreated={(serviceId) => set("parser_connection_id", serviceId)}
                 />
               )}
             </OptionalSetting>
           )}
         </div>
 
-        <Toggle
-          htmlFor={id("ocr")}
-          label={t("readScannedPages")}
-          description={t(SCANNED_PAGES_HINT[value.pdf_parser])}
-          checked={value.ocr && OCR_APPLIES[value.pdf_parser]}
-          disabled={disabled || !OCR_APPLIES[value.pdf_parser]}
-          onChange={(next) => set("ocr", next)}
-        />
+        {/* PyMuPDF reads a scan with the model, so its switch sits with the model. */}
+        {value.pdf_parser !== "pymupdf" && (
+          <Toggle
+            htmlFor={id("ocr")}
+            label={t("readScannedPages")}
+            description={t(SCANNED_PAGES_HINT[value.pdf_parser])}
+            checked={value.ocr && OCR_APPLIES[value.pdf_parser]}
+            disabled={disabled || !OCR_APPLIES[value.pdf_parser]}
+            onChange={(next) => set("ocr", next)}
+          />
+        )}
 
         {(value.pdf_parser === "liteparse" || value.pdf_parser === "docling") && value.ocr && (
           <Toggle
@@ -575,11 +598,137 @@ export function IngestionSettings({
           </div>
         )}
 
-        {value.pdf_parser === "docling" && (
+        {value.pdf_parser === "openai_vision" && !connectionLocked && (
+          <OptionalSetting
+            htmlFor={id("vision-prompt")}
+            label={t("visionPrompt")}
+            description={t("visionPromptHint")}
+            error={errors.vision_prompt}
+            onReset={value.vision_prompt == null ? undefined : () => set("vision_prompt", null)}
+            resetLabel={t("useStandardPrompt")}
+            disabled={disabled}
+          >
+            <MarkdownEditor
+              id={id("vision-prompt")}
+              label={t("visionPrompt")}
+              rows={3}
+              value={value.vision_prompt ?? ""}
+              placeholder={t("visionPromptPlaceholder")}
+              disabled={disabled}
+              maxLength={INGESTION_LIMITS.prompt.maxLength}
+              invalid={errors.vision_prompt !== undefined}
+              describedBy={
+                errors.vision_prompt === undefined ? undefined : `${id("vision-prompt")}-error`
+              }
+              // Empty is "the built-in prompt": the server takes no blank one.
+              onChange={(next) => set("vision_prompt", next.trim() === "" ? null : next)}
+            />
+          </OptionalSetting>
+        )}
+
+        {value.pdf_parser === "openai_vision" && (
+          <OptionalSetting
+            htmlFor={id("vision-dpi")}
+            label={t("visionResolutionDpi")}
+            description={t("visionResolutionHint")}
+            error={errors.liteparse_dpi}
+            disabled={disabled}
+          >
+            <Input
+              id={id("vision-dpi")}
+              type="number"
+              min={INGESTION_LIMITS.liteparseDpi.min}
+              max={INGESTION_LIMITS.liteparseDpi.max}
+              value={Number.isNaN(value.liteparse_dpi) ? "" : value.liteparse_dpi}
+              disabled={disabled}
+              aria-invalid={errors.liteparse_dpi !== undefined}
+              aria-describedby={
+                errors.liteparse_dpi === undefined ? undefined : `${id("vision-dpi")}-error`
+              }
+              onChange={(event) => set("liteparse_dpi", toNumber(event.target.value))}
+            />
+          </OptionalSetting>
+        )}
+
+        {value.pdf_parser === "markdown_http" && value.ocr && (
+          <OptionalSetting
+            htmlFor={id("markdown-ocr-language")}
+            label={t("ocrLanguage")}
+            description={t("markdownOcrLanguageHint")}
+            error={errors.ocr_language}
+            disabled={disabled}
+          >
+            <Input
+              id={id("markdown-ocr-language")}
+              value={value.ocr_language}
+              disabled={disabled}
+              spellCheck={false}
+              placeholder={t("eng")}
+              aria-invalid={errors.ocr_language !== undefined}
+              aria-describedby={
+                errors.ocr_language === undefined
+                  ? undefined
+                  : `${id("markdown-ocr-language")}-error`
+              }
+              onChange={(event) => set("ocr_language", event.target.value)}
+            />
+          </OptionalSetting>
+        )}
+
+        {isConnectedParser(value.pdf_parser) && (
           <div className="grid gap-4 sm:grid-cols-2">
-            {maxPagesField(t("whereDoclingStops"))}
-            {timeoutField(t("howLongDoclingMay"))}
+            {maxPagesField(t(PAGE_LIMIT_HINTS[value.pdf_parser].pages))}
+            {timeoutField(t(PAGE_LIMIT_HINTS[value.pdf_parser].timeout))}
           </div>
+        )}
+
+        {value.pdf_parser === "pymupdf" && (
+          <Toggle
+            htmlFor={id("pymupdf-headers-footers")}
+            label={t("removeHeadersFooters")}
+            description={t("removeHeadersFootersHint")}
+            checked={value.pymupdf_remove_headers_footers}
+            disabled={disabled}
+            onChange={(next) => set("pymupdf_remove_headers_footers", next)}
+          />
+        )}
+
+        {value.pdf_parser === "liteparse" && (
+          <Toggle
+            htmlFor={id("liteparse-headers-footers")}
+            label={t("removeHeadersFooters")}
+            description={t("removeHeadersFootersHint")}
+            checked={value.liteparse_remove_headers_footers}
+            disabled={disabled}
+            onChange={(next) => set("liteparse_remove_headers_footers", next)}
+          />
+        )}
+
+        {value.pdf_parser === "pymupdf" && (
+          <OptionalSetting
+            htmlFor={id("pymupdf-output-format")}
+            label={t("pymupdfOutputFormat")}
+            description={hintOf(PYMUPDF_OUTPUT_FORMATS, value.pymupdf_output_format, t)}
+            error={errors.pymupdf_output_format}
+            disabled={disabled}
+          >
+            <Select
+              value={value.pymupdf_output_format}
+              disabled={disabled}
+              onValueChange={(next) => set("pymupdf_output_format", next as PyMuPDFOutputFormat)}
+            >
+              <SelectTrigger id={id("pymupdf-output-format")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PYMUPDF_OUTPUT_FORMATS.map((choice) => (
+                  <SelectItem key={choice.value} value={choice.value}>
+                    {t(choice.labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </OptionalSetting>
         )}
 
         {value.pdf_parser === "liteparse" && (
@@ -736,57 +885,129 @@ export function IngestionSettings({
         </div>
       </Group>
 
-      <Group label={t("images")}>
-        <Toggle
-          htmlFor={id("describe-images")}
-          label={t("describeImages")}
-          description={t("sendPicturesInsideDocument")}
-          checked={value.describe_images}
+      {!withoutModelReading && (
+        <ModelReadingSettings
+          value={value}
+          onChange={onChange}
+          idPrefix={idPrefix}
+          errors={errors}
           disabled={disabled}
-          onChange={(next) => set("describe_images", next)}
         />
+      )}
+    </div>
+  );
+}
 
-        {value.describe_images && (
-          // Indented under the switch it depends on, not boxed: the dialog is
-          // already the frame.
-          <div className="border-border ml-1 space-y-6 border-l pl-4">
-            <ImageModelField
-              value={value.image_description.model_profile_id}
-              disabled={disabled}
-              onChange={(next) => setImage("model_profile_id", next)}
-            />
+/**
+ * The select's word for "no reasoning was asked for".
+ *
+ * A Radix item cannot carry an empty value, and `null` is not a string, so the
+ * absent state needs a name of its own on the way through the control.
+ */
+const NOT_REQUESTED = "not-requested";
 
-            <OptionalSetting
-              htmlFor={id("prompt")}
-              label={t("prompt")}
-              description={t("whatModelAskedSay")}
-              error={errors.prompt}
-              onReset={
-                value.image_description.prompt === DEFAULT_IMAGE_PROMPT
-                  ? undefined
-                  : () => setImage("prompt", DEFAULT_IMAGE_PROMPT)
-              }
-              resetLabel={t("useStandardPrompt")}
-              disabled={disabled}
-            >
-              {/* A model prompt, several sentences long, so the control the
-                  Builder uses for an agent's instructions rather than a bare
-                  textarea: source/preview, and the same one an exposure prompt
-                  and a capability's generated form already get (#940). */}
-              <MarkdownEditor
-                id={id("prompt")}
+/**
+ * What a model reads in each document: its pictures and, under PyMuPDF, its scans.
+ *
+ * Its own section rather than a fold: every picture and scanned page it reads is
+ * a model call billed to that model's key, which should be seen where the
+ * collection is set up. One model serves both, chosen and tuned the way the
+ * Builder chooses an agent's.
+ */
+export function ModelReadingSettings({
+  value,
+  onChange,
+  idPrefix,
+  errors = {},
+  disabled,
+}: Pick<IngestionSettingsProps, "value" | "onChange" | "idPrefix" | "errors" | "disabled">) {
+  const t = useTranslations("kb");
+  const { profiles, profilesStatus } = useModelProviders();
+  const { can } = usePermissions();
+  const id = (suffix: string) => `${idPrefix}-${suffix}`;
+  const set = <K extends keyof IngestionConfig>(key: K, next: IngestionConfig[K]) =>
+    onChange(settleHiddenFields({ ...value, [key]: next }, t));
+  const setImage = <K extends keyof ImageDescriptionConfig>(
+    key: K,
+    next: ImageDescriptionConfig[K],
+  ) =>
+    onChange(
+      settleHiddenFields(
+        { ...value, image_description: { ...value.image_description, [key]: next } },
+        t,
+      ),
+    );
+  const scansByModel = value.pdf_parser === "pymupdf";
+  const measured = value.describe_images && value.pdf_parser !== "llamaparse";
+  const refused = ["prompt", "min_image_area_percent"].some((field) => field in errors);
+
+  return (
+    <Group label={t("readByModel")}>
+      <p className="text-muted-foreground -mt-2 text-xs">{t("readByModelHint")}</p>
+      <Toggle
+        htmlFor={id("describe-images")}
+        label={t("describeImages")}
+        description={t("sendPicturesInsideDocument")}
+        checked={value.describe_images}
+        disabled={disabled}
+        onChange={(next) => set("describe_images", next)}
+      />
+      {scansByModel && (
+        <Toggle
+          htmlFor={id("ocr")}
+          label={t("readScannedPages")}
+          description={t("scannedPagesPymupdf")}
+          checked={value.ocr}
+          disabled={disabled}
+          onChange={(next) => set("ocr", next)}
+        />
+      )}
+
+      {readsWithModel(value) && (
+        <div className="space-y-4" role="group" aria-label={t("model2")}>
+          {/* The Builder's control, minus the bin: a collection is a fine place
+              to define the model that reads it and the key that pays for it,
+              not to delete a model every agent may point at. And only for
+              somebody who may create one - a model profile is
+              `connections:manage`, which a collection editor need not hold. */}
+          <ModelProfilePicker
+            allowAdd={can(Perm.connectionsManage)}
+            profiles={profiles}
+            profilesStatus={profilesStatus}
+            value={value.image_description.model_profile_id}
+            onChange={(next) => setImage("model_profile_id", next)}
+            disabled={disabled}
+          />
+          <MoreOptions label={t("modelSettings")} open={refused ? true : undefined}>
+            <div className="space-y-6">
+              <OptionalSetting
+                htmlFor={id("prompt")}
                 label={t("prompt")}
-                rows={3}
-                value={value.image_description.prompt}
+                description={t("whatModelAskedSay")}
+                error={errors.prompt}
+                onReset={
+                  value.image_description.prompt === DEFAULT_IMAGE_PROMPT
+                    ? undefined
+                    : () => setImage("prompt", DEFAULT_IMAGE_PROMPT)
+                }
+                resetLabel={t("useStandardPrompt")}
                 disabled={disabled}
-                maxLength={INGESTION_LIMITS.prompt.maxLength}
-                invalid={errors.prompt !== undefined}
-                describedBy={errors.prompt === undefined ? undefined : `${id("prompt")}-error`}
-                onChange={(next) => setImage("prompt", next)}
-              />
-            </OptionalSetting>
+              >
+                {/* A model prompt, several sentences long, so the control the
+                    Builder uses for an agent's instructions (#940). */}
+                <MarkdownEditor
+                  id={id("prompt")}
+                  label={t("prompt")}
+                  rows={3}
+                  value={value.image_description.prompt}
+                  disabled={disabled}
+                  maxLength={INGESTION_LIMITS.prompt.maxLength}
+                  invalid={errors.prompt !== undefined}
+                  describedBy={errors.prompt === undefined ? undefined : `${id("prompt")}-error`}
+                  onChange={(next) => setImage("prompt", next)}
+                />
+              </OptionalSetting>
 
-            <div className="grid gap-6 sm:grid-cols-2">
               <OptionalSlider
                 id={id("temperature")}
                 label={t("temperature")}
@@ -804,11 +1025,9 @@ export function IngestionSettings({
                 description={t("howHardModelThinks")}
                 disabled={disabled}
               >
-                {/*
-                  Not a switch, and not a slider: the resting state is "no
-                  reasoning was asked for", which is a third answer rather than
-                  the bottom of the ladder - `minimal` still requests it.
-                */}
+                {/* Not a switch, and not a slider: the resting state is "no
+                    reasoning was asked for", which is a third answer rather
+                    than the bottom of the ladder - `minimal` still requests it. */}
                 <Select
                   value={value.image_description.thinking ?? NOT_REQUESTED}
                   disabled={disabled}
@@ -829,78 +1048,29 @@ export function IngestionSettings({
                   </SelectContent>
                 </Select>
               </OptionalSetting>
+
+              {measured &&
+                (["min_image_area_percent", "max_image_area_percent"] as const).map((field) => (
+                  <PictureSizeField
+                    key={field}
+                    field={field}
+                    id={id(
+                      field === "min_image_area_percent" ? "min-image-size" : "max-image-size",
+                    )}
+                    value={value.image_description[field]}
+                    error={errors[field]}
+                    disabled={disabled}
+                    onChange={(next) => setImage(field, next)}
+                  />
+                ))}
             </div>
-          </div>
-        )}
-      </Group>
-    </div>
+          </MoreOptions>
+        </div>
+      )}
+    </Group>
   );
 }
 
-/**
- * The select's word for "no reasoning was asked for".
- *
- * A Radix item cannot carry an empty value, and `null` is not a string, so the
- * absent state needs a name of its own on the way through the control.
- */
-const NOT_REQUESTED = "not-requested";
-
-/**
- * Which model reads the images: provider, model id and the key that pays for it.
- *
- * Its own component so the vault is only read where something on screen can use
- * it - the same reason the Builder's secret picker reads it itself. `/providers/
- * model-profiles` is not a request every collection form should be making, and
- * this one is rendered only once image description is switched on.
- *
- * The full picker, not the list. Choosing a model here is the same act it is in
- * the Builder, and a list of profiles somebody else created answers it only on a
- * deployment that already has one - on a fresh one it was a dashed box saying
- * the organization has no models, in a dialog offering no way to make one.
- */
-function ImageModelField({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: string | null;
-  onChange: (profileId: string | null) => void;
-  disabled?: boolean;
-}) {
-  const t = useTranslations("kb");
-  const { profiles, profilesStatus } = useModelProviders();
-  const { can } = usePermissions();
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor="image-description-model">{t("model2")}</Label>
-      {/* Several controls rather than one labelled field, so the label above
-          names the group and this id exists for it to point at. */}
-      <div id="image-description-model">
-        {/* The same control the Builder uses, minus the bin. A collection being
-            created is a fine place to define the model that will read its
-            images and to store the key that pays for it. It is not a place to
-            delete a model every agent in the organization may be pointed at,
-            which is why `allowRemove` is not passed with it.
-
-            And only for somebody who may create one: a model profile is
-            `connections:manage`, which a collection editor need not hold. The
-            form would otherwise be a 403 dressed as a control - the list of
-            what already exists is what is left, and it is the honest answer. */}
-        <ModelProfilePicker
-          allowAdd={can(Perm.connectionsManage)}
-          profiles={profiles}
-          profilesStatus={profilesStatus}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** A named run of related settings. */
 /**
  * The parser, as the three choices it is - for a form where it is the one
  * parsing decision most people make, and the rest of these settings wait folded.
@@ -929,7 +1099,7 @@ export function ParserCards({
       <div
         role="radiogroup"
         aria-label={t("pdfParser")}
-        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
       >
         {PDF_PARSERS.filter((choice) => !deploymentOnly || choice.value !== "llamaparse").map(
           (choice) => (
@@ -939,9 +1109,7 @@ export function ParserCards({
               role="radio"
               aria-checked={value.pdf_parser === choice.value}
               disabled={disabled}
-              onClick={() =>
-                onChange(settleHiddenFields({ ...value, pdf_parser: choice.value }, t))
-              }
+              onClick={() => onChange(chooseParser(value, choice.value, t))}
               className={cn(
                 "flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors disabled:opacity-50",
                 value.pdf_parser === choice.value
@@ -1003,5 +1171,72 @@ function Toggle({
         aria-label={label}
       />
     </div>
+  );
+}
+
+const PICTURE_SIZE_COPY = {
+  min_image_area_percent: {
+    label: "minimumPictureSize",
+    hint: "minimumPictureSizeHint",
+    limits: INGESTION_LIMITS.minImageAreaPercent,
+  },
+  max_image_area_percent: {
+    label: "maximumPictureSize",
+    hint: "maximumPictureSizeHint",
+    limits: INGESTION_LIMITS.maxImageAreaPercent,
+  },
+} as const;
+
+/** One bound on the share of its page a picture covers, with the A4 preview of that size. */
+function PictureSizeField({
+  field,
+  id,
+  value,
+  error,
+  disabled,
+  onChange,
+}: {
+  field: keyof typeof PICTURE_SIZE_COPY;
+  id: string;
+  value: number;
+  error: string | undefined;
+  disabled: boolean | undefined;
+  onChange: (next: number) => void;
+}) {
+  const t = useTranslations("kb");
+  const copy = PICTURE_SIZE_COPY[field];
+  return (
+    <OptionalSetting
+      htmlFor={id}
+      label={t(copy.label)}
+      description={t(copy.hint)}
+      error={error}
+      disabled={disabled}
+    >
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Input
+            id={id}
+            type="number"
+            className="w-28"
+            step="any"
+            min={copy.limits.min}
+            max={copy.limits.max}
+            value={Number.isNaN(value) ? "" : value}
+            disabled={disabled}
+            aria-invalid={error !== undefined}
+            aria-describedby={error === undefined ? undefined : `${id}-error`}
+            onChange={(event) => onChange(toNumber(event.target.value))}
+          />
+          <span className="text-muted-foreground text-sm">{t("minimumPictureSizeUnit")}</span>
+        </div>
+        {error === undefined && (
+          <ImageSizePreview
+            percent={value}
+            bound={field === "min_image_area_percent" ? "min" : "max"}
+          />
+        )}
+      </div>
+    </OptionalSetting>
   );
 }

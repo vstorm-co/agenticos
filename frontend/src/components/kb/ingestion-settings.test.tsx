@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTranslator } from "next-intl";
 import type { ReactNode } from "react";
@@ -56,6 +56,13 @@ function show(value: Partial<IngestionConfig> = {}) {
   return onChange;
 }
 
+/** As `show`, with the model's own settings unfolded, the way the Builder folds them. */
+function showModelSettings(value: Partial<IngestionConfig> = {}) {
+  const onChange = show(value);
+  fireEvent.click(screen.getByRole("button", { name: "Model settings" }));
+  return onChange;
+}
+
 describe("IngestionSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -72,7 +79,7 @@ describe("IngestionSettings", () => {
 
   it.each([
     ["liteparse", "ocr", "liteparse", "OCR server"],
-    ["docling", "document_parser", "docling", "Docling connection"],
+    ["docling", "document_parser", "docling", "Parser server"],
   ] as const)(
     "offers only deployment-owned %s connections for app collections",
     async (pdf_parser, kind, provider, label) => {
@@ -117,6 +124,67 @@ describe("IngestionSettings", () => {
       expect(screen.queryByRole("option", { name: /Organization server/ })).toBeNull();
     },
   );
+
+  it("shows the PyMuPDF output format only for PyMuPDF", () => {
+    show({ pdf_parser: "pymupdf" });
+    expect(screen.getByLabelText("Output format")).toBeInTheDocument();
+    cleanup();
+    show({ pdf_parser: "liteparse" });
+    expect(screen.queryByLabelText("Output format")).toBeNull();
+    cleanup();
+    show({ pdf_parser: "llamaparse" });
+    expect(screen.queryByLabelText("Output format")).toBeNull();
+  });
+
+  it.each([
+    ["pymupdf", true],
+    ["liteparse", true],
+    ["docling", true],
+    ["llamaparse", false],
+  ] as const)("shows the minimum picture size under %s: %s", (pdf_parser, shown) => {
+    showModelSettings({ pdf_parser, describe_images: true });
+    if (shown) {
+      expect(screen.getByLabelText("Minimum picture size")).toBeInTheDocument();
+      expect(screen.getAllByRole("img", { name: /A4/ })).toHaveLength(2);
+    } else {
+      expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
+    }
+  });
+
+  it.each([
+    ["pymupdf", "pymupdf_remove_headers_footers"],
+    ["liteparse", "liteparse_remove_headers_footers"],
+  ] as const)("switches header and footer removal for %s on its own field", (pdf_parser, field) => {
+    const onChange = show({ pdf_parser });
+    fireEvent.click(screen.getByLabelText("Remove headers and footers"));
+    expect(onChange.mock.lastCall?.[0][field]).toBe(false);
+  });
+
+  it.each(["docling", "llamaparse"] as const)(
+    "offers no header and footer removal to %s",
+    (pdf_parser) => {
+      show({ pdf_parser });
+      expect(screen.queryByLabelText("Remove headers and footers")).toBeNull();
+    },
+  );
+
+  it("sends a typed maximum picture size through onChange", () => {
+    const onChange = showModelSettings({ pdf_parser: "pymupdf", describe_images: true });
+    fireEvent.change(screen.getByLabelText("Maximum picture size"), { target: { value: "100" } });
+    expect(onChange.mock.lastCall?.[0].image_description.max_image_area_percent).toBe(100);
+  });
+
+  it("hides the minimum picture size while images are not described", () => {
+    show({ pdf_parser: "pymupdf", describe_images: false });
+    expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
+  });
+
+  it("sends a typed minimum picture size through onChange", () => {
+    const onChange = showModelSettings({ pdf_parser: "pymupdf", describe_images: true });
+    const input = screen.getByLabelText("Minimum picture size");
+    fireEvent.change(input, { target: { value: "2" } });
+    expect(onChange.mock.lastCall?.[0].image_description.min_image_area_percent).toBe(2);
+  });
 
   it("names every control it renders", () => {
     // Every label carries an `htmlFor`, which is what makes each of these
@@ -307,8 +375,39 @@ describe("IngestionSettings", () => {
     expect(screen.queryByLabelText("Reasoning")).not.toBeInTheDocument();
   });
 
+  it("asks for the model when PyMuPDF reads scans, pictures or not", () => {
+    // PyMuPDF has no OCR of its own: a scanned page goes to the image model, so
+    // switching OCR on is choosing a model as much as describing pictures is.
+    show({ pdf_parser: "pymupdf", ocr: true, describe_images: false });
+
+    expect(screen.getByRole("group", { name: "Model" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Describe images" })).not.toBeChecked();
+  });
+
+  it("asks for no model when OCR is the parser's own", () => {
+    show({ pdf_parser: "liteparse", ocr: true, describe_images: false });
+
+    expect(screen.queryByRole("group", { name: "Model" })).toBeNull();
+  });
+
+  it("leaves the model to the dialog that shows it apart", () => {
+    const onChange = vi.fn<(next: IngestionConfig) => void>();
+    render(
+      <IngestionSettings
+        idPrefix="test"
+        value={{ ...DEFAULT_INGESTION_CONFIG, describe_images: true }}
+        onChange={onChange}
+        withoutModelReading
+      />,
+      { wrapper },
+    );
+
+    expect(screen.queryByRole("group", { name: "Read by a model" })).toBeNull();
+    expect(screen.queryByLabelText("Describe images")).toBeNull();
+  });
+
   it("shows the image settings once they are switched on", () => {
-    show({ describe_images: true });
+    showModelSettings({ describe_images: true });
 
     expect(screen.getByLabelText("Prompt")).toBeInTheDocument();
     expect(screen.getByLabelText("Temperature")).toBeInTheDocument();
@@ -319,14 +418,14 @@ describe("IngestionSettings", () => {
     // The reason this form exists in this shape: a slider resting at 1.00 and a
     // slider somebody moved to 1.00 mean different things on the wire, and only
     // the readout can tell them apart.
-    show({ describe_images: true });
+    showModelSettings({ describe_images: true });
 
     expect(screen.getByText("Provider default")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Use provider default" })).not.toBeInTheDocument();
   });
 
   it("offers the way back to unset once, and only once, a temperature is set", () => {
-    show({
+    showModelSettings({
       describe_images: true,
       image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, temperature: 0.4 },
     });
@@ -338,7 +437,7 @@ describe("IngestionSettings", () => {
   it("puts a temperature back to null rather than to zero", async () => {
     // `undefined` would drop the key from an object the API requires whole, and
     // `0` is a value reasoning models reject. Neither is what the button means.
-    const onChange = show({
+    const onChange = showModelSettings({
       describe_images: true,
       image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, temperature: 0.4 },
     });
@@ -355,7 +454,7 @@ describe("IngestionSettings", () => {
   it("puts an edited prompt back to the standard one", async () => {
     // The reset doubles as the marker that the prompt was edited at all: the
     // alternative to a button is retyping four sentences nobody has kept.
-    const onChange = show({
+    const onChange = showModelSettings({
       describe_images: true,
       image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, prompt: "Read tables." },
     });
@@ -492,7 +591,7 @@ describe("IngestionSettings", () => {
 
 describe("the PDF parser choices", () => {
   it("draws something beside every one of them, and the brand for the one that has one", async () => {
-    // Four lines of text where every other picker in the product draws a mark.
+    // Lines of text where every other picker in the product draws a mark.
     // Only LlamaParse is a product: the others take a lucide icon rather than
     // one row getting special treatment and two getting blanks (#940).
     show();
@@ -500,7 +599,7 @@ describe("the PDF parser choices", () => {
     await userEvent.click(screen.getByLabelText("PDF parser"));
 
     const options = await screen.findAllByRole("option");
-    expect(options).toHaveLength(4);
+    expect(options).toHaveLength(6);
     for (const option of options) {
       expect(option.querySelector("svg")).not.toBeNull();
     }
@@ -533,6 +632,17 @@ describe("the PDF parser choices", () => {
         updated_at: null,
       },
       {
+        id: "v-1",
+        organization_id: "org-1",
+        kind: "document_parser",
+        provider: "openai_vision",
+        name: "dots.ocr box",
+        base_url: "http://vllm:8000/v1",
+        is_active: true,
+        created_at: "",
+        updated_at: null,
+      },
+      {
         id: "o-1",
         organization_id: "org-1",
         kind: "ocr",
@@ -558,7 +668,7 @@ describe("the PDF parser choices", () => {
     it("offers Docling the document-parser connections only", async () => {
       const onChange = show({ pdf_parser: "docling" });
 
-      const server = await screen.findByLabelText("Docling connection");
+      const server = await screen.findByLabelText("Parser server");
       await userEvent.click(server);
       expect(await screen.findByRole("option", { name: /Docling box/ })).toBeVisible();
       expect(screen.queryByRole("option", { name: /OCR box/ })).toBeNull();
@@ -566,8 +676,52 @@ describe("the PDF parser choices", () => {
       await userEvent.click(screen.getByRole("option", { name: /Docling box/ }));
 
       expect(onChange).toHaveBeenCalledWith(
-        expect.objectContaining({ pdf_parser: "docling", docling_connection_id: "d-1" }),
+        expect.objectContaining({ pdf_parser: "docling", parser_connection_id: "d-1" }),
       );
+    });
+
+    it("opens the server form for the parser chosen now, not the one before it", async () => {
+      vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+        if (path === "/me/permissions")
+          return {
+            organization_id: "org-1",
+            role: "member",
+            is_app_admin: false,
+            permissions: [{ permission: "connections:manage", scope: "all" }],
+          };
+        return { items: [], total: 0 };
+      });
+      const config = (pdf_parser: IngestionConfig["pdf_parser"]) => (
+        <IngestionSettings
+          idPrefix="test"
+          value={{ ...DEFAULT_INGESTION_CONFIG, pdf_parser }}
+          onChange={vi.fn()}
+        />
+      );
+      const { rerender } = render(config("docling"), { wrapper });
+      await screen.findByRole("button", { name: "Add server" });
+
+      rerender(config("openai_vision"));
+      await userEvent.click(screen.getByRole("button", { name: "Add server" }));
+
+      const style = await screen.findByRole("combobox", { name: "API style" });
+      expect(style).toHaveTextContent("Vision model (OpenAI-compatible)");
+    });
+
+    it("leaves the collection's vision prompt out of an upload's override", () => {
+      const settings = (connectionLocked: boolean) => (
+        <IngestionSettings
+          idPrefix="test"
+          value={{ ...DEFAULT_INGESTION_CONFIG, pdf_parser: "openai_vision" }}
+          onChange={vi.fn()}
+          connectionLocked={connectionLocked}
+        />
+      );
+      const { rerender } = render(settings(false), { wrapper });
+      expect(screen.getAllByText("Page prompt").length).toBeGreaterThan(0);
+
+      rerender(settings(true));
+      expect(screen.queryByText("Page prompt")).toBeNull();
     });
 
     it("refuses a three-letter language", async () => {
@@ -622,7 +776,7 @@ describe("the PDF parser choices", () => {
           value={{
             ...DEFAULT_INGESTION_CONFIG,
             pdf_parser: "docling",
-            docling_connection_id: "d-1",
+            parser_connection_id: "d-1",
           }}
           onChange={vi.fn()}
           connectionLocked
@@ -631,7 +785,7 @@ describe("the PDF parser choices", () => {
       );
 
       expect(await screen.findByText("Docling box")).toBeVisible();
-      expect(screen.queryByLabelText("Docling connection")).toBeNull();
+      expect(screen.queryByLabelText("Parser server")).toBeNull();
       expect(screen.queryByRole("button", { name: "Add server" })).toBeNull();
     });
 
@@ -660,13 +814,49 @@ describe("the PDF parser choices", () => {
     it("hides Docling options under PyMuPDF", () => {
       show();
 
-      expect(screen.queryByLabelText("Docling connection")).toBeNull();
+      expect(screen.queryByLabelText("Parser server")).toBeNull();
       expect(screen.queryByLabelText("OCR languages")).toBeNull();
       expect(screen.queryByLabelText("OCR preset")).toBeNull();
       expect(screen.queryByLabelText("Table mode")).toBeNull();
     });
 
-    it("leaves Docling out of the choices when the form says it may not be chosen", async () => {
+    it("offers each connected parser only the servers of its own style", async () => {
+      show({ pdf_parser: "openai_vision" });
+
+      await userEvent.click(await screen.findByLabelText("Parser server"));
+      expect(await screen.findByRole("option", { name: /dots\.ocr box/ })).toBeVisible();
+      expect(screen.queryByRole("option", { name: /Docling box/ })).toBeNull();
+    });
+
+    it("asks a vision model for its prompt, resolution and limits, and no OCR", () => {
+      show({ pdf_parser: "openai_vision", ocr: true });
+
+      expect(screen.getByLabelText("Page prompt")).toBeInTheDocument();
+      expect(screen.getByLabelText("Page resolution (DPI)")).toBeInTheDocument();
+      expect(screen.getByLabelText("Maximum pages")).toBeInTheDocument();
+      expect(screen.getByLabelText("Parse timeout (seconds)")).toBeInTheDocument();
+      // The model reads every page as a picture: the switch is shown off and locked.
+      expect(screen.getByLabelText("Read scanned pages (OCR)")).toBeDisabled();
+      expect(screen.queryByLabelText("OCR preset")).toBeNull();
+    });
+
+    it("stores an emptied page prompt as the built-in one", async () => {
+      const onChange = show({ pdf_parser: "openai_vision", vision_prompt: "x" });
+
+      await userEvent.clear(screen.getByLabelText("Page prompt"));
+
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ vision_prompt: null }));
+    });
+
+    it("asks a Markdown server for its OCR language only while OCR is on", () => {
+      show({ pdf_parser: "markdown_http", ocr: true });
+
+      expect(screen.getByLabelText("OCR language")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Page prompt")).toBeNull();
+      expect(screen.queryByLabelText("Page resolution (DPI)")).toBeNull();
+    });
+
+    it("leaves the connected parsers out when the form says none may be chosen", async () => {
       vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
         path === "/me/permissions"
           ? { organization_id: "org-1", role: "member", is_app_admin: false, permissions: [] }
@@ -677,7 +867,7 @@ describe("the PDF parser choices", () => {
           idPrefix="test"
           value={DEFAULT_INGESTION_CONFIG}
           onChange={vi.fn()}
-          docling={false}
+          connectedParsers={[]}
         />,
         { wrapper },
       );
@@ -685,6 +875,8 @@ describe("the PDF parser choices", () => {
       await userEvent.click(screen.getByLabelText("PDF parser"));
       expect(await screen.findByRole("option", { name: /LiteParse/ })).toBeVisible();
       expect(screen.queryByRole("option", { name: /Docling/ })).toBeNull();
+      expect(screen.queryByRole("option", { name: /Vision model/ })).toBeNull();
+      expect(screen.queryByRole("option", { name: /Markdown server/ })).toBeNull();
     });
   });
 });

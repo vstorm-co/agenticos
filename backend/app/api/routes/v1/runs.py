@@ -644,6 +644,10 @@ async def list_approvals(
     outside_live_calls: bool = Query(
         False, description="Leave out the calls a live voice call is deciding"
     ),
+    run_id: Annotated[
+        list[UUID] | None,
+        Query(max_length=50, description="Only the calls these runs parked on"),
+    ] = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
@@ -671,6 +675,7 @@ async def list_approvals(
             created_from=created_from,
             created_to=created_to,
             outside_live_calls=outside_live_calls,
+            run_ids=run_id,
         ),
         oldest_first=oldest_first,
         skip=skip,

@@ -193,7 +193,7 @@ async def test_an_estimate_prices_the_material_and_starts_no_run(db, monkeypatch
     )
 
     assert [(p.source, p.cases, p.material) for p in estimate.sources] == [
-        ("agent", 2, 1),
+        ("agent", 2, 2),
         ("knowledge", 2, 6),
         ("conversation", 2, 1),
         ("red_team", 1, 0),

@@ -344,6 +344,16 @@ async def stop_proactivity_on(
     )
 
 
+async def set_max_agents_per_chat(
+    db: AsyncSession, org: Organization, *, limit: int
+) -> Organization:
+    """Write how many agents may take part in one console chat."""
+    org.max_agents_per_chat = limit
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_welcome_dm(
     db: AsyncSession, org: Organization, *, enabled: bool, text: str | None
 ) -> Organization:
@@ -741,6 +751,16 @@ async def set_currency(
 ) -> Organization:
     org.currency = currency
     org.reporting_quote = reporting_quote
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def set_attachment_reader(
+    db: AsyncSession, org: Organization, *, reader: str, connection_id: UUID | None
+) -> Organization:
+    org.attachment_reader = reader
+    org.attachment_reader_connection_id = connection_id
     await db.flush()
     await db.refresh(org)
     return org

@@ -1,6 +1,14 @@
 "use client";
 
-import { CircleAlert, Archive, CheckCircle2, CircleSlash, Clock, Loader2 } from "lucide-react";
+import {
+  CircleAlert,
+  Archive,
+  TriangleAlert,
+  CheckCircle2,
+  CircleSlash,
+  Clock,
+  Loader2,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -8,6 +16,7 @@ import { Badge } from "@/components/ui";
 import { ragStatus } from "@/lib/rag-status";
 import type { RAGStatusTone } from "@/lib/rag-status";
 import { cn } from "@/lib/utils";
+import type { KBDocument } from "@/types";
 
 /** How each tone is drawn. Keyed by tone so a new status needs no entry here. */
 const TONE_ICON: Record<RAGStatusTone, { Icon: LucideIcon; spin: boolean }> = {
@@ -53,5 +62,23 @@ export function RagStatusBadge({
       <Icon className={cn("h-3 w-3", spin && "animate-spin")} />
       {words === null ? status : t(words)}
     </Badge>
+  );
+}
+
+/**
+ * How many pictures of a finished document the model could not describe.
+ *
+ * Drawn only for a `done` document with at least one failure: a failed or running
+ * document has its own status, and the count is final only once ingestion ends.
+ */
+export function PictureWarning({ document }: { document: KBDocument }) {
+  const t = useTranslations("ragStatus");
+  const warning = document.ingestion_warnings?.image_description;
+  if (document.status !== "done" || !warning || warning.failed <= 0) return null;
+  return (
+    <span className="text-muted-foreground flex items-center gap-1 text-xs">
+      <TriangleAlert className="h-3 w-3 shrink-0" />
+      {t("picturesNotDescribed", { failed: warning.failed, total: warning.total })}
+    </span>
   );
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "762675566014"
+source_sha: "77718165767e"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -46,6 +46,17 @@ Los costes de informes, las estimaciones y los formularios de límites comparten
 Un operador que nunca ha abierto la página no tiene fila alguna. La consola
 resuelve un nulo contra `APP_NAME` y `SITE` en `frontend/src/lib/`; el backend lo
 resuelve contra `settings.PROJECT_NAME` para el correo que envía él mismo.
+
+El nombre llega también a lo que el backend nombra según el producto. Cada uno
+conserva el nombre del producto, `AgenticOS`, hasta que se fija otro:
+
+| Dónde | Cuándo llega allí un cambio de nombre |
+|---|---|
+| El agente inicial que recibe cada organización nueva, y su entrada en el catálogo de plantillas. Su identificador sigue siendo `@agenticos` | Las organizaciones creadas después. Un agente ya instalado conserva su nombre; cámbialo en el Builder |
+| La solicitud de aprobación de un canal para una herramienta de la plataforma («create routine in …») | La siguiente solicitud |
+| Una pregunta que las herramientas propias de la plataforma hacen a través de un entorno de programación | La siguiente pregunta |
+| El servidor MCP de la plataforma, tal como lo muestran Claude o Cursor | El siguiente reinicio de la API y del worker |
+| `{{platform_name}}` en las instrucciones de un agente, y la consola web tal como la nombra `{{channel}}` | La siguiente ejecución |
 
 Dos constantes para un mismo nombre de producto pueden divergir, así que
 `backend/tests/test_deployment_settings.py` las fija iguales. Lee el

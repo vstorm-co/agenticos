@@ -30,6 +30,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -202,6 +203,18 @@ class TableTriggerAdmission(Base):
     )
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_table_trigger_admissions_workflow_run_id",
+            "workflow_run_id",
+            postgresql_where=text("workflow_run_id IS NOT NULL"),
+        ),
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_table_trigger_admissions_outbox_event_id",
+            "outbox_event_id",
+            postgresql_where=text("outbox_event_id IS NOT NULL"),
+        ),
         UniqueConstraint("trigger_id", "outbox_event_id", name="uq_table_trigger_admission"),
         CheckConstraint(
             "status IN ('queued', 'filtered', 'blocked', 'failed')",

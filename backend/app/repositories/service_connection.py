@@ -86,8 +86,10 @@ async def create(
     secret_id: UUID | None,
     requires_key: bool,
     price_per_million_tokens: Decimal | None = None,
+    model: str | None = None,
 ) -> ServiceConnection:
     row = ServiceConnection(
+        model=model,
         organization_id=organization_id,
         kind=kind,
         provider=provider,

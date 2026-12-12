@@ -45,30 +45,35 @@ class ServiceConnectionCreate(BaseSchema):
     kind: ServiceConnectionKindLiteral = Field(
         description=(
             "`embedding` for an embedding endpoint, `ocr` for LiteParse OCR, "
-            "or `document_parser` for Docling Serve."
+            "`document_parser` for a document parser."
         )
     )
     provider: str = Field(
         max_length=32,
         description=(
             "Fixed API style. Embedding uses `ollama` or `openai_compatible` from "
-            "`GET /rag/embedding-models`. OCR uses `liteparse`. Parsing uses `docling`."
+            "`GET /rag/embedding-models`. OCR uses `liteparse`. Parsing uses `docling`, "
+            "`openai_vision` or `markdown_http`."
         ),
     )
     base_url: ConnectionAddress = Field(
         max_length=512,
         description=(
-            "Where it answers - an OpenAI-compatible root such as "
-            "`http://ollama:11434/v1`, the OCR server's root, or a Docling Serve's root."
+            "The server's root; an OpenAI-compatible one such as `http://ollama:11434/v1`."
         ),
+    )
+    model: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description=("The model `openai_vision` reads pages with; required for it only."),
     )
     secret_id: UUID | None = Field(
         default=None,
         description=(
-            "The organization's vault key the endpoint wants: for an `openai_compatible` "
-            "connection a secret whose purpose is `openai_compatible`, for a `docling` one "
-            "a secret whose purpose is `docling`. Only an organization's own connection "
-            "may carry one."
+            "The organization's vault key, of the purpose its provider takes "
+            "(`openai_vision`: `openai_compatible`; `markdown_http`: `document_parser`). "
+            "Only an organization's own connection may carry one."
         ),
     )
     deployment_wide: bool = Field(
@@ -90,6 +95,12 @@ class ServiceConnectionUpdate(BaseSchema):
 
     name: str | None = Field(default=None, min_length=1, max_length=128)
     base_url: ConnectionAddress | None = Field(default=None, max_length=512)
+    model: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="Another model for an `openai_vision` connection. Refused for the others.",
+    )
     is_active: bool | None = None
     secret_id: UUID | None = Field(
         default=None,
@@ -125,6 +136,7 @@ class ServiceConnectionRead(BaseSchema, TimestampSchema):
     provider: str
     name: str
     base_url: str
+    model: str | None = None
     is_active: bool
     secret_id: UUID | None = None
     requires_key: bool
@@ -137,7 +149,7 @@ class ServiceConnectionList(BaseSchema):
 
 
 class ServiceConnectionTest(BaseSchema):
-    """Test a Docling Serve's address and key before they are saved.
+    """Test a document parser's address, key and model before they are saved.
 
     Nothing here is stored. The key is named by id, never carried: either a vault key
     of the organization (`secret_id`), or the one the connection `service_id` holds.
@@ -146,16 +158,24 @@ class ServiceConnectionTest(BaseSchema):
     kind: ServiceConnectionKindLiteral = Field(
         description="Only `document_parser` can be tested this way."
     )
-    provider: str = Field(max_length=32, description="`docling`.")
+    provider: str = Field(
+        max_length=32, description="`docling`, `openai_vision` or `markdown_http`."
+    )
     base_url: ConnectionAddress = Field(max_length=512, description="Where it answers.")
+    model: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="The model an `openai_vision` connection must serve. Required for that provider.",
+    )
     secret_id: UUID | None = Field(
         default=None,
-        description="A vault key of the organization, purpose `docling`, to test with.",
+        description="A vault key of the organization, of the provider's purpose, to test with.",
     )
     service_id: UUID | None = Field(
         default=None,
         description=(
-            "An existing `docling` connection whose stored key is tested with. Used when "
+            "An existing connection of the same provider whose stored key is tested with. Used when "
             "`secret_id` is not given. Testing a new `base_url` with a stored key needs the "
             "right to view that key."
         ),
@@ -163,13 +183,17 @@ class ServiceConnectionTest(BaseSchema):
 
 
 class ServiceConnectionTestResult(BaseSchema):
-    """What a Docling Serve answered, and nothing it said."""
+    """What the document parser answered, and nothing it said."""
 
-    outcome: Literal["ok", "key_refused", "key_required", "unreachable", "not_docling"] = Field(
+    outcome: Literal[
+        "ok", "key_refused", "key_required", "unreachable", "wrong_server", "model_missing"
+    ] = Field(
         description=(
-            "`ok`: it is a Docling Serve and accepts the key. `key_refused`: it rejected the "
-            "key sent. `key_required`: it wants a key and none was sent. `unreachable`: no "
-            "usable answer. `not_docling`: it answered, but not as a Docling Serve."
+            "`ok`: it is the provider's kind of server, accepts the key and (for a vision "
+            "model) serves the model. `key_refused`: it rejected the key sent. `key_required`: "
+            "it wants a key and none was sent. `unreachable`: no usable answer. `wrong_server`: "
+            "it answered, but not as this provider's server. `model_missing`: a vision server "
+            "that does not serve the named model."
         )
     )
-    version: str | None = Field(default=None, description="The Docling Serve version, when known.")
+    version: str | None = Field(default=None, description="The server's version, when it says.")

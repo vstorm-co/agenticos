@@ -8,7 +8,7 @@ is not leaves the model told about a file it has no tool to open.
 """
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import httpx
@@ -45,6 +45,9 @@ def _file(**overrides: object):
         "storage_path": "u/1/raport.csv",
         "file_type": "text",
         "parsed_content": "month,total\njan,10\nfeb,12",
+        "read_status": "ready",
+        "read_by": None,
+        "read_error": None,
     }
     return SimpleNamespace(**{**defaults, **overrides})
 
@@ -816,6 +819,70 @@ class TestTheSiblingForTheNewFormats:
         )
 
         assert not document.exists(f"{workspace_path(chat_file)}.txt")
+
+
+class TestADocumentParserConnectionsText:
+    """Text a document parser connection read, and reads still in flight (#3986)."""
+
+    async def test_its_text_is_kept_beside_the_file_even_on_a_lit_runtime(self, storage):
+        chat_file = _file(
+            filename="scan.pdf",
+            file_type="pdf",
+            parsed_content="# Contract",
+            read_by=f"connection:{uuid4()}",
+        )
+        document = _document()
+
+        prompt = await AttachmentRouter(document_workspace(document), can_parse=True).build_prompt(
+            "read it", [chat_file]
+        )
+
+        assert document.exists(f"{workspace_path(chat_file)}.txt")
+        assert "beside it at" in prompt
+
+    async def test_a_read_still_running_is_said_not_guessed(self, storage):
+        chat_file = _file(
+            filename="scan.pdf", file_type="pdf", parsed_content=None, read_status="pending"
+        )
+
+        prompt = await AttachmentRouter(document_workspace(_document())).build_prompt(
+            "read it", [chat_file]
+        )
+
+        assert "still being read by the document parser" in prompt
+
+    async def test_a_failed_read_says_why_in_our_words(self, storage):
+        chat_file = _file(
+            filename="scan.pdf",
+            file_type="pdf",
+            parsed_content=None,
+            read_status="failed",
+            read_error="The vision model refused page 3\n(HTTP 422).",
+        )
+
+        prompt = await AttachmentRouter().build_prompt("read it", [chat_file])
+
+        assert "its text could not be extracted" in prompt
+        assert "could not read its text. The vision model refused page 3 (HTTP 422)." in prompt
+
+    async def test_a_failed_read_with_no_reason_is_still_said(self, storage):
+        chat_file = _file(
+            filename="scan.pdf", file_type="pdf", parsed_content=None, read_status="failed"
+        )
+
+        prompt = await AttachmentRouter().build_prompt("read it", [chat_file])
+
+        assert prompt.endswith("The document parser could not read its text.")
+
+    async def test_an_unread_file_without_a_workspace_is_named(self, storage):
+        chat_file = _file(
+            filename="scan.pdf", file_type="pdf", parsed_content=None, read_status="unread"
+        )
+
+        prompt = await AttachmentRouter().build_prompt("read it", [chat_file])
+
+        assert "its text was not read" in prompt
+        assert "no workspace to open it from" in prompt
 
 
 class TestLoadingTheRows:
@@ -1695,3 +1762,79 @@ async def test_unicode_attachment_staging_preserves_original_bytes_and_existing_
     assert workspace_path(file).endswith("-attachment.xlsx")
     assert document.read_bytes(workspace_path(file)) == PNG
     assert document.read_bytes(old_path) == b"old stored bytes"
+
+
+class TestTextReadAfterItsTurn:
+    """A later turn's history carries what a parser read after the turn (Codex on #3991)."""
+
+    def test_only_a_file_whose_block_said_it_was_pending_names_its_reader(self) -> None:
+        from app.services.attachments import STILL_BEING_READ, still_being_read_by
+
+        context = (
+            f"\n---\nAttached file: data.pdf (1 KB, pdf) - in your workspace.\n{STILL_BEING_READ}"
+            " Say so. [read by connection:one]"
+            "\n---\nAttached file: a.pdf\nIts text follows."
+            f"\n---\nAttached file: bare.pdf\n{STILL_BEING_READ}"
+        )
+
+        assert still_being_read_by(context, "data.pdf") == "connection:one"
+        assert still_being_read_by(context, "a.pdf") is None
+        assert still_being_read_by(context, "other.pdf") is None
+        assert still_being_read_by(context, "bare.pdf") is None
+
+    def test_a_pending_note_names_the_reader_it_waits_on(self) -> None:
+        from app.services.attachments import _reading_note, still_being_read_by
+
+        note = _reading_note(MagicMock(read_status="pending", read_by="connection:one"))
+
+        assert still_being_read_by(f"\n---\nAttached file: x.pdf{note}", "x.pdf") == (
+            "connection:one"
+        )
+
+    def test_late_text_stays_within_the_turn_s_text_limit(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A prompt grown past the history's bound would be dropped whole (Codex on #3991)."""
+        from app.services import attachments
+        from app.services.attachments import STILL_BEING_READ, read_since_its_turn
+
+        context = "".join(
+            f"\n---\nAttached file: {name}\n{STILL_BEING_READ} [read by connection:one]"
+            for name in ("a.pdf", "b.pdf")
+        )
+        files = [
+            MagicMock(filename="memo.pdf", read_by="connection:one", parsed_content="unasked"),
+            MagicMock(filename="a.pdf", read_by="connection:one", parsed_content="x" * 50),
+            MagicMock(filename="b.pdf", read_by="connection:one", parsed_content="y" * 50),
+        ]
+        first = attachments.read_since_sent(files[1])
+        monkeypatch.setattr(
+            attachments.settings, "CHAT_TURN_TEXT_MAX_CHARS", len(context) + len(first) + 10
+        )
+
+        added = read_since_its_turn(context, files)
+
+        assert "x" * 50 in added and "y" * 50 not in added and "unasked" not in added
+        assert added.endswith(attachments._TURN_TRUNCATED)
+
+    def test_the_text_is_given_as_data_under_the_file_name(self) -> None:
+        from app.services.attachments import read_since_sent
+
+        chat_file = MagicMock(filename="scan.pdf", parsed_content="# Contract")
+
+        added = read_since_sent(chat_file)
+
+        assert "The document parser has since read scan.pdf." in added
+        assert "# Contract" in added
+
+    def test_a_read_that_failed_after_its_turn_says_why(self) -> None:
+        """Otherwise the turn's "still being read" is the last word (Codex on #3991)."""
+        from app.services.attachments import read_since_sent
+
+        failed = MagicMock(filename="scan.pdf", read_status="failed", read_error="Too  large.\n")
+        unexplained = MagicMock(filename="scan.pdf", read_status="failed", read_error=None)
+
+        assert read_since_sent(failed) == (
+            "\n---\nThe document parser could not read scan.pdf. Too large."
+        )
+        assert read_since_sent(unexplained) == "\n---\nThe document parser could not read scan.pdf."

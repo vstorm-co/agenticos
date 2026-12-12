@@ -33,6 +33,7 @@
 {"key":"figma","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"firecrawl","source":"catalog","outcome":"open","checked_at":"2026-10-12T17:50:59.032801Z","auth":"none","tools":3,"read_only_tools":3},
 {"key":"fireflies","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
+{"key":"floo","source":"catalog","outcome":"sign_in","checked_at":"2026-12-10T15:23:04Z","auth":"oauth"},
 {"key":"gitbook","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"github","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"gitlab","source":"catalog","outcome":"self_hosted","checked_at":"2026-10-12T17:50:59.032801Z"},

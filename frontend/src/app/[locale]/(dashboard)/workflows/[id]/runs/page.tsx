@@ -106,6 +106,7 @@ export default function WorkflowRunsPage({ params }: PageProps) {
             const branch = entryGraph(graph, node.id);
             return {
               id: node.id,
+              triggerId: node.definition_id,
               name: node.label ?? node.definition_id,
               fields: declaredFields(branch),
               inputSchema: declaredInputSchema(branch),

@@ -1,5 +1,5 @@
 ---
-source_sha: "765fb350f554"
+source_sha: "e7b11069c1c6"
 ---
 
 # Begriffe { #concepts }
@@ -358,9 +358,9 @@ genutzt_ einen unbeaufsichtigten Run von dem einer Person unterscheiden kann.
 Jedes Auslösen ist ein eigener Run in **Aktivität** (Aktivität), und seine Antworten sammeln sich
 in einer Run-Log-Unterhaltung, die der Trigger einmal eröffnet — sofort, sobald
 der Trigger angelegt ist, sodass er ein anklickbarer Eintrag ist, bevor er je
-ausgelöst hat. Ein Trigger kann außerdem jede Antwort in einem Teams-Channel oder
-Gruppenchat posten, in dem der Bot seiner Organisation ist
-([Microsoft Teams](channels.md#microsoft-teams)).
+ausgelöst hat. Ein Trigger kann außerdem jede Antwort vom Teams-Bot seines Agents
+in einem Team-Channel posten lassen oder in einem Gruppenchat, in dem die Person ist,
+die ihn erstellt hat ([Microsoft Teams](channels.md#microsoft-teams)).
 
 ### Zwei Arten auszulösen { #two-ways-to-fire }
 

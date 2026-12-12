@@ -21,18 +21,380 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- **Housekeeping suggests what nobody uses any more, and archiving keeps it instead of deleting it.**
-  - Routines, watches, knowledge bases, skills and MCP connections can now be archived as well as deleted. An archived item keeps its history and settings and comes back as it was when restored.
-  - Archiving an agent stops its routines, watches, eval suites, channel bindings, embeds and planned tasks. The confirmation lists what will stop. After a restore, the agent's page offers to turn back on only what the archive turned off.
-  - A nightly pass suggests:
-    - pausing or archiving a routine or watch whose results nobody reads, archiving one that has stayed paused, and running a routine less often or switching it to a watch;
-    - pausing or archiving a knowledge base nobody searches, or syncing it less often;
-    - deleting an agent draft that was never published or used;
-    - deleting what has stayed archived for 180 days.
-  - It only suggests; a person archives or deletes. Each suggestion is shown to whoever may act on the item. Members with `runs:view` or `budgets:manage` also see an estimated monthly saving.
-  - **Keep it** records for the whole organization that an item is needed. **Remind me later** hides a suggestion for one person.
-  - The Routines and Knowledge pages get a **To review** filter, and the dashboard gets a **Housekeeping** card.
-  - Thresholds are set per type under **Organization settings → Budget and approvals → Housekeeping**. See [Housekeeping](docs/governance.md#housekeeping).
+- **Housekeeping finds what nobody uses any more, and archiving keeps it instead of
+  deleting it.** See [Housekeeping](docs/governance.md#housekeeping).
+  - **Archive and restore** agents, routines, watches, knowledge bases, skills and MCP
+    connections. An archived item keeps its history and settings and comes back as it
+    was. Archiving an agent stops its routines, watches, eval suites, channel bindings,
+    embeds and planned tasks, and restoring it offers to turn those back on.
+  - **Last used** is recorded for every resource, from its runs, searches, tool calls
+    and channel messages.
+  - **Nightly suggestions** to pause, archive, delete or run less often what nobody
+    reads, searches or uses, unused API keys and vault keys among them. Housekeeping
+    only suggests; a person decides. Members who may see spending also see what each
+    would save a month. **Keep it**, **Remind me later** and **Never** decide whether
+    a suggestion comes back.
+  - **The Housekeeping page** lists suggestions as cards beside a summary rail. A card
+    opens a **detail panel** with the resource's weekly activity, its suggestions and
+    its history.
+  - **A weekly digest**, each Monday morning in the inbox and by email, names the
+    suggestions worth acting on first.
+  - **Automatic pause and revocation**, which an organization switches on: housekeeping
+    pauses unread routines and unsearched syncs, and revokes unused API keys, a week
+    after warning whoever answers for them.
+  - **History** lists what was archived, paused, revoked, kept or restored, and by whom.
+  - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
+    keeps it, each change on its own approval card.
+
+### Upgrading
+
+- Housekeeping adds migrations `0432_routine_archive` to
+  `0451_housekeeping_detail_indexes`. `0433_resource_last_uses` backfills each
+  resource's last use by reading the run, search, tool-call and channel history once.
+  It adds no index to those tables, so on a large database the upgrade can take a
+  while. Plan it outside busy hours.
+- `0451_housekeeping_detail_indexes` builds four indexes with a plain `CREATE INDEX`,
+  which holds writes to `agent_runs`, `tool_calls` and `app_admin_audit_logs` until
+  the upgrade commits. A deployment that cannot pause them builds them online first,
+  and the migration then keeps them as they are:
+
+  ```sql
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_agent_runs_agent_started ON agent_runs (agent_id, started_at);
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_agent_runs_routine_origin_started ON agent_runs (routine_origin_id, started_at) WHERE routine_origin_id IS NOT NULL;
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_tool_calls_connection_started ON tool_calls (mcp_connection_id, started_at) WHERE mcp_connection_id IS NOT NULL;
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_app_admin_audit_logs_target ON app_admin_audit_logs (organization_id, target_type, target_id, created_at);
+  ```
+
+- Automatic pause and automatic revocation of unused API keys are off by default.
+  Nothing is paused or revoked until an organization switches them on: pausing under
+  **Organization settings → Budget and approvals → Housekeeping**, revocation under
+  **Organization settings → Security → Unused API keys**.
+- Unused time is counted from the upgrade, never from before it. A routine that was
+  already paused gets the upgrade time as its pause date. Read days, search days,
+  answer comparisons and the scheduled-sync record also start with the upgrade, and
+  each rule waits until it has enough of them: 30 days for reads, searches and syncs,
+  and five runs for repeated answers.
+- An agent or workflow already archived takes its archive date from the audit log, or
+  else the upgrade time, so one archived long ago can be suggested for deletion on the
+  first night. An agent created before the upgrade is never suggested for deletion,
+  because whether it was used is not known, and one archived before the upgrade has no
+  record of what its archive turned off, so restoring it offers nothing to turn back on.
+- The nightly pass and the weekly digest run in the existing worker. They need no new
+  setting or service.
+
+## [1.120.0] - 2026-12-10
+
+### Added
+
+- **Two more document parsers: a vision model and a Markdown server.** A collection can
+  read through a vision model behind an OpenAI-compatible API, such as dots.ocr,
+  olmOCR or a Qwen-VL on vLLM, which reads each page as a picture and suits scans,
+  handwriting and complex layouts, or through any server answering the documented
+  [Markdown contract](docs/file-processing.md#markdown-http), such as MinerU or Marker.
+  Both are *Document parser* service connections beside Docling Serve, with a Test
+  that checks the address, the key and, for a vision model, that the model is served.
+- **Organizations choose what reads chat attachments.** Under organization settings,
+  *Reading chat attachments* is the built-in reader, a document parser connection or
+  none, and an agent can choose its own under **Build**. A parser connection reads in
+  the background: the file's chip says it is being read and Send waits for it. An
+  agent with a workspace that opens originals gets the file without waiting for the
+  built-in reader. See [Who reads an attachment](docs/file-processing.md#who-reads-an-attachment).
+- Chats accept code, logs and other plain text (`.log`, `.jsonl`, `.go`, `.rs`,
+  `.java`, `.c`, `.cpp` and more), and operators can list further extensions in
+  `CHAT_EXTRA_UPLOAD_EXTENSIONS`, stored for agents with a workspace without being read.
+- **An App can ask an existing agent to do something.** A page may declare one of its
+  agent's subagents as an action; the person confirms, and the agent runs as them with
+  the request and the App task's files. Every agent run of a task continues one
+  conversation in the task's Project. The agent's questions appear above the page and
+  answering them continues the same run, and the files it presented open or download
+  from where they are kept. See [an agent as an action](docs/artifacts.md#agent-actions).
+- **Continue a failed test run from the failed step.** The canvas run bar offers
+  **Continue**: a test run of the current draft that starts at the failed step, where
+  the unchanged steps before it hand on what they output in the failed run. Steps that
+  decide the route run again, and a loop before the failed step runs its whole body
+  again, side effects included. The run bar keeps its step states after an edit, says
+  **Draft changed since last run**, and shows no state on a step edited since.
+- **Always the live version** in a **Run an agent** step follows the agent's live
+  version at run time, and fails with the reason instead of falling back when it cannot
+  run. The run card names the version that answered.
+- **Reused** and **Pinned** step states in the run view, with the original run's time
+  and link for a reused step, and **Open agent run** with an error reference on a failed
+  agent step.
+- **Keep this input for test runs** in the test dialog pins the input on the trigger,
+  so **Test draft** starts with it. The dialog prefills from the last test, shows each
+  field's type, explains JSON mistakes with their line and column, and formats JSON.
+- **Edited since pinned** warns when a pinned step's settings change after it was
+  pinned. **Pin step** and **Unpin step** are in the step's right-click menu.
+- **Quick Log values.** Messages can use `{{output}}`, `{{input}}` and `{{error}}`, and
+  new quick logs write the step's output or error by default. The message editor lists
+  the values on `{{` and has an insert button. The Logs page shows test runs by default,
+  has a **Test runs** switch and a **Last run only** filter.
+- **Floo** is in the MCP server catalog, under Development: an agent can create, deploy
+  and manage Floo web apps with their hosting, Postgres, auth, scheduled jobs and storage.
+  It connects with a Floo API key.
+
+### Changed
+
+- **A channel's live status speaks the sender's language.** While the agent works, the
+  message it is writing says what it is doing - "Searching the web…", "Preparing the
+  answer…", a browse that needs a person, the elapsed time, Slack's "is thinking…",
+  Discord's "On it." - in the linked member's console language, as the rating card and
+  the commands already do. French is translated; other languages fall back to English.
+- **Data** on a step's parameter is a searchable tree with steps folded until needed,
+  and a text value's preview keeps its line breaks and folds long text.
+- Pinned data is now named **Pin step**, **Unpin step** and **Edit pinned data**.
+- New quick logs write each step's output into their lines by default. Log lines are
+  read by the people who can read the run, so the audience does not change; existing
+  quick logs keep their message.
+- The workflow **Logs** page includes test runs unless its **Test runs** switch is
+  off, so a saved Logs link without `test=0` now shows test lines too. Alert links
+  name `test=0`; the API still leaves test runs out unless `include_test` is set.
+
+### Fixed
+
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
+- With **Tool search** on and search running locally (`keywords`, `local_bm25`, or `auto` on a model without native tool search), the description of `search_tools` now tells the model to look for a tool by the action it performs, such as "search documents", and then to call that tool with the user's question. Before, a model told to search the knowledge base often sent its question to `search_tools` and got an unrelated tool or nothing back, so it searched again or answered without the knowledge base.
+- **Download** and **Open** on a file card in a chat no longer answer "No such file"
+  for a file that is there. The card named the file as the agent's sandbox saw it
+  (`/workspace/report.pdf`) and the workspace listing named it `report.pdf`; the
+  server now matches the two the way the console does, so cards in earlier
+  conversations download too. A file in a workspace too deep or too large for its
+  listing is read from the sandbox host instead of being called missing, a refused
+  download no longer stays on the card once the file can be read, and an agent can
+  no longer present a file outside the workspace's own folders, such as `/tmp`, as
+  a card that could never be opened. Until its listing has answered, a card shows a
+  placeholder instead of flashing "deleted or moved" when a turn ends.
+- **SharePoint and OneDrive sources download their files again on tenants that
+  refuse pre-authenticated URLs.** A sync listed the library and then failed every
+  file with *SharePoint answered HTTP 401*: it fetched each file from the
+  `tempauth` address Graph hands out, which a tenant can already refuse and
+  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
+  `contentStream`, with the app's token, and the worker no longer connects to the
+  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
+  Word **Read document** tools read the same way.
+- A right-button drag on the canvas no longer opens the step picker in Windows browsers.
+- A refused run names the step instead of its id.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0429_document_parser_readers.py` adds the
+  reading state to `chat_files`, the attachment reader to `organizations` and a
+  `model` column to `service_connections`, and renames `docling_connection_id` to
+  `parser_connection_id` in every stored ingestion configuration. A client that sends
+  `docling_connection_id` must send `parser_connection_id`. Downgrading moves
+  collections on a vision model or Markdown server back to PyMuPDF and deletes those
+  connections.
+- New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
+  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800), `CHAT_ATTACHMENT_READS_PER_MINUTE`
+  (20), `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` (60) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
+  (empty). The defaults need no change.
+- Migration `backend/alembic/versions/0430_app_task_conversation.py` adds
+  `conversation_id` to `app_tasks`, the conversation an App task's agent runs continue.
+- Migration `backend/alembic/versions/0431_node_attempt_stand_in.py` adds `node_attempts.stand_in` and
+  `workflow_runs.reused_node_ids`, both nullable, with no backfill.
+
+## [1.119.0] - 2026-12-10
+
+### Added
+
+- **Releases can submit the iPhone app to App Store review.** With the repository
+  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
+  changed since the version on the App Store is processed, attached to a new App Store
+  version with release notes and submitted; it goes live once Apple approves it. A
+  version still in review or a rejection holds later releases in TestFlight, and a
+  manual **App release** run with `app_store` submits anyway. The app now declares
+  standard encryption only, so no export compliance question blocks a submission.
+- **Remove headers and footers** for LiteParse, in a knowledge base's **Edit** dialog and as `liteparse_remove_headers_footers` in the collection's configuration and in an upload's override, on by default. It removes running headers and footers by the same rule as PyMuPDF; off, every line stays.
+- **Maximum picture size** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `image_description.max_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn over more than this share of its page (90% by default; 100 keeps every picture), such as a full-page background or a scan behind its own text, is not described. A page with no text of its own keeps such a picture, so an export that is one image per page, or a scan read with OCR off, is still described. The upload preview lists such pictures as too large, and each picture PyMuPDF does not describe on its own with its reason.
+- PyMuPDF reads more of a PDF's structure. In Markdown output, headings come from the PDF's outline (bookmarks) as `#` headings, bold and italic text is `**bold**` and `*italic*`, and highlighted text is `==highlighted==`. In both outputs, a line that starts with a bullet glyph is a list item, and a footnote linked to its reference moves right after the paragraph that cites it, as `[^1]` and `[^1]: note` in Markdown and `[1]` in plain text. Text set in the Symbol font, such as Greek letters and µ written by Word or LibreOffice, reads as the characters the page shows instead of Latin letters or unreadable codes. A PDF without an outline gets no headings; font sizes are not used to guess them.
+- PyMuPDF keeps a PDF's web links in Markdown output as `[text](address)`, so an agent can give the address to the user. Only `http`, `https` and `mailto` addresses are written; a link inside a table or a heading keeps its text only.
+
+### Fixed
+
+- LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
+- Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
+- PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
+- LiteParse keeps the line breaks inside a table cell as `<br>`, so a cell holding a multi-line SQL statement or a wrapped address no longer reads as one run of words. A cell is changed only where its lines hold exactly the text LiteParse read for it; the text itself never changes.
+- PyMuPDF describes what a page shows rather than only a picture's stored bytes. A photo pasted over part of a diagram, an arrow or label drawn on a screenshot, a white box hiding part of a picture and a clip path cropping it are rendered as the page shows them; pictures overlapping one another, such as a screenshot with an inset zoom, are described once as one picture; a picture hidden under another, placed twice or cut away is not described. A line drawing stored as black ink with a transparency mask is no longer sent to the model as a black box, and a gradient bar with its title over it is described with the title.
+- PyMuPDF no longer takes a frame around a section of text for a drawn figure. A bordered box exported as a one-column table, a heading row over its paragraphs, was rendered as a picture and its heading and paragraphs left the text. Parts of one drawing whose areas overlap, such as boxes fanning out from an order code, are one figure instead of several overlapping ones.
+- LiteParse describes figures a page draws out of lines and shapes (wiring diagrams, flow charts, org charts, charts) as pictures, by the same rule as PyMuPDF: a box's name goes with its figure and leaves the text, while paragraphs and frames around text stay. Overlapping pictures, such as a screenshot with an inset zoom, are described once as one picture. LiteParse exposes no clip paths, so a picture covered or cropped by another is still described as stored.
+- LiteParse writes a PDF's web links in Markdown output on the words they cover. Its own link output dropped some links and put others on the line above, such as `[and lifts on every](…)` for a link on "step-free entrance plan"; links are now placed from the page's link annotations, and a paragraph whose words cannot be matched to its text keeps its text without links. A full stop or comma after a link stays outside it, as in GitHub's links. Only `http`, `https` and `mailto` addresses are written.
+- A PDF's typeset ligatures read as their letters, so `ﬂoor` and `Konﬁguration` read `floor` and `Konfiguration`: in a PyMuPDF knowledge base, where a search for them now finds the passage, and in the text of a PDF attached to a chat, read from a connected account's files or extracted by a workflow's document step. `ß`, umlauts and `œ` are letters, not ligatures, and stay as they are.
+- A link's address no longer goes into a chunk's embedding or its keyword score: `[the pricing page](https://…)` is embedded and scored as `the pricing page`, and Markdown backslash escapes such as `1\. Step` are dropped from the embedded text too. The stored chunk and its citation keep the address. Keyword scoring applies to every chunk at once; a chunk stored before keeps its embedding until the collection is re-ingested.
+- A member of several organizations can attach files in chat again. The console's
+  upload proxy dropped the selected organization, so with no personal or default
+  organization every attachment was refused with 400 (#3989).
+
+### Upgrading
+
+- Re-ingest a PyMuPDF collection with tables exported from Word, and a LiteParse collection with tables whose cells hold several lines, to get the fixed tables.
+- Re-ingest a PyMuPDF collection that describes pictures to get the pictures as the page shows them and the text of framed sections back. Full-page pictures are no longer described; set **Maximum picture size** to 100 to keep describing them.
+- Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
+- Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
+- Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
+
+## [1.118.1] - 2026-12-09
+
+### Changed
+
+- The iPhone app is on the App Store as [AgenticOS by Vstorm](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). The README's download buttons and the mobile guide link to it; Android remains a development build.
+
+### Fixed
+
+- Mac release builds sign the desktop widget with the Developer ID certificate again. In 1.118.0 the widget's temporary keychain was left out of the keychain search list, so `codesign` found no identity and the release shipped without Mac installers.
+
+## [1.118.0] - 2026-12-09
+
+### Added
+
+- Every desktop release also carries its installers under version-free names, such as `AgenticOS_aarch64.dmg` and `AgenticOS_x64-setup.exe`, so `https://github.com/vstorm-co/agenticos/releases/latest/download/<name>` always serves the newest version. The README opens with download buttons for macOS, Windows and Linux that use these links.
+
+### Changed
+
+- The Mac app is signed with the Developer ID of VSTORM SP Z O O and notarized by Apple, so a DMG downloaded in a browser opens without the **Apple could not verify** dialog or a trip to **Privacy & Security → Open Anyway**. The first update from 1.117.0 or earlier changes the app's signing identity, so macOS asks once more for Screen Recording and Microphone access. The install script and the Homebrew tap now check releases against the Developer ID certificate.
+
+### Upgrading
+
+- Mac desktop users who installed 1.117.0 or earlier grant Screen Recording and Microphone again after the first update, because the release certificate changed to Developer ID. `scripts/install_macos.sh` reads the pin from `main`, so it refuses to install a self-signed release (1.117.0 or earlier) by tag; download such a DMG from its release page instead.
+
+## [1.117.0] - 2026-12-09
+
+### Added
+
+- A routine can have its agent's Teams bot post each answer into a Teams group chat, not only a team channel. Under **Also post the answer to Teams** the creator sees the group chats the agent's bot is in that Teams lists their linked account in. A group chat is private to its people, so only the routine's creator can choose one. The post stops when somebody else changes anything but the routine's pause, and Teams is asked again before every post, so a creator who left the chat stops it too. `GET /channels/teams-conversations` takes `agent_id` and lists the caller's own group chats with the channels.
+- A workflow waiting on a person now tells them on the channels they chose. Approvals of **Ask for approval** and **Call an MCP tool** steps, and questions an agent step asks, are a new **Workflow approvals and questions** notification (`workflow_input_requested`), with its own switches for in-app, email, push and linked chats in **Settings > Notifications**; before, a step's approval reached the console only. A tool call an agent step's agent stops on notifies the agent's approval audience as before, and the notification now names the workflow it waits in.
+- A workflow run's page shows what it waits on: a waiting step reads **Waiting for a decision** or **Waiting for an answer**, and **Waiting on your decision** lists the step approvals and the agent steps' tool calls the reader may decide, with the same controls as the Approvals tab. `GET /workflow-approvals` takes `workflow_run_id`, `GET /approvals` takes `run_id` (repeatable), and a waiting step's read carries `waiting_agent_run_id`.
+
+### Changed
+
+- A routine posts into Teams only through its own agent's bot. The picker lists that bot's conversations, and choosing another agent's bot's channel is refused as not found. Routines that already post elsewhere keep posting until their Teams target is changed.
+- The **Run as me** hint says that turning it off runs the routine as the agent, with only the agent's own access. While a routine runs as you and posts into Teams, the Teams field warns that an answer can carry your memory and your own connections into the chat.
+
+### Fixed
+
+- A button pressed in a chat to approve, reject or answer continues the run in the thread's own queue. Before, the run continued beside the thread's queue, so a message sent meanwhile started a second turn that met the busy workspace and was refused with "This conversation's workspace has an active writer or an unresolved revert."; it now waits for the continued run. The press is still acknowledged at once.
+- A run refused while it is being prepared, such as one that finds the conversation's workspace busy, is recorded as failed with the reason straight away. Before, a chat turn committed it as running, and every later message in the thread was refused until the stale-run sweep ended it a few minutes later.
+- A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0428_workflow_input_notices.py` allows the new notification type in `notifications` and `notification_preferences`. Downgrading deletes those notifications and preferences.
+
+## [1.116.0] - 2026-12-09
+
+### Added
+
+- A message can be reported from the flag under it: an agent's answer, or a message a teammate wrote. The report form asks for a reason and an optional note. For a teammate's message it can also block the author. Reporting goes through `POST /conversations/{id}/messages/{message_id}/report`. See [reported messages](docs/governance.md#reported-messages).
+- **Members → Reports** lists reported messages for people whose role holds `members:manage`, filtered by status. **Dismiss** closes a report. **Remove message** deletes the message for everyone and closes every open report about it. These go through `GET /content-reports` and `POST /content-reports/{id}/dismiss` or `/remove-content`. Each new report sends a `content_reported` notification that never quotes the message, and the notification can be turned off per channel in Settings → Notifications.
+- Blocking a member folds their messages to one line for the person who blocked them, in every chat of the organization, with **Show** to open one. **Settings → Account & security → Blocked members** lists blocks with **Unblock** (`GET /users/me/blocks`, `DELETE /users/me/blocks/{user_id}`). The blocked member is not told.
+- The phone app asks once per account, before the first message, for consent to send messages to the AI providers and models the organization configured, and names them. The consent is stored on the account (`GET /users/me/ai-processing`, `POST /users/me/ai-processing/consent`). The web console and the desktop app do not ask.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0427_content_reports.py` creates the `content_reports` and `member_blocks` tables, adds `users.ai_processing_consented_at`, and allows the `content_reported` notification type. Downgrading deletes `content_reported` notifications and preferences, and drops the reports and blocks.
+- Reports are rate limited by `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, 10 an hour per person by default, the same allowance as requests to share a page.
+
+## [1.115.0] - 2026-12-08
+
+### Added
+
+- An agent can show a knowledge base picture in the text it writes as `![caption](picture:<id>)`: the console draws it for readers of the knowledge base, and a table's rich text column keeps its own copy so the table's readers see it. The new workflow step **Markdown to email** turns a rich text cell or an answer into an HTML email body with its table and document images attached inline, ready for the Outlook *Send mail* step.
+- **By document structure** is a new chunking strategy for a knowledge base, in a knowledge base's **Edit** dialog and as `chunking_strategy: "structured"` in the ML `documents/analyze` API. It keeps a heading with the text below it, a table, list or code block in one chunk when it fits, and splits a longer one along its own rows, list items or code lines, repeating the table header or code fence in every piece. Overlap repeats whole blocks only, never a table or part of a split block. Links and images are never cut. The default stays Recursive.
+- **PyMuPDF output** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `pymupdf_output_format` in the collection's configuration and in an upload's override. Markdown, the default, reads tables as tables where they sit on the page; Plain text keeps the earlier output.
+- **Minimum picture size** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `image_description.min_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn smaller than this share of its page (0.5% by default; 0 keeps every picture) is not described. It applies to PyMuPDF, LiteParse and Docling.
+- Indexing describes a document's pictures one at a time and saves each description as soon as the model answers. A picture the provider could not answer for a moment is tried three times with a growing pause, one it rejected is not sent again; a retry or reindex of the same document asks the model only about the pictures it has not described yet. A description is placed in the chunk where its picture stood, as `<image_description id="…">…</image_description>` capped at 1,500 characters or the chunk size, whichever is smaller, so chunks are cut first and a description moves no chunk boundary; only a chunk that several long descriptions take past twice the chunk size is cut again between them. Connector and local folder syncs keep their documents' pictures too.
+- The pictures whose descriptions were indexed are kept with their document, and the Knowledge search capability has a new `view_picture` tool: given the `id` from a search result's `image_description` tag it shows the picture to the model and in the chat, within the same collections the agent may search. Over the API, `GET /kb/{kb_id}/documents/{doc_id}/pictures/{picture_id}` returns a kept picture; the upload preview shows it beside its description. Kept pictures are deleted with their document, knowledge base or organization and are part of a data export.
+- PyMuPDF describes figures drawn out of lines and shapes, such as wiring diagrams and flow charts, while image description is on. Before, such a figure was lost and its labels came out as loose words; now it is rendered as a picture, its labels go with it, and lines PyMuPDF read as a table inside it no longer come out as one.
+- **Remove headers and footers** is a new PyMuPDF setting for a knowledge base, in a knowledge base's **Edit** dialog and as `pymupdf_remove_headers_footers` in the collection's configuration and in an upload's override. On by default. Numbers are now ignored when headers and footers are matched, so a footer carrying the page number is dropped too; turn the setting off to keep every line.
+- **Edit** on a knowledge base's page opens one dialog laid out like Create: the name, who can search it (shown, fixed), the embedding provider, key and address with the model locked, how documents are parsed, and the description. Every change is saved in one request. It replaces the **How documents are read** tab, the **Edit details** menu entry and the separate embeddings and ingestion dialogs.
+- Files added on a knowledge base's page open in an upload preview instead of indexing straight away. **Parse** shows each file beside its parsed text, split into numbered chunks, without indexing anything; **Index** then indexes the batch. Over the API, `POST /kb/{kb_id}/documents?index=false` stores a file without indexing it, `POST /rag/documents/{doc_id}/parse` parses it for a preview, `GET /kb/{kb_id}/documents/{doc_id}` returns one document, and documents carry `parse_state`. Indexing parses the file again, so LlamaParse and Docling bill both parses.
+- The upload preview draws a PDF's pages beside its parsed text and scrolls the two together, page by page. A preview sends nothing to a model: pictures the parser found are framed on their page and shown in the parsed text where their description will go, with the picture cut out of the page and the model that will describe it when the document is indexed; scanned pages left for the model's OCR are counted, and pictures too small to read are listed with the reason. While a collection does not describe pictures, the preview says so and links to its settings. Over the API, the parsed snapshot carries `describes_pictures`, `image_model` and `pictures` (each with a `fate` of `pending` or `too_small`, and `scan` for a whole scanned page), `GET /kb/{kb_id}/documents/{doc_id}/pages` lists a PDF's pages and `GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}` returns one as a JPEG.
+- A knowledge base's Create and Edit dialogs show what a model reads in its own **Read by a model** section, outside the folded parsing details: describing pictures, PyMuPDF's OCR and the model, picked and tuned the way the agent builder picks an agent's.
+- A document shows how many of its pictures could not be described. `GET` on a knowledge base's documents carries `ingestion_warnings.image_description` with `failed` and `total`; it is empty when every picture was described, and a retry clears it.
+
+### Changed
+
+- The setup conversation asks who you are: your name when the account has none, your role, what you work on, and when you work (time zone and working week). These fill **Settings → Profile → What your agents know about you**, and the role and work can be skipped. A member is asked only what their profile is missing. The last turn has one **Go to the chat** button that opens a new chat with AgenticOS (or another published agent that can answer while AgenticOS cannot yet), or with the starting agent an administrator chose for members. The three example tasks and the example screen they opened in the chat were removed, as was the separate language and appearance screen at the start. The language is the conversation's first question, for an owner, an organization administrator and a member alike, so every later question is asked in it.
+
+- The setup conversation keeps its composer at the bottom at one size, as the chat does, instead of swapping it for each question's options. One-tap answers, the language list, the working week and the other forms now appear under the question in the conversation, and the composer says to choose an answer above. Moving to the next question glides the view for about 0.7 s instead of jumping, and the progress bar fills over the same time on the same curve, from the moment an answer is sent; with reduced motion both move at once. A reply taller than the screen, such as the subscriptions, is shown down to its end, where its buttons are.
+
+- The deployment owner's setup conversation first asks who the deployment is for: **A company** or **Just me**. Just me skips the company name, sign-up, two-step sign-in, newcomers and team invitations, keeps the owner in their own space and closes registration, so nobody else can create an account. The summary can turn it into a company later.
+
+### Fixed
+
+- An agent with an answer format, or an agent step asking for one, no longer fails with `AGENT_RUN_FAILED: The agent run stopped with an error` on Claude models that think. Since 1.85.0 the format went to the model as an `answer` tool it had to call, and a Claude model that thinks, which from the 5 family is every one by default, cannot be made to call a tool: it often answered in text, was sent back twice and failed, and on Bedrock the request was refused at once. The format now goes as the provider's own JSON schema output to such a model, and as a required tool call to the others, as before. A failed workflow agent or model step now says why, in the words the run stores, for example which rule of the format the last answer broke, instead of a sentence that names nothing.
+- PyMuPDF tables come out as tables in place. Before, a table's cells came out as loose lines, and a table built from them was appended at the end of the page only where pandas was installed. Text that would read as markup in a PDF page (a line starting `# 3`, `1.`, `- ` or `|`) is now escaped so it stays text.
+- PyMuPDF places a picture by where it sits on the page, in its own column, instead of by the order the PDF draws it in, which put a screenshot after its caption in many exports. A running header or footer is now dropped only from a page's top or bottom margin and only when no other text sits between it and the page's edge, so a body line equal to one stays, and so does a section line repeated under a heading that changes per page.
+- PyMuPDF attaches a picture only to the pages that draw it. Before, a picture a page merely listed in its resources was described on every such page, and a picture drawn inline was missed.
+- PyMuPDF, LiteParse and Docling write a picture's description where the picture sits on the page, instead of at the end of the page, in both output formats. Every place a picture is drawn keeps its own description line, and a chunk's picture count is the descriptions it holds. LiteParse no longer leaves `![](img_…)` file references in the text it indexes, whether or not pictures are described.
+- A picture whose description fails no longer disappears silently: that picture is skipped and the rest are still described. A description model that cannot be used (a rejected key, a missing model or a used-up quota) now fails the document with a clear reason, without retries, instead of indexing it without its pictures. A model that is not found or does not accept images is named as such, with a hint to choose one that reads images.
+- PyMuPDF reads scanned pages with OCR on and picture description off. Before, its OCR used the image model only while pictures were described, so such a collection indexed a scan with no text.
+- The markdown chunking strategy keeps every line as written: no-break spaces, private-use characters (the code some PDFs use for a micro sign), tabs and indentation. It used to filter every line to printable characters and strip it.
+
+- Opening the setup conversation no longer flashes another screen while it loads: the loading state now has the conversation's layout, from the sign-in check onward.
+
+- The setup's last button opens the chat on a deployment served over plain HTTP on a LAN address. The browser has no `crypto.randomUUID` there, so the button failed without leaving the setup.
+
+- Somebody whom sign-up placed in the company is no longer asked, at the top of their setup conversation, to prove their mailbox to see invitations. The setup's last turn mentions invitation-only sign-up only when it switched sign-up to that, and names only the Finish setup items the person will find.
+
+### Upgrading
+
+- Every chunking strategy now removes control characters from a page before it is chunked: NUL, vertical tab and the like are dropped, and a carriage return becomes a line feed. Text that contained them is chunked differently when its document is ingested again; text without them is unchanged. To use the new strategy on an existing knowledge base, choose "By document structure" and ingest its documents again, because chunks already stored keep the strategy they were made with.
+- PyMuPDF collections read Markdown on their next ingest, because the stored configuration has no choice yet. Re-ingest a PyMuPDF collection to get its tables as tables. Choose Plain text in the ingestion settings to keep the previous PyMuPDF output. The ML `documents/analyze` API's PyMuPDF output now has tables and escaped line starts too; the escaping backslashes also reach every chunking strategy's chunks.
+- Ingest a PyMuPDF, LiteParse or Docling document again to get its picture descriptions in place. A Docling collection that describes pictures transfers more data from Docling Serve, because the pictures now come with each result.
+- Knowledge bases on the markdown chunking strategy get different chunk text on their next ingest wherever a line had tabs, leading or trailing spaces, no-break spaces or private-use characters, because lines are no longer stripped or filtered.
+- Docling results are now read up to `DOCLING_MAX_RESULT_MB` (default 256, at least 1); a larger result refuses the document and names the setting. With image description on, pictures come inside the result, so a long, picture-heavy document needs a larger value and a worker with the memory for it (the result is parsed in memory, about twice its size).
+- The migration `0422_rag_picture_warn_cache` adds the `rag_documents.ingestion_warnings` column and the `rag_image_descriptions` table. It runs with the usual upgrade and changes no existing row.
+- The migration `0423_rag_document_parse_state` adds the nullable `rag_documents.parse_state` column. It runs with the usual upgrade and changes no existing row.
+- The migration `0424_rag_document_parse_pictures` adds the nullable `rag_documents.parse_pictures` column. It runs with the usual upgrade and changes no existing row.
+- The migration `0425_rag_document_pictures` adds the `rag_document_pictures` table and removes the retired `image_description.cache_descriptions` switch from stored knowledge base and document configuration; descriptions are now always kept. A request that still sends `cache_descriptions` is refused. Documents indexed before this version have description tags without an `id`, so `view_picture` cannot open their pictures until they are ingested again.
+- The migration `0426_rag_document_parse_dispatch` adds the nullable `rag_documents.parse_dispatch` column, which ties a preview parse to the job that runs it. A preview parse queued before the upgrade fails when it runs; parse that file again.
+- A PyMuPDF collection with OCR on now needs a model, picture description or not: its scanned pages go to the model chosen under **Read by a model**, each one a billed model call. Until one is chosen, uploads, retries and syncs into such a collection are refused with a message saying so. Choose a model in the collection's **Edit** dialog, or turn OCR off to keep such pages unread.
+
+## [1.114.0] - 2026-12-08
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0418_retention_fk_indexes.py` builds 13 partial indexes on `agent_runs`, `workflow_runs` and eight other tables and rebuilds `ix_agent_runs_org_started` with included columns, in the upgrade's transaction. Writes to each table wait while its index builds; the build is proportional to the table's rows. An index that already exists under the same name and is valid is kept, so a deployment can build them beforehand with `CREATE INDEX CONCURRENTLY` (the definitions are in the migration). Let those builds finish first: while one is still running on a table the migration changes, the upgrade stops with the table named instead of dropping the unfinished index, and can be run again once it completes.
+
+- Upgrade the API and workers before using inline event prompt templates. Before downgrading, pause affected routines, finish or cancel their queued activations, and disable their templates.
+
+- Migration `0420_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
+
+- Migration `0421_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization, and records the agent seats reserved by console prompts.
+
+### Added
+
+- **The name set under Admin → Settings → Identity now reaches the agents and the platform's own surfaces.** It names the starter agent new organizations get and its template catalog entry, channel approval prompts for platform tools ("create routine in …"), questions the platform's own tools ask through a coding runtime, and the platform MCP server as Claude or Cursor lists it. A new system variable, `{{platform_name}}`, carries it into agent instructions (an agent that already defined its own `platform_name` keeps that value); the general assistant and the Architect use it, and `{{channel}}` names the web console with it. A deployment that sets no name still reads "AgenticOS". The starter keeps its `@agenticos` handle, an agent already installed keeps its name, and the MCP server picks up a rename on the next restart.
+
+- Event routine prompts can use inline references such as `{{ issue.title }}`. Choose fields from a live or pasted JSON sample, insert them at the cursor, and preview the prompt before saving.
+
+- Inbox shows questions from workflow runs waiting for your input. **Answer** opens the form for that specific step. The question contributes to the Inbox and Dashboard waiting counts until you answer, the question expires or the run ends.
+
+- **The chat sidebar has an Agents section: who is working for you, and who is waiting on you.** It lists your pinned agents, the ones you used recently, and any agent running on your behalf, with the most demanding first. A ring round each face shows its state: a turning green arc while it thinks or runs a tool, amber when it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says the current step and how long it has run. Resting on a row lists every run behind it (chats, routines, channels, work another agent delegated), and clicking opens the conversation or the run, or starts a new chat with an idle agent. Every row also starts a new chat with that agent, busy or not, and a routine's run opens its own chat, whether the routine writes a new chat each run or one shared chat. Only your own runs light it up. Pins are per person. The line under the name says what a run asks of you, the action to approve or its question, or the first line of a finished answer or of why it stopped; from its runs you can approve or reject the parked call and answer a plain question without opening the chat. A run with its browser or desktop open shows a monitor mark and **Watch the screen**, which opens the live view to watch or take over, and a run in a project chat names the project. Presence runs now carry `approvals`, `questions`, `headline`, `live_view`, `project_id` and `project_name`.
+
+- **An agent's page has a Background tab: the work it does with nobody at the keyboard.** Its routines and watches moved there from Availability, under a Needs attention list (a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run, a stopped or failing watch, and routine runs that ended on a problem this week) and above its latest unattended runs, each naming the routine that fired it. Runs listed in run history now carry `trigger_id`.
+
+- **The built-in AgenticOS agent works as a chief of staff.** It hands routine work to the specialist or agent that fits it without asking first, says in its reply who did what, and asks you only for decisions that are yours and for approvals. A new Delegation setting, **Delegate routine work without asking** (`delegate_without_asking`), switches this per agent; AgenticOS ships with it on, and turning it off brings back asking before every hand-off. Routines and watches keep their reviewed delegates. Its instructions now say how to brief a specialist, run independent pieces at once, check a specialist's findings before relying on them and report the result in one voice; in a routine's run it keeps to the routine's scope and ends with a stated assumption rather than a blocking question; and it reports an action that a page, email or file asks for instead of taking it.
+
+- **Several agents can answer in one console chat.** Type `@` and pick an agent under **Bring into this chat**: it answers your message and takes part from then on, so naming it, or another agent taking part, chooses who answers next, and a message naming several gets an answer from each in turn. Each answers with its own instructions, model, tools and memory and reads the others' answers as theirs. An agent can pass the turn to another one in the chat with a visible `pass_turn` hand-over, up to three times per message, in addition to the replies you explicitly request. Organizations cap how many agents take part in one chat with **Agents in one chat** under Budget and approvals (`max_agents_per_chat`, 6 by default, up to 20). Channels keep one agent per conversation.
+
+- **Answers in chat draw more than text.** A `mermaid` block becomes a diagram, `$$ ... $$` becomes display math, a `diff` block becomes a redline, tables sort by the header you click, and hovering a citation previews its source. See [What an answer can show](docs/console.md#answer-rendering).
+
+### Changed
+
+- Listing runs no longer reads a parked run's saved history (`paused_state`, up to megabytes) or a test run's spec, which no listing shows. The desktop and phone apps poll the listing while they are open. An idle worker pool now looks for due jobs every 15 seconds instead of 5, so a job with a `run_after`, such as a workflow timer or a retry, may start up to 15 seconds late; enqueued jobs still start at once.
+
+- **Retention sweeps, budget checks and background sessions do less work.** Thirteen foreign keys the retention sweeps delete through are now indexed, so a sweep no longer reads a whole child table for every deleted conversation, run or workflow run; the one on `agent_runs.conversation_id` also serves every read of a conversation's runs. The budget check before each model request reads the month's spend from the index alone instead of fetching every run of the month. A parked run's state and a conversation's summary are stored with lz4 from now on, where Postgres supports it. Background sessions share one pool-less engine instead of building and initializing one per session; each session still has a connection of its own.
+
+- Workflow proposals open in a dedicated review dialog from Inbox and Activity approvals. Long documents stay out of the queue, and the decision controls stay visible while you read.
+
+- **An opened tool step reads its result instead of printing it.** A web search shows the sites it found and a knowledge search its passages again, and every other tool, an MCP server's included, shows its input and output as fields, a table for a list of records, links, dates and Markdown rather than raw JSON. **Show raw** beside the step shows the exact arguments and output.
+
+- On a phone: diagrams fit the screen, a tool step's details use the full width without a frame round them, notification settings keep the channel names pinned above the switches, a routine's agent stays on one line with its schedule, the knowledge-base tabs size to their labels, and the admin user list no longer runs its badges into the 2FA column. A run working for over an hour says `4h 44m` rather than `284m 56s`.
 
 ### Fixed
 
@@ -40,14 +402,20 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The chat sidebar clears a completed run as soon as the chat hears it ended, including after reconnecting. Other active runs in the same chat still show as working (#3845).
 
-### Upgrading
+- macOS notifications from the desktop app were all refused by macOS, because the app mixed the modern and legacy notification APIs: it asked for permission through UserNotifications and delivered through the legacy `NSUserNotificationCenter`. They now go through the modern one, with the same click, Approve and Reject behaviour.
 
-- Housekeeping adds migrations `0418_routine_archive` to `0428_watch_run_last_uses`. `0419_resource_last_uses` backfills each resource's last use by reading the run, search, tool-call and channel history once. It adds no index to those tables, so on a large database the upgrade can take a while. Plan it outside busy hours.
-- Unused time is counted from the upgrade, never from before it. A routine that was already paused gets the upgrade time as its pause date.
-- An agent or workflow that is already archived takes its archive date from the audit log, or else the upgrade time. A workflow archived long ago can therefore be suggested for deletion on the first night. An agent created before the upgrade is never suggested for deletion, because whether it was used is not known.
-- Read days, search days, answer comparisons and the scheduled-sync record start with the upgrade. Each rule waits until it has enough of them: 30 days for reads, searches and syncs, and five runs for repeated answers.
-- Agents archived before the upgrade have no record of what their archive turned off, so restoring one offers nothing to turn back on.
-- The nightly pass runs in the existing worker, after the daily usage aggregation. It needs no new setting or service.
+- The desktop app notifies a new approval and a new inbox item while its window is closed to the tray. The hidden console stopped checking the approval queue and the unread count until the window was shown again, so nothing was notified until the person had already opened the app.
+
+- A hosted browser address that still carries its key in the query is refused at publish, so a key pasted with the provider's full URL no longer ends up in the agent's spec and YAML export. The capability reference shows how to split such an address between `hosted_url`, `hosted_key_param` and the vault.
+
+- **An approved web chat run continues on the server, not inside the browser's request.** Deciding the last pending approval of a web chat run made the browser call `POST /runs/{id}/resume`, and the rest of the run - every later model call, tool and delegation - ran inside that one request. Behind a proxy that ends slow requests the chat was cut off and offered to continue again while the run went on with nothing able to stop it, its delegations unreadable until it ended, and new messages refused because the conversation's workspace was still taken. A person's decision now queues a `continue-web-chat` job in the decision's transaction and answers `continues_in_chat: true`, so the browser does not resume the run as well; the chat follows the continuation as a live turn. The job has a second attempt, which goes ahead only while the run still waits on that decision, and an away chat starter receives the outcome through their inbox and enabled channels. A key's decision, a call an MCP app asked for and a run in no conversation are unchanged.
+- **A web chat run whose continuation could not move it is ended.** The approvals sweep, which ended only channel runs, now also ends a web chat run still parked 15 minutes after its last decision once its `continue-web-chat` job has finished, and the conversation says why. A job still queued behind other runs, and a web run decided through the API with no job queued, are left alone. The sweep runs every five minutes instead of hourly, so the 15 minutes are not stretched to 75; it also denies expired approvals on that tick.
+- Model provider classes are imported when the API starts rather than inside the first run that builds one. Importing a provider SDK could take tens of seconds on a loaded host and blocked the event loop, long enough for the watchdog to end the process in the middle of a run.
+
+- With a picked model, the chat usage ring uses that profile's window and
+  applies any smaller window set explicitly in Long conversations (#3847).
+
+- A link to a chat conversation no longer opens an empty chat when the conversation loads slowly or the request fails: the address keeps its `?id=` and the error is shown. Only a conversation that is gone or not yours is closed.
 
 ## [1.113.0] - 2026-12-08
 
@@ -24249,7 +24617,15 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...HEAD
+[1.120.0]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...v1.120.0
+[1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
+[1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
+[1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
+[1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
+[1.116.0]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...v1.116.0
+[1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
+[1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0
 [1.113.0]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...v1.113.0
 [1.112.0]: https://github.com/vstorm-co/agenticos/compare/v1.111.0...v1.112.0
 [1.111.0]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...v1.111.0

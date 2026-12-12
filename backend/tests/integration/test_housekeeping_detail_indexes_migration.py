@@ -45,9 +45,9 @@ def _load_migration() -> ModuleType:
         Path(__file__).resolve().parents[2]
         / "alembic"
         / "versions"
-        / "0437_housekeeping_detail_indexes.py"
+        / "0451_housekeeping_detail_indexes.py"
     )
-    spec = importlib.util.spec_from_file_location("mig_0437_under_test", path)
+    spec = importlib.util.spec_from_file_location("mig_0451_under_test", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

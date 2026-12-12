@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.agents.capabilities import load_builtins
-from app.agents.spec import AgentSpec, OrgMcpServerRef
+from app.agents.spec import AgentSpec, AttachmentReaderSpec, OrgMcpServerRef
 from app.core.exceptions import BadRequestError
 from app.schemas.resource_bundle import (
     BundleContentLayer,
@@ -24,6 +24,7 @@ from app.services.portability.contracts import (
     owner_key,
     verify_references,
 )
+from app.services.portability.mapping import rebind_definition
 from app.services.portability.snapshots import agent_snapshot
 
 
@@ -157,6 +158,26 @@ def test_unsupported_and_invalid_definitions_are_refused_without_input_echoes() 
             resource.model_copy(update={"definition": {"name": "", "content": "SECRET BODY"}})
         )
     assert "SECRET BODY" not in str(exc.value.details)
+
+
+def test_skipping_a_reader_s_connection_drops_the_reader_override() -> None:
+    """The agent then reads as its organization does (Codex on #3991)."""
+    load_builtins()
+    spec = AgentSpec(
+        name="Agent",
+        attachment_reader=AttachmentReaderSpec(kind="connection", connection_id=uuid4()),
+    )
+    resource = agent_snapshot(spec).resources[0]
+    assert binding_omissions(resource) == {
+        ("attachment_reader", "connection_id"): ("attachment_reader",)
+    }
+    skipped = rebind_definition(
+        resource,
+        {reference.target: None for reference in resource.references},
+        omit=binding_omissions(resource),
+    )
+    assert "attachment_reader" not in skipped.definition
+    assert AgentSpec.model_validate(skipped.definition).attachment_reader is None
 
 
 def test_skip_removes_a_whole_mcp_binding_without_rewriting_its_policy() -> None:

@@ -161,7 +161,7 @@ export default function RAGPage() {
       >
         <div className="flex min-w-0 items-center gap-3">
           <TabsList
-            className="min-w-0 flex-1 max-md:grid max-md:grid-cols-3 max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-w-0 max-md:[&>button]:px-1.5 max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
+            className="min-w-0 flex-1 max-md:[&_svg]:hidden max-md:[&>button]:min-w-0 max-md:[&>button]:flex-auto max-md:[&>button]:px-1.5 max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
             data-tour="knowledge-tabs"
           >
             <TabsTrigger value="bases">

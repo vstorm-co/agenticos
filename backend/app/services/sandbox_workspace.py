@@ -378,14 +378,15 @@ def browsable(entries: list[FileInfo]) -> list[FileInfo]:
     itself beside its files, and with the files dropped it read as an empty
     folder the agent had made for nothing.
     """
+    return [entry for entry in entries if not hidden_from_browser(str(entry.get("path", "")))]
 
-    def hidden(path: str) -> bool:
-        relative = path.lstrip("/").rstrip("/")
-        if f"{relative}/".startswith(NOT_BROWSABLE):
-            return True
-        return any(segment in TOOLING_DIRS for segment in relative.split("/"))
 
-    return [entry for entry in entries if not hidden(str(entry.get("path", "")))]
+def hidden_from_browser(path: str) -> bool:
+    """Whether a workspace path is one `browsable` leaves out of every listing."""
+    relative = path.lstrip("/").rstrip("/")
+    if f"{relative}/".startswith(NOT_BROWSABLE):
+        return True
+    return any(segment in TOOLING_DIRS for segment in relative.split("/"))
 
 
 @dataclass(frozen=True)
@@ -2880,7 +2881,8 @@ class SandboxWorkspaceService:
         # container-backed host raises the same way for "no such file" as for "this
         # host cannot be read", so without this a missing file is reported as a
         # configuration problem - and 400 is the wrong answer to a typo in a path.
-        if _absent(row, contents, path):
+        located = _locate(row, contents, path)
+        if located is None:
             raise NotFoundError(message="No such file", details=details)
         if row.backend == "state":
             state = self._state_bytes(row, path)
@@ -2888,13 +2890,13 @@ class SandboxWorkspaceService:
                 raise NotFoundError(message="No such file", details=details)
             return state
 
-        raw = await self._read_bytes_from(ctx, row, path)
+        raw = await self._read_bytes_from(ctx, row, located.path, unlisted=located.unlisted)
         if raw is None:
             raise NotFoundError(message="No such file", details=details)
         return raw
 
     async def _read_bytes_from(
-        self, ctx: AuthContext, row: AgentWorkspace, path: str
+        self, ctx: AuthContext, row: AgentWorkspace, path: str, *, unlisted: bool = False
     ) -> bytes | None:
         """One file's bytes off a container-backed host's volume.
 
@@ -2904,6 +2906,11 @@ class SandboxWorkspaceService:
         arrived later, because a PNG decoded to text and re-encoded is a corrupt PNG.
         Then `read` turned out to be the *model's* read, numbering every line, so the
         text path moved onto this too.
+
+        Args:
+            unlisted: The listing was cut short before it reached this path, so
+                the host's own 404 is the only word on whether it exists, and
+                answers `None` like a stored workspace without the file.
         """
         async with self._archive(ctx, row) as archive:
             if archive is None:
@@ -2913,6 +2920,8 @@ class SandboxWorkspaceService:
                     archive.read_bytes, row.session_id or row.scope_key, path
                 )
             except Exception as exc:
+                if unlisted and isinstance(exc, WorkspaceArchiveError) and exc.status_code == 404:
+                    return None
                 # A 400 naming the reason rather than a 404: the file is listed, so
                 # "missing" is the one thing this is not.
                 raise BadRequestError(
@@ -3060,10 +3069,10 @@ class SandboxWorkspaceService:
     async def read_file_of(self, ctx: AuthContext, workspace_id: UUID, *, path: str) -> str | None:
         """One file's text from a workspace addressed by its own id."""
         row = await self._workspace_of(ctx, workspace_id)
-        contents = await self._browsable(ctx, row)
-        if _absent(row, contents, path):
+        located = _locate(row, await self._browsable(ctx, row), path)
+        if located is None:
             return None
-        return await self._read_from(ctx, row, path)
+        return await self._read_from(ctx, row, located.path, unlisted=located.unlisted)
 
     async def listing(
         self, ctx: AuthContext, *, conversation_id: UUID
@@ -3173,7 +3182,9 @@ class SandboxWorkspaceService:
             return None
         return await self._read_from(ctx, row, path)
 
-    async def _read_from(self, ctx: AuthContext, row: AgentWorkspace, path: str) -> str | None:
+    async def _read_from(
+        self, ctx: AuthContext, row: AgentWorkspace, path: str, *, unlisted: bool = False
+    ) -> str | None:
         """One file out of one workspace, as its own text.
 
         Shared by the two ways a workspace is addressed - through its conversation
@@ -3195,7 +3206,7 @@ class SandboxWorkspaceService:
         raw = (
             self._state_bytes(row, path)
             if row.backend == "state"
-            else await self._read_bytes_from(ctx, row, path)
+            else await self._read_bytes_from(ctx, row, path, unlisted=unlisted)
         )
         if raw is None:
             return None
@@ -3413,19 +3424,95 @@ def _refused_this_file(refused: BadRequestError) -> bool:
     return isinstance(cause, WorkspaceArchiveError) and cause.status_code in (400, 404)
 
 
-def _absent(row: AgentWorkspace, contents: WorkspaceContents, path: str) -> bool:
-    """Whether a listing that could be read says this path is not in it.
+@dataclass(frozen=True)
+class _Located:
+    """Where a host is asked for a file, as `_locate` found it."""
+
+    path: str
+    """The path in the listing's own spelling, or as asked where it has none."""
+
+    unlisted: bool
+    """A listing cut short did not reach it, so only the host can say it is absent."""
+
+
+def _locate(row: AgentWorkspace, contents: WorkspaceContents, path: str) -> _Located | None:
+    """The listing's spelling of `path`, or `None` where a readable listing lacks it.
+
+    A reference to a file does not always spell it the way the host lists it.
+    `present_file` names the path the agent's workspace resolved -
+    `/workspace/report.pdf` - where the host lists `report.pdf`, so a card that
+    named its file exactly was refused "No such file" until the console happened
+    to hold a fresh listing and sent the listing's spelling instead. The match is
+    the console's own (`listedEntry` in `frontend/src/lib/presented-file.ts`):
+    exact first, then without a leading `./` or `/`, then, in an agent's
+    workspace, without its `workspace/` mount.
 
     Only asked of a workspace kept on a host. A stored one answers from its own
-    document, so a listing is never its oracle. An unreadable listing answers
-    `False`: it knows nothing, and a "no such file" built on it would be a
-    confident wrong answer.
+    document, so a listing is never its oracle. An unreadable listing knows
+    nothing, and a "no such file" built on it would be a confident wrong answer;
+    nor does a truncated one, which stops at a depth or a count the file may lie
+    past, so a path it lacks is left for the host to answer.
+
+    A path the listing would hide is refused before either. The listing is what
+    keeps `skills/`, `.agenticos/` and the tooling folders out of reach of these
+    reads, so a listing that knows nothing must not hand them to the host - in
+    whichever spelling the host would resolve to them.
+
+    An agent's `/workspace/q3.xlsx` is the host's `q3.xlsx`, so that file is
+    matched before a `workspace/q3.xlsx` the agent made in a folder of that name.
     """
     if row.backend == "state":
-        return False
+        return _Located(path=path, unlisted=False)
+    if any(hidden_from_browser(spelling) for spelling in _host_spellings(row, path)):
+        return None
     if contents.unreadable_reason is not None or not contents.entries:
-        return False
-    return all(str(entry.get("path")) != path for entry in contents.entries)
+        return _Located(path=path, unlisted=False)
+    listed = [str(entry.get("path")) for entry in contents.entries]
+    if path in listed:
+        return _Located(path=path, unlisted=False)
+    spellings: tuple[Callable[[str], str], ...] = (
+        (_bare_path,) if row.project_id is not None else (_as_host_reads, _bare_path, _below_mount)
+    )
+    for spelling in spellings:
+        wanted = spelling(path)
+        match = next((entry for entry in listed if spelling(entry) == wanted), None)
+        if match is not None:
+            return _Located(path=match, unlisted=False)
+    return _Located(path=path, unlisted=True) if contents.truncated else None
+
+
+def _bare_path(path: str) -> str:
+    """A path without a leading `./` or `/`, as the console compares them."""
+    return path.removeprefix("./").lstrip("/")
+
+
+def _below_mount(path: str) -> str:
+    """A bare path without the `workspace/` an agent's container mounts it under."""
+    return _bare_path(path).removeprefix("workspace/")
+
+
+def _as_host_reads(path: str) -> str:
+    """An agent's path as its host resolves it: `/workspace/x` is `x`.
+
+    Only an absolute path is taken below the mount. A relative `workspace/x` is a
+    folder the agent named `workspace`, and stays one.
+    """
+    bare = _bare_path(path)
+    return bare.removeprefix("workspace/") if path.startswith("/workspace/") else bare
+
+
+def _host_spellings(row: AgentWorkspace, path: str) -> set[str]:
+    """The workspace-relative paths a host could resolve `path` to.
+
+    `.` segments and repeated slashes are dropped as the host drops them; a climb
+    with `..` stays in, for the host to refuse. An absolute path under an agent's
+    `/workspace` mount resolves below it, and is also checked as spelled.
+    """
+    parts = [part for part in PurePosixPath(path).parts if part not in (".", "/")]
+    spellings = {"/".join(parts)}
+    if row.project_id is None and path.startswith("/") and parts[:1] == ["workspace"]:
+        spellings.add("/".join(parts[1:]))
+    return spellings
 
 
 def stored_entries(files: dict[str, FileData], directories: Sequence[str] = ()) -> list[FileInfo]:

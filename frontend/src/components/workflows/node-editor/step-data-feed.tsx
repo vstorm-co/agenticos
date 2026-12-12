@@ -72,14 +72,14 @@ function RunFeed({
   watched: boolean;
   accept: (runId: string, createdAt: string | null, data: Record<string, StepData>) => void;
 }) {
-  const { run, nodes } = useWorkflowRun(runId);
+  const { run, nodes, graph } = useWorkflowRun(runId);
   const finishTesting = useWorkflowEditorStore((state) => state.finishTesting);
 
   useEffect(() => {
-    const data = stepDataOf(runId, nodes);
+    const data = stepDataOf(runId, nodes, graph);
     if (run !== null && Object.keys(data).length > 0)
       accept(runId, run.created_at ?? run.started_at, data);
-  }, [runId, run, nodes, accept]);
+  }, [runId, run, nodes, graph, accept]);
 
   const ended = watched && run !== null && isRunTerminal(run.status);
   useEffect(() => {

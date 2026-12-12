@@ -17,7 +17,7 @@ import type { NodeInstance } from "@/lib/workflows/types";
 
 /** The agent, model, table or workflow a step is set to work with, by the id its config pins. */
 export type ResourcePin =
-  | { kind: "agent"; id: string; versionId: string | null }
+  | { kind: "agent"; id: string; versionId: string | null; followLive?: true }
   /** An agent configured in the step itself, known by the name it was given there. */
   | { kind: "inline_agent"; name: string }
   | { kind: "model"; id: string }
@@ -37,7 +37,13 @@ export function resourcePin(instance: NodeInstance): ResourcePin | null {
   if (inlineName !== null) return { kind: "inline_agent", name: inlineName };
   const agentId = stringAt(config.agent, "agent_id");
   if (agentId !== null) {
-    return { kind: "agent", id: agentId, versionId: stringAt(config.agent, "version_id") };
+    const live = (config.agent as Record<string, unknown>).follow_live === true;
+    return {
+      kind: "agent",
+      id: agentId,
+      versionId: stringAt(config.agent, "version_id"),
+      ...(live ? { followLive: true as const } : {}),
+    };
   }
   const modelId = stringAt(config, "model_profile_id");
   if (modelId !== null) return { kind: "model", id: modelId };
@@ -94,12 +100,24 @@ export function InlineAgentTile({
 
 type Fallback = { fallback: string | null };
 
-function AgentLine({ pin, fallback }: { pin: Extract<ResourcePin, { kind: "agent" }> } & Fallback) {
+function AgentLine({
+  pin,
+  fallback,
+  agentVersion,
+}: {
+  pin: Extract<ResourcePin, { kind: "agent" }>;
+  agentVersion: number | null;
+} & Fallback) {
   const t = useTranslations("workflows");
   const { agents } = useAgents();
   const { versions } = useAllAgentVersions(pin.id);
   const agent = agents.find((candidate) => candidate.id === pin.id);
   if (agent === undefined) return fallback;
+  if (pin.followLive === true) {
+    return agentVersion === null
+      ? t("cardAgentLive", { name: agent.name })
+      : t("cardAgentLiveVersion", { name: agent.name, version: agentVersion });
+  }
   const version = versions.find((candidate) => candidate.id === pin.versionId);
   return version === undefined
     ? agent.name
@@ -128,9 +146,19 @@ function WorkflowLine({ id, fallback }: { id: string } & Fallback) {
  * for the line under the card's title. While the lists load, or for an id the
  * caller cannot see, `fallback`: what kind of step it is.
  */
-export function ResourceLine({ pin, fallback }: { pin: ResourcePin } & Fallback) {
+export function ResourceLine({
+  pin,
+  fallback,
+  agentVersion = null,
+}: {
+  pin: ResourcePin;
+  /** The version a run's agent used, for an agent that follows the live version. */
+  agentVersion?: number | null;
+} & Fallback) {
   if (pin.kind === "inline_agent") return pin.name;
-  if (pin.kind === "agent") return <AgentLine pin={pin} fallback={fallback} />;
+  if (pin.kind === "agent") {
+    return <AgentLine pin={pin} fallback={fallback} agentVersion={agentVersion} />;
+  }
   if (pin.kind === "model") return <ModelLine id={pin.id} fallback={fallback} />;
   if (pin.kind === "table") return <TableLine id={pin.id} fallback={fallback} />;
   return <WorkflowLine id={pin.id} fallback={fallback} />;

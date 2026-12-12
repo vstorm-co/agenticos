@@ -200,7 +200,7 @@ handlers and CLI commands open `get_db_context()`, and worker tasks
 they commit on a clean exit of their own `async with` and start their deferred
 work in the same place — which has nothing to do with a response.
 
-Channel admission also commits before run preparation: `ChannelMessageRouter._route_inner` saves the admitted identity, session and conversation after access and rate-limit checks. Platform MCP credentials use an independent transaction and reference that conversation; a flush alone is not visible there. If admission cannot commit, preparation does not start.
+Channel admission also commits before run preparation: `ChannelMessageRouter._route_inner` saves the admitted identity, session and conversation after access and rate-limit checks. Platform MCP credentials use an independent transaction and reference that conversation; a flush alone is not visible there. If admission cannot commit, preparation does not start. The message's stored attachments are committed again before the run, because the turn reads them in sessions of its own while a document parser reads them in the background.
 
 Personal coding sessions also cross external-effect boundaries: `PersonalCodingSessionFactory` commits private workspace ownership before opening credential-bearing work, then commits the initial source and admission audit before the native task. Shielded terminal cleanup commits retention or queued remote teardown even when a task raises or is cancelled. Account consent changes and owner deletion queue container cleanup in their own transaction before account/workspace rows cascade. A rollback retains both the session metadata and its remote-cleanup obligation.
 
@@ -894,10 +894,12 @@ Upload (POST /files/upload)
 | Text | .txt, .md | UTF-8 decoded directly |
 
 ### Parser selection
-Chat attachments are read with PyMuPDF and are not configurable: an attachment
-belongs to no collection, so there is no stored configuration to read a parser
-choice from. Parser selection applies to knowledge collections, where it is a
-per-collection setting.
+A chat attachment is read by the reader its organization chose, unless the
+agent's spec names another: the built-in readers, a document parser connection
+(Docling Serve, a vision model or a Markdown server) or none. A connection reads
+in a background job, and the turn waits for it. A knowledge collection chooses
+its parser in its own ingestion configuration. See
+[Who reads an attachment](file-processing.md#who-reads-an-attachment).
 
 ### Storage
 

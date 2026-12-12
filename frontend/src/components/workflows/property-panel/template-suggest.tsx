@@ -18,6 +18,8 @@ export interface Suggestion {
   path: string;
   /** What it holds - the declared type, or what a test run saw. */
   type: string;
+  /** Offered only once something is typed after `{{`, not in the list a bare `{{` opens. */
+  typedOnly?: boolean;
 }
 
 /** How deep a run's data is offered inside a value with no declared shape. */
@@ -82,6 +84,7 @@ export function matchSuggestions(suggestions: readonly Suggestion[], query: stri
   const wanted = query.toLowerCase();
   const inner = (suggestion: Suggestion) => `${suggestion.step}${suggestion.path}`.toLowerCase();
   return suggestions
+    .filter((suggestion) => !(suggestion.typedOnly && wanted === ""))
     .filter((suggestion) => inner(suggestion).includes(wanted))
     .sort((a, b) => Number(inner(b).startsWith(wanted)) - Number(inner(a).startsWith(wanted)))
     .slice(0, SHOWN_SUGGESTIONS);
@@ -96,11 +99,14 @@ export function SuggestionList({
   id,
   suggestions,
   active,
+  label,
   onPick,
 }: {
   id: string;
   suggestions: readonly Suggestion[];
   active: number;
+  /** What the list is called, when it is not the earlier steps' values. */
+  label?: string;
   onPick: (suggestion: Suggestion) => void;
 }) {
   const t = useTranslations("workflows");
@@ -108,7 +114,7 @@ export function SuggestionList({
     <ul
       id={id}
       role="listbox"
-      aria-label={t("templateSuggestions")}
+      aria-label={label ?? t("templateSuggestions")}
       className="bg-popover text-popover-foreground border-border absolute top-full left-0 z-30 mt-1 max-h-56 w-full max-w-md overflow-y-auto rounded-md border p-1 shadow-md"
     >
       {suggestions.map((suggestion, index) => (
@@ -126,15 +132,27 @@ export function SuggestionList({
             index === active && "bg-accent",
           )}
         >
-          <span className="min-w-0 truncate">
-            <span className="text-[var(--domain-build)]">{suggestion.step}</span>
-            <span className="text-[var(--domain-workspace)]">{suggestion.path}</span>
-          </span>
-          <span className="text-muted-foreground shrink-0 font-mono text-[11px]">
-            {suggestion.type}
-          </span>
+          <SuggestionLabel suggestion={suggestion} />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A suggestion's name, step and path in their colours, and its type beside it. */
+export function SuggestionLabel({ suggestion }: { suggestion: Suggestion }) {
+  return (
+    <>
+      <span className="min-w-0 truncate">
+        <span className="text-[var(--domain-build)]">{suggestion.step}</span>
+        <span className="text-[var(--domain-workspace)]">{suggestion.path}</span>
+      </span>
+      <span
+        title={suggestion.type}
+        className="text-muted-foreground max-w-[60%] min-w-0 truncate font-mono text-[11px]"
+      >
+        {suggestion.type}
+      </span>
+    </>
   );
 }

@@ -50,6 +50,12 @@ class ChannelObservation(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_channel_observations_conversation_id",
+            "conversation_id",
+            postgresql_where=text("conversation_id IS NOT NULL"),
+        ),
         UniqueConstraint("exposure_id", "platform_chat_id", name="uq_channel_observation_thread"),
         Index("ix_channel_observations_due", "next_check_at"),
     )

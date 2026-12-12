@@ -267,9 +267,9 @@ export function VisualFrame({
   const iframe = (
     <iframe
       ref={frame}
-      src={visualFrameUrl(artifactUrl)}
+      src={visualFrameUrl(artifactUrl, { diagram: kind === "mermaid" })}
       title={title}
-      sandbox={ARTIFACT_SANDBOX}
+      sandbox={kind === "mermaid" ? "allow-scripts" : ARTIFACT_SANDBOX}
       referrerPolicy="no-referrer"
       scrolling={fill ? undefined : "no"}
       // The drawing reads `prefers-color-scheme`, which inside a frame follows

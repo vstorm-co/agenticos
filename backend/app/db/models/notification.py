@@ -85,6 +85,13 @@ class NotificationEventType(enum.StrEnum):
     HOUSEKEEPING_DIGEST = "housekeeping_digest"
     # A routine archived or restored because its agent was, told to whoever answers for it.
     ROUTINE_MOVED_WITH_AGENT = "routine_moved_with_agent"
+    # Somebody reported a message, or blocked its author: told to those who hold
+    # `members:manage`, who dismiss the report or remove the message.
+    CONTENT_REPORTED = "content_reported"
+    # A workflow waits on a person: a `human.approval` or `mcp.call` step's approval,
+    # or a question its agent step asked. Apart from `WORKFLOW_NOTIFICATION`, so a
+    # person can be told of these in a chat without every step's message (#3938).
+    WORKFLOW_INPUT_REQUESTED = "workflow_input_requested"
 
 
 class NotificationChannel(enum.StrEnum):
@@ -215,7 +222,7 @@ class Notification(Base, TimestampMixin):
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
             "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest', "
-            "'routine_moved_with_agent')",
+            "'routine_moved_with_agent', 'content_reported', 'workflow_input_requested')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

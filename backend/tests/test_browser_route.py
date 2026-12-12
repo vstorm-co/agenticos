@@ -180,6 +180,38 @@ class TestTheBindingsSettings:
             ),
             ({"connection": "hosted"}, True, "Say where the hosted browser is"),
             ({"connection": "hosted", "hosted_url": "https://h.example.com"}, True, "wss"),
+            (
+                {"connection": "hosted", "hosted_url": "wss://h.example.com/c?apiKey=k1"},
+                True,
+                "Take apiKey out of the hosted browser's address",
+            ),
+            (
+                {
+                    "connection": "hosted",
+                    "hosted_url": "wss://h.example.com/connect/br_1?token=",
+                    "hosted_key_param": "token",
+                },
+                True,
+                "Take token out of the hosted browser's address",
+            ),
+            (
+                {"connection": "hosted", "hosted_url": "wss://[h.example.com"},
+                True,
+                "Use a valid address with a host",
+            ),
+            (
+                {"connection": "hosted", "hosted_url": "wss://h.example.com/" + "a" * 8192},
+                True,
+                "address is too long",
+            ),
+            (
+                {
+                    "connection": "hosted",
+                    "hosted_url": "wss://h.example.com/?" + "&".join(["region=eu"] * 129),
+                },
+                True,
+                "address has too many query parameters",
+            ),
             ({"timezone": "Mars/Olympus"}, False, "not an IANA time zone"),
         ],
     )
@@ -189,6 +221,18 @@ class TestTheBindingsSettings:
         problems = connection_problems(WebBrowserConfig(**config), has_secret=has_secret)
         assert len(problems) == 1
         assert problem in problems[0]
+
+    def test_a_hosted_address_keeps_its_other_query_and_never_echoes_a_key(self):
+        config = WebBrowserConfig(
+            connection="hosted",
+            hosted_url="wss://h.example.com/connect/br_1?region=eu",
+            hosted_key_param="token",
+        )
+        assert connection_problems(config, has_secret=True) == []
+        leaked = WebBrowserConfig(
+            connection="hosted", hosted_url="wss://h.example.com/c?apiKey=s3cret"
+        )
+        assert "s3cret" not in connection_problems(leaked, has_secret=True)[0]
 
     def test_a_socks_proxy_without_a_password_is_fine(self):
         config = WebBrowserConfig(connection="proxy", proxy_url="socks5://p.example.com:1080")

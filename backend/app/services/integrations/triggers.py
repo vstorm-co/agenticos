@@ -266,12 +266,7 @@ async def poll_account(db: AsyncSession, account: McpConnection) -> int:
                         seen_deliveries=seen,
                     )
                     for decision in batch.decisions:
-                        await triggers.queue_fire(
-                            decision.trigger_id,
-                            organization_id=organization_id,
-                            event_context=decision.event_context,
-                            source_policy_id=decision.source_policy_id,
-                        )
+                        await triggers.queue_matched_event(decision)
                     group_queued += len(batch.decisions)
                     throttled = throttled or batch.throttled
                 next_cursor = _CURSOR.validate_python(read.cursor)

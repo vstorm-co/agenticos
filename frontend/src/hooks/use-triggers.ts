@@ -19,6 +19,16 @@ import type {
   TriggerUpdate,
 } from "@/types/triggers";
 
+export function useEventPromptPreview(agentId: string) {
+  return useMutation({
+    mutationFn: (draft: { prompt: string; sample: Record<string, unknown> }) =>
+      apiClient.post<{ rendered_prompt: string }>(
+        `/agents/${agentId}/triggers/preview-event-prompt`,
+        draft,
+      ),
+  });
+}
+
 /**
  * One agent's schedules and event triggers, and the writes that change them.
  *

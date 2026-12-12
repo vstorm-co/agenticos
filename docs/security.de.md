@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "bd31f2aec810"
 ---
 
 # Sicherheit { #security }
@@ -303,6 +303,11 @@ die die Seite nicht ändern kann:
   gestartet und von der Person hinter dem veröffentlichenden Run ausführbar. Ein Run ohne
   Person dahinter kann sie weder deklarieren noch ändern. Eine Wiederherstellung prüft sie
   erneut.
+- **Ein Agent ist einer, den die Person ausführen könnte.** Eine Aktion kann stattdessen
+  einen der Subagenten des veröffentlichenden Agenten nennen. Er läuft als Betrachter, mit
+  dessen Berechtigungen, Freigaben und Budget, in einer Unterhaltung, die ihm gehört;
+  seine Fragen werden in der Konsole beantwortet, und die gezeigten Dateien öffnen sich mit
+  dem eigenen Zugriff des Betrachters. Siehe [ein Agent als Aktion](artifacts.md#agent-actions).
 - **Der Wortlaut der Seite entscheidet nichts.** Das Label ist reiner Text ohne versteckte
   Zeichen; die Konsole betitelt ihren Dialog mit dem eigenen Namen des Workflows und
   zitiert das Label.

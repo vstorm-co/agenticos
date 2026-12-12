@@ -1,8 +1,12 @@
 """A Quick Log's message template: which references it holds, and how it renders.
 
-A reference is `{{name}}` or `{{a.b}}`. Four names are the platform's - `step`,
-`outcome`, and `error.code` / `error.message` on a failed step - and anything else
-reads the step's own output. Rendering is lenient by design: the line is written
+A reference is `{{name}}` or `{{a.b}}`. The platform's names are `step`, `outcome`,
+`output` (the step's whole output, or `output.a.b` a field of it), `input` (the whole
+input the step was called with, or `input.a.b` a field of it) and `error.code` /
+`error.message` on a failed step (`{{error}}` alone is its message as plain text); anything else reads the step's own output, so
+`{{a.b}}` is `{{output.a.b}}`. A step whose output has a top-level field named
+`output` or `input` reads it through the root: `{{output.output}}`; the bare
+`{{output}}` and `{{input}}` are always the whole values. Rendering is lenient by design: the line is written
 while a step settles, so a reference with no value renders empty and nothing here
 raises. `error.details` is never readable; a failure's details can carry what the
 step was handed.
@@ -26,8 +30,10 @@ def references(message: str) -> tuple[tuple[str, ...], ...]:
 
 
 def refused_reference(path: tuple[str, ...]) -> bool:
-    """Whether a message may not read `path`: anything of `error` but its code and message."""
-    return path[0] == "error" and not (len(path) == 2 and path[1] in ERROR_FIELDS)
+    """Whether a message may not read `path`: anything of `error` but itself, its code and message."""
+    return path[0] == "error" and not (
+        len(path) == 1 or (len(path) == 2 and path[1] in ERROR_FIELDS)
+    )
 
 
 def _text(value: Any, limit: int) -> str:
@@ -55,11 +61,16 @@ def render(
     output: Mapping[str, Any] | None,
     error: Mapping[str, Any] | None,
     limit: int,
+    node_input: Mapping[str, Any] | None = None,
 ) -> str:
     """`message` with each reference replaced by its value, or by nothing.
 
-    `output` is what the step completed with and `error` what it failed with;
-    a reference to the one the step did not produce renders empty. The text is
+    `output` is what the step completed with, `error` what it failed with and
+    `node_input` what it was called with, when that is known; a reference to
+    anything missing renders empty. `{{output}}` and `{{input}}` are the whole
+    values as compact JSON, `{{output.x}}` and `{{input.x}}` fields of them, and a
+    bare `{{x}}` reads the output. A top-level output field named `output` or
+    `input` is shadowed by the root of that name. The text is
     built only up to `limit` characters: a large output never becomes a large
     string, because this runs while the run's lock is held.
     """
@@ -69,10 +80,22 @@ def render(
             return step
         if path == ("outcome",):
             return outcome
+        if path == ("error",):
+            return _text((error or {}).get("message"), limit)
+        if path == ("output",):
+            return _text(output, limit)
+        if path == ("input",):
+            return _text(node_input, limit)
         if refused_reference(path):
             return ""
-        current: Any = error if path[0] == "error" else output
-        for part in path[1:] if path[0] == "error" else path:
+        roots: dict[str, Mapping[str, Any] | None] = {
+            "error": error,
+            "output": output,
+            "input": node_input,
+        }
+        rooted = path[0] in roots
+        current: Any = roots[path[0]] if rooted else output
+        for part in path[1:] if rooted else path:
             current = current.get(part) if isinstance(current, Mapping) else None
         return _text(current, limit)
 

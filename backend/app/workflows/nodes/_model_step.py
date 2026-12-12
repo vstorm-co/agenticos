@@ -24,6 +24,7 @@ from pydantic_ai.settings import ThinkingEffort
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
+from app.agents.failures import run_failure_summary
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, ModelSettingsSpec
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
@@ -199,13 +200,14 @@ async def ask(config: ModelStepConfig, spec: AgentSpec, prompt: str) -> Answer |
         )
     except AppException as exc:
         return Failed(error=workflow_error(exc))
-    except Exception:
-        # A provider's own text can carry a request URL with a key in it.
+    except Exception as exc:
+        # A provider's own text can carry a request URL with a key in it, so the
+        # step says what `run_failure_summary` lets a run row say.
         logger.exception(
             "workflow_model_step_failed", extra={"node_run_id": str(current.node_run_id)}
         )
         return Failed(
-            error=WorkflowError(code="AGENT_RUN_FAILED", message="The model request failed")
+            error=WorkflowError(code="AGENT_RUN_FAILED", message=run_failure_summary(exc))
         )
     failed = outcome(run)
     if failed is not None:

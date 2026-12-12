@@ -155,6 +155,14 @@ export function listedEntry(
   const files = items.filter((item) => !item.is_dir);
   const exact = files.find((item) => item.path === path);
   if (exact) return exact;
+  if (kind === "agent" && path.startsWith("/workspace/")) {
+    // The sandbox reads `/workspace/q3.xlsx` as `q3.xlsx`, not as a `workspace/q3.xlsx`
+    // the agent made in a folder of that name. The server matches it the same way.
+    const asRead = (value: string) =>
+      value.startsWith("/workspace/") ? bare(value).replace(/^workspace\//, "") : bare(value);
+    const mounted = files.find((item) => asRead(item.path) === asRead(path));
+    if (mounted) return mounted;
+  }
   const wanted = bare(path);
   const relative = files.find((item) => bare(item.path) === wanted);
   if (relative || kind !== "agent") return relative ?? null;

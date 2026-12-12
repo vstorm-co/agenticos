@@ -75,7 +75,11 @@ class WorkerSettings:
     heartbeat_every: float = 15.0
     rescue_every: float = 15.0
     schedule_every: float = 5.0
-    poll_every: float = 5.0
+    poll_every: float = 15.0
+    """How long a pool waits for a NOTIFY before looking anyway. Every enqueue
+    notifies its pool when it commits, so this only bounds a missed notification
+    or a job whose `run_after` came due (a workflow timer, a retry's backoff), which
+    may start up to this late."""
     drain_timeout: float = 30.0
     breaker_deaths: int = 5
     """Worker deaths in a row, across a kind's jobs, that pause the kind."""

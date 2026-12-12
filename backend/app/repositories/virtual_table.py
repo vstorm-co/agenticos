@@ -1223,6 +1223,35 @@ async def create_media(
     return media
 
 
+async def find_media(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, data: bytes
+) -> VirtualTableMedia | None:
+    """An image this table already holds with exactly these bytes, if any."""
+    return await db.scalar(
+        select(VirtualTableMedia)
+        .where(
+            VirtualTableMedia.organization_id == organization_id,
+            VirtualTableMedia.table_id == table_id,
+            VirtualTableMedia.data == data,
+        )
+        .limit(1)
+    )
+
+
+async def media_exists(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, media_id: UUID
+) -> bool:
+    """Whether the table still holds this image, without reading its bytes."""
+    found = await db.scalar(
+        select(VirtualTableMedia.id).where(
+            VirtualTableMedia.organization_id == organization_id,
+            VirtualTableMedia.table_id == table_id,
+            VirtualTableMedia.id == media_id,
+        )
+    )
+    return found is not None
+
+
 async def get_media(
     db: AsyncSession, *, organization_id: UUID, table_id: UUID, media_id: UUID
 ) -> VirtualTableMedia | None:

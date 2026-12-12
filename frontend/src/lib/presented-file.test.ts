@@ -151,6 +151,15 @@ describe("finding the file in its listing", () => {
     ).toBe("reports/q3.xlsx");
   });
 
+  it("reads an agent's /workspace path as the sandbox does, before a folder named workspace", () => {
+    const items = [entry("workspace/q3.xlsx"), entry("q3.xlsx")];
+
+    expect(listedEntry(items, "/workspace/q3.xlsx", "agent")?.path).toBe("q3.xlsx");
+    expect(listedEntry(items, "/workspace/workspace/q3.xlsx", "agent")?.path).toBe(
+      "workspace/q3.xlsx",
+    );
+  });
+
   it("never takes a folder or a file that only shares the name", () => {
     expect(listedEntry([entry("reports", true)], "reports", "project")).toBeNull();
     expect(listedEntry([entry("other/q3.xlsx")], "reports/q3.xlsx", "project")).toBeNull();

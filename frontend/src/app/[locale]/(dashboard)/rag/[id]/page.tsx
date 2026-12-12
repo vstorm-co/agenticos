@@ -1,9 +1,9 @@
 "use client";
 
-import { Archive, ListChecks, RefreshCw, SearchX } from "lucide-react";
+import { Archive, RefreshCw, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { ROUTES } from "@/lib/constants";
@@ -29,13 +29,11 @@ import { UploadProgressList } from "@/components/rag/upload-progress-list";
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
 import { FileViewer } from "@/components/kb/file-viewer";
-import { EmbeddingDialog } from "@/components/kb/embedding-dialog";
-import { EditKBDetailsDialog } from "@/components/kb/edit-kb-details-dialog";
-import { IngestionDialog } from "@/components/kb/ingestion-dialog";
-import { IngestionPanel } from "@/components/kb/ingestion-panel";
+import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
 import { ArchiveKBDialog } from "@/components/kb/archive-kb-dialog";
 import { KBReview } from "@/components/kb/kb-review";
+import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
 import { useKBDetail, usePermissions, usePollWhileIngesting, useUrlState } from "@/hooks";
@@ -51,12 +49,12 @@ interface KBDetailPageProps {
 }
 
 /** Which section of a knowledge base is on screen. `?tab=` from the start (#939). */
-type KBTab = "documents" | "ingestion" | "sync" | "gaps";
+type KBTab = "documents" | "sync" | "gaps";
 
 /** `gaps` only for a caller who may see it: a link naming it otherwise opens the documents. */
 function parseTab(value: string | null, maySeeGaps: boolean): KBTab {
   if (value === "gaps") return maySeeGaps ? value : "documents";
-  return value === "ingestion" || value === "sync" ? value : "documents";
+  return value === "sync" ? value : "documents";
 }
 
 export default function KBDetailPage({ params }: KBDetailPageProps) {
@@ -103,9 +101,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     refresh,
     refreshIngestion,
     loadMoreDocuments,
-    updateDetails,
-    updateIngestion,
-    updateEmbeddings,
+    updateKnowledgeBase,
     uploadDocument,
     deleteDocument,
     retryDocument,
@@ -141,9 +137,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // dismissed and reopened does not close the newer one.
   const wizardSession = useRef(0);
   const [viewerDoc, setViewerDoc] = useState<KBDocument | null>(null);
-  const [ingestionOpen, setIngestionOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [embeddingOpen, setEmbeddingOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   /**
    * What a destructive control has asked for and not yet been granted.
@@ -195,6 +189,18 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  /**
+   * Files added here are stored first and shown in the upload preview, where they
+   * are parsed, compared with what they became, and only then indexed. Each one
+   * carries the departures and the organizational unit pending when it arrived.
+   */
+  const staged = useStagedUploads(
+    useCallback(
+      (file: File) => uploadDocument(file, uploadOverride, uploadUnit, { index: false }),
+      [uploadDocument, uploadOverride, uploadUnit],
+    ),
+  );
+
   useEffect(() => {
     refresh();
   }, [refresh]);
@@ -203,15 +209,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // which a large batch does long before the rest of it (#2486).
   usePollWhileIngesting(documents, refreshIngestion, ingestionPending);
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = (files: FileList | null) => {
     if (!mayEdit || !files || files.length === 0) return;
-    for (const file of Array.from(files)) {
-      try {
-        await uploadDocument(file, uploadOverride, uploadUnit);
-      } catch {
-        /* toast handled in hook */
-      }
-    }
+    void staged.add(Array.from(files));
   };
 
   if (isLoading && !kb) return <KBDetailSkeleton tab={tab} showGaps={maySeeGaps} />;
@@ -250,7 +250,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           isLoading={isLoading}
           isUploading={isUploading}
           onRefresh={() => refresh()}
-          onEditDetails={() => setDetailsOpen(true)}
+          onEdit={() => setEditOpen(true)}
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
@@ -366,16 +366,12 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList
-          className="max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-1 max-md:[&>button]:text-xs max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal max-md:[&>button:nth-child(2)]:flex-[1.6]"
+          className="max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-1 max-md:[&>button]:text-xs max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
           data-tour="kb-tabs"
         >
           <TabsTrigger value="documents" data-tour="kb-tab-documents">
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
-          </TabsTrigger>
-          <TabsTrigger value="ingestion" data-tour="kb-tab-ingestion">
-            <ListChecks className="size-4 shrink-0" aria-hidden />
-            {t("howDocumentsAreRead")}
           </TabsTrigger>
           <TabsTrigger value="sync" data-tour="kb-tab-sync">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
@@ -404,16 +400,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             onRetry={(doc) => retryDocument(doc.id, uploadOverride)}
             onChooseFiles={() => fileInputRef.current?.click()}
           />
-        </TabsContent>
-
-        <TabsContent value="ingestion" className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col" data-tour="kb-ingestion">
-            <IngestionPanel
-              kb={kb}
-              onEdit={mayEdit ? () => setIngestionOpen(true) : undefined}
-              onEditEmbeddings={mayEdit ? () => setEmbeddingOpen(true) : undefined}
-            />
-          </div>
         </TabsContent>
 
         <TabsContent value="sync" className="flex min-h-0 flex-1 flex-col">
@@ -540,25 +526,26 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         onClose={() => setViewerDoc(null)}
       />
 
-      {detailsOpen && (
-        <EditKBDetailsDialog kb={kb} onOpenChange={setDetailsOpen} onSave={updateDetails} />
+      {editOpen && <EditKBDialog kb={kb} onOpenChange={setEditOpen} onSave={updateKnowledgeBase} />}
+
+      {staged.items.length > 0 && (
+        <ParsePreviewDialog
+          kbId={kb.id}
+          kbName={kb.name}
+          items={staged.items}
+          onRemove={(item) => {
+            staged.remove(item.key);
+            if (item.documentId !== undefined) void deleteDocument(item.documentId);
+          }}
+          onClose={staged.clear}
+          onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
+          onIndexed={(indexed) => {
+            for (const { key } of indexed) staged.remove(key);
+            void refresh();
+            void refreshIngestion();
+          }}
+        />
       )}
-
-      <IngestionDialog
-        open={ingestionOpen}
-        onOpenChange={setIngestionOpen}
-        config={kb.ingestion_config}
-        knowledgeBaseName={kb.name}
-        deploymentOnly={kb.scope === "app"}
-        onSave={updateIngestion}
-      />
-
-      <EmbeddingDialog
-        open={embeddingOpen}
-        onOpenChange={setEmbeddingOpen}
-        kb={kb}
-        onSave={updateEmbeddings}
-      />
 
       <UploadOverrideDialog
         open={overrideOpen}

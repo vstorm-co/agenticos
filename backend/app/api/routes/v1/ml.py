@@ -107,7 +107,10 @@ async def analyze_document(
     ),
     chunking_strategy: ChunkingLiteral = Form(
         default="recursive",
-        description="`recursive`, `fixed`, or `markdown` to split on headings",
+        description=(
+            "`recursive`, `fixed`, `markdown` to split on headings, or `structured` to keep "
+            "headings, tables, lists and code whole"
+        ),
     ),
 ) -> Any:
     """Read a document into pages and prepared chunks, without storing it."""

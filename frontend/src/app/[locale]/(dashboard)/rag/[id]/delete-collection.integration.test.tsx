@@ -196,10 +196,10 @@ describe("deleting a collection from its own page", () => {
     serve({ isDefault: true });
     await mount();
     expect(screen.getByRole("button", { name: "Upload" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
 
-    expect(screen.getByRole("menuitem", { name: "Edit details" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Delete knowledge base" })).toBeNull();
   });
 
@@ -255,11 +255,11 @@ describe("editing a collection's details from its own page", () => {
       can_edit: true,
     });
     await mount();
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Edit details" }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/^Name/), " (2026)");
+    await userEvent.click(within(dialog).getByRole("button", { name: /More options/ }));
     await userEvent.clear(within(dialog).getByLabelText(/^Description/));
     await userEvent.type(within(dialog).getByLabelText(/^Description/), "Policies for everyone");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));

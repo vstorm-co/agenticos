@@ -1,7 +1,7 @@
 ---
 title: "Evaluación de recuperación"
 description: "Un conjunto de preguntas sobre la documentación con respuestas conocidas, y el harness que mide la recuperación por categoría, top_k y expansión."
-source_sha: "cc72beabc60f"
+source_sha: "5d995318b619"
 ---
 
 # Evaluación de recuperación { #retrieval-evaluation }
@@ -146,7 +146,7 @@ Las opciones:
 | `--mode` | `off` | Repetible. `off`, `multi_query` o `hyde`, el `query_analysis_mode` de la capability |
 | `--chunk-size` | `2500` | Caracteres por fragmento, como los fijan los ajustes de ingesta de una colección |
 | `--chunk-overlap` | `200` | Caracteres que un fragmento repite del anterior. Debe ser menor que `--chunk-size` |
-| `--chunking-strategy` | `recursive` | `recursive`, `markdown` o `fixed` |
+| `--chunking-strategy` | `recursive` | `recursive`, `markdown`, `fixed` o `structured` |
 | `--max-variants` | `3` | Reformulaciones que `multi_query` puede añadir, 1–5 |
 | `--locale` | `en`, `pl` | Repetible. Los idiomas indexados; debe incluir el de cada pregunta `cross_language` |
 | `--embedding-model` | `text-embedding-3-small` | Cualquier modelo del catálogo de embeddings, u otro con `--embedding-dim` |

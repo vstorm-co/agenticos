@@ -101,7 +101,7 @@ describe("RunButton", () => {
     expect(mutate).toHaveBeenCalledTimes(2);
   });
 
-  it("says which steps hand on pinned test data instead of running", async () => {
+  it("says that pinned steps hand on their test data instead of running", async () => {
     seed();
     const graph = store.getState().graph!;
     const pinned = { ...graph.nodes[0]!, label: "Fetch lead", pinned_output: { id: 1 } };
@@ -112,9 +112,30 @@ describe("RunButton", () => {
     expect(indicator).toHaveTextContent("1");
     expect(indicator).not.toHaveTextContent("step pinned");
     await userEvent.click(indicator);
+    expect((await screen.findAllByText(/They use their pinned data/))[0]).toBeInTheDocument();
+    expect(screen.queryByText(/Fetch lead/)).toBeNull();
+  });
+
+  it("says so when a pinned step was edited after pinning", async () => {
+    seed();
+    const graph = store.getState().graph!;
+    const pinned = { ...graph.nodes[0]!, pinned_output: { id: 1 }, pin_digest: "00000000" };
+    store.getState().seedGraph({ ...graph, nodes: [pinned] });
+    render(<RunButton workflowId="wf" catalog={CATALOG} onStarted={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
     expect(
-      (await screen.findAllByText(/hand on their pinned test data instead\. Fetch lead/))[0],
+      await screen.findByText("Some pinned steps were edited after pinning"),
     ).toBeInTheDocument();
+  });
+
+  it("stays quiet about a pin saved without a digest", async () => {
+    seed();
+    const graph = store.getState().graph!;
+    const pinned = { ...graph.nodes[0]!, pinned_output: { id: 1 } };
+    store.getState().seedGraph({ ...graph, nodes: [pinned] });
+    render(<RunButton workflowId="wf" catalog={CATALOG} onStarted={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
+    expect(screen.queryByText(/edited after pinning/)).toBeNull();
   });
 
   it("does not count or name pins on switched-off steps", async () => {
@@ -146,11 +167,9 @@ describe("RunButton", () => {
     const indicator = screen.getByRole("button", { name: "1 step pinned" });
     indicator.focus();
     await userEvent.keyboard("{Enter}");
-    expect(
-      await screen.findByText(/hand on their pinned test data instead\. Fetch lead/),
-    ).toBeVisible();
+    expect(await screen.findByText(/They use their pinned data/)).toBeVisible();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText(/hand on their pinned test data instead\. Fetch lead/)).toBeNull();
+    expect(screen.queryByText(/They use their pinned data/)).toBeNull();
     expect(indicator).toHaveFocus();
   });
 
@@ -266,4 +285,242 @@ it("offers independent starts and sends the selected entry", async () => {
     expect.objectContaining({ entry_node_id: "hook", input: { body: {}, delivery_id: "test" } }),
     expect.anything(),
   );
+});
+
+describe("keeping the input for test runs", () => {
+  const EMAIL = { fields: [{ name: "email", type: "text" }] };
+  const REF = { kind: "file", file_id: "f1", content_type: "text/plain", byte_size: 3 };
+
+  function pinTrigger(
+    pin: Record<string, unknown> | null,
+    config: Record<string, unknown> = EMAIL,
+  ) {
+    seed(config);
+    const graph = store.getState().graph!;
+    store.getState().seedGraph({
+      ...graph,
+      nodes: [{ ...graph.nodes[0]!, label: "Start", pinned_output: pin }],
+    });
+  }
+  const pin = () => store.getState().graph?.nodes[0]?.pinned_output;
+  const saved = () => act(() => store.getState().markSaved(2));
+  const mount = () => render(<RunButton workflowId="wf" catalog={CATALOG} onStarted={vi.fn()} />);
+  const openDialog = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Test draft" }));
+  };
+
+  it("pins the input before the run and starts only once the draft is saved", async () => {
+    seed(EMAIL);
+    mount();
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("email"), { target: { value: "ada@example.com" } });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Keep this input for test runs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+
+    expect(pin()).toEqual({ payload: { email: "ada@example.com" }, triggered_by: "api" });
+    expect(store.getState().isDirty).toBe(true);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("Saving the draft");
+
+    mutate.mockImplementation((_body, options) => {
+      options?.onSuccess?.({ id: "run-1" });
+      options?.onSettled?.();
+    });
+    saved();
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Saving the draft")).toBeNull();
+    expect(mutate).toHaveBeenCalledWith(
+      { workflow_id: "wf", mode: "test", input: { email: "ada@example.com" }, files: {} },
+      expect.anything(),
+    );
+  });
+
+  it("does not start a run a cancelled dialog asked for", async () => {
+    seed(EMAIL);
+    mount();
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("email"), { target: { value: "ada@example.com" } });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Keep this input for test runs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    saved();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("writes no pin, and starts at once, when the box is left unticked", async () => {
+    seed(EMAIL);
+    mount();
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("email"), { target: { value: "ada@example.com" } });
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    expect(pin()).toBeUndefined();
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts with the kept input without asking", async () => {
+    pinTrigger({ payload: { email: "kept@example.com" }, triggered_by: "api" });
+    mount();
+    await openDialog();
+    expect(screen.queryByRole("button", { name: "Start a run" })).toBeNull();
+    expect(mutate).toHaveBeenCalledWith(
+      { workflow_id: "wf", mode: "test", input: { email: "kept@example.com" } },
+      expect.anything(),
+    );
+  });
+
+  it("changes the kept input from the pinned steps, prefilled and ticked", async () => {
+    pinTrigger({ payload: { email: "kept@example.com" }, triggered_by: "api" });
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Change test input" }));
+    expect(screen.getByLabelText("email")).toHaveValue("kept@example.com");
+    expect(screen.getByRole("checkbox", { name: "Keep this input for test runs" })).toBeChecked();
+    fireEvent.change(screen.getByLabelText("email"), { target: { value: "new@example.com" } });
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    expect(pin()).toEqual({ payload: { email: "new@example.com" }, triggered_by: "api" });
+    expect(mutate).not.toHaveBeenCalled();
+    saved();
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { email: "new@example.com" } }),
+      expect.anything(),
+    );
+  });
+
+  it("clears the pin before the run when the box is unticked", async () => {
+    pinTrigger({ payload: { email: "kept@example.com" }, triggered_by: "api" });
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Change test input" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Keep this input for test runs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    expect(pin()).toBeNull();
+    expect(mutate).not.toHaveBeenCalled();
+    saved();
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { email: "kept@example.com" } }),
+      expect.anything(),
+    );
+  });
+
+  it("offers Change test input for the trigger's pin only", async () => {
+    pinTrigger({ id: 1 });
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "1 step pinned" }));
+    expect(await screen.findAllByText(/They use their pinned data/)).not.toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Change test input" })).toBeNull();
+  });
+
+  it("asks instead when the kept input holds a file", async () => {
+    pinTrigger(
+      { payload: { note: "kept", doc: REF }, triggered_by: "api" },
+      {
+        fields: [
+          { name: "note", type: "text" },
+          { name: "doc", type: "file", required: false },
+        ],
+      },
+    );
+    mount();
+    await openDialog();
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("note")).toHaveValue("kept");
+  });
+
+  it("asks instead, prefilled, when the pin is not a payload object", async () => {
+    pinTrigger({ id: 1 });
+    mount();
+    await openDialog();
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Start a run" })).toBeVisible();
+    expect(
+      screen.getByRole("checkbox", { name: "Keep this input for test runs" }),
+    ).not.toBeChecked();
+    // A pin written by hand is the author's: starting does not clear it.
+    fireEvent.change(screen.getByLabelText("email"), { target: { value: "ada@example.com" } });
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    expect(pin()).toEqual({ id: 1 });
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks instead, with the refusal shown, when the server refuses the kept input", async () => {
+    pinTrigger({ payload: { email: "kept@example.com" }, triggered_by: "api" });
+    const refusal = new ApiError(422, "Input rejected", {
+      error: {
+        code: "WORKFLOW_RUN_INPUT_INVALID",
+        message: "Input rejected",
+        details: { fields: [{ field: "input.email", message: "Field required" }] },
+      },
+    });
+    mutate.mockImplementation((_body, options) => {
+      start.error = refusal;
+      options?.onError?.(refusal);
+    });
+    const view = mount();
+    await openDialog();
+    view.rerender(<RunButton workflowId="wf" catalog={CATALOG} onStarted={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("input.email: Field required");
+    expect(screen.getByLabelText("email")).toHaveValue("kept@example.com");
+  });
+
+  it("prefills the dialog from the last test run of the entry", async () => {
+    seed(EMAIL);
+    store.setState({
+      stepData: {
+        t: { output: { payload: { email: "last@example.com" } }, error: null, runId: "r" },
+      },
+    });
+    mount();
+    await openDialog();
+    expect(screen.getByLabelText("email")).toHaveValue("last@example.com");
+    expect(
+      screen.getByRole("checkbox", { name: "Keep this input for test runs" }),
+    ).not.toBeChecked();
+  });
+
+  it("does not prefill from the output of a trigger whose payload is not the run input", async () => {
+    seed(EMAIL, "trigger.workflow_call");
+    store.setState({
+      stepData: {
+        t: { output: { payload: { email: "last@example.com" } }, error: null, runId: "r" },
+      },
+    });
+    const call = makeDefinition({
+      id: "trigger.workflow_call",
+      category: "triggers",
+      ports: [port("out", "output", null)],
+    });
+    render(<RunButton workflowId="wf" catalog={[call]} onStarted={vi.fn()} />);
+    await openDialog();
+    expect(screen.getByLabelText("email")).toHaveValue("");
+  });
+
+  async function twoEntries(second: string) {
+    seed();
+    const graph = store.getState().graph!;
+    const other = { ...graph.nodes[0]!, id: "other", definition_id: second, label: "Other" };
+    store.getState().seedGraph({ ...graph, nodes: [...graph.nodes, other] });
+    const definition = makeDefinition({
+      id: second,
+      category: "triggers",
+      ports: [port("out", "output", null)],
+    });
+    render(<RunButton workflowId="wf" catalog={[...CATALOG, definition]} onStarted={vi.fn()} />);
+    await openDialog();
+    await userEvent.click(screen.getByRole("combobox", { name: "Start from" }));
+    await userEvent.click(screen.getByRole("option", { name: "Other" }));
+  }
+
+  it("keeps the input of the entry that was picked", async () => {
+    await twoEntries("core.input");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Keep this input for test runs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    const pinned = store.getState().graph!.nodes.find((node) => node.id === "other");
+    expect(pinned?.pinned_output).toEqual({ payload: {}, triggered_by: "api" });
+    expect(store.getState().graph!.nodes[0]?.pinned_output).toBeUndefined();
+  });
+
+  it("offers no box for a trigger whose output is not the run's input", async () => {
+    await twoEntries("trigger.webhook");
+    expect(screen.queryByRole("checkbox", { name: "Keep this input for test runs" })).toBeNull();
+  });
 });

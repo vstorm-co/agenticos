@@ -97,6 +97,8 @@ async def execute(
                 try:
                     # A pre-authenticated provider URL is downloaded with no account
                     # header. Every hop is pinned and checked for SSRF by the library.
+                    # Microsoft Graph reads use `contentStream` and never land here:
+                    # its `tempauth` URLs can be refused, and are retired in April 2027.
                     downloaded = await safe_download(target, max_redirects=5, max_bytes=limit)
                 except ValueError, httpx.HTTPError:
                     raise ExternalServiceError(

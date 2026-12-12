@@ -1,5 +1,5 @@
 ---
-source_sha: "75b237584572"
+source_sha: "f89f63de9c78"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -83,8 +83,8 @@ und Hash der Datei:
 Feld `parser` wählt zwischen `liteparse`, das das Layout erhält und
 Office-Formate liest, wo LibreOffice installiert ist, und `pymupdf`, das PDFs
 liest und schneller ist. Eine `.docx` liest die gewählte Engine, nicht ein eigener eingebauter Leser. `chunk_size`, `chunk_overlap` und `chunking_strategy`
-formen die vorbereiteten Chunks; die Strategien sind `recursive`, `fixed` und
-`markdown`, und eine vierte Schreibweise wird abgelehnt statt still als
+formen die vorbereiteten Chunks; die Strategien sind `recursive`, `fixed`, `markdown` und
+`structured`, und jede andere Schreibweise wird abgelehnt statt still als
 `recursive` behandelt.
 
 `chunk_overlap` muss **kleiner** als `chunk_size` sein. Gleich wird abgelehnt, und

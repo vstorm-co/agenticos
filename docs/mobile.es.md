@@ -1,5 +1,5 @@
 ---
-source_sha: "8459f94d64cb"
+source_sha: "13443307b29e"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -23,13 +23,12 @@ Swift para iOS, Kotlin para Android - en `mobile/src-tauri/`.
 
 ## Disponibilidad e instalación propia { #availability-and-self-installation }
 
-!!! info "Los builds móviles son para desarrollo, no para distribución pública"
+!!! info "iPhone en el App Store, Android para desarrollo"
 
-    Compilamos la aplicación móvil en CI, pero actualmente no la publicamos mediante
-    TestFlight, App Store ni Google Play, ni ofrecemos una versión móvil con soporte
-    para descargar. Para usar la aplicación nativa ahora, debes compilarla e instalarla
-    por tu cuenta y conectarla a un despliegue AgenticOS operado por ti o tu organización.
-    No proporcionamos un servidor AgenticOS alojado ni cuentas Apple para firmar la app.
+    La app de iPhone está en el [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Se conecta a un despliegue
+    AgenticOS operado por ti o tu organización; no proporcionamos un servidor
+    AgenticOS alojado. Android no está en Google Play ni tiene una descarga con
+    soporte: compílalo e instálalo tú mismo, como se describe abajo.
 
 El workflow **Apps** compila una APK de depuración Android y una aplicación sin firma
 para el simulador iOS. Son verificaciones de desarrollo, no versiones de tienda.
@@ -65,7 +64,9 @@ al workspace local.
 El workflow de versiones activa la distribución por separado para cada plataforma.
 Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa
 `AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
-[versiones de aplicaciones](desktop.md#installers-and-updates). Los builds normales de CI siguen activos.
+[versiones de aplicaciones](desktop.md#installers-and-updates). Con
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, una versión que haya cambiado la app
+también va a la revisión de la App Store. Los builds normales de CI siguen activos.
 
 ## Iniciar sesión { #signing-in }
 
@@ -219,8 +220,18 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
 - **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
-  navegación y de vuelta para cerrarla. El lienzo de workflows y todo lo que está
-  desplazado hacia un lado conservan su propio arrastre.
+  navegación y de vuelta para cerrarla. El menú sigue al dedo; suéltalo pasada
+  la mitad, o deslízalo rápido, y termina el movimiento. El lienzo de workflows
+  y todo lo que está desplazado hacia un lado conservan su propio arrastre.
+- **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
+  vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
+  proveedores de IA y los modelos configurados en tu organización. El campo de
+  mensaje se abre después de aceptar, y la aceptación queda guardada en la
+  cuenta, así que una reinstalación o un segundo móvil no vuelven a preguntar.
+  Consulta la [protección de datos](data-protection.md#what-leaves-the-deployment).
+- **Denunciar y bloquear.** La bandera bajo un mensaje
+  [lo denuncia](governance.md#reported-messages) y puede bloquear a un
+  compañero.
 - **Botones redondos y hojas.** Los botones de la barra superior son redondos y
   flotan sobre la página, y su borde aparece solo cuando la página pasa por
   debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.

@@ -567,6 +567,27 @@ async def has_active_for_schedule(db: AsyncSession, schedule_name: str) -> bool:
     return result.scalar_one_or_none() is not None
 
 
+async def payload_job_active(
+    db: AsyncSession, *, kind: str, organization_id: UUID, payload_key: str, payload_value: UUID
+) -> bool | None:
+    """Whether `organization_id`'s job of `kind` naming `payload_value` is still queued or running.
+
+    `None` when no such job was ever enqueued (or retention removed it), `False`
+    when every one of them has finished, however it ended.
+    """
+    result = await db.execute(
+        select(BackgroundJob.status).where(
+            BackgroundJob.kind == kind,
+            BackgroundJob.organization_id == organization_id,
+            BackgroundJob.payload[payload_key].astext == str(payload_value),
+        )
+    )
+    statuses = set(result.scalars().all())
+    if not statuses:
+        return None
+    return not statuses.isdisjoint(ACTIVE_STATUSES)
+
+
 async def get(db: AsyncSession, job_id: UUID) -> BackgroundJob | None:
     return await db.get(BackgroundJob, job_id)
 

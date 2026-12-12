@@ -176,20 +176,40 @@ async def open_view(run_id: str, call_id: str, meta: BrowseMeta) -> None:
         logger.exception("live_browse_open_failed")
 
 
+async def _open_calls(run_id: str) -> list[str]:
+    """The calls of a run whose views are still open, oldest first."""
+    assert _redis is not None
+    calls = dict.fromkeys(await _redis.list_range(f"browse:{run_id}:views"))
+    return [
+        call_id for call_id in calls if await _redis.get(_key(run_id, call_id, "meta")) is not None
+    ]
+
+
 async def view_links(run_id: str) -> tuple[str, ...]:
     """Existing views for a trusted run ID; URLs still require normal sign-in/access."""
     if _redis is None:
         return ()
     try:
-        calls = dict.fromkeys(await _redis.list_range(f"browse:{run_id}:views"))
-        links: list[str] = []
-        for call_id in calls:
-            if await _redis.get(_key(run_id, call_id, "meta")) is not None:
-                links.append(link(run_id, call_id))
-        return tuple(links[-8:])
+        return tuple(link(run_id, call_id) for call_id in (await _open_calls(run_id))[-8:])
     except Exception:
         logger.exception("live_browse_links_failed")
         return ()
+
+
+async def latest_view(run_id: str) -> str | None:
+    """The call of a run's newest open view - its browser or its screen - if any.
+
+    For a surface that offers to watch a run; the view itself still checks who
+    may watch and drive it. `None` when Redis is unreachable, as for no view.
+    """
+    if _redis is None:
+        return None
+    try:
+        calls = await _open_calls(run_id)
+    except Exception:
+        logger.exception("live_browse_links_failed")
+        return None
+    return calls[-1] if calls else None
 
 
 def _environment_pointer_key(

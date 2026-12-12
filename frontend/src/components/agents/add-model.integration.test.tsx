@@ -2452,6 +2452,9 @@ it("does not offer a refresh before endpoint discovery is allowed and reports it
   mount({ fixedProviderId: "openrouter" });
   await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
   expect(screen.queryByRole("button", { name: "Refresh models" })).not.toBeInTheDocument();
+  // The list is a modal popover, which hides the rest of the form from assistive
+  // technology while it is open; the failure is read once it closes.
+  await userEvent.keyboard("{Escape}");
   expect(screen.getByRole("alert")).toHaveTextContent("The catalog could not be refreshed");
 });
 

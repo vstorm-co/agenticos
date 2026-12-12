@@ -303,21 +303,16 @@ export function TriggerRow({
               {finding && pending && <PlannedActionBadge planned={pending} />}
             </div>
           )}
-          <p
-            className={cn(
-              "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs",
-              dim,
-            )}
-          >
+          {/* Running text, not a wrapping flex row: a row broke after the dot and
+              left "Finance Analyst ·" alone on a phone's first line. */}
+          <p className={cn("text-muted-foreground min-w-0 text-xs [overflow-wrap:anywhere]", dim)}>
             {trigger.name && showAgent && trigger.agent_name && (
               <>
-                <span className="text-foreground/80 truncate">{trigger.agent_name}</span>
-                <span aria-hidden>·</span>
+                <span className="text-foreground/80">{trigger.agent_name}</span>
+                <span aria-hidden> · </span>
               </>
             )}
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              <TriggerSummary trigger={trigger} />
-            </span>
+            <TriggerSummary trigger={trigger} />
           </p>
           <p
             className={cn(

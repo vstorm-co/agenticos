@@ -27,13 +27,16 @@ test.describe("Chat on a phone", () => {
     await expect(
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
+    const hints = page.locator("[data-chat-welcome-hints]");
+    await expect(hints).toBeVisible();
     await input.tap();
-    await expect(page.locator("[data-chat-welcome-hints]")).toBeHidden();
+    await expect(input).toBeFocused();
+    await expect(hints).toBeVisible();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");
     await input.pressSequentially("one");
-    await expect(page.locator("[data-chat-welcome-hints]")).toBeHidden();
+    await expect(hints).toBeHidden();
     expect((await composer.boundingBox())?.y).toBeCloseTo(before.y, 0);
     await input.press("Enter");
     await input.pressSequentially("two");

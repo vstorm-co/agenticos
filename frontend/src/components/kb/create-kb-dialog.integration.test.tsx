@@ -128,7 +128,7 @@ async function deploymentWide() {
 
 /** Unfold what the parser cards leave folded: chunking, OCR and the images model. */
 async function openParsing() {
-  await userEvent.click(screen.getByRole("button", { name: "Chunking, OCR and images" }));
+  await userEvent.click(screen.getByRole("button", { name: "Chunking and parsing details" }));
 }
 
 /** What the caller may do, and what their vault holds, per test. */
@@ -144,6 +144,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: null,
     requires_key: false,
+    model: null,
     price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
@@ -158,6 +159,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: null,
     requires_key: false,
+    model: null,
     price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
@@ -172,6 +174,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: "s-9",
     requires_key: true,
+    model: null,
     price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
@@ -187,6 +190,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: null,
     requires_key: false,
+    model: null,
     price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
@@ -357,6 +361,7 @@ describe("deployment-wide resource boundaries", () => {
           is_active: true,
           secret_id: null,
           requires_key: false,
+          model: null,
           price_per_million_tokens: null,
           created_at: "2026-09-01T00:00:00Z",
           updated_at: null,
@@ -376,13 +381,13 @@ describe("deployment-wide resource boundaries", () => {
         await userEvent.click(screen.getByLabelText("OCR server"));
         await userEvent.click(await screen.findByRole("option", { name: "OCR box" }));
       } else {
-        await userEvent.click(screen.getByLabelText("Docling connection"));
+        await userEvent.click(screen.getByLabelText("Parser server"));
         await userEvent.click(await screen.findByRole("option", { name: "Org Docling" }));
       }
       await userEvent.click(await deploymentWide());
       if (parser === "docling") {
-        expect(screen.getByLabelText("Docling connection")).toHaveTextContent("Choose a server");
-        await userEvent.click(screen.getByLabelText("Docling connection"));
+        expect(screen.getByLabelText("Parser server")).toHaveTextContent("Choose a server");
+        await userEvent.click(screen.getByLabelText("Parser server"));
         expect(screen.queryByRole("option", { name: "Org Docling" })).toBeNull();
         await userEvent.click(await screen.findByRole("option", { name: /Shared Docling/ }));
       }
@@ -403,7 +408,7 @@ describe("deployment-wide resource boundaries", () => {
                     pdf_parser: parser,
                     llamaparse_secret_id: null,
                     ocr_endpoint_id: null,
-                    docling_connection_id: parser === "docling" ? "docling-1" : null,
+                    parser_connection_id: parser === "docling" ? "docling-1" : null,
                   }),
                 }),
           }),
@@ -820,15 +825,29 @@ describe("the two keys this dialog can store", () => {
 });
 
 describe("the image-description prompt", () => {
+  it("sits outside the parsing details, where a billed model call is seen", async () => {
+    // Every picture described, and every scan PyMuPDF reads, is a call billed
+    // to the model's key: that choice is on the dialog, not folded away.
+    show();
+    await embeddingsShown();
+
+    expect(screen.getByRole("button", { name: "Chunking and parsing details" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.click(screen.getByLabelText("Describe images"));
+    expect(await screen.findByRole("button", { name: "Model settings" })).toBeVisible();
+  });
+
   it("is a markdown editor in this dialog too, not a bare textarea", async () => {
     // The regression that matters: the field is easy to swap back, and it is a
     // model prompt several sentences long - the same control the Builder uses
-    // for an agent's instructions (#940). `IngestionSettings` is embedded whole
-    // here, so this dialog and the standalone one get it or neither does.
+    // for an agent's instructions (#940). `ModelReadingSettings` is shared, so
+    // this dialog and the standalone one get it or neither does.
     show();
     await embeddingsShown();
-    await openParsing();
     await userEvent.click(screen.getByLabelText("Describe images"));
+    await userEvent.click(await screen.findByRole("button", { name: "Model settings" }));
 
     const prompt = await screen.findByLabelText("Prompt");
     expect(prompt).toBeVisible();
@@ -844,8 +863,8 @@ describe("the image-description prompt", () => {
     // should not let somebody write past it and find out on submit.
     show();
     await embeddingsShown();
-    await openParsing();
     await userEvent.click(screen.getByLabelText("Describe images"));
+    await userEvent.click(await screen.findByRole("button", { name: "Model settings" }));
 
     expect(await screen.findByLabelText("Prompt")).toHaveAttribute(
       "maxlength",

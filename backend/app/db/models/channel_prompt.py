@@ -27,6 +27,7 @@ from sqlalchemy import (
     String,
     Text,
     false,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -42,6 +43,12 @@ FOLLOW_UP = "follow_up"
 class ChannelPrompt(Base, TimestampMixin):
     __tablename__ = "channel_prompts"
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_channel_prompts_approval_id",
+            "approval_id",
+            postgresql_where=text("approval_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "(kind = 'approval' AND approval_id IS NOT NULL)"
             " OR (kind = 'question' AND tool_call_id IS NOT NULL AND question_index IS NOT NULL)"

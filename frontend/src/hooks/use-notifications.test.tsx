@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,6 +53,32 @@ describe("useUnreadNotificationCount", () => {
 
     expect(result.current.count).toBe(0);
   });
+
+  it.each([
+    [true, 2],
+    [false, 1],
+  ])(
+    "keeps polling a hidden page only when asked to (background %s)",
+    async (inBackground, calls) => {
+      vi.useFakeTimers();
+      focusManager.setFocused(false);
+      try {
+        vi.mocked(api.getUnreadNotificationCount).mockResolvedValue({
+          count: 0,
+          approximate: false,
+        });
+        renderHook(() => useUnreadNotificationCount(true, inBackground), { wrapper });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(api.getUnreadNotificationCount).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(api.getUnreadNotificationCount).toHaveBeenCalledTimes(calls);
+      } finally {
+        focusManager.setFocused(undefined);
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("does not fetch while disabled", () => {
     vi.mocked(api.getUnreadNotificationCount).mockResolvedValue({ count: 3, approximate: false });

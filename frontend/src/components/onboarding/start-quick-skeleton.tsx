@@ -18,7 +18,7 @@ import {
   type QuickStep,
 } from "@/lib/onboarding/quick-start";
 import { useAuthStore } from "@/stores";
-import { PersonTurn, StepProgress, ThinkingTurn } from "./start-quick-chat";
+import { IdleComposer, PersonTurn, StepProgress, ThinkingTurn } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /** The carried answers change only before the page goes; nothing to listen to. */
@@ -34,8 +34,15 @@ const MEMBER_SEGMENTS = 3;
  */
 function useQuickShape(): { steps: readonly QuickStep[]; step: QuickStep } {
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
+  const named = useAuthStore((store) => !!store.user?.full_name?.trim());
   const step = quickStepFrom(useSearchParams().get("start-step"));
-  const mine = quickStepsFor({ deployment: appAdmin, organization: true, invite: true });
+  const may = { deployment: appAdmin, organization: true, invite: true, named };
+  // An owner past whom the deployment is for, on a question a company is
+  // asked as well, most likely chose to be alone: a company's start reloads
+  // only onto its own questions.
+  const alone = quickStepsFor({ ...may, personal: true });
+  const personal = appAdmin && step !== null && alone.indexOf(step) > alone.indexOf("usage");
+  const mine = personal ? alone : quickStepsFor({ ...may, personal: false });
   const steps = step === null || mine.includes(step) ? mine : QUICK_STEPS;
   return { steps, step: step ?? steps[0]! };
 }
@@ -51,7 +58,7 @@ function useMemberShape(): { total: number; index: number } {
 
 /**
  * A setup conversation while it loads, in its own layout: the same bar,
- * segments filled to the step in the address, the last exchange and the dock.
+ * segments filled to the step in the address, the last exchange and the composer.
  * The organization's start reloads after the company is created and after a
  * language change, so this is what stands between two turns; anything shaped
  * differently would read as the page changing under the person.
@@ -98,7 +105,12 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
             <Skeleton className="h-3.5 w-24" />
             <span className={styles.segments}>
               {Array.from({ length: member.total }, (_, position) => (
-                <span key={position} data-state={position < index ? "done" : undefined} />
+                <span
+                  key={position}
+                  data-state={
+                    position < index ? "done" : position === index ? "current" : undefined
+                  }
+                />
               ))}
             </span>
           </div>
@@ -112,6 +124,9 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
           <Skeleton className="h-3.5 w-24 justify-self-end" />
         )}
       </div>
+      {/* The frame's grid has a row for a notice under the bar; without it
+          here the dock would rise into the thread's row, at the top. */}
+      <div className={styles.notice} />
       <div className={styles.scroller} aria-hidden>
         {index > 0 ? (
           // Between two turns - after the company is created, after a language
@@ -140,12 +155,8 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
         )}
       </div>
       <div className={styles.dock} aria-hidden>
-        <div className={styles.dockViewport}>
-          {index === 0 && (
-            <div className="mx-auto max-w-3xl">
-              <Skeleton className="h-14 w-full rounded-3xl" />
-            </div>
-          )}
+        <div className={styles.dockContent}>
+          <IdleComposer text={quick("composer.waiting")} />
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 ---
-source_sha: "c8e103fbcce2"
+source_sha: "f8430bda7f1f"
 ---
 
 # Funkcje { #features }
@@ -148,7 +148,7 @@ jakość wyszukiwania:
 | | |
 |---|---|
 | **Parser PDF** | `pymupdf` — lokalny, szybki i jedyny, który wyciąga osadzone obrazy do opisania · `liteparse` — lokalny i świadomy układu strony, zachowujący tabele jako siatki ASCII, zamiast je spłaszczać · `llamaparse` — usługa chmurowa rozliczana za stronę, zwracająca markdown · `docling` — Docling Serve, który prowadzisz sam, zachowujący układ, tabele i strony |
-| **Chunking** | `recursive`, `markdown` albo `fixed`, z własnym rozmiarem i zakładką |
+| **Chunking** | `recursive`, `markdown`, `fixed` albo `structured` (według struktury dokumentu: tabele, listy i kod zostają w całości), z własnym rozmiarem i zakładką |
 | **OCR** | Na żądanie albo automatycznie, z językiem |
 | **Obrazy w dokumentach** | Opisywane przez wybrany przez Ciebie profil modelu, z Twoim własnym promptem |
 

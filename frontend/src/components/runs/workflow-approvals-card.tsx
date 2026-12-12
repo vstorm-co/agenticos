@@ -2,16 +2,34 @@
 
 import { useDeferredValue, useId, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, CircleAlert, GitCompare, Undo2, UserCheck, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  FileText,
+  GitCompare,
+  Undo2,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { LoadingState } from "@/components/states";
 import { Badge, Button, LineDiff, ListCard, MarkdownEditor, Textarea } from "@/components/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { PageNavigation } from "@/components/ui/pagination-bar";
 import { useWorkflowApprovals } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
+import { DIALOG_BODY, DIALOG_BROAD, DIALOG_COLUMN } from "@/lib/dialog-sizes";
 import { cn, formatDate } from "@/lib/utils";
 import { WORKFLOW_APPROVAL_PAGE_SIZE } from "@/lib/workflows/approvals-api";
 import { MAX_PROPOSAL_CHARS, type WorkflowApprovalRead } from "@/lib/workflows/types";
@@ -113,12 +131,10 @@ export function StepApprovalRow({
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const userId = useAuthStore((s) => s.user?.id ?? null);
-  const headingId = useId();
+  const titleId = useId();
   const original = approval.proposal ?? "";
   const [draft, setDraft] = useState(original);
-  const [showChanges, setShowChanges] = useState(false);
-  // The diff is quadratic in the lines; it may lag a keystroke behind the editor.
-  const shownDraft = useDeferredValue(draft);
+  const hasProposal = approval.editable || approval.proposal !== null;
 
   const named = approval.approver_user_ids.length > 0;
   const notYours =
@@ -131,6 +147,48 @@ export function StepApprovalRow({
   // What goes with an approval: the edit, when there is one, whichever button is pressed.
   const edit = approval.editable && draft !== original ? draft : undefined;
 
+  const actions = (
+    <>
+      {approval.choices.length > 0 ? (
+        approval.choices.map((choice) => (
+          <Button
+            key={choice.id}
+            size="sm"
+            disabled={approveDisabled}
+            onClick={() => onDecide(true, edit, choice.id)}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {choice.label}
+          </Button>
+        ))
+      ) : (
+        <Button size="sm" disabled={approveDisabled} onClick={() => onDecide(true, edit)}>
+          <CheckCircle2 className="h-4 w-4" />
+          {t("approve")}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={deciding || notYours}
+        onClick={() => onDecide(false)}
+      >
+        <XCircle className="h-4 w-4" />
+        {t("reject")}
+      </Button>
+      {!notYours && (
+        <RejectionFeedback
+          requests={[{ id: approval.id }]}
+          disabled={deciding}
+          onReject={([note]) => onDecide(false, undefined, undefined, note)}
+        />
+      )}
+    </>
+  );
+  const assignment = notYours && (
+    <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>
+  );
+
   return (
     <div className={cn("flex flex-col gap-3 px-5 py-4", className)}>
       <div
@@ -140,10 +198,19 @@ export function StepApprovalRow({
         <div className="min-w-0 space-y-1.5">
           <div className="flex items-center gap-2">
             <UserCheck className="text-muted-foreground h-4 w-4 shrink-0" />
-            <span className="text-sm font-medium">{approval.title}</span>
+            <span id={titleId} className="text-sm font-medium break-words">
+              {approval.title}
+            </span>
           </div>
           {approval.details !== null && (
-            <p className="text-foreground/80 text-sm whitespace-pre-wrap">{approval.details}</p>
+            <p
+              className={cn(
+                "text-foreground/80 text-sm break-words whitespace-pre-wrap",
+                hasProposal && "line-clamp-2",
+              )}
+            >
+              {approval.details}
+            </p>
           )}
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <Link
@@ -166,125 +233,164 @@ export function StepApprovalRow({
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2" data-approval-actions>
-          {approval.choices.length > 0 ? (
-            approval.choices.map((choice) => (
-              <Button
-                key={choice.id}
-                size="sm"
-                disabled={approveDisabled}
-                onClick={() => onDecide(true, edit, choice.id)}
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                {choice.label}
-              </Button>
-            ))
+          {hasProposal ? (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline" aria-describedby={titleId}>
+                  <FileText aria-hidden />
+                  {t("stepApprovalReview")}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className={cn(DIALOG_BROAD, DIALOG_COLUMN)} dismissible={!deciding}>
+                <DialogHeader>
+                  <DialogTitle tabIndex={-1} data-initial-focus>
+                    {approval.title}
+                  </DialogTitle>
+                  <DialogDescription>{approval.workflow_name}</DialogDescription>
+                </DialogHeader>
+                <div className={cn(DIALOG_BODY, "space-y-4")}>
+                  {approval.details !== null && (
+                    <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
+                      {approval.details}
+                    </p>
+                  )}
+                  {assignment}
+                  {approval.editable ? (
+                    <WorkflowProposalEditor
+                      heading={heading}
+                      format={approval.proposal_format}
+                      original={original}
+                      draft={draft}
+                      onDraftChange={setDraft}
+                      disabled={notYours}
+                    />
+                  ) : (
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-medium">{heading}</h3>
+                      {approval.proposal_format === "markdown" ? (
+                        <MarkdownContent content={original} inertImages />
+                      ) : (
+                        <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
+                          {original}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <DialogFooter>{actions}</DialogFooter>
+              </DialogContent>
+            </Dialog>
           ) : (
-            <Button size="sm" disabled={approveDisabled} onClick={() => onDecide(true, edit)}>
-              <CheckCircle2 className="h-4 w-4" />
-              {t("approve")}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={deciding || notYours}
-            onClick={() => onDecide(false)}
-          >
-            <XCircle className="h-4 w-4" />
-            {t("reject")}
-          </Button>
-          {!notYours && (
-            <RejectionFeedback
-              requests={[{ id: approval.id }]}
-              disabled={deciding}
-              onReject={([note]) => onDecide(false, undefined, undefined, note)}
-            />
+            actions
           )}
         </div>
       </div>
-      {notYours && <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>}
-      {approval.editable ? (
-        <div className="space-y-2">
-          {approval.proposal_format === "markdown" ? (
-            <MarkdownEditor
-              value={draft}
-              onChange={setDraft}
-              label={heading}
-              toolbar={
-                <h3 id={headingId} className="text-sm font-medium">
-                  {heading}
-                </h3>
-              }
-              rows={8}
-              disabled={notYours}
-              inertImages
-            />
-          ) : (
-            <>
-              <h3 id={headingId} className="text-sm font-medium">
-                {heading}
-              </h3>
-              <Textarea
-                aria-labelledby={headingId}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                rows={6}
-                disabled={notYours}
-              />
-            </>
-          )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p
-              className={cn(
-                "text-xs",
-                draft.length > MAX_PROPOSAL_CHARS ? "text-destructive" : "text-muted-foreground",
-              )}
-            >
-              {t("stepApprovalLength", { count: draft.length, max: MAX_PROPOSAL_CHARS })}
-            </p>
-            {draft.trim() === "" && !notYours && (
-              <p className="text-muted-foreground text-xs">{t("stepApprovalEmpty")}</p>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={notYours || draft === original}
-              onClick={() => setDraft(original)}
-            >
-              <Undo2 className="h-4 w-4" />
-              {t("stepApprovalRestore")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-expanded={showChanges}
-              onClick={() => setShowChanges((shown) => !shown)}
-            >
-              <GitCompare className="h-4 w-4" />
-              {showChanges ? t("stepApprovalHideChanges") : t("stepApprovalShowChanges")}
-            </Button>
-          </div>
-          {showChanges && (
-            <LineDiff
-              before={original}
-              after={shownDraft}
-              identicalLabel={t("stepApprovalNoChanges")}
-              unchangedLabel={(count) => t("stepApprovalUnchangedLines", { count })}
-              tooLongLabel={t("stepApprovalDiffTooLong")}
-            />
-          )}
-        </div>
-      ) : (
-        approval.proposal !== null && (
-          <div className="space-y-1">
-            <h3 className="text-sm font-medium">{heading}</h3>
-            {approval.proposal_format === "markdown" ? (
-              <MarkdownContent content={approval.proposal} inertImages />
-            ) : (
-              <p className="text-foreground/80 text-sm whitespace-pre-wrap">{approval.proposal}</p>
-            )}
+      {!hasProposal && assignment}
+    </div>
+  );
+}
+
+function WorkflowProposalEditor({
+  heading,
+  format,
+  original,
+  draft,
+  onDraftChange,
+  disabled,
+}: {
+  heading: string;
+  format: WorkflowApprovalRead["proposal_format"];
+  original: string;
+  draft: string;
+  onDraftChange: (draft: string) => void;
+  disabled: boolean;
+}) {
+  const t = useTranslations("pages.runs");
+  const common = useTranslations("common");
+  const ui = useTranslations("ui");
+  const headingId = useId();
+  const [editing, setEditing] = useState(false);
+  const [showChanges, setShowChanges] = useState(false);
+  // The diff is quadratic in the lines, so it may lag a keystroke behind the editor.
+  const shownDraft = useDeferredValue(draft);
+  const markdown = format === "markdown";
+
+  return (
+    <div className="min-w-0 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 id={headingId} className="text-sm font-medium">
+          {heading}
+        </h3>
+        {markdown && !disabled && (
+          <Button size="sm" variant="outline" onClick={() => setEditing((value) => !value)}>
+            {editing ? ui("preview") : common("edit")}
+          </Button>
+        )}
+      </div>
+      {markdown ? (
+        editing ? (
+          <MarkdownEditor
+            value={draft}
+            onChange={onDraftChange}
+            label={heading}
+            mode="source"
+            rows={12}
+            disabled={disabled}
+            inertImages
+          />
+        ) : (
+          <div role="region" aria-label={ui("labelPreview", { label: heading })}>
+            <MarkdownContent content={draft} inertImages />
           </div>
         )
+      ) : (
+        <Textarea
+          aria-labelledby={headingId}
+          value={draft}
+          onChange={(event) => onDraftChange(event.target.value)}
+          rows={8}
+          disabled={disabled}
+        />
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p
+          className={cn(
+            "text-xs",
+            draft.length > MAX_PROPOSAL_CHARS ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {t("stepApprovalLength", { count: draft.length, max: MAX_PROPOSAL_CHARS })}
+        </p>
+        {draft.trim() === "" && !disabled && (
+          <p className="text-muted-foreground text-xs">{t("stepApprovalEmpty")}</p>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={disabled || draft === original}
+          onClick={() => onDraftChange(original)}
+        >
+          <Undo2 className="h-4 w-4" />
+          {t("stepApprovalRestore")}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={showChanges}
+          onClick={() => setShowChanges((shown) => !shown)}
+        >
+          <GitCompare className="h-4 w-4" />
+          {showChanges ? t("stepApprovalHideChanges") : t("stepApprovalShowChanges")}
+        </Button>
+      </div>
+      {showChanges && (
+        <LineDiff
+          before={original}
+          after={shownDraft}
+          identicalLabel={t("stepApprovalNoChanges")}
+          unchangedLabel={(count) => t("stepApprovalUnchangedLines", { count })}
+          tooLongLabel={t("stepApprovalDiffTooLong")}
+        />
       )}
     </div>
   );

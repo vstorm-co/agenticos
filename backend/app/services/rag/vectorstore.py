@@ -41,6 +41,7 @@ from app.db.vector_tables import (
 from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
 from app.schemas.rag import RAGDocumentItem, RAGDocumentList
 from app.schemas.token_pricing import TokenPricing
+from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.filters import AppScope, RetrievalQuery, RetrievalScope, TenantScope
 from app.services.rag.models import (
     CollectionInfo,
@@ -453,6 +454,9 @@ class BaseVectorStore(ABC):
         if scope.knowledge_base_id is not None:
             metadata["knowledge_base_id"] = str(scope.knowledge_base_id)
         metadata["writer_kind"] = writer_kind or document.metadata.writer_kind
+        # The rules the chunk was embedded under, so the probe rebuilds the same text.
+        if chunk.dialect == "markdown":
+            metadata["embedding_text"] = EMBEDDING_TEXT_VERSION
         return metadata
 
     def _sanitize_id(self, document_id: str) -> str:
@@ -1078,7 +1082,9 @@ class PgVectorStore(BaseVectorStore):
                     "The embedding model changed since the knowledge check was confirmed"
                 )
             vectors = await run_blocking_settled(
-                embedder.embed_query_and_chunks, query, [doc.content for doc in documents]
+                embedder.embed_query_and_chunks,
+                query,
+                [embedding_text(doc.content, EMBEDDING_TEXT_VERSION) for doc in documents],
             )
             if len(vectors) != len(documents) + 1 or any(len(vector) != dim for vector in vectors):
                 assert overlay is not None
@@ -1674,7 +1680,8 @@ class PgVectorStore(BaseVectorStore):
         # Built from literals only; every value is bound. The vector is read back as
         # text (`[0.1,0.2]`, which is JSON) because it is compared in Python.
         scoped = (
-            f"SELECT id, content, embedding::text AS vector FROM {table} "
+            f"SELECT id, content, embedding::text AS vector, "
+            f"(metadata->>'embedding_text')::int AS embedding_text FROM {table} "
             f"WHERE {clause} AND content IS NOT NULL AND content <> '' "
             "AND embedding IS NOT NULL"
         )
@@ -1686,13 +1693,16 @@ class PgVectorStore(BaseVectorStore):
                     "ORDER BY char_length(content), id LIMIT :shortest), "
                     "longest AS (SELECT * FROM scoped "
                     "ORDER BY char_length(content) DESC, id LIMIT 1) "
-                    "SELECT content, vector FROM (SELECT * FROM short UNION SELECT * FROM longest) "
+                    "SELECT content, vector, embedding_text FROM (SELECT * FROM short UNION SELECT * FROM longest) "
                     "AS picked ORDER BY char_length(content), id"
                 ),
                 {**params, "min_len": min_length, "shortest": shortest},
             )
             rows = result.fetchall()
-        return [StoredChunk(content=row[0], embedding=json.loads(row[1])) for row in rows]
+        return [
+            StoredChunk(content=row[0], embedding=json.loads(row[1]), embedding_text=row[2])
+            for row in rows
+        ]
 
     async def get_chunks_around(
         self,

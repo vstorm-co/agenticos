@@ -355,11 +355,18 @@ the run as them and posts the answer to the chat. A key's decision continues
 nothing: a person has to resume that run from the console within about an hour of
 the last decision, or it is ended.
 
+A run asked in the console's web chat is continued by the server too, when a
+person decides its last pending approval, and its progress reaches the chat as
+a live turn. A proxy timeout on the approval request does not interrupt the
+worker once the decision commits. The chat starter can stop the continued run while following it. Other readers can close their live view.
+A call an MCP app asked for is still left to the app.
+
 `continues_in_chat` says so: it is on `ApprovalRead`, on `AgentRunRead` (the single
 read) and on the result of a resume and of an answer. It is always false on
-`POST /agents/{id}/run`, and for an API key. When it is true, do not call
-`/resume`. A `/resume` that arrives second gets the existing `400`, with the run's
-`status`. See [Decided outside the chat](channels.md#decided-outside-the-chat).
+`POST /agents/{id}/run`, and for an API key. On a person's decision about a web
+chat run it is true, while that run's own `AgentRunRead` keeps it false: there is
+no other chat to post to. When it is true, do not call `/resume`. A `/resume`
+that arrives second gets the existing `400`, with the run's `status`. See [Decided outside the chat](channels.md#decided-outside-the-chat).
 
 `GET /api/v1/conversations/{id}/transcript` reads one of the issuer's
 conversations turn by turn, with the tools each turn called and what it cost,
@@ -585,9 +592,11 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` lists newest first - by `created_at`, then by `seq`,
 the position a line took in the log as it was written. Narrow it with `node_instance_id`
 (one step), `outcome` (a port, or `error`; repeat it to match any of several, and a
-line that left by several ports matches each of them), `run` (a run id, or its first 4 or more
-characters), `q` (text in the message) and the time window `from` (inclusive) and `to`
-(exclusive); `include_test=true` adds the lines test runs wrote. `skip` and `limit` page
+line that left by several ports matches each of them), `run` (a run id, its first 4 or more
+characters, or `last` for the newest run that wrote a line), `q` (text in the message) and the time window `from` (inclusive) and `to`
+(exclusive); `include_test=true` adds the lines test runs wrote.
+
+`skip` and `limit` page
 through it - `limit` is at most 100 - and `total` counts every matching line, so a
 client pages until `skip` reaches it.
 

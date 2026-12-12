@@ -61,7 +61,11 @@ class TestTheSetting:
 
     def test_the_message_defaults_and_every_output_logs(self):
         quick_log = QuickLog()
-        assert quick_log.message == DEFAULT_QUICK_LOG_MESSAGE == "{{step}} → {{outcome}}"
+        assert (
+            quick_log.message
+            == DEFAULT_QUICK_LOG_MESSAGE
+            == "{{step}} → {{outcome}}: {{output}}{{error}}"
+        )
         assert quick_log.outputs is None
 
     @pytest.mark.parametrize("message", ["", "x" * 501])
@@ -132,7 +136,11 @@ class TestValidation:
 
     @pytest.mark.parametrize(
         "message",
-        ["{{step}} {{outcome}} {{error.code}} {{error.message}} {{to}} {{a.b.c}}", "no references"],
+        [
+            "{{step}} {{outcome}} {{error.code}} {{error.message}} {{to}} {{a.b.c}}",
+            "{{output}} {{output.a.b}} {{input}} {{input.a.b}} {{error}}",
+            "no references",
+        ],
     )
     def test_a_message_may_read_the_step_the_outcome_the_output_and_the_error(self, message: str):
         assert _problems(_step(quick_log=QuickLog(message=message))) == []
@@ -152,7 +160,7 @@ class TestValidation:
         assert [field for field, _ in _problems(step)] == [f"nodes.{step.id}.quick_log.outputs"]
 
     @pytest.mark.parametrize(
-        "reference", ["error.details", "error.details.token", "error", "error.retryable"]
+        "reference", ["error.details", "error.details.token", "error.retryable"]
     )
     def test_the_rest_of_an_error_is_refused(self, reference: str):
         step = _step(quick_log=QuickLog(message="Failed: {{" + reference + "}}"))
@@ -180,9 +188,10 @@ class TestReferences:
             (("error", "code"), False),
             (("error", "message"), False),
             (("error", "details"), True),
-            (("error",), True),
+            (("error",), False),
             (("error", "code", "x"), True),
             (("step",), False),
+            (("output",), False),
             (("detail", "error"), False),
         ],
     )
@@ -199,13 +208,90 @@ class TestRendering:
         *,
         output: dict[str, Any] | None = None,
         error: dict[str, Any] | None = None,
+        node_input: dict[str, Any] | None = None,
     ) -> str:
         return render(
-            message, step="Send mail", outcome="out", output=output, error=error, limit=2000
+            message,
+            step="Send mail",
+            outcome="out",
+            output=output,
+            error=error,
+            node_input=node_input,
+            limit=2000,
         )
 
-    def test_the_default_message_names_the_step_and_where_it_went(self):
-        assert self._render(DEFAULT_QUICK_LOG_MESSAGE) == "Send mail → out"
+    def test_the_default_message_names_the_step_where_it_went_and_what_it_made(self):
+        assert self._render(DEFAULT_QUICK_LOG_MESSAGE, output={"to": "a", "n": 2}) == (
+            'Send mail → out: {"to":"a","n":2}'
+        )
+
+    def test_the_default_message_on_a_failure_shows_the_error_message(self):
+        text = render(
+            DEFAULT_QUICK_LOG_MESSAGE,
+            step="Python script",
+            outcome="error",
+            output=None,
+            error={"code": "X", "message": "boom"},
+            node_input=None,
+            limit=2000,
+        )
+        assert text == "Python script → error: boom"
+
+    def test_output_is_the_whole_output_as_compact_json(self):
+        assert self._render("{{output}}", output={"a": [1, {"b": None}]}) == '{"a":[1,{"b":null}]}'
+
+    def test_output_is_empty_for_a_failed_step_and_cut_at_the_limit(self):
+        assert self._render("[{{output}}]", output=None, error={"code": "X"}) == "[]"
+        text = render(
+            "{{output}}",
+            step="s",
+            outcome="o",
+            output={"k": "x" * 5000},
+            error=None,
+            node_input=None,
+            limit=50,
+        )
+        assert len(text) == 50
+
+    def test_output_dot_path_reads_a_field_of_the_output(self):
+        output = {"result": {"id": 7}}
+        assert self._render("{{output.result.id}}|{{result.id}}", output=output) == "7|7"
+
+    def test_output_on_a_step_with_an_output_field_of_that_name_is_the_whole_output(self):
+        output = {"output": {"x": 1}}
+        assert self._render("{{output}}|{{output.x}}", output=output) == '{"output":{"x":1}}|'
+
+    def test_input_is_the_whole_input_and_input_dot_path_a_field_of_it(self):
+        node_input = {"prompt": "hi", "opts": {"n": 2}}
+        text = self._render("{{input}}|{{input.prompt}}|{{input.opts.n}}", node_input=node_input)
+        assert text == '{"prompt":"hi","opts":{"n":2}}|hi|2'
+
+    def test_error_is_the_message_of_a_failed_step_as_plain_text(self):
+        error = {"code": "X", "message": "Cannot reach the server"}
+        assert self._render("{{error}}", error=error) == "Cannot reach the server"
+
+    def test_error_is_empty_for_a_step_that_succeeded(self):
+        assert self._render("[{{error}}]", output={"a": 1}) == "[]"
+
+    def test_input_the_step_was_not_given_renders_empty(self):
+        assert self._render("[{{input}}][{{input.prompt}}]", output={"a": 1}) == "[][]"
+
+    def test_input_is_cut_at_the_limit(self):
+        text = render(
+            "{{input}}",
+            step="s",
+            outcome="o",
+            output=None,
+            error=None,
+            node_input={"k": "x" * 5000},
+            limit=50,
+        )
+        assert len(text) == 50
+
+    def test_a_bare_name_still_reads_the_output(self):
+        assert (
+            self._render("{{result}}", output={"result": "ok"}, node_input={"result": "no"}) == "ok"
+        )
 
     def test_an_output_field_is_read_by_name_and_by_path(self):
         output = {"to": "ada@example.com", "result": {"id": 7, "tags": ["a", "b"]}}
@@ -269,6 +355,60 @@ def _run() -> Any:
 
 
 class TestTheWriter:
+    async def test_a_completed_step_renders_the_input_it_was_called_with(self):
+        step = _step("gone.step", quick_log=QuickLog(message="{{input.prompt}} -> {{output.to}}"))
+        graph = WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+        created = AsyncMock()
+        definition = SimpleNamespace(
+            id="gone.step", name="Gone", routes=None, ports=(), config_schema=None
+        )
+        with (
+            patch.object(writer.workflow_log_repo, "create", new=created),
+            patch.object(writer, "_left_by", return_value=["out"]),
+        ):
+            await writer.log_completed(
+                AsyncMock(),
+                run=_run(),
+                graph=graph,
+                node_run=SimpleNamespace(node_instance_id=step.id),
+                definition=definition,
+                output={"to": "ada"},
+                node_input={"prompt": "hi"},
+                is_pinned=False,
+            )
+        assert created.await_args.kwargs["message"] == "hi -> ada"
+
+    async def test_a_failed_step_renders_the_input_it_was_called_with(self):
+        step = _step("gone.step", quick_log=QuickLog(message="{{input.prompt}} {{error.code}}"))
+        graph = WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+        created = AsyncMock()
+        with patch.object(writer.workflow_log_repo, "create", new=created):
+            await writer.log_failed(
+                AsyncMock(),
+                run=_run(),
+                graph=graph,
+                node_run=SimpleNamespace(node_instance_id=step.id),
+                error=WorkflowError(code="X", message="m"),
+                routed=True,
+                node_input={"prompt": "hi"},
+            )
+        assert created.await_args.kwargs["message"] == "hi X"
+
+    async def test_a_failed_step_with_no_input_renders_it_empty(self):
+        step = _step("gone.step", quick_log=QuickLog(message="[{{input}}]"))
+        graph = WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+        created = AsyncMock()
+        with patch.object(writer.workflow_log_repo, "create", new=created):
+            await writer.log_failed(
+                AsyncMock(),
+                run=_run(),
+                graph=graph,
+                node_run=SimpleNamespace(node_instance_id=step.id),
+                error=WorkflowError(code="X", message="m"),
+                routed=True,
+            )
+        assert created.await_args.kwargs["message"] == "[]"
+
     async def test_a_step_whose_definition_was_removed_is_still_logged_under_its_kind(self):
         step = _step("gone.step", quick_log=QuickLog(message="{{step}} {{error.code}}"))
         graph = WorkflowGraph(entry_node_id=step.id, nodes=(step,))

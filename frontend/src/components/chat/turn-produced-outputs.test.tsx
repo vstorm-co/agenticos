@@ -81,6 +81,29 @@ it("shows produced media exactly once outside diagnostic steps", () => {
   expect(view.container.querySelectorAll("audio")).toHaveLength(1);
   expect(view.container.querySelectorAll("video")).toHaveLength(1);
 });
+it("shows a picture an agent opened from a document, captioned with its page", () => {
+  render(
+    <TurnProducedOutputs
+      calls={[
+        call(
+          "view_picture",
+          JSON.stringify({
+            kind: "document_picture",
+            document: "manual.pdf",
+            page: 4,
+            filename: "abc_picture.png",
+            url: "/api/v1/generated/abc_picture.png",
+          }),
+        ),
+        call("view_picture", "No picture 'x' is in the documents"),
+      ]}
+    />,
+  );
+  expect(screen.getByRole("img", { name: "manual.pdf, page 4" })).toHaveAttribute(
+    "src",
+    "/api/generated/abc_picture.png",
+  );
+});
 it("keeps produced workspace files and coding change reports accessible", () => {
   render(
     <TurnProducedOutputs

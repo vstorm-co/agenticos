@@ -14,12 +14,18 @@ import type { FileUploadResponse } from "@/lib/file-api";
 import { DEFAULT_PUBLIC_CONFIG } from "@/lib/public-config";
 
 const state = vi.hoisted(() => ({
-  upload: vi.fn<(file: File) => Promise<FileUploadResponse>>(),
+  upload:
+    vi.fn<(file: File, agentId?: string | null, draft?: boolean) => Promise<FileUploadResponse>>(),
+  info: vi.fn<(fileId: string) => Promise<FileUploadResponse>>(),
 }));
 
 vi.mock("@/lib/file-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/file-api")>()),
-  uploadFile: (file: File) => state.upload(file),
+  uploadFile: (file: File, agentId?: string | null, draft?: boolean) =>
+    state.upload(file, agentId, draft),
+  getFileInfo: (fileId: string) => state.info(fileId),
+  // Asked again at once rather than every two seconds, so a test sees the answer.
+  READ_POLL_MS: 10,
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), info: vi.fn() } }));
@@ -56,6 +62,7 @@ beforeEach(() => {
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   state.upload.mockReset();
   state.upload.mockResolvedValue(uploaded());
+  state.info.mockReset();
   // The toast mock is module-level, so without this a refusal asserted in one
   // test is still recorded in the next one that asserts none.
   vi.mocked(toast.error).mockClear();
@@ -214,6 +221,36 @@ describe("ChatInput paste", () => {
     expect(messageOf(box)).toBe("");
   });
 
+  it("uploads for the draft in the Builder's test panel, which runs the draft", async () => {
+    render(<ChatInput onSend={vi.fn()} agentId="agent-1" mentionsFromDraft />);
+
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.paste(LONG);
+
+    await waitFor(() => expect(state.upload).toHaveBeenCalledOnce());
+    expect(state.upload.mock.calls[0]!.slice(1)).toEqual(["agent-1", true]);
+  });
+
+  it("uploads for an agent brought in with @, which answers and reads the file", async () => {
+    // Its published reader, not the draft's, and not the picked agent's (Codex on #3991).
+    render(
+      <ChatInput
+        onSend={vi.fn()}
+        agentId="agent-1"
+        mentionsFromDraft
+        participants={[{ kind: "participant", id: "a-legal", name: "Legal", slug: "legal" }]}
+      />,
+    );
+    const box = screen.getByRole("textbox");
+
+    await userEvent.type(box, "@");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.paste(LONG);
+
+    await waitFor(() => expect(state.upload).toHaveBeenCalledOnce());
+    expect(state.upload.mock.calls[0]!.slice(1)).toEqual(["a-legal", false]);
+  });
+
   it("leaves a short paste alone - somebody who pastes a paragraph meant to send it", async () => {
     render(<ChatInput onSend={vi.fn()} />);
     const box = screen.getByRole("textbox");
@@ -320,6 +357,64 @@ describe("ChatInput attachments", () => {
     expect(screen.queryByText(/Uploading/)).toBeNull();
   });
 
+  it("holds Send while a document parser reads the file, and says so on its chip", async () => {
+    const pdf = uploaded({
+      id: "f-pdf",
+      filename: "contract.pdf",
+      mime_type: "application/pdf",
+      file_type: "pdf",
+      preview: null,
+      read_status: "pending",
+    });
+    state.upload.mockResolvedValueOnce(pdf);
+    state.info.mockResolvedValueOnce(pdf);
+    state.info.mockResolvedValue({ ...pdf, read_status: "ready", preview: "# Contract" });
+    const { container } = render(<ChatInput onSend={vi.fn()} agentId="agent-1" />);
+
+    await userEvent.upload(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["%PDF"], "contract.pdf", { type: "application/pdf" }),
+    );
+
+    expect(await screen.findByText("Reading…")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Waiting for attachments to be read" }),
+    ).toBeDisabled();
+    // The agent decides which reader reads it.
+    expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
+
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(state.info).toHaveBeenCalledWith("f-pdf");
+  });
+
+  it("says a file the parser could not read failed, with the reason on hover", async () => {
+    state.upload.mockResolvedValueOnce(
+      uploaded({
+        filename: "scan.pdf",
+        mime_type: "application/pdf",
+        file_type: "pdf",
+        read_status: "failed",
+        read_error: "The parser refused the file: encrypted.",
+      }),
+    );
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+
+    await userEvent.upload(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["%PDF"], "scan.pdf", { type: "application/pdf" }),
+    );
+
+    const status = await screen.findByText("Could not be read");
+    expect(status.closest("[title]")).toHaveAttribute(
+      "title",
+      "The parser refused the file: encrypted.",
+    );
+    // A failed read is still sent: the agent is told the text could not be read.
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(state.info).not.toHaveBeenCalled();
+  });
+
   it("keeps twenty attachments on one scrolling row", async () => {
     // #927. They were a wrapping grid of 224px tiles: six files were two rows and
     // twenty were seven, about 850px of composer, with the message box below the
@@ -419,7 +514,7 @@ describe("ChatInput attachments", () => {
     // The AI Architect's screenshot of the page arrives this way (#2063).
     const shot = new File(["png"], "screenshot.png", { type: "image/png" });
     const { rerender } = render(<ChatInput onSend={vi.fn()} incoming={{ id: 1, files: [shot] }} />);
-    await waitFor(() => expect(state.upload).toHaveBeenCalledWith(shot));
+    await waitFor(() => expect(state.upload).toHaveBeenCalledWith(shot, null, false));
 
     rerender(<ChatInput onSend={vi.fn()} incoming={{ id: 1, files: [shot] }} />);
     rerender(<ChatInput onSend={vi.fn()} incoming={{ id: 2, files: [shot] }} />);
@@ -977,7 +1072,7 @@ describe("a run waiting for its person", () => {
   });
 });
 
-it("keeps composing while focus moves to Send, and exits without losing an unsent draft", async () => {
+it("keeps the composer's layout when it is focused, and an unsent draft when focus leaves", async () => {
   const onSend = vi.fn();
   render(
     <>
@@ -988,16 +1083,11 @@ it("keeps composing while focus moves to Send, and exits without losing an unsen
   const editor = screen.getByRole("textbox");
   const form = editor.closest("form");
   await userEvent.type(editor, "Phone draft");
-  expect(form).toHaveAttribute("data-editing", "true");
-  await userEvent.click(screen.getByRole("button", { name: "Outside" }));
+  // Focus marks nothing a stylesheet could rearrange the composer by.
   expect(form).not.toHaveAttribute("data-editing");
+  await userEvent.click(screen.getByRole("button", { name: "Outside" }));
   expect(messageOf(editor)).toBe("Phone draft");
-  await userEvent.click(editor);
-  const send = screen.getByRole("button", { name: "Send message" });
-  fireEvent.blur(editor, { relatedTarget: send });
-  fireEvent.focus(send, { relatedTarget: editor });
-  expect(form).toHaveAttribute("data-editing", "true");
-  await userEvent.click(send);
+  await userEvent.click(screen.getByRole("button", { name: "Send message" }));
   expect(onSend).toHaveBeenCalledWith("Phone draft", undefined, undefined, undefined);
 });
 
@@ -1146,7 +1236,6 @@ it("distinguishes an empty focus from writing", async () => {
   const editor = screen.getByRole("textbox");
   const form = editor.closest("form");
   await userEvent.click(editor);
-  expect(form).toHaveAttribute("data-editing", "true");
   expect(form).not.toHaveAttribute("data-drafting");
   await userEvent.type(editor, "Draft");
   expect(form).toHaveAttribute("data-drafting", "true");

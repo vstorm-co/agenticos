@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "bd31f2aec810"
 ---
 
 # Bezpieczeństwo { #security }
@@ -277,6 +277,11 @@ może zrobić, ograniczają kontrole, których strona nie może zmienić:
   workflowów, każdy powiązany w capability Workflowy agenta, aktywny, startowany ręcznie
   i możliwy do uruchomienia przez osobę stojącą za publikującym runem. Run bez nikogo za
   sobą nie może ich deklarować ani zmieniać. Przywrócenie sprawdza je ponownie.
+- **Agent to taki, którego osoba mogłaby uruchomić.** Akcja może zamiast workflowu
+  wskazać jednego z subagentów publikującego agenta. Działa jako oglądający, z jego
+  uprawnieniami, zatwierdzeniami i budżetem, w rozmowie, która należy do niego; na jego
+  pytania odpowiada się w konsoli, a pokazane przez niego pliki otwierają się na własnym
+  dostępie oglądającego. Zobacz [agent jako akcja](artifacts.md#agent-actions).
 - **Sformułowanie strony niczego nie rozstrzyga.** Etykieta jest zwykłym tekstem bez
   ukrytych znaków; konsola tytułuje okno nazwą samego workflowu, a etykietę cytuje.
 - **Człowiek potwierdza każdy run.** Okno pokazuje każdą wartość wejścia jako tekst,

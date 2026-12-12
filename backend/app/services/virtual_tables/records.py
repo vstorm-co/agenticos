@@ -16,6 +16,7 @@ Concurrency rests on three database facts rather than on checks made in Python:
 """
 
 import csv
+import functools
 import io
 import json
 import re
@@ -90,6 +91,7 @@ from app.services.virtual_tables.exceptions import (
     RevisionConflictError,
     RevisionRequiredError,
 )
+from app.services.virtual_tables.media import PictureCopies, place_pictures
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, run_once
 from app.services.virtual_tables.record_sources import source_for
@@ -597,6 +599,11 @@ class _BoundWalk:
 
 class RecordOperations(Operations):
     """Reading and writing the records of one table."""
+
+    @functools.cached_property
+    def _picture_copies(self) -> PictureCopies:
+        """The knowledge base pictures this request copied into tables, read once each."""
+        return PictureCopies()
 
     async def get_record(self, ctx: AuthContext, table_id: UUID, record_id: UUID) -> RecordRead:
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
@@ -1521,6 +1528,7 @@ class RecordOperations(Operations):
     ) -> VirtualTableRecord | None:
         """Insert a record with its history and created event, or `None` if the id is taken."""
         columns = await self._columns(table)
+        values = await place_pictures(self.db, ctx, table, columns, values, self._picture_copies)
         merged = await normalize_task_cells(
             self.db, ctx.organization_id, table.id, _merge(columns, values, None)
         )
@@ -1624,6 +1632,7 @@ class RecordOperations(Operations):
         self._check_revision(record, expected_revision)
         before = dict(record.values)
         columns = await self._columns(table)
+        values = await place_pictures(self.db, ctx, table, columns, values, self._picture_copies)
         merged = await normalize_task_cells(
             self.db, ctx.organization_id, table.id, _merge(columns, values, before)
         )

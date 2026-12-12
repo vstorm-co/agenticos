@@ -481,6 +481,8 @@ describe("the artifact actions bridge", () => {
       files: [],
       delivering: false,
       delivery_error: null,
+      questions: [],
+      results: [],
     });
     expect(seen).toHaveLength(2);
     expect(seen[0]).toMatchObject({
@@ -492,6 +494,47 @@ describe("the artifact actions bridge", () => {
     // Settled: a later event for it is ignored.
     dispatch(event(id, { event: "progress", status: "running" }));
     expect(seen).toHaveLength(2);
+  });
+
+  it("reads an agent's questions and presented files as plain values (#3898)", () => {
+    const { agenticos, dispatch, id } = started();
+    const seen: Record<string, unknown>[] = [];
+    agenticos.onRun((progress) => seen.push(progress as Record<string, unknown>));
+    dispatch(
+      event(id, {
+        event: "progress",
+        status: "awaiting_answer",
+        paused: true,
+        questions: [
+          {
+            question: "Which quarter?",
+            header: 3,
+            options: [{ label: "Q1", description: "Jan" }, null],
+            multi_select: true,
+          },
+          null,
+        ],
+        results: [{ id: 0, name: "summary.pdf", size: 12 }, "x"],
+      }),
+    );
+    expect(seen[0]).toMatchObject({
+      questions: [
+        {
+          question: "Which quarter?",
+          header: null,
+          options: [
+            { label: "Q1", description: "Jan" },
+            { label: "undefined", description: null },
+          ],
+          multi_select: true,
+        },
+        { question: "undefined", header: null, options: [], multi_select: false },
+      ],
+      results: [
+        { id: "0", name: "summary.pdf", size: 12 },
+        { id: "undefined", name: "undefined", size: 0 },
+      ],
+    });
   });
 
   it("settles a run the console stopped following, with its last projection", async () => {

@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic_ai import Agent
 from pydantic_ai.messages import (
+    FunctionToolCallEvent,
     PartDeltaEvent,
     PartStartEvent,
     TextPart,
@@ -498,6 +499,62 @@ class TestAnEmptyAnswerTellsItsReasonsApart:
             message = _empty_answer(self._answered(status=status))
             assert "approval" not in message
             assert "usage limit" not in message
+
+
+class TestTheReplySpeaksTheSendersLanguage:
+    """The router hands the sender's language to what the channel shows while the
+    agent works. Without it every status falls back to English and every test that
+    builds a `LiveReply` by hand still passes."""
+
+    async def test_a_mention_reply_says_its_statuses_in_the_senders_language(self):
+        from app.services.channels.base import AnswerStep
+        from app.services.channels.router import ChannelMessageRouter
+
+        adapter = MagicMock(begin_reply=AsyncMock(return_value="h1"), update_reply=AsyncMock())
+        incoming = MagicMock(platform="mattermost", platform_chat_id="c1", locale="fr")
+
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+        ):
+            live, _handle_of = ChannelMessageRouter()._lazy_reply(
+                MagicMock(api_base_url=None), incoming
+            )
+            await live.step(AnswerStep("c1", "Je cherche sur le web…", "in_progress"))
+            await live.step(AnswerStep("c1", "Je cherche sur le web…", "complete"))
+
+        edited = adapter.update_reply.await_args.args[1]
+        assert edited.text == "Je prépare la réponse…"
+        assert edited.locale == "fr"
+
+    async def test_a_tool_call_is_named_in_the_senders_language(self):
+        sink = MagicMock(step=AsyncMock(), add=AsyncMock())
+        node = MagicMock()
+        stream = MagicMock()
+
+        async def _events() -> Any:
+            yield FunctionToolCallEvent(
+                part=ToolCallPart(tool_name="web_search", args="{}", tool_call_id="c1")
+            )
+
+        stream.__aenter__ = AsyncMock(return_value=_events())
+        stream.__aexit__ = AsyncMock(return_value=False)
+        node.stream = MagicMock(return_value=stream)
+
+        async def _nodes() -> AsyncIterator[object]:
+            yield node
+
+        agent_run = MagicMock()
+        agent_run.ctx = SimpleNamespace(deps=SimpleNamespace(user_deps=AgentDeps()))
+        agent_run.__aiter__ = lambda _self: _nodes()
+
+        with (
+            patch.object(Agent, "is_model_request_node", return_value=False),
+            patch.object(Agent, "is_call_tools_node", return_value=True),
+        ):
+            await channel_stream(sink, "fr")(agent_run)
+
+        assert sink.step.await_args.args[0].title == "Je cherche sur le web…"
 
 
 class TestTheEventsTheStreamActuallyReads:

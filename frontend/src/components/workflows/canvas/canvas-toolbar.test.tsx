@@ -314,6 +314,41 @@ describe("the canvas menu", () => {
     expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
   });
 
+  it("opens nothing when the context menu comes after the release of a drag, as on Windows", () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 190, 160);
+    fireEvent.contextMenu(pane, { button: 2, clientX: 190, clientY: 160 });
+    expect(screen.queryByPlaceholderText("Search steps")).toBeNull();
+  });
+
+  it("opens the picker when the context menu comes after the release of a click, as on Windows", async () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 101, 100);
+    fireEvent.contextMenu(pane, { button: 2, clientX: 101, clientY: 100 });
+    expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
+  });
+
+  it("does not let a drag's press swallow a context menu asked for later with the keyboard", async () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 190, 160);
+    // No context menu followed that drag; the next click is a left one.
+    fireEvent.mouseDown(pane, { button: 0, clientX: 300, clientY: 300 });
+    fireEvent.contextMenu(pane, { clientX: 400, clientY: 400 });
+    expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
+  });
+
   it("still opens the picker on a right press that stayed put", async () => {
     seed(node("a"));
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);

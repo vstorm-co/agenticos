@@ -11,7 +11,8 @@ What a row is for is checked when it is written, not when it is used. An
 `embedding` connection names a provider from the embedding catalog that is reached
 through a connection - `ollama`, whose catalog says which models it serves and at
 what width, or `openai_compatible`, which serves any; an `ocr` one names the one
-parser that sends pages out; a `document_parser` one names `docling`. Refused here, on the field, rather than discovered when
+parser that sends pages out; a `document_parser` one names `docling`, `openai_vision`
+(with the model it serves) or `markdown_http`. Refused here, on the field, rather than discovered when
 a collection's first document fails to index.
 
 A connection may carry a key, and the rule is the one a collection's key follows:
@@ -59,8 +60,9 @@ from app.schemas.service_connection import (
 from app.services.access import SECRET, resolve_access
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import identify_connection, public_address
-from app.services.rag import docling, embedding_providers
+from app.services.rag import docling, embedding_providers, markdown_http, vision
 from app.services.rag.docling import DoclingTarget
+from app.services.rag.parser_errors import ParserEndpoint
 
 logger = logging.getLogger(__name__)
 
@@ -68,15 +70,26 @@ OCR_PROVIDER = "liteparse"
 """The one parser that sends pages to an OCR server, and so the one `ocr` provider."""
 
 DOCLING_PROVIDER = "docling"
-"""The one provider a `document_parser` connection names."""
+VISION_PROVIDER = "openai_vision"
+MARKDOWN_PROVIDER = "markdown_http"
+DOCUMENT_PARSER_PROVIDERS = (DOCLING_PROVIDER, VISION_PROVIDER, MARKDOWN_PROVIDER)
+"""What a `document_parser` connection may name: Docling Serve, a vision model behind
+an OpenAI-compatible API, or a server answering the Markdown contract."""
 
-KEY_PURPOSES: dict[str, str] = {"openai_compatible": "openai_compatible", "docling": "docling"}
+KEY_PURPOSES: dict[str, str] = {
+    "openai_compatible": "openai_compatible",
+    DOCLING_PROVIDER: "docling",
+    VISION_PROVIDER: "openai_compatible",
+    MARKDOWN_PROVIDER: "document_parser",
+}
 """The vault purpose of the key a connection carries, by provider. A provider with no
 entry takes no key."""
 
 _PURPOSE_LABELS: dict[str, str] = {
     "openai_compatible": "an OpenAI-compatible endpoint",
     "docling": "a Docling Serve",
+    VISION_PROVIDER: "an OpenAI-compatible vision model",
+    MARKDOWN_PROVIDER: "a document parser",
 }
 
 
@@ -117,6 +130,7 @@ class ServiceConnectionService:
         """
         owner = self._owner_for(ctx, deployment_wide=data.deployment_wide)
         _check_provider_fits(kind=data.kind, provider=data.provider)
+        _check_model_fits(provider=data.provider, model=data.model)
         if data.price_per_million_tokens is not None:
             _require_price_authority(ctx)
             _check_price_fits(
@@ -138,6 +152,7 @@ class ServiceConnectionService:
             secret_id=data.secret_id,
             requires_key=data.secret_id is not None,
             price_per_million_tokens=data.price_per_million_tokens,
+            model=data.model,
         )
         await record_audit(
             self.db,
@@ -171,6 +186,8 @@ class ServiceConnectionService:
         # A concurrent tariff edit must settle before authorizing an endpoint move.
         row = await self._editable(ctx, service_id, for_update=True)
         changes = writable(data, over=ServiceConnection, exclude={"probe_token", "unverified"})
+        if "model" in changes:
+            _check_model_fits(provider=row.provider, model=changes["model"])
         if "price_per_million_tokens" in changes:
             _require_price_authority(ctx)
             if data.price_per_million_tokens is not None:
@@ -389,7 +406,7 @@ class ServiceConnectionService:
     async def test(
         self, ctx: AuthContext, data: ServiceConnectionTest
     ) -> ServiceConnectionTestResult:
-        """Ask a Docling Serve whether it is one and accepts the key, storing nothing.
+        """Ask a document parser whether it is one, accepts the key and serves the model, storing nothing.
 
         The key is named by id: a vault key of the organization the caller may view, or
         the one a connection of theirs already holds. A stored key sent to an address
@@ -397,19 +414,17 @@ class ServiceConnectionService:
         right to view it, as it does on an edit.
 
         Raises:
-            BadRequestError: On `kind` or `provider` when this is not a Docling
-                connection, on `service_id` for a row that is not one, and on `secret_id`
-                for a key the caller may not use.
+            BadRequestError: On `kind` or `provider` when this is not a document parser,
+                on `model` when a vision connection names none, on `service_id` for a row
+                that is not one of that provider, and on `secret_id` for a key the caller
+                may not use.
             AuthorizationError: If `service_id` is a deployment-wide row and the caller
                 is not the deployment's administrator.
         """
         if data.kind != ServiceConnectionKind.DOCUMENT_PARSER.value:
             raise refused_field("kind", "Only a document parser connection can be tested here.")
-        if data.provider != DOCLING_PROVIDER:
-            raise refused_field(
-                "provider",
-                f"A document parser is reached by {DOCLING_PROVIDER}, its only provider.",
-            )
+        _check_provider_fits(kind=data.kind, provider=data.provider)
+        _check_model_fits(provider=data.provider, model=data.model)
         base_url = data.base_url.rstrip("/")
         api_key: str | None = None
         if data.secret_id is not None:
@@ -422,9 +437,11 @@ class ServiceConnectionService:
             row = await self._editable(ctx, data.service_id)
             if (
                 row.kind != ServiceConnectionKind.DOCUMENT_PARSER.value
-                or row.provider != DOCLING_PROVIDER
+                or row.provider != data.provider
             ):
-                raise refused_field("service_id", "That connection is not a Docling Serve.")
+                raise refused_field(
+                    "service_id", f"That connection is not {_PURPOSE_LABELS[data.provider]}."
+                )
             if row.requires_key and row.secret_id is None:
                 raise refused_field(
                     "service_id",
@@ -442,10 +459,19 @@ class ServiceConnectionService:
                     field="service_id",
                     sent_to=base_url,
                 )
-        result = await docling.probe(
-            DoclingTarget(connection_id=data.service_id, base_url=base_url, api_key=api_key)
+        if data.provider == DOCLING_PROVIDER:
+            probed = await docling.probe(
+                DoclingTarget(connection_id=data.service_id, base_url=base_url, api_key=api_key)
+            )
+            return ServiceConnectionTestResult(outcome=probed.outcome, version=probed.version)
+        endpoint = ParserEndpoint(
+            connection_id=data.service_id, base_url=base_url, api_key=api_key, model=data.model
         )
-        return ServiceConnectionTestResult(outcome=result.outcome, version=result.version)
+        if data.provider == VISION_PROVIDER:
+            seen = await vision.probe(endpoint)
+            return ServiceConnectionTestResult(outcome=seen.outcome, version=seen.version)
+        answered = await markdown_http.probe(endpoint)
+        return ServiceConnectionTestResult(outcome=answered.outcome, version=answered.version)
 
     async def _unseal_key(
         self,
@@ -477,7 +503,7 @@ class ServiceConnectionService:
                 key_version=row.key_version,
             )
         except Exception as exc:
-            logger.warning("docling_test_key_unusable", extra={"error_type": type(exc).__name__})
+            logger.warning("parser_test_key_unusable", extra={"error_type": type(exc).__name__})
             raise refused_field(
                 field, "That key could not be unsealed. Store it again, or choose another."
             ) from exc
@@ -591,11 +617,19 @@ def _check_provider_fits(*, kind: str, provider: str) -> None:
                 "provider",
                 f"An OCR server is reached by {OCR_PROVIDER}; that is the only provider.",
             )
-    elif provider != DOCLING_PROVIDER:
+    elif provider not in DOCUMENT_PARSER_PROVIDERS:
         raise refused_field(
             "provider",
-            f"A document parser is reached by {DOCLING_PROVIDER}; that is the only provider.",
+            "A document parser is reached by one of: " + ", ".join(DOCUMENT_PARSER_PROVIDERS) + ".",
         )
+
+
+def _check_model_fits(*, provider: str, model: str | None) -> None:
+    """A vision connection names the model it asks; no other connection names one."""
+    if provider == VISION_PROVIDER and not model:
+        raise refused_field("model", "Name the model the vision server serves, as it names it.")
+    if provider != VISION_PROVIDER and model is not None:
+        raise refused_field("model", "Only a vision model connection names a model.")
 
 
 def _refuse_unstored(key: OrganizationSecret, base_url: str) -> None:

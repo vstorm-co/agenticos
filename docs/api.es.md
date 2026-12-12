@@ -1,5 +1,5 @@
 ---
-source_sha: "d83754ccc3c6"
+source_sha: "0e6923fe51c0"
 ---
 
 # La API HTTP { #the-http-api }
@@ -387,9 +387,16 @@ continúa el run como ella y publica la respuesta en el chat. La decisión de un
 clave no continúa nada: una persona tiene que reanudar ese run desde la consola en
 aproximadamente una hora desde la última decisión, o se termina.
 
+Un run planteado en el chat web de la consola también lo continúa el servidor cuando
+una persona decide su última aprobación pendiente, y su progreso llega al chat como un
+turno en directo. Una vez guardada la decisión, el worker sigue aunque se
+agote el tiempo de espera del proxy. Quien inició el run puede detenerlo mientras sigue la continuación. Las demás personas pueden cerrar su vista en directo. Una llamada que pidió una app MCP sigue quedando para la app.
+
 `continues_in_chat` lo indica: está en `ApprovalRead`, en `AgentRunRead` (lectura individual) y en el
 resultado de una reanudación y de una respuesta. En `POST /agents/{id}/run` es
-siempre false, y también para una clave de API. Cuando es true, no llames a
+siempre false, y también para una clave de API. En la decisión de una persona sobre un
+run del chat web es true, mientras el `AgentRunRead` de ese run sigue en false: no hay
+otro chat donde publicar. Cuando es true, no llames a
 `/resume`. Un `/resume` que llega en segundo lugar recibe el `400` existente, con el
 `status` del run. Véase [Decidido fuera del chat](channels.md#decided-outside-the-chat).
 
@@ -637,7 +644,7 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` lista de la más reciente a la más antigua - por
 `created_at` y luego por `seq`, la posición que ocupó una línea en el log al escribirse.
 Se acota con `node_instance_id` (un paso), `outcome` (un puerto o `error`; repítelo para coincidir con cualquiera de varios, y una
-línea que salió por varios puertos coincide con cada uno), `run` (un id de run o sus primeros 4 o más caracteres), `q` (texto en el mensaje) y la ventana de
+línea que salió por varios puertos coincide con cada uno), `run` (un id de run, sus primeros 4 o más caracteres, o `last` para el run más reciente que escribió una línea), `q` (texto en el mensaje) y la ventana de
 tiempo `from` (inclusive) y `to` (exclusivo); `include_test=true` añade las líneas que
 escribieron los runs de prueba.
 

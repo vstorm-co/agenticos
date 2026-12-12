@@ -22,6 +22,8 @@ class Artifacts(AbstractCapability[AgentDepsT]):
 
     table_grants: Mapping[UUID, frozenset[str]]
     workflow_ids: frozenset[UUID] = frozenset()
+    agent_ids: frozenset[UUID] = frozenset()
+    """The subagents a page this agent publishes may run (#3898)."""
     screenshot: bool = True
     _toolset: AbstractToolset[Any] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -41,6 +43,7 @@ class Artifacts(AbstractCapability[AgentDepsT]):
             self._toolset = build_artifacts_toolset(
                 table_grants=self.table_grants,
                 workflow_ids=self.workflow_ids,
+                agent_ids=self.agent_ids,
                 screenshot=self.screenshot,
             )
         return self._toolset

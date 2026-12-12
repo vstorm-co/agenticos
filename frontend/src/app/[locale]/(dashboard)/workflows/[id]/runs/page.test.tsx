@@ -213,3 +213,23 @@ it.each(["loading", "failed"])(
     );
   },
 );
+
+describe("Workflow runs test input", () => {
+  it("never offers to keep an input, and points to input fields in a test", async () => {
+    state.canTest = true;
+    state.version = { graph: GRAPH };
+    state.draftGraph = {
+      ...GRAPH,
+      nodes: GRAPH.nodes.map((node) => ({ ...node, id: "draft-entry", config: {} })),
+    };
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/Add input fields to the trigger/)).toBeVisible();
+    expect(dialog.queryByRole("checkbox", { name: "Keep this input for test runs" })).toBeNull();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Run" }));
+    await userEvent.click(screen.getByRole("option", { name: "Published version" }));
+    expect(dialog.queryByRole("checkbox", { name: "Keep this input for test runs" })).toBeNull();
+    expect(dialog.queryByText(/Add input fields to the trigger/)).toBeNull();
+  });
+});

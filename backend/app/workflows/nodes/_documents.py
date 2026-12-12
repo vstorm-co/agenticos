@@ -63,14 +63,16 @@ def pdf_text(data: bytes, *, max_chars: int = 200_000) -> PdfText:
         pages: list[str] = []
         chars = 0
         scanned: list[int] = []
+        # Ligatures expanded, so a typeset `ﬂoor` reads as `floor`.
+        flags = pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES
         for number in range(1, int(document.page_count) + 1):
             page = document[number - 1]
-            text = str(page.get_text()).strip()
+            text = str(page.get_text("text", flags=flags)).strip()
             chars += len(text) + (2 if pages else 0)
             if chars > max_chars:
                 raise DocumentTextTooLong("The text exceeds the step's character limit")
             pages.append(text)
-            if not text.strip() and page.get_images():
+            if not text.strip() and page.get_image_info():
                 scanned.append(number)
         return PdfText(pages=tuple(pages), scanned_pages=tuple(scanned))
     finally:

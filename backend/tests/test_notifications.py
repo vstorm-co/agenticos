@@ -404,6 +404,71 @@ class TestBudgetExceeded:
         assert written.calls[0]["occurrence_id"] == str(run.id)
 
 
+class TestAnApprovalAskedInAWorkflow:
+    """An agent step parked on a call: the notice names the workflow waiting on it (#3938)."""
+
+    @pytest.mark.anyio
+    async def test_the_summary_and_the_email_name_the_workflow(self, written):
+        person = uuid.uuid4()
+        run = _run(user_id=person)
+        run.surface = "workflow"
+        node = MagicMock(workflow_run_id=uuid.uuid4())
+        workflow = MagicMock()
+        workflow.name = "Inbound leads"
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)),
+            patch(
+                f"{MODULE}.workflow_run_repo.find_node_run_for_agent_run",
+                new=AsyncMock(return_value=node),
+            ),
+            patch(
+                f"{MODULE}.workflow_run_repo.workflows_for_runs",
+                new=AsyncMock(return_value={node.workflow_run_id: workflow}),
+            ),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                run,
+                agent=_agent(),
+                spec=_spec(approvals=AlertSpec(to=[AlertAudience.INITIATOR])),
+                approvals=_approvals("send_email"),
+            )
+
+        call = written.calls[0]
+        assert call["recipients"] == [person]
+        assert call["summary"] == "Support is waiting on your approval in Inbound leads"
+        assert call["render_context"]["asked_by"] == "Asked in the workflow Inbound leads."
+        # The console words the notice itself, from the params the row exports.
+        assert call["render_context"]["workflow_name"] == "Inbound leads"
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("step_found", [False, True])
+    async def test_a_step_or_workflow_no_longer_found_keeps_the_plain_wording(
+        self, written, step_found
+    ):
+        person = uuid.uuid4()
+        run = _run(user_id=person)
+        run.surface = "workflow"
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)),
+            patch(
+                f"{MODULE}.workflow_run_repo.find_node_run_for_agent_run",
+                new=AsyncMock(return_value=MagicMock() if step_found else None),
+            ),
+            patch(f"{MODULE}.workflow_run_repo.workflows_for_runs", new=AsyncMock(return_value={})),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                run,
+                agent=_agent(),
+                spec=_spec(approvals=AlertSpec(to=[AlertAudience.INITIATOR])),
+                approvals=_approvals("send_email"),
+            )
+
+        assert written.calls[0]["summary"] == "Support is waiting on your approval"
+        assert "workflow_name" not in written.calls[0]["render_context"]
+
+
 class TestAnApprovalAskedByAChatStranger:
     """A group chat's unlinked speaker runs as the binding's publisher.
 

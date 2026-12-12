@@ -3,7 +3,7 @@
 import re
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, EmailStr, Field, JsonValue, field_validator
@@ -19,6 +19,9 @@ from app.schemas.console_presentation import ConsoleNotices, RoleConsoleChanges,
 from app.schemas.currency import MonetaryInputSchema
 from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.user import UserRead
+
+MAX_AGENTS_PER_CHAT = 20
+"""The most agents an organization may let take part in one console chat."""
 
 _ID = UUID
 
@@ -69,6 +72,18 @@ class OrganizationUpdate(MonetaryInputSchema):
     console_role_defaults: RoleConsoleChanges | None = None
     console_notices: ConsoleNotices | None = None
     chat_cost_visibility: ChatCostVisibility | None = None
+    attachment_reader: Literal["builtin", "connection", "none"] | None = Field(
+        default=None,
+        description=(
+            "What reads the text of PDFs, office documents and emails attached to chats: "
+            "`builtin`, the document parser connection `attachment_reader_connection_id` "
+            "names, or `none` (agents get the file only). An agent may choose its own."
+        ),
+    )
+    attachment_reader_connection_id: UUID | None = Field(
+        default=None,
+        description="The document parser connection, when `attachment_reader` is `connection`",
+    )
     currency: CurrencyCode | None = Field(
         default=None,
         description="Preferred reporting currency; null inherits the deployment default. Existing prices and limits keep their original units.",
@@ -232,6 +247,15 @@ class OrganizationUpdate(MonetaryInputSchema):
     dictation_max_seconds: int | None = Field(
         default=None, ge=10, le=600, description="Longest dictation, in seconds (10-600)."
     )
+    max_agents_per_chat: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_AGENTS_PER_CHAT,
+        description=(
+            "How many agents may take part in one console chat (1-20). Omit to leave "
+            "it alone; 1 keeps every chat to the agent it started with."
+        ),
+    )
 
 
 class OrganizationRead(BaseSchema, TimestampSchema):
@@ -241,6 +265,8 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     console_role_defaults: dict[str, StoredRoleConsole] = Field(default_factory=dict)
     console_notices: ConsoleNotices = Field(default_factory=ConsoleNotices)
     chat_cost_visibility: ChatCostVisibility = ChatCostVisibility.EVERYONE
+    attachment_reader: Literal["builtin", "connection", "none"] = "builtin"
+    attachment_reader_connection_id: UUID | None = None
     currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
@@ -312,6 +338,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     )
     speech_to_text_language: str | None = None
     dictation_max_seconds: int = 300
+    max_agents_per_chat: int = Field(
+        default=6,
+        description=(
+            "How many agents may take part in one console chat: the one it started "
+            "with and those brought in with `@`."
+        ),
+    )
 
 
 class OrganizationList(BaseSchema):

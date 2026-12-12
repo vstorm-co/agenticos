@@ -15,6 +15,7 @@ export function ListFilters({
   children,
   compact = false,
   mobilePopover = false,
+  below = false,
   desktopInline,
   open: controlled,
   onOpenChange,
@@ -25,6 +26,8 @@ export function ListFilters({
   compact?: boolean;
   /** Show the filters in a popover on phones, without moving the results down. */
   mobilePopover?: boolean;
+  /** Open the fields on a line of their own under the toolbar, not among its controls. */
+  below?: boolean;
   /** Filters with room in the desktop toolbar that belong in the phone popover. */
   desktopInline?: { controls: ReactNode; active: number };
   /** A parent may reveal a field containing a refused filter. */
@@ -108,7 +111,13 @@ export function ListFilters({
               aria-hidden
             />
           </button>
-          <div id={id} hidden={!open} className={cn(open && "contents")}>
+          <div
+            id={id}
+            hidden={!open}
+            className={cn(
+              open && (below ? "flex basis-full flex-wrap items-center gap-2" : "contents"),
+            )}
+          >
             {children}
           </div>
         </>

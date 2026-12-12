@@ -150,6 +150,13 @@ it("words an approval request and a budget stop from their values, in the reader
   ).toBe("kind.approvalRequested(Memory probe)");
   expect(
     notificationSummary(
+      worded("approval_requested", { agent_name: "Memory probe", workflow_name: "Inbound leads" }),
+      t,
+      stop,
+    ),
+  ).toBe("kind.approvalRequestedInWorkflow(Memory probe,Inbound leads)");
+  expect(
+    notificationSummary(
       worded("budget_exceeded", {
         agent_name: "Probe agent",
         scope: "agent",

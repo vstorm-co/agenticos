@@ -1,7 +1,9 @@
 """What a person can point at with `@` in the chat composer (#2189).
 
-Everything but a `member` is something the agent can reach; a `member` is a
-teammate the message is addressed to (#3746), which the agent is not told about.
+Everything but a `member` and a `participant` is something the agent can reach;
+a `member` is a teammate the message is addressed to (#3746), which the agent is
+not told about, and a `participant` is another agent the person brings into the
+chat to answer.
 """
 
 from typing import Literal
@@ -12,7 +14,15 @@ from pydantic import Field
 from app.schemas.base import BaseSchema
 
 MentionKind = Literal[
-    "mcp", "capability", "agent", "collection", "skill", "context", "conversation", "member"
+    "mcp",
+    "capability",
+    "agent",
+    "collection",
+    "skill",
+    "context",
+    "conversation",
+    "member",
+    "participant",
 ]
 
 MentionShare = Literal["view", "edit"]
@@ -29,7 +39,7 @@ class MentionRef(BaseSchema):
             "The thing's id: a connection or agent id, `inline:<name>` for an inline "
             "specialist, a capability id, a collection, skill or context file id, a "
             "catalog key for a person's own MCP account, a conversation id, a member's "
-            "user id, or `platform`"
+            "user id, an agent id for a `participant`, or `platform`"
         ),
     )
 

@@ -92,6 +92,33 @@ describe("@-mentions in the composer", () => {
     expect(messageOf(box)).toBe("");
   });
 
+  it("offers other agents to bring in, each once, and sends the one named", async () => {
+    const finance: Mentionable = {
+      kind: "participant",
+      id: "a-review",
+      name: "Reviewer",
+      slug: "reviewer",
+    };
+    const legal: Mentionable = { kind: "participant", id: "a-legal", name: "Legal", slug: "legal" };
+    const { box, onSend } = composer({ participants: [finance, legal] });
+    await userEvent.type(box, "@");
+
+    // The agent the chat's agent delegates to is offered as somebody to answer,
+    // not twice.
+    expect(screen.getByRole("listbox")).toHaveTextContent("Bring into this chat");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Reviewer",
+      "Legal",
+      "Google Drive",
+      "Contracts",
+      "Web research",
+    ]);
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await userEvent.type(box, "check clause 4{Enter}");
+    expect(onSend).toHaveBeenCalledWith("@Legal check clause 4", undefined, undefined, [legal]);
+  });
+
   it("moves through the menu with the arrows and Tab, and closes on Escape", async () => {
     const { box, marked } = composer();
     await userEvent.type(box, "@");

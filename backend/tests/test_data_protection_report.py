@@ -149,7 +149,7 @@ class TestWhatItReports:
                     "openai",
                     "text-embedding-3-small",
                     None,
-                    {"pdf_parser": "docling", "docling_connection_id": str(uuid.uuid4())},
+                    {"pdf_parser": "docling", "parser_connection_id": str(uuid.uuid4())},
                 ),
                 ("bare", "openai", "text-embedding-3-small", None, {"pdf_parser": "docling"}),
             ]

@@ -2148,3 +2148,75 @@ class TestChannelServer:
         api.answer("GET", "/channels/broken", httpx.Response(500))
         with pytest.raises(httpx.HTTPStatusError):
             await adapter.channel_server("tok", "broken")
+
+
+class TestTheAcknowledgementLanguage:
+    """`/ask` says it is on it in the language the statuses after it will use."""
+
+    @staticmethod
+    def _ask(locale: str) -> dict[str, Any]:
+        return {
+            "type": 2,
+            "id": "i1",
+            "token": "itok",
+            "locale": locale,
+            "guild_id": GUILD,
+            "channel": {"id": CHANNEL, "type": 0},
+            "member": {"user": {"id": USER}},
+            "data": {"name": "ask", "type": 1, "options": [{"value": "question"}]},
+        }
+
+    async def test_ask_acknowledges_in_the_linked_members_language(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        with patch.object(discord, "sender_language", AsyncMock(return_value="fr")):
+            await adapter._on_interaction(self._ask("en-US"), BOT)
+        assert spawned
+        edits = [body["content"] for method, _, body in api.calls if method == "PATCH"]
+        assert edits[-1] == "Je m'en charge."
+
+    async def test_an_unlinked_sender_is_acknowledged_in_english_like_the_statuses_after(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        """The router never sees the client's language, so its statuses are English."""
+        unlinked = AsyncMock(side_effect=lambda _bot, _platform, _user, reported: reported)
+        with patch.object(discord, "sender_language", unlinked):
+            await adapter._on_interaction(self._ask("fr"), BOT)
+        assert spawned
+        edits = [body["content"] for method, _, body in api.calls if method == "PATCH"]
+        assert edits[-1] == "On it."
+
+    async def test_ask_to_a_bot_without_a_token_is_refused_in_the_senders_language(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        del adapter._tokens[BOT]
+        with patch.object(discord, "sender_language", AsyncMock(return_value="fr")):
+            await adapter._on_interaction(self._ask("en-US"), BOT)
+        assert not spawned
+        edits = [body["content"] for method, _, body in api.calls if method == "PATCH"]
+        assert edits == ["Ce bot n'est pas disponible."]
+
+    async def test_ask_about_a_message_acknowledges_in_the_linked_members_language(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        with patch.object(discord, "sender_language", AsyncMock(return_value="fr")):
+            await adapter._on_interaction(
+                {
+                    "type": 2,
+                    "id": "i3",
+                    "token": "itok",
+                    "locale": "en-US",
+                    "guild_id": GUILD,
+                    "channel_id": CHANNEL,
+                    "member": {"user": {"id": USER}},
+                    "data": {
+                        "name": "Ask the agent",
+                        "type": 3,
+                        "target_id": MESSAGE,
+                        "resolved": {"messages": {MESSAGE: {"content": "deploy failed"}}},
+                    },
+                },
+                BOT,
+            )
+        [body] = api.posted("/interactions/i3/itok/callback")
+        assert body == {"type": 4, "data": {"content": "Je m'en charge.", "flags": 64}}

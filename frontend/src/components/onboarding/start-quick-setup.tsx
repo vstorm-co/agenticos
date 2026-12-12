@@ -31,7 +31,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { useRouter } from "@/lib/locale-navigation";
 import { locales } from "@/lib/locales";
 import { choosableForOthers, usableForAgents } from "@/lib/model-profiles";
-import { exampleChat, type Onboarding, type StartGoal } from "@/lib/onboarding-api";
+import { firstChat, type Onboarding } from "@/lib/onboarding-api";
 import {
   checkCompanyName,
   COMPANY_MAX,
@@ -42,6 +42,7 @@ import {
   quickStepsFor,
   roleFromNavigation,
   type QuickStep,
+  type QuickUsage,
 } from "@/lib/onboarding/quick-start";
 import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
@@ -51,15 +52,17 @@ import {
   AfterWriting,
   AgentTurn,
   AnsweredTurn,
+  Answers,
   Choices,
   ConversationFrame,
-  Dock,
   PersonTurn,
   Replies,
   StepProgress,
   useConversation,
+  type Sent,
 } from "./start-quick-chat";
-import { ExampleTasks, LanguageStep, RoleStep, TypedAnswer } from "./start-quick-steps";
+import { LanguageStep, RoleStep, TypedAnswer } from "./start-quick-steps";
+import { HoursStep, NameStep, ProfileTextStep, useAboutAnswer } from "./start-about-you";
 import { StartModels } from "./start-models";
 import { StartSubscriptions } from "./start-subscriptions";
 import { SubscriptionModelForm } from "@/components/agents/subscription-model-form";
@@ -77,6 +80,7 @@ import {
   LandingStep,
   MfaStep,
   TeamStep,
+  UsageStep,
   landingOf,
   useDeploymentAnswers,
 } from "./start-quick-admin-steps";
@@ -97,8 +101,9 @@ const CONNECTED_PAUSE_MS = 700;
  *
  * It reads and moves as `/chat` does: each answer is sent as the person's
  * message and rises to the top, the agent types its next question under it,
- * and whatever answers that question - a message box, one-tap choices, a
- * form - sits in the dock where the chat keeps its composer. The deployment's
+ * and its one-tap choices or form sit under it in the thread. A question
+ * answered in words takes the composer, which stays in the dock under the
+ * thread at one size throughout, as the chat's does. The deployment's
  * owner answers for the deployment, then the organization, then themselves;
  * an organization's administrator starts at the organization. Each chapter is
  * recorded as finished as the conversation leaves it. Everything not asked
@@ -120,12 +125,32 @@ export function StartQuickSetup({
   const { appName } = useBranding();
   const search = useSearchParams();
   const { activeOrg } = useOrganizations();
-  const steps = useQuickSteps();
-  // A company organization answers the first question already: an owner who
-  // arrives through one, or who has just created it, carries on after it.
+  // The name is asked only of an account without one, and that is settled as
+  // the conversation opens: answering it must not take its turn out of the thread.
+  const [named] = useState(() => !!useAuthStore.getState().user?.full_name?.trim());
+  const companySteps = useQuickSteps({ askName: !named, personal: false });
+  const personalSteps = useQuickSteps({ askName: !named, personal: true });
+  const greeting = useGreeting();
+  // A company organization answers whom this is for and what the company is
+  // called already: an owner who arrives through one, or who has just created
+  // it, is not asked either.
   const hasCompany = activeOrg?.is_personal === false;
+  const asked = (item: QuickStep) => (item !== "usage" && item !== "company") || !hasCompany;
   const requested = quickStepFrom(search.get("start-step"));
-  const first = steps.find((item) => item !== "company" || !hasCompany) ?? steps[0]!;
+  // Whom the deployment is for is not saved as such: a company has its
+  // organization, and an owner without one who is already past the question -
+  // in the address, or on the finished setup's summary - chose to be alone.
+  const [usage, setUsage] = useState<QuickUsage | null>(() => {
+    if (hasCompany) return "company";
+    if (change) return "personal";
+    if (requested === "company") return "company";
+    const past =
+      requested !== null && personalSteps.indexOf(requested) > personalSteps.indexOf("usage");
+    return past ? "personal" : null;
+  });
+  const personal = !hasCompany && usage === "personal";
+  const steps = personal ? personalSteps : companySteps;
+  const first = steps.find(asked) ?? steps[0]!;
   const [step, setStep] = useState<QuickStep>(() =>
     change
       ? change.step
@@ -134,7 +159,7 @@ export function StartQuickSetup({
         : requested,
   );
   const index = steps.indexOf(step);
-  const after = (item: QuickStep) => steps[steps.indexOf(item) + 1] ?? "task";
+  const after = (item: QuickStep) => steps.slice(steps.indexOf(item) + 1).find(asked) ?? "task";
   // The later questions' data loads while the first ones are answered, so the
   // role's choices, the providers and the tools open ready rather than greyed
   // out or on a skeleton of another shape.
@@ -156,15 +181,11 @@ export function StartQuickSetup({
     );
     if (pending) state.saveScope.mutate({ scope: chapter, data: { completed: true } });
   };
-  // The last turn's Connect AI goes back to the AI question; from there the
-  // conversation returns to the last turn, not through every question after AI.
-  const [detour, setDetour] = useState<QuickStep | null>(null);
   const go = (next: QuickStep) => {
     if (change) {
       change.onDone();
       return;
     }
-    if (next === detour) setDetour(null);
     if (quickChapterOf(next) !== quickChapterOf(step)) finishChapter(step);
     setStep(next);
     conversation.next();
@@ -178,7 +199,13 @@ export function StartQuickSetup({
         change ? (
           <ChangeProgress label={`${chapter(step)} · ${name(step)}`} onBack={change.onDone} />
         ) : (
-          <StepProgress steps={steps} step={step} name={name} chapter={chapter} />
+          <StepProgress
+            steps={steps}
+            step={step}
+            name={name}
+            chapter={chapter}
+            ahead={conversation.ahead ? after(step) : null}
+          />
         )
       }
       conversation={conversation}
@@ -192,12 +219,17 @@ export function StartQuickSetup({
                 <Exchange
                   key={item}
                   step={item}
+                  told={item === "usage" && usage !== null ? t(`usage.${usage}`) : undefined}
+                  greeting={position === 0 ? greeting : undefined}
                   fresh={conversation.turn > 0 && position === index - 1}
                 />
               ))
       }
     >
       <AgentTurn key={step}>
+        {/* The first question is opened by a greeting, not dropped on the
+            person cold. */}
+        {!change && index === 0 && <p>{greeting}</p>}
         <p className={styles.question}>
           <StartTypedMessage message={t(`chat.${step}`)} />
         </p>
@@ -209,10 +241,28 @@ export function StartQuickSetup({
           </AfterWriting>
         )}
       </AgentTurn>
+      {step === "usage" && (
+        <UsageStep
+          chosen={change ? usage : null}
+          onChoose={(choice) => {
+            carryQuickAnswer("usage", t(`usage.${choice}`));
+            setUsage(choice);
+            // From the summary, a company still needs its name; the summary
+            // then lists what a company is asked.
+            if (change && choice === "company") {
+              setStep("company");
+              conversation.next();
+              return;
+            }
+            const chosen = choice === "personal" ? personalSteps : companySteps;
+            go(chosen[chosen.indexOf("usage") + 1] ?? "task");
+          }}
+        />
+      )}
       {step === "company" && (
         <CompanyStep
           rename={hasCompany && change ? activeOrg : undefined}
-          next={after("company")}
+          next={change ? null : after("company")}
           onSent={conversation.sent}
           onDone={() => go(after("company"))}
         />
@@ -220,9 +270,7 @@ export function StartQuickSetup({
       {step === "access" && <AccessStep onDone={() => go(after("access"))} />}
       {step === "mfa" && <MfaStep onDone={() => go(after("mfa"))} />}
       {step === "landing" && <LandingStep onDone={() => go(after("landing"))} />}
-      {step === "ai" && (
-        <AiStep onSent={conversation.sent} onDone={() => go(detour ?? after("ai"))} />
-      )}
+      {step === "ai" && <AiStep onSent={conversation.sent} onDone={() => go(after("ai"))} />}
       {step === "tools" && <ToolsStep onDone={() => go(after("tools"))} />}
       {step === "team" && <TeamStep onDone={() => go(after("team"))} />}
       {step === "language" && (
@@ -238,29 +286,52 @@ export function StartQuickSetup({
           onDone={() => go(after("language"))}
         />
       )}
-      {step === "role" && <RoleStep roles={QUICK_ROLES} onDone={() => go(after("role"))} />}
-      {step === "task" && (
-        <TaskStep
-          data={data}
-          onConnect={() => {
-            setDetour("task");
-            go("ai");
-          }}
+      {step === "name" && <NameStep onSent={conversation.sent} onDone={() => go(after("name"))} />}
+      {(step === "job" || step === "work") && (
+        <ProfileTextStep
+          // Its own key - the question's turn beside it is keyed by the step -
+          // so the composer starts empty on the second question.
+          key={`${step}-answer`}
+          field={step}
+          onSent={conversation.sent}
+          onDone={() => go(after(step))}
         />
       )}
+      {step === "hours" && <HoursStep onDone={() => go(after("hours"))} />}
+      {step === "role" && <RoleStep roles={QUICK_ROLES} onDone={() => go(after("role"))} />}
+      {step === "task" && <TaskStep data={data} />}
     </ConversationFrame>
   );
 }
 
-/** The questions this person is asked, by what they run. */
-export function useQuickSteps(): QuickStep[] {
+/**
+ * The questions this person is asked, by what they run and, for the
+ * deployment's owner, whom it is for. The summary lists the name with the
+ * rest; the conversation asks it only of an account without one.
+ */
+export function useQuickSteps({
+  askName,
+  personal,
+}: {
+  askName: boolean;
+  personal: boolean;
+}): QuickStep[] {
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const { can } = usePermissions();
   return quickStepsFor({
     deployment: appAdmin,
     organization: appAdmin || can(Perm.orgSettings),
     invite: can(Perm.membersManage),
+    named: !askName,
+    personal,
   });
+}
+
+/** How the agent opens a conversation whose first question is not the company's. */
+function useGreeting(): string {
+  const t = useTranslations("start.quick.chat");
+  const name = useAuthStore((store) => store.user?.full_name?.trim().split(/\s+/)[0]);
+  return name ? t("greetingNamed", { name }) : t("greeting");
 }
 
 /**
@@ -282,11 +353,25 @@ export function ChangeProgress({ label, onBack }: { label: string; onBack?: () =
   );
 }
 
-/** A question already answered, and the person's answer to it. */
-function Exchange({ step, fresh }: { step: QuickStep; fresh: boolean }) {
+/**
+ * A question already answered, and the person's answer to it: as `told` in
+ * this conversation where nothing saved says it yet.
+ */
+function Exchange({
+  step,
+  greeting,
+  told,
+  fresh,
+}: {
+  step: QuickStep;
+  greeting?: string;
+  told?: string;
+  fresh: boolean;
+}) {
+  const saved = useAnswer(step);
   return (
-    <AnsweredTurn answer={useAnswer(step)} fresh={fresh}>
-      <AskedQuestion step={step} />
+    <AnsweredTurn answer={told ?? saved} fresh={fresh}>
+      <AskedQuestion step={step} greeting={greeting} />
     </AnsweredTurn>
   );
 }
@@ -310,6 +395,12 @@ export function useAnswer(step: QuickStep): string | null | undefined {
   const { invitations, isLoading: invitationsLoading } = useInvitations(
     step === "team" ? (activeOrg?.id ?? "") : "",
   );
+  const about = useAboutAnswer(
+    step === "name" || step === "job" || step === "work" || step === "hours" ? step : "name",
+  );
+  if (step === "name" || step === "job" || step === "work" || step === "hours") return about;
+  if (step === "usage")
+    return activeOrg ? t(activeOrg.is_personal ? "usage.personal" : "usage.company") : undefined;
   if (step === "company") return activeOrg && !activeOrg.is_personal ? activeOrg.name : null;
   if (step === "access" || step === "mfa" || step === "landing") {
     const settings = deployment.settings;
@@ -365,8 +456,9 @@ function CompanyStep({
   onDone,
 }: {
   rename?: Organization | null;
-  next: QuickStep;
-  onSent: () => void;
+  /** Where the conversation goes on after the switch; `null` back to the summary. */
+  next: QuickStep | null;
+  onSent: Sent;
   onDone: () => void;
 }) {
   const t = useTranslations("start.quick.company");
@@ -401,7 +493,8 @@ function CompanyStep({
         carryQuickAnswer("company", org.name);
         // The organization's own start loads after the switch and carries on
         // from the step in the address.
-        setUrlParam("start-step", `quick.${next}`);
+        setUrlParam("start-step", next === null ? null : `quick.${next}`);
+        if (next === null) setUrlParam("change", null);
         switchOrg(org.id);
       }}
       onSent={onSent}
@@ -416,7 +509,7 @@ function CompanyStep({
  * model connected there moves the conversation on by itself. Skipping is
  * allowed and the last question says what it costs.
  */
-function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) {
+function AiStep({ onSent, onDone }: { onSent: Sent; onDone: () => void }) {
   const t = useTranslations("start.quick.ai");
   const { profiles, loaded } = useModelProfiles();
   const [way, setWay] = useState<AiWay | null>(null);
@@ -435,7 +528,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
   }, [connected]);
   const choose = (next: AiWay | null) => {
     setWay(next);
-    if (next !== null) onSent();
+    onSent();
   };
   return (
     <>
@@ -464,7 +557,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
           </AgentTurn>
         </>
       )}
-      <Dock>
+      <Answers>
         {way === null && (
           <Choices
             label={t("label")}
@@ -494,7 +587,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
             </Button>
           )}
         </Replies>
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -593,7 +686,7 @@ function ToolsStep({ onDone }: { onDone: () => void }) {
           />
         </div>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <Replies>
           <span className={styles.repliesNote}>{t("later")}</span>
           {connections.length > 0 ? (
@@ -607,27 +700,32 @@ function ToolsStep({ onDone }: { onDone: () => void }) {
             </Button>
           )}
         </Replies>
-      </Dock>
+      </Answers>
     </>
   );
 }
 
 /**
- * The last turn: a first task to try. Setup is recorded as finished when it
- * opens, since a task's card leaves for the chat and coming back must not
- * restart the old stages. The sign-up policy becomes invitation-only unless
- * somebody chose, and with a model connected the starter agent is prepared on
- * it, so the example opens a chat that answers.
+ * The last turn: setup is done and AgenticOS waits in the chat. Setup is
+ * recorded as finished when the turn opens, so leaving for the chat - or
+ * anywhere else - never restarts the old stages. The sign-up policy becomes
+ * invitation-only unless somebody chose, and with a shared model connected
+ * AgenticOS is published on it first, so the chat it opens answers. Without a
+ * model the chat itself says how to connect one.
  */
-function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void }) {
+function TaskStep({ data }: { data: Onboarding }) {
   const t = useTranslations("start.quick.task");
   const errors = useTranslations("errors");
   const router = useRouter();
   const state = useStart();
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const deployment = useDeploymentSettings();
+  const { activeOrg } = useOrganizations();
   const [failure, setFailure] = useState<string | null>(null);
-  const [opening, setOpening] = useState<StartGoal | null>(null);
+  const [opening, setOpening] = useState(false);
+  // Only when this turn closed an open sign-up does the note say so; an
+  // administrator who chose who may join has already decided.
+  const [closedSignup, setClosedSignup] = useState(false);
   const finished = useRef(false);
   const scopes = data.scopes ?? [];
   const pending = (scope: string) =>
@@ -637,14 +735,12 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
   const personalPending = !data.completed;
   const { profiles, loaded } = useModelProfiles();
   const saved = useSavedChatControls();
-  // The starter is prepared only on a model the platform may choose for others;
+  // AgenticOS is prepared only on a model the platform may choose for others;
   // the server refuses one that reaches somebody's subscription.
   const shared = profiles.find((profile) => choosableForOthers(profile, profiles));
   const starterModel = data.can_prepare && data.agents.length === 0 ? shared : undefined;
-  // A subscription answers its own person's chats: a turn that brings it
-  // publishes the starter for it, so the examples run on it.
-  // The model the person picked from their subscription, where it is still
-  // usable; the first one only when it is not.
+  // A subscription answers its own person's chats: the model the person picked
+  // from it, where it is still usable, or the first one when it is not.
   const ownModels =
     shared === undefined
       ? profiles.filter((profile) => usableForAgents(profile) && profile.signs_in === true)
@@ -652,7 +748,7 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
   const own = ownModels.find((profile) => profile.id === saved.modelProfileId) ?? ownModels.at(0);
   const settingsReady = (!appAdmin || deployment.settings !== null) && loaded;
   const agent = data.agents.at(0);
-  const preparing = starterModel !== undefined && agent === undefined;
+  const preparing = starterModel !== undefined && agent === undefined && failure === null;
   const ownOnly = agent === undefined && starterModel === undefined && own !== undefined;
   const noModel = loaded && agent === undefined && starterModel === undefined && !ownOnly;
   useEffect(() => {
@@ -663,8 +759,10 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
         if (deploymentPending) {
           // Quietly: the person chose nothing here, and a "Settings saved"
           // toast would claim they had.
-          if (deployment.settings?.signup_mode === "open")
+          if (deployment.settings?.signup_mode === "open") {
             await apiClient.patch("/admin/settings", { signup_mode: "invite_only" });
+            setClosedSignup(true);
+          }
           await state.saveScope.mutateAsync({ scope: "deployment", data: { completed: true } });
         }
         if (organizationPending)
@@ -685,62 +783,48 @@ function TaskStep({ data, onConnect }: { data: Onboarding; onConnect: () => void
     state,
     errors,
   ]);
-  async function open(goal: StartGoal) {
-    if (agent === undefined && !ownOnly) return;
-    setOpening(goal);
-    try {
-      await state.save.mutateAsync({ goal });
-      if (ownOnly && own) saved.update({ modelProfileId: own.id });
-      router.push(exampleChat(agent?.id, goal));
-    } catch (error) {
-      setFailure(getErrorMessage(error, errors));
-      setOpening(null);
-    }
+  function open() {
+    setOpening(true);
+    if (ownOnly && own) saved.update({ modelProfileId: own.id });
+    // An agent that can answer already - AgenticOS first among them - keeps
+    // the chat; AgenticOS is prepared on the shared model only when none can.
+    router.push(firstChat(agent?.id));
   }
+  if (!loaded) return null;
+  // The way on sits under the last message, as wide as it, so nobody has to
+  // look for what comes next.
   return (
-    <>
-      {loaded && (
-        <AgentTurn continues>
-          {noModel ? (
-            <p>{t("noModel")}</p>
-          ) : ownOnly && own ? (
-            <p className={styles.hint}>{t("ownModel", { model: own.label })}</p>
-          ) : (
-            <p className={styles.hint}>{t("hint")}</p>
-          )}
-          {failure && <p>{t("failed", { reason: failure })}</p>}
-        </AgentTurn>
+    <AgentTurn continues>
+      {noModel ? (
+        <p className={styles.hint}>{t("noModel")}</p>
+      ) : ownOnly && own ? (
+        <p className={styles.hint}>{t("ownModel", { model: own.label })}</p>
+      ) : (
+        <p className={styles.hint}>{t("hint")}</p>
       )}
-      <Dock>
-        {!noModel && (
-          <ExampleTasks
-            disabled={agent === undefined && !ownOnly}
-            opening={opening}
-            preparing={preparing}
-            onOpen={(goal) => void open(goal)}
-          />
-        )}
-        <p className={styles.dockNote}>
+      {failure && <p>{t("failed", { reason: failure })}</p>}
+      <Button
+        type="button"
+        className={styles.goChat}
+        loading={preparing || opening}
+        disabled={preparing || opening}
+        onClick={open}
+      >
+        {preparing ? t("preparing") : t("openChat")}
+        {!preparing && <ArrowRight className="size-4" aria-hidden />}
+      </Button>
+      {/* Finish setup lists what is left only outside a personal
+          organization, and its deployment items only to an application
+          administrator. */}
+      {!activeOrg?.is_personal && (
+        <p className={styles.goNote}>
           <ShieldCheck className="size-4 shrink-0" aria-hidden />
-          {t("later")}
+          <span>
+            {t(appAdmin ? "later" : "laterTeam")}
+            {closedSignup && ` ${t("invitationOnly")}`}
+          </span>
         </p>
-        <Replies>
-          {noModel && (
-            <Button type="button" size="sm" onClick={onConnect}>
-              {t("connect")}
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant={noModel ? "ghost" : "outline"}
-            size="sm"
-            onClick={() => router.push("/dashboard")}
-          >
-            {t("dashboard")}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
-        </Replies>
-      </Dock>
-    </>
+      )}
+    </AgentTurn>
   );
 }

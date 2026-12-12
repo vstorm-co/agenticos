@@ -108,7 +108,9 @@ export function ModelCombobox({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    // Modal, so the list owns its scroll lock: inside a dialog the dialog's
+    // lock otherwise swallows the wheel over a list portalled outside it.
+    <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           id={id}

@@ -128,6 +128,10 @@ describe("InputContractForm", () => {
       expect(screen.getByText("Enter a JSON object. This edit was not saved.")).toBeVisible();
       expect(update).not.toHaveBeenCalled();
     }
+    fireEvent.change(editor, { target: { value: "{'a': 1}" } });
+    expect(
+      screen.getByText("Line 1, column 2: use double quotes, not single quotes."),
+    ).toBeVisible();
     fireEvent.change(editor, { target: { value: "{}" } });
     expect(update).toHaveBeenLastCalledWith("start", {
       retained: true,

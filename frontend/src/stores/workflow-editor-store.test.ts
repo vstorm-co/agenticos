@@ -1881,3 +1881,42 @@ describe("a step naming a loop the graph does not hold", () => {
     expect(store.getState().graph?.nodes.map((node) => node.id)).toEqual(["stray"]);
   });
 });
+
+describe("the digest stamped with a pin", () => {
+  const store = useWorkflowEditorStore;
+  const seed = () =>
+    store.getState().seedGraph({
+      entry_node_id: "a",
+      nodes: [
+        { id: "a", definition_id: "d", definition_version: 1, config: {}, layout: { x: 0, y: 0 } },
+      ],
+      edges: [],
+      bindings: [],
+      scopes: [],
+    });
+  const node = () => store.getState().graph?.nodes[0];
+
+  it("is set when a step is pinned and cleared when it is unpinned", () => {
+    seed();
+    store.getState().updateNodeDetails("a", { pinned_output: { x: 1 } });
+    expect(node()?.pin_digest).toEqual(expect.any(String));
+    store.getState().updateNodeDetails("a", { pinned_output: null });
+    expect(node()?.pin_digest).toBeNull();
+    store.getState().teardown();
+  });
+
+  it("is left alone by an edit that is not about the pin", () => {
+    seed();
+    store.getState().updateNodeDetails("a", { pinned_output: { x: 1 } });
+    store.getState().updateNodeDetails("a", { label: "Renamed", disabled: true });
+    expect(node()?.pin_digest).toEqual(expect.any(String));
+    store.getState().teardown();
+  });
+
+  it("is set by pinning many steps, from the current settings", () => {
+    seed();
+    store.getState().pinOutputs({ a: { x: 1 } });
+    expect(node()?.pin_digest).toEqual(expect.any(String));
+    store.getState().teardown();
+  });
+});

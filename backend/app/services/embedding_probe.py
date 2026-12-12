@@ -59,6 +59,7 @@ from app.services.embedding_resolution import (
 )
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag import embedding_providers
+from app.services.rag._embedding_text import embedding_text
 from app.services.rag.embeddings import EmbeddingProbeError, embed_for_probe
 from app.services.rag.models import StoredChunk
 from app.services.rag.vectorstore import BaseVectorStore
@@ -485,7 +486,13 @@ class EmbeddingProbeService:
         fresh: list[list[float]] = []
         for made, chunk in enumerate(chunks, start=1):
             try:
-                vector = await self._call(ctx, target, item.model, chunk.content, authorize)
+                vector = await self._call(
+                    ctx,
+                    target,
+                    item.model,
+                    embedding_text(chunk.content, chunk.embedding_text),
+                    authorize,
+                )
             except EmbeddingProbeError as error:
                 return ProbeOutcome(error.outcome), None, made
             if len(vector) != len(chunk.embedding):

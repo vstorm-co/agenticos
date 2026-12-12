@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useModelProfiles } from "@/hooks/use-model-providers";
+import { useOrganizations } from "@/hooks/use-organizations";
 import type { Onboarding } from "@/lib/onboarding-api";
 import {
   QUICK_CHAPTERS,
@@ -16,7 +17,13 @@ import {
   type QuickStep,
 } from "@/lib/onboarding/quick-start";
 import { setUrlParam } from "@/lib/utils";
-import { AgentTurn, ConversationFrame, Dock, Replies, useConversation } from "./start-quick-chat";
+import {
+  AgentTurn,
+  Answers,
+  ConversationFrame,
+  Replies,
+  useConversation,
+} from "./start-quick-chat";
 import { ChangeProgress, StartQuickSetup, useAnswer, useQuickSteps } from "./start-quick-setup";
 import styles from "./start-quick-setup.module.css";
 
@@ -57,8 +64,14 @@ function StartQuickSummary({
 }) {
   const t = useTranslations("start.quick");
   const conversation = useConversation(false);
-  // The first task is something to try, not a setting to change.
-  const steps = useQuickSteps().filter((step) => step !== "task");
+  const { activeOrg } = useOrganizations();
+  // A company is settled by its organization; whom the deployment is for is
+  // offered to change only to an owner without one. The first task is
+  // something to try, not a setting to change.
+  const hasCompany = activeOrg?.is_personal === false;
+  const steps = useQuickSteps({ askName: true, personal: !hasCompany }).filter(
+    (step) => step !== "task" && (step !== "usage" || !hasCompany),
+  );
   // Setup can be finished with no model, and then nothing answers: the
   // summary says what is left, and who has to do it.
   const { profiles, loaded } = useModelProfiles();
@@ -98,7 +111,7 @@ function StartQuickSummary({
           ))}
         </div>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <Replies>
           <Button asChild size="sm">
             <Link href="/chat">
@@ -107,7 +120,7 @@ function StartQuickSummary({
             </Link>
           </Button>
         </Replies>
-      </Dock>
+      </Answers>
     </ConversationFrame>
   );
 }

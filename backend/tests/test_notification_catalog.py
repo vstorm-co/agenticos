@@ -62,6 +62,7 @@ class TestContentGate:
             NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
             NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
             NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
+            NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
         }
         for event_type, gate in expected.items():
             assert content_gate_for(event_type) is gate

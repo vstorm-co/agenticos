@@ -286,7 +286,7 @@ async def test_a_queued_api_run_result_carries_the_reason() -> None:
 
     run = _run(partial_reason="tool_calls_limit", status="completed")
     service = ApiRunService(MagicMock())
-    job = MagicMock(conversation_id=None, file_ids=[], execution_token=None)
+    job = MagicMock(conversation_id=None, file_ids=[], execution_token=None, app_task_id=None)
     runner = MagicMock(
         execute=AsyncMock(return_value=("Half", run)),
         parked_calls=AsyncMock(return_value=[]),

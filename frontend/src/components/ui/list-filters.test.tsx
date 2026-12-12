@@ -41,6 +41,21 @@ describe("ListFilters", () => {
     expect(button).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("opens its fields on a line of their own when asked to", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ListFilters active={0} below>
+          <select aria-label="Status" />
+        </ListFilters>
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+
+    const holder = screen.getByLabelText("Status").parentElement!;
+    expect(holder).toHaveClass("basis-full");
+    expect(holder).not.toHaveClass("contents");
+  });
+
   it("reveals a refused field when controlled by its parent", () => {
     const onOpenChange = vi.fn();
     const view = (open: boolean) => (

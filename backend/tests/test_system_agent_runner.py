@@ -286,7 +286,7 @@ class TestRun:
 
         system_agent_runner.agent_run_repo.set_error.assert_awaited_once()
         assert (
-            "output schema"
+            "in the form asked for"
             in system_agent_runner.agent_run_repo.set_error.call_args.kwargs["error"]
         )
 

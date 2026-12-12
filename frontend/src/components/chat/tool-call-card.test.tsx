@@ -300,7 +300,7 @@ describe("diagnostic details", () => {
     servers.list = [];
   });
 
-  it("opens on the MCP result and keeps its arguments in technical details", async () => {
+  it("opens on the MCP result and its input, with the exact call one toggle away", async () => {
     servers.list = [{ name: "Linear", url: "https://mcp.linear.app/sse" }];
     const user = userEvent.setup();
     card({
@@ -310,13 +310,17 @@ describe("diagnostic details", () => {
     });
 
     await user.click(screen.getByRole("button", { name: /Linear.*Get issue/i }));
-    expect(screen.getByRole("region", { name: "Result" })).toHaveTextContent(
-      /Support owns the ticket/,
-    );
+    expect(screen.getByText(/Support owns the ticket/)).toBeVisible();
     expect(document.querySelector("script")).toBeNull();
-    expect(screen.getByText(/"handoff-42"/)).not.toBeVisible();
-    await user.click(screen.getByText("Technical details"));
-    expect(screen.getByText(/"handoff-42"/)).toBeVisible();
+    expect(screen.getByText("ID")).toBeVisible();
+    // On the row, and as the input it was.
+    expect(screen.getAllByText("handoff-42")).toHaveLength(2);
+    expect(screen.queryByText(/"handoff-42"/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Show raw" }));
+    expect(screen.getByText(/"id": "handoff-42"/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show formatted" }));
+    expect(screen.queryByText(/"id": "handoff-42"/)).not.toBeInTheDocument();
     servers.list = [];
   });
 
@@ -333,13 +337,14 @@ describe("diagnostic details", () => {
     expect(screen.getByText("python")).toBeVisible();
   });
 
-  it("indents structured responses returned as JSON text by platform MCP", async () => {
+  it("lays out JSON a platform MCP returned as text, and indents it in the raw view", async () => {
     card({ name: "agenticos_list_routines", result: '{"total":1,"items":[{"name":"Handoff"}]}' });
 
     await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
-    expect(screen.getByRole("region", { name: "Result" }).textContent).toContain(
-      '\n  "total": 1,\n  "items":',
-    );
+    expect(screen.getByText("Total")).toBeVisible();
+    expect(screen.getByText("Handoff")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show raw" }));
+    expect(document.querySelector("pre")?.textContent).toContain('\n  "total": 1,\n  "items":');
   });
 
   it("keeps a truncated JSON result readable as text", async () => {
@@ -347,9 +352,31 @@ describe("diagnostic details", () => {
     card({ name: "agenticos_list_routines", result: partial });
 
     await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
-    const result = screen.getByRole("region", { name: "Result" });
-    expect(result).toHaveTextContent(partial);
-    expect(result.querySelector("code")).toBeNull();
+    expect(screen.getByText(partial)).toBeVisible();
+  });
+
+  it.each([
+    ["read_memory", "This customer prefers email.", "Your memory"],
+    ["write_plan", "Plan updated: 1 step(s).\n\n1. [x] Read the diff", "Read the diff"],
+    ["read_file", "Contents of the delivery note.", "Contents of the delivery note."],
+    [
+      "load_capability",
+      { instructions: "# Skill: refunds\n\nAsk for a receipt." },
+      "Ask for a receipt.",
+    ],
+    [
+      "load_skill",
+      "<skill><name>refunds</name><description>Look up the receipt.</description></skill>",
+      "Look up the receipt.",
+    ],
+    ["list_skills", { refunds: "Handles return requests." }, "Handles return requests."],
+    ["list_context", "- glossary: Names of the parts.", "Names of the parts."],
+  ])("opens %s with its dedicated result", async (name, result, detail) => {
+    card({ name, result });
+
+    await open();
+
+    expect(screen.getByText(detail)).toBeVisible();
   });
 
   it("falls back to the humanised name when no server claims the prefix", () => {
@@ -435,12 +462,12 @@ describe("one agent asking another", () => {
     expect(screen.queryByText("Asking Finance Analyst")).toBeNull();
   });
 
-  it("opens onto the brief and the answer, folding a long brief", async () => {
+  it("opens onto the brief and the answer", async () => {
     asking();
 
     await userEvent.click(screen.getByRole("button", { name: /Asked Finance Analyst/ }));
 
-    expect(screen.getByText(/"description": "Where does MRR stand\?/)).toBeInTheDocument();
+    expect(screen.getByText("Where does MRR stand?")).toBeInTheDocument();
     expect(screen.getByText("MRR is €153k.")).toBeInTheDocument();
   });
 
@@ -457,18 +484,14 @@ describe("one agent asking another", () => {
 });
 
 it.each([
-  "recall",
   "create_chart",
   "generate_image",
   "generate_speech",
   "generate_video",
   "search_documents",
   "web_search",
-  "read_file",
-  "execute",
-  "table_query",
   "ask_user_question",
-])("shows %s as raw diagnostics without a second visualization", async (name) => {
+])("opens %s onto its input and output, never a second picture", async (name) => {
   const result = JSON.stringify({
     kind: "chart",
     title: "Only in the transcript",
@@ -478,14 +501,18 @@ it.each([
   card({ name, args: { query: "profile job-title role" }, result });
   expect(row()).toHaveAttribute("aria-expanded", "false");
   await open();
-  expect(screen.getByText(/"query": "profile job-title role"/)).toBeVisible();
-  // The output as written, indented like the arguments rather than on one line.
-  expect(screen.getByText(/"title": "Only in the transcript"/)).toBeVisible();
+  // On the row, and as the input it was.
+  expect(screen.getAllByText("profile job-title role")).toHaveLength(2);
+  expect(screen.getByText("Only in the transcript")).toBeVisible();
   expect(screen.queryByText(result)).not.toBeInTheDocument();
   expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
-  expect(screen.queryByText("Your memory")).not.toBeInTheDocument();
   await open();
   expect(row()).toHaveAttribute("aria-expanded", "false");
+});
+it("opens a table call onto the table's own view", async () => {
+  card({ name: "agenticos_query_virtual_table", args: { table_id: "leads" }, result: "{}" });
+  await open();
+  expect(screen.getByTestId("table-call")).toHaveTextContent("agenticos_query_virtual_table");
 });
 it("keeps explicit expansion across completion without opening other steps", async () => {
   const call: ToolCall = { id: "a", name: "run_python", args: {}, status: "running" };
@@ -502,7 +529,7 @@ it.each([undefined, "", { id: 7 }])("handles empty and structured results", asyn
   card({ result });
   await open();
   expect(screen.queryByText("undefined")).not.toBeInTheDocument();
-  if (typeof result === "object") expect(screen.getByText(/"id": 7/)).toBeVisible();
+  if (typeof result === "object") expect(screen.getByText("7")).toBeVisible();
 });
 it("serializes large result payloads only on explicit expansion", async () => {
   const result = { payload: "x".repeat(100_000) };

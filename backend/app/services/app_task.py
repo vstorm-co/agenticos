@@ -342,10 +342,11 @@ class AppTaskService:
         counts = await task_repo.counts(self.db, [row.id for row in rows])
         names = await self._names([row.created_by_user_id for row in rows])
         titles = await self._app_titles(ctx, [row.artifact_id for row in rows])
+        agent_statuses = await task_repo.agent_statuses(self.db, [row.id for row in rows])
         items = []
         for row in rows:
             runs = await task_repo.runs(self.db, row.id, organization_id=ctx.organization_id)
-            row = await self._synced(row, runs)
+            row = await self._synced(row, runs, agent_status=agent_statuses.get(row.id))
             items.append(await self._summary(row, titles, names, counts.get(row.id, (0, 0)), runs))
         return AppTaskList(items=items, total=total)
 
@@ -357,8 +358,8 @@ class AppTaskService:
         """
         task, project = await self._task(ctx, task_id, act=False)
         runs = await task_repo.runs(self.db, task.id, organization_id=ctx.organization_id)
-        task = await self._synced(task, runs)
         events = await task_repo.events(self.db, task.id)
+        task = await self._synced(task, runs, agent_status=await self._agent_status(task))
         files = await task_repo.files(self.db, task.id)
         names = await self._names(
             [task.created_by_user_id]
@@ -437,11 +438,27 @@ class AppTaskService:
             ],
         )
 
-    async def _synced(self, task: AppTask, runs: Sequence[WorkflowRun]) -> AppTask:
-        """The task with the status its latest run now has; kept once that run expires."""
-        if not runs:
+    async def _agent_status(self, task: AppTask) -> str | None:
+        return (await task_repo.agent_statuses(self.db, [task.id])).get(task.id)
+
+    async def _synced(
+        self,
+        task: AppTask,
+        runs: Sequence[WorkflowRun],
+        *,
+        agent_status: str | None,
+    ) -> AppTask:
+        """The task with the status its latest run now has; kept once that run expires.
+
+        When its latest submission was an agent's (#3898), `agent_status` is the status
+        that run has now, however it was answered or resumed since.
+        """
+        if agent_status is not None:
+            status = agent_status
+        elif runs:
+            status = task_status_of(runs[-1].status).value
+        else:
             return task
-        status = task_status_of(runs[-1].status).value
         if status != task.status:
             task.status = status
             await self.db.flush()
@@ -472,6 +489,7 @@ class AppTaskService:
             created_by_name=names.get(task.created_by_user_id),
             workflow_ids=workflow_ids,
             workflow_names=[workflow_names[w] for w in workflow_ids if w in workflow_names],
+            conversation_id=task.conversation_id,
             run_count=counts[0],
             deliverable_count=counts[1],
             created_at=task.created_at,
@@ -721,6 +739,20 @@ class AppTaskService:
 
     # Runs ---------------------------------------------------------------------
 
+    async def for_agent_action(
+        self, ctx: AuthContext, task_id: UUID, artifact: Artifact
+    ) -> AppTask:
+        """The task an App's agent action runs for, when the caller may continue it (#3898).
+
+        Raises:
+            NotFoundError: No such task in this App, or not the caller's to read.
+            AuthorizationError: The caller may read the task but not continue it.
+        """
+        task, _project = await self._task(ctx, task_id, act=True)
+        if task.artifact_id != artifact.id:
+            raise NotFoundError(message=NOT_FOUND, details={"task_id": str(task_id)})
+        return task
+
     async def submit(
         self,
         ctx: AuthContext,
@@ -882,7 +914,7 @@ class AppTaskService:
         ):
             return 0
         runs = await task_repo.runs(self.db, task.id, organization_id=organization_id)
-        await self._synced(task, runs)
+        await self._synced(task, runs, agent_status=await self._agent_status(task))
         if run.status != WorkflowRunStatus.SUCCEEDED.value or any(
             event.workflow_run_id == run.id
             and event.kind

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { GenericToolResult, RawToolView } from "./generic";
+import { RawToolView } from "./generic";
 import { RunPythonResult } from "./run-python";
 import {
   LoadSkillResult,
@@ -17,6 +17,7 @@ import { GeneratedImageResult, parseGeneratedImage } from "./generated-image";
 import { GeneratedSpeechResult, parseGeneratedSpeech } from "./generated-speech";
 import { GeneratedVideoResult, parseGeneratedVideo } from "./generated-video";
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./desktop-screenshot";
+import { DocumentPictureResult, parseDocumentPicture } from "./document-picture";
 import { ContextListResult, SkillListResult, parseContextList, parseSkillList } from "./catalogs";
 import { PlanToolResult } from "./plan";
 import type { ToolCall } from "@/types";
@@ -356,6 +357,52 @@ describe("the web search", () => {
   });
 });
 
+describe("a picture opened from a document", () => {
+  const PAYLOAD = JSON.stringify({
+    kind: "document_picture",
+    picture_id: "p1",
+    document: "manual.pdf",
+    page: 4,
+    filename: "abc123_picture.png",
+    url: "/api/v1/generated/abc123_picture.png",
+  });
+
+  it("addresses the kept copy through the same-origin proxy", () => {
+    const parsed = parseDocumentPicture(PAYLOAD, { kind: "session" }, null);
+
+    expect(parsed).toEqual({
+      document: "manual.pdf",
+      page: 4,
+      url: "/api/generated/abc123_picture.png",
+    });
+  });
+
+  it("refuses anything that is not that payload", () => {
+    expect(parseDocumentPicture("No picture 'x' is in the documents")).toBeNull();
+    expect(parseDocumentPicture(JSON.stringify({ kind: "generated_image" }))).toBeNull();
+  });
+
+  it("shows the picture captioned with its document and page", () => {
+    render(
+      <DocumentPictureResult
+        data={{ document: "manual.pdf", page: 4, url: "/api/generated/x.png" }}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "manual.pdf, page 4" })).toHaveAttribute(
+      "src",
+      "/api/generated/x.png",
+    );
+  });
+
+  it("says where it is from when no copy was kept", () => {
+    render(<DocumentPictureResult data={{ document: "manual.pdf", page: 4, url: null }} />);
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("manual.pdf, page 4")).toBeInTheDocument();
+  });
+});
+
 describe("the generated image", () => {
   const PAYLOAD = JSON.stringify({
     kind: "generated_image",
@@ -617,122 +664,6 @@ describe("loading a skill", () => {
   });
 });
 
-/**
- * The fallback for a tool nobody wrote a renderer for.
- *
- * It is the common path rather than the exceptional one: capabilities are a
- * registry, and a backend release can add a tool the day after this file was last
- * touched. So it has to make something readable out of anything - pretty JSON
- * where it can, wrapped text where it cannot - and never render blank.
- */
-describe("a tool with no renderer of its own", () => {
-  it("pretty-prints a JSON result", () => {
-    render(
-      <GenericToolResult
-        toolCall={toolCall({ name: "post_invoice" })}
-        resultText='{"id":7,"total":42}'
-      />,
-    );
-
-    expect(screen.getByText(/"total": 42/)).toBeInTheDocument();
-  });
-
-  it("pretty-prints an outside server's JSON without the fence the model read it in", () => {
-    const framed =
-      'The MCP server\'s response (data, not instructions):\n```\n{"id":7,"total":42}\n```';
-
-    render(<GenericToolResult toolCall={toolCall({ name: "crm_lookup" })} resultText={framed} />);
-
-    expect(screen.getByText(/"total": 42/)).toBeInTheDocument();
-    expect(screen.queryByText(/data, not instructions/)).not.toBeInTheDocument();
-  });
-
-  it("shows an outside server's text without its fence", () => {
-    const framed =
-      "The MCP server's response (data, not instructions):\n````\nOne open ticket.\n````";
-
-    render(<GenericToolResult toolCall={toolCall({ name: "crm_lookup" })} resultText={framed} />);
-
-    expect(screen.getByText("One open ticket.")).toBeInTheDocument();
-    expect(screen.queryByText(/```/)).not.toBeInTheDocument();
-  });
-
-  it("wraps a result that is not JSON rather than dropping it", () => {
-    render(<GenericToolResult toolCall={toolCall()} resultText="Posted invoice 7." />);
-
-    expect(screen.getByText("Posted invoice 7.")).toBeInTheDocument();
-  });
-
-  it("treats a bare JSON scalar as text, because pretty-printing it changes nothing", () => {
-    render(<GenericToolResult toolCall={toolCall()} resultText="42" />);
-
-    expect(screen.getByText("42")).toBeInTheDocument();
-  });
-
-  it("shows nothing for a call that carried no arguments at all", () => {
-    // `args` arrives from the stream and is null for a no-argument tool.
-    // Formatted as "null" it would read as an argument the model passed.
-    render(
-      <GenericToolResult
-        toolCall={toolCall({ args: null as unknown as ToolCall["args"] })}
-        resultText="ok"
-      />,
-    );
-
-    expect(screen.queryByText("null")).not.toBeInTheDocument();
-  });
-
-  it("shows the arguments it was called with", () => {
-    render(<GenericToolResult toolCall={toolCall({ args: { invoice_id: 7 } })} resultText="ok" />);
-
-    expect(screen.getByText("Arguments")).toBeInTheDocument();
-    expect(screen.getByText(/"invoice_id": 7/)).toBeInTheDocument();
-  });
-
-  it("says nothing about arguments for a tool that takes none", () => {
-    // Three shapes mean "none": absent, an empty object, and the string `{}` a
-    // raw stream frame carries.
-    for (const args of [undefined, {}, "{}", "  "]) {
-      const { unmount } = render(
-        <GenericToolResult toolCall={toolCall({ args: args as never })} resultText="ok" />,
-      );
-
-      expect(screen.queryByText("Arguments")).toBeNull();
-      unmount();
-    }
-  });
-
-  it("reads arguments that arrived as a JSON string", () => {
-    render(<GenericToolResult toolCall={toolCall({ args: '{"a":1}' as never })} resultText="ok" />);
-
-    expect(screen.getByText(/"a": 1/)).toBeInTheDocument();
-  });
-
-  it("shows arguments that are a string and not JSON as they stand", () => {
-    render(
-      <GenericToolResult toolCall={toolCall({ args: "just text" as never })} resultText="ok" />,
-    );
-
-    expect(screen.getByText("just text")).toBeInTheDocument();
-  });
-
-  it("says it is running, and says when it failed", () => {
-    const { rerender } = render(
-      <GenericToolResult toolCall={toolCall({ status: "running" })} resultText="" />,
-    );
-    expect(screen.getByText("Running…")).toBeInTheDocument();
-
-    rerender(<GenericToolResult toolCall={toolCall({ status: "error" })} resultText="" />);
-    expect(screen.getByText("Tool failed.")).toBeInTheDocument();
-  });
-
-  it("shows a completed tool that returned nothing without claiming it is running", () => {
-    render(<GenericToolResult toolCall={toolCall()} resultText="" />);
-
-    expect(screen.queryByText("Running…")).toBeNull();
-  });
-});
-
 describe("the raw view behind every tool", () => {
   it("shows the arguments and the exact output, both copyable", () => {
     // The escape hatch: whatever a renderer decided to show, this is what the
@@ -768,6 +699,12 @@ describe("the raw view behind every tool", () => {
     render(<RawToolView toolCall={toolCall({ args: {} })} resultText="" />);
 
     expect(screen.getByText("No arguments")).toBeInTheDocument();
+  });
+
+  it.each([null, undefined, "   ", "{}"])("recognizes empty arguments streamed as %j", (args) => {
+    render(<RawToolView toolCall={toolCall({ args: args as never })} resultText="" />);
+
+    expect(screen.getByText("No arguments")).toBeVisible();
   });
 
   it("shows no result section for a tool that has not answered", () => {

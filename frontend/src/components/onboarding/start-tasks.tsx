@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button, Label } from "@/components/ui";
 import { useStart } from "@/hooks/use-start";
 import { useRouter } from "@/lib/locale-navigation";
-import { exampleChat, type Onboarding, type StartGoal } from "@/lib/onboarding-api";
+import { firstChat, type Onboarding, type StartGoal } from "@/lib/onboarding-api";
 import { getErrorMessage } from "@/lib/api-error";
 import { StartTaskMenu } from "./start-task-menu";
 import { StartTaskCanvas } from "./start-task-canvas";
@@ -40,7 +40,7 @@ export function StartTasks({ data }: { data: Onboarding }) {
     setSaving(true);
     try {
       await state.save.mutateAsync({ goal: next });
-      if (navigate && chatAgent && active.current) router.push(exampleChat(chatAgent.id, next));
+      if (navigate && chatAgent && active.current) router.push(firstChat(chatAgent.id));
     } finally {
       if (active.current) setSaving(false);
     }

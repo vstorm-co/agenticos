@@ -10,7 +10,7 @@
  * a parser is *for*, which a generated form could not.
  */
 
-import { FileText, FileType2, ScanText } from "lucide-react";
+import { FileCode2, FileText, FileType2, ScanEye, ScanText } from "lucide-react";
 import type { ComponentType } from "react";
 
 import { brandMark } from "@/components/icons/brand-icon";
@@ -18,6 +18,7 @@ import { brandMark } from "@/components/icons/brand-icon";
 import type { Translate } from "@/lib/agent-step-captions";
 import type {
   ChunkingStrategy,
+  ConnectedPdfParser,
   DoclingTableMode,
   ImageDescriptionConfig,
   IngestionConfig,
@@ -25,6 +26,7 @@ import type {
   LiteParseOutputFormat,
   LlamaParseTier,
   PdfParser,
+  PyMuPDFOutputFormat,
   ThinkingEffort,
 } from "@/types";
 
@@ -62,13 +64,17 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
   llamaparse_tier: "agentic",
   llamaparse_secret_id: null,
   ocr_endpoint_id: null,
-  docling_connection_id: null,
+  parser_connection_id: null,
+  vision_prompt: null,
   docling_ocr_languages: [],
   docling_ocr_preset: "auto",
   docling_table_mode: "accurate",
   auto_ocr: true,
   ocr_language: "eng",
   liteparse_output_format: "markdown",
+  liteparse_remove_headers_footers: true,
+  pymupdf_output_format: "markdown",
+  pymupdf_remove_headers_footers: true,
   liteparse_dpi: 150,
   max_pages: 1000,
   parse_timeout_seconds: 600,
@@ -81,6 +87,8 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
     prompt: DEFAULT_IMAGE_PROMPT,
     temperature: null,
     thinking: null,
+    min_image_area_percent: 0.5,
+    max_image_area_percent: 90,
   },
 };
 
@@ -143,7 +151,38 @@ export const PDF_PARSERS: readonly Choice<PdfParser>[] = [
     // A self-hosted service of the organization's own, with no mark in the brand set.
     Icon: FileType2,
   },
+  {
+    value: "openai_vision",
+    labelKey: "parserVision",
+    hintKey: "parserVisionHint",
+    // A model that looks at each page rather than at its text layer.
+    Icon: ScanEye,
+  },
+  {
+    value: "markdown_http",
+    labelKey: "parserMarkdown",
+    hintKey: "parserMarkdownHint",
+    // Any server answering the documented contract: what comes back is Markdown.
+    Icon: FileCode2,
+  },
 ];
+
+/** The parsers that convert through a `document_parser` connection of their own name. */
+export const CONNECTED_PARSERS: readonly ConnectedPdfParser[] = [
+  "docling",
+  "openai_vision",
+  "markdown_http",
+];
+
+/** Whether a parser sends documents to a connection, which then has to be chosen. */
+export function isConnectedParser(parser: PdfParser): parser is ConnectedPdfParser {
+  return (CONNECTED_PARSERS as readonly string[]).includes(parser);
+}
+
+/** The parsers that stop after a page limit and a timeout: every one but PyMuPDF and LlamaParse. */
+function isPageLimited(parser: PdfParser): boolean {
+  return parser === "liteparse" || isConnectedParser(parser);
+}
 
 export const DOCLING_TABLE_MODES: readonly Choice<DoclingTableMode>[] = [
   { value: "accurate", labelKey: "tableModeAccurate", hintKey: "tableModeAccurateHint" },
@@ -160,6 +199,19 @@ export const LITEPARSE_OUTPUT_FORMATS: readonly Choice<LiteParseOutputFormat>[] 
     value: "text",
     labelKey: "formatText",
     hintKey: "formatTextHint",
+  },
+];
+
+export const PYMUPDF_OUTPUT_FORMATS: readonly Choice<PyMuPDFOutputFormat>[] = [
+  {
+    value: "markdown",
+    labelKey: "pymupdfFormatMarkdown",
+    hintKey: "pymupdfFormatMarkdownHint",
+  },
+  {
+    value: "text",
+    labelKey: "pymupdfFormatText",
+    hintKey: "pymupdfFormatTextHint",
   },
 ];
 
@@ -180,6 +232,11 @@ export const CHUNKING_STRATEGIES: readonly Choice<ChunkingStrategy>[] = [
     value: "markdown",
     labelKey: "chunkingMarkdown",
     hintKey: "chunkingMarkdownHint",
+  },
+  {
+    value: "structured",
+    labelKey: "chunkingStructured",
+    hintKey: "chunkingStructuredHint",
   },
   { value: "fixed", labelKey: "chunkingFixed", hintKey: "chunkingFixedHint" },
 ];
@@ -210,6 +267,8 @@ export const INGESTION_LIMITS = {
   prompt: { maxLength: 4000 },
   doclingLanguages: { max: 8 },
   temperature: { min: 0, max: 2 },
+  minImageAreaPercent: { min: 0, max: 100 },
+  maxImageAreaPercent: { min: 0, max: 100 },
 } as const;
 
 /**
@@ -247,12 +306,16 @@ export const INGESTION_FORM_FIELDS: readonly string[] = [
   "llamaparse_secret_id",
   "ocr_endpoint_id",
   "ocr_language",
-  "docling_connection_id",
+  "parser_connection_id",
+  "vision_prompt",
   "docling_ocr_languages",
   "docling_ocr_preset",
   "docling_table_mode",
   "parse_timeout_seconds",
   "liteparse_dpi",
+  "pymupdf_output_format",
+  "min_image_area_percent",
+  "max_image_area_percent",
   "max_pages",
   "chunk_size",
   "chunk_overlap",
@@ -320,6 +383,34 @@ export function ingestionProblems(
   if (!DOCLING_PRESET_PATTERN.test(config.docling_ocr_preset)) {
     problems.docling_ocr_preset = t("problemDoclingPreset");
   }
+  const visionPrompt = config.vision_prompt ?? null;
+  if (visionPrompt !== null && visionPrompt.length > prompt.maxLength) {
+    problems.vision_prompt = t("problemPromptLength", { max: prompt.maxLength });
+  }
+  const minArea = config.image_description.min_image_area_percent;
+  if (
+    !Number.isFinite(minArea) ||
+    minArea < INGESTION_LIMITS.minImageAreaPercent.min ||
+    minArea > INGESTION_LIMITS.minImageAreaPercent.max
+  ) {
+    problems.min_image_area_percent = t("problemPercentBetween", {
+      min: INGESTION_LIMITS.minImageAreaPercent.min,
+      max: INGESTION_LIMITS.minImageAreaPercent.max,
+    });
+  }
+  const maxArea = config.image_description.max_image_area_percent;
+  if (
+    !Number.isFinite(maxArea) ||
+    maxArea < INGESTION_LIMITS.maxImageAreaPercent.min ||
+    maxArea > INGESTION_LIMITS.maxImageAreaPercent.max
+  ) {
+    problems.max_image_area_percent = t("problemPercentBetween", {
+      min: INGESTION_LIMITS.maxImageAreaPercent.min,
+      max: INGESTION_LIMITS.maxImageAreaPercent.max,
+    });
+  } else if (Number.isFinite(minArea) && maxArea <= minArea) {
+    problems.max_image_area_percent = t("problemMaxAboveMin");
+  }
   const text = config.image_description.prompt;
   if (text.length === 0 || text.length > prompt.maxLength) {
     problems.prompt = t("problemPromptLength", { max: prompt.maxLength });
@@ -335,30 +426,44 @@ type HideableField =
   | "ocr_language"
   | "docling_ocr_languages"
   | "docling_ocr_preset"
-  | "prompt";
+  | "vision_prompt"
+  | "prompt"
+  | "min_image_area_percent"
+  | "max_image_area_percent";
 
 /**
  * The fields `IngestionSettings` does not render for this config.
  *
  * Mirrors the conditions in that component: the page limit and timeout appear
- * while LiteParse or Docling is the parser, LiteParse's own render settings
- * only for it (its OCR pair only while OCR is on as well), Docling's language
- * and preset only for Docling, and the image prompt only while images are
- * described.
+ * for every parser but PyMuPDF and LlamaParse, the render resolution while
+ * LiteParse runs OCR or a vision model reads the pages, the OCR language while
+ * LiteParse or a Markdown server runs OCR, Docling's language and preset only
+ * for Docling, the vision prompt only for a vision model, and the image prompt
+ * only while images are described.
  */
 function hiddenFields(config: IngestionConfig): HideableField[] {
   const hidden: HideableField[] = [];
-  if (config.pdf_parser !== "liteparse" && config.pdf_parser !== "docling") {
+  const parser = config.pdf_parser;
+  if (!isPageLimited(parser)) {
     hidden.push("max_pages", "parse_timeout_seconds");
   }
-  if (config.pdf_parser !== "docling") {
+  if (parser !== "docling") {
     hidden.push("docling_ocr_languages", "docling_ocr_preset");
   }
-  if (config.pdf_parser !== "liteparse" || !config.ocr) {
-    hidden.push("liteparse_dpi", "ocr_language");
+  if (parser !== "openai_vision") {
+    hidden.push("vision_prompt");
   }
-  if (!config.describe_images) {
+  if (!((parser === "liteparse" && config.ocr) || parser === "openai_vision")) {
+    hidden.push("liteparse_dpi");
+  }
+  if (!(config.ocr && (parser === "liteparse" || parser === "markdown_http"))) {
+    hidden.push("ocr_language");
+  }
+  if (!readsWithModel(config)) {
     hidden.push("prompt");
+  }
+  if (!config.describe_images || config.pdf_parser === "llamaparse") {
+    hidden.push("min_image_area_percent", "max_image_area_percent");
   }
   return hidden;
 }
@@ -372,11 +477,25 @@ function resetToDefault<K extends keyof IngestionConfig>(config: IngestionConfig
  * scanned pages itself and is never handed the setting, so under it the switch
  * is shown off and locked rather than offered as a choice that changes nothing.
  */
+/**
+ * Whether a model reads part of each document: its pictures, or its scans.
+ *
+ * PyMuPDF reads a scanned page by sending it to the image model, so its OCR
+ * needs that model as much as describing pictures does; the other parsers OCR
+ * on their own. The server's `IngestionConfig.reads_with_model`.
+ */
+export function readsWithModel(config: IngestionConfig): boolean {
+  return config.describe_images || (config.ocr && config.pdf_parser === "pymupdf");
+}
+
 export const OCR_APPLIES = {
   pymupdf: true,
   liteparse: true,
   llamaparse: false,
   docling: true,
+  // The model reads every page as a picture, scanned or not: there is no OCR to switch.
+  openai_vision: false,
+  markdown_http: true,
 } as const satisfies Record<PdfParser, boolean>;
 
 /**
@@ -397,17 +516,50 @@ export function settleHiddenFields(config: IngestionConfig, t: Translate): Inges
     return config;
   }
   const settled: IngestionConfig = { ...config };
+  // The picture sizes are checked as a pair, so a hidden pair that fails goes back
+  // whole: a minimum kept at 95 would still refuse the maximum's default of 90.
+  const sizes = ["min_image_area_percent", "max_image_area_percent"] as const;
+  if (stale.some((field) => (sizes as readonly string[]).includes(field))) {
+    stale.push(...sizes.filter((field) => !stale.includes(field)));
+  }
   for (const field of stale) {
-    if (field === "prompt") {
+    if (
+      field === "prompt" ||
+      field === "min_image_area_percent" ||
+      field === "max_image_area_percent"
+    ) {
       settled.image_description = {
-        ...config.image_description,
-        prompt: DEFAULT_INGESTION_CONFIG.image_description.prompt,
+        ...settled.image_description,
+        [field]: DEFAULT_INGESTION_CONFIG.image_description[field],
       };
     } else {
       resetToDefault(settled, field);
     }
   }
   return settled;
+}
+
+/**
+ * The configuration with another parser chosen.
+ *
+ * A connection belongs to one parser - a Docling Serve cannot read for a vision
+ * model - so moving to a different connected parser forgets it, rather than
+ * submitting one the server refuses under a picker that cannot show it.
+ */
+export function chooseParser(
+  config: IngestionConfig,
+  parser: PdfParser,
+  t: Translate,
+): IngestionConfig {
+  const forgets = parser !== config.pdf_parser && isConnectedParser(parser);
+  return settleHiddenFields(
+    {
+      ...config,
+      pdf_parser: parser,
+      parser_connection_id: forgets ? null : config.parser_connection_id,
+    },
+    t,
+  );
 }
 
 function isWhole(value: number, min: number, max: number): boolean {
@@ -444,7 +596,9 @@ function sameImageDescription(a: ImageDescriptionConfig, b: ImageDescriptionConf
     a.model_profile_id === b.model_profile_id &&
     a.prompt === b.prompt &&
     a.temperature === b.temperature &&
-    a.thinking === b.thinking
+    a.thinking === b.thinking &&
+    a.min_image_area_percent === b.min_image_area_percent &&
+    a.max_image_area_percent === b.max_image_area_percent
   );
 }
 
@@ -463,8 +617,9 @@ export function ingestionOverride(
   const override: IngestionOverride = {};
   for (const key of ingestionKeys()) {
     if (key === "image_description") continue;
-    // The connection is the collection's own, like the OCR server: an upload cannot name another.
-    if (key === "docling_connection_id") continue;
+    // The connection and the vision prompt are the collection's own, like the OCR
+    // server: an upload cannot name another.
+    if (key === "parser_connection_id" || key === "vision_prompt") continue;
     if (key === "docling_ocr_languages") {
       if (!sameList(edited[key], base[key])) override[key] = edited[key];
       continue;
@@ -488,6 +643,12 @@ function imageDescriptionOverride(
   if (edited.prompt !== base.prompt) override.prompt = edited.prompt;
   if (edited.temperature !== base.temperature) override.temperature = edited.temperature;
   if (edited.thinking !== base.thinking) override.thinking = edited.thinking;
+  if (edited.min_image_area_percent !== base.min_image_area_percent) {
+    override.min_image_area_percent = edited.min_image_area_percent;
+  }
+  if (edited.max_image_area_percent !== base.max_image_area_percent) {
+    override.max_image_area_percent = edited.max_image_area_percent;
+  }
   return Object.keys(override).length === 0 ? null : override;
 }
 
@@ -525,14 +686,4 @@ export function hintOf<T extends string>(
 ): string {
   const key = choices.find((choice) => choice.value === value)?.hintKey;
   return key === undefined ? "" : t(key);
-}
-
-/** A choice's label, or the raw value for one this build does not know. */
-export function labelOf<T extends string>(
-  choices: readonly Choice<T>[],
-  value: string,
-  t: Translate,
-): string {
-  const key = choices.find((choice) => choice.value === value)?.labelKey;
-  return key === undefined ? value : t(key);
 }

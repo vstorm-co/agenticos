@@ -1,21 +1,30 @@
 /**
  * First run as one conversation, in chapters by what the person runs.
  *
- * The deployment's owner answers for the deployment (the company, who may join,
- * two-step sign-in, where newcomers land), then for the organization (AI,
- * tools, the team), then for themselves (language, role, a first task). An
+ * The language comes first, before any question has to be understood. Then the
+ * deployment's owner says whom it is for - a company, or just themselves - and
+ * answers for the deployment (the company, who may join, two-step sign-in,
+ * where newcomers land), then for the organization (AI, tools, the team), then
+ * for themselves: who they are, what they work on and
+ * when - what every agent is told about them - and the sidebar. The language is
+ * the person's own, so it counts in their chapter wherever it is asked. An
  * organization's administrator starts at the organization; everybody else has
  * their own conversation. Every question is one turn; the rest keeps a working
  * default and waits on the dashboard's Finish setup list.
  */
 export const QUICK_CHAPTERS = {
-  deployment: ["company", "access", "mfa", "landing"],
+  deployment: ["usage", "company", "access", "mfa", "landing"],
   organization: ["ai", "tools", "team"],
-  you: ["language", "role", "task"],
+  you: ["language", "name", "job", "work", "hours", "role", "task"],
 } as const;
 export type QuickChapter = keyof typeof QUICK_CHAPTERS;
 export type QuickStep = (typeof QUICK_CHAPTERS)[QuickChapter][number];
-export const QUICK_STEPS: readonly QuickStep[] = Object.values(QUICK_CHAPTERS).flat();
+export const QUICK_STEPS: readonly QuickStep[] = [
+  "language",
+  ...QUICK_CHAPTERS.deployment,
+  ...QUICK_CHAPTERS.organization,
+  ...QUICK_CHAPTERS.you.filter((step) => step !== "language"),
+];
 
 /** The chapter a step belongs to. */
 export function quickChapterOf(step: QuickStep): QuickChapter {
@@ -24,17 +33,30 @@ export function quickChapterOf(step: QuickStep): QuickChapter {
   )!;
 }
 
+/** Whom the deployment is for, as its owner answers the first question after the language. */
+export const QUICK_USAGES = ["company", "personal"] as const;
+export type QuickUsage = (typeof QUICK_USAGES)[number];
+
+/** What only a company is asked: its name, who may join and how, and the team. */
+const COMPANY_STEPS: readonly QuickStep[] = ["company", "access", "mfa", "landing", "team"];
+
 /**
  * The questions a person is asked, in order: the deployment's chapter only for
- * its administrator, the organization's for whoever may set it up, and the
- * team only for somebody who may invite.
+ * its administrator, the organization's for whoever may set it up, the team
+ * only for somebody who may invite, and the name only for an account without
+ * one - sign-up usually asked it already. An owner setting the deployment up
+ * for themselves alone is asked nothing a company needs.
  */
 export function quickStepsFor(may: {
   deployment: boolean;
   organization: boolean;
   invite: boolean;
+  named: boolean;
+  personal: boolean;
 }): QuickStep[] {
   return QUICK_STEPS.filter((step) => {
+    if (step === "name") return !may.named;
+    if (may.deployment && may.personal && COMPANY_STEPS.includes(step)) return false;
     const chapter = quickChapterOf(step);
     if (chapter === "deployment") return may.deployment;
     if (chapter === "organization") return may.organization && (step !== "team" || may.invite);

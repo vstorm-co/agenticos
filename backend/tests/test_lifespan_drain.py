@@ -90,6 +90,7 @@ def _stub_startup(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         "setup_logfire",
         "load_builtins",
+        "preload_model_modules",
         "instrument_asyncpg",
         "instrument_redis",
         "instrument_httpx",

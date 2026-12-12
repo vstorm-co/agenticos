@@ -9,7 +9,7 @@ row stops, to null when it runs again. Coming back from the archive restarts it 
 well, since a restored routine is paused from that moment and not from before it
 was put away. Housekeeping reads it as "paused since".
 
-`0418_routine_archive.py` creates the same function and triggers for a migrated
+`0432_routine_archive.py` creates the same function and triggers for a migrated
 database; the listeners below create them for a schema built from the models.
 """
 

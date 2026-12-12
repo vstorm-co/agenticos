@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 from openai import OpenAI
+from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities.budget import (
@@ -27,7 +28,7 @@ from app.agents.capabilities.budget import (
 from app.services.rag import embedding_providers
 from app.services.rag.config import EmbeddingsConfig, RAGSettings
 from app.services.rag.embeddings import EmbeddingService, OpenAIEmbeddingProvider
-from app.services.rag.image_describer import PydanticAIImageDescriber
+from app.services.rag.image_describer import ImageDescriptionFailed, PydanticAIImageDescriber
 from app.worker.tasks.rag_tasks import _record_embedding_spend, _run_ingestion
 from tests.embedding_responses import embedding_response
 
@@ -155,19 +156,19 @@ class TestDescriberMetering:
         assert not ledger.has_unpriced_models
 
     @pytest.mark.anyio
-    async def test_an_unreadable_image_books_nothing_and_fails_nothing(self):
-        """The existing contract - one bad image must not fail a document -
-        now also means: no phantom spend for a call that never answered."""
+    async def test_an_unreadable_image_books_nothing_and_fails_only_that_picture(self):
+        """One bad image fails that picture, never the document, and books no
+        phantom spend for a call that never answered."""
         ledger = SpendLedger()
 
         with (
             patch("pydantic_ai.Agent") as agent_cls,
             metered_by(ledger),
         ):
-            agent_cls.return_value.run = AsyncMock(side_effect=RuntimeError("boom"))
-            description = await self._describer().describe(b"png-bytes")
+            agent_cls.return_value.run = AsyncMock(side_effect=UnexpectedModelBehavior("boom"))
+            with pytest.raises(ImageDescriptionFailed):
+                await self._describer().describe(b"png-bytes")
 
-        assert description == ""
         assert ledger.entries == []
 
 

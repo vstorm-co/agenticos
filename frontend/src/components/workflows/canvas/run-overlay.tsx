@@ -24,7 +24,20 @@ export interface NodeRunSummary {
   durationMs: number | null;
   /** When the row running now started, by the server's clock: a running step's timer. */
   startedAt: string | null;
+  /**
+   * `reused` or `pinned` when every row of the step's own stood in for a real
+   * try; null for a step that ran, and for rows that predate the field. A
+   * Python script's calls never count: they have their own rows.
+   */
+  standIn: "reused" | "pinned" | null;
+  /** The version the step's agent ran at, when a row says. */
+  agentVersion: number | null;
+  /** The earlier run that really ran a reused step, once it is known. */
+  reusedFrom: string | null;
 }
+
+/** Where each reused step of a retry really ran, by node instance. */
+export type ReusedOrigins = ReadonlyMap<string, { runId: string; durationMs: number | null }>;
 
 function took(row: WorkflowNodeRunRead): number | null {
   if (row.started_at === null || row.ended_at === null) return null;
@@ -50,7 +63,10 @@ const SEVERITY: NodeRunStatus[] = [
 ];
 
 /** Fold a run's node rows into one summary per node instance. */
-export function summarizeNodeRuns(rows: WorkflowNodeRunRead[]): Map<string, NodeRunSummary> {
+export function summarizeNodeRuns(
+  rows: WorkflowNodeRunRead[],
+  origins?: ReusedOrigins,
+): Map<string, NodeRunSummary> {
   const byNode = new Map<string, NodeRunSummary>();
   const calls: WorkflowNodeRunRead[] = [];
   for (const row of rows) {
@@ -69,6 +85,9 @@ export function summarizeNodeRuns(rows: WorkflowNodeRunRead[]): Map<string, Node
         items: listSize(row.output),
         durationMs: took(row),
         startedAt: row.status === "running" ? row.started_at : null,
+        standIn: row.stand_in ?? null,
+        agentVersion: row.agent_version_number ?? null,
+        reusedFrom: null,
       });
       continue;
     }
@@ -87,6 +106,9 @@ export function summarizeNodeRuns(rows: WorkflowNodeRunRead[]): Map<string, Node
           ? null
           : (current.durationMs ?? 0) + (took(row) ?? 0),
       startedAt: row.status === "running" ? row.started_at : current.startedAt,
+      standIn: current.standIn === (row.stand_in ?? null) ? current.standIn : null,
+      agentVersion: row.agent_version_number ?? current.agentVersion,
+      reusedFrom: null,
     });
   }
   for (const call of calls) {
@@ -96,6 +118,15 @@ export function summarizeNodeRuns(rows: WorkflowNodeRunRead[]): Map<string, Node
     if (status !== summary.status) {
       summary.status = status;
       summary.startedAt = status === "running" ? call.started_at : null;
+    }
+  }
+  if (origins !== undefined) {
+    // A reused step took no time here: it shows the time of the run that really ran it.
+    for (const [nodeId, summary] of byNode) {
+      if (summary.standIn !== "reused") continue;
+      const origin = origins.get(nodeId);
+      summary.durationMs = origin?.durationMs ?? null;
+      summary.reusedFrom = origin?.runId ?? null;
     }
   }
   return byNode;
@@ -118,6 +149,8 @@ export type NodeRunState =
   | "done"
   | "failed"
   | "attention"
+  | "reused"
+  | "pinned"
   | "skipped"
   | "notReached"
   | "switchedOff";
@@ -129,6 +162,13 @@ export function nodeRunState(
   switchedOff = false,
 ): NodeRunState {
   if (switchedOff) return "switchedOff";
+  // A stand-in did no work in this run, so it never reads as running; one that failed still does.
+  if (
+    summary?.standIn != null &&
+    (summary.status === "running" || summary.status === "succeeded")
+  ) {
+    return summary.standIn;
+  }
   switch (summary?.status) {
     case undefined:
       return live ? "pending" : "notReached";
@@ -159,7 +199,9 @@ export function wireRunState(from: NodeRunState, into: NodeRunState): WireRunSta
   if (into === "skipped" || into === "notReached" || from === "skipped") return "faded";
   // A step whose policy routes its error ends failed and still hands on through
   // its error port: once the step after it is reached, the wire reads as a done one's.
-  if (from !== "done" && from !== "failed") return "pending";
+  if (from !== "done" && from !== "failed" && from !== "reused" && from !== "pinned") {
+    return "pending";
+  }
   if (into === "running" || into === "starting") return "running";
   if (into === "failed" || into === "attention") return "failed";
   return into === "pending" ? "pending" : "done";
@@ -174,6 +216,11 @@ export interface RunOverlay {
    * the wire into a running step moves. A run opened after it ended stays still.
    */
   watched: boolean;
+  /**
+   * Steps the run no longer describes - edited since, or added since. They show no
+   * state, and no wire into or out of them does.
+   */
+  hidden?: ReadonlySet<string>;
 }
 
 const NodeRunOverlayContext = createContext<RunOverlay | null>(null);
@@ -183,7 +230,9 @@ export const NodeRunOverlayProvider = NodeRunOverlayContext.Provider;
 
 /** This node's summary on a run's canvas, or null on the editor's. */
 export function useNodeRunSummary(nodeId: string): NodeRunSummary | null {
-  return useContext(NodeRunOverlayContext)?.summaries.get(nodeId) ?? null;
+  const overlay = useContext(NodeRunOverlayContext);
+  if (overlay?.hidden?.has(nodeId) === true) return null;
+  return overlay?.summaries.get(nodeId) ?? null;
 }
 
 /** Whether this canvas shows a run - where a node with no summary was never reached. */
@@ -197,7 +246,7 @@ export function useNodeRunState(
 ): { state: NodeRunState; summary: NodeRunSummary | null; watched: boolean } | null {
   const overlay = useContext(NodeRunOverlayContext);
   const off = useSwitchedOff();
-  if (overlay === null) return null;
+  if (overlay === null || overlay.hidden?.has(nodeId) === true) return null;
   const summary = overlay.summaries.get(nodeId) ?? null;
   return {
     state: nodeRunState(summary, overlay.live, off.has(nodeId)),
@@ -213,7 +262,13 @@ export function useNodeRunState(
  */
 export function useWireRunState(from: string, into: string): WireRunState | null {
   const overlay = useContext(NodeRunOverlayContext);
-  if (overlay === null) return null;
+  if (
+    overlay === null ||
+    overlay.hidden?.has(from) === true ||
+    overlay.hidden?.has(into) === true
+  ) {
+    return null;
+  }
   const state = (id: string) => nodeRunState(overlay.summaries.get(id) ?? null, overlay.live);
   return wireRunState(state(from), state(into));
 }

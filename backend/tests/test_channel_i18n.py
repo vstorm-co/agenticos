@@ -7,8 +7,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.agents.browser_events import BrowserEvent
 from app.db.models.agent_run import RunStatus
-from app.services.channels.base import CHANNEL_COMMANDS
+from app.services.channels.base import CHANNEL_COMMANDS, AnswerStep
 from app.services.channels.discord_protocol import comment_form
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION
 from app.services.channels.i18n import (
@@ -20,6 +21,7 @@ from app.services.channels.i18n import (
     phrase,
     sender_locale,
 )
+from app.services.channels.live_reply import LiveReply, _browse_title, doing
 from app.services.channels.router import ChannelMessageRouter, _empty_answer
 from app.services.channels.slack_answer import feedback_block
 from app.services.channels.slack_app import feedback_comment_view
@@ -149,6 +151,57 @@ class TestWhatTheBotSays:
         answered = SimpleNamespace(awaiting_approval_run_id=None, status="failed")
         assert _empty_answer(answered, "fr") == phrase("answer.empty", "fr")
         assert _empty_answer(answered) == phrase("answer.empty", "en")
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class TestWhileTheAgentWorks:
+    """The message being written speaks the sender's language before the answer does."""
+
+    def test_a_tool_says_what_it_does_in_the_senders_language(self) -> None:
+        assert doing("web_search", "fr") == "Je cherche sur le web…"
+        assert doing("web_search") == "Searching the web…"
+
+    def test_a_tool_nobody_wrote_a_sentence_for_falls_back_in_the_senders_language(self) -> None:
+        assert doing("mcp_github_list_pull_requests", "fr") == phrase("status.working", "fr")
+
+    def test_a_language_without_the_phrase_reads_english(self) -> None:
+        untranslated = next(
+            (locale for locale in sorted(LOCALES) if locale not in ("en", "fr")), None
+        )
+        if untranslated is None:
+            pytest.skip("every console language is translated")
+        assert doing("web_search", untranslated) == "Searching the web…"
+
+    async def test_the_message_prepares_the_answer_in_the_senders_language(self) -> None:
+        push = AsyncMock()
+        reply = LiveReply(push, locale="fr", now=_Clock())
+        await reply.step(AnswerStep("one", doing("web_fetch", "fr"), "in_progress"))
+        assert push.await_args.args[0] == "Je lis une page web…"
+        await reply.step(AnswerStep("one", doing("web_fetch", "fr"), "complete"))
+        assert push.await_args.args[0] == "Je prépare la réponse…"
+
+    async def test_elapsed_time_reads_in_the_senders_language(self) -> None:
+        push = AsyncMock()
+        clock = _Clock()
+        reply = LiveReply(push, locale="fr", now=clock)
+        await reply.step(AnswerStep("one", doing("web_fetch", "fr"), "in_progress"))
+        clock.now = 65
+        await reply.pulse()
+        assert push.await_args.args[0].endswith(" · 1 min 5 s · 0 étapes terminées")
+
+    def test_a_browse_asks_for_its_person_in_their_language(self) -> None:
+        needs = BrowserEvent(kind="browser_needs_person", call_id="c", step=1, detail="Connexion")
+        held = BrowserEvent(kind="browser_held", call_id="c", step=1)
+        assert _browse_title(needs, "fr") == "Action requise : Connexion"
+        assert _browse_title(held, "fr") == "Quelqu'un a la main sur le navigateur"
+        assert _browse_title(held) == "Someone has the browser"
 
 
 class TestThePlatformsLimits:

@@ -1,23 +1,27 @@
 ---
-source_sha: "59b1d49e3e88"
+source_sha: "91e0fa67de40"
 ---
 
-# Por qué macOS muestra una advertencia { #why-macos-shows-a-warning }
+# Por qué macOS muestra un aviso { #why-macos-shows-a-warning }
 
-Un DMG de AgenticOS descargado manualmente puede mostrar **Apple no pudo verificar esta aplicación**. Es la comprobación del editor de Gatekeeper. La versión predeterminada usa un certificado autofirmado estable que conserva la identidad de firma, pero no equivale a la notarización Developer ID de Apple. La advertencia no concede acceso a la pantalla ni al micrófono.
+Las versiones de AgenticOS para Mac están firmadas con el certificado Developer ID Application de VSTORM SP Z O O y notarizadas por Apple. Un DMG descargado de la [página de versiones](https://github.com/vstorm-co/agenticos/releases/latest) se abre sin el diálogo **Apple no ha podido verificar esta app**. Abrir la app no le concede acceso a la pantalla ni al micrófono.
 
-## Instalar una versión { #install-a-release }
+## Si el aviso sigue apareciendo { #if-the-warning-still-appears }
 
-Descarga solo desde [las versiones de AgenticOS](https://github.com/vstorm-co/agenticos/releases/latest). Mueve la aplicación a Applications, intenta abrirla una vez y después usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**, si tu organización lo permite. Sigue [las instrucciones de Apple](https://support.apple.com/es-es/102445). No desactives Gatekeeper globalmente.
+Las versiones hasta la 1.117.0 usaban un certificado autofirmado y no estaban notarizadas. Si instalas una de ellas, mueve la app a Aplicaciones, intenta abrirla una vez y luego usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**, si tu organización lo permite. Sigue las [instrucciones de Apple](https://support.apple.com/es-es/102445). No desactives Gatekeeper de forma global.
 
-También puedes usar `brew install --cask vstorm-co/agenticos/agenticos` o el [instalador del proyecto](https://github.com/vstorm-co/agenticos/blob/main/scripts/install_macos.sh). Instalan la versión y eliminan la cuarentena solo de esta aplicación. El script comprueba la suma de verificación y la huella fijada del editor. Una respuesta ausente o incorrecta del pin, una firma distinta o una suma incorrecta detienen la instalación. Antes de publicar la suma de Homebrew, el flujo de publicación monta ambas imágenes de Mac y verifica cada aplicación con la huella fijada del editor. Un pin ausente, una firma inválida u otro firmante detiene la publicación.
+Una versión actual que sigue mostrando el aviso no se descargó del proyecto o se modificó después de firmarla. Bórrala y descárgala de nuevo desde la página de versiones.
 
-## Conservar permisos entre actualizaciones { #keep-permissions-across-updates }
+## Instalar desde la línea de comandos { #install-from-the-command-line }
 
-Los permisos de grabación de pantalla y micrófono están vinculados a la identidad de firma. Conserva el mismo certificado entre versiones. Una compilación ad-hoc anterior o un certificado nuevo pueden exigir permisos otra vez. La firma de actualización no conserva por sí sola los permisos del sistema. Activa solo los necesarios en la configuración de la aplicación o en los ajustes de macOS.
+`brew install --cask vstorm-co/agenticos/agenticos` y el [instalador del proyecto](https://github.com/vstorm-co/agenticos/blob/main/scripts/install_macos.sh) instalan la versión adecuada para tu Mac. El script comprueba el checksum de la versión y la huella del editor guardada en el repositorio. Se detiene si la respuesta del pin falta o está mal formada, si la firma no coincide o si falla el checksum. Antes de publicar el checksum de Homebrew, el workflow de publicación monta ambas imágenes de Mac y verifica cada app con la huella del editor guardada. Un pin ausente, una firma no válida o un firmante distinto detienen la publicación.
+
+## Conservar los permisos entre actualizaciones { #keep-permissions-across-updates }
+
+Los permisos de Grabación de pantalla y Micrófono están ligados a la identidad de firma de la app. La primera actualización de una versión autofirmada a una notarizada cambia esa identidad, así que macOS vuelve a pedir estos permisos una vez. Las versiones posteriores mantienen el mismo certificado y, con él, los permisos. Activa solo los permisos que necesites en la configuración de la app o en los ajustes de macOS.
 
 ## Configurar la firma de versiones { #configure-release-signing }
 
-Los maintainers crean el certificado estable con `scripts/create_macos_signing_cert.sh`. Guarda `MACOS_SELF_SIGNED_P12` y `MACOS_SELF_SIGNED_P12_PASSWORD` como secretos y `MACOS_SELF_SIGNED_IDENTITY` como variable en `apps-release`. Publica solo la huella SHA-1 en `scripts/macos_signing_identity.txt`, nunca el P12 ni la contraseña. Tras publicar el pin, el instalador exige versiones firmadas con ese certificado.
+Los mantenedores guardan el certificado Developer ID como P12 en base64 en `APPLE_CERTIFICATE`, y `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_TEAM_ID`, `APPLE_ID` y una contraseña específica de app `APPLE_PASSWORD` como secretos en `apps-release`, y activan la variable del repositorio `AGENTICOS_MACOS_SIGNING_ENABLED=true`. En el repositorio solo va la huella SHA-1 pública del certificado, en `scripts/macos_signing_identity.txt`, nunca el P12 ni su contraseña. La [configuración de publicación del escritorio](../desktop.md#installers-and-updates) enumera todos los secretos.
 
-La firma Developer ID y la notarización siguen siendo opcionales y requieren la cuenta Apple y credenciales del maintainer. La [configuración de versiones de escritorio](../desktop.md#installers-and-updates) las enumera. Una versión autofirmada no afirma estar notarizada.
+Con la variable desactivada, las versiones vuelven al certificado autofirmado estable creado por `scripts/create_macos_signing_cert.sh`. Esas versiones no están notarizadas y el pin debe nombrar ese certificado.

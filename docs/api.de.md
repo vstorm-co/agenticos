@@ -1,5 +1,5 @@
 ---
-source_sha: "d83754ccc3c6"
+source_sha: "0e6923fe51c0"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -400,9 +400,17 @@ Server den Run als sie fort und postet die Antwort in den Chat. Die Entscheidung
 Schlüssels setzt nichts fort: Eine Person muss diesen Run innerhalb von etwa einer Stunde
 nach der letzten Entscheidung in der Konsole fortsetzen, sonst wird er beendet.
 
+Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, wenn eine
+Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
+als laufender Turn. Sobald die Freigabe gespeichert ist, läuft der Worker
+bei einem Proxy-Timeout weiter. Wer den Chatlauf gestartet hat, kann ihn während der Fortsetzung stoppen. Andere Leser können ihre Live-Ansicht schließen. Einen Aufruf, den eine MCP-App angefordert hat, setzt
+weiterhin die App fort.
+
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es
-immer false, ebenso für einen API-Schlüssel. Ist es true, rufe `/resume` nicht auf.
+immer false, ebenso für einen API-Schlüssel. Bei der Entscheidung einer Person über einen
+Run aus dem Web-Chat ist es true, während das `AgentRunRead` dieses Runs false bleibt: Es
+gibt keinen anderen Chat, in den gepostet würde. Ist es true, rufe `/resume` nicht auf.
 Ein `/resume`, das als zweites ankommt, erhält das bestehende `400` mit dem `status`
 des Runs. Siehe [Außerhalb des Chats entschieden](channels.md#decided-outside-the-chat).
 
@@ -652,7 +660,7 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 nach `seq`, der Position, die eine Zeile beim Schreiben im Log erhielt. Einschränken
 lässt sich mit `node_instance_id` (ein Schritt), `outcome` (ein Port oder `error`; wiederholt, um einen von mehreren zu treffen, und eine
 Zeile, die über mehrere Ports ging, passt zu jedem davon), `run`
-(eine Run-ID oder ihre ersten 4 oder mehr Zeichen), `q` (Text in der Nachricht) und dem
+(eine Run-ID, ihre ersten 4 oder mehr Zeichen oder `last` für den neuesten Run, der eine Zeile schrieb), `q` (Text in der Nachricht) und dem
 Zeitfenster `from` (einschließlich) und `to` (ausschließlich); `include_test=true` nimmt
 die Zeilen von Test-Runs hinzu. `skip` und `limit` blättern - `limit` höchstens 100 -,
 und `total` zählt alle passenden Zeilen, ein Client blättert also, bis `skip` ihn erreicht.

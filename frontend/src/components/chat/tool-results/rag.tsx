@@ -42,6 +42,12 @@ export function parseRAGResults(result: string): RAGResultItem[] {
   return items;
 }
 
+/** Whether the knowledge search view has something to draw for this result. */
+export function drawsRAGResults(result: string): boolean {
+  // i18n-exempt: matches the backend's own answer, which is not translated
+  return parseRAGResults(result).length > 0 || result.includes("No relevant documents");
+}
+
 export function RAGSearchResults({ result }: { result: string }) {
   const t = useTranslations("chat.tools");
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);

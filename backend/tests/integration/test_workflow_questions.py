@@ -16,7 +16,7 @@ from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.background import discard_deferred
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.workflow_run import (
@@ -32,7 +32,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.approvals import ApprovalService
 from app.services.workflow_execution import WorkflowExecutionService, dispatcher
 from app.services.workflow_execution.reconciler import WorkflowReconcilerService
-from tests.integration.test_workflow_agent_node import _graph, _profile, _tenant
+from tests.integration.test_workflow_agent_node import _edge, _graph, _profile, _tenant
 from tests.integration.workflow_run_support import (
     SeededRun,
     drive,
@@ -135,11 +135,29 @@ async def test_repeated_questions_keep_the_same_agent_and_all_previous_tool_resu
 ) -> None:
     seeded, planner = await _seed(engine, monkeypatch)
     assert (await drive(seeded)).status == "waiting_for_user"
+    async with seeded.factory() as db:
+        inbox = await WorkflowExecutionService(db).list_waiting_questions(
+            seeded.ctx, skip=0, limit=5
+        )
+        [entry] = inbox.items
+        assert inbox.total == 1
+        assert (
+            entry.workflow_id == seeded.run.workflow_id and entry.workflow_run_id == seeded.run.id
+        )
+        assert entry.workflow_name == "Graph" and entry.node_name
     child_id = await _answer(seeded, "question-1", via_agent=True)
     assert planner.calls == 1  # Answer acceptance did not run a model in the request.
     async with seeded.factory() as db:
-        assert await WorkflowExecutionService(db).questions(seeded.ctx, seeded.run.id) == []
+        service = WorkflowExecutionService(db)
+        assert await service.questions(seeded.ctx, seeded.run.id) == []
+        assert (await service.list_waiting_questions(seeded.ctx, skip=0, limit=5)).total == 0
     assert (await drive(seeded)).status == "waiting_for_user"
+    async with seeded.factory() as db:
+        [again] = (
+            await WorkflowExecutionService(db).list_waiting_questions(seeded.ctx, skip=0, limit=5)
+        ).items
+        assert again.node_run_id == entry.node_run_id
+        assert again.asked_at >= entry.asked_at
     assert await _answer(seeded, "question-2") == child_id
     completed = await drive(seeded)
     assert completed.status == "succeeded"
@@ -208,6 +226,22 @@ async def test_an_editor_cannot_answer_as_another_person_and_a_cross_tenant_run_
         [waiting] = await service.questions(seeded.ctx, seeded.run.id)
         other = AuthContext(user_id=uuid.uuid4(), organization_id=seeded.org.id, role="owner")
         assert await service.questions(other, seeded.run.id) == []
+        assert (await service.list_waiting_questions(other, skip=0, limit=5)).total == 0
+        for user_id, api_key_id, key_scopes in (
+            (None, None, None),
+            (seeded.principal.id, uuid.uuid4(), None),
+            (seeded.principal.id, None, frozenset({Perm.WORKFLOWS_VIEW})),
+        ):
+            outside_session = AuthContext(
+                user_id=user_id,
+                organization_id=seeded.org.id,
+                role="owner",
+                api_key_id=api_key_id,
+                key_scopes=key_scopes,
+            )
+            assert (
+                await service.list_waiting_questions(outside_session, skip=0, limit=5)
+            ).total == 0
         with pytest.raises(AuthorizationError):
             await service.answer_questions(
                 other, seeded.run.id, waiting.node_run_id, {"question-1": _ANSWER}
@@ -215,6 +249,7 @@ async def test_an_editor_cannot_answer_as_another_person_and_a_cross_tenant_run_
         from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 
         alien = AuthContext(user_id=seeded.principal.id, organization_id=uuid.uuid4(), role="owner")
+        assert (await service.list_waiting_questions(alien, skip=0, limit=5)).total == 0
         with pytest.raises(WorkflowRunNotFoundError):
             await service.questions(alien, seeded.run.id)
 
@@ -241,6 +276,7 @@ async def test_question_controls_follow_current_run_grants_without_a_role_gate(
         db.add(grant)
         await db.flush()
         assert await service.questions(viewer, seeded.run.id) == []
+        assert (await service.list_waiting_questions(viewer, skip=0, limit=5)).total == 0
         with pytest.raises(WorkflowRunNotFoundError):
             await service.answer_questions(
                 viewer, seeded.run.id, original.node_run_id, {"question-1": _ANSWER}
@@ -250,6 +286,13 @@ async def test_question_controls_follow_current_run_grants_without_a_role_gate(
         await db.flush()
         [restored] = await service.questions(viewer, seeded.run.id)
         assert restored.agent_run_id == original.agent_run_id
+        # This run used the draft. A use grant can read the question, but only
+        # an edit grant lets the queued test continuation keep running.
+        assert (await service.list_waiting_questions(viewer, skip=0, limit=5)).total == 0
+        grant.level = "edit"
+        await db.flush()
+        [inbox] = (await service.list_waiting_questions(viewer, skip=0, limit=5)).items
+        assert inbox.node_run_id == restored.node_run_id
         await service.answer_questions(
             viewer, seeded.run.id, restored.node_run_id, {"question-1": _ANSWER}
         )
@@ -267,6 +310,9 @@ async def test_expiry_wakes_the_parent_without_running_the_model_again(
         child.ended_at = datetime.now(UTC) - timedelta(hours=settings.QUESTION_EXPIRY_HOURS + 1)
         await db.commit()
     async with seeded.factory() as db:
+        assert (
+            await WorkflowExecutionService(db).list_waiting_questions(seeded.ctx, skip=0, limit=5)
+        ).total == 0
         assert await ApprovalService(db).expire_unanswered() == 1
         await db.commit()
         # Simulate losing the best-effort wake in a process restart.
@@ -289,6 +335,9 @@ async def test_cancelling_a_question_wait_closes_the_child_and_blocks_late_answe
         await service.cancel(seeded.ctx, seeded.run.id)
         await db.commit()
     async with seeded.factory() as db:
+        assert (
+            await WorkflowExecutionService(db).list_waiting_questions(seeded.ctx, skip=0, limit=5)
+        ).total == 0
         child = await db.get(AgentRun, waiting.agent_run_id)
         assert child.status == "cancelled" and child.paused_state is None
         from app.services.workflow_execution.exceptions import WorkflowRunAlreadyTerminalError
@@ -298,6 +347,76 @@ async def test_cancelling_a_question_wait_closes_the_child_and_blocks_late_answe
                 seeded.ctx, seeded.run.id, waiting.node_run_id, {"question-1": _ANSWER}
             )
     assert planner.calls == 1
+
+
+async def test_inbox_paginates_parallel_steps_and_uses_their_saved_names(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seeded, _ = await _seed(engine, monkeypatch, rounds=1)
+    entry, ask, output = seeded.graph.nodes
+    named = ask.model_copy(update={"label": "Choose audience"})
+    second = ask.model_copy(update={"id": uuid.uuid4(), "label": "Choose reviewers"})
+    parallel = seeded.graph.model_copy(
+        update={
+            "nodes": (entry, named, second, output),
+            "edges": (*seeded.graph.edges, _edge(entry, second)),
+            "bindings": (
+                *seeded.graph.bindings,
+                seeded.graph.bindings[0].model_copy(update={"target_node_id": second.id}),
+            ),
+        }
+    )
+    run = await seed_run(
+        engine, parallel, member=(seeded.principal, seeded.org), run_input={"q": "Plan for my team"}
+    )
+    assert (await drive(run)).status == "waiting_for_user"
+    async with run.factory() as db:
+        service = WorkflowExecutionService(db)
+        first = await service.list_waiting_questions(run.ctx, skip=0, limit=1)
+        second_page = await service.list_waiting_questions(run.ctx, skip=1, limit=1)
+        empty = await service.list_waiting_questions(run.ctx, skip=2, limit=1)
+        assert first.total == second_page.total == empty.total == 2
+        assert empty.items == []
+        questions = await service.questions(run.ctx, run.run.id)
+        entries = first.items + second_page.items
+        assert {entry.node_name for entry in entries} == {"Choose audience", "Choose reviewers"}
+        assert {entry.node_run_id for entry in entries} == {step.node_run_id for step in questions}
+        assert {entry.workflow_run_id for entry in entries} == {run.run.id}
+
+
+@pytest.mark.security
+async def test_inbox_hides_public_stale_or_exhausted_waits_even_before_dispatch_cleans_them_up(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seeded, _ = await _seed(engine, monkeypatch, rounds=1)
+    await drive(seeded)
+    async with seeded.factory() as db:
+        service = WorkflowExecutionService(db)
+        stored = await db.get(WorkflowRun, seeded.run.id)
+        assert stored is not None
+        [question] = await service.questions(seeded.ctx, stored.id)
+        child = await db.get(AgentRun, question.agent_run_id)
+        assert child is not None and child.paused_state
+
+        async def count() -> int:
+            await db.flush()
+            return (await service.list_waiting_questions(seeded.ctx, skip=0, limit=5)).total
+
+        assert await count() == 1
+        stored.key_scopes = [Perm.WORKFLOWS_RUN.value, Perm.WORKFLOWS_EDIT.value]
+        assert await count() == 1
+        stored.public_origin = True
+        assert await count() == 0
+        stored.public_origin = False
+        stored.deadline_at = datetime.now(UTC) - timedelta(seconds=1)
+        assert await count() == 0
+        stored.deadline_at = None
+        stored.budget_limit = Decimal("0.000001")
+        stored.spent_cost = Decimal("0.000001")
+        assert await count() == 0
+        stored.budget_limit = None
+        child.paused_state = {**child.paused_state, "questions": ["unknown-call-id"]}
+        assert await count() == 0
 
 
 async def test_expiry_before_the_workflow_records_its_wait_still_schedules_failure_collection(

@@ -1282,6 +1282,9 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
             storage_path="u/1/report.xlsx",
             file_type="spreadsheet",
             parsed_content="month,total",
+            read_status="ready",
+            read_by="builtin",
+            read_error=None,
         )
         workspace = document_workspace(StateBackend())
         prepared = _prepared()
@@ -1293,6 +1296,11 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
             patch(
                 "app.services.attachments.get_file_storage",
                 return_value=SimpleNamespace(load=AsyncMock(return_value=b"original spreadsheet")),
+            ),
+            # The organization reads with the built-in reader, as a new one does.
+            patch(
+                "app.services.attachment_reading.organization_repo.get_by_id",
+                new=AsyncMock(return_value=None),
             ),
         ):
             await _run(_db(), attachments=[attachment])
@@ -1322,6 +1330,9 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
             storage_path="u/1/raport.csv",
             file_type="text",
             parsed_content="month,total\nXYZZY,10",
+            read_status="ready",
+            read_by=None,
+            read_error=None,
         )
         document = StateBackend()
         prepared = _prepared()

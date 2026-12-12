@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
+import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
+import { MainChatContext } from "./main-chat-context";
 
 function panel() {
   return render(
@@ -59,4 +61,42 @@ it("bounds pointer resizing and removes the native blocker when the drag ends", 
     expect(view.container.querySelector("[data-native-browser-blocked]")).toBeNull();
   }
   vi.unstubAllGlobals();
+});
+
+function Opener() {
+  const workspace = useRequiredChatWorkspace();
+  return (
+    <>
+      <button onClick={() => workspace.openPanel("files")}>Open files</button>
+      <button onClick={() => workspace.openEnvironment("desktop")}>Open desktop</button>
+      <button onClick={workspace.close}>Close workspace</button>
+    </>
+  );
+}
+it("slides a panel in when the workspace opens, and not when it moves between panels", () => {
+  const view = render(
+    <MainChatContext.Provider value>
+      <ChatWorkspaceProvider shared environmentPanels={["desktop"]}>
+        <Opener />
+        <ChatWorkspaceFrame panel="files">files</ChatWorkspaceFrame>
+        <ChatWorkspaceFrame panel="desktop" environment>
+          desktop
+        </ChatWorkspaceFrame>
+      </ChatWorkspaceProvider>
+    </MainChatContext.Provider>,
+  );
+  const frame = (kind: string) =>
+    view.container.querySelector(`[data-workspace-panel="${kind}"]`) as HTMLElement;
+  expect(view.container.querySelector(".workspace-arrive")).toBeNull();
+
+  fireEvent.click(screen.getByText("Open files"));
+  expect(frame("files")).toHaveClass("workspace-arrive");
+
+  fireEvent.click(screen.getByText("Open desktop"));
+  expect(frame("desktop")).not.toHaveClass("workspace-arrive");
+  expect(view.container.querySelector(".workspace-arrive")).toBeNull();
+
+  fireEvent.click(screen.getByText("Close workspace"));
+  fireEvent.click(screen.getByText("Open desktop"));
+  expect(frame("desktop")).toHaveClass("workspace-arrive");
 });

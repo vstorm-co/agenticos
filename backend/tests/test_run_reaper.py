@@ -272,3 +272,26 @@ class TestLostJobs:
             )
 
         assert not [r for r in caplog.records if r.message == "authoring_request_job_lost"]
+
+
+async def test_the_continue_web_chat_job_continues_the_run_its_payload_names() -> None:
+    """The job a web chat decision queues hands every id to the continuation unchanged."""
+    from app.worker.jobs import ContinueWebChat
+    from app.worker.tasks.run_tasks import continue_web_chat
+
+    job = ContinueWebChat(
+        organization_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        decider_user_id=uuid.uuid4(),
+        impersonator_id=None,
+        approval_id=uuid.uuid4(),
+    )
+    with patch("app.worker.tasks.run_tasks.continue_in_web_chat", new=AsyncMock()) as continuation:
+        await continue_web_chat(job)
+    continuation.assert_awaited_once_with(
+        organization_id=job.organization_id,
+        run_id=job.run_id,
+        decider_user_id=job.decider_user_id,
+        impersonator_id=None,
+        approval_id=job.approval_id,
+    )

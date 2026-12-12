@@ -62,6 +62,7 @@ const BUILDER_STEPS = [
   "agent-skills",
   "agent-limits",
   "agent-availability",
+  "agent-background",
   "agent-evals",
   "agent-eval-suites",
   "agent-gaps",
@@ -107,15 +108,17 @@ const ORG_STEPS = [
   "org-assistant",
   "models-review-banner",
   "org-system-agents",
+  "org-reports",
   "org-members",
   "org-roles",
 ];
 
 describe("pageKey", () => {
-  it("describes the run ID and offers an optional question stop on a workflow's single run", () => {
+  it("describes the run ID and offers optional approval and question stops on a workflow's single run", () => {
     expect(pageKey("/workflows/wf/runs/run")).toBe(WORKFLOW_RUN_DETAIL);
     expect(stepsForPage("/workflows/wf/runs/run", () => true)).toEqual([
       expect.objectContaining({ id: "workflow-run-id", target: "workflow-run-id" }),
+      expect.objectContaining({ id: "workflow-run-approvals", optional: true }),
       expect.objectContaining({ id: "workflow-run-questions", optional: true }),
     ]);
   });
@@ -252,6 +255,7 @@ describe("visibleTourSteps", () => {
       "agent-skills",
       "agent-limits",
       "agent-availability",
+      "agent-background",
       "agent-history",
       "agent-publish",
     ]) {
@@ -279,6 +283,7 @@ describe("visibleTourSteps", () => {
       "agent-skills",
       "agent-limits",
       "agent-availability",
+      "agent-background",
       "agent-history",
       "kb-documents",
       "mcp-catalog",
@@ -566,6 +571,7 @@ describe("stepsForPage", () => {
       "proactivity",
       "voice",
       "assistant",
+      "reports",
       "members",
     ]) {
       expect(steps.find((step) => step.id === `org-${section}`)?.activate).toBe(
@@ -590,6 +596,7 @@ describe("stepsForPage", () => {
       "org-housekeeping-history",
       "models-review-banner",
       "org-system-agents",
+      "org-reports",
       "org-members",
       "org-roles",
     ]);
@@ -739,6 +746,7 @@ describe("the Routines page", () => {
       "routine-access",
       "routines-create",
       "routine-advanced",
+      "routine-event-prompt",
     ]);
   });
 });

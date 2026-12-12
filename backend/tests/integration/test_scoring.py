@@ -1166,7 +1166,7 @@ class TestWhenTheJudgeCannotRun:
         assert {r.judge_said for r in judged} == {None}
         assert recorded.error is not None
         assert "Truly" not in recorded.error
-        assert "output schema" in recorded.error
+        assert "in the form asked for" in recorded.error
 
     @pytest.mark.parametrize(
         "broken",

@@ -13,7 +13,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import Auth, EmbeddingProbeSvc, ServiceConnectionSvc, require
+from app.api.deps import (
+    Auth,
+    EmbeddingProbeSvc,
+    ServiceConnectionSvc,
+    limit_connection_test,
+    require,
+)
 from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.embedding_probe import (
@@ -59,7 +65,7 @@ async def create_service_connection(
 @router.post(
     "/test",
     response_model=ServiceConnectionTestResult,
-    dependencies=[Depends(require(Perm.CONNECTIONS_MANAGE))],
+    dependencies=[Depends(require(Perm.CONNECTIONS_MANAGE)), Depends(limit_connection_test)],
 )
 async def test_service_connection(
     data: ServiceConnectionTest, service: ServiceConnectionSvc, ctx: Auth

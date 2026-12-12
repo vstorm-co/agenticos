@@ -32,6 +32,7 @@ from app.api.exception_handlers import register_exception_handlers
 from app.api.router import api_router
 from app.agents.capabilities import load_builtins
 from app.agents.capabilities.knowledge import reset_retrieval_service
+from app.agents.model_resolver import preload_model_modules
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConfigurationError
 from app.db.session import claim_pooled_engines, close_db, get_db_context
@@ -260,6 +261,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # Capability modules register themselves on import; nothing the Builder can
     # offer exists until this has run.
     load_builtins()
+    preload_model_modules()
     instrument_asyncpg()
     instrument_redis()
     instrument_httpx()

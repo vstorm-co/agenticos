@@ -43,6 +43,7 @@ from app.core.tool_identity import ToolIdentity
 from app.services import live_browse
 from app.services.agent_runner import AgentIteration, RunStream
 from app.services.channels.base import AnswerStep, NativeAnswer, StepSource
+from app.services.channels.i18n import DEFAULT_LOCALE, PHRASES, phrase
 
 logger = logging.getLogger(__name__)
 
@@ -55,33 +56,6 @@ Fast enough to read as live, slow enough that a long answer costs a couple of
 dozen writes rather than a couple of thousand.
 """
 
-# What the bot says while a tool runs and there is no text yet. Named after the
-# capability rather than the tool where a name would mean nothing to the person
-# waiting - "create_chart" is our vocabulary, not theirs.
-_DOING: dict[str, str] = {
-    "search_knowledge": "Looking through the knowledge base…",
-    "web_search": "Searching the web…",
-    "create_chart": "Drawing a chart…",
-    "run_python": "Running some code…",
-    "run_shell": "Running a command…",
-    # The rest of what an agent commonly does while a chat waits (#2068).
-    "search_documents": "Looking through the documents…",
-    "web_fetch": "Reading a web page…",
-    "browse_web": "Browsing the web…",
-    "generate_image": "Drawing an image…",
-    "generate_speech": "Recording the audio…",
-    "generate_video": "Making the video…",
-    "publish_artifact": "Building a page…",
-    "search_conversations": "Looking through earlier conversations…",
-    "read_context": "Reading the background notes…",
-    "execute": "Running a command…",
-    "read_file": "Reading a file…",
-    "write_file": "Writing a file…",
-    "edit_file": "Editing a file…",
-    "task": "Asking a specialist…",
-    "ask_user_question": "Preparing a question…",
-}
-
 WORKING = "…"
 """What the message says before anything is known.
 
@@ -92,8 +66,8 @@ begins. Every chat client already reads an ellipsis this way.
 """
 
 
-_USING_A_TOOL = "Working on it…"
-"""What a tool nobody wrote a sentence for looks like while it runs.
+_USING_A_TOOL = "status.working"
+"""The phrase key for a tool nobody wrote a sentence for, while it runs.
 
 Not the bare ellipsis the message opens with: by this point something *is*
 happening and the silence has a cause, which is worth saying even when we cannot
@@ -133,14 +107,15 @@ def step_sources(content: object) -> tuple[StepSource, ...]:
     return tuple(found.values())[:_MAX_SOURCES]
 
 
-def doing(tool_name: str) -> str:
+def doing(tool_name: str, locale: str | None = None) -> str:
     """What to show while `tool_name` runs.
 
     A tool nobody wrote a sentence for falls back to the generic one rather than
     to its own id: a person watching a chat should not have to learn that
     `mcp_github_list_pull_requests` is a thing this product has.
     """
-    return _DOING.get(tool_name, _USING_A_TOOL)
+    key = f"status.tool.{tool_name}"
+    return phrase(key if key in PHRASES else _USING_A_TOOL, locale)
 
 
 class LiveReply:
@@ -152,9 +127,14 @@ class LiveReply:
     """
 
     def __init__(
-        self, push: Callable[[str], Awaitable[None]], *, now: Callable[[], float] = time.monotonic
+        self,
+        push: Callable[[str], Awaitable[None]],
+        *,
+        locale: str = DEFAULT_LOCALE,
+        now: Callable[[], float] = time.monotonic,
     ) -> None:
         self._push = push
+        self._locale = locale
         self._now = now
         self._text = ""
         self._status = WORKING
@@ -186,8 +166,12 @@ class LiveReply:
         elapsed = int(self._now() - self._began)
         if elapsed < PROGRESS_INTERVAL:
             return
-        self._elapsed_note = (
-            f" · {elapsed // 60}m {elapsed % 60}s · {len(self._completed_steps)} steps finished"
+        self._elapsed_note = " · " + phrase(
+            "status.elapsed",
+            self._locale,
+            minutes=str(elapsed // 60),
+            seconds=str(elapsed % 60),
+            steps=str(len(self._completed_steps)),
         )
         await self._flush()
 
@@ -222,7 +206,7 @@ class LiveReply:
         if self._active_steps:
             self._status = next(reversed(self._active_steps.values()))
         else:
-            self._status = "Preparing the answer…"
+            self._status = phrase("status.preparing_answer", self._locale)
         await self._flush()
 
     async def _maybe_push(self) -> None:
@@ -324,27 +308,35 @@ class AnswerSink(Protocol):
 
 _BROWSE_TOOL = "browse_web"
 
-LIVE_VIEW = "Watch or take over"
-"""What a browse's live-view link is called in a channel (#2128)."""
 
-
-def _browse_title(event: BrowserEvent) -> str:
+def _browse_title(event: BrowserEvent, locale: str = DEFAULT_LOCALE) -> str:
     """What a browse's step says, from the last thing its live view heard."""
     if event.kind == "browser_needs_person":
-        return f"Needs you: {event.detail}"
+        return phrase("status.needs_you", locale, detail=event.detail or "")
     if event.kind == "browser_held":
-        return f"{event.by or 'Someone'} has the browser"
-    return doing(_BROWSE_TOOL)
+        who = event.by or phrase("status.someone", locale)
+        return phrase("status.browser_held", locale, who=who)
+    return doing(_BROWSE_TOOL, locale)
 
 
-def _live_view(run_id: str | None, tool_name: str, call_id: str) -> StepSource | None:
+def _live_view(
+    run_id: str | None, tool_name: str, call_id: str, locale: str = DEFAULT_LOCALE
+) -> StepSource | None:
     """The link to a tool call's live view, for a browse a person can watch - else `None`."""
     if tool_name != _BROWSE_TOOL or run_id is None or not live_browse.available():
         return None
-    return StepSource(url=live_browse.link(run_id, call_id), title=LIVE_VIEW)
+    return StepSource(
+        url=live_browse.link(run_id, call_id), title=phrase("status.live_view", locale)
+    )
 
 
-async def _follow_browse(reply: AnswerSink, run_id: str, call_id: str, source: StepSource) -> None:
+async def _follow_browse(
+    reply: AnswerSink,
+    run_id: str,
+    call_id: str,
+    source: StepSource,
+    locale: str = DEFAULT_LOCALE,
+) -> None:
     """Keep a browse's step saying what it needs, until the browse's step ends.
 
     A channel has no live view of its own, so the one moment a person is needed -
@@ -354,7 +346,7 @@ async def _follow_browse(reply: AnswerSink, run_id: str, call_id: str, source: S
     async for event in live_browse.watch(run_id, call_id):
         if event.kind in ("browser_needs_person", "browser_held", "browser_released"):
             await reply.step(
-                AnswerStep(call_id, _browse_title(event), "in_progress", sources=(source,))
+                AnswerStep(call_id, _browse_title(event, locale), "in_progress", sources=(source,))
             )
 
 
@@ -367,7 +359,7 @@ async def with_preview_links(answer: str, run_id: UUID) -> str:
     return "\n\n".join([answer, *additions])
 
 
-def channel_stream(reply: AnswerSink) -> RunStream:
+def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream:
     """Drive an agent run into `reply`.
 
     Three kinds of event matter to a chat window: a text part starting, the
@@ -389,6 +381,7 @@ def channel_stream(reply: AnswerSink) -> RunStream:
 
     A tool call is a step from its call to its result, named by what it does
     rather than by its id; a result asking the model to retry is a failed step.
+    Those names are in `locale`, the language of whoever asked.
     """
     titles: dict[str, str] = {}
     followers: dict[str, anyio.CancelScope] = {}
@@ -411,7 +404,8 @@ def channel_stream(reply: AnswerSink) -> RunStream:
                     and live_browse.available()
                 ):
                     previews[event.call_id] = StepSource(
-                        url=live_browse.link(view_run, event.call_id), title=LIVE_VIEW
+                        url=live_browse.link(view_run, event.call_id),
+                        title=phrase("status.live_view", locale),
                     )
                 if (source := previews.get(event.call_id)) is not None and event.kind in {
                     "browser_opened",
@@ -424,7 +418,9 @@ def channel_stream(reply: AnswerSink) -> RunStream:
                     await reply.step(
                         AnswerStep(
                             f"preview:{event.call_id}",
-                            _browse_title(event) if not finished else LIVE_VIEW,
+                            _browse_title(event, locale)
+                            if not finished
+                            else phrase("status.live_view", locale),
                             ("error" if event.outcome == "failed" else "complete")
                             if finished
                             else "in_progress",
@@ -465,7 +461,7 @@ def channel_stream(reply: AnswerSink) -> RunStream:
         with anyio.CancelScope() as scope:
             followers[call_id] = scope
             task_status.started()
-            await _follow_browse(reply, run_id, call_id, source)
+            await _follow_browse(reply, run_id, call_id, source, locale)
 
     async def walk(
         agent_run: AgentIteration[Any, Any], followed: anyio.abc.TaskGroup, run_id: str | None
@@ -499,8 +495,8 @@ def channel_stream(reply: AnswerSink) -> RunStream:
                                 if identity.presentation_kind == "generic"
                                 else identity.tool_id or event.part.tool_name
                             )
-                            titles[call_id] = doing(name)
-                            live = _live_view(run_id, name, call_id)
+                            titles[call_id] = doing(name, locale)
+                            live = _live_view(run_id, name, call_id, locale)
                             await reply.step(
                                 AnswerStep(
                                     call_id,
@@ -519,7 +515,7 @@ def channel_stream(reply: AnswerSink) -> RunStream:
                             await reply.step(
                                 AnswerStep(
                                     call_id,
-                                    titles.get(call_id, _USING_A_TOOL),
+                                    titles.get(call_id) or phrase(_USING_A_TOOL, locale),
                                     "error" if failed else "complete",
                                     sources=(
                                         step_sources(event.part.content)

@@ -48,7 +48,9 @@ from app.services.rag.documents import (
     PyMuPDFParser,
     has_indexable_text,
 )
+from app.services.rag.markdown_http import MarkdownHttpParser
 from app.services.rag.models import Document, DocumentMetadata, DocumentPage
+from app.services.rag.vision import VisionParser
 
 pytestmark = pytest.mark.anyio
 
@@ -62,6 +64,8 @@ PARSER_CLASSES: dict[str, type] = {
     "liteparse": LiteParseParser,
     "llamaparse": LlamaParseParser,
     "docling": DoclingParser,
+    "openai_vision": VisionParser,
+    "markdown_http": MarkdownHttpParser,
 }
 
 

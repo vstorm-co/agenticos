@@ -513,7 +513,7 @@ class TranscriptService:
                             else run.user_id
                         ),
                     )
-                    await self._attach(asked.id, attachments)
+                    await self._attach(asked.id, attachments, briefing=attachment_context)
                 written = {call.tool_call_id for call in tool_calls}
                 for tool_call_id in (settled or {}).keys() | (
                     ((scripts or {}).keys() | (omitted_scripts or {}).keys()) - written
@@ -551,7 +551,9 @@ class TranscriptService:
                 extra={"run_id": str(run.id), "conversation_id": str(run.conversation_id)},
             )
 
-    async def _attach(self, message_id: UUID, attachments: Sequence[ChatFile]) -> None:
+    async def _attach(
+        self, message_id: UUID, attachments: Sequence[ChatFile], *, briefing: str | None
+    ) -> None:
         """Link the turn's files to its user message, at no risk to the rest.
 
         In a SAVEPOINT of its own inside the transcript's, because this is the
@@ -569,9 +571,19 @@ class TranscriptService:
         `ChannelAttachmentService.receive` for the turn's sender, so grouping by
         owner is one UPDATE in practice - it only splits if a caller ever hands
         it rows from more than one uploader.
+
+        A briefing that said a file was still being read moves the conversation's
+        history revision: the read may have settled while the model answered, when
+        no message held the file yet, and the checkpoint this run would store keeps
+        "still being read" for good (Codex on #3991). Without one, later turns read
+        the transcript, which adds what the read came to.
         """
         if not attachments:
             return
+        # Function-local: `attachments` reaches this module through `file_upload`.
+        from app.services.attachments import STILL_BEING_READ
+
+        waited = briefing is not None and STILL_BEING_READ in briefing
         by_owner: dict[UUID, list[UUID]] = {}
         for attachment in attachments:
             by_owner.setdefault(attachment.user_id, []).append(attachment.id)
@@ -584,6 +596,8 @@ class TranscriptService:
                         file_ids=ids,
                         user_id=owner_id,
                     )
+                if waited:
+                    await conversation_repo.forget_history_from_message(self.db, message_id)
         except Exception:
             logger.exception("transcript_file_link_failed", extra={"message_id": str(message_id)})
 

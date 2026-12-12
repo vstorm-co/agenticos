@@ -1,45 +1,79 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Code2, Eye } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { copyableText, placeholderParts, type DraftField } from "@/lib/drafts";
-import { MarkdownModeToggle, type MarkdownMode } from "@/components/ui/markdown-mode-toggle";
+import { Button } from "@/components/ui/button";
 import { CopyButton } from "./copy-button";
 import { MarkdownContent } from "./markdown-content";
 
+type View = "rendered" | "source";
+
 /**
- * One part of a draft: its text as typed, a copy icon, and a hint of its format.
- * A markdown part can be previewed; images stay inert and copy always gives the source.
+ * One part of a draft: its text, a copy icon, and - for markdown - a switch to
+ * the source. A markdown part reads as it will be sent; images stay inert and
+ * copy always gives the source.
  */
 export function DraftSegment({ field, named }: { field: DraftField; named: boolean }) {
-  const [mode, setMode] = useState<MarkdownMode>("source");
+  const t = useTranslations("ui");
+  const [view, setView] = useState<View>("rendered");
   const prose = field.format === "text" || field.format === "markdown";
-  const previewing = field.format === "markdown" && mode === "preview";
+  const markdown = field.format === "markdown";
+  const rendered = markdown && view === "rendered";
   const showName = named && field.name !== null;
+  // Prose needs no format hint; code says what language it is.
+  const label = showName || !prose;
+  const next: View = view === "rendered" ? "source" : "rendered";
+  const switchLabel = t(next === "source" ? "source" : "preview");
   return (
-    <div data-draft-segment className="border-border relative min-w-0 border-t px-4 py-3">
-      <div className="mb-2 flex min-h-7 flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          {showName && (
-            <p className="text-muted-foreground min-w-0 text-xs wrap-anywhere">{field.name}</p>
-          )}
-          {(!showName || field.format !== "text") && (
-            <span className="text-muted-foreground font-mono text-[10px]">{field.format}</span>
-          )}
-        </div>
-        {field.format === "markdown" && <MarkdownModeToggle mode={mode} onChange={setMode} />}
+    <div
+      data-draft-segment
+      className="border-border/60 relative min-w-0 px-4 pb-3 [&+&]:border-t [&+&]:pt-2"
+    >
+      <div
+        className={cn(
+          "flex items-center gap-1",
+          label ? "mb-1 min-h-7" : "absolute top-0 right-3 [[data-draft-segment]+&]:top-2",
+        )}
+      >
+        {label && (
+          <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+            {showName && (
+              <p className="text-muted-foreground min-w-0 text-xs wrap-anywhere">{field.name}</p>
+            )}
+            {!prose && (
+              <span className="text-muted-foreground font-mono text-[10px]">{field.format}</span>
+            )}
+          </div>
+        )}
+        {markdown && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={switchLabel}
+            title={switchLabel}
+            onClick={() => setView(next)}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            {next === "source" ? <Code2 aria-hidden /> : <Eye aria-hidden />}
+          </Button>
+        )}
         <CopyButton text={copyableText(field.text)} className="opacity-100" />
       </div>
-      {previewing ? (
-        <div className="min-w-0 py-1 text-sm break-words">
+      {rendered ? (
+        <div className={cn("min-w-0 text-sm break-words", !label && "pr-16")}>
           <MarkdownContent content={field.text} inertImages bareCode />
         </div>
       ) : (
         <p
           className={cn(
-            "py-1 text-sm leading-relaxed break-words whitespace-pre-wrap",
+            "text-sm leading-relaxed break-words whitespace-pre-wrap",
             !prose && "font-mono text-xs",
+            !label && "pr-16",
           )}
         >
           {placeholderParts(field.text, field.format).map((part, index) =>

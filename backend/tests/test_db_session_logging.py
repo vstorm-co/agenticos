@@ -172,9 +172,9 @@ _ENGINE_FACTORIES = {
     "engine_from_config",
     "async_engine_from_config",
 }
-# Five in app/db/session.py, one each in the ingestion and teardown tasks, and
+# Four in app/db/session.py, one each in the ingestion and teardown tasks, and
 # the migration environment. A new engine changes this number on purpose.
-_ENGINE_SITES = 8
+_ENGINE_SITES = 7
 
 
 def _engine_calls() -> tuple[list[tuple[str, int, ast.Call]], list[str]]:

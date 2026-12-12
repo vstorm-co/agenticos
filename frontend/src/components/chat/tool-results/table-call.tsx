@@ -12,7 +12,7 @@ import type { CellValue, TableRead } from "@/types/tables";
 import { TableCallAnswerView } from "./table-call-answer";
 import { useCallRecord, useCallTable, useCellText, useRecordText } from "./table-call-data";
 import { TableCallQueryView } from "./table-call-query";
-import { GenericToolResult } from "./generic";
+import { ReadableToolResult } from "./readable";
 import { platformCallError } from "./platform-objects";
 
 /** One labelled line - "Table", "Column", "Value" - so a reader never guesses which is which. */
@@ -162,7 +162,7 @@ export function TableToolResult({
     toolCall.status === "error" ||
     platformCallError(toolCall) !== null
   ) {
-    return <GenericToolResult toolCall={toolCall} resultText={resultText} />;
+    return <ReadableToolResult toolCall={toolCall} resultText={resultText} />;
   }
   return (
     <div className="space-y-3 py-1">

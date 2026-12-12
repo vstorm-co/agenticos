@@ -26,6 +26,7 @@ from app.db.models.channel_prompt import APPROVAL, ChannelPrompt
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_run_repo, channel_prompt_repo
+from app.repositories import background_job as job_repo
 from app.services.approvals import STRANDED_AFTER, STRANDED_NOTICE_WITHIN, ApprovalService
 
 pytestmark = pytest.mark.anyio
@@ -241,6 +242,89 @@ async def test_web_api_workflow_and_voice_runs_are_never_swept_this_way(
 
     await db.refresh(run)
     assert run.status == RunStatus.AWAITING_APPROVAL.value
+
+
+async def _continuation(
+    db: AsyncSession, run: AgentRun, *, finished: bool, this_park: bool = True
+) -> None:
+    """A `continue-web-chat` job, for the run's current park or for an earlier one."""
+    assert run.paused_state is not None
+    approval_id = str(uuid.uuid4())
+    if this_park:
+        approval_id = next(iter(run.paused_state["tool_call_ids"]))
+        await agent_run_repo.keep_paused_state(
+            db,
+            run=run,
+            paused_state={**run.paused_state, "chat_continuation_approval_id": approval_id},
+        )
+    job_id = await job_repo.add(
+        db,
+        kind="continue-web-chat",
+        pool="agent",
+        payload={"run_id": str(run.id), "approval_id": approval_id},
+        max_attempts=2,
+        priority=1,
+        organization_id=run.organization_id,
+    )
+    assert job_id is not None
+    if finished:
+        claimed = await job_repo.claim(db, pool="agent", worker_id="w", lease=timedelta(minutes=5))
+        assert claimed is not None
+        assert await job_repo.complete(db, job_id, fence=claimed.attempts)
+
+
+async def test_a_web_run_whose_continuation_finished_and_left_it_parked_is_ended(
+    db: AsyncSession,
+) -> None:
+    run, _ = await _stranded(db, surface="web", decided_ago=timedelta(minutes=20))
+    await _continuation(db, run, finished=True)
+
+    assert await ApprovalService(db).end_stranded() == 1
+
+    await db.refresh(run)
+    assert run.status == RunStatus.CANCELLED.value
+
+
+async def test_a_web_run_whose_continuation_is_still_queued_is_left_to_it(
+    db: AsyncSession,
+) -> None:
+    run, _ = await _stranded(db, surface="web", decided_ago=timedelta(minutes=40))
+    await _continuation(db, run, finished=False)
+
+    assert await ApprovalService(db).end_stranded() == 0
+
+    await db.refresh(run)
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+
+
+async def test_a_job_that_continued_an_earlier_park_does_not_strand_the_current_one(
+    db: AsyncSession,
+) -> None:
+    """Continued once, parked again and decided by a key: no job was queued for this park."""
+    run, _ = await _stranded(db, surface="web", decided_ago=timedelta(minutes=40))
+    await _continuation(db, run, finished=True, this_park=False)
+
+    assert await ApprovalService(db).end_stranded() == 0
+
+    await db.refresh(run)
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+
+
+async def test_web_parks_the_sweep_leaves_cannot_fill_its_page(db: AsyncSession) -> None:
+    """An older web park with no continuation job would otherwise take the only slot."""
+    await _stranded(db, surface="web", decided_ago=timedelta(minutes=50))
+    stranded, _ = await _stranded(db, surface="web", decided_ago=timedelta(minutes=20))
+    await _continuation(db, stranded, finished=True)
+
+    listed = await agent_run_repo.list_stranded_runs(
+        db,
+        decided_before=datetime.now(UTC) - timedelta(minutes=15),
+        surfaces=["web"],
+        continued_by="continue-web-chat",
+        limit=1,
+    )
+
+    assert [run.id for run, _ in listed] == [stranded.id]
 
 
 async def test_a_run_waiting_on_a_question_is_left_to_the_question_expiry(

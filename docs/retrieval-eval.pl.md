@@ -1,7 +1,7 @@
 ---
 title: Ewaluacja wyszukiwania
 description: Zestaw pytań o znanych odpowiedziach do dokumentacji AgenticOS i harness mierzący na nim wyszukiwanie wiedzy według kategorii, top_k i rozszerzania zapytań.
-source_sha: "cc72beabc60f"
+source_sha: "5d995318b619"
 ---
 
 # Ewaluacja wyszukiwania { #retrieval-evaluation }
@@ -139,7 +139,7 @@ Opcje:
 | `--mode` | `off` | Powtarzalna. `off`, `multi_query` lub `hyde`, `query_analysis_mode` tej capability |
 | `--chunk-size` | `2500` | Znaki na chunk, tak jak ustawiają je ustawienia ingestii kolekcji |
 | `--chunk-overlap` | `200` | Znaki, które chunk powtarza z poprzedniego. Musi być mniejsze niż `--chunk-size` |
-| `--chunking-strategy` | `recursive` | `recursive`, `markdown` lub `fixed` |
+| `--chunking-strategy` | `recursive` | `recursive`, `markdown`, `fixed` lub `structured` |
 | `--max-variants` | `3` | Przeredagowania, które może dodać `multi_query`, 1–5 |
 | `--locale` | `en`, `pl` | Powtarzalna. Indeksowane języki; musi obejmować język każdego pytania `cross_language` |
 | `--embedding-model` | `text-embedding-3-small` | Dowolny model z katalogu embeddingów albo inny z `--embedding-dim` |

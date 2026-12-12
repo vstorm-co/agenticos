@@ -861,6 +861,10 @@ class ChannelMessageRouter:
         )
         files += earlier
         file_refusals += earlier_refusals
+        # A turn reads its files in sessions of its own - a document parser reads in
+        # the background while it waits - and those see only what is committed.
+        if files:
+            await db.commit()
 
         # Loaded before the run, so the turn being run is the prompt and
         # everything before it is the history. The turn itself is written by the
@@ -933,7 +937,7 @@ class ChannelMessageRouter:
                 turn=session.turn_count,
                 attachments=files,
                 message_history=history,
-                stream=None if live is None else channel_stream(live),
+                stream=None if live is None else channel_stream(live, incoming.locale),
             ),
             handle=lambda: handle,
             files=files,
@@ -1106,7 +1110,7 @@ class ChannelMessageRouter:
                 channel_directory=directory,
                 turn=session.turn_count,
                 attachments=files,
-                stream=channel_stream(live),
+                stream=channel_stream(live, incoming.locale),
                 message_history=message_history or None,
             ),
             handle=handle_of,
@@ -1384,7 +1388,7 @@ class ChannelMessageRouter:
                 return
             await adapter.update_reply(token, self._message(bot, incoming, text), state["handle"])
 
-        return LiveReply(push), lambda: state["handle"]
+        return LiveReply(push, locale=incoming.locale), lambda: state["handle"]
 
     @staticmethod
     def _message(
@@ -1780,6 +1784,7 @@ class ChannelMessageRouter:
             unseal_bot_token(bot),
             incoming.attachments,
             user_id=identity.user_id,
+            organization_id=bot.organization_id,
         )
 
     async def _receive_customer_files(
@@ -1804,6 +1809,7 @@ class ChannelMessageRouter:
             unseal_bot_token(bot),
             incoming.attachments,
             user_id=binding.created_by_user_id,
+            organization_id=bot.organization_id,
             max_bytes=settings.EMBED_MAX_UPLOAD_SIZE_MB * 1024 * 1024,
         )
 
@@ -2532,7 +2538,7 @@ class ChannelMessageRouter:
         async def push(text: str) -> None:
             await adapter.update_reply(token, self._message(bot, incoming, text), handle)
 
-        return LiveReply(push), handle
+        return LiveReply(push, locale=incoming.locale), handle
 
     async def _open_streamed(
         self, bot: ChannelBot, incoming: IncomingMessage
@@ -2924,6 +2930,7 @@ class ChannelMessageRouter:
             token,
             wanted[-THREAD_BACKFILL_FILES:],
             user_id=identity.user_id,
+            organization_id=bot.organization_id,
         )
         return received, refusals, True
 

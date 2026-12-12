@@ -20,10 +20,10 @@ test("phone knowledge base shows every section without scrolling the tabs", asyn
   await page.getByRole("link", { name: `Open ${SEEDED_KB_NAME}`, exact: true }).click();
   await expect(page.getByRole("heading", { name: SEEDED_KB_NAME, exact: true })).toBeVisible();
   const sections = page.getByRole("tablist").filter({
-    has: page.getByRole("tab", { name: "How documents are read", exact: true }),
+    has: page.getByRole("tab", { name: "Sync sources", exact: true }),
   });
   const tabs = sections.getByRole("tab");
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(3);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const bounds = await sections.boundingBox();

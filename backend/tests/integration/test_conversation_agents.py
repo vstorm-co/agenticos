@@ -390,3 +390,25 @@ async def test_renamed_coding_reports_keep_the_badge_and_external_names_cannot_c
     assert await conversation_repo.coding_agents_in_conversations(db, [conversation.id]) == {
         conversation.id: ["codex"]
     }
+
+
+async def test_the_agents_taking_part_are_those_that_answered_in_first_order(
+    db: AsyncSession,
+) -> None:
+    """Who may be passed the turn, and who counts towards the per-chat cap."""
+    organization = await _org(db)
+    owner = await _user(db)
+    lead = await _agent(db, organization, owner, "Lead")
+    legal = await _agent(db, organization, owner, "Legal")
+    finance = await _agent(db, organization, owner, "Finance")
+    conversation = await _conversation(db, organization, owner)
+    other = await _conversation(db, organization, owner)
+    await _answer(db, conversation, legal, at=_START)
+    await _answer(db, conversation, lead, at=_START + timedelta(minutes=1))
+    await _answer(db, conversation, legal, at=_START + timedelta(minutes=2))
+    await _answer(db, other, finance, at=_START)
+    db.add(Message(conversation_id=conversation.id, role="user", content="Hi"))
+    db.add(Message(conversation_id=conversation.id, role="assistant", content="Before agents"))
+    await db.flush()
+
+    assert await conversation_repo.answering_agents(db, conversation.id) == [legal.id, lead.id]

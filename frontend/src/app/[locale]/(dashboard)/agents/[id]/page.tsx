@@ -15,6 +15,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 
 import { canonicalJson, sameJson } from "@/lib/canonical-json";
+import { AttachmentReaderSection } from "@/components/agents/attachment-reader-section";
 import { BuildSection } from "@/components/agents/build-section";
 import { MoreOptions } from "@/components/ui/more-options";
 import { SectionPicker } from "@/components/ui/section-picker";
@@ -44,6 +45,7 @@ import {
   TrendingUp,
   Upload,
   Radio,
+  CalendarClock,
   RotateCcw,
   SearchX,
   UserPlus,
@@ -97,6 +99,7 @@ import { A2aPanel } from "@/components/agents/a2a-panel";
 import { EmbedsPanel } from "@/components/agents/embeds-panel";
 import { ExposuresPanel } from "@/components/agents/exposures-panel";
 import { TriggersPanel } from "@/components/triggers/triggers-panel";
+import { BackgroundWork } from "@/components/agents/background-work";
 import type { McpCatalogEntry } from "@/types/mcp";
 import {
   ConnectOwnServerDialog,
@@ -572,6 +575,7 @@ function AgentBuilderPage({ params }: PageProps) {
     "toolbox",
     "mcp",
     "availability",
+    "background",
     "limits",
     "evals",
     ...(canViewRuns ? ["gaps"] : []),
@@ -1272,6 +1276,7 @@ function AgentBuilderPage({ params }: PageProps) {
     { id: "mcp", label: t("mcpServers"), icon: Plug },
     { id: "limits", label: t("limits"), icon: ShieldCheck },
     { id: "availability", label: t("availability"), icon: Radio },
+    { id: "background", label: t("background"), icon: CalendarClock },
     ...(canViewRuns || tab === "evals"
       ? [{ id: "evals", label: t("evals"), icon: FlaskConical, attention: evalsReason }]
       : []),
@@ -1958,6 +1963,10 @@ function AgentBuilderPage({ params }: PageProps) {
                 {t("availability")}
               </TabsTrigger>
             }
+            <TabsTrigger value="background" data-tour="agent-tab-background">
+              <CalendarClock className="size-4 shrink-0" aria-hidden />
+              {t("background")}
+            </TabsTrigger>
             {(canViewRuns || tab === "evals") && (
               <TabsTrigger
                 value="evals"
@@ -2177,6 +2186,11 @@ function AgentBuilderPage({ params }: PageProps) {
                     (binding) => binding.id === "guardrails" && binding.enabled !== false,
                   ),
                 }}
+                disabled={!canEdit}
+              />
+              <AttachmentReaderSection
+                value={spec.attachment_reader}
+                onChange={(attachment_reader) => update({ attachment_reader })}
                 disabled={!canEdit}
               />
               <StartersPanel
@@ -2467,18 +2481,25 @@ function AgentBuilderPage({ params }: PageProps) {
               )}
             />
             <A2aPanel agent={agent} canManage={canPublish} />
-            {/* Managing a trigger is the same floor as running the agent, not
-              publishing it - the server resolves `agents:run` per row. */}
-            <TriggersPanel
-              agentId={id}
-              canCreate={agent.can_run && spec.model_credential_mode !== "personal"}
-              reachesPersonal={
-                spec.capabilities.some(
-                  (binding) =>
-                    PERSONAL_CAPABILITIES.includes(binding.id) && binding.enabled !== false,
-                ) || spec.mcp_servers.some((server) => server.account === "personal")
-              }
-            />
+          </TabsContent>
+
+          {/* What it does with nobody at the keyboard: what needs a person
+              first, its routines and watches, then what they last did. */}
+          <TabsContent value="background" className="mt-4 space-y-4">
+            <BackgroundWork agentId={id} canViewRuns={canViewRuns}>
+              {/* Managing a trigger is the same floor as running the agent, not
+                publishing it - the server resolves `agents:run` per row. */}
+              <TriggersPanel
+                agentId={id}
+                canCreate={agent.can_run && spec.model_credential_mode !== "personal"}
+                reachesPersonal={
+                  spec.capabilities.some(
+                    (binding) =>
+                      PERSONAL_CAPABILITIES.includes(binding.id) && binding.enabled !== false,
+                  ) || spec.mcp_servers.some((server) => server.account === "personal")
+                }
+              />
+            </BackgroundWork>
           </TabsContent>
 
           <TabsContent value="history" className="mt-4 space-y-4">
@@ -2673,12 +2694,14 @@ function BuilderSkeleton({ tab }: { tab: string }) {
           Keyed by position rather than by the width class: the classes repeat,
           which React reported as duplicate keys on every load of this page. */}
       <div className="border-border touch:min-h-10 flex h-9 max-w-full min-w-0 items-center gap-3 overflow-hidden border-b px-2">
-        {["w-12", "w-20", "w-28", "w-16", "w-24", "w-16", "w-28", "w-16"].map((width, index) => (
-          <div
-            key={index}
-            className={cn("bg-foreground/10 h-4 shrink-0 animate-pulse rounded-md", width)}
-          />
-        ))}
+        {["w-12", "w-20", "w-28", "w-16", "w-24", "w-24", "w-16", "w-28", "w-16"].map(
+          (width, index) => (
+            <div
+              key={index}
+              className={cn("bg-foreground/10 h-4 shrink-0 animate-pulse rounded-md", width)}
+            />
+          ),
+        )}
       </div>
 
       {tab === "build" ? (

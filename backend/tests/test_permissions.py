@@ -282,6 +282,22 @@ def test_acts_in_person_is_the_person_or_a_key_they_issued(changes, in_person) -
     assert dataclasses.replace(ctx, **changes).acts_in_person is in_person
 
 
+@pytest.mark.parametrize(
+    ("changes", "member"),
+    [
+        ({}, True),
+        ({"subject_is_publisher_fallback": True, "routine_id": uuid.uuid4()}, True),
+        ({"subject_is_publisher_fallback": True}, False),
+        ({"user_id": None}, False),
+    ],
+    ids=["person", "routine-author", "publisher-fallback", "anonymous"],
+)
+def test_runs_for_member_is_a_person_or_a_routines_author(changes, member) -> None:
+    """A publisher standing in for a visitor lends authority nobody chose to lend."""
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    assert dataclasses.replace(ctx, **changes).runs_for_member is member
+
+
 @pytest.mark.anyio
 async def test_any_permission_gate_accepts_workflow_key_but_preserves_key_ceiling() -> None:
     ctx = AuthContext(

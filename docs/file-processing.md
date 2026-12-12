@@ -102,6 +102,8 @@ a file it can open, and one without gets the text in its prompt.
 | **Email** | application/vnd.ms-outlook | .msg | Headers and body read from the OLE/MAPI streams via `olefile` (BSD); embedded attachments listed by name, not recursed. Appended to prompt as context. |
 | **Text** | text/plain, text/markdown, text/csv, text/html, text/xml, application/xml, application/json | .txt, .md, .csv, .html, .xml, .json | UTF-8 decoded directly (XML by its declared BOM/encoding). Appended to prompt as context. |
 | **Archive** | application/zip, application/x-zip-compressed, application/gzip, application/x-gzip | .zip, .tar.gz, .tgz | Read whole at upload and refused if unsafe (see [Archives](#archives)). Its text is the list of what it holds. Unpacked into the workspace; refused by an agent without one. |
+| **Code and logs** | any declared type; classified by extension | .log, .jsonl, .ndjson, .tsv, .ini, .cfg, .conf, .properties, .c, .h, .cpp, .hpp, .cs, .go, .rs, .java, .kt, .swift, .rb, .php, .lua, .r, .scala, .dart, .sql, .sh, .bash, .zsh, .ps1, .bat, .tf, .hcl, .proto, .graphql, .vue, .svelte, .tex, .bib, .rst, .adoc, .srt, .vtt, .diff, .patch, .lock and others | UTF-8 decoded as text, like the row above. |
+| **Operator-listed** | stored as `application/octet-stream` | whatever `CHAT_EXTRA_UPLOAD_EXTENSIONS` names | Stored with no text (file type `binary`). Written to the workspace; an agent without one is told it cannot open it. |
 
 ### Where an attachment goes depends on the agent
 
@@ -305,12 +307,72 @@ rather than from each surface. It has to be there: where a file goes depends on
 whether the agent has a workspace, and that is decided by `prepare`, which has
 not run when a surface is assembling its prompt.
 
-### PDF parsing (chat)
+### Who reads an attachment { #who-reads-an-attachment }
 
-Chat attachments are read with **PyMuPDF**, and that is not configurable. An
-attachment belongs to no collection, so there is no stored configuration to read
-a parser choice from. NUL characters are removed from the extracted text before
-it is stored so PostgreSQL can accept the upload. The original PDF bytes are kept.
+A PDF, Word file, spreadsheet, presentation, OpenDocument file or email attached
+in a chat is turned into text by a **reader**. The organization chooses it under
+its settings (*Reading chat attachments*, `attachment_reader` on
+`PATCH /orgs/{id}`, which needs `org:settings` and is audited as
+`organization.attachment_reader_changed`):
+
+| Reader | What happens at upload |
+|---|---|
+| Built-in (`builtin`, the default) | The readers in the table above, during the upload: PyMuPDF for a PDF, `python-docx` for Word, and so on. |
+| A parser connection (`connection`) | A *Document parser* service connection reads it in a background job: Docling Serve, a [vision model](#vision-model-options) or a [Markdown server](#markdown-http). The upload answers at once with `read_status: pending`. |
+| None (`none`) | Nothing reads it. The file is stored and goes to an agent as a file. |
+
+An agent may choose otherwise in its spec (`attachment_reader`, under **Build**
+→ *Reading chat attachments*): a scan-heavy agent on a vision model, a coding
+agent on none. Left out, the agent follows the organization. A connection named
+there is checked when the agent is published, and refused there when the
+organization cannot use it, rather than at the first upload. The console uploads
+for the agent it addresses (`POST /files/upload?agent_id=`), so the file is read
+the way that agent reads; an upload with no agent uses the organization's reader.
+
+Newly naming a connection that carries a key needs `connections:view`, at publish
+and when the draft is tested, as it does for a collection; the connection the
+published version already reads with stays usable by anyone who edits the agent.
+The organization's own reader follows the same rule: a keyed connection chosen
+there needs `connections:view` too, unless it already is the organization's reader.
+
+A channel stores a message's files before it knows which agent answers, so with a
+connection as the organization's reader a channel file is stored unread and read
+for the turn the way that turn's agent reads.
+
+A connection only receives what it reads. A spreadsheet has no pages for a
+vision model to draw, so it is read by the built-in reader; a format a Docling
+Serve does not take likewise. A connection that has since been deleted, paused or
+changed to another kind is not replaced silently: the read fails and names it.
+
+**Waiting for the read.** The upload response and `GET /files/{id}/info` carry
+`read_status`: `ready`, `pending` while the job runs, `failed` with a reason in
+`read_error`, or `unread` for the reader *none*. An API key polls it with `agents:run`, the
+scope the upload takes, and sees only its own uploads. The composer shows *Reading…* on
+the file's chip and holds Send until every file has been read. A turn that
+arrives while a file is still `pending` (from the API, a channel or a widget)
+waits for it up to `CHAT_ATTACHMENT_READ_WAIT_SECONDS`, then goes on: the model is
+told the text is still being read. When the read finishes later, the history of
+the turns that follow carries its text with that message, or why it could not be
+read, so the file need not be sent again. A failed read is said the same way, with the
+reason, and a file nothing read is named as not read. A connection reads at most
+`CHAT_ATTACHMENT_READ_MAX_PAGES` pages within
+`CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; an outage is retried once, a refusal of the
+document is final.
+
+**Agents that open originals.** An agent with a workspace whose runtime reads a
+document itself gets the file and is never made to wait for the built-in reader.
+Its preview is the short built-in one. A parser connection's text, when there is
+one, is written beside the file as its text companion (the same rule as
+[`skip_document_text_companions`](reference/spec.md)), because a vision model's
+reading of a scan is better than what the runtime would get from the text layer.
+
+If a later turn's agent reads differently from the one the file was uploaded for,
+the file is read again for that turn with the new reader.
+
+NUL characters are removed from the extracted text before it is stored so
+PostgreSQL can accept the upload. The original bytes are kept. The built-in reader reads typeset ligatures as their letters (`ﬂoor` as `floor`),
+as a knowledge base, a file read from a connected account and a workflow's document
+step do.
 
 The `CHAT_PDF_PARSER` variable that used to select between three parsers is
 gone. Both alternatives were wrapped in `except Exception: return
@@ -509,12 +571,13 @@ The same applies to a sync: the `SyncLog` row exists before its flow does. See
 **Each flow builds its own engine for the vector store, and disposes it with the
 flow's work.**
 
-**One loop owns the process's pools, and everything else builds its own
-engine.** The API's lifespan claims them at startup: it serves every request and
+**One loop owns the process's pools, and everything else connects without a
+pool.** The API's lifespan claims them at startup: it serves every request and
 disposes them at shutdown, so it is the one loop whose connections they may
 cache. The worker claims them the same way for its one loop, and so does each
 ingestion child for its own. Off the owning loop `get_db_context` behaves like
-`get_worker_db_context` — a `NullPool` engine for the call, disposed at the end —
+`get_worker_db_context` — the process's pool-less `worker_engine`, a connection
+of its own per session, closed at the end —
 because it is reached from the channel loops and from an agent's embedding
 resolver, each on a loop of its own
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
@@ -527,6 +590,51 @@ shared between two loops in one worker hands the second a connection the first
 opened. Keeping the pool for the API is what bounds this: `NullPool` opens a
 connection per checkout and caps nothing, where the pool queues at
 `DB_POOL_SIZE + DB_MAX_OVERFLOW`.
+
+### Parse before indexing { #parse-before-indexing }
+
+Files added on a knowledge base's page are stored first and open in an upload
+preview. **Parse** runs the collection's parser and splitter without embedding
+anything, and the preview shows each file beside what it became, chunk by
+numbered chunk. **Index** sends the batch on; closing the preview keeps the
+files stored, to index later from the document list.
+
+A PDF's original is shown as its pages, drawn by the API, rather than in the
+browser's PDF viewer, so the two sides scroll together: scrolling either one
+brings the same place of the same page into view on the other. Each picture the
+parser found is framed on its page: dashed with a clock when a model describes it
+at indexing, grey when it is too small to read. A scanned page that PyMuPDF's
+OCR leaves for the model is framed whole.
+
+A preview sends nothing to a model, so choosing a model that cannot read images
+does not stop a parse. Where a picture's description will go, the parsed text
+shows the picture cut out of its page and the model that will describe it, and
+a note above the text counts the pictures and scanned pages left for indexing.
+Pictures no chunk mentions are listed above their page with the reason. While
+the collection does not describe pictures, the preview says so and offers
+**Open settings** to anyone who may edit the collection.
+
+Over the API, `POST /kb/{kb_id}/documents?index=false` stores the file as
+`stored` and queues nothing. `POST /rag/documents/{doc_id}/parse` answers 202
+and queues a `parse-document` job, which writes the parsed-text snapshot that
+`GET /kb/{kb_id}/documents/{doc_id}/parsed` serves. The document's
+`parse_state` reads `parsing`, `parsed` or `failed`;
+`GET /kb/{kb_id}/documents/{doc_id}` returns that one row to poll.
+`POST /rag/documents/{doc_id}/retry` indexes it.
+
+The parsed snapshot also carries `describes_pictures`, `image_model` and
+`pictures`: each picture the parse found, with its page, its box on the page and
+its `fate`: `pending` for one a model reads when the document is indexed,
+`too_small` for one too small to read. `scan` marks a whole page with no text
+layer, left for the model's OCR. A PDF's pages are listed, with their sizes, by
+`GET /kb/{kb_id}/documents/{doc_id}/pages`, and
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` returns one page as a
+JPEG between 200 and 2000 pixels wide.
+
+Indexing parses the file again, and only then are pictures and scanned pages
+sent to the collection's model. LlamaParse and Docling are billed for both
+parses. The preview's chunks hold a picture's place rather than its description,
+so the chunks an index stores can be cut in other places.
 
 ### Supported formats
 
@@ -541,7 +649,9 @@ document order:
 | PyMuPDF | `.pdf`; `.docx` through the built-in Word reader | nothing |
 | LiteParse | `.pdf`, `.docx`; images (`.png`, `.jpg`, `.tiff`, `.svg`, …); office formats (`.xlsx`, `.pptx`, `.odt`, `.csv`, `.rtf`, …) | LibreOffice **for `.docx` and the other office formats** — images are converted natively |
 | LlamaParse | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.csv`, `.rtf`, `.epub`, `.html`, images | A LlamaParse key in the organization's vault, named by the collection (`llamaparse_secret_id`). There is no deployment key |
-| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; images (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | A Docling Serve registered as a service connection, named by the collection (`docling_connection_id`) |
+| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; images (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | A Docling Serve registered as a service connection, named by the collection (`parser_connection_id`) |
+| Vision model | `.pdf`; images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`); paged office formats (`.docx`, `.pptx`, `.odt`, `.odp`, …) once LibreOffice has turned them into a PDF | A vision model behind an OpenAI-compatible API, registered as a service connection and named by the collection |
+| Markdown server | Docling's formats, the paged office formats, `.xls`, `.ods`, `.gif`, `.epub`; the server refuses what it does not read | A server answering the [Markdown contract](#markdown-http), registered as a service connection and named by the collection |
 
 A `.docx`, `.pptx` or `.xlsx` is checked for an oversized or malformed archive
 before any parser receives it, with the chat archive limits (`CHAT_ARCHIVE_MAX_MEMBERS`,
@@ -566,20 +676,96 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 
 | Parser | Best For |
 |--------|----------|
-| PyMuPDF (default) | Fast local processing, text-heavy documents; the only one that extracts embedded images for description |
+| PyMuPDF (default) | Fast local processing, text-heavy documents |
 | LiteParse | Local, no key, layout-aware; reads office formats and images; markdown output |
 | LlamaParse | Complex layouts and scanned PDFs; cloud, billed per page |
 | Docling | Layout, tables and pages kept faithfully, with OCR, on a Docling Serve you run yourself; reads Word, Excel, PowerPoint, HTML and images too |
+| Vision model | Scans, handwriting, two-column papers and PDFs with a broken text layer: a model such as dots.ocr, olmOCR or a Qwen-VL reads each page as a picture |
+| Markdown server | A parser you already run (MinerU, Marker, your own) behind one small contract |
+
+### PyMuPDF options
+
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` writes each table as a markdown table where it sits on the page, its first row as the header and the lines inside a cell joined with `<br>`; a line of plain text that would read as markdown (`# 3`, `1. Step`, `- note`, a leading `\|`) is escaped with a backslash. `text` keeps the earlier output: text blocks only, no tables. |
+| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers by the rule below. `false` keeps every line. |
+
+A collection created before this setting existed reads `markdown` on its next
+ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
+only; a table without borders stays text, and its table finder can merge a header
+row or a wrapped row into one cell. A cell filled with the same colour twice, as
+Word exports a shaded cell, is searched as one cell, so its fill adds no columns.
+A table writes every character in its cells once: a text block that runs across
+two tables keeps only its lines outside their cells, placed before the first
+table below them, else after the last.
+
+Running headers and footers are found the same way for PyMuPDF and LiteParse, line
+by line in documents of three pages or more. A line is a candidate when it starts in
+the top or bottom 15% of its page. Lines are the same running line when their text
+is equal, or differs only in the page's own number: the page label the PDF declares,
+else the page's position plus one fixed offset.
+
+So `Spring Forum 2026 – page 3` runs, while `Day 1 – 13 May` above `Day 2 – 14 May`
+does not, because two numbers change. A line runs when it is on at least 70% of the
+pages with text, or of the odd or the even ones, for a book's alternating headers.
+
+On each page, running lines are taken from the edge inward and the first line that
+is the page's own stops it, so a section line repeated under a heading that changes
+per page stays. The first page a running line is on keeps it, so a name that only a
+running header carries stays in the document once; a line that is nothing but the
+page number goes from every page. A rotated page is left as it is. A LiteParse line
+is taken out only where it matches the start or end of its page word for word;
+otherwise it stays.
+
+#### What PyMuPDF reads from a page's text { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF writes the structure a PDF declares about its text, never structure
+guessed from how the text looks:
+
+- **Headings** (`markdown` only) come from the PDF's outline, its bookmarks. An
+  outline entry becomes a `#` heading at its outline level on the line it points
+  at, when that line holds the entry's title. A PDF without an outline gets no
+  headings; font sizes are not used to guess them.
+- **Emphasis** (`markdown` only): bold and italic text is written `**bold**` and
+  `*italic*`, and text under a highlight annotation `==highlighted==`.
+- **Lists**: a line that starts with a bullet glyph is a list item, `- ` in
+  `markdown` and `• ` in `text`. Lists are not nested.
+- **Footnotes**: a footnote whose reference links to it moves right after the
+  paragraph that cites it, as `[^1]` and `[^1]: note` in `markdown` and `[1]` in
+  `text`. Word exports carry no such links, so their notes stay where they are.
+- **Symbol fonts**: text set in Symbol or OpenSymbol, such as Greek letters and µ
+  written by Word or LibreOffice, reads as the characters the page shows instead of
+  Latin letters or unreadable codes.
+- **Ligatures** read as their letters: `ﬂoor` is `floor` and `Konﬁguration` is
+  `Konfiguration`, so a search for the word finds them. `ß`, umlauts and `œ` are
+  letters, not ligatures, and stay.
+- **Web links** (`markdown` only) are written `[label](url)` on the characters
+  whose centre lies in the link's area, and a link wrapped over two lines is one
+  link. Only `http`, `https` and `mailto` addresses are written; any other link
+  keeps its text. A link inside a table or a heading keeps its text only.
+  `text` output keeps the words without the address.
 
 ### LiteParse options
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. `text` keeps the spatial grid. |
+| `liteparse_output_format` | `markdown` | Reconstructs headings, tables and lists — what the `markdown` chunking strategy splits on. A table cell written on several lines keeps them, joined with `<br>`, when its lines hold exactly the cell's text; a borderless cell whose box misses a wrapped line keeps LiteParse's single line. `text` keeps the spatial grid. |
+| `liteparse_remove_headers_footers` | `true` | Drops running headers and footers by the same rule. LiteParse's own removal is never used: it also drops body lines near the top of a page. `false` keeps every line. |
 | `auto_ocr` | `true` | Runs LiteParse's cheap text-layer check per document and OCRs only what needs it. OCR dominates the cost of a parse. |
 | `ocr_language` | `eng` | Tesseract codes — three letters, `+`-joined for several (`eng+pol`). A language with no pack installed reads nothing; add `tesseract-ocr-<lang>` to the Dockerfile. |
 | `liteparse_dpi` | `150` | Higher reads faint scans, slower. |
 | `max_pages` | `1000` | The setting that bounds the cost of one document; `parse_timeout_seconds` only bounds the wait. |
+
+In `markdown` output, a PDF's web links are written `[label](url)` on the words
+they cover. LiteParse's own link output is not used: it drops some links and puts
+others on the line above the one they cover. The links come from the page's link
+annotations instead, by the same rule as PyMuPDF: a word belongs to a link when its
+centre lies in the link's area.
+
+A paragraph is changed only where its words match its text exactly, so one that
+cannot be matched keeps its text without links. A full stop or comma after a link
+stays outside it, as GitHub ends an autolink. Only `http`, `https` and `mailto`
+addresses are written. Links in tables are not written.
 
 ### Docling options
 
@@ -602,7 +788,7 @@ space.
 
 | Setting | Default | Notes |
 |---------|---------|-------|
-| `docling_connection_id` | none | Required while the parser is Docling. Must be an active *Document parser* connection the organization may use. |
+| `parser_connection_id` | none | Required while the parser is Docling. Must be an active *Document parser* connection of the Docling style that the organization may use. Was `docling_connection_id`; migration 0429 renamed it on stored collections and documents. |
 | `ocr` | `false` | Turns Docling's OCR on. With it off, a scanned PDF has no text and the upload is refused with "turn OCR on". |
 | `auto_ocr` | `true` | On: OCR only the bitmap areas of a page. Off: OCR every page. |
 | `docling_ocr_languages` | empty | Up to eight two-letter codes (`de`, `en`). Docling refuses Tesseract's three-letter codes, so this is a separate field from `ocr_language`. Empty uses the engine's default. |
@@ -635,6 +821,68 @@ new conversion, because the finished one has already been collected.
 Tested against Docling Serve 1.39.0. An older server cannot name the failed
 pages, and the OCR presets on offer are not checked against what is installed.
 
+### Vision model options { #vision-model-options }
+
+A document model such as [dots.ocr](https://github.com/rednote-hilab/dots.ocr),
+[olmOCR](https://github.com/allenai/olmocr) or a Qwen-VL, served behind an
+OpenAI-compatible API (vLLM, SGLang, Ollama), reads a page from its picture. It
+never looks at the text layer, so a missing font map or an old OCR layer cannot
+mislead it. The platform draws every page itself, sends each one to
+`POST {address}/chat/completions` with the prompt, four pages at a time, and keeps
+the answer as that page's Markdown, so chunks keep their page numbers. A Word or
+PowerPoint file is first turned into a PDF by LibreOffice.
+
+The connection is a *Document parser* of the style **Vision model
+(OpenAI-compatible)**: the address including `/v1`, the **model** as the server
+names it, and, when the server asks for one, a Vault key of the purpose
+`openai_compatible`, sent as `Authorization: Bearer`. **Test** lists the server's
+`/models` and reports "the server does not serve this model" when the name is not
+there.
+
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `parser_connection_id` | none | Required. An active *Document parser* connection of the vision style. |
+| `vision_prompt` | empty | What the model is asked for each page, up to 4000 characters. Empty uses the built-in prompt, which asks for Markdown with tables, formulas as LaTeX and no running headers. A model trained on a prompt of its own (dots.ocr, olmOCR) reads best with that one. |
+| `liteparse_dpi` | `150` | How finely a page is drawn. A page larger than 12 megapixels is drawn smaller, since the model downsamples it anyway. |
+| `max_pages` | `1000` | Pages read, from page 1. Each page is one model call, so this bounds the cost of a document. |
+| `parse_timeout_seconds` | `600` | How long the platform waits for the whole document; one page may take at most five minutes of it. |
+
+A page the model refuses fails the document and is named by its number, and so
+does a page the model stopped at its output limit (`finish_reason: length`),
+whose text would be incomplete. A picture larger than 50 million pixels is
+refused before it is decoded, and so is a multi-page picture whose pages add up
+to more than 200 million. An
+outage, a busy server or an answer that is not a chat completion is retried by
+the queue. A model that answers a page with nothing leaves that page empty. The
+model's answer is untrusted text: it never reaches a log line or an error
+message.
+
+### Markdown server options { #markdown-http }
+
+A server answering this contract can be any parser you already run, or a thin
+adapter in front of one (MinerU, Marker, an olmOCR pipeline):
+
+- `GET {address}/health` answers `200`, optionally with
+  `{"name": "...", "version": "..."}`.
+- `POST {address}/parse` takes the file as the multipart field `file` and the
+  options as the JSON field `options`: `{"max_pages": 1000, "ocr": false,
+  "language": "eng"}`. When the connection has a key, it is sent as
+  `Authorization: Bearer <key>` (Vault purpose `document_parser`).
+- It answers `{"pages": [{"number": 1, "markdown": "..."}, ...]}` in reading
+  order. A document with no pages, such as a spreadsheet, may answer one page.
+
+A `401` or `403` is a refused key, a `408`, `429` or `5xx` is an outage the queue
+retries, and any other `4xx` is the server's refusal of the document, which ends
+it. **Test** calls `/health` and reports the version it names.
+
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `parser_connection_id` | none | Required. An active *Document parser* connection of the Markdown style. |
+| `ocr` | `false` | Sent as `options.ocr`. Whether the server can is its own answer. |
+| `ocr_language` | `eng` | Sent as `options.language`. |
+| `max_pages` | `1000` | Sent as `options.max_pages`; pages past it are dropped. |
+| `parse_timeout_seconds` | `600` | How long the platform waits for the answer. |
+
 ### Chunking configuration
 
 Per collection, alongside the parser:
@@ -643,7 +891,7 @@ Per collection, alongside the parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Maximum characters per chunk |
 | `chunk_overlap` | `200` | Characters of overlap; must be smaller than `chunk_size` |
-| `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Strategy comparison:**
 
@@ -652,8 +900,9 @@ Per collection, alongside the parser:
 | `recursive` | General text; splits on paragraph, then line, then word, then character |
 | `markdown` | Markdown/structured docs; splits at heading boundaries, then by size within each section |
 | `fixed` | Uniform chunk sizes; splits on line ends only, so a long line is emitted whole |
+| `structured` | Documents with tables, lists and code; packs whole blocks and splits an oversized one along its own rows, items or lines. Shown as **By document structure** |
 
-All three come from `app/services/rag/_splitters.py`, which replaced
+The first three come from `app/services/rag/_splitters.py`, which replaced
 `langchain-text-splitters` in [#158](https://github.com/vstorm-co/agenticos/issues/158)
 — the eight packages behind it included `langsmith`, a second hosted-telemetry
 SDK in a platform that standardised on Logfire.
@@ -672,6 +921,35 @@ Three things about them are worth knowing before tuning the numbers:
   neither `chunk_size` nor `chunk_overlap` — a 50 KB section between two `##`
   was one chunk. It now runs the recursive splitter over each section, so both
   settings mean on this strategy what they mean on the others.
+
+Before any strategy reads a page, control characters are removed from it: a
+carriage return becomes a line feed, and NUL, vertical tab and the rest of Unicode
+category `Cc` except tab and newline are dropped. No-break spaces, private-use
+characters and indentation stay. `markdown` keeps every line exactly as written.
+
+#### By document structure
+
+`structured` reads each page into its blocks first - headings, paragraphs, lists,
+tables, code, footnotes, HTML and quotes, through the markdown parser the console
+uses - and cuts between them rather than through them
+(`app/services/rag/_structured.py`).
+
+- **A heading never ends a chunk.** It travels with the block below it.
+- **Whole blocks are packed** up to `chunk_size`, which is a hard ceiling.
+- **A block longer than a chunk is split along its own seams.** A table splits
+  between rows with its header row repeated in every piece, a list between items,
+  a code block between lines with its fence reopened and closed. A paragraph goes
+  through the recursive splitter. A single row, item or line longer than a chunk
+  is cut as text, with a warning.
+- **Overlap is whole blocks** from the end of the previous chunk that fit
+  `chunk_overlap`; a table and a piece of a split block are never repeated.
+- **Links and pictures are never cut**, and chunk text is sliced from the page,
+  so nothing is rewritten.
+
+Whether a page is read as markdown depends on where it came from, not on what it
+looks like: a `.txt` upload, LiteParse's `text` output and PyMuPDF's plain text
+output are read as plain paragraphs separated by blank lines, so a `#` or an
+indented line in them is text. The other parsers and `.md` uploads are markdown.
 
 Chunk boundaries are what a search matches against, so a collection ingested
 before that change keeps the chunks it was ingested with. Re-upload a document,
@@ -727,6 +1005,28 @@ All three are decided **per collection**, not per deployment, by
 | **Model and width** | Recorded on the knowledge base at creation (`embedding_model`, `embedding_dim`) and never changed afterwards — `PgVectorStore` writes `embedding vector(N)` once, so a second model either cannot be written or is silently compared against vectors from another space. A new collection chooses one of the models its provider serves; there is no deployment default. |
 | **Provider** | Which provider serves that model (`embedding_provider`). **Changeable**, unlike the model: the same model at the same width produces vectors in the same space wherever it is served from, so `PATCH /kb/{id}` moves a collection between providers and leaves everything already indexed valid. |
 | **Credential** | The vault key chosen on the collection (`embedding_secret_id`), which is what the organization is billed for, and which must be a key **for that provider**. There is no deployment-wide embedding key: a new personal or organization collection has to name one, and a collection without a usable key refuses to index or search until it has one. The `ollama` provider is **keyless** - an Ollama on the deployment's own network - so a collection on it names no key and is refused if it tries to; it names a **service connection** instead (`embedding_endpoint_id`), a row under Knowledge → Integrations that carries the address, the organization's own or a deployment-wide one the app admin registered. The custom `openai_compatible` provider is reached the same way, and its key lives on the connection ([below](#a-custom-openai-compatible-endpoint-and-the-test)). An **app-scoped** collection belongs to no organization and so has no vault to name a key from; it may embed only through a keyless provider at a deployment-wide connection, and choosing a keyed one for it is refused where the provider was chosen. |
+
+#### What is embedded and keyword-scored { #what-is-embedded-and-keyword-scored }
+
+A chunk is stored with its links, so an agent can give the address to the user
+and a citation shows it. A link's address says nothing about what the passage
+means, though, so the text that is embedded is the chunk without addresses:
+
+- `[the pricing page](https://example.com/p?utm_source=mail)` is embedded as `the pricing page`;
+- an autolink such as `<https://docs.example.com>` loses its brackets and keeps the address, which is the only text it shows;
+- a Markdown backslash escape loses its backslash, so `1\. Step` is embedded as `1. Step`.
+
+Images, inline HTML, code, and reference-style links and their definitions are
+embedded as written. A chunk from a `text` page is embedded as stored. A link cut in
+two by the `recursive` or `fixed` strategy is not recognised and stays in the
+embedded text.
+
+A new chunk records these rules in its metadata (`embedding_text`, now `2`). A
+chunk stored before has no record and was embedded as its stored text, so the
+embedding **Test** re-embeds it as stored and it keeps passing; re-ingest the
+collection to leave its link addresses out of its embeddings. Hybrid search scores
+every chunk on the same text without addresses at once, since no stored score has to
+agree with it.
 
 #### A custom OpenAI-compatible endpoint, and the Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -1493,8 +1793,10 @@ uploads keeping theirs, or one a sync ingested — is refused with a 400 rather
 than moved to `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-A collection's own settings are under **Settings** in its page header (also
-**Edit** on the **How documents are read** tab). **Upload with different
+A collection's own settings are under **Edit** in its page header: the name,
+the embedding provider, key and address (the model stays as created, and a move
+is tested first), and how documents are parsed. Who can search it is shown but
+fixed; **Share** gives people and groups access. **Upload with different
 settings…**, on the **Upload** button's menu, sets changes for the next uploads
 only and leaves the collection as it is. A deployment admin creating a collection
 also sees **Every organization (deployment-wide)**: an app-scoped collection,
@@ -1956,19 +2258,170 @@ reason: it answers three sinks and only one of them was sent a form to mark.
 
 When processing documents that contain images, the system can optionally
 describe images using LLM vision capabilities. Image description is a
-per-collection setting: turn it on in the knowledge base's ingestion
-configuration and pick a vision-capable model profile there. The picker is the
-one the agent builder uses, so a provider, a model and its key can be defined
-without leaving the dialog — a deployment with no model profiles yet is not a
-dead end. What it does not offer is deleting a profile: that belongs where an
-organization's models are managed, and a profile that agents use cannot be
-deleted at all.
+per-collection setting: turn it on under **Read by a model** in the knowledge
+base's Create or Edit dialog and pick a vision-capable model profile there. That
+section is not folded away with the other parsing details, because every picture
+it reads is a model call billed to the model's key; the prompt, temperature,
+reasoning and minimum picture size wait under its **Model settings**.
 
-PyMuPDF skips embedded image extraction when image description is off. When it
-is on, each image xref is extracted once per document, repeated references on a
-page are collapsed, and identical image bytes are described once. Each page
-referencing an image still receives its description in the text for semantic
-search. Chunks carry that text without copying the page's embedded images.
+The picker is the one the agent builder uses, so a provider, a model and its key
+can be defined without leaving the dialog — a deployment with no model profiles
+yet is not a dead end. What it does not offer is deleting a profile: that
+belongs where an organization's models are managed, and a profile that agents
+use cannot be deleted at all.
+
+PyMuPDF has no OCR of its own: with **Read scanned pages (OCR)** on, a page with
+almost no text goes to the same model as a picture, so that switch sits in the
+same section and asks for the model too. Describing pictures stays a separate
+choice: a PyMuPDF collection can read its scans without describing its pictures.
+LiteParse, Docling and LlamaParse read scans themselves, with no model. There is
+no organization-wide default model: until one is chosen, saving such a
+collection, and uploading, retrying or syncing into it, is refused with a
+message naming the setting.
+
+A parser extracts pictures only while image description is on. PyMuPDF takes the
+pictures a page actually draws, inline images included, not every picture its
+resources list - some exports list every picture of the document on every page.
+LiteParse and Docling hand over the pictures they found with their own result.
+Identical picture bytes are described once per document.
+
+PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
+diagram or a flow chart, as a picture. A line of text inside the figure that is
+alone in its shape, such as a box's name, goes with the figure and leaves the text;
+a paragraph inside it, and text just around it, is drawn with the figure and stays
+text.
+
+A table PyMuPDF finds there is taken for the figure's lines only when curved or
+slanted lines cross its cells, as a wiring diagram's terminals do; a table with a
+tick or a rounded border stays a table. A table's own ruling and a frame around a
+picture are not figures, and neither is a frame around a section of text, also one
+split into rows the way a word processor exports a bordered box: its heading and
+paragraphs stay text. Parts of one drawing whose areas overlap are one figure,
+rendered once. A rotated page is not searched for drawn figures.
+
+#### What PyMuPDF describes for a picture
+
+A PDF picture is often not what the page shows: a photo pasted over part of a
+diagram, an arrow or a label drawn on a screenshot, a white box hiding part of it,
+or a clip path cropping it. PyMuPDF decides for each picture a page draws:
+
+| What the page does with it | What is described |
+|----------------------------|-------------------|
+| Nothing drawn over it | The stored picture, with its transparency applied on white. A line drawing stored as black ink and a transparency mask is no longer sent as a black box |
+| Something drawn or written over it, or a clip path crops it | A render of the page over the part that shows, at the picture's own resolution, bounded like a page preview |
+| Pictures overlapping one another, with the drawings on them (a screenshot with an inset zoom) | One render of them together; each member is skipped as **grouped** |
+| Covered by a later picture, shown inside a picture that is rendered, placed again at the same place, or cut away entirely | Nothing: skipped as **hidden**, **folded**, **duplicate** or **clipped** |
+| Body text printed over it (a background), or a group past the maximum size | The pictures one by one, as above |
+
+A rotated page, a rotated or skewed picture, and a picture that cannot be matched
+to what the page draws are described as stored. A gradient bar counts as a picture,
+as PyMuPDF lists it among them. The upload preview shows each picture that is not
+described on its own with its reason and the picture that describes it.
+
+#### Where a description goes
+
+Each description is written **where its picture sits**, as a paragraph of its own,
+in a tag that names the stored picture:
+
+```text
+Getting there
+
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Timetable of bus 12 - departures 07:15, 07:45, 08:15 from the station</image_description>
+
+Prices
+```
+
+The page is **chunked before the pictures are described**. Each picture first
+holds its place as a marker no strategy cuts; the description then joins the chunk
+that holds the marker. A chunk with pictures is therefore longer than the chunk
+size by their descriptions, and the chunks a preview shows are the chunks that are
+indexed. Only when several long descriptions take a chunk past twice the chunk
+size is it cut again, between descriptions, so an embedding model with a short
+input still reads it. A chunk that held nothing but a picture with no
+description is dropped.
+
+The tag is one line: the model's answer is collapsed, `&`, `<` and `>` are
+escaped, invisible format characters are dropped, and it is cut with `…` after
+1,500 characters, or after the chunk size when chunks are smaller. A picture drawn twice is described in both places for one model
+call. A chunk's `image_count` is the number of descriptions in that chunk.
+Documents indexed before this change keep their `[Image: …]` lines until they are
+indexed again.
+
+| Parser | How the place is found |
+|--------|------------------------|
+| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
+| LiteParse, `markdown` | From LiteParse's picture references (`![](img_p1_1.png)`). A reference inside a paragraph, a table row or a code block puts the description after that block. No reference reaches a chunk, with description on or off. |
+| LiteParse, `text` | From LiteParse's figure blocks mapped onto the lines it wrote. On a page with several columns the description goes after the column band, and a page that cannot be mapped gets its descriptions at the end. |
+| Docling | From the pictures that come inline with Docling's result. |
+| Vision model, Markdown server | Not described by the collection's model: these parsers hand back Markdown and no pictures. A vision model writes what a picture shows into the page itself (the built-in prompt asks for one sentence in square brackets). |
+
+Known limits, each from the engine's own output: LiteParse breaks a paragraph
+where a figure's top edge falls, in both formats, so a description can land
+between two halves of a sentence; LiteParse does not extract pictures nested in a
+form object; its picture bytes are resampled to the size the page draws them.
+Docling crops pictures at 144 dpi, can merge pictures that touch, and gives a
+picture in a Word document no page position (it is placed on page 1). Docling did
+not detect pictures that a PDF only places as plain images in our tests.
+
+Docling sends pictures inside its result, so a collection that describes pictures
+transfers and holds more: about 90 MB for a 40-page document with 30 pictures. The
+worker refuses a result larger than `DOCLING_MAX_RESULT_MB` (default 256) and
+names the setting; see [Configuration](configuration.md).
+
+#### When a picture cannot be described
+
+| What went wrong | What happens |
+|-----------------|--------------|
+| The provider was briefly unavailable: a timeout, a rate limit, a server error (after its own retries) | The picture is sent again, up to three attempts, a few seconds apart. If all three fail it gets no description; the others are still described |
+| The model rejected this picture | It gets no description and is not sent again; the others are still described |
+| The model answered with nothing | That picture gets no description and is not counted as failed |
+| The model cannot be used at all: a rejected key, a model that does not exist or does not accept images, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause. A model that is not found or does not accept images is named as such, so choose one that reads images |
+| A budget refusal or an error of the platform's own | The document fails, as any other failure |
+
+A finished document whose pictures were not all described shows **Pictures not
+described: 2 of 6** under its status on the knowledge base page, and the documents
+API returns `ingestion_warnings.image_description` with `failed` and `total`. A
+retry clears it. A picture a parser names but could not extract counts as not
+described.
+
+#### Minimum and maximum picture size
+
+`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`) skips
+pictures drawn smaller than that share of their page before they are described:
+bullets, icons and rules. `0` describes everything.
+
+`image_description.max_image_area_percent` (default `90`, from `0` to `100`) skips
+pictures drawn over more than that share of their page: a full-page background or a
+scanned page behind its own text costs a model call and repeats what the page
+already says. A page with no text of its own keeps such a picture, because it is all
+the page says: an export that is one image per page, or a scan read with OCR off.
+`100` describes every picture.
+
+Both apply to PyMuPDF, LiteParse and Docling, which all report where a picture sits;
+the console shows a page with familiar pictures marked described or skipped at the
+chosen values, and the upload preview lists the skipped ones as too small or too
+large.
+
+#### Kept descriptions and pictures
+
+Pictures are described **one after another**, and each description is saved the
+moment the model gives it. A document that fails later, or is retried or
+reindexed, describes only the pictures still missing. An answer is filed under
+the picture's bytes, the model, the endpoint serving it and the prompt and model
+settings, so changing any of them describes the pictures afresh. Failed and empty answers are never kept.
+
+Each described picture is also stored, in the deployment's file storage, under
+the id its tag carries. The knowledge capability's `view_picture` tool opens a
+picture by that id: the model sees the picture and the chat shows it with its
+document and page. An agent opens only pictures of documents its own search can
+reach. The document viewer shows the stored picture beside its description.
+An answer can show a picture in its text as `![caption](picture:<id>)`; it is
+served at `/api/v1/rag/pictures/<id>` to anyone who can read its knowledge base.
+
+Descriptions and pictures belong to their document and are deleted with it, its
+knowledge base or its organization. A sync opens a new document on every run, so
+synced documents describe their pictures again. A copy `view_picture` showed in
+a conversation is that conversation's own and stays with it.
 
 ## From a channel
 

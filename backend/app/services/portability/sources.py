@@ -111,7 +111,8 @@ class BundleSources:
                 graph = graph.model_copy(
                     update={
                         "nodes": tuple(
-                            node.model_copy(update={"pinned_output": None}) for node in graph.nodes
+                            node.model_copy(update={"pinned_output": None, "pin_digest": None})
+                            for node in graph.nodes
                         ),
                         "bindings": tuple(bindings),
                     }

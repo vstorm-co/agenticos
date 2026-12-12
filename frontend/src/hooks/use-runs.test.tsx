@@ -330,6 +330,31 @@ describe("useDelegatedRuns", () => {
 describe("useApprovals", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it.each([
+    [true, 2],
+    [false, 1],
+  ])(
+    "keeps polling a hidden page only when asked to (background %s)",
+    async (refetchInBackground, calls) => {
+      // The desktop console closes to the tray hidden, and still has to see a
+      // new approval to notify it.
+      vi.useFakeTimers();
+      focusManager.setFocused(false);
+      try {
+        vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+        renderHook(() => useApprovals({ refetchInBackground }), { wrapper });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(apiClient.get).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(apiClient.get).toHaveBeenCalledTimes(calls);
+      } finally {
+        focusManager.setFocused(undefined);
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("lists what is waiting on a person", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       items: [{ id: "ap1", tool_id: "send_email", tool_args: { to: "a@b.c" } }],
@@ -900,4 +925,22 @@ describe("MCP Apps approval decisions", () => {
       });
     },
   );
+});
+
+describe("deciding a call a workflow's agent step parked on", () => {
+  it("decides without resuming the run, which its workflow continues", async () => {
+    vi.clearAllMocks();
+    vi.mocked(apiClient.post).mockResolvedValue({
+      status: "approved",
+      continues_in_chat: false,
+      run_id: "workflow-agent-run",
+    });
+    const { result } = renderHook(() => useDecideApproval({ resumesRun: false }), { wrapper });
+    await result.current.mutateAsync({ id: "approval", approved: true });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/approvals/approval", {
+      approved: true,
+      note: undefined,
+    });
+  });
 });

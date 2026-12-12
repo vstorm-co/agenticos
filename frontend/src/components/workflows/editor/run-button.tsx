@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { ChatPanel } from "./chat-panel";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from "@/components/ui";
 import { Pin, Play } from "lucide-react";
+import { pinEdited } from "@/lib/workflows/step-settings";
 import { useTranslations } from "next-intl";
 
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { StartRunDialog } from "@/components/workflows/runs/start-run-dialog";
 import { validateGraph, withTableDrift } from "@/components/workflows/validation";
 import { useWorkflowRuns } from "@/hooks";
+import { keptInput, holdsFileRef, triggerPin } from "@/lib/workflows/test-input";
 import {
+  BY_HAND_TRIGGERS,
   declaredFields,
   declaredInputSchema,
   sampleRunInput,
@@ -22,6 +25,12 @@ import {
 } from "@/lib/workflows/triggers";
 import type { NodeDefinition } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+
+interface StartRequest {
+  input: Record<string, unknown>;
+  entry_node_id?: string;
+  files?: Record<string, File[]>;
+}
 
 interface RunButtonProps {
   workflowId: string;
@@ -38,6 +47,11 @@ interface RunButtonProps {
  * once, with the input its trigger would hand on. It waits while an edit is
  * still saving - the run executes the saved draft - and says why it cannot run
  * while the draft has problems.
+ *
+ * The dialog can keep the input it was given: it is pinned on the trigger, and
+ * Test draft then starts with it without asking. A pin replaces the trigger's
+ * output in a test run, so it is written - and saved - before the run starts,
+ * never read back from it.
  */
 export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
   const router = useRouter();
@@ -49,7 +63,13 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
   const revealProblems = useWorkflowEditorStore((state) => state.revealProblems);
   const watchRun = useWorkflowEditorStore((state) => state.watchRun);
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
+  const stepData = useWorkflowEditorStore((state) => state.stepData);
+  const updateNodeDetails = useWorkflowEditorStore((state) => state.updateNodeDetails);
   const [asking, setAsking] = useState(false);
+  // The entry the dialog opens on when it was opened to change one's kept input.
+  const [focusEntry, setFocusEntry] = useState<string | undefined>(undefined);
+  // A start that waits for the draft to be saved with the pin it just changed.
+  const [pending, setPending] = useState<StartRequest | null>(null);
   const { start } = useWorkflowRuns(workflowId, asking, { startFeedback: "inline" });
 
   const problems = useMemo(
@@ -72,6 +92,14 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
           const branch = entryGraph(graph, node.id);
           return {
             id: node.id,
+            triggerId: node.definition_id,
+            // What a test last handed on from this trigger, or what is kept for it.
+            ...(BY_HAND_TRIGGERS.has(node.definition_id)
+              ? {
+                  lastInput: keptInput(node.pinned_output) ?? keptInput(stepData[node.id]?.output),
+                  kept: keptInput(node.pinned_output) !== null,
+                }
+              : {}),
             name:
               node.label ??
               catalog.find((definition) => definition.id === node.definition_id)?.name ??
@@ -82,23 +110,24 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
           };
         });
   // Steps with pinned test data hand on that data instead of running: the
-  // builder should know before starting a test run which ones will.
-  const pinnedSteps =
-    graph?.nodes
-      .filter((node) => !node.disabled && node.pinned_output != null)
-      .map(
-        (node) =>
-          node.label ??
-          catalog.find((definition) => definition.id === node.definition_id)?.name ??
-          node.definition_id,
-      ) ?? [];
+  // builder should know before starting a test run that some will.
+  const pinnedCount =
+    graph?.nodes.filter((node) => !node.disabled && node.pinned_output != null).length ?? 0;
+  const pinnedEdited = graph?.nodes.some((node) => pinEdited(graph, node)) ?? false;
   const empty = graph === null || graph.nodes.length === 0;
   const blocked = empty || problems.length > 0 || isDirty || start.isPending;
+
+  const entryNode = graph?.nodes.find((node) => node.id === graph.entry_node_id);
+  const single = entries.length === 1 ? (entries[0] ?? null) : null;
+  // A trigger that takes its input by hand has a pin only if the input was kept - or typed in by hand.
+  const handPinned = single?.kept !== undefined && entryNode?.pinned_output != null;
 
   const begin = (
     input: Record<string, unknown>,
     entry_node_id?: string,
     files?: Record<string, File[]>,
+    onRefused?: () => void,
+    onSettled?: () => void,
   ) =>
     start.mutate(
       {
@@ -114,8 +143,47 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
           watchRun(run.id);
           onStarted(run.id);
         },
+        ...(onRefused ? { onError: onRefused } : {}),
+        ...(onSettled ? { onSettled } : {}),
       },
     );
+  const close = (open: boolean) => {
+    setAsking(open);
+    if (!open) {
+      setPending(null);
+      setFocusEntry(undefined);
+    }
+  };
+  // The dialog's start: the pin follows the box, and the run follows the saved pin.
+  const submit = ({ input, entry_node_id, files, keep }: StartRequest & { keep?: boolean }) => {
+    const target = graph?.nodes.find((node) => node.id === (entry_node_id ?? graph.entry_node_id));
+    const current = target?.pinned_output ?? null;
+    let changed = false;
+    if (target !== undefined && keep === true) {
+      const next = triggerPin(input);
+      // Kept again, the input is current: a stale digest is re-stamped even if the data is the same.
+      if (
+        JSON.stringify(current) !== JSON.stringify(next) ||
+        (graph !== null && pinEdited(graph, target))
+      ) {
+        updateNodeDetails(target.id, { pinned_output: next });
+        changed = true;
+      }
+    } else if (target !== undefined && keep === false && keptInput(current) !== null) {
+      updateNodeDetails(target.id, { pinned_output: null });
+      changed = true;
+    }
+    if (changed) setPending({ input, entry_node_id, files });
+    else begin(input, entry_node_id, files);
+  };
+  // The run executes the saved draft, so a changed pin has to be saved first. The
+  // request is started once, however often this renders before the run settles.
+  const started = useRef<StartRequest | null>(null);
+  useEffect(() => {
+    if (pending === null || isDirty || started.current === pending) return;
+    started.current = pending;
+    begin(pending.input, pending.entry_node_id, pending.files, undefined, () => setPending(null));
+  });
   const run = () => {
     revealProblems();
     if (blocked) return;
@@ -126,6 +194,15 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
     }
     if (entries.length === 1 && entry?.definition_id === CHAT_TRIGGER) {
       setChatOpen(true);
+      return;
+    }
+    if (handPinned) {
+      // A test run's pin replaces its trigger's output, so the kept input is what to send:
+      // admission still checks it against the declared fields. Anything else asks.
+      const kept = keptInput(entryNode?.pinned_output);
+      if (kept !== null && !holdsFileRef(kept))
+        begin(kept, undefined, undefined, () => setAsking(true));
+      else setAsking(true);
       return;
     }
     if (fields.length > 0 || inputSchema !== null || entries.length > 1) setAsking(true);
@@ -159,25 +236,46 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
         <Play aria-hidden="true" className="h-4 w-4" />
         {t("runDraft")}
       </Button>
-      {pinnedSteps.length > 0 && (
+      {pinnedCount > 0 && (
         <Popover>
           <PopoverTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               className="text-muted-foreground h-8 gap-1.5 px-2 text-xs tabular-nums"
-              aria-label={t("runPinnedCount", { count: pinnedSteps.length })}
+              aria-label={t("runPinnedCount", { count: pinnedCount })}
               data-pinned-steps
             >
               <Pin aria-hidden="true" className="size-3.5" />
-              <span aria-hidden="true">{pinnedSteps.length}</span>
+              <span aria-hidden="true">{pinnedCount}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-72 space-y-1.5 text-sm">
-            <p className="font-medium">{t("runPinnedCount", { count: pinnedSteps.length })}</p>
-            <p className="text-muted-foreground">
-              {t("runPinnedHint", { steps: pinnedSteps.join(", ") })}
-            </p>
+            <p className="font-medium">{t("runPinnedCount", { count: pinnedCount })}</p>
+            <p className="text-muted-foreground">{t("runPinnedHint")}</p>
+            {pinnedEdited && (
+              <p className="text-xs text-amber-600 dark:text-amber-400">{t("runPinnedEdited")}</p>
+            )}
+            {entries
+              .filter((entry) => entry.kept === true)
+              .map((entry) => (
+                <Button
+                  key={entry.id}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isDirty || start.isPending}
+                  onClick={() => {
+                    setFocusEntry(entry.id);
+                    setAsking(true);
+                  }}
+                >
+                  {t("runChangeTestInput")}
+                  {entries.length > 1 && (
+                    <span className="text-muted-foreground font-normal">{entry.name}</span>
+                  )}
+                </Button>
+              ))}
           </PopoverContent>
         </Popover>
       )}
@@ -203,18 +301,24 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
       {asking && (
         <StartRunDialog
           open
-          onOpenChange={setAsking}
+          onOpenChange={close}
           canRunLive={false}
           canTest
           busy={start.isPending}
+          waiting={pending !== null && isDirty}
           error={start.error}
           onInputChange={start.reset}
           testFields={fields}
           testInputSchema={inputSchema}
           sampleInput={sampleRunInput(graph)}
           entries={entries.length > 1 ? entries : []}
+          initialEntryId={focusEntry}
+          lastInput={single?.lastInput ?? null}
+          testTriggerId={single?.triggerId}
+          offerKeep={single?.kept !== undefined}
+          keepChecked={single?.kept === true}
           uploads
-          onStart={({ input, entry_node_id, files }) => begin(input, entry_node_id, files)}
+          onStart={submit}
         />
       )}
     </>

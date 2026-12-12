@@ -26,14 +26,21 @@ import type { Uuid } from "@/lib/workflows/types";
  * A workflow never runs "the agent's latest" - it pins one immutable version, so
  * a published workflow keeps behaving as it did when it was published even after
  * the agent is edited. The pin is two ids in the node's `config`, `agent_id` and
- * `version_id`, and this is the one control that writes them together.
+ * `version_id`, and this is the one control that writes them together. A step
+ * may instead follow the agent's live version: `follow_live: true` and no
+ * `version_id`, so each run uses whatever is published then.
  */
 export interface AgentVersionRef {
   /** The chosen agent, or null while none is. */
   agent_id: Uuid | null;
-  /** The pinned version of that agent, or null while none is. */
-  version_id: Uuid | null;
+  /** The pinned version of that agent; null while none is, and for a live pin. */
+  version_id?: Uuid | null;
+  /** Set to follow the agent's live version; never together with `version_id`. */
+  follow_live?: boolean;
 }
+
+/** The version select's value for the live option; no version id can equal it. */
+const LIVE_OPTION = "live";
 
 export interface AgentVersionPickerProps {
   value: AgentVersionRef;
@@ -55,12 +62,14 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
   // same reason `collection-picker` keeps an orphaned id visible - it is still in
   // the graph, and publish is otherwise where it first surfaces.
   const agentOrphaned = value.agent_id !== null && !agentsLoading && chosenAgent === undefined;
-  const versionMissing = value.agent_id !== null && value.version_id === null;
+  const live = value.follow_live === true;
+  const versionMissing = value.agent_id !== null && !live && (value.version_id ?? null) === null;
   // A pinned version id that names no version the agent still publishes: surfaced,
   // not dropped, for the same reason as the orphaned agent above - it is in the
   // graph and publish is otherwise where it first surfaces.
   const versionOrphaned =
-    value.version_id !== null &&
+    !live &&
+    value.version_id != null &&
     !versionsLoading &&
     !versions.some((version) => version.id === value.version_id);
 
@@ -126,9 +135,13 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
       <div className="space-y-1.5">
         <Label>{t("pickerVersionLabel")}</Label>
         <Select
-          value={value.version_id ?? ""}
+          value={live ? LIVE_OPTION : (value.version_id ?? "")}
           onValueChange={(versionId) =>
-            onChange({ agent_id: value.agent_id, version_id: versionId })
+            onChange(
+              versionId === LIVE_OPTION
+                ? { agent_id: value.agent_id, follow_live: true }
+                : { agent_id: value.agent_id, version_id: versionId },
+            )
           }
           disabled={disabled || value.agent_id === null || agentOrphaned}
         >
@@ -136,6 +149,9 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
             <SelectValue placeholder={t("pickerVersionPlaceholder")} />
           </SelectTrigger>
           <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)]">
+            <SelectItem value={LIVE_OPTION} disabled={!chosenAgent?.current_version_id}>
+              {t("pickerVersionAlwaysLive")}
+            </SelectItem>
             {versions.map((version) => (
               <SelectItem
                 key={version.id}
@@ -153,7 +169,7 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
                   </span>
                 }
               >
-                <span className="flex items-center gap-2">
+                <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
                   {t("pickerVersionNumber", { version: version.version })}
                   {version.id === chosenAgent?.current_version_id && (
                     <Badge variant="outline">{t("pickerVersionLive")}</Badge>

@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.113.0"
+version = "1.120.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -137,6 +137,9 @@ dependencies = [
     # Renders a Markdown artifact into the page it is served as. Already here
     # through `rich`; declared because `app/services/artifact.py` imports it.
     "markdown-it-py>=4.3.0",
+    # The footnote syntax for the Markdown block reader in
+    # `app/services/rag/_blocks.py`. Pure Python and depends only on markdown-it-py.
+    "mdit-py-plugins>=0.7.0,<0.8",
     "tqdm>=4.70.1",
     "tavily-python>=0.8.5",
     # Saved workflow checkpoints require the exact Monty version that wrote them.
@@ -419,7 +422,7 @@ line-length = 100
 # These run on the runner's own `python3` (3.12), before any toolchain is
 # installed - CI's first job, and the dependency-graph submission - so they keep
 # to syntax that interpreter parses.
-per-file-target-version = { "../deploy/updater/*.py" = "py312", "../scripts/ci_changed_scope.py" = "py312", "../scripts/dependency_snapshot.py" = "py312" }
+per-file-target-version = { "../deploy/updater/*.py" = "py312", "../scripts/ci_changed_scope.py" = "py312", "../scripts/dependency_snapshot.py" = "py312", "../scripts/app_store_submit.py" = "py312" }
 
 [tool.ruff.lint]
 # Dotless i is a distinct Turkish letter used in localized messages.
@@ -723,6 +726,7 @@ include = [
     # the wire and one place that builds it - the module reads `loc` and `msg`
     # and nothing else, which is what keeps a caller's own submission out of a
     # response body a fifth call site would otherwise hand it (#882).
+    "app/core/event_prompt.py",
     "app/core/field_errors.py",
     "app/core/phone.py",
     "app/core/redaction.py",
@@ -810,6 +814,7 @@ include = [
     "app/services/agent_defaults.py",
     "app/services/shipped_agents.py",
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
@@ -817,6 +822,11 @@ include = [
     "app/services/run_stream.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -890,6 +900,11 @@ include = [
     "app/db/models/channel_observation.py",
     "app/services/channels/public_line.py",
     "app/services/channel_binding_requests.py",
+    # Reporting messages, blocking members, consent to AI processing (App Review).
+    "app/services/content_reports.py",
+    "app/schemas/content_report.py",
+    "app/db/models/content_report.py",
+    "app/api/routes/v1/content_reports.py",
     "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
@@ -904,6 +919,7 @@ include = [
     "app/services/channels/routine_answer.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
+    "app/services/web_chat_continuation.py",
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
@@ -946,6 +962,13 @@ include = [
     "app/services/ingestion_config.py",
     "app/services/rag/failures.py",
     "app/services/rag/docling.py",
+    # The other document parsers a collection or a chat may send a file to (#3986),
+    # and the reading of chat attachments they serve: what leaves for a third-party
+    # server, and what a turn waits on.
+    "app/services/rag/parser_errors.py",
+    "app/services/rag/vision.py",
+    "app/services/rag/markdown_http.py",
+    "app/services/attachment_reading.py",
     "app/services/rag_scratch.py",
     # Who hears that a run stopped on its budget or parked on an approval. The
     # emails are the only signal for a run nobody was watching — a Slack
@@ -1055,6 +1078,34 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The text a chunk is embedded and keyword-scored as: link addresses left out.
+    "app/services/rag/_embedding_text.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # The web links in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_links.py",
+    # The line breaks in the table cells of a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_tables.py",
+    # Running headers and footers: the shared rule, and LiteParse's side of it.
+    "app/services/rag/_running_text.py",
+    # Drawn figures: which vector drawings on a page are figures, and their labels.
+    "app/services/rag/_figures.py",
+    # Which raster pictures a PyMuPDF page shows, as stored or rendered.
+    "app/services/rag/_picture_regions.py",
+    # Drawn figures and picture groups on a page LiteParse read, and their labels.
+    "app/services/rag/_liteparse_figures.py",
+    # A PyMuPDF page's text blocks: Symbol fonts, outline headings, emphasis, bullets, footnotes.
+    "app/services/rag/_text_layer.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -1079,6 +1130,7 @@ include = [
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
     "app/repositories/channel_binding_request.py",
+    "app/repositories/content_report.py",
     "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
@@ -1195,6 +1247,7 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/app_agent_actions.py",
     "app/db/models/app_task.py",
     "app/schemas/app_task.py",
     "app/repositories/app_task.py",
@@ -1464,6 +1517,7 @@ include = [
     "app/services/embed_generated_media.py",
     "app/api/routes/v1/embed_generated_media.py",
     "app/worker/tasks/generated_media_tasks.py",
+    "app/worker/tasks/chat_file_tasks.py",
     # What this deployment calls itself, who may register, and whether it is open
     # at all. The identity half is cosmetic; the other two are refusals - a sign-up
     # policy applied on the only unauthenticated paths that mint an account, and a
@@ -1665,6 +1719,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",
@@ -1828,6 +1885,7 @@ include = [
     # the wire and one place that builds it - the module reads `loc` and `msg`
     # and nothing else, which is what keeps a caller's own submission out of a
     # response body a fifth call site would otherwise hand it (#882).
+    "app/core/event_prompt.py",
     "app/core/field_errors.py",
     "app/core/phone.py",
     "app/core/redaction.py",
@@ -1918,6 +1976,7 @@ include = [
     # every frame it accepts. It sat outside both gates while `use-chat.ts`
     # switched on its names, which is the drift #144 describes.
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
@@ -1925,6 +1984,11 @@ include = [
     "app/services/run_stream.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -1998,6 +2062,11 @@ include = [
     "app/db/models/channel_observation.py",
     "app/services/channels/public_line.py",
     "app/services/channel_binding_requests.py",
+    # Reporting messages, blocking members, consent to AI processing (App Review).
+    "app/services/content_reports.py",
+    "app/schemas/content_report.py",
+    "app/db/models/content_report.py",
+    "app/api/routes/v1/content_reports.py",
     "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
@@ -2012,6 +2081,7 @@ include = [
     "app/services/channels/routine_answer.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
+    "app/services/web_chat_continuation.py",
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
@@ -2084,6 +2154,13 @@ include = [
     # the same judgement the vault and the exception handlers are held to.
     "app/services/rag/failures.py",
     "app/services/rag/docling.py",
+    # The other document parsers a collection or a chat may send a file to (#3986),
+    # and the reading of chat attachments they serve: what leaves for a third-party
+    # server, and what a turn waits on.
+    "app/services/rag/parser_errors.py",
+    "app/services/rag/vision.py",
+    "app/services/rag/markdown_http.py",
+    "app/services/attachment_reading.py",
     "app/services/rag_scratch.py",
     # Who hears that a run stopped on its budget or parked on an approval. The
     # emails are the only signal for a run nobody was watching — a Slack
@@ -2193,6 +2270,34 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The text a chunk is embedded and keyword-scored as: link addresses left out.
+    "app/services/rag/_embedding_text.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # The web links in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_links.py",
+    # The line breaks in the table cells of a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_tables.py",
+    # Running headers and footers: the shared rule, and LiteParse's side of it.
+    "app/services/rag/_running_text.py",
+    # Drawn figures: which vector drawings on a page are figures, and their labels.
+    "app/services/rag/_figures.py",
+    # Which raster pictures a PyMuPDF page shows, as stored or rendered.
+    "app/services/rag/_picture_regions.py",
+    # Drawn figures and picture groups on a page LiteParse read, and their labels.
+    "app/services/rag/_liteparse_figures.py",
+    # A PyMuPDF page's text blocks: Symbol fonts, outline headings, emphasis, bullets, footnotes.
+    "app/services/rag/_text_layer.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -2217,6 +2322,7 @@ include = [
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
     "app/repositories/channel_binding_request.py",
+    "app/repositories/content_report.py",
     "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
@@ -2333,6 +2439,7 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/app_agent_actions.py",
     "app/db/models/app_task.py",
     "app/schemas/app_task.py",
     "app/repositories/app_task.py",
@@ -2602,6 +2709,7 @@ include = [
     "app/services/embed_generated_media.py",
     "app/api/routes/v1/embed_generated_media.py",
     "app/worker/tasks/generated_media_tasks.py",
+    "app/worker/tasks/chat_file_tasks.py",
     # What this deployment calls itself, who may register, and whether it is open
     # at all. The identity half is cosmetic; the other two are refusals - a sign-up
     # policy applied on the only unauthenticated paths that mint an account, and a
@@ -2803,6 +2911,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",

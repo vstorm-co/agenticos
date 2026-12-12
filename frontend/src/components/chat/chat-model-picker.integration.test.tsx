@@ -167,12 +167,18 @@ describe("who may move this conversation onto another model", () => {
     });
     await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("button", { name: "Refresh models" }));
+    // The model list is a modal popover: the rest of the form, the failure
+    // included, is hidden from assistive technology until the list closes.
+    await userEvent.keyboard("{Escape}");
     expect(await screen.findByRole("alert")).toHaveTextContent("catalog could not be refreshed");
     expect(screen.getByLabelText("Model")).toHaveTextContent("gpt-5");
     expect(onChange).not.toHaveBeenCalled();
     failed = false;
+    await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("button", { name: "Refresh models" }));
-    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("alert", { hidden: true })).not.toBeInTheDocument(),
+    );
     expect(screen.getByLabelText("Model")).toHaveTextContent("gpt-5");
   });
 

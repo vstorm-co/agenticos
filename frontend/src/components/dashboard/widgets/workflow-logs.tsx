@@ -66,7 +66,8 @@ export function WorkflowLogsWidget({ title, hint, seeAll, options }: DashboardWi
                 </Link>
                 <span className="text-muted-foreground flex items-center gap-1 text-xs">
                   <Link
-                    href={ROUTES.WORKFLOW_LOGS(entry.workflow_id)}
+                    // The widget counts real runs; the page shows test runs unless told not to.
+                    href={`${ROUTES.WORKFLOW_LOGS(entry.workflow_id)}?test=0`}
                     className="hover:text-foreground truncate"
                   >
                     {entry.workflow_name}

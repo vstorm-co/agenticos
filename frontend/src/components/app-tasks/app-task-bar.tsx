@@ -72,6 +72,13 @@ export function AppTaskBar({ artifactId, appTitle, taskId, open, missing, onSele
         )}
       </div>
       <div className="ms-auto flex items-center gap-1.5">
+        {task?.conversation_id && (
+          <Button size="sm" variant="ghost" asChild>
+            <Link href={`${ROUTES.CHAT}?id=${encodeURIComponent(task.conversation_id)}`}>
+              {t("conversation")}
+            </Link>
+          </Button>
+        )}
         {task !== null && <ResultsButton task={task} projectName={open?.projectName} />}
         <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
           <Plus className="h-3.5 w-3.5" aria-hidden />

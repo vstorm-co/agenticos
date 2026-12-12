@@ -528,3 +528,19 @@ class TestWhatAReaderHasNotSeen:
             await conversation_repo.unread_ids(db, user_id=uuid.uuid4(), conversation_ids=[])
             == set()
         )
+
+    async def test_read_times_are_the_readers_own_and_absent_until_opened(self, db) -> None:
+        organization = await _org(db)
+        reader = await _user(db)
+        other = await _user(db)
+        opened = await _conversation(db, organization, reader)
+        unopened = await _conversation(db, organization, reader)
+        await conversation_repo.mark_read(db, user_id=reader.id, conversation_id=opened.id)
+        await conversation_repo.mark_read(db, user_id=other.id, conversation_id=unopened.id)
+
+        times = await conversation_repo.read_times(
+            db, user_id=reader.id, conversation_ids=[opened.id, unopened.id]
+        )
+
+        assert list(times) == [opened.id]
+        assert await conversation_repo.read_times(db, user_id=reader.id, conversation_ids=[]) == {}

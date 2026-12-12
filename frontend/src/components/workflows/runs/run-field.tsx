@@ -30,6 +30,11 @@ interface RunFieldProps {
   onChange: (value: FormValue) => void;
   /** Where the form uploads files with the run: what a file field takes them with. */
   onFiles?: (files: File[]) => void;
+  /**
+   * Name the field's type beside its caption. A number input drops what is not a
+   * number as it is typed, so the builder has to know which fields take one.
+   */
+  showType?: boolean;
 }
 
 /**
@@ -43,8 +48,10 @@ export function RunField({
   onChange,
   onFiles,
   idPrefix = "run-field",
+  showType = false,
 }: RunFieldProps) {
   const t = useTranslations("pages.workflows");
+  const tw = useTranslations("workflows");
   const id = `${idPrefix}-${field.name}`;
   const caption = fieldCaption(field);
   const text = typeof value === "string" ? value : "";
@@ -108,12 +115,21 @@ export function RunField({
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="flex items-baseline gap-1.5">
-        {caption}
-        {!field.required && (
-          <span className="text-muted-foreground text-xs font-normal">{t("startRunOptional")}</span>
+      <div className="flex items-baseline gap-1.5">
+        <Label htmlFor={id} className="flex items-baseline gap-1.5">
+          {caption}
+          {!field.required && (
+            <span className="text-muted-foreground text-xs font-normal">
+              {t("startRunOptional")}
+            </span>
+          )}
+        </Label>
+        {showType && (
+          <span className="text-muted-foreground text-xs">
+            {tw(`inputFields.types.${field.type}`)}
+          </span>
         )}
-      </Label>
+      </div>
       {field.type === "choice" ? (
         <Select value={text} onValueChange={onChange}>
           <SelectTrigger id={id} aria-invalid={problem !== undefined}>

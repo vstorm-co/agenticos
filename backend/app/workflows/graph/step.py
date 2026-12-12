@@ -1,10 +1,12 @@
-"""The graph a step test runs: the step, the steps it depends on, and their known data.
+"""The graph a step test runs: the step, what it depends on, and their known data.
 
 Testing one step should not mean running the whole workflow again. The step
 keeps only what leads to it - its ancestors along the edges, and the whole body
 of any loop among them - and every ancestor with data already known (from the
-author's pin or from the last test run) hands that data on instead of running.
-What the step leads to is left out, so nothing after it runs.
+author's pin or from an earlier test run) hands that data on instead of running.
+By default what the step leads to is left out, so nothing after it runs. A test
+that goes onward keeps those steps too, and they run: it continues a run from the
+step, handing on what the steps before it output.
 """
 
 from collections.abc import Mapping
@@ -18,13 +20,22 @@ from app.workflows.graph.validate import node_scope_map
 
 
 def step_subgraph(
-    graph: WorkflowGraph, node_id: UUID, known_outputs: Mapping[UUID, dict[str, Any]]
-) -> WorkflowGraph:
-    """The part of a validated `graph` a test of `node_id` runs.
+    graph: WorkflowGraph,
+    node_id: UUID,
+    known_outputs: Mapping[UUID, dict[str, Any]],
+    *,
+    onward: bool = False,
+) -> tuple[WorkflowGraph, frozenset[UUID]]:
+    """The part of a validated `graph` a test of `node_id` runs, and the steps that
+    were handed known data.
 
-    The step itself always runs: its own pin is dropped. An ancestor's own pin
-    wins over `known_outputs`, and a control step (a branch, a loop) always runs,
-    since what it decides is the route rather than data to hand on.
+    The step itself always runs: its own pin is dropped. With `onward` the steps
+    after it run too, each with its own pin, and so does the whole body of any
+    loop among them; the steps they read from that come before the step hand on
+    `known_outputs`. An ancestor's own pin wins over `known_outputs`, and a control
+    step (a branch, a loop) or a step set aside always runs, since what a control
+    step decides is the route rather than data to hand on. The second value holds
+    the steps whose pin came from `known_outputs`.
 
     Raises:
         StepNotTestableError: `graph` has no step `node_id`, or the step sits
@@ -41,20 +52,29 @@ def step_subgraph(
             message="A step inside a loop runs once per item; test the loop instead",
         )
 
-    kept = _with_ancestors(graph, {node_id})
+    start = _with_descendants(graph, node_id) if onward else {node_id}
+    kept = _with_ancestors(graph, start)
     nodes = []
+    reused: set[UUID] = set()
     for node in graph.nodes:
         if node.id not in kept:
             continue
         if node.id == node_id:
-            nodes.append(node.model_copy(update={"pinned_output": None}))
+            nodes.append(node.model_copy(update={"pinned_output": None, "pin_digest": None}))
             continue
         known = known_outputs.get(node.id)
         is_control = _registry.get(node.definition_id, node.definition_version).kind == "control"
-        if node.pinned_output is None and known is not None and not is_control:
+        if (
+            node.id not in start
+            and node.pinned_output is None
+            and known is not None
+            and not is_control
+            and not node.disabled
+        ):
             node = node.model_copy(update={"pinned_output": known})
+            reused.add(node.id)
         nodes.append(node)
-    return graph.model_copy(
+    narrowed = graph.model_copy(
         update={
             "nodes": tuple(nodes),
             "edges": tuple(
@@ -69,6 +89,25 @@ def step_subgraph(
             "notes": (),
         }
     )
+    return narrowed, frozenset(reused)
+
+
+def _with_descendants(graph: WorkflowGraph, node_id: UUID) -> set[UUID]:
+    """`node_id`, everything an edge path leads to from it, and every such loop's whole body."""
+    successors: dict[UUID, set[UUID]] = {}
+    for edge in graph.edges:
+        successors.setdefault(edge.source_node_id, set()).add(edge.target_node_id)
+    bodies = {scope.scope_node_id: scope.body_node_ids for scope in graph.scopes}
+    reached: set[UUID] = set()
+    pending = [node_id]
+    while pending:
+        current = pending.pop()
+        if current in reached:
+            continue
+        reached.add(current)
+        pending.extend(successors.get(current, ()))
+        pending.extend(bodies.get(current, ()))
+    return reached
 
 
 def _with_ancestors(graph: WorkflowGraph, start: set[UUID]) -> set[UUID]:

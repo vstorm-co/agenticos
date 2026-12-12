@@ -1,5 +1,5 @@
 ---
-source_sha: "3bccaa9d016e"
+source_sha: "0b3627376c78"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -29,6 +29,8 @@ Typowaną **Wartość domyślną** ustawisz w ustawieniach lub przy dodawaniu ko
 Szybkie dodawanie jest bezpośrednio za załadowanymi wierszami, w ich obszarze przewijania. Eksport CSV w konsoli zawiera cztery właściwości rekordu. Eksport API zachowuje dotychczasowy format, chyba że podasz `include_metadata: true`. Przy tworzeniu tabeli z eksportowanego CSV pola systemowe są pomijane; importowane rekordy dostają nowe metadane systemowe.
 
 W dokumencie Markdown wpisz `/` na początku wiersza, aby wyszukać blok: zadanie, nagłówek, listę, cytat, kod, separator, tabelę, zdjęcie, wideo lub link. Strzałki i Enter wybierają blok; Escape zamyka menu. Skopiowane zdjęcia można wkleić bezpośrednio do edytora. Zdjęcia PNG, JPEG, GIF i WebP do 5 MiB są przechowywane z tabelą, wliczane do jej limitu miejsca i objęte jej bieżącymi uprawnieniami dostępu. Pozostają dostępne po archiwizacji tabeli, również przez odwołania zachowane w historii rekordów.
+
+Obraz z bazy wiedzy, który agent lub workflow zapisze jako `![podpis](picture:<id>)`, jest przy zapisie kopiowany do tabeli na podstawie dostępu zapisującego do bazy wiedzy, a potem pokazywany czytelnikom tabeli jak wklejone zdjęcie; obraz, którego zapisujący nie może odczytać, odrzuca rekord jako `INVALID_RECORD`. Jeden zapis kopiuje najwyżej 20 obrazów, każdy czytany raz, niezależnie od tego, ile rekordów i komórek go wskazuje. Krok workflow `convert.markdown_to_email` zamienia taką komórkę na treść e-maila z obrazami dołączonymi w treści, do wysłania przez Outlook.
 
 Typy kolumn `user` i `agent` wskazują jednego członka organizacji lub dostępnego agenta AI; `multi_user` i `multi_agent` wskazują do 100 różnych osób lub agentów. Wybierasz je po nazwie z podpowiedzi z avatarami. Zapisane wartości to stabilne UUID, a członkostwo lub dostęp do agenta są sprawdzane przy zapisie i ustawianiu wartości domyślnej. Pojedyncze referencje obsługują `eq`, `ne`, `in` i `is_null`, a wielokrotne `contains` i `is_null`. Kolumn tożsamości nie można sortować.
 

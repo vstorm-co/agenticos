@@ -60,6 +60,7 @@ from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.rag_document import RAGDocument
+from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.models.sandbox_operation import SandboxOperation
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.sync_source import SyncSource
@@ -78,6 +79,7 @@ from app.services.rag_scratch import SCRATCH_DIRECTORY
 MEDIA_PATH_COLUMNS: tuple[InstrumentedAttribute[str | None] | InstrumentedAttribute[str], ...] = (
     ChatFile.storage_path,
     RAGDocument.storage_path,
+    RAGDocumentPicture.storage_path,
     User.avatar_url,
     Organization.avatar_url,
     Agent.avatar_url,
@@ -410,10 +412,12 @@ async def _collections(db: AsyncSession) -> Section:
         parser = str(config.get("pdf_parser", "pymupdf"))
         # LlamaParse sends the whole document to LlamaCloud, and only a
         # collection naming its own vault key can: there is no deployment key.
-        # Docling sends it to the collection's own connection, which may be
-        # inside the network but is still another service holding the text.
+        # Docling, a vision model and a Markdown server get it from the collection's
+        # own connection, which may be inside the network but is still another
+        # service holding the text.
         off_site = (parser == "llamaparse" and config.get("llamaparse_secret_id") is not None) or (
-            parser == "docling" and config.get("docling_connection_id") is not None
+            parser in ("docling", "openai_vision", "markdown_http")
+            and config.get("parser_connection_id") is not None
         )
         rows.append(
             [

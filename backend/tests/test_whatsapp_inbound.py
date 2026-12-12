@@ -3025,7 +3025,7 @@ async def test_dispatch_checks_the_admitted_connection_before_routing(
             take.assert_not_awaited()
         elif kind == "prompt":
             claim.assert_awaited_once_with(press)
-            decide.assert_awaited_once_with(press)
+            decide.assert_awaited_once_with(press, in_chat_queue=True)
             route.assert_not_awaited()
         else:
             if kind == "next":

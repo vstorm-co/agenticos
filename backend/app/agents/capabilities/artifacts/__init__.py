@@ -92,10 +92,12 @@ def _build(ctx: CapabilityBuildContext) -> Artifacts:
     """Never `None`: an agent without a workspace still publishes content it passes inline."""
     from app.agents.capabilities.workflows import WORKFLOW_IDS_RESOURCE
     from app.agents.table_bindings import TABLE_GRANTS_RESOURCE
+    from app.services.app_agent_actions import SUBAGENT_IDS_RESOURCE
 
     config = ctx.config if isinstance(ctx.config, ArtifactsConfig) else ArtifactsConfig()
     return Artifacts(
         table_grants=ctx.resources.get(TABLE_GRANTS_RESOURCE, MappingProxyType({})),
         workflow_ids=ctx.resources.get(WORKFLOW_IDS_RESOURCE, frozenset()),
+        agent_ids=ctx.resources.get(SUBAGENT_IDS_RESOURCE, frozenset()),
         screenshot=config.preview_screenshot,
     )

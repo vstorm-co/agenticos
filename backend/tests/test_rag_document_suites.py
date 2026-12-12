@@ -45,6 +45,10 @@ async def test_a_sync_forgetting_a_document_is_a_change_to_its_knowledge_base() 
         patch("app.services.rag_document.rag_document_repo.get_by_id", AsyncMock(return_value=doc)),
         patch("app.services.rag_document.rag_document_repo.delete", AsyncMock()) as delete,
         patch(
+            "app.services.rag_document.document_picture_repo.storage_paths",
+            AsyncMock(return_value=[]),
+        ),
+        patch(
             "app.services.eval_suite.EvalSuiteService.dependency_changed", AsyncMock()
         ) as changed,
     ):
@@ -110,3 +114,25 @@ async def test_deleting_a_document_keeps_concurrent_vector_cleanup_and_suite_dis
         kind="knowledge_base",
         resource_id=doc.knowledge_base_id,
     )
+
+
+async def test_forgetting_a_document_unlinks_its_stored_pictures_after_the_commit() -> None:
+    doc = RAGDocument(id=uuid.uuid4(), organization_id=uuid.uuid4(), knowledge_base_id=uuid.uuid4())
+    db = MagicMock()
+    with (
+        patch("app.services.rag_document.rag_document_repo.get_by_id", AsyncMock(return_value=doc)),
+        patch("app.services.rag_document.rag_document_repo.delete", AsyncMock()),
+        patch(
+            "app.services.rag_document.document_picture_repo.storage_paths",
+            AsyncMock(return_value=["rag/pictures/x/a"]),
+        ),
+        patch("app.services.eval_suite.EvalSuiteService.dependency_changed", AsyncMock()),
+        patch("app.core.background.spawn_after_commit") as spawned,
+        patch(
+            "app.services.file_storage.delete_files_best_effort", MagicMock(return_value="unlink")
+        ) as unlink,
+    ):
+        await RAGDocumentService(db).forget_document(str(doc.id))
+
+    unlink.assert_called_once_with(["rag/pictures/x/a"])
+    spawned.assert_called_once_with(db, "unlink", name="delete-document-pictures")

@@ -373,11 +373,14 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
   // The right button also pans the canvas, and the browser still fires a context
   // menu for that drag - on Windows when it ends, on macOS and Linux as soon as
   // the button goes down. A press that moved is a pan, never a menu, so a menu
-  // asked for while the button is still held waits for the release to decide.
+  // asked for while the button is still held waits for the release to decide. Where
+  // the menu comes after the release, the press is kept for it to be judged against.
   const rightPressAt = useRef<{ x: number; y: number } | null>(null);
   const heldPick = useRef<PanePoint | null>(null);
   const onPress = useCallback((event: MouseEvent<HTMLElement>) => {
-    if (event.button === 2) rightPressAt.current = { x: event.clientX, y: event.clientY };
+    // Any other press ends the last right press: a context menu asked for after it
+    // (from the keyboard) has no drag behind it.
+    rightPressAt.current = event.button === 2 ? { x: event.clientX, y: event.clientY } : null;
   }, []);
   // Released through `pointerup`: while the right button pans, xyflow's zoom
   // handler swallows the `mouseup` at the window before the canvas sees it.
@@ -385,7 +388,8 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
     if (event.button !== 2) return;
     const pick = heldPick.current;
     heldPick.current = null;
-    if (pick !== null && !movedFrom(rightPressAt.current, event)) setPickerAt(pick);
+    if (pick === null) return;
+    if (!movedFrom(rightPressAt.current, event)) setPickerAt(pick);
     rightPressAt.current = null;
   }, []);
   const onRightClick = useCallback(

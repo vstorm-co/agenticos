@@ -69,9 +69,15 @@ export function SidebarShell({
         )}
       >
         {children}
+        {/* On a phone the footer already holds the account; a setup card pinned
+            above it too left the destinations a few rows, cut off under a
+            heading, so in the drawer the card scrolls after them. */}
+        {drawer && <SidebarPromotions promotions={promotions} onNavigate={onNavigate} />}
       </div>
 
-      <SidebarPromotions promotions={promotions} collapsed={collapsed} onNavigate={onNavigate} />
+      {!drawer && (
+        <SidebarPromotions promotions={promotions} collapsed={collapsed} onNavigate={onNavigate} />
+      )}
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 py-2",

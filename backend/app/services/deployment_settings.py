@@ -539,8 +539,18 @@ class DeploymentSettingsService:
         is `settings.PROJECT_NAME`, and `tests/test_deployment_branding.py` pins that
         equal to the frontend's `APP_NAME`.
         """
+        return await self.app_name_or(settings.PROJECT_NAME)
+
+    async def app_name_or(self, built_in: str) -> str:
+        """The name an operator gave this deployment, or `built_in` when none was given.
+
+        For a place that names the product with its own built-in rather than the
+        lowercase `PROJECT_NAME` - the starter agent, the platform's MCP server, a
+        channel's approval prompt - so a deployment that never set a name keeps
+        reading exactly as it did, and a renamed one reads as itself everywhere.
+        """
         row = await deployment_settings_repo.get(self.db)
-        return (row.app_name if row else None) or settings.PROJECT_NAME
+        return (row.app_name if row else None) or built_in
 
 
 async def _delete_quietly(path: str) -> None:

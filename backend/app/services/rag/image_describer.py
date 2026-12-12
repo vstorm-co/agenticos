@@ -1,12 +1,32 @@
 """LLM-based image description for RAG document processing."""
 
+import hashlib
+import json
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from typing import Protocol
 
+from pydantic_ai.exceptions import (
+    FallbackExceptionGroup,
+    ModelAPIError,
+    ModelAuthenticationError,
+    ModelConnectionError,
+    ModelHTTPError,
+    ModelNotFoundError,
+    ModelQuotaExceededError,
+    ModelRateLimitError,
+    ModelRequestTimeout,
+    ModelServerError,
+    ModelUnavailableError,
+    UnexpectedModelBehavior,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 
 from app.agents.capabilities.budget import record_ambient_usage
+from app.core.exceptions import ExternalServiceError
 
 logger = logging.getLogger(__name__)
 
@@ -17,12 +37,126 @@ IMAGE_DESCRIPTION_PROMPT = (
 )
 
 
+class ImageDescriptionFailed(ExternalServiceError):
+    """One picture could not be described; the others are still tried."""
+
+    message = "A picture could not be described"
+    code = "IMAGE_DESCRIPTION_FAILED"
+
+
+class ImageModelUnusable(ExternalServiceError):
+    """The description model cannot be used at all: the document is refused, not retried."""
+
+    message = "The image description model cannot be used"
+    code = "IMAGE_MODEL_UNUSABLE"
+
+
+class DescriptionDeferred(Exception):
+    """Left for the index: a preview parse does not send anything to the model."""
+
+
+_UNUSABLE = (ModelAuthenticationError, ModelNotFoundError, ModelQuotaExceededError)
+
+_UNUSABLE_BECAUSE = {
+    # OpenRouter answers a model with no endpoint taking images this way too, and
+    # that is the likelier cause when the id was picked from the provider's list.
+    "ModelNotFoundError": (
+        "The image description model was not found, or does not accept images "
+        "(ModelNotFoundError). Choose a model that reads images."
+    ),
+}
+_TEMPORARY = (
+    ModelRateLimitError,
+    ModelUnavailableError,
+    ModelServerError,
+    ModelConnectionError,
+    ModelRequestTimeout,
+)
+
+
+def _leaves(exc: BaseException) -> list[BaseException]:
+    if isinstance(exc, FallbackExceptionGroup):
+        return [leaf for inner in exc.exceptions for leaf in _leaves(inner)]
+    return [exc]
+
+
+def _is_temporary(exc: BaseException) -> bool:
+    if isinstance(exc, _TEMPORARY):
+        return True
+    return isinstance(exc, ModelHTTPError) and (exc.status_code == 429 or exc.status_code >= 500)
+
+
+def _classify(exc: Exception) -> ImageDescriptionFailed | ImageModelUnusable:
+    """Sort a model failure by what it says about the model: unusable, temporary, or this picture.
+
+    A fallback group is read by its leaves: any unusable leaf makes the model
+    unusable, else any temporary one makes it temporary. Only the exception's
+    class is kept, never its text: provider messages can carry request data.
+    """
+    leaves = _leaves(exc)
+    unusable = next((leaf for leaf in leaves if isinstance(leaf, _UNUSABLE)), None)
+    if unusable is not None:
+        name = type(unusable).__name__
+        logger.warning("The image description model cannot be used (%s)", name)
+        return ImageModelUnusable(
+            message=_UNUSABLE_BECAUSE.get(
+                name, f"The image description model cannot be used ({name})"
+            ),
+            details={"kind": name, "status": getattr(unusable, "status_code", None)},
+        )
+    temporary = next((leaf for leaf in leaves if _is_temporary(leaf)), None)
+    kind = "temporary" if temporary is not None else "rejected"
+    decisive = temporary if temporary is not None else leaves[0]
+    names = sorted({type(leaf).__name__ for leaf in leaves})
+    logger.warning("A picture could not be described (%s: %s)", kind, ", ".join(names))
+    return ImageDescriptionFailed(
+        message=f"A picture could not be described ({kind})",
+        details={"kind": kind, "status": getattr(decisive, "status_code", None)},
+    )
+
+
+@dataclass(frozen=True)
+class DescriptionKey:
+    """What an answer depends on besides the picture: the model and its instructions."""
+
+    model: str
+    settings_hash: str
+
+
+class DescriptionCache(Protocol):
+    """Where a document's picture descriptions are kept between parses of it."""
+
+    async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+        """The kept description of each picture, by the sha256 of its bytes."""
+
+    async def save(
+        self, key: DescriptionKey, found: Mapping[str, str], current: Collection[str]
+    ) -> None:
+        """Keep `found`, and drop whatever is kept for a picture not in `current`."""
+
+
 class BaseImageDescriber(ABC):
     """Abstract base for LLM-based image description."""
+
+    @property
+    def cache_key(self) -> DescriptionKey | None:
+        """What a kept answer is filed under; `None` when this describer's are not kept."""
+        return None
 
     @abstractmethod
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
         """Generate a text description of an image."""
+
+
+class DeferredDescriber(BaseImageDescriber):
+    """The model that will read a document when it is indexed, asked nothing now.
+
+    A preview parse is the parser alone: what a model would read is found and
+    marked, never sent.
+    """
+
+    async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+        raise DescriptionDeferred
 
 
 class PydanticAIImageDescriber(BaseImageDescriber):
@@ -48,27 +182,57 @@ class PydanticAIImageDescriber(BaseImageDescriber):
         self.prompt = prompt
         self.model_settings = model_settings or ModelSettings()
 
-    async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
-        try:
-            from pydantic_ai import Agent
-            from pydantic_ai.messages import BinaryContent
+    @property
+    def cache_key(self) -> DescriptionKey:
+        """The model and a hash of what it is asked and where, so a change reads nothing old.
 
-            agent = Agent(self.model, model_settings=self.model_settings)
+        The endpoint is in the hash because two endpoints can serve different
+        models under one name: a profile moved to another one must not be
+        handed the first one's answers.
+        """
+        asked = json.dumps(
+            {
+                "prompt": self.prompt,
+                "settings": self.model_settings,
+                "endpoint": self.model.base_url,
+            },
+            sort_keys=True,
+            default=str,
+        )
+        return DescriptionKey(
+            model=f"{self.model.system}:{self.model.model_name}",
+            settings_hash=hashlib.sha256(asked.encode()).hexdigest(),
+        )
+
+    async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+        """Describe one image; an empty answer is `""`, not a failure.
+
+        Raises:
+            ImageModelUnusable: The model cannot be used at all (rejected key,
+                unknown model, used-up quota): no other picture will do better.
+            ImageDescriptionFailed: This picture could not be described; the
+                model may still describe the next one.
+            Exception: Anything that is not a model failure (a budget refusal,
+                a bug) is not caught.
+        """
+        from pydantic_ai import Agent
+        from pydantic_ai.messages import BinaryContent
+
+        agent = Agent(self.model, model_settings=self.model_settings)
+        try:
             result = await agent.run(
                 [
                     BinaryContent(data=image_bytes, media_type=mime_type),
                     self.prompt,
                 ]
             )
-            # Vision tokens are spend like any other: booked to the ingestion
-            # job that is metering. This agent carries no BudgetGuard - it is
-            # not a run - so its usage is reported here or nowhere, and a
-            # scanned deck of a hundred slides is not a rounding error.
-            record_ambient_usage(self.model.model_name, result.usage, provider=self.model.system)
-            return result.output if hasattr(result, "output") else str(result.data)
-        except Exception as e:
-            # One unreadable image must not fail a three-hundred-page document,
-            # but the description silently going missing is how "the diagram is
-            # not searchable" becomes unexplainable.
-            logger.error("Image description failed: %s", e)
-            return ""
+        except (ModelAPIError, UnexpectedModelBehavior, FallbackExceptionGroup) as exc:
+            # Only the model's own failures are sorted; anything else - a budget
+            # refusal, a bug of ours - is not a picture failure and fails the document.
+            raise _classify(exc) from exc
+        # Vision tokens are spend like any other: booked to the ingestion
+        # job that is metering. This agent carries no BudgetGuard - it is
+        # not a run - so its usage is reported here or nowhere, and a
+        # scanned deck of a hundred slides is not a rounding error.
+        record_ambient_usage(self.model.model_name, result.usage, provider=self.model.system)
+        return str(result.output)

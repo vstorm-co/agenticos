@@ -132,6 +132,54 @@ describe("TriggerFormDialog with no agent in context", () => {
     // The caller learns the routine exists - a suggestion is taken only then.
     expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "t-1" }));
   });
+
+  it("drops the Teams conversation picked for one agent when another is picked (#3854)", async () => {
+    const user = userEvent.setup();
+    const answer = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
+      if (path === "/channels/teams-conversations") {
+        const agentId = (options as { params?: { agent_id?: string } } | undefined)?.params
+          ?.agent_id;
+        return {
+          items:
+            agentId === "a1"
+              ? [
+                  {
+                    id: "conv-1",
+                    bot_id: "b1",
+                    name: "Releases",
+                    conversation_type: "channel",
+                    last_activity_at: "2026-12-01T00:00:00Z",
+                  },
+                ]
+              : [],
+        };
+      }
+      return answer?.(path, options as never);
+    });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      id: "t-2",
+      agent_id: "a2",
+      trigger_type: "schedule",
+    });
+    render(<TriggerFormDialog agentId={null} open onOpenChange={vi.fn()} />, { wrapper });
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      await within(dialog).findByRole("combobox", { name: "Also post the answer to Teams" }),
+    );
+    await user.click(await screen.findByRole("option", { name: /Releases/ }));
+    await user.click(within(dialog).getByRole("combobox", { name: "Agent" }));
+    await user.click(await screen.findByRole("option", { name: /Nightly/ }));
+    await user.type(within(dialog).getByLabelText("Message"), "Do it");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/agents/a2/triggers",
+      expect.not.objectContaining({ teams_conversation_id: expect.anything() }),
+    );
+  });
 });
 
 it("defaults a routine proposed in a chat to shared history", async () => {

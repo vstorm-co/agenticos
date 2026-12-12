@@ -58,15 +58,27 @@ async function openCollection(page: Page, name: string): Promise<void> {
 }
 
 /**
- * The panel that states what reads this collection's documents.
- *
- * Behind its own tab since #939 - the three sections used to stack - so reaching
- * it means choosing it. Idempotent: clicking a selected tab changes nothing, so
- * a spec that opens the panel twice is fine.
+ * The collection's own settings, as its Edit dialog shows them, with the parsing
+ * details unfolded. The caller closes it.
  */
-async function howItReads(page: Page) {
-  await page.getByRole("tab", { name: "How documents are read" }).click();
-  return page.getByRole("region", { name: "How documents are read" });
+async function openSettings(page: Page) {
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit knowledge base" });
+  await dialog.getByRole("button", { name: "Chunking and parsing details" }).click();
+  return dialog;
+}
+
+/** That the collection reads with `parser` and chunks at `size`, then closes the dialog. */
+async function expectReads(page: Page, parser: string, size: string) {
+  const settings = await openSettings(page);
+  await expect(
+    settings
+      .getByRole("radiogroup", { name: "PDF parser" })
+      .getByRole("radio", { name: new RegExp(`^${parser}`) }),
+  ).toBeChecked();
+  await expect(settings.getByLabel("Chunk size")).toHaveValue(size);
+  await settings.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(settings).toBeHidden();
 }
 
 /**
@@ -100,7 +112,7 @@ test.describe("Ingestion settings", () => {
       .getByRole("radio", { name: new RegExp(`^${PARSER}`) })
       .click();
     if (!(await dialog.getByLabel("Chunk size").isVisible())) {
-      await dialog.getByText("Chunking, OCR and images").click();
+      await dialog.getByText("Chunking and parsing details").click();
     }
 
     // The tier belongs to this parser alone, so its appearance is the form
@@ -115,29 +127,25 @@ test.describe("Ingestion settings", () => {
     await expect(dialog).toBeHidden();
 
     await openCollection(page, KB_NAME);
-    await expect(await howItReads(page)).toContainText(PARSER);
-    await expect(await howItReads(page)).toContainText("1,024 characters");
+    await expectReads(page, PARSER, CHUNK_SIZE);
 
     // Through the server, not through the state the dialog left behind. This is
     // the assertion the whole spec exists for: everything above would also pass
     // if `ingestion_config` were dropped on the way out.
     await page.reload();
     await expect(pageHeading(page, KB_NAME)).toBeVisible();
-    await expect(await howItReads(page)).toContainText(PARSER);
-    await expect(await howItReads(page)).toContainText("1,024 characters");
+    await expectReads(page, PARSER, CHUNK_SIZE);
 
     // And it can be changed afterwards. The API replaces the object wholesale,
     // so this is also the only assertion that the dialog sent the nine fields
     // nobody touched alongside the one that was.
-    await page.getByRole("button", { name: "Edit" }).click();
-    const settings = page.getByRole("dialog");
+    const settings = await openSettings(page);
     await settings.getByLabel("Chunk size").fill("2048");
     await settings.getByRole("button", { name: "Save" }).click();
     await expect(settings).toBeHidden();
 
     await page.reload();
-    await expect(await howItReads(page)).toContainText("2,048 characters");
-    await expect(await howItReads(page)).toContainText(PARSER);
+    await expectReads(page, PARSER, "2048");
   });
 
   test("the embedding model is stated as a fact and offered as no control", async ({ page }) => {
@@ -145,18 +153,20 @@ test.describe("Ingestion settings", () => {
     // the store writes `embedding vector(N)` at creation, and two models of the
     // same width write into different spaces that search goes on comparing. A
     // dropdown here would be an invitation to break a collection silently.
+    // Its provider, key and address can move; the model itself cannot.
     await openCollection(page, SEEDED_KB_NAME);
 
-    const embeddings = (await howItReads(page)).getByText("dimensions");
-    await expect(embeddings).toBeVisible();
-    await expect(
-      (await howItReads(page)).getByRole("combobox", { name: /embedding/i }),
-    ).toHaveCount(0);
+    const settings = await openSettings(page);
+    await expect(settings.getByText(/dimensions/).first()).toBeVisible();
+    await expect(settings.getByRole("combobox", { name: "Model", exact: true })).toHaveCount(0);
+    await expect(settings.getByRole("textbox", { name: "Model", exact: true })).toHaveCount(0);
   });
 
   test("a per-upload override says it is not changing the collection", async ({ page }) => {
     await openCollection(page, SEEDED_KB_NAME);
-    const before = await (await howItReads(page)).innerText();
+    let settings = await openSettings(page);
+    const before = await settings.getByLabel("Chunk size").inputValue();
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await page.getByRole("button", { name: "Upload options" }).click();
     await page.getByRole("menuitem", { name: "Upload with different settings…" }).click();
@@ -168,7 +178,9 @@ test.describe("Ingestion settings", () => {
     // Two claims, and the second is the one that matters: the departure applies
     // to documents, and the collection is exactly as it was.
     await expect(page.getByText("The collection itself is unchanged.")).toBeVisible();
-    expect(await (await howItReads(page)).innerText()).toBe(before);
+    settings = await openSettings(page);
+    await expect(settings.getByLabel("Chunk size")).toHaveValue(before);
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
 
     // And it can be put back, which is what stops it applying to whatever is
     // dropped on this page twenty minutes from now.
@@ -210,6 +222,11 @@ test.describe("Ingestion settings", () => {
       mimeType: "text/plain",
       buffer: Buffer.from("A short document, so the assertion is about the record, not the text."),
     });
+    // A file added on the page is stored and shown in the upload preview first.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Index 1 file", exact: true })
+      .click();
 
     const row = page.getByRole("row").filter({ hasText: "e2e-provenance.txt" });
     await expect(row).toBeVisible();

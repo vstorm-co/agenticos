@@ -1,5 +1,5 @@
 ---
-source_sha: "966fcc86da11"
+source_sha: "ade94bee1a2e"
 ---
 
 # Apps { #artifacts }
@@ -663,7 +663,8 @@ E-Mail, Webhook-Relay) zählen nicht, ebenso wenig ein Workflow-Run, den ein
 Runs.
 ## Aktionen { #actions }
 
-Eine Seite kann einen [Workflow](workflows.md) starten, aber nur, wenn eine Person
+Eine Seite kann einen [Workflow](workflows.md) starten oder einen bestehenden Agenten um
+etwas bitten ([ein Agent als Aktion](#agent-actions)), aber nur, wenn eine Person
 zustimmt. Die Seite handelt nicht: Sie fragt, die Konsole zeigt der Person, was
 geschehen würde, und der Run gehört ihr. So wird eine Seite zu einer kleinen App - ein
 Formular, das eine Anfrage einreicht, ein Knopf, der eine Rechnung freigibt -, ohne dass
@@ -679,6 +680,9 @@ nennt.
 ```json
 {"actions": [{"workflow": "Approve invoice", "label": "Approve"}]}
 ```
+
+Ein Eintrag kann stattdessen mit `agent` einen Agenten nennen; siehe
+[ein Agent als Aktion](#agent-actions).
 
 Ein Workflow kann nur dann eine Aktion sein, wenn alles Folgende zutrifft:
 
@@ -713,7 +717,9 @@ Wenn die Konsole eine Seite öffnet, listet sie die Aktionen, die die **ausgelie
 Version** deklariert und die dieser Betrachter jetzt ausführen darf: jede mit dem echten
 Namen des Workflows, dem Label der Seite und den Feldern, die sein Trigger verlangt. Eine,
 die der Betrachter nicht ausführen darf, bleibt weg. Die Leiste des Betrachters zeigt
-das Menü **Workflows**, in dem jeder Workflow auf seine eigenen Runs verweist.
+das Menü **Workflows**, in dem jeder Workflow auf seine eigenen Runs verweist; bei einer
+Seite, die auch Agenten startet, heißt es **Ausführen** und verweist auf die Seite jedes
+Agenten.
 
 Eine Seite bekommt keine Aktionen, und ihr `run`-Aufruf wird sofort abgewiesen, wenn sie
 gezeigt wird:
@@ -808,6 +814,47 @@ Seite. Ein Run, der auf jemanden wartet, wird zehn Minuten lang gelesen, in dene
 sichtbar ist. Danach wird das Promise der Seite mit dem letzten Zustand, `paused: true`
 und ohne `finished` erfüllt, und die Seite hört nichts mehr; die Zeile im Betrachter ist
 der Weg zum Run. Einer Seite, die neu geladen oder geschlossen wird, wird nichts gesagt.
+
+### Ein Agent als Aktion { #agent-actions }
+
+Eine Aktion kann statt eines Workflows einen bestehenden Agenten nennen, sodass eine Seite
+eine Bitte an einen Agenten weitergibt, dem die Organisation bereits vertraut:
+
+```json
+{"actions": [{"agent": "Contract reviewer", "label": "Review"}]}
+```
+
+Der Agent muss einer der [Subagenten](reference/capabilities.md#delegation) des
+veröffentlichenden Agenten sein - das hat dessen Autor geprüft -, und die Person hinter
+dem veröffentlichenden Run muss ihn ausführen dürfen. Ein Betrachter bekommt ihn nur
+angeboten, wenn er ihn selbst ausführen darf; eine Wiederherstellung prüft ihn erneut,
+wie einen Workflow.
+
+Eine Agenten-Aktion hat zwei Felder: `prompt`, die Bitte in Worten (Pflicht, höchstens
+500.000 Zeichen), und `files`, 1 bis 20 IDs aktueller Eingaben der offenen
+[Aufgabe](#app-tasks). Jede Datei erreicht den Agenten als eigener Chat-Anhang der
+Person und wird wie [jeder Anhang](file-processing.md#who-reads-an-attachment) gelesen.
+Dateien brauchen eine Aufgabe.
+
+Der Run gehört dem **Betrachter**: Er wird als API-Run des Agenten eingereiht, mit
+dessen Berechtigungen, Freigaben und Budget, und als `artifact.action_started` mit dem
+Agenten und der Run-Anfrage auditiert. In einer Aufgabe setzt jeder Agenten-Run eine
+einzige Unterhaltung fort, im Projekt der Aufgabe, die der Person gehört, die den
+ersten gestartet hat; ein anderes Mitglied, das den Agenten in dieser Aufgabe startet,
+wird abgewiesen, weil die Unterhaltung nicht seine ist. Die Aufgabenleiste verlinkt sie.
+
+Stellt der Agent eine Frage, wartet der Run (`awaiting_answer`). Eine Karte über der
+Seite zeigt die Fragen, und eine Antwort dort setzt **denselben Run** über seine eigene
+Antwort-Route fort (`POST /runs/{id}/answers`). Ein Run, der auf eine Freigabe wartet,
+verlinkt seine Unterhaltung, in der er freigegeben wird. Die Karte listet die Dateien,
+die der Agent mit `present_file` gezeigt hat, mit **Öffnen** und **Herunterladen**: Jede
+öffnet sich dort, wo sie liegt, mit dem eigenen Zugriff des Betrachters, und nichts wird
+kopiert oder neu erzeugt.
+
+Die Seite liest dieselbe Projektion wie beim Run eines Workflows, dazu `questions`
+(Wortlaut, Überschrift und Auswahl jeder Frage und ob mehrere gewählt werden dürfen)
+und `results` (die ID jeder gezeigten Datei innerhalb des Runs, ihren Namen und ihre
+Größe), nie den Ort, an dem eine Datei liegt.
 
 ### In einer Aufgabe arbeiten { #app-tasks }
 
@@ -906,7 +953,7 @@ ihre Aufgaben.
 
 Jenseits einer Grenze sieht die Person eine Meldung, und die Seite bekommt `rate_limited`.
 Jeder Start wird als `artifact.action_started` auditiert, mit der Seite, der Version, dem
-Workflow und dem Run - nie die Eingabe, die der Person gehört und am Run selbst steht.
+Workflow oder Agenten und dem Run - nie die Eingabe, die der Person gehört und am Run selbst steht.
 Siehe [Governance](governance.md#audit) und [die Sicherheitsseite](security.md#a-page-that-starts-workflows).
 
 ## Ein Name, ein Link { #one-name-one-link }

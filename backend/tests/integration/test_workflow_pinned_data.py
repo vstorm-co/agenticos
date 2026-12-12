@@ -21,6 +21,7 @@ from app.workflows.graph.model import (
 )
 from app.workflows.graph.step import step_subgraph
 from app.workflows.graph.validate import derive_scopes, validate_graph
+from app.workflows.triggers import entry_graph
 from tests.integration.workflow_run_support import drive, node_statuses, seed_run
 
 pytestmark = pytest.mark.anyio
@@ -158,7 +159,7 @@ class TestTheStepsGraph:
         line = _Line()
         known = {line.entry.id: {"payload": {"name": "Ada"}}}
 
-        graph = step_subgraph(line.graph, line.map.id, known)
+        graph, _ = step_subgraph(line.graph, line.map.id, known)
 
         assert [node.id for node in graph.nodes] == [line.entry.id, line.map.id]
         assert graph.node_by_id[line.entry.id].pinned_output == known[line.entry.id]
@@ -172,7 +173,7 @@ class TestTheStepsGraph:
             entry_node_id=entry.id, nodes=(entry, middle), edges=(_edge(entry, middle),)
         )
 
-        narrowed = step_subgraph(graph, middle.id, {entry.id: {"payload": {"name": "Last"}}})
+        narrowed, _ = step_subgraph(graph, middle.id, {entry.id: {"payload": {"name": "Last"}}})
 
         assert narrowed.node_by_id[entry.id].pinned_output == {"payload": {"name": "Pinned"}}
         assert narrowed.node_by_id[middle.id].pinned_output is None
@@ -189,7 +190,7 @@ class TestTheStepsGraph:
             )
         )
 
-        narrowed = step_subgraph(graph, out.id, {loop.id: {"done": []}})
+        narrowed, _ = step_subgraph(graph, out.id, {loop.id: {"done": []}})
 
         assert {node.id for node in narrowed.nodes} == {entry.id, loop.id, item.id, out.id}
         assert narrowed.node_by_id[loop.id].pinned_output is None
@@ -209,7 +210,7 @@ class TestTheStepsGraph:
             edges=(_edge(entry, left), _edge(entry, right), _edge(left, out), _edge(right, out)),
         )
 
-        narrowed = step_subgraph(graph, out.id, {})
+        narrowed, _ = step_subgraph(graph, out.id, {})
 
         assert [node.id for node in narrowed.nodes] == [entry.id, left.id, right.id, out.id]
         assert len(narrowed.edges) == 4
@@ -224,7 +225,7 @@ class TestTheStepsGraph:
         self, engine: AsyncEngine
     ):
         line = _Line()
-        graph = step_subgraph(line.graph, line.map.id, {line.entry.id: {"payload": {}}})
+        graph, _ = step_subgraph(line.graph, line.map.id, {line.entry.id: {"payload": {}}})
         seeded = await seed_run(engine, graph)
         async with async_sessionmaker(engine)() as db:
             await validate_graph(db, seeded.ctx, line.graph)
@@ -239,7 +240,177 @@ class TestTheStepsGraph:
         }
 
 
+class TestAnOnwardStepsGraph:
+    def _chain(self):
+        """input -> first -> second -> out, the out also reading a side branch."""
+        entry = _node("core.input")
+        first, second = _node("data.map", MAPPING), _node("data.map", MAPPING)
+        side = _node("data.map", MAPPING)
+        out = _node("core.output")
+        graph = WorkflowGraph(
+            entry_node_id=entry.id,
+            nodes=(entry, first, second, side, out),
+            edges=(
+                _edge(entry, first),
+                _edge(first, second),
+                _edge(entry, side),
+                _edge(second, out),
+                _edge(side, out),
+            ),
+        )
+        return graph, entry, first, second, side, out
+
+    def test_it_keeps_the_step_what_follows_it_and_the_inputs_of_those(self):
+        graph, entry, first, second, side, out = self._chain()
+        known = {entry.id: {"payload": {}}, side.id: {"values": {"label": "side"}}}
+
+        narrowed, reused = step_subgraph(graph, first.id, known, onward=True)
+
+        assert {node.id for node in narrowed.nodes} == {
+            entry.id,
+            first.id,
+            second.id,
+            side.id,
+            out.id,
+        }
+        assert narrowed.node_by_id[first.id].pinned_output is None
+        assert narrowed.node_by_id[second.id].pinned_output is None
+        assert narrowed.node_by_id[entry.id].pinned_output == known[entry.id]
+        assert narrowed.node_by_id[side.id].pinned_output == known[side.id]
+        assert reused == frozenset({entry.id, side.id})
+
+    def test_a_step_two_paths_lead_to_runs_once_after_the_step(self):
+        entry = _node("core.input")
+        first, left, right = (_node("data.map", MAPPING) for _ in range(3))
+        out = _node("core.output")
+        graph = WorkflowGraph(
+            entry_node_id=entry.id,
+            nodes=(entry, first, left, right, out),
+            edges=(
+                _edge(entry, first),
+                _edge(first, left),
+                _edge(first, right),
+                _edge(left, out),
+                _edge(right, out),
+            ),
+        )
+
+        narrowed, reused = step_subgraph(graph, first.id, {entry.id: {"payload": {}}}, onward=True)
+
+        assert [node.id for node in narrowed.nodes] == [
+            entry.id,
+            first.id,
+            left.id,
+            right.id,
+            out.id,
+        ]
+        assert all(
+            narrowed.node_by_id[node.id].pinned_output is None for node in (left, right, out)
+        )
+        assert reused == frozenset({entry.id})
+
+    def test_a_later_step_keeps_its_own_pin_and_an_earlier_pin_is_not_reused(self):
+        graph, entry, first, second, _side, _out = self._chain()
+        graph = graph.model_copy(
+            update={
+                "nodes": tuple(
+                    node.model_copy(update={"pinned_output": PINNED})
+                    if node.id in {entry.id, second.id}
+                    else node
+                    for node in graph.nodes
+                )
+            }
+        )
+
+        narrowed, reused = step_subgraph(
+            graph, first.id, {entry.id: {"payload": {"x": 1}}}, onward=True
+        )
+
+        assert narrowed.node_by_id[entry.id].pinned_output == PINNED
+        assert narrowed.node_by_id[second.id].pinned_output == PINNED
+        assert entry.id not in reused
+
+    def test_a_disabled_or_deciding_step_before_it_is_never_reused(self):
+        entry = _node("core.input")
+        parked = _node("data.map", MAPPING, disabled=True)
+        branch = _node("logic.if")
+        step = _node("data.map", MAPPING)
+        graph = WorkflowGraph(
+            entry_node_id=entry.id,
+            nodes=(entry, parked, branch, step),
+            edges=(
+                _edge(entry, parked),
+                _edge(entry, branch),
+                _edge(parked, step),
+                _edge(branch, step),
+            ),
+        )
+        known = {node_id: {"x": 1} for node_id in (entry.id, parked.id, branch.id)}
+
+        narrowed, reused = step_subgraph(graph, step.id, known, onward=True)
+
+        assert reused == frozenset({entry.id})
+        assert narrowed.node_by_id[parked.id].pinned_output is None
+        assert narrowed.node_by_id[branch.id].pinned_output is None
+
+    def test_a_loop_after_the_step_comes_whole_and_nothing_in_it_is_reused(self):
+        entry, step = _node("core.input"), _node("data.map", MAPPING)
+        loop, item = _node("control.foreach"), _node("loop.item")
+        item = item.model_copy(update={"scope_id": loop.id})
+        graph = derive_scopes(
+            WorkflowGraph(
+                entry_node_id=entry.id,
+                nodes=(entry, step, loop, item),
+                edges=(_edge(entry, step), _edge(step, loop)),
+            )
+        )
+
+        narrowed, reused = step_subgraph(
+            graph, step.id, {item.id: {"x": 1}, entry.id: {"payload": {}}}, onward=True
+        )
+
+        assert {node.id for node in narrowed.nodes} == {entry.id, step.id, loop.id, item.id}
+        assert narrowed.node_by_id[item.id].pinned_output is None
+        assert reused == frozenset({entry.id})
+
+    def test_a_loop_body_survives_the_branch_of_a_multi_entry_draft(self):
+        first, other = _node("trigger.manual"), _node("trigger.manual")
+        step = _node("data.map", MAPPING)
+        loop, item = _node("control.foreach"), _node("loop.item")
+        item = item.model_copy(update={"scope_id": loop.id})
+        graph = derive_scopes(
+            WorkflowGraph(
+                entry_node_id=first.id,
+                nodes=(first, other, step, loop, item),
+                edges=(_edge(first, step), _edge(step, loop)),
+            )
+        )
+
+        branch = entry_graph(graph, first.id)
+        assert [scope.scope_node_id for scope in branch.scopes] == [loop.id]
+
+        narrowed, _ = step_subgraph(branch, step.id, {}, onward=True)
+        assert item.id in narrowed.node_by_id
+        assert [scope.scope_node_id for scope in narrowed.scopes] == [loop.id]
+        with pytest.raises(StepNotTestableError) as caught:
+            step_subgraph(branch, item.id, {}, onward=True)
+        assert caught.value.details["reason"] == "inside_a_loop"
+
+    def test_without_onward_the_known_data_it_handed_on_is_still_reported(self):
+        line = _Line()
+        known = {line.entry.id: {"payload": {}}}
+
+        narrowed, reused = step_subgraph(line.graph, line.map.id, known)
+
+        assert [node.id for node in narrowed.nodes] == [line.entry.id, line.map.id]
+        assert reused == frozenset({line.entry.id})
+
+
 class TestTheRequest:
+    def test_a_step_test_stops_at_the_step_unless_it_goes_onward(self):
+        assert WorkflowStepTest(node_id=uuid.uuid4()).onward is False
+        assert WorkflowStepTest(node_id=uuid.uuid4(), onward=True).onward is True
+
     def test_only_a_test_run_tests_a_step(self):
         with pytest.raises(ValidationError, match="Only a test run can test a single step"):
             WorkflowRunStart(workflow_id=uuid.uuid4(), step=WorkflowStepTest(node_id=uuid.uuid4()))

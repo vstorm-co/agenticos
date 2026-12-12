@@ -22,7 +22,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import inspect, select
+from sqlalchemy.exc import InvalidRequestError
 
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
@@ -38,6 +39,7 @@ from app.repositories.agent_run import (
     latest_run_for_conversation,
 )
 from app.repositories.message_rating import get_down_rating_comments_for_messages
+from app.schemas.agent_run import AgentRunRead
 from app.services.agent_runner import AgentRunnerService
 
 pytestmark = pytest.mark.anyio
@@ -967,3 +969,34 @@ class TestDownRatingComments:
 
     async def test_no_message_ids_asks_the_database_nothing(self, db) -> None:
         assert await get_down_rating_comments_for_messages(db, message_ids=[]) == {}
+
+
+class TestListingLeavesHeavyColumnsUnread:
+    async def test_a_parked_runs_history_and_a_test_runs_spec_are_not_loaded(self, db) -> None:
+        """A parked run's `paused_state` is its whole message history and
+        `test_spec` a full spec. No listing shows either, and the apps poll the
+        listing, so it must not read them - and a caller that starts to would
+        raise rather than quietly load them row by row."""
+        org, user = await _org(db)
+        agent = await _agent(db, org)
+        parked = await _run(
+            db,
+            org,
+            agent,
+            status=RunStatus.AWAITING_APPROVAL.value,
+            paused_state={"messages": [{"kind": "request", "parts": []}]},
+            test_spec={"name": "Clerk"},
+        )
+        db.expunge_all()
+
+        items, total = await AgentRunnerService(db).list_runs(_ctx(org, user))
+
+        assert total == 1
+        [run] = items
+        assert run.id == parked.id
+        assert {"paused_state", "test_spec"} <= inspect(run).unloaded
+        with pytest.raises(InvalidRequestError):
+            _ = run.paused_state
+        with pytest.raises(InvalidRequestError):
+            _ = run.test_spec
+        assert AgentRunRead.model_validate(run).id == parked.id

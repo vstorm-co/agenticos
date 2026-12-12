@@ -130,14 +130,18 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Take back what a Discord role gave somebody who lost it or left the server
     # (#2569). Their next turn would, but somebody who left stops taking turns.
     Schedule("sync-discord-roles", jobs.SYNC_DISCORD_ROLES, timedelta(minutes=15)),
-    # Hourly, against thresholds measured in hours or days: an approval or an
-    # invitation expiring forty minutes late has cost nobody anything.
+    # Every five minutes, because it also ends a web chat run whose continuation
+    # was lost: STRANDED_WEB_AFTER is fifteen minutes, and an hourly sweep made
+    # that up to seventy-five while the person watched a spinner. The queries
+    # are indexed and find nothing on most passes.
+    Schedule("expire-approvals", jobs.EXPIRE_APPROVALS, timedelta(minutes=5)),
+    # Hourly, against thresholds measured in hours or days: an invitation
+    # expiring forty minutes late has cost nobody anything.
     # The platform's look at each person's week (#2301): hourly, because who is
     # due depends on their own clock - each is thought about once a night, early
     # in their morning, so what it proposes is waiting when they start.
     Schedule("send-diagnostics", jobs.SEND_DIAGNOSTICS, _HOUR),
     Schedule("proactive-sweep", jobs.PROACTIVE_SWEEP, _HOUR),
-    Schedule("expire-approvals", jobs.EXPIRE_APPROVALS, _HOUR),
     # Each member's weekly housekeeping digest, on Monday morning in their own time zone.
     Schedule("send-housekeeping-digests", jobs.PLAN_HOUSEKEEPING_DIGESTS, _HOUR),
     Schedule("expire-invitations", jobs.EXPIRE_INVITATIONS, _HOUR),

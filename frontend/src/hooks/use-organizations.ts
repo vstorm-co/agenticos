@@ -13,6 +13,7 @@ import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type {
+  AttachmentReaderKind,
   Organization,
   OrganizationList,
   CreateOrganizationInput,
@@ -255,6 +256,33 @@ export function useOrganizations() {
     [writeCache],
   );
 
+  const setMaxAgentsPerChat = useCallback(
+    async (id: string, limit: number): Promise<Organization> => {
+      const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
+        max_agents_per_chat: limit,
+      });
+      writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      return updated;
+    },
+    [writeCache],
+  );
+
+  const setAttachmentReader = useCallback(
+    async (
+      id: string,
+      reader: AttachmentReaderKind,
+      connectionId: string | null,
+    ): Promise<Organization> => {
+      const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
+        attachment_reader: reader,
+        ...(reader === "connection" ? { attachment_reader_connection_id: connectionId } : {}),
+      });
+      writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      return updated;
+    },
+    [writeCache],
+  );
+
   const setRoutinesMayTrustAgent = useCallback(
     async (id: string, allowed: boolean): Promise<Organization> => {
       const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
@@ -359,6 +387,8 @@ export function useOrganizations() {
     setProactivity,
     setWelcomeDm,
     setChatApprovalWaiver,
+    setMaxAgentsPerChat,
+    setAttachmentReader,
     setRoutinesMayTrustAgent,
     setPublicAttribution,
     setPublicLiveData,

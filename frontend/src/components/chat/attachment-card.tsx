@@ -48,6 +48,7 @@ export function AttachmentCard({ file, pasted, onRemove }: AttachmentCardProps) 
         // A chip, because a file here is pending rather than being read: the
         // preview band belongs in the transcript, where a file is content (#927).
         compact
+        status={readingStatus(file, t)}
         onOpen={isImage ? () => setPreviewOpen(true) : undefined}
         onRemove={onRemove}
         removeLabel={t("removeAttachment", { name: file.filename })}
@@ -61,6 +62,25 @@ export function AttachmentCard({ file, pasted, onRemove }: AttachmentCardProps) 
       )}
     </>
   );
+}
+
+/** What the chip says about reading its text, when there is something to say. */
+function readingStatus(
+  file: FileUploadResponse,
+  t: (key: string) => string,
+): { label: string; tone: "busy" | "failed"; detail?: string } | undefined {
+  switch (file.read_status) {
+    case "pending":
+      return { label: t("attachmentReading"), tone: "busy" };
+    case "failed":
+      return {
+        label: t("attachmentReadFailed"),
+        tone: "failed",
+        detail: file.read_error ?? undefined,
+      };
+    default:
+      return undefined;
+  }
 }
 
 export function PendingAttachmentCard({

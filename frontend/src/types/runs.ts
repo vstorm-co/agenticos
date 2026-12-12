@@ -66,6 +66,8 @@ export interface AgentRun {
   continues_in_chat?: boolean;
   agent_version_id: string | null;
   user_id: string | null;
+  /** The routine that fired this run; absent where the listing predates it. */
+  trigger_id?: string | null;
   /** Publisher authority is distinct from the actual channel sender. */
   initiated_by_publisher_fallback?: boolean | null;
   asked_in_chat?: {

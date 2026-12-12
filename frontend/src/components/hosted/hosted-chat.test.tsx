@@ -928,6 +928,7 @@ describe("what the page does with the frames it is sent", () => {
       );
     expect(step).toBeDefined();
     await userEvent.click(step!);
+    await userEvent.click(screen.getByRole("button", { name: "Show raw" }));
     expect(screen.getAllByRole("img", { name: "Hosted evidence" })).toHaveLength(1);
     expect(screen.getByText(/"kind":\s*"generated_image"/)).toBeVisible();
   });

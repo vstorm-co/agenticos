@@ -2,15 +2,24 @@
 
 import { toolLookupName } from "@/lib/tool-identity";
 import { memo, useMemo, useState, type ReactNode } from "react";
+import { Code2 } from "lucide-react";
 import { toolIcon } from "@/lib/step-icons";
 import type { ToolCall } from "@/types";
 import { toolStep } from "@/lib/tool-steps";
-import { toolEntry } from "@/lib/tool-catalog";
+import { toolEntry, type ToolRenderer } from "@/lib/tool-catalog";
+import { isTableTool } from "@/lib/table-tool-calls";
+import { cn } from "@/lib/utils";
 import { RawToolView } from "./tool-results/generic";
+import { ReadableToolResult } from "./tool-results/readable";
 import { RunPythonResult } from "./tool-results/run-python";
-import { CopyButton } from "./copy-button";
-import { NativeDisclosure } from "@/components/ui/native-disclosure";
-import { shownResult } from "@/lib/untrusted-text";
+import { RAGSearchResults, drawsRAGResults } from "./tool-results/rag";
+import { WebSearchResults, parseWebSearch } from "./tool-results/web-search";
+import { MemoryToolResult } from "./tool-results/memory";
+import { PlanToolResult } from "./tool-results/plan";
+import { WorkspaceToolResult } from "./tool-results/workspace";
+import { LoadSkillResult, LoadedSkillResult } from "./tool-results/skills";
+import { ContextListResult, SkillListResult } from "./tool-results/catalogs";
+import { TableToolResult } from "./tool-results/table-call";
 import { AgentStep } from "./agent-step";
 import { platformCallError } from "./tool-results/platform-objects";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -39,7 +48,15 @@ interface ToolCallCardProps {
   agents?: readonly DelegateRef[];
 }
 
-/** Tool diagnostics are expandable; the transcript owns the produced cards. */
+/**
+ * One tool call as a step, opening onto what it did.
+ *
+ * Opened, a step reads its result: the view its tool has (a web search's sites, a
+ * knowledge search's passages), or the input and output laid out as fields,
+ * tables, links and text. The exact arguments and output are a toggle away. What
+ * a call produced for the reader - an image, a file, a chart - is the
+ * transcript's, shown once below the turn.
+ */
 export const ToolCallCard = memo(function ToolCallCard({
   toolCall,
   mcpServers,
@@ -48,6 +65,7 @@ export const ToolCallCard = memo(function ToolCallCard({
   const t = useTranslations("chat.tools");
   const renderer = toolEntry(toolLookupName(toolCall))?.render;
   const [expanded, setExpanded] = useState(false);
+  const [raw, setRaw] = useState(false);
   const resultText = useMemo(() => {
     if (!expanded || toolCall.result === undefined) return "";
     return typeof toolCall.result === "string"
@@ -129,75 +147,101 @@ export const ToolCallCard = memo(function ToolCallCard({
       }
       parkedOn={toolCall.status === "awaiting_answer" ? "answer" : "approval"}
       expanded={expanded}
-      onToggle={() => setExpanded((previous) => !previous)}
+      onToggle={() => {
+        setExpanded(!expanded);
+        setRaw(false);
+      }}
+      actions={
+        <button
+          type="button"
+          onClick={() => setRaw(!raw)}
+          aria-pressed={raw}
+          aria-label={raw ? t("showFormatted") : t("showRaw")}
+          title={raw ? t("showFormatted") : t("showRaw")}
+          className={cn(
+            "hover:bg-muted/50 focus-visible:ring-ring touch:size-11 flex size-8 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none",
+            raw ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Code2 className="size-3.5" aria-hidden />
+        </button>
+      }
     >
-      {expanded && renderer === "run-python" ? (
-        <>
-          <RunPythonResult toolCall={toolCall} resultText={resultText} />
-          {Object.keys(toolCall.args).some((key) => key !== "code") && (
-            <ToolDiagnostics label={t("technicalDetails")}>
-              <RawToolView toolCall={toolCall} resultText="" />
-            </ToolDiagnostics>
-          )}
-        </>
-      ) : expanded && step.kind === "mcp" && !isError && resultText ? (
-        <>
-          <McpReadout resultText={resultText} />
-          {Object.keys(toolCall.args).length > 0 && (
-            <ToolDiagnostics label={t("technicalDetails")}>
-              <RawToolView toolCall={toolCall} resultText="" />
-            </ToolDiagnostics>
-          )}
-        </>
-      ) : (
-        <RawToolView toolCall={toolCall} resultText={resultText} />
-      )}
+      {expanded &&
+        (raw ? (
+          <RawToolView toolCall={toolCall} resultText={resultText} />
+        ) : (
+          <ToolResultBody
+            toolCall={toolCall}
+            resultText={resultText}
+            renderer={renderer}
+            error={isError ? (platformError ?? null) : null}
+          />
+        ))}
     </AgentStep>
   );
 });
 
-function McpReadout({ resultText }: { resultText: string }) {
-  const t = useTranslations("chat.tools");
-  const text = shownResult(resultText);
-  const json = structuredMcpResult(text);
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground text-xs font-medium">{t("result")}</p>
-        <CopyButton text={json ?? text} />
-      </div>
-      <div
-        className="bg-background/60 border-foreground/10 max-h-80 overflow-auto rounded-lg border p-3 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2"
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll long tool results
-        tabIndex={0}
-        role="region"
-        aria-label={t("result")}
-      >
-        {json === null ? text : <code className="font-mono text-xs">{json}</code>}
-      </div>
-    </div>
-  );
-}
-
-function structuredMcpResult(text: string): string | null {
-  if (!/^[\s]*[\[{]/.test(text)) return null;
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return parsed !== null && typeof parsed === "object" ? JSON.stringify(parsed, null, 2) : null;
-  } catch {
-    return null;
+/**
+ * What an opened step shows: its tool's own view when the result is one that
+ * view can draw, and the readable input and output otherwise - a failure, a
+ * view's payload that turned out not to be one, and every other tool, MCP
+ * servers' included.
+ */
+function ToolResultBody({
+  toolCall,
+  resultText,
+  renderer,
+  error,
+}: {
+  toolCall: ToolCall;
+  resultText: string;
+  renderer: ToolRenderer | undefined;
+  error: string | null;
+}) {
+  if (renderer === "run-python") {
+    return <RunPythonResult toolCall={toolCall} resultText={resultText} />;
   }
+  if (error === null && toolCall.status === "completed") {
+    const view = toolView(toolCall, resultText, renderer);
+    if (view !== null) return view;
+  }
+  return <ReadableToolResult toolCall={toolCall} resultText={resultText} error={error} />;
 }
 
-function ToolDiagnostics({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <NativeDisclosure className="mt-2">
-      <summary className="text-muted-foreground hover:text-foreground cursor-pointer rounded-sm py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2">
-        {label}
-      </summary>
-      {children}
-    </NativeDisclosure>
-  );
+function toolView(
+  toolCall: ToolCall,
+  resultText: string,
+  renderer: ToolRenderer | undefined,
+): ReactNode {
+  switch (renderer) {
+    case "rag":
+      return drawsRAGResults(resultText) ? <RAGSearchResults result={resultText} /> : null;
+    case "web-search": {
+      const found = parseWebSearch(resultText);
+      return found === null ? null : <WebSearchResults data={found} />;
+    }
+    case "memory":
+      return <MemoryToolResult toolCall={toolCall} resultText={resultText} />;
+    case "plan":
+      return <PlanToolResult toolCall={toolCall} resultText={resultText} />;
+    case "workspace":
+      return <WorkspaceToolResult toolCall={toolCall} resultText={resultText} />;
+    case "loaded-skill":
+      return <LoadedSkillResult result={toolCall.result} status={toolCall.status} />;
+    case "load-skill":
+      return <LoadSkillResult resultText={resultText} status={toolCall.status} />;
+    case "skill-list":
+      return <SkillListResult result={toolCall.result} />;
+    case "context-list":
+      return <ContextListResult resultText={resultText} />;
+    default: {
+      const name = toolLookupName(toolCall);
+      return isTableTool(name) ? (
+        <TableToolResult toolCall={toolCall} toolName={name} resultText={resultText} />
+      ) : null;
+    }
+  }
 }
 
 /**

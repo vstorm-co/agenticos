@@ -3320,3 +3320,37 @@ async def test_a_stav_profiles_region_is_the_providers(region: str, sent: str | 
         client = provider.client.with_options(http_client=transport)
         await client.post("chat/completions", cast_to=object)
     assert received == [sent]
+
+
+@pytest.mark.anyio
+class TestTheProfileForAnOrganization:
+    async def test_an_agent_with_no_model_is_refused_rather_than_given_a_default(self) -> None:
+        with pytest.raises(NotFoundError, match="no model selected"):
+            await ModelProfileService(_db()).profile_for_organization(uuid.uuid4(), profile_id=None)
+
+    async def test_a_profile_another_organization_holds_is_not_found(self) -> None:
+        profile_id = uuid.uuid4()
+        with (
+            patch(
+                "app.services.model_profile.credential_repo.get_profile",
+                AsyncMock(return_value=None),
+            ),
+            pytest.raises(NotFoundError) as refused,
+        ):
+            await ModelProfileService(_db()).profile_for_organization(
+                uuid.uuid4(), profile_id=profile_id
+            )
+
+        assert refused.value.details == {"profile_id": str(profile_id)}
+
+    async def test_the_named_profile_is_read_without_its_credential(self) -> None:
+        profile = MagicMock()
+        organization_id = uuid.uuid4()
+        get = AsyncMock(return_value=profile)
+        with patch("app.services.model_profile.credential_repo.get_profile", get):
+            found = await ModelProfileService(_db()).profile_for_organization(
+                organization_id, profile_id=uuid.uuid4()
+            )
+
+        assert found is profile
+        assert get.await_args.kwargs == {"organization_id": organization_id}

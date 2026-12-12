@@ -47,6 +47,7 @@ from app.agents.capabilities.mirage import (
 from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, Skills
 from app.agents.capabilities.web_research import WebResearch, WebResearchConfig
 from app.agents.hand_off import HAND_OFF_TOOL
+from app.agents.pass_turn import PASS_TURN
 from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
     DynamicSpecialists,
@@ -527,7 +528,7 @@ class TestEffectiveTools:
 
     def test_a_rename_keeps_the_id_and_the_declared_description(self):
         """Half an override is an override: the other half falls back to code."""
-        (tool,) = get("knowledge").effective_tools(
+        tool, _picture = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(name="search_refund_policy")}
         )
 
@@ -547,7 +548,7 @@ class TestEffectiveTools:
         assert shared.always_requires_approval
 
     def test_a_reworded_description_keeps_the_declared_name(self):
-        (tool,) = get("knowledge").effective_tools(
+        tool, _picture = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(description="Look up the refund policy.")}
         )
 
@@ -1099,7 +1100,7 @@ class TestBuilding:
         capability = built[0]
         assert isinstance(capability, Knowledge)
         assert capability.default_top_k == 9
-        assert list(capability.get_toolset().tools) == ["search_documents"]
+        assert list(capability.get_toolset().tools) == ["search_documents", "view_picture"]
 
     def test_sandbox_limits_reach_the_capability_and_default_when_absent(self):
         """Both halves of the config contract: a stated limit is carried, and a
@@ -1177,7 +1178,7 @@ class TestToolsets:
         assert list(WebResearch().get_toolset().tools) == ["web_search"]
 
     def test_knowledge_default_tool_name(self):
-        assert list(Knowledge().get_toolset().tools) == ["search_documents"]
+        assert list(Knowledge().get_toolset().tools) == ["search_documents", "view_picture"]
 
     def test_toolsets_are_built_once_per_instance(self):
         capability = Clock()
@@ -1309,6 +1310,13 @@ class TestFrontendToolCatalog:
         start = source.index("export const CALL_TOOLS")
         body = source[source.index("{", start) : source.index("\n};", start)]
         assert re.findall(r"^  ([a-z][a-z0-9_]*): \{", body, flags=re.MULTILINE) == [HAND_OFF_TOOL]
+
+    def test_the_tool_a_chat_with_several_agents_adds_has_its_own_row(self):
+        """`pass_turn` is no capability's either, so it is checked by name too."""
+        source = CATALOG_PATH.read_text(encoding="utf-8")
+        start = source.index("export const CHAT_TOOLS")
+        body = source[source.index("{", start) : source.index("\n};", start)]
+        assert re.findall(r"^  ([a-z][a-z0-9_]*): \{", body, flags=re.MULTILINE) == [PASS_TURN]
 
 
 def test_exactly_the_capabilities_a_call_cannot_run_live_say_so():
