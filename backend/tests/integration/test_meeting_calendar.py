@@ -151,7 +151,7 @@ class TestUpcoming:
         listed = await service.upcoming(world.ctx, days=3)
 
         by_key = {item.event_key.split(":", 1)[1]: item for item in listed.items}
-        assert [key for key in by_key] == ["one", "team", "sent"]
+        assert list(by_key) == ["one", "team", "sent"]
         assert (by_key["one"].one_on_one, by_key["one"].rule_sends_bot) == (True, False)
         assert by_key["team"].rule_sends_bot and by_key["team"].join is None
         assert by_key["sent"].join is not None and by_key["sent"].join.status == "scheduled"
