@@ -55,6 +55,7 @@ def meeting(**overrides: object) -> SimpleNamespace:
         "transcript_lines": 2,
         "records_audio": True,
         "answers_chat": True,
+        "shows_avatar": True,
         "final_status": "ready",
         "current_version": 1,
         "leave_reason": "call_ended",
@@ -451,7 +452,9 @@ class TestActionItems:
         meeting_id, item = uuid.uuid4(), candidate(state="added", task_id=uuid.uuid4())
         services.assistant.add_tasks = AsyncMock(return_value=[item])
 
-        response = await call("POST", f"/{meeting_id}/tasks", json={"candidate_ids": [str(item.id)]})
+        response = await call(
+            "POST", f"/{meeting_id}/tasks", json={"candidate_ids": [str(item.id)]}
+        )
 
         assert response.json()[0]["state"] == "added"
         services.assistant.add_tasks.assert_awaited_once_with(

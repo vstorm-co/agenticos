@@ -29,6 +29,7 @@ import anyio
 from app.db.models.meeting import MeetingLeaveReason
 from app.services.meetings import _audio
 from app.services.meetings._audio import AudioClip
+from app.services.meetings._camera import BotStatus, status_js
 
 
 class MeetPage(Protocol):
@@ -80,6 +81,14 @@ class Reply:
     text: str
 
 
+@dataclass(frozen=True)
+class ChatTurn:
+    """What the sink hands back for the chat: the replies due, and whether a question is still open."""
+
+    replies: list[Reply]
+    waiting: bool
+
+
 class MeetingSink(Protocol):
     """Where a run reports. Each call is its own short transaction."""
 
@@ -105,7 +114,7 @@ class MeetingSink(Protocol):
         """Keep recorded segments; `captioned` when the call showed captions while they were recorded."""
         ...
 
-    async def chat(self, messages: list[ChatMessage]) -> list[Reply]:
+    async def chat(self, messages: list[ChatMessage]) -> ChatTurn:
         """Keep what was written in the chat, and hand back the replies due in it."""
         ...
 
@@ -127,6 +136,8 @@ class BotSettings:
     """How many days the call's audio is kept, when the bot records it; `None` when it does not."""
     answers_chat: bool = False
     """Questions asked of the bot in the chat are answered there, so the chat stays open."""
+    avatar: bool = False
+    """The tab's camera is the agent's animated avatar: the bot keeps it on and tells it what it does."""
 
 
 NO_CHAT_NOTICE_ERROR = (
@@ -600,6 +611,8 @@ class MeetingBot:
     """The notice is up and the bot answers in the chat, so it reads the chat each beat."""
     _said: set[str] = field(default_factory=set)
     """What the bot wrote in the chat, which it never reads back as a question."""
+    _status: BotStatus = BotStatus.WAITING
+    """What the avatar last showed; it starts out waiting to be let in."""
 
     platform_name: ClassVar[str]
     """How participants know the platform, in the chat notice."""
@@ -644,7 +657,7 @@ class MeetingBot:
         raise NotImplementedError
 
     async def _mute(self) -> None:
-        """Turn the camera and microphone off where the call offers to; never turn one on."""
+        """Turn the microphone off, and the camera off unless it shows the agent's avatar."""
         raise NotImplementedError
 
     async def _turn_captions_on(self) -> None:
@@ -866,6 +879,7 @@ class MeetingBot:
                     if not sent:
                         return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
                     self._conversing = settings.answers_chat
+                    await self._show(BotStatus.LISTENING)
                     if settings.audio_days is not None:
                         # Only once everybody can read that it does.
                         self._recording = await self.page.evaluate(_audio.START_JS) is True
@@ -935,10 +949,23 @@ class MeetingBot:
     async def _converse(self) -> None:
         """Hand the sink what was written in the chat since the last beat, and write the replies due."""
         written = chat_messages(await self.page.evaluate(self.chat.reader()), mine=self._said)
-        for reply in await self.sink.chat(written):
+        turn = await self.sink.chat(written)
+        for reply in turn.replies:
+            await self._show(BotStatus.ANSWERING)
             said = chat_text(reply.text, self.chat.limit)
             self._said.add(said)
             await self.sink.replied(reply, sent=await self._say(said))
+        await self._show(BotStatus.THINKING if turn.waiting else BotStatus.LISTENING)
+
+    async def _show(self, status: BotStatus) -> None:
+        """Have the avatar show what the bot is doing, when that changed.
+
+        The camera keeps the status across a reload of the page, so it is told
+        only once per change.
+        """
+        if self.settings.avatar and status is not self._status:
+            self._status = status
+            await self.page.evaluate(status_js(status))
 
     async def _say(self, text: str, *, keep_open: bool = True) -> bool:
         """Write `text` in the call's chat, opening it when it is closed; true once the chat shows it."""

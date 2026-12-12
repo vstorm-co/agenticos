@@ -25,7 +25,7 @@ from app.db.models.organization import OrganizationMember
 from app.repositories import meeting_repo
 from app.services import agent_runner
 from app.services.meetings import chat, summaries
-from app.services.meetings._bot import ChatMessage, Reply
+from app.services.meetings._bot import ChatMessage, ChatTurn, Reply
 from app.services.meetings.chat import (
     answer_question,
     asks_bot,
@@ -98,10 +98,24 @@ class TestAddressingTheBot:
             ("  notes: a question", True),
             ("Notesy is a word", False),
             ("I took notes", False),
+            ("@notesy?", False),
         ],
     )
     def test_a_message_asks_the_bot_by_mention_or_by_opening_with_its_name(self, text, asked):
         assert asks_bot(text, "Notes") is asked
+
+    @pytest.mark.parametrize(
+        ("text", "asked"),
+        [
+            ("@AgenticOS agent hi", True),
+            ("@agenticosagent, hi", True),
+            ("AgenticOS  agent: a question", True),
+            ("@AgenticOS agents", False),
+            ("we like the agenticos agent", False),
+        ],
+    )
+    def test_spaces_in_the_agents_name_are_optional(self, text, asked):
+        assert asks_bot(text, "AgenticOS agent") is asked
 
     def test_a_bot_without_a_name_is_never_asked(self):
         assert asks_bot("@ anything", "  ") is False
@@ -111,12 +125,12 @@ class TestTakingTheChat:
     async def test_the_chat_is_kept_and_a_question_queued_in_the_order_asked(self, db, world):
         meeting = await in_call(db, world)
 
-        due = await reports(meeting, db).chat(
+        turn = await reports(meeting, db).chat(
             [ChatMessage("Ann", "hello all"), ChatMessage(None, "@Notes what is the budget?")]
         )
         await reports(meeting, db).chat([ChatMessage("Bo", "Notes, and the date?")])
 
-        assert due == []
+        assert turn == ChatTurn([], waiting=True)
         hello, budget, date = await messages(db, meeting)
         assert [(m.seq, m.sender, m.answer_status) for m in (hello, budget, date)] == [
             (0, "Ann", None),
@@ -154,7 +168,9 @@ class TestTakingTheChat:
         meeting.status = MeetingStatus.ENDED.value
         await db.commit()
 
-        assert await reports(meeting, db).chat([ChatMessage("Ann", "@Notes hi?")]) == []
+        assert await reports(meeting, db).chat([ChatMessage("Ann", "@Notes hi?")]) == ChatTurn(
+            [], waiting=False
+        )
         assert await messages(db, meeting) == []
 
     async def test_replies_are_handed_over_oldest_first_and_once(self, db, world):
@@ -167,12 +183,14 @@ class TestTakingTheChat:
         two.answer_status, two.reply = "failed", chat.FAILED_REPLY
         await db.commit()
 
-        due = await reports(meeting, db).chat([])
-        await reports(meeting, db).replied(due[0], sent=True)
-        await reports(meeting, db).replied(due[1], sent=False)
+        turn = await reports(meeting, db).chat([])
+        await reports(meeting, db).replied(turn.replies[0], sent=True)
+        await reports(meeting, db).replied(turn.replies[1], sent=False)
 
-        assert due == [Reply(one.id, "First."), Reply(two.id, chat.FAILED_REPLY)]
-        assert await reports(meeting, db).chat([]) == []
+        assert turn == ChatTurn(
+            [Reply(one.id, "First."), Reply(two.id, chat.FAILED_REPLY)], waiting=False
+        )
+        assert await reports(meeting, db).chat([]) == ChatTurn([], waiting=False)
         one, two = await messages(db, meeting)
         assert (one.reply_sent, two.reply_sent) == (True, False)
         assert one.replied_at is not None
@@ -236,7 +254,9 @@ def answering(monkeypatch, answer: str | Exception, **kwargs: Any) -> Runner:
 
 async def asked(db: AsyncSession, world: World, text: str = "@Notes what is the budget?"):
     meeting = await in_call(db, world)
-    await meeting_repo.append_lines(db, meeting, lines=[("Ann", "The budget is five thousand.", AT)])
+    await meeting_repo.append_lines(
+        db, meeting, lines=[("Ann", "The budget is five thousand.", AT)]
+    )
     await db.commit()
     await reports(meeting, db).chat([ChatMessage("Bo", "earlier"), ChatMessage("Ann", text)])
     earlier, question = await messages(db, meeting)

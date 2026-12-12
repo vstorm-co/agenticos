@@ -16,14 +16,25 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
     config: GoogleMeetConfig
 
     def get_instructions(self) -> str:
+        guest = (
+            f"a guest named {self.config.guest_name!r}"
+            if self.config.guest_name
+            else "a guest with your own name"
+        )
         return (
             "meet_join sends a visible notetaker into a Google Meet or Microsoft Teams call to keep "
-            "its live captions. In Teams it always joins as a guest named "
-            f"{self.config.guest_name!r}. Into Google Meet, sent from a private chat by a member "
+            f"its live captions. In Teams it always joins as {guest}. Into Google Meet, sent from a "
+            "private chat by a member "
             "who kept a Google sign-in in the agent's web browser, it tries to join as their Google account - say it joined as that account "
-            "only once meet_status shows joined_as_account true; otherwise it is a guest named "
-            f"{self.config.guest_name!r}, and Google refuses most automated guests. "
-            "It never speaks or shares its screen; once let in, it writes one notice in the "
+            f"only once meet_status shows joined_as_account true; otherwise it is {guest}, and "
+            "Google refuses most automated guests. "
+            "It never speaks or shares its screen"
+            + (
+                ", and its camera shows your avatar with what it is doing"
+                if self.config.show_avatar
+                else ""
+            )
+            + "; once let in, it writes one notice in the "
             "call's chat that the call is transcribed, and meet_status says whether the chat "
             "shows it - when it does not, tell the member to inform the participants. "
             "The host usually has to let it in, "

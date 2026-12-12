@@ -260,11 +260,14 @@ class TestSession:
         assert sandbox.policies == [TARGET]
         assert sandbox.started["idle_seconds"] == _browser.IDLE_SECONDS
         denied = [
-            (params["permission"], params["origin"])
+            (params["permission"], params["origin"], params["setting"])
             for method, params, _ in sandbox.transport.calls
             if method == "Browser.setPermission"
         ]
-        assert denied == [({"name": "camera"}, TEAMS), ({"name": "microphone"}, TEAMS)]
+        assert denied == [
+            ({"name": "camera"}, TEAMS, "denied"),
+            ({"name": "microphone"}, TEAMS, "denied"),
+        ]
         assert sandbox.transport.calls[-1][:2] == (
             "Target.attachToTarget",
             {"targetId": "target-1", "flatten": True},
@@ -333,6 +336,29 @@ class TestSession:
             {"source": _audio.CAPTURE_JS},
             "tab-session",
         )
+
+    async def test_an_avatar_bots_tab_gets_its_camera_and_its_devices_granted(self, sandbox):
+        async with meet_page(
+            TARGET,
+            organization_id=ORG,
+            meeting_id=MEETING,
+            lifetime_seconds=60,
+            origin=MEET,
+            record_audio=True,
+            camera="/* the avatar */",
+        ):
+            pass
+
+        settings = [
+            p["setting"] for m, p, _ in sandbox.transport.calls if m == "Browser.setPermission"
+        ]
+        assert settings == ["granted", "granted"]
+        scripts = [
+            p["source"]
+            for m, p, _ in sandbox.transport.calls
+            if m == "Page.addScriptToEvaluateOnNewDocument"
+        ]
+        assert scripts == [_audio.CAPTURE_JS, "/* the avatar */"]
 
     async def test_a_tab_that_will_not_attach_fails_and_still_destroys_the_session(self, sandbox):
         sandbox.transport.replies["Target.attachToTarget"] = {}

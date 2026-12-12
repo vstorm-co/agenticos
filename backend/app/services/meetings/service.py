@@ -15,7 +15,7 @@ from app.db.models.meeting import (
     MeetingSeries,
     MeetingTranscriptLine,
 )
-from app.repositories import meeting_repo, project_repo
+from app.repositories import agent_repo, meeting_repo, project_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services.access import PROJECT, resolve_access
 from app.services.background_jobs import enqueue
@@ -25,6 +25,9 @@ from app.services.meetings.teams import teams_url
 from app.services.meetings.transcripts import audio_prefix
 from app.services.sandbox_connection import SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
+
+DEFAULT_GUEST_NAME = "AgenticOS"
+"""The name a bot sent without an agent joins with, when its configuration names none."""
 
 GOOGLE_MEET = "google_meet"
 TEAMS = "teams"
@@ -151,6 +154,11 @@ class MeetingService:
             conversation_id=conversation_id,
             remembered=series.project_id if series is not None else None,
         )
+        agent = (
+            await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+            if agent_id is not None
+            else None
+        )
         meeting = await meeting_repo.create(
             self.db,
             organization_id=ctx.organization_id,
@@ -162,12 +170,16 @@ class MeetingService:
             sandbox_connection_id=connection.row.id,
             platform=platform,
             url=link,
-            guest_name=config.guest_name,
+            # Named after its agent unless the configuration names it otherwise.
+            guest_name=(
+                config.guest_name or (agent.name if agent is not None else DEFAULT_GUEST_NAME)
+            )[:100],
             signed_in=signed_in and platform == GOOGLE_MEET,
             caption_language=config.caption_language,
             records_audio=config.record_audio,
             # Only an agent answers; a bot sent without one has nobody to ask.
             answers_chat=config.answer_in_chat and agent_id is not None,
+            shows_avatar=config.show_avatar and agent is not None,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,
             now=datetime.now(UTC),

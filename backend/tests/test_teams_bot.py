@@ -14,6 +14,7 @@ from app.db.models.meeting import MeetingLeaveReason
 from app.services.meetings import _bot as core
 from app.services.meetings import teams
 from app.services.meetings._bot import BotSettings
+from app.services.meetings._camera import BotStatus, status_js
 from app.services.meetings.teams import TEAMS_REFUSED, TeamsBot, teams_url
 from tests import meeting_fakes
 from tests.meeting_fakes import Clock, FakeSink, hide, p, reveal
@@ -31,6 +32,7 @@ _SCRIPTS = {
     teams._IN_CALL_JS: "in_call",
     teams._PEOPLE_JS: "people",
     teams._LEAVE_JS: "leave",
+    **{status_js(status): f"status:{status}" for status in BotStatus},
 }
 CAPTIONING = teams._CAPTIONS_SHOWING[0]
 """The Captions toggle reading on."""
@@ -61,7 +63,13 @@ class RecordingPage(FakePage):
 
 
 def bot(
-    page: FakePage, sink: FakeSink, clock: Clock, *, max_seconds: int = 60, lobby: int = 300
+    page: FakePage,
+    sink: FakeSink,
+    clock: Clock,
+    *,
+    max_seconds: int = 60,
+    lobby: int = 300,
+    avatar: bool = False,
 ) -> TeamsBot:
     settings = BotSettings(
         url=LINK,
@@ -69,6 +77,7 @@ def bot(
         max_seconds=max_seconds,
         lobby_timeout_seconds=lobby,
         caption_language="Polish",
+        avatar=avatar,
     )
     made = TeamsBot(page, settings, sink, clock=clock, sleep=clock.sleep)
     if page.notice is not None:
@@ -220,6 +229,15 @@ class TestJoin:
         await bot(page, FakeSink(), Clock(), max_seconds=5).run()
 
         assert p(teams._CAMERA_ON) in page.clicks and p(teams._MICROPHONE_ON) in page.clicks
+
+    async def test_a_bot_showing_its_avatar_turns_its_camera_on_and_only_mutes(self):
+        page = joined()
+        page.shown |= {p(teams._CAMERA_ON), p(teams._CAMERA_OFF), p(teams._MICROPHONE_ON)}
+
+        await bot(page, FakeSink(), Clock(), max_seconds=5, avatar=True).run()
+
+        assert p(teams._CAMERA_OFF) in page.clicks and p(teams._MICROPHONE_ON) in page.clicks
+        assert p(teams._CAMERA_ON) not in page.clicks
 
 
 class TestCaptions:

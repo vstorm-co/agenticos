@@ -15,6 +15,7 @@ from app.services.meetings._bot import (
     DRAIN_JS,
     CaptionLine,
     ChatMessage,
+    ChatTurn,
     PageGone,
     Reply,
     Target,
@@ -189,6 +190,8 @@ class FakeSink:
     pending: list[Reply] = field(default_factory=list)
     """Replies handed to the bot on its next chat read."""
     replied_with: list[tuple[Reply, bool]] = field(default_factory=list)
+    open_questions: bool = False
+    """Whether a question is still with the agent, as the sink reports on each chat read."""
 
     async def waiting(self) -> None:
         self.events.append("waiting")
@@ -212,10 +215,10 @@ class FakeSink:
         self.lines.extend(lines)
         return self.stop_after is not None and self.beats >= self.stop_after
 
-    async def chat(self, messages: list[ChatMessage]) -> list[Reply]:
+    async def chat(self, messages: list[ChatMessage]) -> ChatTurn:
         self.chats.append(messages)
         due, self.pending = self.pending, []
-        return due
+        return ChatTurn(due, waiting=self.open_questions)
 
     async def replied(self, reply: Reply, *, sent: bool) -> None:
         self.replied_with.append((reply, sent))

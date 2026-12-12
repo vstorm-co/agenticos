@@ -22,12 +22,12 @@ class GoogleMeetConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    guest_name: str = Field(
-        default="AgenticOS notetaker",
+    guest_name: str | None = Field(
+        default=None,
         min_length=1,
         max_length=100,
         title="Guest name",
-        description="The name the bot asks to join with. Everyone in the call sees it; say it is a notetaker.",
+        description="The name the bot asks to join with, which everyone in the call sees. Empty, it joins under the agent's own name.",
     )
     max_duration_minutes: int = Field(
         default=120,
@@ -59,6 +59,11 @@ class GoogleMeetConfig(BaseModel):
         title="Answer questions in the call's chat",
         description="Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a run charged to the member who sent the bot, which uses only the agent's instructions, context files and organization accounts: never that member's personal accounts or other tools.",
     )
+    show_avatar: bool = Field(
+        default=True,
+        title="Show the agent's avatar",
+        description="The bot's camera shows the agent's animated avatar and what the bot is doing: waiting to be let in, listening, thinking or answering in the chat. Off, its camera stays off.",
+    )
 
 
 class MeetingRead(BaseSchema):
@@ -77,6 +82,7 @@ class MeetingRead(BaseSchema):
     transcript_lines: int
     records_audio: bool
     answers_chat: bool
+    shows_avatar: bool
     final_status: str | None
     current_version: int
     leave_reason: str | None

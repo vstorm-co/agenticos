@@ -120,6 +120,7 @@ def upgrade() -> None:
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("records_audio", sa.Boolean(), nullable=False),
         sa.Column("answers_chat", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column("shows_avatar", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("final_status", sa.String(length=16), nullable=True),
         sa.Column("final_error", sa.String(length=500), nullable=True),
         sa.Column("audio_segments", sa.Integer(), nullable=False),

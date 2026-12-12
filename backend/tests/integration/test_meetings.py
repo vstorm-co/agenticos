@@ -27,6 +27,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext
+from app.db.models.agent import Agent
 from app.db.models.background_job import BackgroundJob
 from app.db.models.meeting import Meeting, MeetingLeaveReason, MeetingStatus
 from app.db.models.organization import OrganizationMember
@@ -109,7 +110,7 @@ async def join(
         url=url,
         config=kwargs.pop("config", GoogleMeetConfig(max_duration_minutes=60)),
         request_key=key or uuid.uuid4(),
-        agent_id=None,
+        agent_id=kwargs.pop("agent_id", None),
         conversation_id=kwargs.pop("conversation_id", None),
         run_id=None,
         signed_in=kwargs.pop("signed_in", False),
@@ -126,6 +127,86 @@ async def second_member(db: AsyncSession, ctx: AuthContext) -> AuthContext:
     )
     await db.flush()
     return AuthContext(user_id=other.id, organization_id=ctx.organization_id, role="member")
+
+
+async def an_agent(db: AsyncSession, ctx: AuthContext, name: str = "Sales assistant") -> Agent:
+    agent = Agent(
+        organization_id=ctx.organization_id,
+        slug=f"sales-{uuid.uuid4().hex[:8]}",
+        name=name,
+        avatar_color=3,
+    )
+    db.add(agent)
+    await db.flush()
+    return agent
+
+
+class TestNamingAndAvatar:
+    async def test_a_bot_joins_under_its_agents_name_and_shows_its_avatar(self, db, world):
+        agent = await an_agent(db, world.ctx)
+
+        meeting = await join(db, world.ctx, agent_id=agent.id)
+
+        assert (meeting.guest_name, meeting.shows_avatar) == ("Sales assistant", True)
+
+    async def test_a_name_the_configuration_gives_wins_and_the_avatar_can_be_off(self, db, world):
+        agent = await an_agent(db, world.ctx)
+        config = GoogleMeetConfig(guest_name="Ann's notes", show_avatar=False)
+
+        meeting = await join(db, world.ctx, agent_id=agent.id, config=config)
+
+        assert (meeting.guest_name, meeting.shows_avatar) == ("Ann's notes", False)
+
+    async def test_a_bot_with_no_agent_is_named_agenticos_and_shows_no_avatar(self, db, world):
+        meeting = await join(db, world.ctx)
+
+        assert (meeting.guest_name, meeting.shows_avatar) == ("AgenticOS", False)
+
+    async def test_a_long_agent_name_is_cut_to_what_the_call_keeps(self, db, world):
+        agent = await an_agent(db, world.ctx, name="N" * 120)
+
+        meeting = await join(db, world.ctx, agent_id=agent.id)
+
+        assert meeting.guest_name == "N" * 100
+
+    async def test_the_bots_camera_is_its_agents_blob_as_it_looks_when_it_starts(
+        self, db, world, monkeypatch
+    ):
+        agent = await an_agent(db, world.ctx)
+        meeting = await committed(db, world, agent_id=agent.id)
+        agent.name, agent.avatar_color = "Renamed", 5
+        await db.commit()
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+        opened: list[dict[str, object]] = []
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+        )
+
+        [visit] = opened
+        camera = str(visit["camera"])
+        assert '"name": "Renamed"' in camera and '"body": "oklch(86% 0.1 55)"' in camera
+        assert bot.settings.avatar is True
+
+    async def test_a_bot_whose_agent_is_gone_keeps_its_camera_off(self, db, world, monkeypatch):
+        agent = await an_agent(db, world.ctx)
+        meeting = await committed(db, world, agent_id=agent.id)
+        await db.execute(update(Meeting).where(Meeting.id == meeting.id).values(agent_id=None))
+        await db.commit()
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+        opened: list[dict[str, object]] = []
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+        )
+
+        assert opened[0]["camera"] is None
 
 
 class TestSending:
@@ -473,9 +554,10 @@ class TestAttending:
         assert meeting.chat_notice_sent is False
         assert meeting.transcript_lines == 1 and meeting.ended_at is not None
         assert bot.stop_seen == [False]
-        assert bot.settings.max_seconds == 3600 and bot.settings.guest_name == "AgenticOS notetaker"
+        assert bot.settings.max_seconds == 3600 and bot.settings.guest_name == "AgenticOS"
+        assert bot.settings.avatar is False
         [visit] = opened
-        assert visit["target"].token == "sandbox-token"
+        assert visit["target"].token == "sandbox-token" and visit["camera"] is None
         assert visit["lifetime_seconds"] == 3600 + 300 + runner.SANDBOX_MARGIN_SECONDS
         assert world.resolved[-1] == world.connection.id
 

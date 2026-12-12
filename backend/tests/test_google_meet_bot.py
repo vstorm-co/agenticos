@@ -24,6 +24,7 @@ from app.services.meetings._bot import (
     chat_messages,
     chat_text,
 )
+from app.services.meetings._camera import BotStatus, status_js
 from app.services.meetings.google_meet import GoogleMeetBot, force_english_ui, meet_url
 from tests import meeting_fakes
 from tests.meeting_fakes import START, Clock, FakeSink, hide, p, reveal
@@ -42,6 +43,7 @@ _SCRIPTS = {
     gm._PEOPLE_JS: "people",
     gm._LEAVE_JS: "leave",
     GoogleMeetBot.chat.reader(): "chat",
+    **{status_js(status): f"status:{status}" for status in BotStatus},
 }
 
 
@@ -68,6 +70,7 @@ def bot(
     signed_in: bool = False,
     audio_days: int | None = None,
     answers: bool = False,
+    avatar: bool = False,
 ) -> GoogleMeetBot:
     settings = BotSettings(
         url="https://meet.google.com/abc-defg-hij?authuser=1&hl=pl",
@@ -78,6 +81,7 @@ def bot(
         signed_in=signed_in,
         audio_days=audio_days,
         answers_chat=answers,
+        avatar=avatar,
     )
     made = GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
     if page.notice is not None:
@@ -1458,6 +1462,52 @@ class TestChatAnswers:
 
         assert page.clicks.count(p(gm._CHAT_PANEL)) == 2
         assert sink.replied_with[0][1] is True
+
+    async def test_its_avatar_shows_listening_thinking_answering_and_listening_again(self):
+        page = answering_page()
+        sink = FakeSink(open_questions=True)
+
+        def answered() -> None:
+            sink.open_questions = False
+            sink.pending = [Reply(REPLY_ID, "The budget is 5k.")]
+
+        clock = Clock()
+        clock.at(12, answered)
+
+        await bot(page, sink, clock, max_seconds=30, answers=True, avatar=True).run()
+
+        assert [run for run in page.ran if run.startswith("status:")] == [
+            "status:listening",
+            "status:thinking",
+            "status:answering",
+            "status:listening",
+        ]
+
+    async def test_a_bot_without_an_avatar_tells_no_camera_anything(self):
+        page = answering_page()
+        sink = FakeSink(open_questions=True, pending=[Reply(REPLY_ID, "The budget is 5k.")])
+
+        await bot(page, sink, Clock(), max_seconds=30, answers=True).run()
+
+        assert not [run for run in page.ran if run.startswith("status:")]
+
+    async def test_a_bot_showing_its_avatar_turns_its_camera_on_and_only_mutes(self):
+        page = FakePage(
+            shown={
+                p(gm._JOIN_NOW),
+                p(CAPTIONING),
+                p(gm._CAMERA_ON),
+                p(gm._CAMERA_OFF),
+                p(gm._MICROPHONE_ON),
+            },
+            admitted=True,
+        )
+        page.on_click[p(gm._MICROPHONE_ON)] = hide(page, gm._MICROPHONE_ON)
+
+        await bot(page, FakeSink(), Clock(), max_seconds=30, avatar=True).run()
+
+        assert page.clicks[:2] == [p(gm._MICROPHONE_ON), p(gm._CAMERA_OFF)]
+        assert p(gm._CAMERA_ON) not in page.clicks
 
     async def test_a_bot_that_does_not_answer_never_reads_the_chat(self):
         page = chat_page()

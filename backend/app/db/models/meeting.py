@@ -335,6 +335,10 @@ class Meeting(Base, TimestampMixin):
     answers_chat: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # Whether the bot's camera shows the sending agent's animated avatar.
+    shows_avatar: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     final_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     final_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     audio_segments: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -226,6 +226,7 @@ _SWITCH_HERE = button("Switch here")
 _OTHER_WAYS = button("Other ways to join")
 _NO_DEVICES = button("Continue without (?:microphone|camera)")
 _CAMERA_ON = button("Turn off camera")
+_CAMERA_OFF = button("Turn on camera")
 _MICROPHONE_ON = button("Turn off microphone")
 _CLOSE_NOTICE = button("^Close$")
 """The close button of a notice Meet lays over the page, such as "Microphone not found"."""
@@ -332,15 +333,17 @@ class GoogleMeetBot(MeetingBot):
         await self._press(_NO_DEVICES)
 
     async def _mute(self) -> None:
-        """Turn the camera and microphone off where Meet offers to; never turns one on.
+        """Turn the microphone off, and the camera off - or on, when it shows the agent's avatar.
 
         With no such device in the sandbox, the press opens a "not found" notice
         whose next outside click only closes it, so the notice is closed here and
         the click after this one reaches its button.
         """
-        for device in (_CAMERA_ON, _MICROPHONE_ON):
+        for device in (_MICROPHONE_ON,) if self.settings.avatar else (_CAMERA_ON, _MICROPHONE_ON):
             if await self._press(device):
                 await self._press(_CLOSE_NOTICE)
+        if self.settings.avatar:
+            await self._press(_CAMERA_OFF)
 
     async def _join(self, deadline: float) -> bool:
         """Name the guest and press Join, Ask to join or Join here too. True when it must wait.

@@ -76,6 +76,7 @@ async def create(
     now: datetime,
     project_id: UUID | None = None,
     series_id: UUID | None = None,
+    shows_avatar: bool = False,
 ) -> Meeting:
     meeting = Meeting(
         organization_id=organization_id,
@@ -93,6 +94,7 @@ async def create(
         caption_language_applied=False,
         records_audio=records_audio,
         answers_chat=answers_chat,
+        shows_avatar=shows_avatar,
         audio_segments=0,
         audio_bytes=0,
         current_version=LIVE_VERSION,
@@ -1233,6 +1235,21 @@ async def count_questions(db: AsyncSession, meeting_id: UUID) -> int:
         )
         or 0
     )
+
+
+async def has_open_questions(db: AsyncSession, meeting_id: UUID) -> bool:
+    """Whether a question asked in the chat is still with the agent."""
+    found = await db.scalar(
+        select(MeetingChatMessage.id)
+        .where(
+            MeetingChatMessage.meeting_id == meeting_id,
+            MeetingChatMessage.answer_status.in_(
+                [ChatAnswerStatus.QUEUED.value, ChatAnswerStatus.RUNNING.value]
+            ),
+        )
+        .limit(1)
+    )
+    return found is not None
 
 
 async def due_replies(db: AsyncSession, meeting_id: UUID) -> list[MeetingChatMessage]:

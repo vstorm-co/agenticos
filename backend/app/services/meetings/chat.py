@@ -65,13 +65,17 @@ def asks_bot(text: str, guest_name: str) -> bool:
     """Whether a chat message is addressed to the bot: it mentions `@name`, or opens with the name.
 
     Teams turns a mention into the bare name; Meet has no mentions, so a participant
-    types the `@`.
+    types the `@`. Case and the spaces inside the name do not matter.
     """
-    name = guest_name.strip().casefold()
-    if not name:
+    words = guest_name.split()
+    if not words:
         return False
-    folded = text.casefold()
-    return f"@{name}" in folded or re.match(rf"\W*{re.escape(name)}\b", folded) is not None
+    # Spaces in a name an agent was given are optional: "@AgenticOS agent" or "@AgenticOSagent".
+    name = r"\s*".join(re.escape(word) for word in words) + r"(?!\w)"
+    return (
+        re.search(rf"@\s?{name}", text, re.IGNORECASE) is not None
+        or re.match(rf"\W*{name}", text, re.IGNORECASE) is not None
+    )
 
 
 async def take_chat(

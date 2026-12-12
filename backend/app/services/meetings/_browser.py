@@ -145,13 +145,16 @@ class CdpMeetPage:
         await self._call("Input.insertText", {"text": text})
 
 
-async def _deny_devices(transport: CDPTransport, context_id: str, origin: str) -> None:
-    """Tell the meeting's site up front there is no camera or microphone to have.
+async def _set_devices(
+    transport: CDPTransport, context_id: str, origin: str, *, allowed: bool
+) -> None:
+    """Tell the meeting's site up front whether it may have a camera and microphone.
 
-    The sandbox's Chromium has neither, and a denied permission makes Meet and
-    Teams offer to continue without them instead of waiting on a prompt nobody
-    answers. A browser that refuses the command still works: the bot dismisses
-    the dialog.
+    The sandbox's Chromium has neither. Without the avatar camera a denied
+    permission makes Meet and Teams offer to continue without them instead of
+    waiting on a prompt nobody answers; with it, the granted devices are the
+    avatar's canvas and a silent microphone, and no real device is reached. A
+    browser that refuses the command still works: the bot dismisses the dialog.
     """
     for name in ("camera", "microphone"):
         try:
@@ -159,7 +162,7 @@ async def _deny_devices(transport: CDPTransport, context_id: str, origin: str) -
                 "Browser.setPermission",
                 {
                     "permission": {"name": name},
-                    "setting": "denied",
+                    "setting": "granted" if allowed else "denied",
                     "origin": origin,
                     "browserContextId": context_id,
                 },
@@ -178,6 +181,7 @@ async def meet_page(
     origin: str,
     cookies: list[dict[str, JsonValue]] | None = None,
     record_audio: bool = False,
+    camera: str | None = None,
 ) -> AsyncGenerator[OpenedPage]:
     """Open the meeting's own browser, yield a blank tab in it, and end it all on exit.
 
@@ -187,7 +191,9 @@ async def meet_page(
     camera or microphone. `cookies` - a member's saved Google sign-in - are set in
     the browser before the tab opens, so Meet sees a signed-in account and not a guest.
     With `record_audio` the tab is given :data:`_audio.CAPTURE_JS` before its first
-    document, so the bot can record the call once it starts to.
+    document, so the bot can record the call once it starts to. `camera` is a
+    :func:`_camera.camera_js` script, given to the tab the same way, which shows
+    the agent's animated avatar as the bot's camera.
     """
     name = session_name(meeting_id)
     granted = min(lifetime_seconds, MAX_LIFETIME_SECONDS, await max_lifetime(target))
@@ -206,7 +212,9 @@ async def meet_page(
             )
             async with await browser.connect() as connection:
                 session = connection.browser
-                await _deny_devices(connection.transport, session.context_id, origin)
+                await _set_devices(
+                    connection.transport, session.context_id, origin, allowed=camera is not None
+                )
                 if cookies:
                     await connection.transport.call(
                         "Storage.setCookies",
@@ -222,12 +230,13 @@ async def meet_page(
                 session_id = attached.get("sessionId")
                 if not isinstance(session_id, str):
                     raise BrowserError("The browser did not attach to the meeting tab")
-                if record_audio:
-                    await connection.transport.call(
-                        "Page.addScriptToEvaluateOnNewDocument",
-                        {"source": _audio.CAPTURE_JS},
-                        session_id=session_id,
-                    )
+                for source in (_audio.CAPTURE_JS if record_audio else None, camera):
+                    if source is not None:
+                        await connection.transport.call(
+                            "Page.addScriptToEvaluateOnNewDocument",
+                            {"source": source},
+                            session_id=session_id,
+                        )
                 yield OpenedPage(CdpMeetPage(connection.transport, session_id), granted)
         finally:
             with anyio.CancelScope(shield=True):

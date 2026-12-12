@@ -29,16 +29,17 @@ from app.db.models.meeting import (
 )
 from app.db.session import get_worker_db_context
 from app.repositories import background_job as background_job_repo
-from app.repositories import meeting_repo
+from app.repositories import agent_repo, meeting_repo
 from app.services import browser_sign_in
 from app.services.access import member_context
-from app.services.meetings import _browser, chat, transcripts
+from app.services.meetings import _browser, _camera, chat, transcripts
 from app.services.meetings._audio import AudioClip
 from app.services.meetings._bot import (
     BotOutcome,
     BotSettings,
     CaptionLine,
     ChatMessage,
+    ChatTurn,
     MeetingBot,
     Reply,
 )
@@ -175,23 +176,24 @@ class _Reports:
                     return True
             return meeting.stop_requested_at is not None
 
-    async def chat(self, messages: list[ChatMessage]) -> list[Reply]:
+    async def chat(self, messages: list[ChatMessage]) -> ChatTurn:
         async with self.sessions() as db:
             meeting = await meeting_repo.get(
                 db, self.meeting_id, organization_id=self.organization_id
             )
             if meeting is None or meeting.status != MeetingStatus.IN_CALL.value:
-                return []
+                return ChatTurn([], waiting=False)
             await chat.take_chat(
                 db,
                 meeting,
                 [(message.sender, message.text) for message in messages],
                 at=datetime.now(UTC),
             )
-            return [
+            replies = [
                 Reply(row.id, row.reply or chat.FAILED_REPLY)
                 for row in await meeting_repo.due_replies(db, meeting.id)
             ]
+            return ChatTurn(replies, waiting=await meeting_repo.has_open_questions(db, meeting.id))
 
     async def replied(self, reply: Reply, *, sent: bool) -> None:
         async with self.sessions() as db:
@@ -211,6 +213,8 @@ class _Admitted:
     settings: BotSettings
     signed_in_as: UUID | None
     """The member whose saved Google sign-in the bot starts with, if it may use one."""
+    camera: str | None = None
+    """The script that shows the agent's animated avatar as the bot's camera, if it shows one."""
 
 
 GOOGLE_SITE = "google.com"
@@ -247,6 +251,7 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
         return BotOutcome(
             MeetingLeaveReason.ERROR, "The sandbox host is no longer a sandboxd host."
         )
+    camera = await _camera_for(db, meeting)
     return _Admitted(
         _browser.SandboxTarget(connection.row.base_url, connection.token),
         _bot_for(meeting.platform),
@@ -258,9 +263,23 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
             caption_language=meeting.caption_language,
             audio_days=settings.MEETING_AUDIO_RETENTION_DAYS if meeting.records_audio else None,
             answers_chat=meeting.answers_chat,
+            avatar=camera is not None,
         ),
         meeting.user_id if meeting.signed_in and _holds_sign_ins(connection.row.base_url) else None,
+        camera,
     )
+
+
+async def _camera_for(db: AsyncSession, meeting: Meeting) -> str | None:
+    """The camera script showing the sending agent's blob, as it looks now; none without the agent."""
+    agent = (
+        await agent_repo.get(db, meeting.agent_id, organization_id=meeting.organization_id)
+        if meeting.shows_avatar and meeting.agent_id is not None
+        else None
+    )
+    if agent is None:
+        return None
+    return _camera.camera_js(_camera.avatar_for(agent.slug, agent.avatar_color), agent.name)
 
 
 def _holds_sign_ins(base_url: str) -> bool:
@@ -328,6 +347,7 @@ async def run_meeting(
             origin=f"https://{urlsplit(admitted.settings.url).netloc}",
             cookies=cookies,
             record_audio=admitted.settings.audio_days is not None,
+            camera=admitted.camera,
         ) as opened:
             settings, cut_short = _within(
                 replace(admitted.settings, signed_in=bool(cookies)), opened.lifetime_seconds

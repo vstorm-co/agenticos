@@ -205,6 +205,7 @@ _JOIN = Target(
 )
 """Join now - enabled once the guest is named, and disabled again once pressed."""
 _CAMERA_ON = button("^Turn camera off")
+_CAMERA_OFF = button("^Turn camera on")
 _MICROPHONE_ON = button("^Mute (?:mic|microphone)\\b")
 _LOBBY = _text(
     "let you in soon|will let you in shortly|let people in the meeting know you[\u2019']re waiting"
@@ -303,9 +304,11 @@ class TeamsBot(MeetingBot):
             await self.sleep(0.5)
 
     async def _mute(self) -> None:
-        """Turn the camera and microphone off where Teams offers to; never turns one on."""
-        for device in (_CAMERA_ON, _MICROPHONE_ON):
+        """Turn the microphone off, and the camera off - or on, when it shows the agent's avatar."""
+        for device in (_MICROPHONE_ON,) if self.settings.avatar else (_CAMERA_ON, _MICROPHONE_ON):
             await self._press(device)
+        if self.settings.avatar:
+            await self._press(_CAMERA_OFF)
 
     async def _turn_captions_on(self) -> None:
         """Press the Captions toggle while it reads off: on the toolbar, in More, or in Language and speech.

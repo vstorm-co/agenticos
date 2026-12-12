@@ -59,6 +59,7 @@ def meeting(**changes: object) -> SimpleNamespace:
         "transcript_lines": 0,
         "records_audio": True,
         "answers_chat": True,
+        "shows_avatar": True,
         "final_status": None,
         "current_version": 1,
         "leave_reason": None,
@@ -364,7 +365,7 @@ class TestCapability:
     def test_the_instructions_name_the_guest_the_sign_in_and_say_it_is_only_sent(self):
         instructions = GoogleMeet(GoogleMeetConfig(guest_name="Ann's notes")).get_instructions()
 
-        assert '"Ann\'s notes"' in instructions
+        assert 'a guest named "Ann\'s notes"' in instructions
         assert "not that it joined" in instructions
         assert "kept a Google sign-in" in instructions
         assert "joined_as_account true" in instructions
@@ -378,11 +379,23 @@ class TestCapability:
         assert ("speech to text on its recorded audio" in instructions) is record_audio
         assert "names and words can be wrong" in instructions
 
+    def test_a_bot_with_no_name_of_its_own_joins_with_the_agents(self):
+        instructions = GoogleMeet(GoogleMeetConfig()).get_instructions()
+
+        assert instructions.count("a guest with your own name") == 2
+
+    @pytest.mark.parametrize("show_avatar", [True, False])
+    def test_the_instructions_mention_the_avatar_only_when_the_camera_shows_it(self, show_avatar):
+        instructions = GoogleMeet(GoogleMeetConfig(show_avatar=show_avatar)).get_instructions()
+
+        assert ("camera shows your avatar" in instructions) is show_avatar
+
     @pytest.mark.parametrize("answer_in_chat", [True, False])
     def test_the_instructions_say_who_can_ask_in_the_chat_only_when_it_answers(
         self, answer_in_chat
     ):
-        instructions = GoogleMeet(GoogleMeetConfig(answer_in_chat=answer_in_chat)).get_instructions()
+        config = GoogleMeetConfig(answer_in_chat=answer_in_chat)
+        instructions = GoogleMeet(config).get_instructions()
 
         assert ("organization accounts only" in instructions) is answer_in_chat
 
