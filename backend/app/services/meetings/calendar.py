@@ -385,9 +385,7 @@ class MeetingCalendarService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def upcoming(
-        self, ctx: AuthContext, *, days: int = UPCOMING_DAYS
-    ) -> UpcomingMeetingList:
+    async def upcoming(self, ctx: AuthContext, *, days: int = UPCOMING_DAYS) -> UpcomingMeetingList:
         """The calls on the caller's calendars in the coming `days`, with the bot due for each."""
         user_id = member_of(ctx)
         now = datetime.now(UTC)

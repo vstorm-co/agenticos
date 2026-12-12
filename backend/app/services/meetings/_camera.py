@@ -250,4 +250,6 @@ def camera_js(avatar: Avatar, name: str) -> str:
 
 def status_js(status: BotStatus) -> str:
     """Tell the camera what the bot is doing; true once it is drawing it."""
-    return f"!!(window.__agenticosCamera && window.__agenticosCamera.set({json.dumps(status.value)}))"
+    return (
+        f"!!(window.__agenticosCamera && window.__agenticosCamera.set({json.dumps(status.value)}))"
+    )

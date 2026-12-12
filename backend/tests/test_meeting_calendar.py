@@ -93,7 +93,7 @@ class TestGoogleEvents:
         [
             {"conferenceData": {"entryPoints": [{"entryPointType": "video", "uri": TEAMS}]}},
             {"location": f"Online: {TEAMS}."},
-            {"description": f"<a href=\"{TEAMS}\">Join</a>"},
+            {"description": f'<a href="{TEAMS}">Join</a>'},
         ],
     )
     def test_a_link_is_found_in_the_conference_location_or_description(self, where):

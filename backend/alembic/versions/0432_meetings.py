@@ -683,9 +683,7 @@ def _calendar() -> None:
         _fk("meeting_calendar_settings", "user_id", "users.id", "CASCADE"),
         _fk("meeting_calendar_settings", "agent_id", "agents.id", "SET NULL"),
         sa.PrimaryKeyConstraint("id", name=op.f("meeting_calendar_settings_pkey")),
-        sa.UniqueConstraint(
-            "organization_id", "user_id", name="uq_meeting_calendar_settings_user"
-        ),
+        sa.UniqueConstraint("organization_id", "user_id", name="uq_meeting_calendar_settings_user"),
     )
     op.create_table(
         "meeting_calendar_joins",

@@ -120,9 +120,7 @@ async def take_chat(
 
 async def _prompt(db: AsyncSession, meeting: Meeting, question: MeetingChatMessage) -> str:
     names = await meeting_repo.speaker_names(db, meeting.id)
-    lines = await meeting_repo.list_lines(
-        db, meeting.id, version=LIVE_VERSION, last=QUESTION_LINES
-    )
+    lines = await meeting_repo.list_lines(db, meeting.id, version=LIVE_VERSION, last=QUESTION_LINES)
     earlier = [
         message
         for message in await meeting_repo.list_chat(db, meeting.id, last=QUESTION_CHAT + 1)

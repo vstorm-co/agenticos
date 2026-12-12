@@ -525,9 +525,7 @@ class TestAssistantSettings:
         assert response.status_code == 422
 
     @pytest.mark.parametrize("scope", ["series", "projects"])
-    async def test_a_series_or_project_reads_null_until_set_and_is_replaced(
-        self, services, scope
-    ):
+    async def test_a_series_or_project_reads_null_until_set_and_is_replaced(self, services, scope):
         scope_id = uuid.uuid4()
         method = "series" if scope == "series" else "project"
         setattr(services.assistant, f"{method}_settings", AsyncMock(return_value=None))

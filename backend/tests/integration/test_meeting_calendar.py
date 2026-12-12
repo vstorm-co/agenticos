@@ -107,9 +107,7 @@ def event(
         starts_at=starts_at,
         ends_at=starts_at + timedelta(minutes=minutes),
         # Lower case, as the calendar readers write them.
-        attendees=[
-            {"email": email.lower(), "name": email.split("@")[0]} for email in addresses
-        ],
+        attendees=[{"email": email.lower(), "name": email.split("@")[0]} for email in addresses],
         declined=declined,
     )
 
@@ -122,9 +120,7 @@ async def rule(db: AsyncSession, world: World, auto_join: AutoJoin, **kwargs) ->
 
 
 async def joins(db: AsyncSession) -> dict[str, MeetingCalendarJoin]:
-    rows = await db.scalars(
-        select(MeetingCalendarJoin).execution_options(populate_existing=True)
-    )
+    rows = await db.scalars(select(MeetingCalendarJoin).execution_options(populate_existing=True))
     return {row.event_key.split(":", 1)[1]: row for row in rows.all()}
 
 
@@ -537,7 +533,6 @@ class TestTheSweep:
             "meeting_calendar_sync_failed",
             "meeting_calendar_join_failed",
         }
-
 
     async def test_a_join_settled_since_it_was_listed_is_left_alone(
         self, db, world, calendars, monkeypatch

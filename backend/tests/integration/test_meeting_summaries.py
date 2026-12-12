@@ -209,9 +209,7 @@ class TestSettings:
 
         assert settings == summaries.DEFAULT_SETTINGS
 
-    async def test_the_narrowest_scope_wins_field_by_field_and_instructions_add_up(
-        self, db, world
-    ):
+    async def test_the_narrowest_scope_wins_field_by_field_and_instructions_add_up(self, db, world):
         launch = await project(db, world.ctx.user_id, world.ctx.organization_id)
         meeting = await held(db, world)
         meeting.project_id = launch.id
@@ -294,9 +292,7 @@ class TestQueueing:
         assert await queue_summary(db, meeting, created_by=None) is None
         assert await meeting_repo.list_summaries(db, meeting.id) == []
 
-    async def test_a_call_waiting_for_its_pass_is_summarized_when_the_pass_is_lost(
-        self, db, world
-    ):
+    async def test_a_call_waiting_for_its_pass_is_summarized_when_the_pass_is_lost(self, db, world):
         meeting = await held(db, world)
         meeting.final_status = FinalPassStatus.QUEUED.value
         await db.commit()
@@ -619,9 +615,7 @@ class TestWhatIsKept:
         assert (summary.status, summary.error, summary.run_id) == ("failed", "No model", run.id)
         assert (await reread(db, meeting)).current_summary is None
 
-    async def test_an_owner_who_left_the_organization_gets_no_summary(
-        self, db, world, monkeypatch
-    ):
+    async def test_an_owner_who_left_the_organization_gets_no_summary(self, db, world, monkeypatch):
         meeting = await held(db, world)
         summary = await queued(db, world, meeting)
         await db.execute(
@@ -1029,9 +1023,7 @@ class TestAskingAgain:
 
 
 class TestActionItems:
-    async def test_adding_items_writes_them_to_the_owners_board_once(
-        self, db, world, monkeypatch
-    ):
+    async def test_adding_items_writes_them_to_the_owners_board_once(self, db, world, monkeypatch):
         meeting = await held(db, world)
         await MeetingRecordService(db).add_participant(
             world.ctx,
