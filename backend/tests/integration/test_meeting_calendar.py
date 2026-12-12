@@ -195,6 +195,24 @@ class TestUpcoming:
 
         assert {key: join.status for key, join in (await joins(db)).items()} == {"mine": "skipped"}
 
+    async def test_a_call_skipped_on_one_calendar_stays_skipped_when_moved_on_both(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.ALL)
+        was = event()
+        calendars.events = [was]
+        calendars.elsewhere = [replace(was, event_key=f"{OTHER_ACCOUNT}:mine")]
+        await MeetingCalendarService(db).skip(world.ctx, f"{OTHER_ACCOUNT}:mine")
+        await db.commit()
+        moved = event(starts_in=timedelta(hours=6))
+        calendars.events = [moved]
+        calendars.elsewhere = [replace(moved, event_key=f"{OTHER_ACCOUNT}:mine")]
+
+        await sweep(db)
+
+        [(key, join)] = (await joins(db)).items()
+        assert (key, join.status, join.starts_at) == ("mine", "skipped", moved.starts_at)
+
     async def test_a_member_without_settings_lists_none(self, db, world, calendars):
         listed = await MeetingCalendarService(db).upcoming(world.ctx)
 

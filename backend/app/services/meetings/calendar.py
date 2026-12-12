@@ -754,10 +754,11 @@ async def _sync_member(
     # calendars is reduced to one: the copy kept may come from another account.
     for join in joins.values():
         event = read.occurrences.get(join.event_key)
-        if event is None or join.status not in {
-            CalendarJoinStatus.SCHEDULED,
-            CalendarJoinStatus.CANCELLED,
-        }:
+        if event is None or join.status in {CalendarJoinStatus.SENT, CalendarJoinStatus.FAILED}:
+            continue
+        if join.status == CalendarJoinStatus.SKIPPED:
+            # Still skipped when moved, and still keeping the rule off the call's other copies.
+            _keep_in_step(join, event)
             continue
         wants = rule_wants(settings, event)
         _keep_in_step(join, event)
