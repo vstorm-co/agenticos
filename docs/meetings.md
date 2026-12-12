@@ -22,8 +22,11 @@ There are three ways to send one:
   the member's connected Google and Outlook calendars, with **Send bot** and
   **Skip** for each. A rule sends a bot without being asked: to every call, to
   every call with three or more people, or only to the series the member follows.
-  A moved call moves its bot, and a cancelled or declined one cancels it. A call
-  the member skipped is never joined by their rule.
+  A moved call moves its bot, even past the days the rule looks ahead, and one its
+  organizer cancelled gets no bot. A call the member declined gets none from the
+  rule, but one they send still goes. A call the member skipped, on any of their
+  calendars, is never joined by their rule, and changing the rule calls off at once
+  the bots it no longer sends.
 
 The calendars are the member's own [connected accounts](integrations.md), read
 with their consent. An organization account is never used.
@@ -68,11 +71,16 @@ days only to transcribe it:
   the [speech to text](models.md) of the agent or the organization;
 - after the call, the whole recording is transcribed once more into a second
   version. It becomes the one read only when the call had no captions at all;
-  otherwise it waits beside the captions for the owner to choose.
+  otherwise it waits beside the captions for the owner to choose. When it fails
+  or cannot run, the meeting's page says why, and the owner can **Transcribe
+  again** while the recording is kept.
 
-The owner can correct lines, name a speaker, and choose which version is read.
-Every correction is kept with what it changed. A transcript is the platform's
-speech recognition, so names and words can be wrong.
+Once nothing more is written into it, the owner can correct a line, say who a
+speaker is (with an e-mail, which links them to that member), and choose which
+version is read. A correction made after someone else's newer change is refused,
+and what was typed stays to save again. **Changes** on the meeting's page lists
+every correction with what it changed. A transcript is the platform's speech
+recognition, so names and words can be wrong.
 
 ## Summaries and action items { #summaries }
 
@@ -80,7 +88,7 @@ When the transcript stops changing, the meeting assistant writes a summary, the
 decisions taken and the action items it heard, each with the line it was said in.
 It runs as the meeting's owner on the organization's model and budget, and its run
 is in Activity. For a meeting in a series it also reads the previous meeting's
-summary.
+summary. A transcript too long for one summary keeps its start and its end.
 
 Where the first summary goes is set per meeting, per series or per project:
 
@@ -93,8 +101,23 @@ Where the first summary goes is set per meeting, per series or per project:
 | Remember decisions | off | Keeps the decisions in the project's or the agent's memory |
 | Add clear tasks | off | Adds the action items the assistant is sure of to a task board |
 
-The owner can edit a summary, ask for another one, and add action items to a task
-board or dismiss them on the meeting's page.
+**Add clear tasks** adds an item only when the assistant is sure of it, it names a
+line the assistant read, and its owner is a participant matched to an account by
+e-mail. On the owner's private board, only their own items are added. Every other
+item waits as a proposal.
+
+The first summary does nothing on its own, and says why on the meeting's page,
+when the transcription of the recording failed or could not run, or when the
+meeting's project, settings, attachments or transcript changed while it was written.
+It is still ready to read, and its owner adds its items by hand.
+
+On the meeting's page the owner edits the summary read (its text and its decisions),
+asks for another one in any preset, and adds action items to a task board or
+dismisses them. Only the first summary becomes the one read by itself: a later one
+waits beside it, and the owner can compare the two before choosing it. A summary
+that failed is shown with its reason, even when it was the first. Each action item
+links to the line it was said in, in the transcript version its summary read, and
+so does the task it becomes.
 
 ## The Meetings page { #the-meetings-page }
 

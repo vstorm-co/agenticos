@@ -1,5 +1,5 @@
 ---
-source_sha: "d4aa5e642a3d"
+source_sha: "2aa8187cd7b3"
 ---
 
 # Spotkania { #meetings }
@@ -26,9 +26,12 @@ Bota można wysłać na trzy sposoby:
   tygodnia z połączonych kalendarzy Google i Outlook członka, z przyciskami
   **Wyślij bota** i **Pomiń** przy każdym. Reguła wysyła bota bez pytania: na każde
   spotkanie, na każde spotkanie z co najmniej trzema osobami albo tylko na serie,
-  które członek obserwuje. Przeniesione spotkanie przenosi bota, a odwołane albo
-  odrzucone go anuluje. Na spotkanie, które członek pominął, jego reguła nigdy
-  bota nie wyśle.
+  które członek obserwuje. Przeniesione spotkanie przenosi bota, także poza dni, na
+  które reguła patrzy naprzód, a spotkanie odwołane przez organizatora nie dostaje
+  bota. Na spotkanie odrzucone przez członka reguła bota nie wyśle, ale bot wysłany
+  przez niego ręcznie pójdzie. Na spotkanie, które członek pominął w którymkolwiek
+  ze swoich kalendarzy, jego reguła nigdy bota nie wyśle, a zmiana reguły od razu
+  odwołuje boty, których już nie wysyła.
 
 Kalendarze to własne [połączone konta](integrations.md) członka, czytane za jego
 zgodą. Konto organizacji nigdy nie jest używane.
@@ -74,10 +77,15 @@ po to, by go przepisać:
   [mową na tekst](models.md) agenta albo organizacji;
 - po spotkaniu całe nagranie jest przepisywane jeszcze raz, do drugiej wersji.
   Staje się czytaną tylko wtedy, gdy spotkanie nie miało żadnych napisów; w
-  przeciwnym razie czeka obok napisów, aż właściciel wybierze.
+  przeciwnym razie czeka obok napisów, aż właściciel wybierze. Gdy się nie uda
+  albo nie może się odbyć, strona spotkania podaje przyczynę, a właściciel może
+  **Przepisać ponownie**, póki nagranie jest przechowywane.
 
-Właściciel może poprawiać wiersze, nazwać mówcę i wybrać, która wersja jest
-czytana. Każda poprawka jest zachowywana razem z tym, co zmieniła. Transkrypcja to
+Gdy nic więcej się do niej nie dopisuje, właściciel może poprawić wiersz, powiedzieć,
+kim jest mówca (z adresem e-mail, który łączy go z tym członkiem), i wybrać, która
+wersja jest czytana. Poprawka zrobiona po nowszej zmianie kogoś innego jest
+odrzucana, a wpisany tekst zostaje do ponownego zapisania. **Zmiany** na stronie
+spotkania pokazują każdą poprawkę razem z tym, co zmieniła. Transkrypcja to
 rozpoznawanie mowy, więc imiona i słowa mogą być błędne.
 
 ## Podsumowania i zadania { #summaries }
@@ -86,7 +94,8 @@ Gdy transkrypcja przestaje się zmieniać, asystent spotkań pisze podsumowanie,
 podjęte decyzje i zadania, które usłyszał, każde z wierszem, w którym padło.
 Działa jako właściciel spotkania, na modelu i budżecie organizacji, a jego
 uruchomienie jest w Aktywności. Przy spotkaniu z serii czyta też podsumowanie
-poprzedniego spotkania.
+poprzedniego spotkania. Transkrypcja zbyt długa na jedno podsumowanie zachowuje
+początek i koniec.
 
 Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu:
 
@@ -99,8 +108,23 @@ Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo proje
 | Zapamiętaj decyzje | wyłączone | Zapisuje decyzje w pamięci projektu albo agenta |
 | Dodaj pewne zadania | wyłączone | Dodaje zadania, których asystent jest pewien, do tablicy zadań |
 
-Na stronie spotkania właściciel może edytować podsumowanie, poprosić o kolejne oraz
-dodać zadania do tablicy zadań albo je odrzucić.
+**Dodaj pewne zadania** dodaje zadanie tylko wtedy, gdy asystent jest go pewien,
+wskazuje wiersz, który asystent przeczytał, a jego wykonawca to uczestnik
+dopasowany do konta po adresie e-mail. Na prywatnej tablicy właściciela trafiają
+tylko jego własne zadania. Każde inne czeka jako propozycja.
+
+Pierwsze podsumowanie nic nie robi samo i podaje przyczynę na stronie spotkania,
+gdy przepisanie nagrania się nie udało albo nie mogło się odbyć, albo gdy projekt,
+ustawienia, załączniki lub transkrypcja spotkania zmieniły się w trakcie pisania.
+Nadal można je przeczytać, a właściciel dodaje jego zadania ręcznie.
+
+Na stronie spotkania właściciel edytuje czytane podsumowanie (jego tekst i decyzje),
+prosi o kolejne w dowolnym presecie oraz dodaje zadania do tablicy zadań albo je
+odrzuca. Samo staje się czytanym tylko pierwsze podsumowanie: kolejne czeka obok, a
+właściciel może je porównać przed wyborem. Podsumowanie, którego nie udało się
+napisać, jest pokazywane z przyczyną, także gdy było pierwsze. Każde zadanie
+prowadzi do wiersza, w którym padło, w wersji transkrypcji przeczytanej przez jego
+podsumowanie, i tak samo zadanie, które z niego powstaje.
 
 ## Strona Spotkania { #the-meetings-page }
 

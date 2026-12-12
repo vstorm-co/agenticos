@@ -30,8 +30,14 @@ import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import AppException
-from app.db.models.meeting import FinalPassStatus, LineSource, Meeting, TranscriptOrigin
+from app.core.exceptions import AppException, ConflictError
+from app.db.models.meeting import (
+    FinalPassStatus,
+    LineSource,
+    Meeting,
+    MeetingTranscriptVersion,
+    TranscriptOrigin,
+)
 from app.db.session import get_worker_db_context
 from app.repositories import agent_repo, meeting_repo, organization_repo
 from app.services import transcription_usage
@@ -113,7 +119,7 @@ async def after_call(db: AsyncSession, meeting: Meeting) -> None:
         await enqueue(
             db,
             TRANSCRIBE_MEETING,
-            TranscribeMeeting(organization_id=meeting.organization_id, meeting_id=meeting.id),
+            _queue_final_pass(meeting),
             organization_id=meeting.organization_id,
             dedupe_key=final_job_key(meeting.id),
         )
@@ -125,6 +131,47 @@ async def after_call(db: AsyncSession, meeting: Meeting) -> None:
     await db.flush()
     if status is not FinalPassStatus.QUEUED:
         await queue_summary(db, meeting, created_by=None)
+
+
+_RETRIED = frozenset({FinalPassStatus.FAILED.value, FinalPassStatus.UNAVAILABLE.value})
+"""The pass statuses a recording is transcribed again from."""
+
+
+def _queue_final_pass(meeting: Meeting) -> TranscribeMeeting:
+    return TranscribeMeeting(organization_id=meeting.organization_id, meeting_id=meeting.id)
+
+
+async def transcribe_again(db: AsyncSession, meeting: Meeting) -> None:
+    """Queue the recording's transcription again, after it failed or could not run.
+
+    The caller holds the meeting's row. The new pass writes a version of its own;
+    the summary already written stays, and its owner asks for another of it.
+
+    Raises:
+        ConflictError: Nothing to run it on: no recording, deleted or past its
+            retention, or a pass that did not fail.
+    """
+    expired = meeting.audio_expires_at is not None and meeting.audio_expires_at <= datetime.now(UTC)
+    if (
+        meeting.final_status not in _RETRIED
+        or meeting.audio_segments == 0
+        or meeting.audio_deleted_at is not None
+        or expired
+    ):
+        raise ConflictError(
+            message="This meeting has no recording left to transcribe again",
+            details={"meeting_id": meeting.id, "final_status": meeting.final_status},
+        )
+    meeting.final_status = FinalPassStatus.QUEUED.value
+    meeting.final_error = None
+    await enqueue(
+        db,
+        TRANSCRIBE_MEETING,
+        _queue_final_pass(meeting),
+        organization_id=meeting.organization_id,
+        dedupe_key=final_job_key(meeting.id),
+    )
+    await db.flush()
 
 
 async def store_clips(
@@ -348,6 +395,15 @@ def _erased(meeting: Meeting) -> bool:
     return meeting.audio_deleted_at is not None or meeting.transcript_erased_at is not None
 
 
+def _pass_open(meeting: Meeting, version: MeetingTranscriptVersion) -> bool:
+    """Whether the final pass writing `version` still runs over a recording that is kept."""
+    return (
+        meeting.final_status == FinalPassStatus.RUNNING.value
+        and meeting.audio_deleted_at is None
+        and version.status == "building"
+    )
+
+
 def speaker_in(minute: _Minute, captions: list[tuple[datetime, str]]) -> str:
     """The one speaker the captions named during `minute`, or `""` when they named none or several."""
     end = minute.started_at + timedelta(milliseconds=minute.duration_ms)
@@ -385,6 +441,24 @@ async def _end(
     )
     await db.refresh(meeting)
     await summarize_once_heard(db, meeting)
+
+
+AUDIO_DELETED_ERROR = "The recording was deleted before it was transcribed."
+
+
+async def stop_final_pass(db: AsyncSession, meeting: Meeting) -> bool:
+    """End a final pass whose recording was just deleted; whether one was queued or running.
+
+    The caller holds the meeting's row. The version it was writing keeps the lines
+    already heard and reads as failed; the summary that waited for it is not queued
+    here, as the caller may be deleting the transcript too.
+    """
+    if meeting.final_status not in (FinalPassStatus.QUEUED.value, FinalPassStatus.RUNNING.value):
+        return False
+    await meeting_repo.abandon_final_versions(db, meeting.id, error=AUDIO_DELETED_ERROR)
+    meeting.final_status = FinalPassStatus.UNAVAILABLE.value
+    meeting.final_error = None
+    return True
 
 
 async def settle_lost_final_pass(
@@ -469,7 +543,7 @@ async def _transcribe_minutes(
                 db, payload.meeting_id, organization_id=payload.organization_id
             )
             version = await meeting_repo.get_version(db, payload.meeting_id, number)
-            if meeting is None or version is None:
+            if meeting is None or version is None or not _pass_open(meeting, version):
                 return
             try:
                 content = await files.load(minute.storage_path)
@@ -484,12 +558,11 @@ async def _transcribe_minutes(
             except AppException as exc:
                 await _fail(db, meeting.id, number, exc.message)
                 return
-            # Deleted while the minute was heard - the meeting, or its transcript with
-            # this version: its lines would have nowhere to go.
-            if (
-                await meeting_repo.lock(db, meeting.id) is None
-                or await meeting_repo.get_version(db, meeting.id, number) is None
-            ):
+            # Deleted while the minute was heard - the meeting, its recording, or its
+            # transcript with this version: the lines must not come back.
+            locked = await meeting_repo.lock(db, meeting.id)
+            version = await meeting_repo.get_version(db, meeting.id, number)
+            if locked is None or version is None or not _pass_open(locked, version):
                 return
             if text:
                 await meeting_repo.add_version_lines(
@@ -537,6 +610,8 @@ async def purge_expired_audio(
                     continue
                 await meeting_repo.delete_segments(db, meeting_id)
                 meeting.audio_deleted_at = now
+                if await stop_final_pass(db, meeting):
+                    await summarize_once_heard(db, meeting)
             purged += 1
         except Exception:
             logger.warning(

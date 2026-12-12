@@ -23,11 +23,14 @@ final transcript pass does beside corrected lines.
 """
 
 import logging
+from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time
+from itertools import accumulate
 from typing import Annotated
+from urllib.parse import urlencode
 from uuid import UUID
 
 import anyio
@@ -43,11 +46,14 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.meeting import (
     AssistantPreset,
     CandidateState,
+    FinalPassStatus,
     Meeting,
     MeetingAssistantSettings,
     MeetingChatMessage,
     MeetingSummary,
     MeetingTaskCandidate,
+    MeetingTranscriptLine,
+    SummaryHold,
     SummaryOrigin,
     SummaryStatus,
 )
@@ -65,12 +71,19 @@ logger = logging.getLogger(__name__)
 type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 TRANSCRIPT_CHARS = 400_000
-"""The most transcript one summary reads; a longer meeting is cut, and the prompt says so."""
+"""The most transcript one summary reads; a longer one loses its middle, and the prompt says so."""
+
+TRANSCRIPT_HEAD = 3
+"""A cut transcript keeps its first third and its last two thirds: decisions come at the end."""
 
 ATTACHMENT_CHARS = 20_000
+"""The most of one attachment the assistant reads."""
+
+CONTEXT_CHARS = 100_000
+"""The most of the call's chat, the previous meeting and the attachments one summary reads."""
+
 # A chat about a meeting carries its transcript in every turn's history, so less of it.
 ASK_TRANSCRIPT_CHARS = 120_000
-"""The most of one attachment the assistant reads."""
 
 PROJECTS_OFFERED = 50
 """The most projects offered for a meeting in none."""
@@ -151,14 +164,30 @@ class MeetingRecord(BaseModel):
     )
 
 
+type _Sources = tuple[UUID | None, int, int, tuple[UUID, ...]]
+"""What a summary was written from: the project, revision, transcript version and attachments."""
+
+
 @dataclass(frozen=True)
 class _Material:
     prompt: str
+    # The lines the prompt shows: an action item cites one of them or none.
     lines: frozenset[int]
     # Case-folded participant name -> the one account matched by e-mail under it.
     accounts: dict[str, UUID]
     projects: frozenset[UUID]
     settings: AssistantSettings
+    sources: _Sources
+
+
+async def _sources(db: AsyncSession, meeting: Meeting) -> _Sources:
+    attachments = await meeting_repo.list_attachments(db, meeting.id)
+    return (
+        meeting.project_id,
+        meeting.revision,
+        meeting.current_version,
+        tuple(sorted(attachment.id for attachment in attachments)),
+    )
 
 
 async def resolve_settings(db: AsyncSession, meeting: Meeting) -> AssistantSettings:
@@ -275,6 +304,25 @@ def _cut(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit] + "\n[... cut here: it is longer]"
 
 
+def _fit(rendered: Sequence[tuple[int, str]], limit: int) -> tuple[str, frozenset[int]]:
+    """The transcript within `limit`, and the lines it shows: its start and its end when longer."""
+    sizes = list(accumulate(len(text) + 1 for _, text in rendered))
+    if not sizes or sizes[-1] <= limit:
+        return "\n".join(text for _, text in rendered), frozenset(seq for seq, _ in rendered)
+    head = bisect_right(sizes, limit // TRANSCRIPT_HEAD)
+    used = sizes[head - 1] if head else 0
+    back = list(accumulate(len(text) + 1 for _, text in reversed(rendered[head:])))
+    tail = len(rendered) - bisect_right(back, limit - used)
+    shown = [*rendered[:head], *rendered[tail:]]
+    kept = [text for _, text in shown]
+    text = "\n".join([*kept[:head], f"[... {tail - head} lines cut here ...]", *kept[head:]])
+    return text, frozenset(seq for seq, _ in shown)
+
+
+def _speaker(names: dict[str, str], line: MeetingTranscriptLine) -> str:
+    return names.get(line.speaker, line.speaker) or "Unknown"
+
+
 async def _material(
     db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
 ) -> _Material:
@@ -283,9 +331,9 @@ async def _material(
     version = summary.transcript_version or meeting.current_version
     names = await meeting_repo.speaker_names(db, meeting.id)
     lines = await meeting_repo.list_lines(db, meeting.id, version=version)
-    transcript = "\n".join(
-        f"[{line.seq}] {names.get(line.speaker, line.speaker) or 'Unknown'}: {line.text}"
-        for line in lines
+    transcript, shown = _fit(
+        [(line.seq, f"[{line.seq}] {_speaker(names, line)}: {line.text}") for line in lines],
+        TRANSCRIPT_CHARS,
     )
     participants = await meeting_repo.list_participants(db, meeting.id)
     matched: dict[str, set[UUID]] = {}
@@ -302,8 +350,7 @@ async def _material(
         "People in the call: "
         + (", ".join(dict.fromkeys(p.name for p in participants)) or "not known"),
     ]
-    parts.extend(await _attachments(db, ctx, meeting))
-    parts.extend(await _previous(db, meeting))
+    context = [*await _previous(db, meeting), *await _attachments(db, ctx, meeting)]
     projects: list[tuple[UUID, str, str]] = []
     if meeting.project_id is None:
         projects = await _usable_projects(db, ctx, meeting.user_id)
@@ -317,20 +364,29 @@ async def _material(
             )
     chat = await meeting_repo.list_chat(db, meeting.id)
     if chat:
-        parts.append(
+        context.insert(
+            0,
             "## The call's chat\n\nWhat people wrote while the bot was in the call, and its replies.\n\n"
-            + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS)
+            + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS),
         )
+    # The call's chat, the previous meeting and the attachments share one budget, in that order.
+    left = CONTEXT_CHARS
+    for part in context:
+        if len(part) > left:
+            parts.append("## Left out\n\nMore attachments than one summary reads.")
+            break
+        parts.append(part)
+        left -= len(part)
     parts.append(
-        "## Transcript\n\nEach line is `[number] speaker: what they said`.\n\n"
-        + _cut(transcript, TRANSCRIPT_CHARS)
+        "## Transcript\n\nEach line is `[number] speaker: what they said`.\n\n" + transcript
     )
     return _Material(
         prompt="\n\n".join(parts),
-        lines=frozenset(line.seq for line in lines),
+        lines=shown,
         accounts=accounts,
         projects=frozenset(pid for pid, _, _ in projects),
         settings=settings,
+        sources=await _sources(db, meeting),
     )
 
 
@@ -469,9 +525,29 @@ async def summarize(
             summary.status = SummaryStatus.FAILED.value
             summary.error = failure
             return
+        summary.held = await _hold(db, meeting, material)
         candidates = await _record(db, meeting, summary, record, material)
         if summary.created_by_user_id is None:
             await _deliver(db, ctx, meeting, summary, candidates, material.settings)
+
+
+async def _hold(db: AsyncSession, meeting: Meeting, material: _Material) -> str | None:
+    """Why the summary may do nothing on its own, read once the assistant answered.
+
+    The material was read in an earlier transaction: a project, settings or sources
+    changed since make the answer one for its owner to review, as does a transcript
+    the recording's transcription never completed, when the agent records the call.
+    """
+    if await _sources(db, meeting) != material.sources or (
+        await resolve_settings(db, meeting) != material.settings
+    ):
+        return SummaryHold.CHANGED.value
+    if meeting.records_audio and meeting.final_status in (
+        FinalPassStatus.FAILED.value,
+        FinalPassStatus.UNAVAILABLE.value,
+    ):
+        return SummaryHold.TRANSCRIPT_INCOMPLETE.value
+    return None
 
 
 async def _run(
@@ -546,8 +622,10 @@ async def _record(
         if meeting.current_summary is None
         else await meeting_repo.get_summary(db, meeting.id, meeting.current_summary)
     )
-    if current is None or current.origin != SummaryOrigin.EDIT.value:
+    # Only the first summary is read on its own; a later one waits for its owner to choose it.
+    if current is None:
         meeting.current_summary = summary.number
+        meeting.revision += 1
     return await meeting_repo.add_candidates(
         db,
         [
@@ -570,16 +648,22 @@ async def _record(
     )
 
 
-def meeting_path(meeting_id: UUID, *, line: int | None = None) -> str:
-    return f"/meetings/{meeting_id}" + ("" if line is None else f"?line={line}")
+def meeting_path(meeting_id: UUID, *, version: int | None = None, line: int | None = None) -> str:
+    """The meeting's page; with a line, opened on that line of the transcript version it is
+    in, since a line's number means nothing in another version."""
+    found = {"version": version, "line": line} if line is not None else {}
+    query = urlencode({key: value for key, value in found.items() if value is not None})
+    return f"/meetings/{meeting_id}" + (f"?{query}" if query else "")
 
 
-def _task_description(meeting: Meeting, candidate: MeetingTaskCandidate, *, assigned: bool) -> str:
+def _task_description(
+    meeting: Meeting, candidate: MeetingTaskCandidate, *, version: int | None, assigned: bool
+) -> str:
     """The item's details and where it came from, naming its assignee where the task cannot."""
     source = f"From the meeting “{meeting.title or 'Untitled meeting'}”"
     if candidate.assignee_name and not assigned:
         source += f", taken on by {candidate.assignee_name}"
-    link = absolute_context_url(meeting_path(meeting.id, line=candidate.line_seq))
+    link = absolute_context_url(meeting_path(meeting.id, version=version, line=candidate.line_seq))
     return "\n\n".join(part for part in (candidate.details, f"{source}: {link}") if part)
 
 
@@ -601,6 +685,11 @@ async def add_tasks(
 
     scope, scope_id = ("project", meeting.project_id) if meeting.project_id else ("private", None)
     tasks = TaskService(db)
+    # An item's line is a line of the transcript its summary was written from.
+    versions = {
+        summary.number: summary.transcript_version
+        for summary in await meeting_repo.list_summaries(db, meeting.id)
+    }
     for candidate in candidates:
         if candidate.state == CandidateState.ADDED.value:
             continue
@@ -611,7 +700,12 @@ async def add_tasks(
             ctx,
             TaskCreate(
                 title=candidate.title,
-                description=_task_description(meeting, candidate, assigned=assigned)[:9000],
+                description=_task_description(
+                    meeting,
+                    candidate,
+                    version=versions.get(candidate.summary_number),
+                    assigned=assigned,
+                )[:9000],
                 due_at=candidate.due_at,
                 assignee_user_id=candidate.assignee_user_id if scope == "project" else None,
                 scope=scope,
@@ -625,6 +719,16 @@ async def add_tasks(
     await db.flush()
 
 
+def _settled(meeting: Meeting, candidate: MeetingTaskCandidate) -> bool:
+    """Whether an action item may go to a board unasked: agreed, owned by an account, cited.
+
+    A private board gives every task to the meeting's owner, so there only theirs.
+    """
+    if not candidate.clear or candidate.assignee_user_id is None or candidate.line_seq is None:
+        return False
+    return meeting.project_id is not None or candidate.assignee_user_id == meeting.user_id
+
+
 async def _deliver(
     db: AsyncSession,
     ctx: AuthContext,
@@ -636,9 +740,13 @@ async def _deliver(
     """Deliver the first summary where the settings say; one destination refusing spoils no other."""
     from app.services.notifications import NotificationService
 
+    if summary.held is not None:
+        candidates, settings = [], replace(
+            settings, auto_add_tasks=False, post_to_conversation=False, remember_decisions=False
+        )
     if settings.auto_add_tasks:
         for candidate in candidates:
-            if not candidate.clear:
+            if not _settled(meeting, candidate):
                 continue
             try:
                 async with db.begin_nested():

@@ -131,6 +131,10 @@ class MeetingDetail(MeetingRead):
     series_id: UUID | None
     revision: int = Field(description="Send it back as `expected_revision` with a correction.")
     current_summary: int | None = Field(description="The summary read; none until one is ready.")
+    final_error: str | None = Field(
+        description="Why transcribing the recording failed, when `final_status` is `failed`."
+    )
+    audio_segments: int = Field(description="How many recorded minutes are kept.")
     audio_deleted_at: datetime | None = Field(
         description="When the recorded audio was deleted, by its owner or because it expired."
     )
@@ -408,6 +412,11 @@ class SummaryVersionRead(BaseSchema):
     transcript_version: int | None = Field(description="The transcript version it was written from")
     based_on: int | None = Field(description="The summary an edit was copied from")
     run_id: UUID | None = Field(description="The meeting assistant's run, in Activity")
+    held: str | None = Field(
+        description="Why it added no task and posted nothing on its own: `transcript_incomplete` "
+        "when transcribing the recording failed, `changed` when the meeting changed while it "
+        "was written"
+    )
     error: str | None
     created_by_user_id: UUID | None = Field(
         description="Who asked for it or edited it; none for the automatic first summary"
@@ -452,7 +461,9 @@ class SummaryEdit(BaseModel):
 
     expected_revision: int = Field(ge=0)
     body: str = Field(min_length=1, max_length=20_000)
-    decisions: list[Decision] = Field(default_factory=list, max_length=50)
+    decisions: list[Decision] | None = Field(
+        default=None, max_length=50, description="The decisions; left as they are when not sent"
+    )
 
 
 class SummaryRequest(BaseModel):
@@ -529,6 +540,9 @@ class MeetingAssistantRead(BaseSchema):
         )
 
 
+type SeriesKey = Annotated[str, StringConstraints(min_length=1, max_length=600)]
+
+
 class CalendarSettingsWrite(BaseModel):
     """Which calls on the member's calendar get a bot without being sent one."""
 
@@ -542,11 +556,21 @@ class CalendarSettingsWrite(BaseModel):
         default=None,
         description="The agent whose bot joins; none is the organization's AgenticOS agent",
     )
-    series_keys: list[Annotated[str, StringConstraints(min_length=1, max_length=600)]] = Field(
-        default_factory=list,
+    series_keys: list[SeriesKey] | None = Field(
+        default=None,
         max_length=200,
-        description="The series a `selected` rule sends a bot to, as upcoming meetings name them",
+        description="The series a `selected` rule sends a bot to, as upcoming meetings name "
+        "them; left as they are when not sent",
     )
+
+
+class SeriesFollow(BaseModel):
+    """Follow one series with a `selected` rule, or stop, leaving the others as they are."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    series_key: SeriesKey
+    follow: bool
 
 
 class CalendarSettingsRead(BaseSchema):
@@ -590,7 +614,10 @@ class UpcomingMeetingRead(BaseModel):
     ends_at: datetime
     attendees: list[str] = Field(description="The invitees' e-mail addresses")
     one_on_one: bool
-    declined: bool = Field(description="The member declined it, so no rule sends a bot")
+    declined: bool = Field(
+        description="The member declined it: no rule sends a bot, one sent by hand still goes"
+    )
+    cancelled: bool = Field(description="Its organizer cancelled it, so no bot goes to it")
     rule_sends_bot: bool = Field(description="Whether the member's rule sends a bot to it")
     join: CalendarJoinRead | None
 

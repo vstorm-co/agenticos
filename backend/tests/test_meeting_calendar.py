@@ -123,20 +123,23 @@ class TestGoogleEvents:
         assert google_event(ACCOUNT, "evt") is None
 
     @pytest.mark.parametrize(
-        "overrides",
+        ("overrides", "state"),
         [
-            {"status": "cancelled"},
-            {
-                "attendees": [
-                    {"email": "ann@example.com", "self": True, "responseStatus": "declined"}
-                ]
-            },
+            ({"status": "cancelled"}, (False, True)),
+            (
+                {
+                    "attendees": [
+                        {"email": "ann@example.com", "self": True, "responseStatus": "declined"}
+                    ]
+                },
+                (True, False),
+            ),
         ],
     )
-    def test_a_cancelled_or_declined_event_says_so(self, overrides):
+    def test_a_cancelled_and_a_declined_event_say_which(self, overrides, state):
         event = google_event(ACCOUNT, google(**overrides))
 
-        assert event is not None and event.declined
+        assert event is not None and (event.declined, event.cancelled) == state
 
     def test_a_single_event_has_no_series_and_a_long_series_id_is_dropped(self):
         single = google_event(ACCOUNT, google(recurringEventId=None))
@@ -217,12 +220,16 @@ class TestOutlookEvents:
         assert previewed is not None and previewed.url == MEET
 
     @pytest.mark.parametrize(
-        "overrides", [{"isCancelled": True}, {"responseStatus": {"response": "declined"}}]
+        ("overrides", "state"),
+        [
+            ({"isCancelled": True}, (False, True)),
+            ({"responseStatus": {"response": "declined"}}, (True, False)),
+        ],
     )
-    def test_a_cancelled_or_declined_event_says_so(self, overrides):
+    def test_a_cancelled_and_a_declined_event_say_which(self, overrides, state):
         event = outlook_event(ACCOUNT, outlook(**overrides))
 
-        assert event is not None and event.declined
+        assert event is not None and (event.declined, event.cancelled) == state
 
 
 def settings(auto_join: AutoJoin, series_keys: list[str] | None = None) -> SimpleNamespace:
@@ -230,7 +237,9 @@ def settings(auto_join: AutoJoin, series_keys: list[str] | None = None) -> Simpl
 
 
 class TestTheRule:
-    def event(self, *, people: int = 3, declined: bool = False) -> CalendarEvent:
+    def event(
+        self, *, people: int = 3, declined: bool = False, cancelled: bool = False
+    ) -> CalendarEvent:
         event = google_event(ACCOUNT, google())
         assert event is not None
         return CalendarEvent(
@@ -238,6 +247,7 @@ class TestTheRule:
                 **event.__dict__,
                 "attendees": [{"email": f"p{n}@example.com", "name": "P"} for n in range(people)],
                 "declined": declined,
+                "cancelled": cancelled,
             }
         )
 
@@ -263,6 +273,7 @@ class TestTheRule:
     def test_no_rule_and_a_declined_call_send_nothing(self):
         assert not rule_wants(None, self.event())
         assert not rule_wants(settings(AutoJoin.ALL), self.event(declined=True))
+        assert not rule_wants(settings(AutoJoin.ALL), self.event(cancelled=True))
 
 
 def account(provider: str, name: str, *, scopes: tuple[str, ...] | None = None, **kw: object):

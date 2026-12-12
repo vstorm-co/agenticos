@@ -542,6 +542,7 @@ def _assistant() -> None:
         sa.Column("proposed_project_id", _UUID, nullable=True),
         sa.Column("run_id", _UUID, nullable=True),
         sa.Column("memory_run_id", _UUID, nullable=True),
+        sa.Column("held", sa.String(length=32), nullable=True),
         sa.Column("error", sa.Text(), nullable=True),
         sa.Column("created_by_user_id", _UUID, nullable=True),
         *_timestamps(),
@@ -555,6 +556,10 @@ def _assistant() -> None:
         sa.CheckConstraint(
             "origin IN ('assistant', 'edit')",
             name=op.f("meeting_summaries_ck_meeting_summaries_origin_check"),
+        ),
+        sa.CheckConstraint(
+            "held IS NULL OR held IN ('transcript_incomplete', 'changed')",
+            name=op.f("meeting_summaries_ck_meeting_summaries_held_check"),
         ),
         sa.CheckConstraint(
             f"preset IS NULL OR preset IN ({_PRESETS})",

@@ -13,7 +13,6 @@ from app.db.models.agent import Agent
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     LIVE_VERSION,
-    FinalPassStatus,
     Meeting,
     MeetingSeries,
     MeetingTranscriptLine,
@@ -26,7 +25,7 @@ from app.services.background_jobs import enqueue
 from app.services.meetings.google_meet import meet_url
 from app.services.meetings.summaries import queue_summary
 from app.services.meetings.teams import teams_url
-from app.services.meetings.transcripts import audio_prefix
+from app.services.meetings.transcripts import audio_prefix, stop_final_pass
 from app.services.sandbox_connection import SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
 
@@ -399,13 +398,9 @@ class MeetingService:
             meeting.transcript_lines = 0
             meeting.current_version = LIVE_VERSION
             meeting.transcript_erased_at = now
-        pass_cancelled = (parts.audio or parts.transcript) and meeting.final_status in (
-            FinalPassStatus.QUEUED.value,
-            FinalPassStatus.RUNNING.value,
+        pass_cancelled = (parts.audio or parts.transcript) and await stop_final_pass(
+            self.db, meeting
         )
-        if pass_cancelled:
-            meeting.final_status = FinalPassStatus.UNAVAILABLE.value
-            meeting.final_error = None
         if parts.summary:
             runs = await meeting_repo.erase_summaries(self.db, meeting.id)
             await memory_claim_repo.delete_from_runs(

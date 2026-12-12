@@ -90,7 +90,8 @@ class MeetingAssistantService:
         current, _ = await self.summary(meeting, number=None)
         user_id = member_of(ctx)
         before = {"body": current.body, "decisions": list(current.decisions)}
-        after = {"body": data.body, "decisions": list(data.decisions)}
+        decisions = current.decisions if data.decisions is None else data.decisions
+        after = {"body": data.body, "decisions": list(decisions)}
         if before != after:
             edit = current
             if current.origin != SummaryOrigin.EDIT.value:
@@ -105,7 +106,7 @@ class MeetingAssistantService:
                     based_on=current,
                 )
             edit.body = data.body
-            edit.decisions = list(data.decisions)
+            edit.decisions = list(decisions)
             await meeting_repo.add_correction(
                 self.db,
                 meeting,

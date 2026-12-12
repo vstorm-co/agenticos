@@ -188,6 +188,15 @@ class SummaryOrigin(enum.StrEnum):
     EDIT = "edit"
 
 
+class SummaryHold(enum.StrEnum):
+    """Why a summary did nothing on its own: it is ready to read, and waits for its owner."""
+
+    TRANSCRIPT_INCOMPLETE = "transcript_incomplete"
+    """Written from the captions: transcribing the recording failed or could not run."""
+    CHANGED = "changed"
+    """The meeting's project, settings or sources changed while it was written."""
+
+
 class CandidateState(enum.StrEnum):
     PROPOSED = "proposed"
     ADDED = "added"
@@ -660,6 +669,9 @@ class MeetingSummary(Base, TimestampMixin):
             f"origin IN ({_values(SummaryOrigin)})", name="ck_meeting_summaries_origin"
         ),
         CheckConstraint(
+            f"held IS NULL OR held IN ({_values(SummaryHold)})", name="ck_meeting_summaries_held"
+        ),
+        CheckConstraint(
             f"preset IS NULL OR preset IN ({_values(AssistantPreset)})",
             name="ck_meeting_summaries_preset",
         ),
@@ -691,6 +703,8 @@ class MeetingSummary(Base, TimestampMixin):
     # The same run's id with no foreign key: run retention clears `run_id`, while the
     # decisions the run remembered still name it and go with the summary.
     memory_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    held: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    """A `SummaryHold`: why it added no task, posted nothing and kept nothing in memory."""
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

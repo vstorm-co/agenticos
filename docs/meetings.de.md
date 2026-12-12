@@ -1,5 +1,5 @@
 ---
-source_sha: "d4aa5e642a3d"
+source_sha: "2aa8187cd7b3"
 ---
 
 # Meetings { #meetings }
@@ -28,9 +28,12 @@ Es gibt drei Wege:
   **Bot senden** und **Überspringen** bei jedem. Eine Regel schickt einen Bot,
   ohne dass jemand fragt: zu jedem Anruf, zu jedem Anruf mit drei oder mehr
   Personen oder nur zu den Serien, denen das Mitglied folgt. Ein verschobener
-  Anruf verschiebt seinen Bot, ein abgesagter oder abgelehnter storniert ihn. Zu
-  einem Anruf, den das Mitglied übersprungen hat, schickt seine Regel nie einen
-  Bot.
+  Anruf verschiebt seinen Bot, auch über die Tage hinaus, die die Regel
+  vorausschaut, und ein vom Organisator abgesagter bekommt keinen Bot. Zu einem
+  Anruf, den das Mitglied abgelehnt hat, schickt die Regel keinen, ein selbst
+  gesendeter Bot geht aber trotzdem. Zu einem Anruf, den das Mitglied in einem
+  seiner Kalender übersprungen hat, schickt seine Regel nie einen Bot, und eine
+  geänderte Regel sagt die Bots, die sie nicht mehr schickt, sofort ab.
 
 Die Kalender sind die eigenen [verbundenen Konten](integrations.md) des Mitglieds,
 mit seiner Zustimmung gelesen. Ein Konto der Organisation wird nie benutzt.
@@ -82,12 +85,17 @@ auch das Audio des Anrufs auf, Minute für Minute, und bewahrt es
 - nach dem Anruf wird die ganze Aufnahme noch einmal in eine zweite Version
   transkribiert. Sie wird nur dann die gelesene, wenn der Anruf gar keine
   Untertitel hatte; sonst wartet sie neben den Untertiteln, bis der Eigentümer
-  wählt.
+  wählt. Schlägt sie fehl oder kann sie nicht laufen, nennt die Seite des
+  Meetings den Grund, und der Eigentümer kann **Erneut transkribieren**, solange
+  die Aufnahme aufbewahrt wird.
 
-Der Eigentümer kann Zeilen korrigieren, einen Sprechenden benennen und wählen,
-welche Version gelesen wird. Jede Korrektur wird mit dem aufbewahrt, was sie
-geändert hat. Ein Transkript ist Spracherkennung, also können Namen und Wörter
-falsch sein.
+Sobald nichts mehr hineingeschrieben wird, kann der Eigentümer eine Zeile
+korrigieren, sagen, wer ein Sprechender ist (mit einer E-Mail, die ihn mit diesem
+Mitglied verknüpft), und wählen, welche Version gelesen wird. Eine Korrektur nach
+der neueren Änderung eines anderen wird abgelehnt, und das Eingetippte bleibt zum
+erneuten Speichern. **Änderungen** auf der Seite des Meetings listet jede Korrektur
+mit dem, was sie geändert hat. Ein Transkript ist Spracherkennung, also können
+Namen und Wörter falsch sein.
 
 ## Zusammenfassungen und Aufgaben { #summaries }
 
@@ -96,7 +104,8 @@ Zusammenfassung, die getroffenen Entscheidungen und die Aufgaben, die er gehört
 hat, jede mit der Zeile, in der sie fiel. Er läuft als Eigentümer des Meetings auf
 dem Modell und dem Budget der Organisation, und sein Lauf steht in der Aktivität.
 Bei einem Meeting einer Serie liest er auch die Zusammenfassung des vorigen
-Meetings.
+Meetings. Ein Transkript, das für eine Zusammenfassung zu lang ist, behält Anfang
+und Ende.
 
 Wohin die erste Zusammenfassung geht, wird pro Meeting, pro Serie oder pro Projekt
 eingestellt:
@@ -110,8 +119,27 @@ eingestellt:
 | Entscheidungen merken | aus | Speichert die Entscheidungen im Gedächtnis des Projekts oder des Agenten |
 | Klare Aufgaben hinzufügen | aus | Fügt die Aufgaben, bei denen sich der Assistent sicher ist, einem Aufgabenboard hinzu |
 
-Auf der Seite des Meetings kann der Eigentümer eine Zusammenfassung bearbeiten,
-eine weitere anfordern und Aufgaben einem Aufgabenboard hinzufügen oder verwerfen.
+**Klare Aufgaben hinzufügen** fügt eine Aufgabe nur hinzu, wenn sich der Assistent
+sicher ist, sie eine Zeile nennt, die der Assistent gelesen hat, und ihre
+verantwortliche Person ein per E-Mail einem Konto zugeordneter Teilnehmer ist. Auf
+dem privaten Board des Eigentümers kommen nur seine eigenen Aufgaben hinzu. Jede
+andere wartet als Vorschlag.
+
+Die erste Zusammenfassung tut nichts von selbst und nennt auf der Seite des
+Meetings den Grund, wenn die Transkription der Aufnahme fehlschlug oder nicht
+laufen konnte, oder wenn sich Projekt, Einstellungen, Anhänge oder Transkript des
+Meetings geändert haben, während sie geschrieben wurde. Sie ist trotzdem lesbar,
+und der Eigentümer fügt ihre Aufgaben von Hand hinzu.
+
+Auf der Seite des Meetings bearbeitet der Eigentümer die gelesene Zusammenfassung
+(ihren Text und ihre Entscheidungen), fordert eine weitere in einem beliebigen
+Preset an und fügt Aufgaben einem Aufgabenboard hinzu oder verwirft sie. Nur die
+erste Zusammenfassung wird von selbst die gelesene: Eine spätere wartet daneben,
+und der Eigentümer kann beide vergleichen, bevor er sie wählt. Eine
+Zusammenfassung, die fehlschlug, wird mit ihrem Grund gezeigt, auch wenn es die
+erste war. Jede Aufgabe verlinkt die Zeile, in der sie fiel, in der
+Transkriptversion, die ihre Zusammenfassung gelesen hat, und ebenso die Aufgabe,
+die daraus wird.
 
 ## Die Seite Meetings { #the-meetings-page }
 

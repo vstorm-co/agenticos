@@ -44,6 +44,7 @@ from app.schemas.meeting import (
     MeetingUpdate,
     ParticipantCreate,
     ParticipantRead,
+    SeriesFollow,
     ShareCreate,
     ShareProposalRead,
     SpeakerMapping,
@@ -117,6 +118,12 @@ async def set_calendar_settings(
     return await service.update_settings(ctx, data)
 
 
+@router.post("/calendar/series", response_model=CalendarSettingsRead)
+async def follow_calendar_series(data: SeriesFollow, service: MeetingCalendarSvc, ctx: Auth) -> Any:
+    """Follow one series with the reader's `selected` rule, or stop; the others stay."""
+    return await service.follow_series(ctx, data)
+
+
 @router.post("/calendar/send", response_model=CalendarJoinRead)
 async def send_to_calendar_call(
     data: CalendarEventRequest, service: MeetingCalendarSvc, ctx: Auth
@@ -151,6 +158,17 @@ async def update_meeting(
     Refused with 409 when the meeting was corrected since `expected_revision`.
     """
     return MeetingDetail.of(await service.update(ctx, meeting_id, data), reader=ctx.user_id)
+
+
+@router.post("/{meeting_id}/transcribe", response_model=MeetingDetail)
+async def transcribe_meeting_again(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """Transcribe the recording again after it failed or could not run. Owner only.
+
+    Refused with 409 once the recording is deleted or past its retention. The pass
+    writes a new transcript version; ask for another summary of it once it is ready.
+    """
+    meeting = await service.transcribe_again(ctx, meeting_id)
+    return MeetingDetail.of(meeting, reader=ctx.user_id, processing=True)
 
 
 @router.post("/{meeting_id}/leave", response_model=MeetingDetail)

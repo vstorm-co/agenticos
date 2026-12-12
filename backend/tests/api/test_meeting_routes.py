@@ -28,6 +28,7 @@ from app.schemas.meeting import (
     EffectiveAssistantSettings,
     LineCorrection,
     MeetingUpdate,
+    SeriesFollow,
     SummaryEdit,
     SummaryRequest,
     TasksAdd,
@@ -70,6 +71,8 @@ def meeting(**overrides: object) -> SimpleNamespace:
         "project_id": None,
         "series_id": None,
         "current_summary": 1,
+        "final_error": None,
+        "audio_segments": 0,
         "audio_deleted_at": None,
         "transcript_erased_at": None,
         "summary_erased_at": None,
@@ -167,6 +170,16 @@ async def test_leave_and_delete_act_on_the_owners_meeting(services):
     assert left.json()["stop_requested_at"] is not None
     assert deleted.status_code == 204
     services.meetings.delete.assert_awaited_once_with(row)
+
+
+async def test_the_recording_is_transcribed_again_and_reads_as_processing(services):
+    row = meeting(final_status="queued")
+    services.records.transcribe_again = AsyncMock(return_value=row)
+
+    response = await call("POST", f"/{row.id}/transcribe")
+
+    assert response.status_code == 200 and response.json()["processing"] is True
+    services.records.transcribe_again.assert_awaited_once()
 
 
 async def test_parts_of_a_meeting_are_erased_as_chosen(services):
@@ -387,6 +400,7 @@ def summary(**overrides: object) -> SimpleNamespace:
         "transcript_version": 1,
         "based_on": None,
         "run_id": uuid.uuid4(),
+        "held": None,
         "error": None,
         "created_by_user_id": None,
         "created_at": NOW,
@@ -657,6 +671,20 @@ async def test_the_calendar_settings_read_and_set(services):
     assert read.json()["auto_join"] == written.json()["auto_join"] == "not_one_on_one"
     services.calendar.update_settings.assert_awaited_once_with(
         CTX, CalendarSettingsWrite(auto_join="not_one_on_one")
+    )
+
+
+async def test_one_series_is_followed_by_its_key(services):
+    row = SimpleNamespace(
+        auto_join="selected", agent_id=None, series_keys=["a:s"], synced_at=None, sync_error=None
+    )
+    services.calendar.follow_series = AsyncMock(return_value=row)
+
+    response = await call("POST", "/calendar/series", json={"series_key": "a:s", "follow": True})
+
+    assert response.json()["series_keys"] == ["a:s"]
+    services.calendar.follow_series.assert_awaited_once_with(
+        CTX, SeriesFollow(series_key="a:s", follow=True)
     )
 
 

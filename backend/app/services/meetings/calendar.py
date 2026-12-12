@@ -18,6 +18,7 @@ with the agent their rule names or the organization's AgenticOS agent.
 
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from math import ceil
@@ -43,6 +44,7 @@ from app.schemas.meeting import (
     CalendarJoinRead,
     CalendarSettingsRead,
     CalendarSettingsWrite,
+    SeriesFollow,
     UpcomingMeetingList,
     UpcomingMeetingRead,
 )
@@ -63,6 +65,8 @@ logger = logging.getLogger(__name__)
 UPCOMING_DAYS = 7
 # How far ahead the sweep keeps bots in step with the calendar.
 SYNC_AHEAD = timedelta(days=2)
+# How far ahead a call sent by hand is looked for once it moved out of `SYNC_AHEAD`.
+MANUAL_AHEAD = timedelta(days=UPCOMING_DAYS)
 SYNC_EVERY = timedelta(minutes=5)
 SYNC_BATCH = 50
 # A bot is sent this long before its call starts, so it is in the lobby on time.
@@ -120,6 +124,9 @@ class CalendarEvent:
     ends_at: datetime
     attendees: list[dict[str, str]]
     declined: bool
+    """The member declined it: no rule sends a bot, but one they send by hand goes."""
+    cancelled: bool = False
+    """Its organizer cancelled it: no bot goes, sent by hand or not."""
 
     @property
     def one_on_one(self) -> bool:
@@ -200,8 +207,9 @@ def _event(
     found: tuple[str, str] | None,
     span: tuple[datetime | None, datetime | None],
     attendees: list[dict[str, str] | None],
-    declined: bool,
+    state: tuple[bool, bool],
 ) -> CalendarEvent | None:
+    """The occurrence; `state` is (declined by the member, cancelled by its organizer)."""
     starts_at, ends_at = span
     if event_id is None or found is None or starts_at is None or ends_at is None:
         return None
@@ -219,7 +227,8 @@ def _event(
         starts_at=starts_at,
         ends_at=ends_at,
         attendees=_people(attendees),
-        declined=declined,
+        declined=state[0],
+        cancelled=state[1],
     )
 
 
@@ -249,10 +258,12 @@ def google_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
             for person in people
             if not person.get("resource")
         ],
-        event.get("status") == "cancelled"
-        or any(
-            person.get("self") is True and person.get("responseStatus") == "declined"
-            for person in people
+        (
+            any(
+                person.get("self") is True and person.get("responseStatus") == "declined"
+                for person in people
+            ),
+            event.get("status") == "cancelled",
         ),
     )
 
@@ -279,8 +290,10 @@ def outlook_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
         ),
         (_moment(event.get("start")), _moment(event.get("end"))),
         [_attendee(_text(person.get("address")), _text(person.get("name"))) for person in people],
-        event.get("isCancelled") is True
-        or _object(event.get("responseStatus")).get("response") == "declined",
+        (
+            _object(event.get("responseStatus")).get("response") == "declined",
+            event.get("isCancelled") is True,
+        ),
     )
 
 
@@ -383,6 +396,9 @@ _HOLDS_CALL = frozenset(
 )
 """A join in one of these settles its call for the rule, on whichever calendar it is."""
 
+_ACTIVE = frozenset({CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT})
+"""A join in one of these has a bot due or on its way."""
+
 
 def _call_of(url: str, starts_at: datetime) -> tuple[str, datetime]:
     """What makes two calendars' entries one call: its link, less any query, and its start."""
@@ -391,7 +407,7 @@ def _call_of(url: str, starts_at: datetime) -> tuple[str, datetime]:
 
 def rule_wants(settings: MeetingCalendarSettings | None, event: CalendarEvent) -> bool:
     """Whether the member's rule sends a bot to this occurrence."""
-    if settings is None or event.declined:
+    if settings is None or event.declined or event.cancelled:
         return False
     match settings.auto_join:
         case AutoJoin.ALL:
@@ -402,6 +418,34 @@ def rule_wants(settings: MeetingCalendarSettings | None, event: CalendarEvent) -
             return event.series_key is not None and event.series_key in settings.series_keys
         case _:
             return False
+
+
+def _rule_still_sends(settings: MeetingCalendarSettings, join: MeetingCalendarJoin) -> bool:
+    """Whether the member's rule, as it is now, still sends the bot it scheduled for `join`.
+
+    Judged from what the join records; what only the calendar tells (a call that
+    became one on one, or was declined) is left to the next sync.
+    """
+    match settings.auto_join:
+        case AutoJoin.OFF:
+            return False
+        case AutoJoin.SELECTED:
+            return join.series_key is not None and join.series_key in settings.series_keys
+        case _:
+            return True
+
+
+RULE_OFF_ERROR = "The calendar rule no longer sends a bot to it"
+CANCELLED_ERROR = "Cancelled on the calendar"
+DECLINED_ERROR = "Declined on the calendar"
+GONE_ERROR = "It is no longer on the calendar"
+
+
+def _why_off(event: CalendarEvent) -> str:
+    if event.cancelled:
+        return CANCELLED_ERROR
+    return DECLINED_ERROR if event.declined else RULE_OFF_ERROR
+ANOTHER_COPY_ERROR = "The call is on another of your calendars, which has its bot or skipped it"
 
 
 def _keep_in_step(join: MeetingCalendarJoin, event: CalendarEvent) -> None:
@@ -444,12 +488,13 @@ class MeetingCalendarService:
             )
         }
         # A call on two calendars is shown once: through the copy a bot is due for, if
-        # any, so its status shows and a skip or a send acts on that bot.
-        due = {
-            _call_of(event.url, event.starts_at): event
-            for key in joins
-            if (event := read.occurrences.get(key)) is not None
-        }
+        # any, so its status shows and a skip or a send acts on that bot. A copy with
+        # an active bot wins over one skipped or called off.
+        due: dict[tuple[str, datetime], CalendarEvent] = {}
+        # The joins were read for these occurrences, so each has its event.
+        for key, join in sorted(joins.items(), key=lambda item: item[1].status in _ACTIVE):
+            event = read.occurrences[key]
+            due[_call_of(event.url, event.starts_at)] = event
         shown = [due.get(_call_of(event.url, event.starts_at), event) for event in read.events]
         return UpcomingMeetingList(
             items=[
@@ -464,6 +509,7 @@ class MeetingCalendarService:
                     attendees=[person["email"] for person in event.attendees],
                     one_on_one=event.one_on_one,
                     declined=event.declined,
+                    cancelled=event.cancelled,
                     rule_sends_bot=rule_wants(settings, event),
                     join=CalendarJoinRead.model_validate(joins[event.event_key])
                     if event.event_key in joins
@@ -496,23 +542,67 @@ class MeetingCalendarService:
         settings = await self.settings(ctx)
         settings.auto_join = data.auto_join.value
         settings.agent_id = data.agent_id
-        settings.series_keys = list(dict.fromkeys(data.series_keys))
+        if data.series_keys is not None:
+            settings.series_keys = list(dict.fromkeys(data.series_keys))
         settings.synced_at = None
+        await self._call_off_unwanted(ctx, settings)
+        await self.db.flush()
+        return settings
+
+    async def _call_off_unwanted(self, ctx: AuthContext, settings: MeetingCalendarSettings) -> None:
+        """Call off the bots the rule scheduled and no longer sends, now rather than at a
+        sync that may come too late or fail; one sent by hand stays."""
+        for join in await meeting_repo.calendar_joins(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=member_of(ctx),
+            ending_after=datetime.now(UTC),
+        ):
+            pending = join.status == CalendarJoinStatus.SCHEDULED and join.source == RULE
+            if pending and not _rule_still_sends(settings, join):
+                join.status, join.error = CalendarJoinStatus.CANCELLED.value, RULE_OFF_ERROR
+
+    async def follow_series(self, ctx: AuthContext, data: SeriesFollow) -> MeetingCalendarSettings:
+        """Add one series to the caller's `selected` rule, or take it off, under the lock
+        on their settings: two changes made at once both stay."""
+        settings = await self.settings(ctx)
+        keys = [key for key in settings.series_keys if key != data.series_key]
+        settings.series_keys = [*keys, data.series_key] if data.follow else keys
+        settings.synced_at = None
+        if not data.follow:
+            await self._call_off_unwanted(ctx, settings)
         await self.db.flush()
         return settings
 
     async def send(self, ctx: AuthContext, event_key: str) -> MeetingCalendarJoin:
         """Send a bot to one occurrence; one already under way is sent at once.
 
+        The occurrence is read from the calendar again first, so a bot skipped or
+        called off earlier goes to the call's time and link as they are now.
+
         Raises:
             NotFoundError: The occurrence is not a call on the caller's calendars.
+            ConflictError: Its organizer cancelled it, or the calendar could not be read.
         """
-        join = await self._occurrence(ctx, event_key, CalendarJoinStatus.SCHEDULED)
-        if join.status != CalendarJoinStatus.SENT:
-            join.status = CalendarJoinStatus.SCHEDULED.value
-            join.source = MANUAL
-            join.error = None
-            await self.db.flush()
+        join = await self._locked(ctx, event_key)
+        if join is not None and join.status == CalendarJoinStatus.SENT:
+            return join
+        event = await self._event(ctx, event_key)
+        if event.cancelled:
+            raise ConflictError(
+                message="The call was cancelled on the calendar",
+                details={"event_key": event_key},
+            )
+        if join is None:
+            join = await self._claim(ctx, event, CalendarJoinStatus.SCHEDULED)
+            if join.status == CalendarJoinStatus.SENT:
+                # A send made at the same moment got the lock first and sent it.
+                return join
+        _keep_in_step(join, event)
+        join.status = CalendarJoinStatus.SCHEDULED.value
+        join.source = MANUAL
+        join.error = None
+        await self.db.flush()
         now = datetime.now(UTC)
         if join.status == CalendarJoinStatus.SCHEDULED and join.starts_at <= now + LEAD:
             await start_join(self.db, join, now=now)
@@ -525,7 +615,11 @@ class MeetingCalendarService:
             NotFoundError: The occurrence is not a call on the caller's calendars.
             ConflictError: Its bot was already sent; it leaves from the meeting.
         """
-        join = await self._occurrence(ctx, event_key, CalendarJoinStatus.SKIPPED)
+        join = await self._locked(ctx, event_key)
+        if join is None:
+            join = await self._claim(
+                ctx, await self._event(ctx, event_key), CalendarJoinStatus.SKIPPED
+            )
         if join.status == CalendarJoinStatus.SENT:
             raise ConflictError(
                 message="The bot is already on its way; make it leave from the meeting",
@@ -536,38 +630,54 @@ class MeetingCalendarService:
         await self.db.flush()
         return join
 
-    async def _occurrence(
-        self, ctx: AuthContext, event_key: str, status: CalendarJoinStatus
-    ) -> MeetingCalendarJoin:
-        """The caller's join for the occurrence, made from their calendar when it has none."""
+    async def _locked(self, ctx: AuthContext, event_key: str) -> MeetingCalendarJoin | None:
+        """The caller's join for the occurrence, locked, so a skip and the sweep sending
+        the same bot never both succeed."""
         user_id = member_of(ctx)
         await meeting_repo.ensure_calendar_settings(
             self.db, organization_id=ctx.organization_id, user_id=user_id
         )
-        # Locked, so a skip and the sweep sending the same bot never both succeed.
-        existing = await meeting_repo.lock_calendar_join_for_event(
+        return await meeting_repo.lock_calendar_join_for_event(
             self.db, organization_id=ctx.organization_id, user_id=user_id, event_key=event_key
         )
-        if existing is not None:
-            return existing
+
+    async def _event(self, ctx: AuthContext, event_key: str) -> CalendarEvent:
+        """The occurrence as the caller's calendars give it now.
+
+        Raises:
+            NotFoundError: It is not a call on their calendars in the coming week.
+            ConflictError: The calendar it would be on could not be read; try again.
+        """
         now = datetime.now(UTC)
         read = await read_calendars(
             self.db,
             organization_id=ctx.organization_id,
-            user_id=user_id,
+            user_id=member_of(ctx),
             start=now,
             end=now + timedelta(days=UPCOMING_DAYS),
         )
         event = read.occurrences.get(event_key)
-        if event is None:
-            raise NotFoundError(
-                message="That call is not on your calendars in the coming week",
-                details={"event_key": event_key},
+        if event is not None:
+            return event
+        if event_key.split(":", 1)[0] not in read.complete:
+            raise ConflictError(
+                message="Your calendar could not be read just now; try again",
+                details={"event_key": event_key, "errors": read.errors},
             )
-        return await meeting_repo.add_calendar_join(
+        raise NotFoundError(
+            message="That call is not on your calendars in the coming week",
+            details={"event_key": event_key},
+        )
+
+    async def _claim(
+        self, ctx: AuthContext, event: CalendarEvent, status: CalendarJoinStatus
+    ) -> MeetingCalendarJoin:
+        """A join for the occurrence, locked: the caller's new one, or one a request made
+        at the same moment; the decision taken under the lock is the one kept."""
+        return await meeting_repo.claim_calendar_join(
             self.db,
             organization_id=ctx.organization_id,
-            user_id=user_id,
+            user_id=member_of(ctx),
             event_key=event.event_key,
             series_key=event.series_key,
             title=event.title,
@@ -671,6 +781,30 @@ async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: dateti
         )
 
 
+def _one_bot_a_call(joins: Iterable[MeetingCalendarJoin]) -> None:
+    """Call off the rule's bots for a call that has one already, or was skipped, on a copy.
+
+    Each join follows its own calendar's copy first, so two copies of a call can each
+    hold a bot the rule scheduled; the first stays unless the call was skipped on
+    either calendar, sent, or sent by hand.
+    """
+    copies: dict[tuple[str, datetime], list[MeetingCalendarJoin]] = {}
+    for join in joins:
+        copies.setdefault(_call_of(join.url, join.starts_at), []).append(join)
+    for call in copies.values():
+        held = any(
+            join.status in (CalendarJoinStatus.SKIPPED, CalendarJoinStatus.SENT)
+            or (join.status == CalendarJoinStatus.SCHEDULED and join.source == MANUAL)
+            for join in call
+        )
+        for join in call:
+            if join.status != CalendarJoinStatus.SCHEDULED or join.source != RULE:
+                continue
+            if held:
+                join.status, join.error = CalendarJoinStatus.CANCELLED.value, ANOTHER_COPY_ERROR
+            held = True
+
+
 async def sync_calendars(*, sessions: SessionFactory = get_worker_db_context) -> int:
     """Reread the calendars that matter and send the bots that are due. Returns how many were sent.
 
@@ -703,7 +837,7 @@ async def sync_calendars(*, sessions: SessionFactory = get_worker_db_context) ->
                 join = await meeting_repo.get_calendar_join(
                     db, join_id, organization_id=organization_id
                 )
-                if join is None or join.status != CalendarJoinStatus.SCHEDULED:
+                if join is None or not await _still_due(db, join, now=datetime.now(UTC)):
                     continue
                 await start_join(db, join, now=datetime.now(UTC))
                 if join.status == CalendarJoinStatus.SENT:
@@ -711,6 +845,26 @@ async def sync_calendars(*, sessions: SessionFactory = get_worker_db_context) ->
         except Exception as error:
             _log("meeting_calendar_join_failed", join_id, error)
     return sent
+
+
+async def _still_due(db: AsyncSession, join: MeetingCalendarJoin, *, now: datetime) -> bool:
+    """Whether a join listed as due is still to be sent, read again under its lock.
+
+    A call moved later waits for its new time. A bot the rule scheduled is sent only
+    while the rule still sends it, and only once the rule's last change was synced:
+    a sync that failed since leaves it for the next pass.
+    """
+    if join.status != CalendarJoinStatus.SCHEDULED or join.starts_at > now + LEAD:
+        return False
+    if join.source != RULE:
+        return True
+    settings = await meeting_repo.calendar_settings(
+        db, organization_id=join.organization_id, user_id=join.user_id
+    )
+    if settings is None or not _rule_still_sends(settings, join):
+        join.status, join.error = CalendarJoinStatus.CANCELLED.value, RULE_OFF_ERROR
+        return False
+    return settings.synced_at is not None
 
 
 def _log(event: str, subject: UUID, error: Exception) -> None:
@@ -762,15 +916,12 @@ async def _sync_member(
             continue
         wants = rule_wants(settings, event)
         _keep_in_step(join, event)
-        if wants or (join.source == MANUAL and not event.declined):
+        if wants or (join.source == MANUAL and not event.cancelled):
             join.status, join.error = CalendarJoinStatus.SCHEDULED.value, None
         else:
             join.status = CalendarJoinStatus.CANCELLED.value
-            join.error = (
-                "Declined or cancelled on the calendar"
-                if event.declined
-                else "The calendar rule no longer sends a bot to it"
-            )
+            join.error = _why_off(event)
+    _one_bot_a_call(joins.values())
     # One call on two calendars, or sent by hand at its link, gets one bot; one the
     # member skipped on either calendar gets none from the rule.
     calls = {
@@ -796,12 +947,25 @@ async def _sync_member(
             source=RULE,
             status=CalendarJoinStatus.SCHEDULED,
         )
-    for join in joins.values():
-        if (
-            join.status == CalendarJoinStatus.SCHEDULED
-            and join.event_key not in read.occurrences
-            and join.starts_at <= now + SYNC_AHEAD
-            and join.event_key.split(":", 1)[0] in read.complete
-        ):
-            join.status = CalendarJoinStatus.CANCELLED.value
-            join.error = "It is no longer on the calendar"
+    gone = [
+        join
+        for join in joins.values()
+        if join.status == CalendarJoinStatus.SCHEDULED
+        and join.event_key not in read.occurrences
+        and join.starts_at <= now + SYNC_AHEAD
+        and join.event_key.split(":", 1)[0] in read.complete
+    ]
+    # A call sent by hand may have moved past the days read: it is looked for as far
+    # as the member could send it from, and follows its new time if it is there.
+    later = CalendarRead()
+    if any(join.source == MANUAL for join in gone):
+        later = await read_calendars(
+            db, organization_id=organization_id, user_id=user_id, start=now, end=now + MANUAL_AHEAD
+        )
+    for join in gone:
+        moved = later.occurrences.get(join.event_key) if join.source == MANUAL else None
+        if moved is not None and not moved.cancelled:
+            _keep_in_step(join, moved)
+            continue
+        join.status = CalendarJoinStatus.CANCELLED.value
+        join.error = GONE_ERROR if moved is None else CANCELLED_ERROR

@@ -1,5 +1,5 @@
 ---
-source_sha: "d4aa5e642a3d"
+source_sha: "2aa8187cd7b3"
 ---
 
 # Reuniones { #meetings }
@@ -26,9 +26,12 @@ Hay tres maneras:
   próxima semana en los calendarios de Google y Outlook conectados del miembro,
   con **Enviar bot** y **Omitir** en cada una. Una regla envía un bot sin que
   nadie lo pida: a cada llamada, a cada llamada con tres o más personas, o solo a
-  las series que sigue el miembro. Una llamada movida mueve su bot, y una
-  cancelada o rechazada lo cancela. A una llamada que el miembro omitió, su regla
-  nunca envía un bot.
+  las series que sigue el miembro. Una llamada movida mueve su bot, incluso más
+  allá de los días que la regla mira por adelantado, y una que su organizador
+  canceló no recibe bot. A una llamada que el miembro rechazó la regla no le envía
+  ninguno, pero uno que el miembro envíe sí va. A una llamada que el miembro omitió
+  en cualquiera de sus calendarios, su regla nunca envía un bot, y cambiar la regla
+  cancela al momento los bots que ya no envía.
 
 Los calendarios son las propias [cuentas conectadas](integrations.md) del miembro,
 leídas con su consentimiento. Nunca se usa una cuenta de la organización.
@@ -77,10 +80,15 @@ también graba el audio de la llamada, minuto a minuto, y lo guarda
 - tras la llamada, toda la grabación se transcribe otra vez en una segunda
   versión. Pasa a ser la que se lee solo cuando la llamada no tuvo ningún
   subtítulo; si no, espera junto a los subtítulos a que el propietario elija.
+  Cuando falla o no puede ejecutarse, la página de la reunión dice por qué, y el
+  propietario puede **Transcribir de nuevo** mientras se guarde la grabación.
 
-El propietario puede corregir líneas, poner nombre a un hablante y elegir qué
-versión se lee. Cada corrección se guarda con lo que cambió. Una transcripción es
-reconocimiento de voz, así que nombres y palabras pueden ser erróneos.
+Cuando ya no se escribe nada más en ella, el propietario puede corregir una línea,
+decir quién es un hablante (con un correo, que lo vincula a ese miembro) y elegir
+qué versión se lee. Una corrección hecha después de un cambio más reciente de otra
+persona se rechaza, y lo escrito queda para volver a guardarlo. **Cambios** en la
+página de la reunión muestra cada corrección con lo que cambió. Una transcripción
+es reconocimiento de voz, así que nombres y palabras pueden ser erróneos.
 
 ## Resúmenes y tareas { #summaries }
 
@@ -88,7 +96,8 @@ Cuando la transcripción deja de cambiar, el asistente de reuniones escribe un
 resumen, las decisiones tomadas y las tareas que oyó, cada una con la línea en que
 se dijo. Se ejecuta como el propietario de la reunión con el modelo y el
 presupuesto de la organización, y su ejecución está en Actividad. En una reunión
-de una serie también lee el resumen de la reunión anterior.
+de una serie también lee el resumen de la reunión anterior. Una transcripción
+demasiado larga para un resumen conserva su principio y su final.
 
 A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
 
@@ -101,8 +110,24 @@ A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
 | Recordar decisiones | desactivado | Guarda las decisiones en la memoria del proyecto o del agente |
 | Añadir tareas claras | desactivado | Añade a un tablero de tareas las tareas de las que el asistente está seguro |
 
-En la página de la reunión, el propietario puede editar un resumen, pedir otro y
-añadir tareas a un tablero de tareas o descartarlas.
+**Añadir tareas claras** añade una tarea solo cuando el asistente está seguro de
+ella, cita una línea que el asistente leyó y su responsable es un participante
+asociado a una cuenta por correo electrónico. En el tablero privado del
+propietario solo se añaden sus propias tareas. Las demás esperan como propuestas.
+
+El primer resumen no hace nada por sí solo, y dice por qué en la página de la
+reunión, cuando la transcripción de la grabación falló o no pudo ejecutarse, o
+cuando el proyecto, los ajustes, los adjuntos o la transcripción de la reunión
+cambiaron mientras se escribía. Sigue listo para leer, y su propietario añade sus
+tareas a mano.
+
+En la página de la reunión, el propietario edita el resumen que se lee (su texto y
+sus decisiones), pide otro en cualquier preset y añade tareas a un tablero de
+tareas o las descarta. Solo el primer resumen pasa a ser el que se lee por sí solo:
+uno posterior espera a su lado, y el propietario puede compararlos antes de
+elegirlo. Un resumen que falló se muestra con su motivo, aunque fuera el primero.
+Cada tarea enlaza a la línea en la que se dijo, en la versión de la transcripción
+que leyó su resumen, y lo mismo la tarea en la que se convierte.
 
 ## La página Reuniones { #the-meetings-page }
 

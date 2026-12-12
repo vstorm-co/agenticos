@@ -26,7 +26,7 @@ from app.db.models.meeting import (
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.repositories import meeting_repo
-from app.schemas.meeting import CalendarSettingsWrite
+from app.schemas.meeting import CalendarSettingsWrite, SeriesFollow
 from app.services.meetings import calendar
 from app.services.meetings.calendar import (
     CalendarEvent,
@@ -97,6 +97,7 @@ def event(
     people: int = 3,
     series: str | None = None,
     declined: bool = False,
+    cancelled: bool = False,
     url: str = MEET,
     emails: list[str] | None = None,
 ) -> CalendarEvent:
@@ -113,6 +114,7 @@ def event(
         # Lower case, as the calendar readers write them.
         attendees=[{"email": email.lower(), "name": email.split("@")[0]} for email in addresses],
         declined=declined,
+        cancelled=cancelled,
     )
 
 
@@ -134,6 +136,29 @@ async def sweep(db: AsyncSession) -> int:
         row.synced_at = None
     await db.commit()
     return await sync_calendars(sessions=sessions(db))
+
+
+async def add_join(
+    db: AsyncSession, world: World, occurrence: CalendarEvent, *, source: str, status: str
+) -> MeetingCalendarJoin:
+    """A join made as an earlier sync or click left it."""
+    join = await meeting_repo.add_calendar_join(
+        db,
+        organization_id=world.ctx.organization_id,
+        user_id=world.ctx.user_id,
+        event_key=occurrence.event_key,
+        series_key=occurrence.series_key,
+        title=occurrence.title,
+        platform=occurrence.platform,
+        url=occurrence.url,
+        starts_at=occurrence.starts_at,
+        ends_at=occurrence.ends_at,
+        attendees=occurrence.attendees,
+        source=source,
+        status=CalendarJoinStatus(status),
+    )
+    await db.commit()
+    return join
 
 
 class TestUpcoming:
@@ -195,6 +220,42 @@ class TestUpcoming:
 
         assert {key: join.status for key, join in (await joins(db)).items()} == {"mine": "skipped"}
 
+    async def test_a_call_with_a_bot_on_one_copy_is_shown_through_it_not_the_skipped_one(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.OFF)
+        shown = event()
+        mine = replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")
+        calendars.events = [shown]
+        calendars.elsewhere = [mine]
+        await add_join(db, world, mine, source="manual", status="scheduled")
+        await add_join(db, world, shown, source="rule", status="skipped")
+
+        [item] = (await MeetingCalendarService(db).upcoming(world.ctx)).items
+
+        assert item.event_key == mine.event_key
+        assert item.join is not None and item.join.status == "scheduled"
+
+    @pytest.mark.parametrize("held_by_shown", [True, False])
+    async def test_a_call_skipped_where_it_is_shown_never_gets_a_bot_from_either_calendar(
+        self, db, world, calendars, held_by_shown
+    ):
+        await rule(db, world, AutoJoin.ALL)
+        shown = event(starts_in=timedelta(seconds=30))
+        other = replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")
+        calendars.events, calendars.elsewhere = [shown], [other]
+        held = shown if held_by_shown else other
+        await add_join(db, world, held, source="rule", status="scheduled")
+        service = MeetingCalendarService(db)
+        [item] = (await service.upcoming(world.ctx)).items
+        await service.skip(world.ctx, item.event_key)
+        await db.commit()
+
+        sent = await sweep(db) + await sweep(db)
+
+        assert sent == 0
+        assert [join.status for join in (await joins(db)).values()] == ["skipped"]
+
     async def test_a_call_skipped_on_one_calendar_stays_skipped_when_moved_on_both(
         self, db, world, calendars
     ):
@@ -244,6 +305,37 @@ class TestSettings:
         assert (updated.auto_join, updated.agent_id) == (AutoJoin.SELECTED, agent.id)
         assert updated.series_keys == ["a:s", "a:t"]
         assert updated.synced_at is None
+
+    async def test_a_rule_saved_without_its_series_keeps_them(self, db, world):
+        service = MeetingCalendarService(db)
+        await service.update_settings(
+            world.ctx, CalendarSettingsWrite(auto_join=AutoJoin.SELECTED, series_keys=["a:s"])
+        )
+
+        updated = await service.update_settings(
+            world.ctx, CalendarSettingsWrite(auto_join=AutoJoin.SELECTED)
+        )
+
+        assert updated.series_keys == ["a:s"]
+
+    async def test_series_are_followed_one_at_a_time_and_both_stay(self, db, world, calendars):
+        calendars.events = [event("a", series="weekly")]
+        await rule(db, world, AutoJoin.SELECTED)
+        service = MeetingCalendarService(db)
+
+        weekly = f"{ACCOUNT}:weekly"
+        await service.follow_series(world.ctx, SeriesFollow(series_key=weekly, follow=True))
+        await service.follow_series(world.ctx, SeriesFollow(series_key="a:other", follow=True))
+        await service.follow_series(world.ctx, SeriesFollow(series_key="a:other", follow=True))
+        await db.commit()
+        await sweep(db)
+        followed = await service.follow_series(
+            world.ctx, SeriesFollow(series_key=weekly, follow=False)
+        )
+
+        assert followed.series_keys == ["a:other"]
+        # The series dropped loses the bot the rule scheduled for it at once.
+        assert (await joins(db))["a"].status == "cancelled"
 
     async def test_an_agent_the_member_may_not_run_is_refused(self, db, world):
         other_world_agent = uuid.uuid4()
@@ -313,6 +405,89 @@ class TestSendAndSkip:
 
         with pytest.raises(ConflictError):
             await service.skip(world.ctx, f"{ACCOUNT}:evt1")
+
+    async def test_a_skipped_call_sent_after_all_goes_to_its_time_and_link_as_they_are_now(
+        self, db, world, calendars
+    ):
+        calendars.events = [event()]
+        service = MeetingCalendarService(db)
+        await service.skip(world.ctx, f"{ACCOUNT}:evt1")
+        moved = event(starts_in=timedelta(hours=3), url="https://meet.google.com/xyz-abcd-efg")
+        calendars.events = [moved]
+
+        sent = await service.send(world.ctx, f"{ACCOUNT}:evt1")
+
+        assert (sent.status, sent.url, sent.starts_at) == ("scheduled", moved.url, moved.starts_at)
+
+    @pytest.mark.parametrize("starts_in", [timedelta(seconds=30), timedelta(hours=2)])
+    async def test_a_call_its_organizer_cancelled_gets_no_bot_by_hand(
+        self, db, world, calendars, starts_in
+    ):
+        calendars.events = [event(starts_in=starts_in, cancelled=True)]
+
+        with pytest.raises(ConflictError):
+            await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")
+
+        assert await joins(db) == {}
+
+    async def test_a_call_the_member_declined_still_gets_the_bot_they_send(
+        self, db, world, calendars
+    ):
+        calendars.events = [event(declined=True)]
+        await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")
+        await db.commit()
+
+        await sweep(db)
+
+        assert (await joins(db))["evt1"].status == "scheduled"
+
+    async def test_a_calendar_that_cannot_be_read_says_to_try_again(self, db, world, calendars):
+        calendars.complete = set()
+
+        with pytest.raises(ConflictError):
+            await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")
+
+    async def test_a_join_made_meanwhile_is_taken_as_it_is(self, db, world, calendars):
+        occurrence = event()
+        values = {
+            "organization_id": world.ctx.organization_id,
+            "user_id": world.ctx.user_id,
+            "event_key": occurrence.event_key,
+            "series_key": None,
+            "title": occurrence.title,
+            "platform": occurrence.platform,
+            "url": occurrence.url,
+            "starts_at": occurrence.starts_at,
+            "ends_at": occurrence.ends_at,
+            "attendees": [],
+            "source": "manual",
+        }
+        first = await meeting_repo.claim_calendar_join(
+            db, **values, status=CalendarJoinStatus.SKIPPED
+        )
+
+        second = await meeting_repo.claim_calendar_join(
+            db, **values, status=CalendarJoinStatus.SCHEDULED
+        )
+
+        assert (second.id, second.status) == (first.id, "skipped")
+
+    async def test_a_bot_sent_at_the_same_moment_is_the_one_kept(
+        self, db, world, calendars, monkeypatch
+    ):
+        calendars.events = [event()]
+        sent = await add_join(db, world, event(), source="manual", status="sent")
+        service = MeetingCalendarService(db)
+
+        async def unseen(ctx, event_key):
+            # The other send held the lock when this one looked, so it saw no join.
+            return None
+
+        monkeypatch.setattr(service, "_locked", unseen)
+
+        join = await service.send(world.ctx, f"{ACCOUNT}:evt1")
+
+        assert (join.id, join.status) == (sent.id, "sent")
 
     async def test_one_members_occurrence_is_not_anothers(self, db, world, calendars):
         calendars.events = [event()]
@@ -467,14 +642,35 @@ class TestTheSweep:
         calendars.events = [event(declined=True)]
         await sweep(db)
         cancelled = (await joins(db))["evt1"]
-        assert (cancelled.status, cancelled.error) == (
-            "cancelled",
-            "Declined or cancelled on the calendar",
-        )
+        assert (cancelled.status, cancelled.error) == ("cancelled", calendar.DECLINED_ERROR)
 
         calendars.events = [event()]
         await sweep(db)
         assert (await joins(db))["evt1"].status == "scheduled"
+
+    async def test_a_call_that_became_one_on_one_loses_the_rules_bot(
+        self, db, world, calendars
+    ):
+        calendars.events = [event()]
+        await rule(db, world, AutoJoin.NOT_ONE_ON_ONE)
+        await sweep(db)
+
+        calendars.events = [event(people=2)]
+        await sweep(db)
+
+        cancelled = (await joins(db))["evt1"]
+        assert (cancelled.status, cancelled.error) == ("cancelled", calendar.RULE_OFF_ERROR)
+
+    async def test_a_call_its_organizer_cancelled_loses_the_rules_bot(self, db, world, calendars):
+        calendars.events = [event()]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+
+        calendars.events = [event(cancelled=True)]
+        await sweep(db)
+
+        cancelled = (await joins(db))["evt1"]
+        assert (cancelled.status, cancelled.error) == ("cancelled", calendar.CANCELLED_ERROR)
 
     async def test_a_call_gone_from_a_calendar_read_in_full_is_cancelled(
         self, db, world, calendars
@@ -488,6 +684,35 @@ class TestTheSweep:
 
         join = (await joins(db))["evt1"]
         assert (join.status, join.error) == ("cancelled", "It is no longer on the calendar")
+
+    async def test_a_call_sent_by_hand_and_moved_past_the_days_read_follows_its_time(
+        self, db, world, calendars
+    ):
+        calendars.events = [event(starts_in=timedelta(hours=20))]
+        await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")
+        await db.commit()
+        moved = event(starts_in=timedelta(days=4))
+        calendars.events = [moved]
+
+        await sweep(db)
+
+        join = (await joins(db))["evt1"]
+        assert (join.status, join.starts_at) == ("scheduled", moved.starts_at)
+        await sweep(db)
+        assert (await joins(db))["evt1"].status == "scheduled"
+
+    async def test_a_call_sent_by_hand_then_cancelled_later_on_is_called_off(
+        self, db, world, calendars
+    ):
+        calendars.events = [event(starts_in=timedelta(hours=20))]
+        await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")
+        await db.commit()
+        calendars.events = [event(starts_in=timedelta(days=4), cancelled=True)]
+
+        await sweep(db)
+
+        join = (await joins(db))["evt1"]
+        assert (join.status, join.error) == ("cancelled", calendar.CANCELLED_ERROR)
 
     async def test_a_calendar_that_failed_cancels_nothing(self, db, world, calendars):
         calendars.events = [event()]
@@ -537,6 +762,69 @@ class TestTheSweep:
             "The calendar rule no longer sends a bot to it",
         )
         assert found["mine"].status == "scheduled"
+
+    async def test_turning_the_rule_off_calls_off_its_bots_before_any_sync(
+        self, db, world, calendars
+    ):
+        calendars.events = [event("auto"), event("mine")]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+        await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:mine")
+        await db.commit()
+
+        await rule(db, world, AutoJoin.OFF)
+
+        found = await joins(db)
+        assert (found["auto"].status, found["mine"].status) == ("cancelled", "scheduled")
+        # The calendar failing at the next sync brings nothing back.
+        calendars.failure = AppException(message="Calendar down")
+        await sweep(db)
+        assert (await joins(db))["auto"].status == "cancelled"
+
+    async def test_a_series_taken_off_a_selected_rule_loses_its_bot_at_once(
+        self, db, world, calendars
+    ):
+        calendars.events = [event("a", series="weekly"), event("b", series="other")]
+        await rule(db, world, AutoJoin.SELECTED, series_keys=[f"{ACCOUNT}:weekly"])
+        await sweep(db)
+
+        await rule(db, world, AutoJoin.SELECTED, series_keys=[f"{ACCOUNT}:other"])
+
+        assert (await joins(db))["a"].status == "cancelled"
+
+    async def test_two_copies_of_a_call_holding_the_rules_bots_keep_one(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.ALL)
+        shown = event()
+        mine = replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")
+        calendars.events = [shown]
+        calendars.elsewhere = [mine]
+        await add_join(db, world, shown, source="rule", status="scheduled")
+        await add_join(db, world, mine, source="rule", status="scheduled")
+
+        await sweep(db)
+
+        found = await joins(db)
+        assert sorted(join.status for join in found.values()) == ["cancelled", "scheduled"]
+        [cancelled] = [join for join in found.values() if join.status == "cancelled"]
+        assert cancelled.error == calendar.ANOTHER_COPY_ERROR
+
+    async def test_a_call_skipped_on_one_copy_calls_off_the_rules_bot_on_the_other(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.ALL)
+        shown = event()
+        mine = replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")
+        calendars.events = [shown]
+        calendars.elsewhere = [mine]
+        await add_join(db, world, shown, source="rule", status="cancelled")
+        await add_join(db, world, mine, source="manual", status="skipped")
+
+        await sweep(db)
+
+        found = await joins(db)
+        assert (found["evt1"].status, found["mine"].status) == ("cancelled", "skipped")
 
     async def test_a_skipped_call_stays_skipped_whatever_the_rule(self, db, world, calendars):
         calendars.events = [event()]
@@ -687,7 +975,9 @@ class TestTheSweep:
         calendars.events = [event(starts_in=timedelta(seconds=30))]
         await rule(db, world, AutoJoin.ALL)
         await sweep(db)
-        (await joins(db))["evt1"].status = "scheduled"
+        # Sent by hand: a rule's bot waits while its member's sync is failing.
+        found = (await joins(db))["evt1"]
+        found.status, found.source = "scheduled", "manual"
         await db.commit()
 
         async def broken(*args, **kwargs):
@@ -716,6 +1006,46 @@ class TestTheSweep:
         monkeypatch.setattr(meeting_repo, "due_calendar_joins", stale)
 
         assert await sweep(db) == 0
+
+    async def test_a_call_moved_later_since_it_was_listed_waits_for_its_time(
+        self, db, world, calendars, monkeypatch
+    ):
+        calendars.events = [event()]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+        listed = (await joins(db))["evt1"]
+
+        async def stale(db, *, starting_by):
+            return [listed]
+
+        monkeypatch.setattr(meeting_repo, "due_calendar_joins", stale)
+
+        assert await sweep(db) == 0
+        assert (await joins(db))["evt1"].status == "scheduled"
+
+    async def test_a_rules_bot_is_sent_only_while_the_rule_sends_it_and_was_synced(
+        self, db, world, calendars
+    ):
+        calendars.events = [event("auto", series="weekly"), event("mine")]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+        await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:mine")
+        found = await joins(db)
+        settings_row = await meeting_repo.calendar_settings(
+            db, organization_id=world.ctx.organization_id, user_id=world.ctx.user_id
+        )
+        assert settings_row is not None
+        now = datetime.now(UTC) + timedelta(hours=2)
+
+        settings_row.synced_at = None
+        assert not await calendar._still_due(db, found["auto"], now=now)
+        assert found["auto"].status == "scheduled"
+        assert await calendar._still_due(db, found["mine"], now=now)
+
+        settings_row.auto_join = AutoJoin.SELECTED.value
+        settings_row.series_keys = []
+        assert not await calendar._still_due(db, found["auto"], now=now)
+        assert (found["auto"].status, found["auto"].error) == ("cancelled", calendar.RULE_OFF_ERROR)
 
     async def test_a_member_whose_settings_went_meanwhile_is_skipped(self, db, world):
         await calendar._sync_member(

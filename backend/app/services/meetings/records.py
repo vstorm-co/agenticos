@@ -44,6 +44,7 @@ from app.schemas.meeting import (
     SpeakerMapping,
 )
 from app.services.access import PROJECT, resolve_access, visible_resource_ids
+from app.services.meetings import transcripts
 from app.services.meetings.service import member_of
 
 HISTORY_LIMIT = 200
@@ -184,6 +185,18 @@ class MeetingRecordService:
             or await meeting_repo.live_segments_unsettled(self.db, meeting.id)
             or await meeting_repo.summary_in_progress(self.db, meeting.id)
         )
+
+    async def transcribe_again(self, ctx: AuthContext, meeting_id: UUID) -> Meeting:
+        """Transcribe the recording again after the pass over it failed or could not run.
+
+        Raises:
+            NotFoundError: They may not read the meeting.
+            AuthorizationError: It is not theirs.
+            ConflictError: No recording is left, or the pass did not fail.
+        """
+        meeting = await self.owned(ctx, meeting_id)
+        await transcripts.transcribe_again(self.db, meeting)
+        return meeting
 
     async def owned(self, ctx: AuthContext, meeting_id: UUID) -> Meeting:
         """The member's own meeting, locked.

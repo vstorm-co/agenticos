@@ -653,6 +653,20 @@ async def latest_final_version(db: AsyncSession, meeting_id: UUID) -> int | None
     )
 
 
+async def abandon_final_versions(db: AsyncSession, meeting_id: UUID, *, error: str) -> None:
+    """Mark the final-pass versions still being written as failed; the lines they hold stay."""
+    await db.execute(
+        sql_update(MeetingTranscriptVersion)
+        .where(
+            MeetingTranscriptVersion.meeting_id == meeting_id,
+            MeetingTranscriptVersion.origin == TranscriptOrigin.FINAL.value,
+            MeetingTranscriptVersion.status == "building",
+        )
+        .values(status="failed", error=error)
+    )
+    await db.flush()
+
+
 async def end_final_pass(
     db: AsyncSession,
     meeting_id: UUID,
@@ -1448,7 +1462,8 @@ async def calendar_settings(
 async def ensure_calendar_settings(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> MeetingCalendarSettings:
-    """The member's calendar settings, made with auto-join off the first time."""
+    """The member's calendar settings, made with auto-join off the first time, and locked
+    so two changes made at once apply one after the other."""
     await db.execute(
         pg_insert(MeetingCalendarSettings)
         .values(
@@ -1460,10 +1475,13 @@ async def ensure_calendar_settings(
         .on_conflict_do_nothing(constraint="uq_meeting_calendar_settings_user")
     )
     result = await db.execute(
-        select(MeetingCalendarSettings).where(
+        select(MeetingCalendarSettings)
+        .where(
             MeetingCalendarSettings.organization_id == organization_id,
             MeetingCalendarSettings.user_id == user_id,
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     return result.scalar_one()
 
@@ -1549,6 +1567,55 @@ async def add_calendar_join(
     db.add(join)
     await db.flush()
     return join
+
+
+async def claim_calendar_join(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    event_key: str,
+    series_key: str | None,
+    title: str | None,
+    platform: str,
+    url: str,
+    starts_at: datetime,
+    ends_at: datetime,
+    attendees: list[dict[str, str]],
+    source: str,
+    status: CalendarJoinStatus,
+) -> MeetingCalendarJoin:
+    """The member's join for one occurrence, made unless another transaction made it
+    first, and locked either way."""
+    await db.execute(
+        pg_insert(MeetingCalendarJoin)
+        .values(
+            organization_id=organization_id,
+            user_id=user_id,
+            event_key=event_key,
+            series_key=series_key,
+            title=title,
+            platform=platform,
+            url=url,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            attendees=attendees,
+            source=source,
+            status=status.value,
+        )
+        .on_conflict_do_nothing(constraint="uq_meeting_calendar_joins_event")
+    )
+    result = await db.execute(
+        select(MeetingCalendarJoin)
+        .where(
+            MeetingCalendarJoin.organization_id == organization_id,
+            MeetingCalendarJoin.user_id == user_id,
+            MeetingCalendarJoin.event_key == event_key,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one()
 
 
 async def due_calendar_joins(

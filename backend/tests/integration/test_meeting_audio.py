@@ -18,7 +18,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import BadRequestError, ExternalServiceError
+from app.core.exceptions import BadRequestError, ConflictError, ExternalServiceError
 from app.db.models.background_job import BackgroundJob
 from app.db.models.meeting import (
     Meeting,
@@ -43,6 +43,7 @@ from app.services.meetings import (
     transcripts,
 )
 from app.services.meetings._audio import AudioClip
+from app.services.meetings.records import MeetingRecordService
 from app.services.meetings._bot import BotOutcome, CaptionLine
 from app.services.speech_to_text_settings import ResolvedSpeechToText
 from app.services.transcription import TranscriptionResult, TranscriptionService
@@ -649,6 +650,44 @@ class TestFinalPass:
         assert version is not None and version.status == "failed"
         assert version.error == meeting.final_error
 
+    async def test_a_failed_pass_is_run_again_into_a_version_of_its_own(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])
+        stt.heard[b"one"] = ExternalServiceError(message="Down", details={})
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+        await reread(db, meeting)
+
+        await MeetingRecordService(db).transcribe_again(world.ctx, meeting.id)
+        await db.commit()
+        stt.heard[b"one"] = "First."
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        meeting = await reread(db, meeting)
+        assert (meeting.final_status, meeting.final_error) == ("ready", None)
+        assert [line.text for line in await lines(db, meeting, 3)] == ["First."]
+        assert len(await jobs(db, "transcribe-meeting")) == 1
+
+    @pytest.mark.parametrize("why", ["ready", "deleted", "expired", "nothing_recorded"])
+    async def test_no_pass_runs_again_without_a_recording_or_a_failure(
+        self, db, world, storage, why
+    ):
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])
+        values: dict[str, object] = {"final_status": "failed"}
+        if why == "ready":
+            values["final_status"] = "ready"
+        elif why == "deleted":
+            values["audio_deleted_at"] = AT
+        elif why == "expired":
+            values["audio_expires_at"] = datetime.now(UTC) - timedelta(minutes=1)
+        else:
+            values["audio_segments"] = 0
+        await db.execute(update(Meeting).where(Meeting.id == meeting.id).values(**values))
+
+        with pytest.raises(ConflictError):
+            await MeetingRecordService(db).transcribe_again(world.ctx, meeting.id)
+
     async def test_a_minute_storage_cannot_read_back_stops_the_pass(self, db, world, storage, stt):
         await speech_to_text(db, world)
         meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])
@@ -802,6 +841,31 @@ class TestFinalPass:
         assert meeting.current_version == 1
         assert await db.scalar(select(MeetingTranscriptVersion.id).limit(1)) is None
 
+    async def test_a_recording_deleted_while_a_minute_is_heard_writes_nothing_more(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._recorded(db, world, storage, minutes=[b"one", b"two"], captions=[])
+        stt.heard.update({b"one": "First.", b"two": "Second."})
+
+        async def erase_it() -> None:
+            async with sessions(db)() as session:
+                locked = await meeting_repo.lock(session, meeting.id)
+                assert locked is not None
+                locked.status = "ended"
+                await MeetingService(session).erase(locked, MeetingErase(audio=True))
+
+        stt.on_call = erase_it
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        meeting = await reread(db, meeting)
+        assert (meeting.final_status, meeting.current_version) == ("unavailable", 1)
+        assert len(stt.sent) == 1 and await lines(db, meeting, 2) == []
+        version = await meeting_repo.get_version(db, meeting.id, 2)
+        assert version is not None
+        assert (version.status, version.error) == ("failed", transcripts.AUDIO_DELETED_ERROR)
+
     async def test_a_meeting_deleted_between_two_minutes_stops_the_pass(
         self, db, world, storage, stt, monkeypatch
     ):
@@ -869,6 +933,24 @@ class TestExpiry:
         assert len([path for path in storage.files if str(kept.id) in path]) == 1
         # Deleted once: the next sweep finds nothing.
         assert await purge_expired_audio(sessions=sessions(db), storage=storage) == 0
+
+    async def test_a_pass_waiting_on_expired_audio_ends_and_the_summary_is_queued(
+        self, db, world, storage
+    ):
+        meeting = await self._kept(
+            db, world, storage, expires=datetime.now(UTC) - timedelta(minutes=1)
+        )
+        async with sessions(db)() as session:
+            row = await meeting_repo.lock(session, meeting.id)
+            assert row is not None
+            await meeting_repo.append_lines(session, row, lines=[("Ann", "Hello", AT)])
+            row.status = "ended"
+            row.final_status = "queued"
+
+        assert await purge_expired_audio(sessions=sessions(db), storage=storage) == 1
+
+        meeting = await reread(db, meeting)
+        assert (meeting.final_status, meeting.last_summary_number) == ("unavailable", 1)
 
     async def test_storage_that_fails_leaves_the_audio_for_the_next_sweep(
         self, db, world, storage, caplog
