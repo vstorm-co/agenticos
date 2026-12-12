@@ -166,7 +166,11 @@ function KanbanLane({
         )}
         <span className="flex items-center gap-2">
           {sumColumn && <LaneSum records={records} column={sumColumn} />}
-          <LaneCount count={records.length} limit={lane.archived ? undefined : limit} />
+          <LaneCount
+            count={records.length}
+            limit={lane.archived ? undefined : limit}
+            more={data?.pages.at(-1)?.has_more === true}
+          />
         </span>
       </div>
       <div className="min-h-24 flex-1 space-y-2.5">

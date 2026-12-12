@@ -14772,7 +14772,8 @@
         "behindPlan": "{count} atrás do plano",
         "aheadOfPlan": "{count} à frente do plano",
         "onPlan": "No plano"
-      }
+      },
+      "lowerBound": "Pelo menos {count} cartões para um limite de {limit}"
     },
     "calendar": {
       "today": "Hoje",

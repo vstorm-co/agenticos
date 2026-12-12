@@ -1,5 +1,5 @@
 ---
-source_sha: "c19337e9bc73"
+source_sha: "24108a1791bb"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -757,8 +757,10 @@ startet.
 
 Zeilen über dem Limit der Tabelle werden nicht importiert; der Import hält dort
 an und sagt es. Ein fehlgeschlagener Teil wird erneut gesendet, bis zu viermal, und wer
-dieselbe Datei erneut wählt, setzt ein unvollständiges Hochladen fort. Das Hochladen
-braucht den offenen Tab, der Import danach nicht.
+dieselbe Datei im selben Browser erneut wählt, setzt ein unvollständiges Hochladen fort.
+Eine Datei, die der Browser nicht als dieselbe erkennen kann, etwa eine bearbeitete Kopie
+mit gleichem Namen und gleicher Größe, hält das alte Hochladen an und beginnt neu. Das
+Hochladen braucht den offenen Tab, der Import danach nicht.
 
 Die Tabelle zeigt den Import über ihren Datensätzen, solange er hochlädt oder läuft, mit
 **Anhalten**, und einen Tag nach seinem Ende, was er hinzugefügt, aktualisiert und
@@ -772,7 +774,8 @@ kann, die Tabelle archiviert wird oder eine Zeile nicht als CSV lesbar ist.
 oder Tabulator) und dem Ziel jeder Dateispalte (eine Spalten-ID, `external_id` oder
 `null`); für den Schlüssel eines Agenten und über `TABLES_MAX_IMPORT_BYTES` (5 GiB)
 wird er abgelehnt. Jeder Teil sind die rohen Bytes von
-`PUT /tables/{id}/imports/{import_id}/parts/{index}`, der Reihe nach;
+`PUT /tables/{id}/imports/{import_id}/parts/{index}`, der Reihe nach, vom Mitglied und
+mit dem Schlüssel, die den Import gestartet haben (oder ohne Schlüssel, wenn so gestartet);
 `GET /tables/{id}/imports` und `GET /tables/{id}/imports/{import_id}` lesen den
 Fortschritt, und `POST /tables/{id}/imports/{import_id}/stop` hält ihn an.
 

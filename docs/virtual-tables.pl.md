@@ -1,5 +1,5 @@
 ---
-source_sha: "c19337e9bc73"
+source_sha: "24108a1791bb"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -703,7 +703,9 @@ każdy rekord jest zapisem członka, który uruchamia wyzwalacze tabeli.
 Wiersze ponad
 limit tabeli nie są importowane; import zatrzymuje się w tym miejscu i to mówi. Część,
 której wysłanie się nie powiodło, jest wysyłana ponownie, do czterech razy, a ponowny
-wybór tego samego pliku wznawia niedokończone wysyłanie. Wysyłanie wymaga otwartej
+wybór tego samego pliku w tej samej przeglądarce wznawia niedokończone wysyłanie. Plik,
+którego przeglądarka nie potrafi uznać za ten sam, na przykład zmieniona kopia o tej samej
+nazwie i rozmiarze, zatrzymuje stare wysyłanie i zaczyna od nowa. Wysyłanie wymaga otwartej
 karty; sam import po nim już nie.
 
 Tabela pokazuje import nad swoimi rekordami, gdy trwa wysyłanie lub import, z przyciskiem
@@ -717,7 +719,7 @@ tabeli, tabela zostanie zarchiwizowana albo wiersza nie da się odczytać jako C
 `;` lub tabulator) i celem każdej kolumny pliku (id kolumny, `external_id` albo
 `null`); jest odrzucany dla klucza agenta i powyżej `TABLES_MAX_IMPORT_BYTES` (5 GiB).
 Każda część to surowe bajty `PUT /tables/{id}/imports/{import_id}/parts/{index}`, po
-kolei; `GET /tables/{id}/imports` i `GET /tables/{id}/imports/{import_id}` czytają postęp,
+kolei, od członka i klucza, które zaczęły import (albo bez klucza, jeśli tak go zaczęto); `GET /tables/{id}/imports` i `GET /tables/{id}/imports/{import_id}` czytają postęp,
 a `POST /tables/{id}/imports/{import_id}/stop` go zatrzymuje.
 
 **New table** zaczyna się od kolumny **Name**. Podaj nazwę tabeli, wybierz, kto ją widzi, i dodaj kolumny; opis jest pod **More options**. Tabela zaczyna jako **Only me**; **Everyone** otwiera ją dla organizacji, a **Some people** udostępnia ją wybranym grupom i osobom, każdej na poziomie `read`, w tym samym żądaniu (`group_ids` i `user_ids` w `POST /tables`). Zamiast tego może zacząć się od pliku:

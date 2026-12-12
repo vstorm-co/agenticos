@@ -1,5 +1,5 @@
 ---
-source_sha: "c19337e9bc73"
+source_sha: "24108a1791bb"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -713,8 +713,10 @@ del miembro, que inicia los triggers de la tabla.
 
 Las filas que superan el límite de la
 tabla no se importan; la importación se detiene ahí y lo indica. Una parte que falla se
-envía de nuevo, hasta cuatro veces, y elegir otra vez el mismo archivo retoma un envío
-que quedó a medias. El envío necesita la pestaña abierta; la importación posterior, no.
+envía de nuevo, hasta cuatro veces, y elegir otra vez el mismo archivo en el mismo
+navegador retoma un envío que quedó a medias. Un archivo que el navegador no puede
+reconocer como el mismo, como una copia editada con el mismo nombre y tamaño, detiene el
+envío anterior y empieza de nuevo. El envío necesita la pestaña abierta; la importación posterior, no.
 
 La tabla muestra la importación sobre sus registros mientras se envía o se ejecuta, con
 **Detener**, y durante un día tras terminar lo que añadió, actualizó y rechazó, con las
@@ -727,7 +729,8 @@ no puede editar la tabla, la tabla se archiva o una fila no se puede leer como C
 delimitador (`,`, `;` o un tabulador) y el destino de cada columna del archivo (un id de
 columna, `external_id` o `null`); se rechaza para la clave de un agente y por encima de
 `TABLES_MAX_IMPORT_BYTES` (5 GiB). Cada parte son los bytes en bruto de
-`PUT /tables/{id}/imports/{import_id}/parts/{index}`, en orden;
+`PUT /tables/{id}/imports/{import_id}/parts/{index}`, en orden, del miembro y la clave
+que iniciaron la importación (o sin clave, si se inició así);
 `GET /tables/{id}/imports` y `GET /tables/{id}/imports/{import_id}` leen el progreso, y
 `POST /tables/{id}/imports/{import_id}/stop` la detiene.
 

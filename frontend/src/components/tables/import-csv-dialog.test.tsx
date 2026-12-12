@@ -76,8 +76,8 @@ const importRead = (overrides: Partial<TableImport> = {}): TableImport => ({
 });
 
 /** A file the size of a large one, whose bytes are the few rows given. */
-function large(content: string): File {
-  const file = new File([content], "people.csv");
+function large(content: string, lastModified = 1_700_000_000_000): File {
+  const file = new File([content], "people.csv", { lastModified });
   Object.defineProperty(file, "size", { value: 20 * MIB });
   return file;
 }
@@ -94,6 +94,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.mocked(apiClient.get).mockResolvedValue(capacity());
   useAuthStore.setState({ user: { id: "me" } as never });
+  localStorage.clear();
 });
 
 describe("ImportCsvDialog", () => {
@@ -378,6 +379,10 @@ describe("ImportCsvDialog", () => {
     });
 
     it("picks up an upload of the same file the member left unfinished", async () => {
+      localStorage.setItem(
+        "table-import:i1",
+        `people.csv\u0000${20 * MIB}\u0000${1_700_000_000_000}`,
+      );
       vi.mocked(apiClient.get).mockResolvedValue(
         capacity([{ received_bytes: 16 * MIB }, { id: "other", created_by: "someone" }]),
       );
@@ -391,6 +396,25 @@ describe("ImportCsvDialog", () => {
       await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
       expect(vi.mocked(apiClient.put).mock.calls[0]?.[0]).toBe("/tables/t1/imports/i1/parts/1");
       expect(apiClient.post).not.toHaveBeenCalled();
+    });
+
+    it("starts again, stopping the old upload, for a file it cannot tell is the same", async () => {
+      // Codex on #3959: an edited file of the same name and length went on from
+      // the old one's parts, joining two versions of the file.
+      localStorage.setItem(
+        "table-import:i1",
+        `people.csv\u0000${20 * MIB}\u0000${1_700_000_000_000}`,
+      );
+      vi.mocked(apiClient.get).mockResolvedValue(capacity([{ received_bytes: 16 * MIB }]));
+      vi.mocked(apiClient.post).mockResolvedValue(importRead({ state: "stopped" }));
+      renderDialog();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      await chooseFile(large("Name,Seats\nAcme,3\n\n", 1_700_000_999_000));
+
+      await screen.findByRole("button", { name: "Upload and import" });
+      expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/imports/i1/stop");
+      expect(apiClient.put).not.toHaveBeenCalled();
+      expect(localStorage.getItem("table-import:i1")).toBeNull();
     });
 
     it("sends a part again after a dropped connection, but takes a refusal as final", async () => {

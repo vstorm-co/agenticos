@@ -25,7 +25,13 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { qk } from "@/lib/query-keys";
-import { batchRefusal, createRecords, listImports, startImport } from "@/lib/tables-api";
+import {
+  batchRefusal,
+  createRecords,
+  listImports,
+  startImport,
+  stopImport,
+} from "@/lib/tables-api";
 import { formatBytes } from "@/lib/utils";
 import { sendParts, unfinished, useTableImports } from "@/hooks/use-table-imports";
 import { ImportOutcome } from "./table-imports-strip";
@@ -67,6 +73,31 @@ function guess(header: string, columns: ColumnDef[]): string {
   const name = header.trim().toLowerCase();
   if (name === "external_id" || name === "external id") return EXTERNAL_ID;
   return columns.find((column) => column.label.trim().toLowerCase() === name)?.id ?? SKIP;
+}
+
+/**
+ * Which file an unfinished upload was sent from, kept in this browser: the server
+ * knows only the name and the size, and an edited file of the same length would
+ * otherwise go on from the old one's parts, joining two versions of it.
+ */
+const sentFrom = (importId: string) => `table-import:${importId}`;
+const fileIdentity = (file: File) => `${file.name}\u0000${file.size}\u0000${file.lastModified}`;
+
+function rememberFile(importId: string, file: File | null) {
+  try {
+    if (file) localStorage.setItem(sentFrom(importId), fileIdentity(file));
+    else localStorage.removeItem(sentFrom(importId));
+  } catch {
+    // Storage refused: the upload still runs, it just cannot be resumed.
+  }
+}
+
+function sentFromThisFile(importId: string, file: File): boolean {
+  try {
+    return localStorage.getItem(sentFrom(importId)) === fileIdentity(file);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -140,6 +171,7 @@ export function ImportCsvDialog({
       const sent = await sendParts(tableId, started, file, (received) =>
         setStep({ name: "uploading", sent: received, total: file.size }),
       );
+      rememberFile(sent.id, null);
       setStep({ name: "background", importId: sent.id });
     } catch (error) {
       setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
@@ -176,9 +208,21 @@ export function ImportCsvDialog({
           item.file_name === file.name &&
           item.size_bytes === file.size,
       );
-      if (left) {
+      if (left && sentFromThisFile(left.id, file)) {
         void upload(left, file);
         return;
+      }
+      if (left) {
+        // Not provably the same file: its parts would join another version's, so
+        // the old upload stops and this one starts again from its mapping.
+        try {
+          await stopImport(tableId, left.id);
+        } catch (error) {
+          setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
+          return;
+        }
+        rememberFile(left.id, null);
+        await queryClient.invalidateQueries({ queryKey: qk.tables.imports(tableId) });
       }
     }
     setMapping(read.headers.map((header) => guess(header, columns)));
@@ -202,6 +246,7 @@ export function ImportCsvDialog({
       setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
       return;
     }
+    rememberFile(started.id, file);
     await upload(started, file);
   };
 

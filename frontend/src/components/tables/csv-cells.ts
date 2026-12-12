@@ -174,8 +174,13 @@ export function inferType(values: string[]): ColumnTypeName {
 
 /** A file larger than this is imported in the background: only its head is read here. */
 export const BACKGROUND_FROM_BYTES = 10 * 1024 * 1024;
-/** How much of a file imported in the background is read to show and map its columns. */
+/** How much of a file imported in the background is read first to show and map its columns. */
 const HEAD_BYTES = 256 * 1024;
+/**
+ * The most of its head read for that: a first row of long cells can outrun the
+ * first read, which then grows to here before the file is called empty.
+ */
+const MAX_HEAD_BYTES = 16 * 1024 * 1024;
 
 /** A file read for an import: its header, rows to show, and how its cells are separated. */
 export interface CsvRead {
@@ -191,14 +196,20 @@ export interface CsvRead {
  * A file's header and the rows under it that hold anything; null when none do.
  * A large file is read only as far as its first rows, the last of which may be
  * cut short and is dropped, so a file of gigabytes never has to fit in the tab.
+ * The read grows while it holds no whole row yet, up to `MAX_HEAD_BYTES`.
  */
 export async function readCsvFile(file: File): Promise<CsvRead | null> {
   const whole = file.size <= BACKGROUND_FROM_BYTES;
-  const text = await (whole ? file : file.slice(0, HEAD_BYTES)).text();
-  const [headers, ...rest] = parseCsv(text);
-  const rows = (whole ? rest : rest.slice(0, -1)).filter((row) =>
-    row.some((cell) => cell.trim() !== ""),
-  );
-  if (headers === undefined || rows.length === 0) return null;
-  return { headers, rows, delimiter: delimiterOf(text.replace(/^\uFEFF/, "")), whole };
+  for (let bytes = HEAD_BYTES; ; bytes *= 4) {
+    const end = whole ? file.size : Math.min(file.size, bytes);
+    const text = await file.slice(0, end).text();
+    const [headers, ...rest] = parseCsv(text);
+    const toEnd = end >= file.size;
+    const rows = (toEnd ? rest : rest.slice(0, -1)).filter((row) =>
+      row.some((cell) => cell.trim() !== ""),
+    );
+    if (headers !== undefined && rows.length > 0)
+      return { headers, rows, delimiter: delimiterOf(text.replace(/^\uFEFF/, "")), whole };
+    if (toEnd || bytes >= MAX_HEAD_BYTES) return null;
+  }
 }

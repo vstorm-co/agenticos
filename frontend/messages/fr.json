@@ -14176,7 +14176,8 @@
         "behindPlan": "{count} de retard",
         "aheadOfPlan": "{count} d'avance",
         "onPlan": "Dans les temps"
-      }
+      },
+      "lowerBound": "Au moins {count} cartes pour une limite de {limit}"
     },
     "calendar": {
       "today": "Aujourd'hui",

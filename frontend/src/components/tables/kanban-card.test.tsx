@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { cardHeading, KanbanCard, KanbanFields, sumOf } from "./kanban-card";
+import { cardHeading, KanbanCard, KanbanFields, LaneCount, sumOf } from "./kanban-card";
 import { TableDisplayContext } from "./table-display-context";
 import { DEFAULT_TABLE_DISPLAY } from "@/lib/table-display";
 import type { AgentPresence } from "@/lib/agent-presence-api";
@@ -97,5 +97,27 @@ describe("KanbanCard", () => {
     const line = document.querySelector("[data-kanban-agents] li")!;
     expect(line).toHaveTextContent("Scout");
     expect(line).not.toHaveTextContent("·");
+  });
+});
+
+describe("LaneCount", () => {
+  it("calls a lane with more cards than loaded over a limit it already reaches", () => {
+    // Codex on #3959: 25 loaded of 30 read "25/25" as within the limit.
+    render(<LaneCount count={25} limit={25} more />);
+    const badge = screen.getByText("25+/25");
+    expect(badge).toHaveAttribute("data-over-limit", "true");
+    expect(badge).toHaveAttribute("title", "25+ cards, over the limit of 25");
+  });
+
+  it("does not call a lane within its limit while more of it is to load", () => {
+    render(<LaneCount count={25} limit={30} more />);
+    const badge = screen.getByText("25+/30");
+    expect(badge).not.toHaveAttribute("data-over-limit");
+    expect(badge).toHaveAttribute("title", "At least 25 cards, against a limit of 30");
+  });
+
+  it("counts a lane loaded whole as it is", () => {
+    render(<LaneCount count={3} limit={5} />);
+    expect(screen.getByText("3/5")).toHaveAttribute("title", "3 cards of a limit of 5");
   });
 });

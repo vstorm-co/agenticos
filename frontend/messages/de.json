@@ -14494,7 +14494,8 @@
         "behindPlan": "{count} hinter Plan",
         "aheadOfPlan": "{count} vor Plan",
         "onPlan": "Im Plan"
-      }
+      },
+      "lowerBound": "Mindestens {count} Karten bei einem Limit von {limit}"
     },
     "calendar": {
       "today": "Heute",

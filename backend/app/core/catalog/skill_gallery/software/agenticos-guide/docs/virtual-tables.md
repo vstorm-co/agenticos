@@ -677,8 +677,9 @@ triggers.
 
 Rows past the table's limit are not imported; the import stops there and
 says so. A part that fails is sent again, up to four times, and choosing the same file
-again picks up an upload left unfinished. The upload needs the tab open; the import
-after it does not.
+again in the same browser picks up an upload left unfinished. A file this browser cannot
+tell is the same one, such as an edited copy of the same name and size, stops the old
+upload and starts again. The upload needs the tab open; the import after it does not.
 
 The table shows the import above its records while it uploads or runs, with **Stop**,
 and for a day after it ends what it added, updated and refused, with the first 100
@@ -690,7 +691,8 @@ the table is archived, or a row cannot be read as CSV.
 `POST /tables/{id}/imports` starts one with the file's name, size, delimiter (`,`, `;`
 or a tab) and the target of each file column (a column id, `external_id` or `null`);
 it is refused for an agent's key and past `TABLES_MAX_IMPORT_BYTES` (5 GiB). Each part
-is the raw bytes of `PUT /tables/{id}/imports/{import_id}/parts/{index}`, in order;
+is the raw bytes of `PUT /tables/{id}/imports/{import_id}/parts/{index}`, in order, from
+the member and the key that started the import (or no key, as it was started);
 `GET /tables/{id}/imports` and `GET /tables/{id}/imports/{import_id}` read the progress,
 and `POST /tables/{id}/imports/{import_id}/stop` stops it.
 

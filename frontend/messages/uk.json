@@ -14630,7 +14630,8 @@
         "behindPlan": "{count} відставання від плану",
         "aheadOfPlan": "{count} випередження плану",
         "onPlan": "За планом"
-      }
+      },
+      "lowerBound": "Щонайменше {count} карток при ліміті {limit}"
     },
     "calendar": {
       "today": "Сьогодні",

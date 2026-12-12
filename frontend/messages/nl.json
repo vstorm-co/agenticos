@@ -14772,7 +14772,8 @@
         "behindPlan": "{count} achter op plan",
         "aheadOfPlan": "{count} voor op plan",
         "onPlan": "Op schema"
-      }
+      },
+      "lowerBound": "Minstens {count} kaarten bij een limiet van {limit}"
     },
     "calendar": {
       "today": "Vandaag",

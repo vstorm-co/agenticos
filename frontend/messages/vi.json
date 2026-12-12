@@ -14849,7 +14849,8 @@
         "behindPlan": "Chậm {count} so với kế hoạch",
         "aheadOfPlan": "Nhanh {count} so với kế hoạch",
         "onPlan": "Đúng kế hoạch"
-      }
+      },
+      "lowerBound": "Ít nhất {count} thẻ, so với giới hạn {limit}"
     },
     "calendar": {
       "today": "Hôm nay",

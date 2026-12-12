@@ -216,17 +216,33 @@ function AgentsAtWork({
 }
 
 /** How many records a lane or row holds, against its limit when it has one. */
-export function LaneCount({ count, limit }: { count: number; limit?: number }) {
+export function LaneCount({
+  count,
+  limit,
+  more = false,
+}: {
+  count: number;
+  limit?: number;
+  /** The lane holds more cards than are loaded, so `count` is only how many at least. */
+  more?: boolean;
+}) {
   const t = useTranslations("tables.kanban");
-  if (limit === undefined) return <Badge variant="secondary">{count}</Badge>;
-  const over = count > limit;
+  const shown = more ? `${count}+` : count;
+  if (limit === undefined) return <Badge variant="secondary">{shown}</Badge>;
+  // More than the loaded cards and already at the limit is over it; under the
+  // limit with more to come is not known to be within it.
+  const over = count > limit || (more && count >= limit);
   return (
     <Badge
       variant={over ? "destructive" : "secondary"}
       data-over-limit={over || undefined}
-      title={t(over ? "overLimit" : "withinLimit", { count, limit })}
+      title={
+        over
+          ? t("overLimit", { count: shown, limit })
+          : t(more ? "lowerBound" : "withinLimit", { count, limit })
+      }
     >
-      {t("countOfLimit", { count, limit })}
+      {t("countOfLimit", { count: shown, limit })}
     </Badge>
   );
 }

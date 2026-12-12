@@ -14888,7 +14888,8 @@
         "behindPlan": "{count} behind plan",
         "aheadOfPlan": "{count} ahead of plan",
         "onPlan": "On plan"
-      }
+      },
+      "lowerBound": "At least {count} cards, against a limit of {limit}"
     },
     "calendar": {
       "today": "Today",

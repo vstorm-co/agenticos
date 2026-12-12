@@ -2115,7 +2115,8 @@
         "behindPlan": "Planın {count} gerisinde",
         "aheadOfPlan": "Planın {count} önünde",
         "onPlan": "Planda"
-      }
+      },
+      "lowerBound": "En az {count} kart, {limit} sınırına karşı"
     },
     "calendar": {
       "today": "Bugün",

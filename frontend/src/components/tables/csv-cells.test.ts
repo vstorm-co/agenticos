@@ -146,4 +146,14 @@ describe("readCsvFile", () => {
       whole: false,
     });
   });
+
+  it("reads further into a large file whose first row outruns the first read", async () => {
+    // Codex on #3959: a first row of long cells left only the header, and a
+    // valid file was refused as empty.
+    const long = "x".repeat(300 * 1024);
+    const file = new File([`A,B\n${long},1\n2,3\n4,`], "big.csv");
+    Object.defineProperty(file, "size", { value: BACKGROUND_FROM_BYTES + 1 });
+    const read = await readCsvFile(file);
+    expect(read?.rows[0]).toEqual([long, "1"]);
+  });
 });
