@@ -67,7 +67,8 @@ asynchronous and never delays the CRUD response.
 **Tables** lists every table you can open in one list, newest change first; **Belongs
 to** says whose each one is. **Filters** narrows it to **Mine** (tables you own and
 your own task board), **Organization** (tables everyone in it can open), **Agents**
-(agent task boards and tables an agent has written to), **Projects** (project task
+(agent task boards, and tables holding a record an agent made or changed last; a
+record a person changed after the agent no longer counts), **Projects** (project task
 boards and tables linked to a project) or **Shared with me**, each with its count.
 A table can count in more than one. The filter is kept in the address (`?scope=`),
 so a link opens it.
@@ -340,7 +341,7 @@ live tables until **Archived included** is chosen above it, and marks an archive
 
 | Action | Route | Refused with |
 |---|---|---|
-| Archive | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409) while something uses the table. Archiving twice is not an error |
+| Archive | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409) while something uses the table. Archiving twice is not an error. With `?unchanged_since=`, `CONFLICT` (409) if a record, view or the schema changed after that moment, naming who |
 | Restore | `POST /tables/{id}/unarchive` | `BAD_REQUEST` (400) when the table is not archived; `ALREADY_EXISTS` (409) when a live table took its name meanwhile |
 
 Both need the right to edit that table, by role or by a grant on it, and anyone else
@@ -604,7 +605,12 @@ Each filled cell carries a mark: filled, **Needs review** when the agent was uns
 column asks for review, or failed. Opening it shows the agent's note, its sources and a
 link to the run. A person's edit always wins: it clears the mark, and only a refill writes
 over it. When cells need review, the member whose change or **Start** began the fill gets
-one **Cells to review** notification a day for the column.
+one **Cells to review** notification a day for the column. It opens the column's review,
+which **Review** on the strip opens too: each unsure answer with its note and sources,
+then each cell the agent could not fill. **Keep** accepts an answer as it is, changing
+only its mark; **Open to correct** opens the record; **Fill the empty cells again**
+starts a fill of the failed ones. A fill that ends with failed cells keeps its strip, with
+what it cost, for a day.
 
 An answer is not written when what the agent read changed while it answered: a cell it was worked out from, a value a lookup or rollup took from a linked record, a formula's definition, or the name of a column or a select's option it read. The record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
 
@@ -623,7 +629,9 @@ so it fails the cell.
 
 Through the API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` with
 `dry_run: true` answers the estimate; without it, it also starts the fill. `POST
-.../fill/stop` stops it and `GET .../fill` reads the latest one. A column's `fill` in the
+.../fill/stop` stops it and `GET .../fill` reads the latest one. `GET .../fill/review`
+pages through the records whose cell waits on a person, and `POST
+.../fill/review/{record_id}/accept` keeps an unsure answer. A column's `fill` in the
 schema holds its settings, and `cell_meta` on a record says which of its cells an agent
 filled.
 
