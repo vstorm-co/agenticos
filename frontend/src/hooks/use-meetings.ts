@@ -172,7 +172,7 @@ export function useTranscriptVersions(meeting: MeetingDetail, shown: number | nu
   });
   const transcript = useQuery({
     queryKey: [...qk.meetings.transcript(meeting.id), "version", shown],
-    queryFn: () => getTranscript(meeting.id, shown ?? undefined),
+    queryFn: () => getTranscript(meeting.id, shown),
     enabled: shown !== null,
   });
   return { versions: versions.data ?? [], transcript };
@@ -194,7 +194,7 @@ export function useSummaryVersions(meeting: MeetingDetail, shown: number | null)
   });
   const summary = useQuery({
     queryKey: [...qk.meetings.summary(meeting.id), "number", shown],
-    queryFn: () => getSummary(meeting.id, shown ?? undefined),
+    queryFn: () => getSummary(meeting.id, shown),
     enabled: shown !== null,
   });
   return { summaries: summaries.data ?? [], summary };

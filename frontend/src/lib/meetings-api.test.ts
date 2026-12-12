@@ -10,36 +10,47 @@ const client = vi.hoisted(() => ({
 vi.mock("./api-client", () => ({ apiClient: client }));
 
 import {
+  addNote,
   addTasks,
   askAboutMeeting,
+  changeMeeting,
   chooseSummary,
   chooseVersion,
   correctLine,
   deleteMeeting,
   dismissTask,
   editSummary,
+  editTask,
   eraseMeeting,
   followSeries,
   getCalendarSettings,
   getChat,
   getMeeting,
+  getMeetingAssistant,
   getSummary,
   getTranscript,
   isLive,
   leaveMeeting,
+  listAttachments,
   listHistory,
   listMeetings,
   listParticipants,
+  listShareProposal,
+  listShares,
   listSummaries,
   listUpcoming,
   listVersions,
   mapSpeaker,
+  removeAttachment,
   requestSummary,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
+  setMeetingAssistant,
+  shareMeeting,
   skipCalendarCall,
   transcribeAgain,
+  unshareMeeting,
 } from "./meetings-api";
 
 describe("the meetings API", () => {
@@ -169,6 +180,58 @@ describe("the meetings API", () => {
     });
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/tasks", { candidate_ids: ["c1", "c2"] });
     expect(client.patch).toHaveBeenCalledWith("/meetings/m1/tasks/c1", { state: "dismissed" });
+  });
+
+  it("changes what only the owner decides: project, sharing, notes and settings", async () => {
+    client.get.mockResolvedValue([]);
+    client.post.mockResolvedValue({});
+    client.put.mockResolvedValue({});
+    client.patch.mockResolvedValue({});
+    client.delete.mockResolvedValue(undefined);
+    const settings = {
+      preset: null,
+      instructions: "Short.",
+      auto_add_tasks: true,
+      post_to_conversation: null,
+      notify: false,
+      remember_decisions: null,
+    };
+
+    await editTask("m1", "c1", { title: "Ship", assignee_name: "", due_on: null });
+    await changeMeeting("m1", 3, { project_id: "p1", remember_project_for_series: true });
+    await listShares("m1");
+    await listShareProposal("m1");
+    await shareMeeting("m1", "u2");
+    await unshareMeeting("m1", "u2");
+    await listAttachments("m1");
+    await addNote("m1", "Agenda", "1. Budget");
+    await removeAttachment("m1", "a1");
+    await getMeetingAssistant("m1");
+    await setMeetingAssistant("m1", settings);
+
+    expect(client.patch).toHaveBeenCalledWith("/meetings/m1/tasks/c1", {
+      title: "Ship",
+      assignee_name: "",
+      due_on: null,
+    });
+    expect(client.patch).toHaveBeenCalledWith("/meetings/m1", {
+      expected_revision: 3,
+      project_id: "p1",
+      remember_project_for_series: true,
+    });
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/shares");
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/share-proposal");
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/shares", { user_id: "u2" });
+    expect(client.delete).toHaveBeenCalledWith("/meetings/m1/shares/u2");
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/attachments");
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/attachments", {
+      kind: "note",
+      title: "Agenda",
+      note: "1. Budget",
+    });
+    expect(client.delete).toHaveBeenCalledWith("/meetings/m1/attachments/a1");
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/assistant");
+    expect(client.put).toHaveBeenCalledWith("/meetings/m1/assistant", settings);
   });
 
   it("reads the calendar and sends or skips a bot for one of its calls", async () => {

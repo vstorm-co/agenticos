@@ -192,10 +192,7 @@ export interface AssistantSettings {
 }
 
 export type AssistantToggle =
-  | "auto_add_tasks"
-  | "post_to_conversation"
-  | "notify"
-  | "remember_decisions";
+  "auto_add_tasks" | "post_to_conversation" | "notify" | "remember_decisions";
 
 export type SettingsSource = "meeting" | "series" | "project" | "default";
 
@@ -212,14 +209,7 @@ export interface MeetingAssistant {
 export interface Correction {
   revision: number;
   kind:
-    | "line"
-    | "speaker"
-    | "title"
-    | "project"
-    | "version"
-    | "summary"
-    | "summary_version"
-    | "series";
+    "line" | "speaker" | "title" | "project" | "version" | "summary" | "summary_version" | "series";
   target: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
@@ -254,6 +244,8 @@ export interface ChatMessage {
 export interface Participant {
   id: string;
   name: string;
+  /** The captions' name for them; none for a calendar invitee nobody heard. */
+  speaker: string | null;
   email: string | null;
   user_id: string | null;
   source: string;
@@ -351,8 +343,8 @@ export const eraseMeeting = (id: string, parts: MeetingErase) =>
 export const askAboutMeeting = (id: string) => apiClient.post<MeetingAsk>(`${base(id)}/ask`);
 
 /** The version read, or the one numbered `version`. */
-export function getTranscript(id: string, version?: number) {
-  const params = version === undefined ? undefined : { version: String(version) };
+export function getTranscript(id: string, version?: number | null) {
+  const params = version == null ? undefined : { version: String(version) };
   return apiClient.get<Transcript>(`${base(id)}/transcript`, { params });
 }
 
@@ -367,8 +359,8 @@ export const chooseVersion = (id: string, version: number, revision: number) =>
   });
 
 /** The summary read, or summary `number` when another one is looked at. */
-export function getSummary(id: string, number?: number) {
-  const params = number === undefined ? undefined : { number: String(number) };
+export function getSummary(id: string, number?: number | null) {
+  const params = number == null ? undefined : { number: String(number) };
   return apiClient.get<Summary>(`${base(id)}/summary`, { params });
 }
 

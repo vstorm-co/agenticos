@@ -116,9 +116,7 @@ export function DeleteMeetingDialog({
                 />
                 <Label htmlFor={`meeting-erase-${part}`} className="grid gap-0.5 font-normal">
                   <span className="font-medium">{t(`parts.${part}.label`)}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {hint}
-                  </span>
+                  <span className="text-muted-foreground text-xs">{hint}</span>
                 </Label>
               </div>
             );
