@@ -9798,6 +9798,7 @@
         "agent": "Agent runs",
         "eval": "Eval runs",
         "ingest": "Ingestion",
+        "meeting": "Meeting bots",
         "system": "System",
         "workflow": "Workflows"
       },

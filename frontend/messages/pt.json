@@ -9682,6 +9682,7 @@
         "agent": "Execuções de agentes",
         "eval": "Execuções de avaliação",
         "ingest": "Ingestão",
+        "meeting": "Bots de reunião",
         "system": "Sistema",
         "workflow": "Fluxos de trabalho"
       },

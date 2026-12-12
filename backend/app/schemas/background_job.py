@@ -9,7 +9,8 @@ from pydantic import Field
 from app.db.models.background_job import JobStatus
 from app.schemas.base import BaseSchema
 
-JobPool = Literal["agent", "eval", "ingest", "system", "workflow"]
+JobPool = Literal["agent", "eval", "ingest", "meeting", "system", "workflow"]
+"""Every `app.worker.jobs.Pool`: a pool missing here fails a whole page of jobs at serialization."""
 ActivityWindow = Literal["day", "week"]
 
 

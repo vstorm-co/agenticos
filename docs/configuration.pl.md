@@ -1,5 +1,5 @@
 ---
-source_sha: "474d1da6db37"
+source_sha: "b7114708f676"
 ---
 
 # Konfiguracja { #configuration }
@@ -528,7 +528,7 @@ ustawienie poniżej dotyczy jednego procesu workera.
 
 | Zmienna | Domyślnie | Opis |
 | --- | --- | --- |
-| `WORKER_POOLS` | `agent,eval,ingest,system,workflow` | Pule obsługiwane przez ten proces. Uruchom drugiego workera z `ingest`, żeby parsowanie miało własny host. Do listy ustawionej, zanim pula `workflow` istniała, trzeba ją dopisać, inaczej żaden worker nie wykona węzłów workflowów |
+| `WORKER_POOLS` | `agent,eval,ingest,meeting,system,workflow` | Pule obsługiwane przez ten proces. Uruchom drugiego workera z `ingest`, żeby parsowanie miało własny host. Do listy ustawionej, zanim pula `workflow` lub `meeting` istniała, trzeba ją dopisać, inaczej żaden worker nie wykona węzłów workflowów ani nie wyśle bota na spotkanie |
 | `WORKER_AGENT_CONCURRENCY` | `10` | Runy agentów i odpalenia triggerów naraz |
 | `WORKER_EVAL_CONCURRENCY` | `4` | Eval runy naraz. Każdy trzyma swój slot przez cały run, więc evale mają własną pulę i nigdy nie zajmują slotu potrzebnego runowi agenta |
 | `WORKER_WORKFLOW_CONCURRENCY` | `5` | Węzły workflowów naraz. Dobierz pamięć workera do tylu węzłów trzymających największy plik, jaki węzeł może trzymać |

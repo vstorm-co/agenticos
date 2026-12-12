@@ -8,6 +8,7 @@ let alone a member - is refused every verb.
 
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
+from typing import get_args
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
@@ -23,7 +24,9 @@ from app.schemas.background_job import (
     BackgroundJobsActivity,
     BackgroundJobsOverview,
     BackgroundKindRead,
+    JobPool,
 )
+from app.worker.jobs import Pool
 
 pytestmark = pytest.mark.anyio
 
@@ -111,6 +114,52 @@ async def test_the_owner_reads_the_activity_of_the_window_asked_for(service: Mag
     assert response.json()["window"] == "week"
     service.activity.assert_awaited_once_with("week")
     assert unknown.status_code == 422
+
+
+def test_the_panel_names_every_pool_the_worker_has() -> None:
+    """One job of a pool the panel does not know would fail its whole page."""
+    assert set(get_args(JobPool)) == {pool.value for pool in Pool}
+
+
+async def test_a_page_mixing_meeting_bots_with_agent_runs_reads_and_filters(
+    service: MagicMock,
+) -> None:
+    now = datetime.now(UTC)
+
+    def job(kind: str, pool: str) -> BackgroundJobRead:
+        return BackgroundJobRead.model_validate(
+            {
+                "id": uuid4(),
+                "kind": kind,
+                "pool": pool,
+                "status": "queued",
+                "priority": 0,
+                "attempts": 0,
+                "max_attempts": 2,
+                "organization_id": None,
+                "schedule_name": None,
+                "worker_id": None,
+                "last_error": None,
+                "run_after": now,
+                "created_at": now,
+                "started_at": None,
+                "finished_at": None,
+            }
+        )
+
+    service.list_jobs = AsyncMock(
+        return_value=BackgroundJobList(
+            items=[job("run-meeting-bot", "meeting"), job("run-agent", "agent")]
+        )
+    )
+
+    async for client in _client(_user(app_admin=True), service):
+        listed = await client.get(f"{BASE}/jobs")
+        filtered = await client.get(f"{BASE}/jobs", params={"pool": "meeting"})
+
+    assert listed.status_code == filtered.status_code == 200
+    assert [item["pool"] for item in listed.json()["items"]] == ["meeting", "agent"]
+    assert service.list_jobs.await_args.kwargs["pool"] == "meeting"
 
 
 async def test_a_status_the_queue_does_not_have_is_a_422(service: MagicMock) -> None:

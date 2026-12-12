@@ -9682,6 +9682,7 @@
         "agent": "Agentruns",
         "eval": "Eval-runs",
         "ingest": "Inlezen",
+        "meeting": "Vergaderbots",
         "system": "Systeem",
         "workflow": "Workflows"
       },

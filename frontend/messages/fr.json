@@ -9203,6 +9203,7 @@
         "agent": "Runs d’agents",
         "eval": "Runs d’évals",
         "ingest": "Ingestion",
+        "meeting": "Bots de réunion",
         "system": "Système",
         "workflow": "Workflows"
       },

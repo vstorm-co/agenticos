@@ -9759,6 +9759,7 @@
         "agent": "Run của agent",
         "eval": "Run đánh giá",
         "ingest": "Nạp dữ liệu",
+        "meeting": "Bot cuộc họp",
         "system": "Hệ thống",
         "workflow": "Quy trình"
       },

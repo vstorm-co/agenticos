@@ -1,5 +1,5 @@
 ---
-source_sha: "474d1da6db37"
+source_sha: "b7114708f676"
 ---
 
 # Konfiguration { #configuration }
@@ -549,7 +549,7 @@ Einstellung unten gilt pro Worker-Prozess.
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
-| `WORKER_POOLS` | `agent,eval,ingest,system,workflow` | Die Pools, die dieser Prozess bedient. Ein zweiter Worker mit `ingest` legt das Parsen auf einen eigenen Host. Eine Liste, die gesetzt wurde, bevor es den Pool `workflow` gab, braucht ihn zusätzlich, sonst führt kein Worker Workflow-Knoten aus |
+| `WORKER_POOLS` | `agent,eval,ingest,meeting,system,workflow` | Die Pools, die dieser Prozess bedient. Ein zweiter Worker mit `ingest` legt das Parsen auf einen eigenen Host. Eine Liste, die gesetzt wurde, bevor es den Pool `workflow` oder `meeting` gab, braucht ihn zusätzlich, sonst führt kein Worker Workflow-Knoten aus und kein Meeting-Bot wird geschickt |
 | `WORKER_AGENT_CONCURRENCY` | `10` | Runs von Agents und ausgelöste Trigger gleichzeitig |
 | `WORKER_EVAL_CONCURRENCY` | `4` | Eval-Runs gleichzeitig. Jeder hält seinen Slot für den ganzen Run, daher haben Evals einen eigenen Pool und belegen nie einen Slot, den ein Agent-Run braucht |
 | `WORKER_WORKFLOW_CONCURRENCY` | `5` | Workflow-Knoten gleichzeitig. Bemessen Sie den Speicher des Workers für so viele Knoten, die je die größte Datei halten, die ein Knoten halten darf |

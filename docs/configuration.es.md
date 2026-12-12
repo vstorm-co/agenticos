@@ -1,5 +1,5 @@
 ---
-source_sha: "474d1da6db37"
+source_sha: "b7114708f676"
 ---
 
 # Configuración { #configuration }
@@ -544,7 +544,7 @@ proceso de worker.
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
-| `WORKER_POOLS` | `agent,eval,ingest,system,workflow` | Los pools que atiende este proceso. Arranca un segundo worker con `ingest` para llevar el parseo a un host propio. Una lista fijada antes de que existiera el pool `workflow` necesita añadirlo, o ningún worker ejecutará nodos de workflow |
+| `WORKER_POOLS` | `agent,eval,ingest,meeting,system,workflow` | Los pools que atiende este proceso. Arranca un segundo worker con `ingest` para llevar el parseo a un host propio. Una lista fijada antes de que existieran los pools `workflow` o `meeting` necesita añadirlos, o ningún worker ejecutará nodos de workflow ni enviará bots a reuniones |
 | `WORKER_AGENT_CONCURRENCY` | `10` | Runs de agents y disparos de triggers a la vez |
 | `WORKER_EVAL_CONCURRENCY` | `4` | Eval runs a la vez. Cada uno ocupa su slot durante todo el run, así que los evals tienen un pool propio y nunca ocupan uno que necesita un run de agent |
 | `WORKER_WORKFLOW_CONCURRENCY` | `5` | Nodos de workflow a la vez. Dimensiona la memoria del worker para tantos nodos reteniendo cada uno el archivo más grande que un nodo pueda retener |

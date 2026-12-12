@@ -24,7 +24,7 @@ import { useBackgroundJobActions, useBackgroundJobs } from "@/hooks/use-backgrou
 import { timeAgo } from "@/lib/utils";
 import type { BackgroundJob, JobPool, JobStatus } from "@/types/background-jobs";
 
-const POOLS: readonly JobPool[] = ["agent", "eval", "ingest", "system", "workflow"];
+const POOLS: readonly JobPool[] = ["agent", "eval", "ingest", "meeting", "system", "workflow"];
 const ALL = "all";
 
 const BADGE: Record<JobStatus, "default" | "secondary" | "destructive" | "outline"> = {
