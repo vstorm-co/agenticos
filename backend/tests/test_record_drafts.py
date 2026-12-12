@@ -26,6 +26,7 @@ from app.schemas.virtual_table import (
 from app.services.virtual_tables import VirtualTableService, record_sources
 from app.services.virtual_tables.drafts import (
     MAX_DOCUMENT_CHARS,
+    MAX_PROMPT_CHARS,
     THREAD_COMMENTS,
     answer_prompt,
     draft_prompt,
@@ -238,6 +239,55 @@ class TestTheAnswerPrompt:
 
     def test_a_first_comment_has_no_thread(self) -> None:
         assert "thread so far" not in answer_prompt("Go", _record(), COLUMNS, [])
+
+
+def _wide_record(columns: int, chars: int, text: str = "x") -> tuple[list[ColumnDef], RecordRead]:
+    wide = [
+        ColumnDef(id=uuid.uuid4(), label=f"Field {n}", type="long_text") for n in range(columns)
+    ]
+    record = RecordRead.model_validate(
+        {
+            "id": uuid.uuid4(),
+            "table_id": uuid.uuid4(),
+            "schema_version": 1,
+            "revision": 1,
+            "created_at": "2026-12-09T00:00:00Z",
+            "values": {str(column.id): text * chars for column in wide},
+        }
+    )
+    return wide, record
+
+
+class TestThePromptFitsARun:
+    """#3959 review: six 90 000-character fields made a prompt the run refused."""
+
+    @pytest.mark.parametrize("text", ["x", "ż🙂"], ids=["ascii", "non-ascii"])
+    def test_a_large_record_is_cut_to_fit_and_says_so(self, text: str) -> None:
+        from app.schemas.agent import MAX_RUN_PROMPT_CHARS, AgentRunRequest
+
+        columns, record = _wide_record(6, 90_000, text)
+        for prompt in (
+            draft_prompt("Summarise", record, columns),
+            answer_prompt("@Scout summarise", record, columns, []),
+        ):
+            assert len(prompt) <= MAX_PROMPT_CHARS + 1_000 < MAX_RUN_PROMPT_CHARS
+            AgentRunRequest(prompt=prompt)
+            assert "[cut]" in prompt
+            assert "Summarise" in prompt or "summarise" in prompt
+
+    def test_properties_past_half_the_budget_are_left_out_and_counted(self) -> None:
+        columns, record = _wide_record(200, 3_000)
+        prompt = draft_prompt("Go", record, columns)
+        assert "more properties left out for length.]" in prompt
+        assert len(prompt) <= MAX_PROMPT_CHARS + 1_000
+
+    def test_a_long_thread_keeps_its_latest_comments(self) -> None:
+        thread = [_comment(f"P{n}", f"{n}:" + "y" * 9_000) for n in range(THREAD_COMMENTS * 3)]
+        columns, record = _wide_record(6, 90_000)
+        prompt = answer_prompt("Go", record, columns, thread)
+        assert len(prompt) <= MAX_PROMPT_CHARS + 1_000
+        assert "earlier comments left out for length.]" in prompt
+        assert f"P{THREAD_COMMENTS * 3 - 1}: " in prompt and "P0: " not in prompt
 
 
 class TestAskingInAComment:

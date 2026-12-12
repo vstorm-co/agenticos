@@ -46,6 +46,14 @@ from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 MAX_DOCUMENT_CHARS = 60_000
 """How much of a document the agent reads; a longer one is cut, and the cut is said."""
 
+MAX_PROMPT_CHARS = 400_000
+"""What a draft or an answer sends the agent in all, under the run's own prompt limit
+(`MAX_RUN_PROMPT_CHARS`) with room for the framing: the person's words come first, then
+the record, then the thread, each cut to what is left and the cut said (#3959 review)."""
+
+MAX_PROPERTY_CHARS = 4_000
+"""How much of one property the agent reads, so one long value cannot crowd out the rest."""
+
 THREAD_COMMENTS = 20
 """How many of a thread's latest comments an answering agent reads."""
 WAITING_ANSWERS = 20
@@ -78,10 +86,29 @@ def property_line(column: ColumnDef, record: RecordRead) -> str | None:
     return f"{column.label}: {shown}"
 
 
-def _page(record: RecordRead, columns: Sequence[ColumnDef]) -> str:
-    """The record as the agent reads it: title, properties, then its document."""
-    title = record_title(record.values, columns, "Untitled")
-    properties = [line for column in columns if (line := property_line(column, record))]
+def _clipped(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit] + " [cut]"
+
+
+def _page(record: RecordRead, columns: Sequence[ColumnDef], budget: int) -> str:
+    """The record as the agent reads it, in at most about `budget` characters: title,
+    properties - each cut long, and the last left out once they fill half - then its
+    document, cut to the rest."""
+    title = _clipped(record_title(record.values, columns, "Untitled"), MAX_PROPERTY_CHARS)
+    lines = [f"Title: {title}"]
+    used, left_out = len(lines[0]), 0
+    for column in columns:
+        line = property_line(column, record)
+        if line is None:
+            continue
+        line = _clipped(line, MAX_PROPERTY_CHARS)
+        if used + len(line) > budget // 2:
+            left_out += 1
+            continue
+        lines.append(line)
+        used += len(line) + 1
+    if left_out:
+        lines.append(f"[{left_out} more properties left out for length.]")
     documents = [
         value
         for column in columns
@@ -89,13 +116,13 @@ def _page(record: RecordRead, columns: Sequence[ColumnDef]) -> str:
         if isinstance(value := record.values.get(str(column.id)), str) and value.strip()
     ]
     document = "\n\n".join(documents)
-    cut = len(document) > MAX_DOCUMENT_CHARS
+    room = max(min(MAX_DOCUMENT_CHARS, budget - used), 0)
+    cut = len(document) > room
     return "\n".join(
         [
-            f"Title: {title}",
-            *properties,
+            *lines,
             "",
-            document[:MAX_DOCUMENT_CHARS],
+            document[:room],
             *(["", "[The document goes on past this point.]"] if cut else []),
         ]
     )
@@ -103,13 +130,9 @@ def _page(record: RecordRead, columns: Sequence[ColumnDef]) -> str:
 
 def draft_prompt(instruction: str, record: RecordRead, columns: Sequence[ColumnDef]) -> str:
     """What the agent is asked for a draft: the person's words, then the record as data."""
-    return "\n\n".join(
-        [
-            _DRAFT,
-            f"What the person asks:\n{instruction.strip()}",
-            as_data("The record", _page(record, columns)),
-        ]
-    )
+    asked = [_DRAFT, f"What the person asks:\n{instruction.strip()}"]
+    budget = MAX_PROMPT_CHARS - sum(len(part) for part in asked)
+    return "\n\n".join([*asked, as_data("The record", _page(record, columns, budget))])
 
 
 def answer_prompt(
@@ -118,17 +141,25 @@ def answer_prompt(
     columns: Sequence[ColumnDef],
     thread: Sequence[RecordComment],
 ) -> str:
-    """What an agent asked in a comment reads: the comment, the record, the thread before it."""
-    parts = [
-        _ANSWER,
-        f"The person's comment:\n{question.strip()}",
-        as_data("The record", _page(record, columns)),
-    ]
+    """What an agent asked in a comment reads: the comment, the record, the thread before it.
+
+    The thread's latest comments are kept first, and the record gets what a full thread
+    leaves; the earliest comments go when the rest does not fit, and that is said.
+    """
+    parts = [_ANSWER, f"The person's comment:\n{question.strip()}"]
+    left = MAX_PROMPT_CHARS - sum(len(part) for part in parts)
+    said: list[str] = []
+    for comment in reversed(thread):
+        line = f"{stored_source(comment.source).name}: {comment.body}"
+        if len(line) + 2 > left // 2:
+            break
+        said.insert(0, line)
+        left -= len(line) + 2
+    parts.append(as_data("The record", _page(record, columns, left)))
     if thread:
-        said = "\n\n".join(
-            f"{stored_source(comment.source).name}: {comment.body}" for comment in thread
-        )
-        parts.append(as_data("The thread so far", said))
+        earlier = len(thread) - len(said)
+        notes = [f"[{earlier} earlier comments left out for length.]"] if earlier else []
+        parts.append(as_data("The thread so far", "\n\n".join([*notes, *said])))
     return "\n\n".join(parts)
 
 
