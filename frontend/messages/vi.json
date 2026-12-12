@@ -7874,6 +7874,7 @@
       "testSkeletonVerified": "Chỉ khung quy trình được kiểm thử. Không có thao tác tích hợp nào được thực thi.",
       "testVerificationScope": "Lượt chạy thử: kiểm tra kết quả từng bước để chắc nó làm đúng điều bạn muốn.",
       "templateLibrary": "Mẫu quy trình",
+      "startFromTemplate": "Bắt đầu từ mẫu",
       "templateLibraryDescription": "Chọn một tự động hoá dựng sẵn hoặc một ví dụ nhỏ, rồi đặt tên và chọn ai có thể tìm thấy nó.",
       "createName": "Tên",
       "createNamePlaceholder": "ví dụ: Hướng dẫn khách hàng mới",

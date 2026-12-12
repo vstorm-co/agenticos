@@ -154,7 +154,8 @@ describe("the workflows list", () => {
       render(<WorkflowsPage />, { wrapper });
       await screen.findByRole("link", { name: "Open Live" });
 
-      await userEvent.click(screen.getByRole("button", { name: "Import" }));
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
 
       expect(await screen.findByRole("dialog", { name: "Import workflow" })).toBeVisible();
     } finally {
@@ -169,8 +170,11 @@ describe("the workflows list", () => {
     await screen.findByRole("link", { name: "Open Live" });
 
     expect(screen.queryByRole("button", { name: "New workflow" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Workflow templates" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+    // The page menu keeps only Runs for a viewer.
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Runs" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Workflow templates" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Import" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Duplicate / })).toBeNull();
   });
 
@@ -186,14 +190,17 @@ describe("the workflows list", () => {
     expect(apiClient.get).not.toHaveBeenCalledWith("/workflows");
   });
 
-  it("leaves creating a first workflow to the header, only for a caller who may create", async () => {
+  it("offers a template or a blank workflow from an empty list, only to a caller who may create", async () => {
+    // Round 3: the empty list leads on itself instead of pointing at the header.
     serve([]);
     const { unmount } = render(<WorkflowsPage />, { wrapper });
     await screen.findByText("No workflows yet");
-    // The header offers both ways in; the empty catalog does not repeat them.
-    expect(screen.getAllByRole("button", { name: "New workflow" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Workflow templates" })).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: "New workflow" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start from a template" }));
+    expect(await screen.findByRole("dialog", { name: "Workflow templates" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    const blank = screen.getAllByRole("button", { name: "New workflow" });
+    expect(blank).toHaveLength(2);
+    await userEvent.click(blank[1]!);
     expect(await screen.findByText("How does it start?")).toBeInTheDocument();
     unmount();
 
@@ -201,6 +208,7 @@ describe("the workflows list", () => {
     render(<WorkflowsPage />, { wrapper });
     await screen.findByText("No workflows yet");
     expect(screen.queryByRole("button", { name: "New workflow" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start from a template" })).toBeNull();
   });
 
   it("opens named creation and keeps templates in their own library", async () => {
@@ -213,7 +221,8 @@ describe("the workflows list", () => {
     expect(screen.getByRole("textbox", { name: "Name" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Everyone/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await userEvent.click(screen.getByRole("button", { name: "Workflow templates" }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Workflow templates" }));
     await userEvent.click(screen.getByRole("button", { name: /Examples/ }));
     expect(screen.getByText("Two-step sequence")).toBeInTheDocument();
   });

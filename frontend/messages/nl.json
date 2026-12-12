@@ -7797,6 +7797,7 @@
       "testSkeletonVerified": "Alleen het skelet van de workflow is getest. Er zijn geen integratieacties uitgevoerd.",
       "testVerificationScope": "Testrun: controleer het resultaat van elke stap om te zien of die doet wat je verwacht.",
       "templateLibrary": "Workflowsjablonen",
+      "startFromTemplate": "Beginnen met een sjabloon",
       "templateLibraryDescription": "Kies een kant-en-klare automatisering of een klein voorbeeld, en geef het dan een naam en kies wie het kan vinden.",
       "createName": "Naam",
       "createNamePlaceholder": "bijv. Onboarding van klanten",

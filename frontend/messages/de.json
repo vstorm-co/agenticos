@@ -10147,6 +10147,7 @@
       "testSkeletonVerified": "Nur das Workflow-Grundgerüst wurde getestet. Es wurden keine Integrationsaktionen ausgeführt.",
       "testVerificationScope": "Testlauf: Prüfen Sie das Ergebnis jedes Schritts, ob er tut, was Sie erwarten.",
       "templateLibrary": "Workflow-Vorlagen",
+      "startFromTemplate": "Mit einer Vorlage beginnen",
       "templateLibraryDescription": "Wählen Sie eine fertige Automatisierung oder ein kleines Beispiel, vergeben Sie einen Namen und legen Sie den Zugriff fest.",
       "createName": "Name",
       "createNamePlaceholder": "z. B. Kunden-Onboarding",

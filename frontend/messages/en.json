@@ -7915,6 +7915,7 @@
       "testSkeletonVerified": "Only the workflow skeleton was tested. No integration actions were executed.",
       "testVerificationScope": "Test run: check each step's result to confirm it did what you expect.",
       "templateLibrary": "Workflow templates",
+      "startFromTemplate": "Start from a template",
       "templateLibraryDescription": "Choose a ready automation or a small example, then name it and choose who can find it.",
       "createName": "Name",
       "createNamePlaceholder": "e.g. Customer onboarding",

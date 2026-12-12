@@ -5713,6 +5713,7 @@
       "testSkeletonVerified": "Yalnızca workflow iskeleti test edildi. Entegrasyon işlemi çalıştırılmadı.",
       "testVerificationScope": "Test çalıştırması: her adımın sonucunun beklediğiniz gibi olduğunu kontrol edin.",
       "templateLibrary": "Workflow şablonları",
+      "startFromTemplate": "Bir şablonla başla",
       "templateLibraryDescription": "Hazır bir otomasyon veya küçük bir örnek seçin, ardından ad verip kimlerin bulabileceğini belirleyin.",
       "createName": "Ad",
       "createNamePlaceholder": "örn. Müşteri başlangıç süreci",

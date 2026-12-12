@@ -7657,6 +7657,7 @@
       "testSkeletonVerified": "Не було виконано жодних дій, щоб об’єднати людей.",
       "testVerificationScope": "Тестовий запуск: перевірте результат кожного кроку, чи зробив він те, що ви очікуєте.",
       "templateLibrary": "Шаблони робочого потоку",
+      "startFromTemplate": "Почати із шаблону",
       "templateLibraryDescription": "Виберіть готове автомалювання або маленький приклад, а потім знайдіть його і вкажіть, хто може знайти його.",
       "createName": "Назва",
       "createNamePlaceholder": "e. g. Titer onboarding",

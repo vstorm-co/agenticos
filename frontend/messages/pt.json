@@ -7797,6 +7797,7 @@
       "testSkeletonVerified": "Apenas a estrutura do workflow foi testada. Nenhuma ação de integração foi executada.",
       "testVerificationScope": "Execução de teste: confira o resultado de cada etapa para ver se fez o que você espera.",
       "templateLibrary": "Modelos de workflow",
+      "startFromTemplate": "Começar com um modelo",
       "templateLibraryDescription": "Escolha uma automação pronta ou um exemplo pequeno, depois dê um nome e escolha quem pode encontrá-lo.",
       "createName": "Nome",
       "createNamePlaceholder": "ex.: Integração de clientes",

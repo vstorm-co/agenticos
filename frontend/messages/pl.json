@@ -5527,6 +5527,7 @@
       "testSkeletonVerified": "Sprawdzono tylko szkielet workflow. Nie wykonano żadnych akcji integracji.",
       "testVerificationScope": "Uruchomienie testowe: sprawdź wynik każdego kroku, czy zrobił to, czego oczekujesz.",
       "templateLibrary": "Szablony workflow",
+      "startFromTemplate": "Zacznij od szablonu",
       "templateLibraryDescription": "Wybierz gotową automatyzację lub mały przykład, a następnie nadaj nazwę i wybierz, kto ma go widzieć.",
       "createName": "Nazwa",
       "createNamePlaceholder": "np. Obsługa nowych klientów",
