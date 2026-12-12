@@ -715,7 +715,10 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         return await call("GET", "/me/channel-link")
 
     async def get_my_agenda(start: AwareDatetime, end: AwareDatetime) -> dict[str, JsonValue]:
-        """What the acting person has on between two instants, at most 7 days apart.
+        """What the acting person has on between two instants, at most 7 local days apart.
+
+        Send both ends with the person's own offset, as of that day: a week that
+        crosses a clock change is still a week.
 
         Returns their open tasks due then and the agent runs scheduled then, each
         `available: false` when they may not read it. Meetings live in their calendar

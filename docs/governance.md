@@ -189,6 +189,10 @@ not once per refused run. Chats, channels, the API and workflow steps are not
 held by it; every spend still counts towards it. The Builder's **Hourly share of
 the monthly budget** sets the share.
 
+The hour counts what was spent in it. A run that waited for a decision across
+the hour brings its earlier cost back to its own and the monthly caps, but not
+to the new hour's.
+
 ### Enforcement is before the request
 
 !!! danger "Before, not after"

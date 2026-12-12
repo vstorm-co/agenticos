@@ -1,5 +1,5 @@
 ---
-source_sha: "afb87d8699b9"
+source_sha: "f54d5402821f"
 ---
 
 # Governance { #governance }
@@ -209,6 +209,10 @@ Budget-Alarm des Agenten nennt, erfahren es einmal in dieser Stunde, nicht einma
 pro abgelehntem Lauf. Chats, Kanäle, die API und Workflow-Schritte hält er nicht
 an; jede Ausgabe zählt trotzdem dazu. Der Anteil steht im Builder unter
 **Stündlicher Anteil des Monatsbudgets**.
+
+Die Stunde zählt, was in ihr ausgegeben wurde. Ein Lauf, der über den
+Stundenwechsel auf eine Entscheidung gewartet hat, bringt seine früheren Kosten
+in sein eigenes und die Monatslimits mit, aber nicht in die neue Stunde.
 
 ### Durchgesetzt wird vor der Anfrage { #enforcement-is-before-the-request }
 

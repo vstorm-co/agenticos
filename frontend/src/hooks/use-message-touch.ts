@@ -57,7 +57,9 @@ export function useMessageTouch({ onLongPress, onReply, towards }: MessageTouchI
 
   const onTouchStart = useCallback(
     (event: TouchEvent) => {
-      // A second finger is a pinch, never a gesture on the message.
+      // A second finger is a pinch, never a gesture on the message: it also ends
+      // the one the first finger began, timer and pull included (#3959 review).
+      reset();
       const touch = event.touches.length === 1 ? event.touches[0] : undefined;
       if (touch === undefined) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -76,14 +78,19 @@ export function useMessageTouch({ onLongPress, onReply, towards }: MessageTouchI
         }, LONG_PRESS_MS);
       }
     },
-    [onLongPress],
+    [onLongPress, reset],
   );
 
   const onTouchMove = useCallback(
     (event: TouchEvent) => {
       const began = start.current;
+      if (began === null) return;
+      if (event.touches.length > 1) {
+        reset();
+        return;
+      }
       const touch = event.touches[0] as Touch | undefined;
-      if (began === null || touch === undefined) return;
+      if (touch === undefined) return;
       const dx = (touch.clientX - began.x) * towards;
       const dy = touch.clientY - began.y;
       if (began.mode === "pending") {
@@ -102,14 +109,19 @@ export function useMessageTouch({ onLongPress, onReply, towards }: MessageTouchI
       }
       setPulled(distance);
     },
-    [onReply, towards],
+    [onReply, reset, towards],
   );
 
-  const onTouchEnd = useCallback(() => {
-    const replied = start.current?.mode === "swipe" && armed.current;
-    reset();
-    if (replied) onReply?.();
-  }, [onReply, reset]);
+  const onTouchEnd = useCallback(
+    (event: TouchEvent) => {
+      // A finger still down means more than one was: no reply from a pinch.
+      const replied =
+        event.touches.length === 0 && start.current?.mode === "swipe" && armed.current;
+      reset();
+      if (replied) onReply?.();
+    },
+    [onReply, reset],
+  );
 
   return {
     handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: reset },

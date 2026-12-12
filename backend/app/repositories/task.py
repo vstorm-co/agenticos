@@ -16,7 +16,12 @@ from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 async def boards(db: AsyncSession, organization_id: UUID) -> list[TaskBoard]:
     return list(
         (
-            await db.scalars(select(TaskBoard).where(TaskBoard.organization_id == organization_id))
+            await db.scalars(
+                select(TaskBoard)
+                .where(TaskBoard.organization_id == organization_id)
+                # Stable, so a capped read of them reads the same boards each time.
+                .order_by(TaskBoard.created_at, TaskBoard.id)
+            )
         ).all()
     )
 

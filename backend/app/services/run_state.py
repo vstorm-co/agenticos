@@ -112,19 +112,27 @@ class RunStateService:
                     f"- {'[urgent] ' if item.urgent else ''}{flattened(item.title)} ({item.kind})"
                     for item in inbox.items[:LIMIT]
                 ]
-        due, uncounted = await self._due_tasks(ctx, now, zone)
+        due, uncounted, unread = await self._due_tasks(ctx, now, zone)
         if due:
             lines.append("Tasks due:")
             lines += due[:LIMIT]
             # A board read only `LIMIT + 1` deep cannot say how many more it holds.
             lines += ["- and more tasks"] if uncounted else _more(len(due), "tasks")
+        if unread:
+            # Said whether or not the boards read held anything: a task due on an
+            # unread board must not become "nothing is waiting" (#3959 review).
+            lines.append(
+                f"Task boards not read here: {unread}. Read their tasks with the task "
+                "tools before saying nothing is due."
+            )
         return "\n".join(lines) or "Nothing is waiting for the person."
 
     async def _due_tasks(
         self, ctx: AuthContext, now: datetime, zone: ZoneInfo
-    ) -> tuple[list[str], bool]:
+    ) -> tuple[list[str], bool, int]:
         """The person's open tasks due today or earlier, in their own day, soonest
-        first; and whether a board held more than was read."""
+        first; whether a board held more than was read; and how many boards were
+        not read at all."""
         today = now.astimezone(zone).date()
         tasks = TaskService(self.db)
         boards = await tasks.boards(ctx)
@@ -152,7 +160,8 @@ class RunStateService:
                     else f"due today at {local:%H:%M}"
                 )
                 due.append((task.due_at, f'- "{flattened(task.title)}" {when}'))
-        return [line for _, line in sorted(due)], uncounted
+        unread = max(len(boards) - _BOARDS, 0)
+        return [line for _, line in sorted(due)], uncounted, unread
 
     async def _connections(self, ctx: AuthContext) -> str:
         assert ctx.user_id is not None

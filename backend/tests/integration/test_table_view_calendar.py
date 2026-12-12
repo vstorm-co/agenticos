@@ -667,6 +667,48 @@ async def test_my_tasks_leaves_out_a_board_the_viewer_cannot_see(db):
     assert read.layers[0].items == []
 
 
+async def test_my_tasks_checks_no_board_out_of_the_viewer_s_reach(db, monkeypatch):
+    """#3959 review: each board in the organization cost a read before the limit counted it."""
+    from app.services import task_access
+
+    _tables, views, ctx, _owner, org, table = await _setup(db)
+    tasks = TaskService(db)
+    due = datetime(2026, 12, 9, 15, tzinfo=UTC)
+    mine = await tasks.create(ctx, TaskCreate(title="Mine", due_at=due))
+    group = Group(organization_id=org.id, name="Delivery", created_by_user_id=ctx.user_id)
+    db.add(group)
+    await db.flush()
+    for _ in range(3):
+        colleague = await _member(db, org.id, role="owner")
+        await tasks.create(colleague, TaskCreate(title="Theirs", due_at=due))
+    db.add(GroupMember(group_id=group.id, user_id=colleague.user_id))
+    await db.flush()
+    await tasks.create(
+        colleague, TaskCreate(title="Group", due_at=due, scope="group", scope_id=group.id)
+    )
+    view = await views.create_view(
+        ctx,
+        table.id,
+        TableViewCreate(
+            name="Plan", kind="calendar", config=_config(table, layers=[CalendarTasksLayer()])
+        ),
+    )
+    checked: list[str] = []
+    real = task_access.board_allows
+
+    async def counted(db_, ctx_, board, perm):
+        checked.append(board.scope_kind)
+        return await real(db_, ctx_, board, perm)
+
+    monkeypatch.setattr(task_access, "board_allows", counted)
+
+    read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
+
+    assert [item.record_id for item in read.layers[0].items] == [mine.id]
+    # Three colleagues' private boards and a group the viewer is not in: none checked.
+    assert checked == ["private"]
+
+
 async def _agent(db: AsyncSession, org_id: uuid.UUID, owner_id: uuid.UUID, **extra) -> Agent:
     agent = Agent(
         organization_id=org_id,

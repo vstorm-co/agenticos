@@ -1,5 +1,5 @@
 ---
-source_sha: "afb87d8699b9"
+source_sha: "f54d5402821f"
 ---
 
 # Governance { #governance }
@@ -200,6 +200,10 @@ wskazane w alercie budżetu agenta dostają jedno powiadomienie na godzinę, a n
 jedno na każdy odrzucony przebieg. Czaty, kanały, API i kroki workflowu nie są
 przez niego wstrzymywane; każdy wydatek wciąż się do niego wlicza. Część ustawia
 pole Buildera **Godzinowa część budżetu miesięcznego**.
+
+Godzina liczy to, co w niej wydano. Przebieg, który czekał na decyzję przez
+zmianę godziny, wnosi swój wcześniejszy koszt do własnego i miesięcznych limitów,
+ale nie do nowej godziny.
 
 ### Egzekwowanie odbywa się przed żądaniem { #enforcement-is-before-the-request }
 

@@ -26,7 +26,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.task_board import TaskBoard, TaskLink
-from app.repositories import agent_run_repo, agent_trigger_repo, virtual_table_repo
+from app.repositories import agent_run_repo, agent_trigger_repo, group_repo, virtual_table_repo
 from app.repositories import task as task_repo
 from app.repositories.virtual_table import FilterClause, SearchClause, SortClause
 from app.schemas.table_view import (
@@ -121,15 +121,35 @@ def _instant(value: datetime) -> str:
     return value.astimezone(UTC).isoformat(timespec="microseconds")
 
 
+_CLOCK_CHANGE = timedelta(hours=1)
+"""The most a zone's clock moves at once, which a span in local days may carry."""
+
+
 def _check_range(
-    start: datetime, end: datetime, *, longest: timedelta = MAX_CALENDAR_SPAN, too_long: str = ""
+    start: datetime,
+    end: datetime,
+    *,
+    longest: timedelta = MAX_CALENDAR_SPAN,
+    too_long: str = "",
+    local_days: bool = False,
 ) -> _Range:
-    """`[start, end)` as a range, refused when naive, reversed or longer than `longest`."""
+    """`[start, end)` as a range, refused when naive, reversed or longer than `longest`.
+
+    With `local_days`, `longest` is counted on the clocks the two ends name, so a
+    week of a person's days that crosses a clock change - 169 hours when the clocks
+    go back - is still a week (#3959 review); never more than an hour past it.
+    """
     if start.tzinfo is None or end.tzinfo is None:
         raise InvalidQueryError("start", "Send the range with a time zone offset")
     if end <= start:
         raise InvalidQueryError("end", "The end must come after the start")
-    if end - start > longest:
+    span = end - start
+    if local_days:
+        on_the_clock = end.replace(tzinfo=None) - start.replace(tzinfo=None)
+        too_wide = on_the_clock > longest or span > longest + _CLOCK_CHANGE
+    else:
+        too_wide = span > longest
+    if too_wide:
         raise InvalidQueryError("end", too_long or "A calendar reads at most 62 days at a time")
     return _Range(start=start, end=end)
 
@@ -188,10 +208,15 @@ class CalendarOperations(TableViewOperations):
         without a table: what an agent reads to plan a person's day.
 
         Raises:
-            InvalidQueryError: The range is malformed or wider than 7 days.
+            InvalidQueryError: The range is malformed or wider than 7 days, counted
+                on the clocks its two ends name.
         """
         window = _check_range(
-            start, end, longest=MAX_AGENDA_SPAN, too_long="An agenda reads at most 7 days at a time"
+            start,
+            end,
+            longest=MAX_AGENDA_SPAN,
+            too_long="An agenda reads at most 7 days at a time",
+            local_days=True,
         )
         return AgendaRead(
             tasks=await self._tasks_layer(ctx, window), runs=await self._runs_layer(ctx, window)
@@ -422,27 +447,41 @@ class CalendarOperations(TableViewOperations):
             await task_repo.boards(self.db, ctx.organization_id),
             key=lambda board: not _owns(ctx, board),
         )
+        # Every board's table in one read, and the viewer's groups in another, so
+        # boards out of their reach cost no query each (#3959 review): another
+        # person's private board, a group they are not in, an archived table.
+        tables = {
+            table.id: table
+            for table in await virtual_table_repo.get_tables_by_ids(
+                self.db, [board.table_id for board in boards], organization_id=ctx.organization_id
+            )
+            if table.archived_at is None
+        }
+        groups = (
+            set()
+            if ctx.user_id is None
+            else await group_repo.member_group_ids(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.user_id
+            )
+        )
+        candidates = [
+            board for board in boards if board.table_id in tables and _may_reach(ctx, board, groups)
+        ]
         items: list[CalendarLayerItem] = []
         capped = False
         read = 0
         low, high, _closing = window.bounds(SqlKind.DATETIME)
-        for board in boards:
+        for board in candidates:
             if read >= MAX_TASK_BOARDS or len(items) >= MAX_LAYER_ITEMS:
                 # A board left unread may hold a task due in the range: the layer
                 # says it is incomplete rather than look complete.
                 capped = True
                 break
-            # A private board answers only to its own person, so `board_allows` refuses
-            # everyone else's and the viewer's own comes first.
-            table = await virtual_table_repo.get_table(
-                self.db, board.table_id, organization_id=ctx.organization_id
-            )
-            if (
-                table is None
-                or table.archived_at is not None
-                or not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW)
-            ):
+            # The full check still decides: the filter above only skips the boards
+            # it would refuse without a query.
+            if not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW):
                 continue
+            table = tables[board.table_id]
             read += 1
             due = UUID(board.column_ids["due_at"])
             mine = _owns(ctx, board)
@@ -598,6 +637,19 @@ class CalendarOperations(TableViewOperations):
 
 def _owns(ctx: AuthContext, board: TaskBoard) -> bool:
     return board.scope_kind == "private" and board.scope_id == ctx.subject_id
+
+
+def _may_reach(ctx: AuthContext, board: TaskBoard, groups: set[UUID]) -> bool:
+    """False for a board `board_allows` would refuse whatever it read: someone else's
+    private board, another group's, another organization's. Agent and project boards
+    need their grants read, so they pass to the full check."""
+    if board.scope_kind == "private":
+        return board.scope_id == ctx.user_id
+    if board.scope_kind == "group":
+        return board.scope_id in groups
+    if board.scope_kind == "organization":
+        return board.scope_id == ctx.organization_id
+    return True
 
 
 def _fires(trigger: AgentTrigger, window: _Range) -> tuple[list[datetime], bool]:

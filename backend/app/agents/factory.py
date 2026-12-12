@@ -126,6 +126,7 @@ from app.agents.voice import (
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.services.integrations.catalog import PRODUCTS
+from app.services.spend import hour_start
 
 logger = logging.getLogger(__name__)
 
@@ -931,6 +932,9 @@ def _spend_limits(
                     * _as_decimal(spec.budget.hourly_percent)
                     / 100,
                     period_spend=agent_hour_spend,
+                    # A run that parked last hour brings that hour's spend back with
+                    # it; only what it books in this hour is this hour's (#3959 review).
+                    period_start=hour_start,
                 )
             )
         limits.append(

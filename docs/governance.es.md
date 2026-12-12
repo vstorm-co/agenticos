@@ -1,5 +1,5 @@
 ---
-source_sha: "afb87d8699b9"
+source_sha: "f54d5402821f"
 ---
 
 # Governance { #governance }
@@ -202,6 +202,10 @@ propietario y quien nombre la alerta de budget del agent lo saben una vez en esa
 hora, no una vez por ejecución rechazada. No detiene los chats, los canales, la
 API ni los pasos de workflow; todo gasto cuenta igualmente. La parte se ajusta en
 **Parte horaria del presupuesto mensual** del Builder.
+
+La hora cuenta lo gastado en ella. Una ejecución que esperó una decisión mientras
+cambiaba la hora lleva su coste anterior a su propio límite y a los mensuales,
+pero no a la nueva hora.
 
 ### Se aplica antes de la petición { #enforcement-is-before-the-request }
 

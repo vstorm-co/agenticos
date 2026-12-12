@@ -43,3 +43,49 @@ async def test_more_than_a_week_is_refused() -> None:
         await service.read_agenda(_CTX, start=_START, end=_START + timedelta(days=8))
 
     read_tasks.assert_not_called()
+
+
+_WARSAW_BACK = (
+    datetime.fromisoformat("2026-10-19T00:00:00+02:00"),
+    datetime.fromisoformat("2026-10-26T00:00:00+01:00"),
+)
+_WARSAW_FORWARD = (
+    datetime.fromisoformat("2026-03-23T00:00:00+01:00"),
+    datetime.fromisoformat("2026-03-30T00:00:00+02:00"),
+)
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        _WARSAW_BACK,  # 169 hours: the clocks went back
+        _WARSAW_FORWARD,  # 167 hours: they went forward
+        (_START, _START + timedelta(days=7)),
+    ],
+    ids=["clocks-back", "clocks-forward", "ordinary"],
+)
+async def test_a_week_of_local_days_is_a_week_across_a_clock_change(
+    start: datetime, end: datetime
+) -> None:
+    """#3959 review: a Warsaw week ending after the clocks went back was refused."""
+    layer = CalendarLayerRead(key="my_tasks", kind="my_tasks", label="My tasks", available=True)
+    service = TableViewService(MagicMock())
+
+    with (
+        patch.object(service, "_tasks_layer", new=AsyncMock(return_value=layer)) as read_tasks,
+        patch.object(service, "_runs_layer", new=AsyncMock(return_value=layer)),
+    ):
+        await service.read_agenda(_CTX, start=start, end=end)
+
+    window = read_tasks.await_args.args[1]
+    assert (window.start, window.end) == (start, end)
+
+
+async def test_offsets_cannot_stretch_a_week_past_one_clock_change() -> None:
+    """Far-apart offsets keep seven days on the clocks but run 26 hours longer."""
+    service = TableViewService(MagicMock())
+    start = datetime.fromisoformat("2026-12-09T00:00:00+14:00")
+    end = datetime.fromisoformat("2026-12-16T00:00:00-12:00")
+
+    with pytest.raises(InvalidQueryError, match="at most 7 days"):
+        await service.read_agenda(_CTX, start=start, end=end)

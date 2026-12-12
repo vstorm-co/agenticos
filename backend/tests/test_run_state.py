@@ -311,6 +311,21 @@ class TestWaitingForTheUser:
         assert len(lines) == 12
         assert lines[-1] == "- and more tasks"
 
+    async def test_boards_past_those_read_are_named_even_when_nothing_was_due(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """#3959 review: a task due on the 21st board read as "nothing is waiting"."""
+        empty = InboxItems(items=[], total=0, pending_approvals=0)
+        _service(monkeypatch, "OutcomeService", inbox_items=AsyncMock(return_value=empty))
+        boards = [(_board("project", uuid.uuid4()), []) for _ in range(20)]
+        last = [_task("Only on the last board", NOW - timedelta(hours=1))]
+        _tasks(monkeypatch, [*boards, (_board("project", uuid.uuid4()), last)])
+
+        assert (await _values("waiting_for_user"))["waiting_for_user"] == (
+            "Task boards not read here: 1. Read their tasks with the task tools before "
+            "saying nothing is due."
+        )
+
     async def test_a_run_that_may_not_read_the_inbox_says_so_rather_than_empty(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

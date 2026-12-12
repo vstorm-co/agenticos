@@ -4080,6 +4080,9 @@ def _spend_already_booked(run: AgentRun) -> SpendEntry:
     run already spent. Otherwise finishing it would overwrite the cost with only
     what the continuation cost, and the per-run budget would reset every time
     somebody approved something - which is exactly the run a budget is for.
+
+    Booked when the run parked, its last transition: an hourly cap counts it only
+    while that is still the current hour.
     """
     return SpendEntry(
         model_name=run.model_label or "unknown",
@@ -4089,6 +4092,7 @@ def _spend_already_booked(run: AgentRun) -> SpendEntry:
         cache_write_tokens=run.cache_write_tokens or 0,
         cost_usd=run.cost_usd,
         priced=not run.cost_is_partial,
+        booked_at=run.updated_at or run.created_at,
     )
 
 
