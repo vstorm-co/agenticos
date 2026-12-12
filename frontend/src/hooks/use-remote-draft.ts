@@ -66,10 +66,11 @@ export function useRemoteDraft<T>({
   useEffect(
     () =>
       onRemoteChange((event) => {
-        // A run, the platform's own work and a member arriving in the console
-        // are nobody's edit, so there is no one to name in a conflict.
+        // A run, the platform's own work, a member arriving in the console and
+        // somebody opening a table are nobody's edit, so there is no one to name
+        // in a conflict.
         if (event.surface === "run" || event.surface === "system") return;
-        if (event.resource === "presence") return;
+        if (event.resource === "presence" || event.resource === "table_viewers") return;
         if (event.resource !== resource || event.id !== id) return;
         // This tab's own saves - it already has them. The same person's edit in
         // another tab is a change elsewhere like any other.

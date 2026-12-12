@@ -84,17 +84,23 @@ describe("useRemoteDraft", () => {
     expect(view.result.current.held).toBe(false);
   });
 
-  it("is not held by a member arriving in the console", () => {
-    const view = mount({ local: mine, stored: kept, fetchedAt: 1 });
+  it.each([
+    ["a member arriving in the console", "presence"],
+    ["somebody opening the table", "table_viewers"],
+  ] as const)("is not held by %s", (_what, resource) => {
+    // Watching the same resource and id, so only the event's kind tells it apart.
+    const view = renderHook(() =>
+      useRemoteDraft({ resource, id: "row-1", adopt, local: mine, stored: kept, fetchedAt: 1 }),
+    );
 
     act(() =>
       announceChange({
         organization_id: "org-1",
-        resource: "presence",
-        id: "agent-1",
+        resource,
+        id: "row-1",
         action: "updated",
         surface: "console",
-        actor_user_id: "agent-1",
+        actor_user_id: "someone-else",
         actor_name: null,
         origin_tab: null,
       }),

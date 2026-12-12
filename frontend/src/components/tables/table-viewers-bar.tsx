@@ -33,19 +33,19 @@ export function TableViewersBar({ tableId, recordId, columns, className }: Table
     (person) =>
       person.user_id !== meId && (recordId === undefined || person.record_id === recordId),
   );
-  if (others.length === 0) return null;
+  const [first] = others;
+  if (first === undefined) return null;
 
   const editors = others.flatMap((person) => {
     const column = columns.find((known) => known.id === person.column_id);
     return column ? [{ name: person.name, column: column.label }] : [];
   });
   const editor = editors[0];
-  const first = others[0].name;
   const sentence = editor
     ? t("editing", editor)
     : recordId === undefined
-      ? t("viewingTable", { count: others.length, name: first })
-      : t("viewingRecord", { count: others.length, name: first });
+      ? t("viewingTable", { count: others.length, name: first.name })
+      : t("viewingRecord", { count: others.length, name: first.name });
 
   return (
     <div className={cn("flex min-w-0 items-center gap-2", className)}>
