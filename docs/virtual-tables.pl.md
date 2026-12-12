@@ -1,5 +1,5 @@
 ---
-source_sha: "09094025b32c"
+source_sha: "740c34bbb58f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -355,7 +355,7 @@ stronie głównej Tabel pokazują aktywne tabele, dopóki nad nimi nie wybierze 
 
 | Akcja | Trasa | Kod odmowy |
 |---|---|---|
-| Archiwizacja | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409), gdy coś używa tabeli. Ponowna archiwizacja nie jest błędem |
+| Archiwizacja | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409), gdy coś używa tabeli. Ponowna archiwizacja nie jest błędem. Z `?unchanged_since=` `CONFLICT` (409), jeśli po tej chwili zmienił się rekord, widok lub schemat, ze wskazaniem, kto to zrobił |
 | Przywrócenie | `POST /tables/{id}/unarchive` | `BAD_REQUEST` (400), gdy tabela nie jest zarchiwizowana; `ALREADY_EXISTS` (409), gdy w międzyczasie aktywna tabela zajęła jej nazwę |
 
 Obie wymagają prawa do edycji tej tabeli, z roli lub z grantu na nią, a każdy inny

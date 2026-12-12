@@ -248,6 +248,19 @@ class ToolCallRead(ToolCallBase):
         default=None,
         description="The page the call's MCP server shows with it, where its connection shows pages.",
     )
+    approval_id: UUID | None = Field(
+        default=None, description="The approval that let this gated call run, if one did."
+    )
+    decided_via: Literal["click", "standing", "plan"] | None = Field(
+        default=None,
+        description=(
+            "How that approval was given: a person's click on the call, a conversation's "
+            "standing consent, or a click on a plan listing it. Null for an ungated call"
+        ),
+    )
+    plan_approval_id: UUID | None = Field(
+        default=None, description="The plan's own approval, when `decided_via` is `plan`."
+    )
 
 
 class MessageBase(BaseSchema):

@@ -119,6 +119,10 @@ class ApprovalGranted:
     """The member who decided it, for a run that acts as its agent: an approved table
     write runs as them. `None` for a standing consent, which no member decided."""
 
+    on_result: Callable[[object | None], None] | None = None
+    """Told what the call returned once it has run, or `None` when it raised: a step
+    of an approved plan settles before the plan's next step may run (#3959 review)."""
+
 
 @dataclass(frozen=True)
 class ApprovalRejected:

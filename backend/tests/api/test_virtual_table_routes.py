@@ -475,6 +475,29 @@ async def test_a_column_fill_is_estimated_started_stopped_and_followed(client, s
     assert unknown.status_code == 422
 
 
+async def test_an_undo_archives_only_an_unchanged_table(client, service):
+    from datetime import UTC, datetime
+
+    from app.core.exceptions import ConflictError
+
+    async with client() as http:
+        plain = await http.post(_url(f"/{_TABLE}/archive"))
+        moment = "2026-12-12T10:00:00+00:00"
+        guarded = await http.post(_url(f"/{_TABLE}/archive"), params={"unchanged_since": moment})
+        service.archive_table.side_effect = ConflictError(
+            message="The table changed", details={"changed": "records", "changed_by": "Ada"}
+        )
+        refused = await http.post(_url(f"/{_TABLE}/archive"), params={"unchanged_since": moment})
+
+    assert plain.status_code == guarded.status_code == 200
+    assert service.archive_table.await_args_list[0].kwargs == {"unchanged_since": None}
+    assert service.archive_table.await_args_list[1].kwargs == {
+        "unchanged_since": datetime(2026, 12, 12, 10, tzinfo=UTC)
+    }
+    assert refused.status_code == 409
+    assert refused.json()["error"]["details"]["changed_by"] == "Ada"
+
+
 async def test_cells_to_review_are_listed_and_one_accepted(client, service):
     from app.schemas.virtual_table import RecordList
 

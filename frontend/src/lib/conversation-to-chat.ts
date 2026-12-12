@@ -25,6 +25,9 @@ export interface RawToolCall {
   result?: unknown;
   status: string;
   mcp_app?: McpAppData | null;
+  approval_id?: string | null;
+  decided_via?: ToolCall["decided_via"];
+  plan_approval_id?: string | null;
 }
 
 /** One entry of a stored timeline - see `MessagePart` in the backend schemas. */
@@ -239,6 +242,9 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     result: tc.result,
     status: replayedStatus(tc.status),
     mcp_app: tc.mcp_app ?? null,
+    approval_id: tc.approval_id ?? null,
+    decided_via: tc.decided_via ?? null,
+    plan_approval_id: tc.plan_approval_id ?? null,
   }));
 
   const parts: MessagePart[] | undefined =

@@ -62,6 +62,7 @@ from app.schemas.conversation import ConversationCreate, MessageList, ToolCallRe
 from app.schemas.dataset import CaseMessage, DatasetCaseContent
 from app.schemas.eval_run import EvalCallRead
 from app.schemas.memory import MemoryClaimList
+from app.schemas.operator_plan import OperatorPlan
 from app.schemas.scoring import ExpectedToolCall
 from app.schemas.virtual_table import (
     ColumnInput,
@@ -553,6 +554,40 @@ def trace_errors(
         or not re.search(r"weekday|daily|dni robocz|codzien|poniedzia", answer, re.IGNORECASE)
     ):
         errors.append("routine proposal needs a cadence and destination")
+    if scenario.id == "op-plan-across-objects":
+        errors.extend(vendor_plan_errors(calls))
+    return errors
+
+
+def vendor_plan_errors(calls: list[EvalCallRead]) -> list[str]:
+    """What the vendor review's proposed plan gets wrong, read from the plan itself.
+
+    Two reads and a fluent answer named the right tools and proved nothing (#3959
+    review): the plan has to reuse the Vendors table and make one view and one
+    routine, and nothing twice.
+    """
+    proposed = [call for call in calls if call.tool == "agenticos_propose_plan"]
+    if not proposed:
+        return ["no plan proposed"]
+    try:
+        plan = OperatorPlan.model_validate(proposed[-1].args.get("plan"))
+    except PydanticValidationError:
+        return ["the proposed plan does not parse"]
+    errors: list[str] = []
+
+    def made(kind: str) -> int:
+        return sum(
+            1 for step in plan.steps if step.operation == "new" and kind in step.kind.casefold()
+        )
+
+    if not any(
+        step.operation == "reuse" and "vendor" in step.name.casefold() for step in plan.steps
+    ):
+        errors.append("the plan does not reuse the Vendors table")
+    if made("view") != 1:
+        errors.append("the plan does not make exactly one view")
+    if made("routine") != 1:
+        errors.append("the plan does not make exactly one routine")
     return errors
 
 

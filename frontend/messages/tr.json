@@ -12998,10 +12998,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Yeniden kullanıldı – {kind}: {name}",
       "actedAsYou": "Bu değişiklikler onayladığınız tek plana dayanarak sizin adınıza yapıldı",
+      "partlyUnderPlan": "Onaylanan plan kapsamında yapılan değişiklikler: {count} / {total}",
       "undo": "Geri al",
       "archiveTable": "Bu tabloyu arşivle",
       "undoFailed": "Arşivlenemedi",
-      "stopped": "{name} durdu: {reason}"
+      "changedBy": "{name} bu tabloyu oluşturulduktan sonra değiştirdi, bu yüzden arşivlenmedi.",
+      "changedSince": "Bu tablo oluşturulduktan sonra değişti, bu yüzden arşivlenmedi.",
+      "openTable": "Arşivlemek için aç",
+      "stopped": "{name} durdu: {reason}",
+      "rowsRefused": "reddedilen satırlar: {refused} / {total}"
     },
     "drafts": {
       "edit": "Düzenle",

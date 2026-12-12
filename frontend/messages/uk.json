@@ -3213,10 +3213,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Використано наявне – {kind}: {name}",
       "actedAsYou": "Ці зміни виконано від вашого імені за одним затвердженим планом",
+      "partlyUnderPlan": "Зміни в межах схваленого плану: {count} з {total}",
       "undo": "Скасувати",
       "archiveTable": "Архівувати цю таблицю",
       "undoFailed": "Не вдалося архівувати",
-      "stopped": "{name} зупинено: {reason}"
+      "changedBy": "{name} змінює цю таблицю після створення, тому її не архівовано.",
+      "changedSince": "Ця таблиця змінилася після створення, тому її не архівовано.",
+      "openTable": "Відкрити, щоб архівувати",
+      "stopped": "{name} зупинено: {reason}",
+      "rowsRefused": "відхилені рядки: {refused} з {total}"
     },
     "reactions": {
       "label": "Реакції",

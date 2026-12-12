@@ -1580,3 +1580,53 @@ async def delete_unused_media(
         )
     )
     await db.flush()
+
+
+class TableChange(NamedTuple):
+    """The latest change to a table after a moment: what changed, and who changed it."""
+
+    kind: str
+    actor_user_id: UUID | None
+
+
+async def change_since(
+    db: AsyncSession, table: VirtualTable, since: datetime
+) -> TableChange | None:
+    """Whether anything changed `table` after `since`: its records, its views or its schema.
+
+    Records are read from their history, so a record written and deleted since counts.
+    A view's owner is who changed it; a schema or settings change names nobody here.
+    """
+    from app.db.models.table_view import TableView
+
+    record = (
+        await db.execute(
+            select(VirtualTableRecordHistory.actor_user_id)
+            .where(
+                VirtualTableRecordHistory.organization_id == table.organization_id,
+                VirtualTableRecordHistory.table_id == table.id,
+                VirtualTableRecordHistory.created_at > since,
+            )
+            .order_by(VirtualTableRecordHistory.created_at.desc())
+            .limit(1)
+        )
+    ).first()
+    if record is not None:
+        return TableChange("records", record.actor_user_id)
+    view = (
+        await db.execute(
+            select(TableView.owner_user_id)
+            .where(
+                TableView.organization_id == table.organization_id,
+                TableView.table_id == table.id,
+                or_(TableView.created_at > since, TableView.updated_at > since),
+            )
+            .order_by(TableView.updated_at.desc())
+            .limit(1)
+        )
+    ).first()
+    if view is not None:
+        return TableChange("views", view.owner_user_id)
+    if table.updated_at is not None and table.updated_at > since:
+        return TableChange("table", None)
+    return None

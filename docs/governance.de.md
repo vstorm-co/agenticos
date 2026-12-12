@@ -1,5 +1,5 @@
 ---
-source_sha: "6521a6f1ecc1"
+source_sha: "afb87d8699b9"
 ---
 
 # Governance { #governance }
@@ -2119,10 +2119,29 @@ Veröffentlichen, Entfernen, beendete Sitzungen, das Wiederherstellen eines arch
 Agenten, einer App oder eines Workflows und jede Änderung an Befugnissen,
 Freigabe nach außen, Zugangsdaten oder Ausgaben sind nie abgedeckt.
 
+Ein Schritt, dessen IDs aus einem früheren Schritt kommen, nennt die Argumente,
+die er kennt, und die übrigen in `awaits`; er ist nie abgedeckt und fragt also,
+wenn er läuft. Ein wiederverwendetes Objekt nennt weder Werkzeug noch Argumente,
+weil dafür nichts aufgerufen wird.
+
+Abgedeckte Schritte laufen einzeln, in der Reihenfolge des Plans: Der nächste
+abgedeckte Aufruf wartet, bis der vorige geantwortet hat. Ein Aufruf, der
+fehlschlägt, abgelehnt wird oder ein Import ist, der Zeilen ausgelassen hat,
+hält den Plan an, und jeder übrige Schritt fragt erneut, statt auf einer halb
+fertigen Änderung weiterzulaufen.
+
 Jeder
 abgedeckte Aufruf wird als von dieser Person freigegeben gespeichert, mit
-`decided_via` gleich `plan` und der Freigabe-ID des Plans, und die Warteschlange
-zeigt, dass er mit dem Plan freigegeben wurde.
+`decided_via` gleich `plan`, der Freigabe-ID des Plans und der ID des Aufrufs im
+Transkript, über den entschieden wurde, und die Warteschlange zeigt, dass er mit
+dem Plan freigegeben wurde. Der Beleg im Chat hakt einen Schritt nur für einen
+Aufruf mit seinem Werkzeug und seinen Argumenten ab, nie für einen Aufruf mit
+demselben Werkzeugnamen, und sagt nur von den Änderungen, dass sie unter dem Plan
+liefen, für die der Eintrag das sagt; für die übrigen nennt er die Anzahl. Eine
+Tabelle, die der Plan angelegt hat, lässt sich aus dem Beleg nur archivieren,
+solange seitdem niemand einen Datensatz, eine Ansicht oder ihr Schema geändert
+hat; sonst nennt die Ablehnung, wer sie geändert hat, und die Seite der Tabelle
+kann sie weiterhin archivieren.
 
 ### Eine Entscheidung, die niemand trifft { #a-decision-nobody-makes }
 

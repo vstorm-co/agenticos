@@ -1,5 +1,5 @@
 ---
-source_sha: "6521a6f1ecc1"
+source_sha: "afb87d8699b9"
 ---
 
 # Governance { #governance }
@@ -1997,9 +1997,26 @@ zdjęcia, zakończenia sesji, przywrócenie zarchiwizowanego agenta, App lub wor
 i każda zmiana uprawnień, ekspozycji, poświadczeń lub
 wydatków nigdy nie są objęte.
 
+Krok, którego identyfikatory pochodzą z wcześniejszego kroku, podaje znane
+argumenty, a pozostałe wymienia w `awaits`; nigdy nie jest objęty, więc pyta,
+gdy się wykonuje. Obiekt użyty ponownie nie podaje narzędzia ani argumentów, bo
+nic nie jest dla niego wywoływane.
+
+Objęte kroki wykonują się po kolei, w kolejności planu: następne objęte
+wywołanie czeka, aż poprzednie odpowie. Wywołanie, które się nie powiedzie,
+zostanie odrzucone albo jest importem, który pominął wiersze, zatrzymuje plan, a
+każdy pozostały krok pyta ponownie, zamiast działać na niedokończonej zmianie.
+
 Każde objęte wywołanie jest zapisane jako zatwierdzone
-przez tę osobę, z `decided_via` równym `plan` i identyfikatorem zatwierdzenia planu,
-a kolejka pokazuje, że zatwierdzono je razem z planem.
+przez tę osobę, z `decided_via` równym `plan`, identyfikatorem zatwierdzenia planu
+i identyfikatorem wywołania w transkrypcie, którego dotyczyła decyzja, a kolejka
+pokazuje, że zatwierdzono je razem z planem. Potwierdzenie w czacie odhacza krok
+tylko dla wywołania z jego narzędziem i argumentami, nigdy dla wywołania o tej
+samej nazwie narzędzia, i mówi, że zmiany wykonały się w ramach planu, tylko o
+tych, o których mówi to zapis; dla pozostałych podaje liczbę. Tabelę utworzoną
+przez plan można zarchiwizować z potwierdzenia tylko wtedy, gdy od tamtej pory nie
+zmieniono w niej rekordu, widoku ani schematu; w przeciwnym razie odmowa wskazuje,
+kto ją zmienił, a strona tabeli nadal pozwala ją zarchiwizować.
 
 ### Decyzja, której nikt nie podejmuje { #a-decision-nobody-makes }
 

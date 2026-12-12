@@ -1882,9 +1882,24 @@ a delegate, another member, an API key or an impersonated session. Deletions,
 discards, publishes, removals, ended sessions, restoring an archived agent, App or
 workflow, and every change to authority, exposure, credentials or spend are never covered.
 
+A step whose ids come from an earlier step lists the arguments it knows and
+names the rest in `awaits`; it is never covered, so it asks when it runs. A
+reused object names no tool and no arguments, because nothing is called for it.
+
+Covered steps run one at a time, in the plan's order: the next covered call
+waits until the one before it has answered. A call that fails, is refused, or
+is an import that left rows out stops the plan, and every remaining step asks
+again rather than running on top of a half-done change.
+
 Each covered call is recorded
-approved by that person, decided via `plan`, with the plan's approval id, and
-the queue says it was approved with the plan.
+approved by that person, decided via `plan`, with the plan's approval id and the
+id of the transcript call it decided, and the queue says it was approved with
+the plan. The chat's receipt ticks a step off only for a call with its tool and
+arguments, never for a call with the same tool name, and says the changes ran
+under the plan only for those the record says did; for the rest it gives the
+count. A table the plan created can be archived from the receipt only while no
+record, view or schema change has been made to it since; otherwise the refusal
+names who changed it, and the table's own page still archives it.
 
 ### A decision nobody makes
 

@@ -247,7 +247,7 @@ async def test_a_plan_names_the_steps_its_approval_will_stand_in_for() -> None:
         "steps": [
             {**step, "tool": "create_routine", "arguments": {"prompt": "Digest"}},
             {**step, "tool": "publish_agent", "arguments": {"agent_id": str(AGENT)}},
-            {**step, "tool": "create_watch", "arguments": None},
+            {**step, "tool": "create_watch", "arguments": {}, "awaits": ["agent_id"]},
             {**step, "tool": "create_virtual_table_view", "arguments": {"name": "Board"}},
         ],
     }

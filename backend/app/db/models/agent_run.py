@@ -785,6 +785,13 @@ class ToolApproval(Base, TimestampMixin):
         nullable=True,
     )
     """The approved plan this call ran under, when a plan stood in for its click (#3904)."""
+    tool_call_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    """The call in the run's transcript this row decided, as the model numbered it.
+
+    What a receipt reads to say how each call of a plan was let run, rather than
+    guessing from the tool's name (#3959 review). `None` on rows written before it,
+    and on a page action's, which names its source call by `mcp_app_tool_call_id`.
+    """
     platform_call: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -833,6 +840,12 @@ class ToolApproval(Base, TimestampMixin):
             "ix_tool_approvals_plan_approval_id",
             "plan_approval_id",
             postgresql_where=text("plan_approval_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_tool_approvals_run_call",
+            "run_id",
+            "tool_call_id",
+            postgresql_where=text("tool_call_id IS NOT NULL"),
         ),
         # The approvals queue: one organization's pending decisions. The single
         # `status` index the column declares cannot serve it - every row in the

@@ -756,6 +756,8 @@ class TestApprovalQueue:
             "standing_consent_by": None,
             # Nor a plan it was listed in (#3904).
             "plan_approval_id": None,
+            # Nor a transcript call: this caller named none (#3959 review).
+            "tool_call_id": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.
@@ -1433,3 +1435,42 @@ class TestWhoIsUnattended:
         from app.services.agent_runner import _unattended
 
         assert not _unattended(self._ctx(), surface=surface, routine=False)
+
+
+class TestAPlanStepReportsItsResult:
+    """#3959 review: a plan's next step waits for this one's result."""
+
+    @pytest.mark.anyio
+    async def test_what_the_call_returned_is_reported(self):
+        seen: list[object] = []
+        await _run_gated(_ctx(ApprovalGranted(tool_args={}, on_result=seen.append)), _Spy())
+        assert seen == ["done"]
+
+    @pytest.mark.anyio
+    async def test_a_call_that_raised_reports_nothing_came_of_it(self):
+        seen: list[object] = []
+        with pytest.raises(RuntimeError):
+            await _run_gated(
+                _ctx(ApprovalGranted(tool_args={}, on_result=seen.append)), _Spy(raises=True)
+            )
+        assert seen == [None]
+
+    @pytest.mark.anyio
+    async def test_arguments_that_no_longer_validate_report_nothing_ran(self):
+        class _Refusing:
+            async def validate_tool_call(self, call: ToolCallPart, **_kwargs: Any) -> None:
+                return None
+
+        seen: list[object] = []
+        ctx = _ctx(ApprovalGranted(tool_args={"to": "other"}, on_result=seen.append))
+        ctx.tool_manager = _Refusing()
+        spy = _Spy()
+        answer = await ApprovalGate(required_tool_names=GATED).wrap_tool_execute(
+            ctx,
+            call=ToolCallPart(tool_name="send_email", args={}, tool_call_id="c1"),
+            tool_def=_tool_def(),
+            args={},
+            handler=spy,
+        )
+        assert "no longer valid" in str(answer)
+        assert seen == [None] and spy.seen == {}

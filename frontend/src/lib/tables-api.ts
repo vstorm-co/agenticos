@@ -121,8 +121,16 @@ export function updateTable(tableId: string, data: TableUpdate): Promise<TableRe
   return apiClient.patch<TableRead>(`/tables/${tableId}`, data);
 }
 
-export function archiveTable(tableId: string): Promise<TableRead> {
-  return apiClient.post<TableRead>(`/tables/${tableId}/archive`);
+/**
+ * Archive a table. With `unchangedSince` - undoing a table just made - the server
+ * refuses with a conflict naming what changed and who, if anything changed it later.
+ */
+export function archiveTable(tableId: string, unchangedSince?: string): Promise<TableRead> {
+  return apiClient.post<TableRead>(
+    unchangedSince === undefined
+      ? `/tables/${tableId}/archive`
+      : `/tables/${tableId}/archive?unchanged_since=${encodeURIComponent(unchangedSince)}`,
+  );
 }
 
 export function unarchiveTable(tableId: string): Promise<TableRead> {

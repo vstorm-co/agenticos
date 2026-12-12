@@ -265,6 +265,7 @@ class ApprovalService:
         platform_call: bool = False,
         mcp_app_tool_call_id: UUID | None = None,
         mcp_app_requester_id: UUID | None = None,
+        tool_call_id: str | None = None,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
@@ -284,6 +285,8 @@ class ApprovalService:
             mcp_app_tool_call_id: The source call for a page action, which must not
                 participate in the source run's approval or resume lifecycle.
             mcp_app_requester_id: The member who asked the page to perform this action.
+            tool_call_id: The model's id for the call in the run's transcript, which
+                a receipt reads to say how each call was let run.
             capability_tool_id: The stable id of the tool `tool_id` names, which a
                 binding may have renamed, so a surface words the call by the tool
                 and not by its name. `None` for a tool no capability owns.
@@ -331,6 +334,7 @@ class ApprovalService:
             platform_call=platform_call,
             mcp_app_tool_call_id=mcp_app_tool_call_id,
             mcp_app_requester_id=mcp_app_requester_id,
+            tool_call_id=tool_call_id,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",

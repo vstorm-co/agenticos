@@ -115,11 +115,14 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
 
         Use it when one request needs two or more writes: list each object with its
         kind, name, `new`/`change`/`reuse`/`remove`, one line of what it becomes, and
-        for a write the tool and its exact arguments. Approving the plan lets each
-        covered step run in this run without asking again, only with those exact
-        arguments. A step marked `covered: false` - a delete, publish, removal, a
-        role, invite, public link or visibility change, or one whose arguments wait
-        on an earlier step - asks when it runs. Changes nothing by itself.
+        for a write the tool and its exact arguments; a `reuse` names no tool. An
+        argument known only once an earlier step has run, such as a new table's id,
+        goes in `awaits` instead. Approving the plan lets each covered step run in
+        this run without asking again, only with those exact arguments, one step at a
+        time: a step waits for the one running, and after a step fails the rest ask
+        again. A step marked `covered: false` - a delete, publish, removal, a role,
+        invite, public link or visibility change, or one that awaits an argument -
+        asks when it runs. Changes nothing by itself.
         """
         return _OBJECT.validate_python(read_plan(plan).model_dump(mode="json"))
 

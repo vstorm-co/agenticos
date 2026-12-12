@@ -3220,10 +3220,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Wiederverwendet – {kind}: {name}",
       "actedAsYou": "Diese Änderungen liefen in Ihrem Namen, mit dem einen freigegebenen Plan",
+      "partlyUnderPlan": "Änderungen unter dem genehmigten Plan: {count} von {total}",
       "undo": "Rückgängig",
       "archiveTable": "Diese Tabelle archivieren",
       "undoFailed": "Sie konnte nicht archiviert werden",
-      "stopped": "{name} angehalten: {reason}"
+      "changedBy": "{name} hat diese Tabelle nach dem Anlegen geändert, daher wurde sie nicht archiviert.",
+      "changedSince": "Diese Tabelle wurde nach dem Anlegen geändert, daher wurde sie nicht archiviert.",
+      "openTable": "Zum Archivieren öffnen",
+      "stopped": "{name} angehalten: {reason}",
+      "rowsRefused": "abgelehnte Zeilen: {refused} von {total}"
     },
     "reactions": {
       "label": "Reaktionen",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ToolCall } from "@/types";
 
-import { OPERATOR_PLAN_TOOL, planProgress, readOperatorPlan, turnPlan } from "./operator-plan";
+import { OPERATOR_PLAN_TOOL, planProgress, readOperatorPlan, turnPlans } from "./operator-plan";
 
 const ARGS = { agent_id: "a1", prompt: "Vendor digest" };
 const PLAN = {
@@ -91,13 +91,51 @@ describe("planProgress", () => {
     expect(planProgress(plan, [changed], never)[1]?.status).toBe("pending");
   });
 
-  it("gives a step listed without arguments the next call of its tool", () => {
+  it("never gives a step listed without arguments a call by its tool's name", () => {
     const view = call(
       "agenticos_create_virtual_table_view",
       { name: "Board" },
       { status: "running" },
     );
-    expect(planProgress(plan, [view], never)[2]?.status).toBe("in_progress");
+    expect(planProgress(plan, [view], never)[2]?.status).toBe("pending");
+  });
+
+  it("matches an awaited id by its presence and the rest exactly", () => {
+    const awaiting = readOperatorPlan({
+      plan: {
+        ...PLAN,
+        steps: [
+          {
+            kind: "view",
+            name: "Board",
+            operation: "new",
+            tool: "create_virtual_table_view",
+            arguments: { name: "Board" },
+            awaits: ["table_id"],
+          },
+        ],
+      },
+    })!;
+    const made = call("agenticos_create_virtual_table_view", { name: "Board", table_id: "t1" });
+    const missing = call("agenticos_create_virtual_table_view", { name: "Board" });
+    const extra = call("agenticos_create_virtual_table_view", {
+      name: "Board",
+      table_id: "t1",
+      kind: "kanban",
+    });
+    const renamed = call("agenticos_create_virtual_table_view", { name: "Other", table_id: "t1" });
+    expect(planProgress(awaiting, [made], never)[0]?.status).toBe("completed");
+    for (const wrong of [missing, extra, renamed]) {
+      expect(planProgress(awaiting, [wrong], never)[0]?.status).toBe("pending");
+    }
+  });
+
+  it("never takes a call the server recorded under another plan", () => {
+    const routine = call("agenticos_create_routine", ARGS, { plan_approval_id: "other" });
+    expect(planProgress(plan, [routine], never, "this")[1]?.status).toBe("pending");
+    expect(
+      planProgress(plan, [{ ...routine, plan_approval_id: "this" }], never, "this")[1]?.status,
+    ).toBe("completed");
   });
 
   it("says a refused or failed call blocked its step", () => {
@@ -110,29 +148,37 @@ describe("planProgress", () => {
   });
 });
 
-describe("turnPlan", () => {
-  it("finds the approved plan and the calls after it", () => {
-    const answer = JSON.stringify({
-      ...PLAN,
-      steps: PLAN.steps.map((s, i) => ({ ...s, number: i + 1, covered: false })),
-    });
-    const before = call("agenticos_list_virtual_tables", {});
-    const proposed = call(OPERATOR_PLAN_TOOL, { plan: PLAN }, { result: answer });
-    const after = call("agenticos_create_routine", ARGS);
-    const found = turnPlan([before, proposed, after]);
-    expect(found?.plan.title).toBe("Vendor review");
-    expect(found?.after).toEqual([after]);
+describe("turnPlans", () => {
+  const answer = JSON.stringify({
+    ...PLAN,
+    steps: PLAN.steps.map((s, i) => ({ ...s, number: i + 1, covered: false })),
   });
 
-  it("finds nothing for a rejected plan, whose arguments nobody approved", () => {
+  it("finds each approved plan with the calls up to the next one", () => {
+    const before = call("agenticos_list_virtual_tables", {});
+    const first = call(OPERATOR_PLAN_TOOL, { plan: PLAN }, { id: "p1", result: answer });
+    const routine = call("agenticos_create_routine", ARGS);
+    const second = call(OPERATOR_PLAN_TOOL, { plan: PLAN }, { id: "p2", result: answer });
+    const view = call("agenticos_create_virtual_table_view", { name: "Board" });
+    const found = turnPlans([before, first, routine, second, view]);
+    expect(found.map((plan) => plan.call.id)).toEqual(["p1", "p2"]);
+    expect(found[0]?.after).toEqual([routine]);
+    expect(found[1]?.after).toEqual([view]);
+  });
+
+  it("skips a rejected plan without hiding the approved one before it", () => {
+    const approved = call(OPERATOR_PLAN_TOOL, { plan: PLAN }, { id: "p1", result: answer });
+    const routine = call("agenticos_create_routine", ARGS);
     const rejected = call(
       OPERATOR_PLAN_TOOL,
       { plan: PLAN },
-      { result: "'x' was not performed: no." },
+      { id: "p2", result: "'x' was not performed: no." },
     );
-    expect(turnPlan([rejected])).toBeNull();
+    const found = turnPlans([approved, routine, rejected]);
+    expect(found.map((plan) => plan.call.id)).toEqual(["p1"]);
+    expect(found[0]?.after).toEqual([routine, rejected]);
     expect(
-      turnPlan([call(OPERATOR_PLAN_TOOL, { plan: PLAN }, { status: "awaiting_approval" })]),
-    ).toBeNull();
+      turnPlans([call(OPERATOR_PLAN_TOOL, { plan: PLAN }, { status: "awaiting_approval" })]),
+    ).toEqual([]);
   });
 });

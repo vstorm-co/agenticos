@@ -46,6 +46,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
+from pydantic import AwareDatetime
 
 from app.api.deps import (
     Auth,
@@ -303,9 +304,17 @@ async def update_table(
     responses=_BOARD_REFUSALS,
     dependencies=[Depends(limit_table_write)],
 )
-async def archive_table(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+async def archive_table(
+    table_id: UUID,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    unchanged_since: Annotated[
+        AwareDatetime | None,
+        Query(description="Archive only if nothing changed the table after this moment"),
+    ] = None,
+) -> Any:
     """Archive a table. Records stay readable; every write is refused."""
-    return await service.archive_table(ctx, table_id)
+    return await service.archive_table(ctx, table_id, unchanged_since=unchanged_since)
 
 
 @router.post(

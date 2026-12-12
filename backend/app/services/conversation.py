@@ -1553,6 +1553,35 @@ class ConversationService:
             if msg.channel_identity_id is not None:
                 msg.author = authors.get(msg.channel_identity_id)  # ty: ignore[missing-attribute]
 
+    async def _attach_decisions(
+        self, messages: Sequence[Message], *, organization_id: UUID
+    ) -> None:
+        """Put on each gated call the approval that let it run, and how it was given.
+
+        A plan's receipt says which writes ran under the plan's one approval from
+        these, never from the tool's name (#3959 review). One query for the page.
+        """
+        calls = [
+            (msg.run_id, call)
+            for msg in messages
+            if msg.run_id is not None
+            for call in msg.tool_calls
+        ]
+        if not calls:
+            return
+        decisions = await conversation_repo.call_decisions(
+            self.db,
+            organization_id=organization_id,
+            run_ids={run_id for run_id, _ in calls},
+            tool_call_ids={call.tool_call_id for _, call in calls},
+        )
+        for run_id, call in calls:
+            decision = decisions.get((run_id, call.tool_call_id))
+            if decision is not None:
+                call.approval_id = decision.approval_id  # ty: ignore[missing-attribute]
+                call.decided_via = decision.decided_via  # ty: ignore[missing-attribute]
+                call.plan_approval_id = decision.plan_approval_id  # ty: ignore[missing-attribute]
+
     async def _attach_senders(
         self, messages: Sequence[Message], conversation: Conversation
     ) -> None:
@@ -2611,6 +2640,8 @@ class ConversationService:
                 await self._cost(conversation_id),
             )
         await self._attach_replies(items)
+        if include_tool_calls:
+            await self._attach_decisions(items, organization_id=organization_id)
         outcomes = await conversation_repo.run_outcomes(
             self.db, {msg.run_id for msg in items if msg.run_id is not None}
         )

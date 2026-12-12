@@ -1,5 +1,5 @@
 ---
-source_sha: "6521a6f1ecc1"
+source_sha: "afb87d8699b9"
 ---
 
 # Governance { #governance }
@@ -2016,9 +2016,26 @@ eliminaciones, sesiones terminadas, la restauración de un agente, una App o un
 workflow archivados y todo cambio de autoridad, exposición,
 credenciales o gasto nunca quedan cubiertos.
 
+Un paso cuyos ids vienen de un paso anterior lista los argumentos que conoce y
+nombra los demás en `awaits`; nunca queda cubierto, así que pregunta cuando se
+ejecuta. Un objeto reutilizado no nombra herramienta ni argumentos, porque no se
+llama a nada para él.
+
+Los pasos cubiertos se ejecutan de uno en uno, en el orden del plan: la siguiente
+llamada cubierta espera a que la anterior responda. Una llamada que falla, se
+rechaza o es una importación que dejó filas fuera detiene el plan, y cada paso
+restante vuelve a preguntar en lugar de ejecutarse sobre un cambio a medias.
+
 Cada llamada cubierta queda registrada
-como aprobada por esa persona, con `decided_via` igual a `plan` y el id de la
-aprobación del plan, y la cola dice que se aprobó con el plan.
+como aprobada por esa persona, con `decided_via` igual a `plan`, el id de la
+aprobación del plan y el id de la llamada de la transcripción que decidió, y la
+cola dice que se aprobó con el plan. El recibo del chat marca un paso como hecho
+solo por una llamada con su herramienta y sus argumentos, nunca por una llamada
+con el mismo nombre de herramienta, y dice que los cambios se ejecutaron bajo el
+plan solo de aquellos para los que el registro lo dice; para el resto da la
+cuenta. Una tabla que creó el plan se puede archivar desde el recibo solo mientras
+nadie haya cambiado desde entonces un registro, una vista o su esquema; si no, la
+negativa dice quién la cambió, y la página de la tabla sigue pudiendo archivarla.
 
 ### Una decisión que nadie toma { #a-decision-nobody-makes }
 

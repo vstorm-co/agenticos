@@ -36,6 +36,7 @@ def _step(tool: str | None, arguments: dict | None, **extra) -> dict:
         "operation": extra.get("operation", "new"),
         "tool": tool,
         "arguments": arguments,
+        "awaits": extra.get("awaits", []),
     }
 
 
@@ -89,14 +90,36 @@ def test_a_step_changing_a_routine_s_budget_asks_again(
 def test_a_step_without_exact_arguments_or_a_known_write_asks_again() -> None:
     plan = read_plan(
         _plan(
-            _step("create_virtual_table_view", None, kind="view"),
+            _step("create_virtual_table_view", {"name": "Board"}, kind="view", awaits=["table_id"]),
             _step(None, None, operation="reuse", kind="table"),
-            _step("list_virtual_tables", {}, operation="reuse"),
             _step("not_a_tool", {"x": 1}),
         )
     )
-    assert [step.covered for step in plan.steps] == [False, False, False, False]
-    assert [step.number for step in plan.steps] == [1, 2, 3, 4]
+    assert [step.covered for step in plan.steps] == [False, False, False]
+    assert [step.number for step in plan.steps] == [1, 2, 3]
+
+
+@pytest.mark.parametrize(
+    ("step", "error"),
+    [
+        (_step(None, None), "names its tool"),
+        (_step("create_routine", None), "names its tool"),
+        (_step(None, None, operation="change"), "names its tool"),
+        (_step(None, None, operation="remove"), "names its tool"),
+        (_step("list_virtual_tables", {}, operation="reuse"), "a reuse calls nothing"),
+        (_step(None, None, operation="reuse", awaits=["id"]), "a reuse calls nothing"),
+        (
+            _step("create_virtual_table_view", {"table_id": TABLE}, awaits=["table_id"]),
+            "not given yet: table_id",
+        ),
+    ],
+)
+def test_a_write_step_names_its_call_and_a_reuse_none(step: dict, error: str) -> None:
+    """#3959 review: a `new` step with no tool read as done the moment it was approved."""
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match=error):
+        _plan(step)
 
 
 def test_only_the_exact_call_is_a_covered_step() -> None:
@@ -212,7 +235,9 @@ class TestTheChannel:
             plan_consent=consent,
         )
 
-        assert isinstance(await channel(_request(call="first")), ApprovalGranted)
+        first = await channel(_request(call="first"))
+        assert isinstance(first, ApprovalGranted) and first.on_result is not None
+        first.on_result({"id": TABLE})
         assert isinstance(await channel(_request(call="second")), ApprovalPending)
         other = {**ROUTINE_ARGS, "prompt": "Other"}
         assert isinstance(await channel(_request(call="third", args=other)), ApprovalGranted)
@@ -253,6 +278,70 @@ class TestTheChannel:
             "ApprovalPending",
         ]
         assert seen == [0, 1]
+
+
+class TestOneStepAtATime:
+    """#3959 review: a plan's approval assumed each step before the next worked."""
+
+    @staticmethod
+    def _channel() -> ApprovalChannel:
+        person, plan = uuid.uuid4(), uuid.uuid4()
+        return ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=AsyncMock(return_value=PlanGrant(person, plan)),
+        )
+
+    @pytest.mark.parametrize(
+        "result",
+        [
+            None,
+            {"error": {"code": "NOT_FOUND", "message": "No such table"}},
+            {"created": 0, "updated": 0, "failed": [{"index": 0}], "outcome": "refused"},
+            {"created": 199, "updated": 0, "failed": [{"index": 3}], "outcome": "partial"},
+        ],
+        ids=["raised", "refused", "import-refused", "import-partial"],
+    )
+    async def test_a_step_that_failed_stops_the_plan_and_the_next_asks(self, result) -> None:
+        channel = self._channel()
+        first = await channel(_request(call="first"))
+        assert isinstance(first, ApprovalGranted) and first.on_result is not None
+        first.on_result(result)
+
+        assert isinstance(await channel(_request(call="second")), ApprovalPending)
+        assert channel.requested[1].plan_approval_id is None
+
+    async def test_a_step_that_worked_lets_the_next_run(self) -> None:
+        channel = self._channel()
+        first = await channel(_request(call="first"))
+        assert isinstance(first, ApprovalGranted) and first.on_result is not None
+        first.on_result({"created": 200, "updated": 0, "failed": [], "outcome": "done"})
+        assert isinstance(await channel(_request(call="second")), ApprovalGranted)
+
+    async def test_the_next_step_waits_for_the_one_running(self) -> None:
+        channel = self._channel()
+        first = await channel(_request(call="first"))
+        assert isinstance(first, ApprovalGranted) and first.on_result is not None
+        decided: list[object] = []
+
+        async def second() -> None:
+            decided.append(await channel(_request(call="second")))
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(second)
+            await anyio.sleep(0.05)
+            assert decided == []
+            first.on_result({"error": {"code": "CONFLICT", "message": "Changed"}})
+
+        assert len(decided) == 1 and isinstance(decided[0], ApprovalPending)
+
+    async def test_a_call_the_plan_does_not_cover_does_not_wait(self) -> None:
+        channel = self._channel()
+        assert isinstance(await channel(_request(call="first")), ApprovalGranted)
+        channel.plan_consent = AsyncMock(return_value=None)
+        with anyio.fail_after(1):
+            assert isinstance(await channel(_request(call="other")), ApprovalPending)
 
 
 class TestThePlansConsent:

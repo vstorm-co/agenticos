@@ -17,6 +17,7 @@ from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     NotFoundError,
 )
 from app.core.permissions import AuthContext, Perm
@@ -76,7 +77,7 @@ from app.services.virtual_tables.quotas import (
     refuse,
 )
 from app.services.virtual_tables.receipts import run_once
-from app.services.virtual_tables.record_sources import source_for
+from app.services.virtual_tables.record_sources import person_source, source_for
 from app.services.virtual_tables.schema import build_columns, diff
 from app.services.virtual_tables.types import COMPUTED_TYPES, READ_THROUGH_LINK, CellProblem
 
@@ -419,11 +420,19 @@ class TableOperations(Operations):
         )
         return self._read(table, await self._columns(table), can_edit=True)
 
-    async def archive_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
+    async def archive_table(
+        self, ctx: AuthContext, table_id: UUID, *, unchanged_since: datetime | None = None
+    ) -> TableRead:
         """Archive a table: its records stay readable and it refuses writes.
 
         Archiving twice is not an error. A table that workflows, views or triggers
-        still depend on is refused, naming them.
+        still depend on is refused, naming them. With `unchanged_since` - an undo of
+        a table just made - it is archived only if nothing changed it after that
+        moment, checked under the table's lock (#3959 review).
+
+        Raises:
+            ConflictError: `unchanged_since` was given and the table's records,
+                views or schema changed after it; details say what and who.
         """
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
         await self._ensure_manages_board(ctx, table)
@@ -432,6 +441,23 @@ class TableOperations(Operations):
         # caller passed the edit check `unarchive_table` makes, so both offer the way back.
         if table.archived_at is not None:
             return self._read(table, columns, can_edit=False, can_restore=True)
+        if unchanged_since is not None:
+            change = await virtual_table_repo.change_since(self.db, table, unchanged_since)
+            if change is not None:
+                raise ConflictError(
+                    message=(
+                        "The table changed after it was made; archive it from its page "
+                        "if you still mean to"
+                    ),
+                    details={
+                        "changed": change.kind,
+                        "changed_by": (
+                            None
+                            if change.actor_user_id is None
+                            else (await person_source(self.db, change.actor_user_id)).name
+                        ),
+                    },
+                )
         await self._refuse_dependents(ctx, table, column_ids=None)
         table = await virtual_table_repo.update_table(
             self.db, table=table, update_data={"archived_at": datetime.now(UTC)}

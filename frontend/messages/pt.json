@@ -3240,10 +3240,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Reutilizado – {kind}: {name}",
       "actedAsYou": "Estas alterações foram feitas em seu nome, com o plano que aprovou",
+      "partlyUnderPlan": "Alterações feitas no plano aprovado: {count} de {total}",
       "undo": "Desfazer",
       "archiveTable": "Arquivar esta tabela",
       "undoFailed": "Não foi possível arquivá-la",
-      "stopped": "{name} parou: {reason}"
+      "changedBy": "{name} alterou esta tabela depois de criada, por isso ela não foi arquivada.",
+      "changedSince": "Esta tabela mudou depois de criada, por isso não foi arquivada.",
+      "openTable": "Abrir para arquivar",
+      "stopped": "{name} parou: {reason}",
+      "rowsRefused": "linhas recusadas: {refused} de {total}"
     },
     "reactions": {
       "label": "Reações",

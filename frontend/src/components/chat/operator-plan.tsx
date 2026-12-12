@@ -1,17 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { ApprovalDetails } from "@/components/runs/approval-request";
 import { Button } from "@/components/ui";
 import { useTable } from "@/hooks/use-tables";
+import { ApiError } from "@/lib/api-error";
+import { ROUTES } from "@/lib/constants";
 import {
   PLATFORM_PREFIX,
   planProgress,
-  turnPlan,
+  turnPlans,
   type OperatorPlan,
   type PlanStepProgress,
+  type TurnPlan,
 } from "@/lib/operator-plan";
 import { toolLookupName } from "@/lib/tool-identity";
 import { cn } from "@/lib/utils";
@@ -95,6 +99,8 @@ interface CreatedTable {
   name: string;
   schemaVersion: number;
   updatedAt: string | null;
+  /** When the create call answered: an undo archives only if nothing changed it since. */
+  since: string;
 }
 
 function answer(call: ToolCall): Record<string, unknown> | null {
@@ -120,7 +126,8 @@ function createdTable({ status, call }: PlanStepProgress): CreatedTable | null {
   if (
     typeof data?.id !== "string" ||
     typeof data.name !== "string" ||
-    typeof data.schema_version !== "number"
+    typeof data.schema_version !== "number" ||
+    typeof data.created_at !== "string"
   ) {
     return null;
   }
@@ -129,27 +136,41 @@ function createdTable({ status, call }: PlanStepProgress): CreatedTable | null {
     name: data.name,
     schemaVersion: data.schema_version,
     updatedAt: typeof data.updated_at === "string" ? data.updated_at : null,
+    since: typeof data.updated_at === "string" ? data.updated_at : data.created_at,
   };
 }
 
-/** Why a step stopped, in the words of its call's refusal or error. */
-function stopReason({ status, call }: PlanStepProgress): string | null {
-  if (status !== "blocked" || call === null) return null;
-  const refusal = platformCallError(call);
-  if (refusal !== null) return refusal;
-  return typeof call.result === "string" ? (call.result.trim().split("\n", 1)[0] ?? null) : null;
+/** What an import wrote and refused, when its answer says it left rows out. */
+function importShortfall(call: ToolCall): { refused: number; total: number } | null {
+  if (toolLookupName(call) !== "agenticos_import_virtual_table_records") return null;
+  const data = answer(call);
+  if (data?.outcome !== "partial" && data?.outcome !== "refused") return null;
+  const count = (value: unknown) => (typeof value === "number" ? value : 0);
+  const refused = Array.isArray(data.failed) ? data.failed.length : 0;
+  return { refused, total: refused + count(data.created) + count(data.updated) };
+}
+
+/** A completed call that did not do what its step said: a refusal, or an import short of rows. */
+function stepFailed(call: ToolCall): boolean {
+  return platformCallError(call) !== null || importShortfall(call) !== null;
 }
 
 /**
  * Archiving a table the plan created, offered while nobody has changed it since.
  *
  * "Unchanged" is the table as the create call answered it: the same schema
- * version and the same last change. Archiving is the console's own reversible
- * removal, through the table's route as the person, so a table somebody has
- * since filled is restored from the archive rather than lost.
+ * version and the same last change. What the page last read can be stale, so the
+ * server checks again under the table's lock that no record, view or schema
+ * change came after it, and refuses naming who changed it (#3959 review); the
+ * table's own page still archives it on purpose.
  */
 function TableUndo({ created }: { created: CreatedTable }) {
   const t = useTranslations("chat.operatorPlan");
+  const undoRefusal = (error: unknown) => {
+    if (!(error instanceof ApiError) || error.status !== 409) return t("undoFailed");
+    const by = error.details?.changed_by;
+    return typeof by === "string" ? t("changedBy", { name: by }) : t("changedSince");
+  };
   const { table, archive } = useTable(created.id);
   if (
     table === undefined ||
@@ -167,11 +188,21 @@ function TableUndo({ created }: { created: CreatedTable }) {
         size="sm"
         variant="ghost"
         disabled={archive.isPending}
-        onClick={() => archive.mutate()}
+        onClick={() => archive.mutate(created.since)}
       >
         {t("archiveTable")}
       </Button>
-      {archive.isError && <span className="text-destructive">{t("undoFailed")}</span>}
+      {archive.isError && (
+        <span className="text-destructive">
+          {undoRefusal(archive.error)}{" "}
+          <Link
+            href={ROUTES.TABLE_DETAIL(created.id)}
+            className="underline-offset-2 hover:underline"
+          >
+            {t("openTable")}
+          </Link>
+        </span>
+      )}
     </li>
   );
 }
@@ -185,14 +216,29 @@ function TableUndo({ created }: { created: CreatedTable }) {
  * cards beside it.
  */
 export function TurnOperatorPlan({ calls, live }: { calls: ToolCall[]; live: boolean }) {
-  const t = useTranslations("chat.operatorPlan");
-  const proposed = turnPlan(calls);
-  if (proposed === null) return null;
-  const progress = planProgress(
-    proposed.plan,
-    proposed.after,
-    (call) => platformCallError(call) !== null,
+  return (
+    <>
+      {turnPlans(calls).map((proposed) => (
+        <PlanReceipt key={proposed.call.id} proposed={proposed} live={live} />
+      ))}
+    </>
   );
+}
+
+/** One approved plan's receipt: its steps ticked off by the calls that carried them out. */
+function PlanReceipt({ proposed, live }: { proposed: TurnPlan; live: boolean }) {
+  const t = useTranslations("chat.operatorPlan");
+  const approvalId = proposed.call.approval_id ?? null;
+  const progress = planProgress(proposed.plan, proposed.after, stepFailed, approvalId);
+  /** Why a step stopped: its call's refusal, the rows an import left out, or its error. */
+  const stopReason = ({ status, call }: PlanStepProgress): string | null => {
+    if (status !== "blocked" || call === null) return null;
+    const refusal = platformCallError(call);
+    if (refusal !== null) return refusal;
+    const shortfall = importShortfall(call);
+    if (shortfall !== null) return t("rowsRefused", shortfall);
+    return typeof call.result === "string" ? (call.result.trim().split("\n", 1)[0] ?? null) : null;
+  };
   const created = progress.flatMap((item) => {
     const table = createdTable(item);
     return table === null ? [] : [table];
@@ -201,9 +247,15 @@ export function TurnOperatorPlan({ calls, live }: { calls: ToolCall[]; live: boo
     const reason = stopReason(item);
     return reason === null ? [] : [{ name: item.step.name, reason }];
   });
-  const ranUnderPlan = progress.some(
-    ({ step, status }) => step.covered === true && status === "completed",
+  // How each finished write was let run, as the transcript records it (#3959
+  // review): said for them all only when it is true of them all.
+  const ran = progress.flatMap(({ status, call }) =>
+    status === "completed" && call !== null ? [call] : [],
   );
+  const underPlan = ran.filter(
+    (call) =>
+      approvalId !== null && call.decided_via === "plan" && call.plan_approval_id === approvalId,
+  ).length;
   return (
     <section
       aria-label={t("receipt")}
@@ -237,7 +289,13 @@ export function TurnOperatorPlan({ calls, live }: { calls: ToolCall[]; live: boo
           ))}
         </ul>
       )}
-      {ranUnderPlan && <p className="text-muted-foreground text-xs">{t("actedAsYou")}</p>}
+      {underPlan > 0 && (
+        <p className="text-muted-foreground text-xs">
+          {underPlan === ran.length
+            ? t("actedAsYou")
+            : t("partlyUnderPlan", { count: underPlan, total: ran.length })}
+        </p>
+      )}
       <WeeklyCost usd={proposed.plan.weeklyCostUsd} />
     </section>
   );

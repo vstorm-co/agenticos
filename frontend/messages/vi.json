@@ -3213,10 +3213,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Dùng lại – {kind}: {name}",
       "actedAsYou": "Các thay đổi này được thực hiện thay bạn, theo một kế hoạch bạn đã duyệt",
+      "partlyUnderPlan": "Thay đổi chạy theo kế hoạch đã duyệt: {count} trên {total}",
       "undo": "Hoàn tác",
       "archiveTable": "Lưu trữ bảng này",
       "undoFailed": "Không thể lưu trữ",
-      "stopped": "{name} đã dừng: {reason}"
+      "changedBy": "{name} đã sửa bảng này sau khi tạo, nên bảng không được lưu trữ.",
+      "changedSince": "Bảng này đã thay đổi sau khi tạo, nên không được lưu trữ.",
+      "openTable": "Mở để lưu trữ",
+      "stopped": "{name} đã dừng: {reason}",
+      "rowsRefused": "số dòng bị từ chối: {refused} trên {total}"
     },
     "reactions": {
       "label": "Cảm xúc",

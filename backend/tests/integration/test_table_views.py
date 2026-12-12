@@ -1023,3 +1023,49 @@ async def test_a_board_keeps_its_rows_limits_and_sum_and_refuses_ones_that_do_no
         )
     with pytest.raises(InvalidQueryError):
         await views.update_view(ctx, table.id, board.id, TableViewUpdate(config=wrong))
+
+
+async def test_an_undo_archives_a_table_only_while_nothing_changed_it(db):
+    """#3959 review: the undo compared what the client last read, and raced a write."""
+    from datetime import timedelta
+
+    from app.core.exceptions import ConflictError
+    from app.schemas.virtual_table import RecordCreate
+
+    views, tables, ctx, owner, _org, table = await _setup(db)
+    made = await tables.describe_table(ctx, table.id)
+    moment = made.updated_at or made.created_at
+
+    await tables.create_record(ctx, table.id, RecordCreate(values={}))
+    with pytest.raises(ConflictError) as refused:
+        await tables.archive_table(ctx, table.id, unchanged_since=moment - timedelta(seconds=1))
+    assert refused.value.details["changed"] == "records"
+    assert refused.value.details["changed_by"] == (owner.full_name or owner.email)
+    assert (await tables.describe_table(ctx, table.id)).archived_at is None
+
+    archived = await tables.archive_table(
+        ctx, table.id, unchanged_since=moment + timedelta(minutes=5)
+    )
+    assert archived.archived_at is not None
+
+
+async def test_a_view_or_a_schema_change_counts_as_a_change_too(db):
+    from datetime import timedelta
+
+    from app.repositories import virtual_table_repo
+
+    views, _tables, ctx, owner, _org, table = await _setup(db)
+    row = await virtual_table_repo.get_table(db, table.id, organization_id=ctx.organization_id)
+    assert row is not None
+    moment = row.created_at - timedelta(seconds=1)
+    assert (
+        await virtual_table_repo.change_since(db, row, row.created_at + timedelta(hours=1)) is None
+    )
+
+    row.updated_at = row.created_at + timedelta(seconds=1)
+    assert await virtual_table_repo.change_since(db, row, moment) == ("table", None)
+
+    await views.create_view(
+        ctx, table.id, TableViewCreate(name="Open", kind="table", config=TableViewConfig())
+    )
+    assert await virtual_table_repo.change_since(db, row, moment) == ("views", owner.id)

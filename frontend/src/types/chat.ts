@@ -189,6 +189,15 @@ export interface ToolCall {
   result?: unknown;
   /** The page its MCP server shows with the result, where the connection shows pages (#3450). */
   mcp_app?: McpAppData | null;
+  /**
+   * The approval that let a gated call run, as the stored transcript reads it; a
+   * live turn's calls have none until it is read back.
+   */
+  approval_id?: string | null;
+  /** How that approval was given: a click on the call, standing consent, or a plan. */
+  decided_via?: "click" | "standing" | "plan" | null;
+  /** The plan's own approval, for a call a plan let run. */
+  plan_approval_id?: string | null;
   status:
     | "pending"
     | "running"

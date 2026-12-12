@@ -1,5 +1,5 @@
 ---
-source_sha: "09094025b32c"
+source_sha: "740c34bbb58f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -379,7 +379,7 @@ eine archivierte als **Archived**.
 
 | Aktion | Route | Abgelehnt mit |
 |---|---|---|
-| Archivieren | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409), solange etwas die Tabelle verwendet. Zweimal archivieren ist kein Fehler |
+| Archivieren | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409), solange etwas die Tabelle verwendet. Zweimal archivieren ist kein Fehler. Mit `?unchanged_since=` `CONFLICT` (409), wenn sich danach ein Datensatz, eine Ansicht oder das Schema geändert hat, mit dem Namen der Person |
 | Wiederherstellen | `POST /tables/{id}/unarchive` | `BAD_REQUEST` (400), wenn die Tabelle nicht archiviert ist; `ALREADY_EXISTS` (409), wenn eine aktive Tabelle inzwischen ihren Namen übernommen hat |
 
 Beide brauchen das Recht, diese Tabelle zu bearbeiten, per Rolle oder per Grant auf

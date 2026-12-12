@@ -370,6 +370,8 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 or validated.deferral is not None
                 or validated.validated_args is None
             ):
+                if decision.on_result is not None:
+                    decision.on_result(None)
                 if active_code.get() == call.tool_call_id:
                     raise RuntimeError("The approved arguments are no longer valid")
                 return refusal(tool_def.name, stale)
@@ -377,4 +379,12 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # Only an agent run acts as the person who approved, and only for this call.
         decider = decision.decided_by if ctx.deps.acts_as_agent else None
         with acting_decider(call.tool_call_id, decider):
-            return await handler(args)
+            if decision.on_result is None:
+                return await handler(args)
+            try:
+                result = await handler(args)
+            except BaseException:
+                decision.on_result(None)
+                raise
+            decision.on_result(result)
+            return result

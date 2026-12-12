@@ -544,3 +544,75 @@ class TestWhatAReaderHasNotSeen:
 
         assert list(times) == [opened.id]
         assert await conversation_repo.read_times(db, user_id=reader.id, conversation_ids=[]) == {}
+
+
+class TestEachCallSaysHowItWasLetRun:
+    """#3959 review: a plan's receipt guessed by tool name which call was whose."""
+
+    async def test_a_page_of_messages_names_each_gated_call_s_decision(self, db) -> None:
+        from app.db.models.agent_run import ToolApproval
+        from app.repositories import agent_run as agent_run_repo
+        from app.services.conversation import ConversationService
+
+        owner = await _user(db)
+        organization = await _org(db)
+        agent = await _agent(db, organization, owner)
+        conversation = await _conversation(db, organization, owner)
+        run = await _run(db, conversation, agent, started_at=_START, ended_at=_START)
+        turn = await _turn(db, conversation, role="assistant", content="Done.", at=_START, run=run)
+        for call_id in ("plan", "view", "routine", "read"):
+            db.add(
+                ToolCall(
+                    message_id=turn.id,
+                    tool_call_id=call_id,
+                    tool_name=f"agenticos_{call_id}",
+                    args={},
+                    status="completed",
+                    started_at=_START,
+                )
+            )
+        common = {
+            "organization_id": organization.id,
+            "run_id": run.id,
+            "agent_id": agent.id,
+            "tool_args": {},
+            "platform_call": True,
+        }
+        plan = await agent_run_repo.create_approval(
+            db,
+            approval_id=uuid.uuid4(),
+            tool_id="agenticos_propose_plan",
+            tool_call_id="plan",
+            **common,
+        )
+        plan.status, plan.decided_by_user_id = "approved", owner.id
+        await agent_run_repo.create_approval(
+            db,
+            approval_id=uuid.uuid4(),
+            tool_id="agenticos_view",
+            tool_call_id="view",
+            standing_consent_by=owner.id,
+            plan_approval_id=plan.id,
+            **common,
+        )
+        # Pending: what has not been decided let nothing run.
+        await agent_run_repo.create_approval(
+            db,
+            approval_id=uuid.uuid4(),
+            tool_id="agenticos_routine",
+            tool_call_id="routine",
+            **common,
+        )
+        await db.flush()
+
+        items, _total, _cost = await ConversationService(db).transcript(
+            conversation.id,
+            organization_id=organization.id,
+            user_id=owner.id,
+            include_tool_calls=True,
+        )
+        calls = {call.tool_call_id: call for item in items for call in item.tool_calls}
+        assert (calls["plan"].decided_via, calls["plan"].approval_id) == ("click", plan.id)
+        assert (calls["view"].decided_via, calls["view"].plan_approval_id) == ("plan", plan.id)
+        assert calls["routine"].decided_via is None and calls["read"].decided_via is None
+        assert isinstance(await db.get(ToolApproval, calls["view"].approval_id), ToolApproval)

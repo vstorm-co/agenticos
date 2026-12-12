@@ -32,6 +32,7 @@ def _covers(step: PlanStep) -> bool:
     return (
         step.tool is not None
         and step.arguments is not None
+        and not step.awaits
         and step.tool in ALWAYS_ASKS | DEFAULT_APPROVAL_FREE
         and plan_may_cover(step.tool, step.arguments)
     )
@@ -47,6 +48,23 @@ def read_plan(plan: OperatorPlan) -> OperatorPlanRead:
             for number, step in enumerate(plan.steps, start=1)
         ],
     )
+
+
+UNFINISHED_OUTCOMES = frozenset({"partial", "refused"})
+"""What an import answers when some or all of its rows were not written."""
+
+
+def step_failed(result: object | None) -> bool:
+    """Whether a plan step's call did not do what the plan said (#3959 review).
+
+    `None` is a call that raised. A platform refusal is an `error` envelope, and an
+    import that wrote only some of its rows, or none, says so in `outcome`.
+    """
+    if result is None:
+        return True
+    if not isinstance(result, Mapping):
+        return False
+    return isinstance(result.get("error"), Mapping) or result.get("outcome") in UNFINISHED_OUTCOMES
 
 
 def _canonical(arguments: Mapping[str, Any]) -> str:

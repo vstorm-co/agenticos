@@ -3240,10 +3240,15 @@
       "step": "{operation} {kind}: {name}",
       "reused": "Reused {kind}: {name}",
       "actedAsYou": "These changes ran as you, under the one plan you approved",
+      "partlyUnderPlan": "{count} of {total} changes ran under the plan you approved",
       "undo": "Undo",
       "archiveTable": "Archive this table",
       "undoFailed": "It could not be archived",
-      "stopped": "{name} stopped: {reason}"
+      "changedBy": "{name} changed this table after it was made, so it was not archived.",
+      "changedSince": "This table changed after it was made, so it was not archived.",
+      "openTable": "Open it to archive it",
+      "stopped": "{name} stopped: {reason}",
+      "rowsRefused": "rows refused: {refused} of {total}"
     },
     "reactions": {
       "label": "Reactions",

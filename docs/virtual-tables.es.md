@@ -1,5 +1,5 @@
 ---
-source_sha: "09094025b32c"
+source_sha: "740c34bbb58f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -358,7 +358,7 @@ encima, y marca una archivada como **Archived**.
 
 | Acción | Ruta | Se rechaza con |
 |---|---|---|
-| Archivar | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409) mientras algo use la tabla. Archivar dos veces no es un error |
+| Archivar | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409) mientras algo use la tabla. Archivar dos veces no es un error. Con `?unchanged_since=`, `CONFLICT` (409) si después cambió un registro, una vista o el esquema, diciendo quién |
 | Restaurar | `POST /tables/{id}/unarchive` | `BAD_REQUEST` (400) si la tabla no está archivada; `ALREADY_EXISTS` (409) si entretanto una tabla activa tomó su nombre |
 
 Ambas necesitan el derecho a editar esa tabla, por rol o por un grant sobre ella, y

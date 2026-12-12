@@ -19,9 +19,12 @@ export interface OperatorPlanStep {
   name: string;
   operation: PlanOperation;
   summary: string | null;
-  /** The platform tool the step calls, without the server's prefix. */
+  /** The platform tool the step calls, without the server's prefix; none for a reuse. */
   tool: string | null;
+  /** The arguments known when the plan was made: all of them, but those in `awaits`. */
   arguments: Record<string, unknown> | null;
+  /** Arguments an earlier step's result supplies, such as a new table's id. */
+  awaits: string[];
   /**
    * Whether approving the plan stands in for this step's call. Known from the
    * server only: the tool's answer carries it, and a parked plan's `context`
@@ -88,6 +91,9 @@ export function readOperatorPlan(value: unknown, covered?: string | null): Opera
       summary: typeof step.summary === "string" && step.summary !== "" ? step.summary : null,
       tool: typeof step.tool === "string" ? step.tool : null,
       arguments: record(step.arguments),
+      awaits: Array.isArray(step.awaits)
+        ? step.awaits.filter((name): name is string => typeof name === "string")
+        : [],
       covered:
         typeof step.covered === "boolean"
           ? step.covered
@@ -129,62 +135,87 @@ function callStatus(call: ToolCall, failed: (call: ToolCall) => boolean): PlanSt
   return "in_progress";
 }
 
+/** Whether `call` is the step's call: its known arguments exactly, and the awaited ones given. */
+function carriesOut(step: OperatorPlanStep, call: ToolCall): boolean {
+  if (step.tool === null || step.arguments === null) return false;
+  if (toolLookupName(call) !== PLATFORM_PREFIX + step.tool) return false;
+  if (step.awaits.length === 0) return canonical(call.args) === canonical(step.arguments);
+  const known = step.arguments;
+  const allowed = new Set([...Object.keys(known), ...step.awaits]);
+  return (
+    Object.keys(call.args).every((key) => allowed.has(key)) &&
+    step.awaits.every((key) => key in call.args) &&
+    Object.keys(known).every((key) => canonical(call.args[key]) === canonical(known[key]))
+  );
+}
+
 /**
- * Each step of the plan the turn proposed, matched to the call that carried it out.
+ * Each step of a plan, matched to the call that carried it out.
  *
- * The turn's later platform calls are read in order. A call with the step's tool
- * and exactly its arguments is that step's - the same match the server makes
- * before it lets the plan stand in for the call. A step listed without arguments,
- * whose ids waited on an earlier step, takes the next call of its tool left over.
- * A step that writes nothing (reusing what exists) is done once the plan is.
+ * A call matches a step only by evidence (#3959 review): the step's tool and its
+ * exact arguments - the match the server makes before the plan stands in for the
+ * call - or, for a step whose ids came from an earlier step, its known arguments
+ * exactly and the awaited ones given. A call the server recorded under another
+ * plan is never this plan's. Nothing is matched by tool name alone, so a step
+ * with no such call stays pending; a reuse, which calls nothing, is done.
  *
- * `failed` tells a completed call that answered with a refusal.
+ * `failed` tells a completed call that answered with a refusal or an unfinished
+ * import. `planApprovalId` is the plan's own approval, when the transcript says.
  */
 export function planProgress(
   plan: OperatorPlan,
   calls: readonly ToolCall[],
   failed: (call: ToolCall) => boolean,
+  planApprovalId: string | null = null,
 ): PlanStepProgress[] {
-  const free = calls.filter((call) => toolLookupName(call).startsWith(PLATFORM_PREFIX));
+  const free = calls.filter(
+    (call) =>
+      toolLookupName(call).startsWith(PLATFORM_PREFIX) &&
+      (call.plan_approval_id == null ||
+        planApprovalId === null ||
+        call.plan_approval_id === planApprovalId),
+  );
   const taken = new Set<string>();
   const matched = new Map<number, ToolCall>();
-  const claim = (step: OperatorPlanStep, exact: boolean) => {
-    if (step.tool === null || matched.has(step.number)) return;
-    if (exact && step.arguments === null) return;
-    const wanted = PLATFORM_PREFIX + step.tool;
-    const call = free.find(
-      (candidate) =>
-        !taken.has(candidate.id) &&
-        toolLookupName(candidate) === wanted &&
-        (!exact || canonical(candidate.args) === canonical(step.arguments)),
-    );
+  const claim = (step: OperatorPlanStep) => {
+    const call = free.find((candidate) => !taken.has(candidate.id) && carriesOut(step, candidate));
     if (call === undefined) return;
     taken.add(call.id);
     matched.set(step.number, call);
   };
-  for (const step of plan.steps) claim(step, true);
-  for (const step of plan.steps) if (step.arguments === null) claim(step, false);
+  // Exact steps first, so a step awaiting an id cannot take another's exact call.
+  for (const step of plan.steps) if (step.awaits.length === 0) claim(step);
+  for (const step of plan.steps) if (step.awaits.length > 0) claim(step);
   return plan.steps.map((step) => {
     const call = matched.get(step.number) ?? null;
     if (call !== null) return { step, status: callStatus(call, failed), call };
-    return { step, status: step.tool === null ? "completed" : "pending", call: null };
+    return { step, status: step.operation === "reuse" ? "completed" : "pending", call: null };
   });
 }
 
+export interface TurnPlan {
+  call: ToolCall;
+  plan: OperatorPlan;
+  /** The calls after it, up to the next plan approved in the turn. */
+  after: ToolCall[];
+}
+
 /**
- * The turn's approved plan and the calls made after it, or null when it proposed none.
+ * Every plan the turn had approved, each with the calls made under it.
  *
- * Read from the tool's answer alone: a plan somebody rejected answers with the
- * refusal sentence, and its arguments are a plan nobody approved.
+ * Read from each plan call's answer alone: a plan somebody rejected answers with
+ * the refusal sentence, its arguments are a plan nobody approved, and it hides
+ * neither the plan before it nor its calls (#3959 review).
  */
-export function turnPlan(
-  calls: readonly ToolCall[],
-): { call: ToolCall; plan: OperatorPlan; after: ToolCall[] } | null {
-  const index = calls.findLastIndex(
-    (call) => toolLookupName(call) === OPERATOR_PLAN_TOOL && call.status === "completed",
-  );
-  if (index === -1) return null;
-  const call = calls[index]!;
-  const plan = readOperatorPlan(call.result);
-  return plan === null ? null : { call, plan, after: calls.slice(index + 1) };
+export function turnPlans(calls: readonly ToolCall[]): TurnPlan[] {
+  const approved = calls.flatMap((call, index) => {
+    if (toolLookupName(call) !== OPERATOR_PLAN_TOOL || call.status !== "completed") return [];
+    const plan = readOperatorPlan(call.result);
+    return plan === null ? [] : [{ call, plan, index }];
+  });
+  return approved.map(({ call, plan, index }, position) => ({
+    call,
+    plan,
+    after: calls.slice(index + 1, approved[position + 1]?.index ?? calls.length),
+  }));
 }

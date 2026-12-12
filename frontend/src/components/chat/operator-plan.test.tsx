@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { archiveTable, getTable } from "@/lib/tables-api";
 
+import { ApiError } from "@/lib/api-error";
 import { readOperatorPlan } from "@/lib/operator-plan";
 import type { ToolCall } from "@/types";
 
@@ -81,6 +82,8 @@ describe("TurnOperatorPlan", () => {
       args: { plan: PLAN },
       status: "completed",
       result: answer,
+      approval_id: "plan-approval",
+      decided_via: "click",
     },
     {
       id: "r",
@@ -88,8 +91,20 @@ describe("TurnOperatorPlan", () => {
       args: { prompt: "d" },
       status: "completed",
       result: "{}",
+      approval_id: "routine-approval",
+      decided_via: "plan",
+      plan_approval_id: "plan-approval",
     },
   ];
+  const publish: ToolCall = {
+    id: "a",
+    name: "agenticos_publish_agent",
+    args: { agent_id: "a" },
+    status: "completed",
+    result: "{}",
+    approval_id: "publish-approval",
+    decided_via: "click",
+  };
 
   it("is the turn's receipt: what changed, what was reused, and as whom", () => {
     render(<TurnOperatorPlan calls={calls} live={false} />);
@@ -99,6 +114,24 @@ describe("TurnOperatorPlan", () => {
     expect(
       screen.getByText("These changes ran as you, under the one plan you approved"),
     ).toBeInTheDocument();
+  });
+
+  it("says how many changes the plan let run when a person clicked the others", () => {
+    render(<TurnOperatorPlan calls={[...calls, publish]} live={false} />);
+    expect(screen.getByText("1 of 2 changes ran under the plan you approved")).toBeInTheDocument();
+  });
+
+  it("claims nothing about the plan for a turn read live, before the transcript says", () => {
+    const live = calls.map(({ approval_id, decided_via, plan_approval_id, ...call }) => call);
+    render(<TurnOperatorPlan calls={live} live />);
+    expect(screen.getByText("New routine: Digest")).toBeInTheDocument();
+    expect(screen.queryByText(/under the one plan you approved/)).not.toBeInTheDocument();
+  });
+
+  it("draws one receipt for each plan the turn approved", () => {
+    const second = { ...calls[0]!, id: "p2" };
+    render(<TurnOperatorPlan calls={[...calls, second]} live={false} />);
+    expect(screen.getAllByRole("region", { name: "Approved plan" })).toHaveLength(2);
   });
 
   it("draws nothing for a turn without an approved plan", () => {
@@ -132,6 +165,7 @@ describe("TurnOperatorPlan undo and failure", () => {
     id: TABLE,
     name: "Vendors",
     schema_version: 1,
+    created_at: "2026-12-09T09:59:00Z",
     updated_at: "2026-12-09T10:00:00Z",
   };
   const calls = (routine: Partial<ToolCall>): ToolCall[] => [
@@ -174,7 +208,32 @@ describe("TurnOperatorPlan undo and failure", () => {
     withQueries(<TurnOperatorPlan calls={calls({})} live={false} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Archive this table" }));
-    await waitFor(() => expect(archiveTable).toHaveBeenCalledWith(TABLE));
+    await waitFor(() => expect(archiveTable).toHaveBeenCalledWith(TABLE, created.updated_at));
+  });
+
+  it("names who changed the table when the server refuses the undo", async () => {
+    vi.mocked(getTable).mockResolvedValue({
+      ...created,
+      archived_at: null,
+      can_manage: true,
+    } as never);
+    vi.mocked(archiveTable).mockRejectedValue(
+      new ApiError(409, "Conflict", {
+        error: {
+          code: "CONFLICT",
+          message: "The table changed",
+          details: { changed: "records", changed_by: "Ada" },
+        },
+      }),
+    );
+    withQueries(<TurnOperatorPlan calls={calls({})} live={false} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Archive this table" }));
+    expect(await screen.findByText(/Ada changed this table after it was made/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open it to archive it" })).toHaveAttribute(
+      "href",
+      `/tables/${TABLE}`,
+    );
   });
 
   it("offers nothing for a table somebody changed since", async () => {
@@ -201,5 +260,43 @@ describe("TurnOperatorPlan undo and failure", () => {
       "Digest stopped: Creating a routine requires triggers:manage",
     );
     expect(screen.getByText("New table: Vendors")).toBeInTheDocument();
+  });
+
+  it("stops at an import that left rows out, saying how many", () => {
+    vi.mocked(getTable).mockReturnValue(new Promise(() => {}));
+    const importing = {
+      ...plan,
+      steps: [
+        ...plan.steps.slice(0, 1),
+        {
+          kind: "table",
+          name: "Vendors rows",
+          operation: "change",
+          tool: "import_virtual_table_records",
+          arguments: { rows: 3 },
+          number: 2,
+          covered: true,
+        },
+      ],
+    };
+    withQueries(
+      <TurnOperatorPlan
+        calls={[
+          { ...calls({})[0]!, result: JSON.stringify(importing) },
+          calls({})[1]!,
+          {
+            id: "i",
+            name: "agenticos_import_virtual_table_records",
+            args: { rows: 3 },
+            status: "completed",
+            result: JSON.stringify({ outcome: "partial", created: 2, updated: 0, failed: [{}] }),
+          },
+        ]}
+        live
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Vendors rows stopped: rows refused: 1 of 3",
+    );
   });
 });

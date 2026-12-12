@@ -2158,10 +2158,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Użyto istniejącego – {kind}: {name}",
       "actedAsYou": "Te zmiany wykonano w Twoim imieniu, na podstawie jednego zatwierdzonego planu",
+      "partlyUnderPlan": "Zmiany wykonane w ramach zatwierdzonego planu: {count} z {total}",
       "undo": "Cofnij",
       "archiveTable": "Zarchiwizuj tę tabelę",
       "undoFailed": "Nie udało się jej zarchiwizować",
-      "stopped": "{name} – zatrzymano: {reason}"
+      "changedBy": "{name} zmienił(a) tę tabelę po jej utworzeniu, więc nie została zarchiwizowana.",
+      "changedSince": "Ta tabela zmieniła się po utworzeniu, więc nie została zarchiwizowana.",
+      "openTable": "Otwórz ją, by zarchiwizować",
+      "stopped": "{name} – zatrzymano: {reason}",
+      "rowsRefused": "odrzucone wiersze: {refused} z {total}"
     },
     "reactions": {
       "label": "Reakcje",

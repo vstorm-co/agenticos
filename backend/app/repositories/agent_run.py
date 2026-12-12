@@ -2817,6 +2817,7 @@ async def create_approval(
     platform_call: bool = False,
     mcp_app_tool_call_id: UUID | None = None,
     mcp_app_requester_id: UUID | None = None,
+    tool_call_id: str | None = None,
 ) -> ToolApproval:
     """Write one approval row: pending, or already approved by standing consent.
 
@@ -2856,6 +2857,7 @@ async def create_approval(
             else ApprovalDecidedVia.CLICK.value
         ),
         plan_approval_id=plan_approval_id,
+        tool_call_id=tool_call_id,
     )
     db.add(approval)
     await db.flush()

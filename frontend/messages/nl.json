@@ -3240,10 +3240,15 @@
       "step": "{operation} – {kind}: {name}",
       "reused": "Hergebruikt – {kind}: {name}",
       "actedAsYou": "Deze wijzigingen liepen namens u, onder het ene plan dat u goedkeurde",
+      "partlyUnderPlan": "Wijzigingen onder het goedgekeurde plan: {count} van {total}",
       "undo": "Ongedaan maken",
       "archiveTable": "Deze tabel archiveren",
       "undoFailed": "Archiveren is niet gelukt",
-      "stopped": "{name} gestopt: {reason}"
+      "changedBy": "{name} heeft deze tabel na het aanmaken gewijzigd, dus is ze niet gearchiveerd.",
+      "changedSince": "Deze tabel is na het aanmaken gewijzigd, dus is ze niet gearchiveerd.",
+      "openTable": "Openen om te archiveren",
+      "stopped": "{name} gestopt: {reason}",
+      "rowsRefused": "geweigerde rijen: {refused} van {total}"
     },
     "reactions": {
       "label": "Reacties",

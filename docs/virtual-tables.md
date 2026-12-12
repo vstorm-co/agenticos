@@ -341,7 +341,7 @@ live tables until **Archived included** is chosen above it, and marks an archive
 
 | Action | Route | Refused with |
 |---|---|---|
-| Archive | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409) while something uses the table. Archiving twice is not an error |
+| Archive | `POST /tables/{id}/archive` | `SCHEMA_DEPENDENCY` (409) while something uses the table. Archiving twice is not an error. With `?unchanged_since=`, `CONFLICT` (409) if a record, view or the schema changed after that moment, naming who |
 | Restore | `POST /tables/{id}/unarchive` | `BAD_REQUEST` (400) when the table is not archived; `ALREADY_EXISTS` (409) when a live table took its name meanwhile |
 
 Both need the right to edit that table, by role or by a grant on it, and anyone else

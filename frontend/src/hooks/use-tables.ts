@@ -152,7 +152,8 @@ export function useTable(tableId: string | null) {
   // No `onError`: the confirm dialog shows the refusal in place - what still uses
   // the table, when that is why - rather than a toast behind it.
   const archive = useMutation({
-    mutationFn: () => archiveTable(tableId as string),
+    // `unchangedSince`: archive only if nothing changed the table after it (an undo).
+    mutationFn: (unchangedSince?: string) => archiveTable(tableId as string, unchangedSince),
     onSuccess: async () => {
       await invalidate();
       toast.success(t("archived"));

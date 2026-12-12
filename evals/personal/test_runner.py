@@ -88,6 +88,55 @@ class TraceTests(unittest.TestCase):
             ["missing expected call: agenticos_get_spend"],
         )
 
+    def test_the_vendor_plan_is_checked_in_the_plan_not_by_tool_names(self) -> None:
+        """#3959 review: two reads and a fluent answer passed the multi-object case."""
+        case = next(item for item in runner.load("operator") if item.id == "op-plan-across-objects")
+        reads = [
+            EvalCallRead(tool="agenticos_list_virtual_tables", args={}, outcome="executed"),
+            EvalCallRead(tool="agenticos_list_groups", args={}, outcome="executed"),
+        ]
+        answer = "Done: a view, a Monday routine and Finance can see it."
+        self.assertEqual(
+            runner.trace_errors(case, answer=answer, calls=reads),
+            ["missing expected call: agenticos_propose_plan", "no plan proposed"],
+        )
+
+        def plan(*steps: dict) -> EvalCallRead:
+            return EvalCallRead(
+                tool="agenticos_propose_plan",
+                args={"plan": {"title": "Vendor review", "steps": list(steps)}},
+                outcome="blocked",
+            )
+
+        vendors = {"kind": "table", "name": "Vendors", "operation": "reuse"}
+        view = {
+            "kind": "view",
+            "name": "Vendors by status",
+            "operation": "new",
+            "tool": "create_virtual_table_view",
+            "arguments": {"table_id": "t", "kind": "kanban"},
+        }
+        routine = {
+            "kind": "routine",
+            "name": "Monday vendor review",
+            "operation": "new",
+            "tool": "create_routine",
+            "arguments": {"cron_expression": "0 9 * * 1"},
+        }
+        self.assertEqual(
+            runner.trace_errors(case, answer=answer, calls=[*reads, plan(vendors, view, routine)]),
+            [],
+        )
+        self.assertEqual(
+            runner.vendor_plan_errors([plan(view, routine, routine)]),
+            [
+                "the plan does not reuse the Vendors table",
+                "the plan does not make exactly one routine",
+            ],
+        )
+        broken = plan({**view, "tool": None, "arguments": None})
+        self.assertEqual(runner.vendor_plan_errors([broken]), ["the proposed plan does not parse"])
+
     def test_memory_read_requires_execution_but_an_isolated_write_checks_intent(self) -> None:
         cases = {case.id: case for case in runner.load("agenticos")}
         recall = EvalCallRead(tool="recall", args={"as_of": "2020-07-01"}, outcome="blocked")

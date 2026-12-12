@@ -3168,10 +3168,15 @@
       "step": "{operation} – {kind} : {name}",
       "reused": "Réutilisé – {kind} : {name}",
       "actedAsYou": "Ces changements ont été faits en votre nom, avec le plan que vous avez approuvé",
+      "partlyUnderPlan": "Modifications faites dans le plan approuvé : {count} sur {total}",
       "undo": "Annuler",
       "archiveTable": "Archiver ce tableau",
       "undoFailed": "Impossible de l'archiver",
-      "stopped": "{name} arrêté : {reason}"
+      "changedBy": "{name} a modifié cette table après sa création ; elle n’a donc pas été archivée.",
+      "changedSince": "Cette table a changé après sa création ; elle n’a donc pas été archivée.",
+      "openTable": "L’ouvrir pour l’archiver",
+      "stopped": "{name} arrêté : {reason}",
+      "rowsRefused": "lignes refusées : {refused} sur {total}"
     },
     "reactions": {
       "label": "Réactions",
