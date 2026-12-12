@@ -145,6 +145,9 @@ describe("planProgress", () => {
     expect(planProgress(plan, [{ ...refused, status: "unfinished" }], never)[1]?.status).toBe(
       "cancelled",
     );
+    expect(planProgress(plan, [{ ...refused, status: "running" }], never)[1]?.status).toBe(
+      "in_progress",
+    );
   });
 });
 
