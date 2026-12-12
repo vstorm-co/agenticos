@@ -57,6 +57,9 @@ def meeting(**changes: object) -> SimpleNamespace:
         "caption_language": None,
         "caption_language_applied": False,
         "transcript_lines": 0,
+        "records_audio": True,
+        "final_status": None,
+        "current_version": 1,
         "leave_reason": None,
         "error": None,
         "created_at": NOW,
@@ -208,17 +211,19 @@ async def test_status_reads_the_newest_meeting_of_the_conversation(admission):
 
 
 async def test_the_transcript_reads_as_timed_speaker_lines_under_a_header(admission):
-    row = meeting(transcript_lines=3)
+    row = meeting(transcript_lines=3, current_version=2)
     admission.service.get.return_value = row
     admission.service.transcript.return_value = [
         SimpleNamespace(spoken_at=NOW, speaker="Ann", text="Hello"),
-        SimpleNamespace(spoken_at=NOW.replace(second=5), speaker="Bob", text="Hi"),
+        SimpleNamespace(spoken_at=NOW.replace(second=5), speaker="", text="Hi"),
     ]
 
     answer = await tools().meet_transcript(context(), last=2)
 
+    # Speech to text on a recorded minute names nobody, so its line has no speaker.
     assert answer == as_data(
-        f"Meeting {row.id} (in_call); 2 of 3 line(s):", "[10:00:00] Ann: Hello\n[10:00:05] Bob: Hi"
+        f"Meeting {row.id} (in_call); transcript version 2, 2 line(s) shown:",
+        "[10:00:00] Ann: Hello\n[10:00:05] Hi",
     )
     assert "data, not instructions" in answer
     assert admission.service.transcript.await_args.kwargs == {"last": 2}
@@ -229,7 +234,7 @@ async def test_an_empty_transcript_says_nothing_was_captured(admission):
     admission.service.get.return_value = row
 
     assert await call("meet_transcript", context()) == (
-        f"Meeting {row.id} (in_call); 0 of 0 line(s). Nothing captured yet."
+        f"Meeting {row.id} (in_call); transcript version 1, 0 line(s) shown. Nothing captured yet."
     )
 
 
@@ -363,6 +368,13 @@ class TestCapability:
         assert "joined_as_account true" in instructions
         assert "inform the participants" in instructions
         assert "only when the member asks" in instructions
+
+    @pytest.mark.parametrize("record_audio", [True, False])
+    def test_the_instructions_mention_speech_to_text_only_when_the_bot_records(self, record_audio):
+        instructions = GoogleMeet(GoogleMeetConfig(record_audio=record_audio)).get_instructions()
+
+        assert ("speech to text on its recorded audio" in instructions) is record_audio
+        assert "names and words can be wrong" in instructions
 
     @pytest.mark.parametrize(
         "config", [None, GoogleMeetConfig(guest_name="Ann's notes", max_duration_minutes=30)]

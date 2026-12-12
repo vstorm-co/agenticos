@@ -27,7 +27,7 @@ __all__ = ["GoogleMeet"]
         ),
         CapabilityToolInfo(
             id="meet_transcript",
-            description="Read the meeting's transcript: the call's live captions, one settled line per row.",
+            description="Read the meeting's transcript, one line per row.",
             read_only=True,
         ),
         CapabilityToolInfo(

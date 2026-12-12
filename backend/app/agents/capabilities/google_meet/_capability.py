@@ -28,8 +28,14 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
             "shows it - when it does not, tell the member to inform the participants. "
             "The host usually has to let it in, "
             "so report that it was sent, not that it joined, until meet_status says in_call. "
-            "Join only a meeting the member gave you the link to. The transcript is the call's captions, "
-            "so names and words can be wrong; say so when it matters. Read it with meet_transcript "
+            "Join only a meeting the member gave you the link to. The transcript is the call's captions"
+            + (
+                ", or speech to text on its recorded audio where the call shows none"
+                if self.config.record_audio
+                else ""
+            )
+            + ", so names and words can be wrong; say so when it matters. "
+            "Read it with meet_transcript "
             "and call the bot back with meet_leave. Delete a meeting with meet_delete only when the "
             "member asks; it cannot be undone."
         )

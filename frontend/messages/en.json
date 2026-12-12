@@ -16380,6 +16380,10 @@
       "caption_language": {
         "title": "Caption language",
         "description": "Google Meet only: the spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English. Teams captions keep the meeting's own spoken language."
+      },
+      "record_audio": {
+        "title": "Record audio for transcription",
+        "description": "Keep the call's audio for a few days to transcribe it with the organization's speech to text: live when the call shows no captions, and once more after it ends. Off, the transcript is the live captions only."
       }
     },
     "mirage": {

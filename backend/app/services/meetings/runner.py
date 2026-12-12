@@ -32,7 +32,8 @@ from app.repositories import background_job as background_job_repo
 from app.repositories import meeting_repo
 from app.services import browser_sign_in
 from app.services.access import member_context
-from app.services.meetings import _browser
+from app.services.meetings import _browser, transcripts
+from app.services.meetings._audio import AudioClip
 from app.services.meetings._bot import BotOutcome, BotSettings, CaptionLine, MeetingBot
 from app.services.meetings.google_meet import GoogleMeetBot
 from app.services.meetings.service import TEAMS, bot_job_key
@@ -40,7 +41,7 @@ from app.services.meetings.teams import TeamsBot
 from app.services.sandbox_connection import LOCAL_SERVICE_URLS, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 
-type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+type SessionFactory = transcripts.SessionFactory
 type PageOpener = Callable[..., AbstractAsyncContextManager[_browser.OpenedPage]]
 type Cookies = list[dict[str, JsonValue]]
 type SignInLoader = Callable[[UUID, UUID], Awaitable[Cookies]]
@@ -83,7 +84,7 @@ _FAILED = frozenset(
 async def _close(db: AsyncSession, meeting: Meeting, outcome: BotOutcome) -> None:
     """Record why the bot left, unless the row closed meanwhile - by the sweep, most likely."""
     status = MeetingStatus.FAILED if outcome.reason in _FAILED else MeetingStatus.ENDED
-    await meeting_repo.update_active(
+    closed = await meeting_repo.update_active(
         db,
         meeting.id,
         organization_id=meeting.organization_id,
@@ -94,6 +95,8 @@ async def _close(db: AsyncSession, meeting: Meeting, outcome: BotOutcome) -> Non
             "ended_at": datetime.now(UTC),
         },
     )
+    if closed is not None:
+        await transcripts.after_call(db, closed)
 
 
 @dataclass
@@ -135,6 +138,15 @@ class _Reports:
 
     async def noticed(self, *, sent: bool) -> None:
         await self._set({"chat_notice_sent": sent})
+
+    async def recorded(self, clips: list[AudioClip], *, captioned: bool) -> None:
+        await transcripts.store_clips(
+            self.organization_id,
+            self.meeting_id,
+            clips,
+            captioned=captioned,
+            sessions=self.sessions,
+        )
 
     async def beat(self, lines: list[CaptionLine]) -> bool:
         async with self.sessions() as db:
@@ -213,6 +225,7 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
             max_seconds=meeting.max_seconds,
             lobby_timeout_seconds=meeting.lobby_timeout_seconds,
             caption_language=meeting.caption_language,
+            audio_days=settings.MEETING_AUDIO_RETENTION_DAYS if meeting.records_audio else None,
         ),
         meeting.user_id if meeting.signed_in and _holds_sign_ins(connection.row.base_url) else None,
     )
@@ -282,6 +295,7 @@ async def run_meeting(
             lifetime_seconds=lifetime,
             origin=f"https://{urlsplit(admitted.settings.url).netloc}",
             cookies=cookies,
+            record_audio=admitted.settings.audio_days is not None,
         ) as opened:
             settings, cut_short = _within(
                 replace(admitted.settings, signed_in=bool(cookies)), opened.lifetime_seconds
@@ -385,6 +399,7 @@ async def _reap_one(
         if closed is None:
             # It beat, or closed, since it was listed; its bot still owns the sandbox.
             return 0
+        await transcripts.after_call(db, closed)
         connection_id = closed.sandbox_connection_id
     if connection_id is not None:
         try:

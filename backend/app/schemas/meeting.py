@@ -40,6 +40,11 @@ class GoogleMeetConfig(BaseModel):
         title="Caption language",
         description="Google Meet only: the spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English. Teams captions keep the meeting's own spoken language.",
     )
+    record_audio: bool = Field(
+        default=True,
+        title="Record audio for transcription",
+        description="Keep the call's audio for a few days to transcribe it with the organization's speech to text: live when the call shows no captions, and once more after it ends. Off, the transcript is the live captions only.",
+    )
 
 
 class MeetingRead(BaseSchema):
@@ -56,6 +61,9 @@ class MeetingRead(BaseSchema):
     caption_language: str | None
     caption_language_applied: bool
     transcript_lines: int
+    records_audio: bool
+    final_status: str | None
+    current_version: int
     leave_reason: str | None
     error: str | None
     created_at: datetime

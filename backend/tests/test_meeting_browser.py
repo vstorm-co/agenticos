@@ -11,7 +11,7 @@ from pydantic import BaseModel, ValidationError
 from pydantic_ai_backends.browser import BrowserError
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
-from app.services.meetings import _browser
+from app.services.meetings import _audio, _browser
 from app.services.meetings._bot import PageGone
 from app.services.meetings._browser import CdpMeetPage, SandboxTarget, meet_page, session_name
 
@@ -49,8 +49,18 @@ class TestTab:
         transport = FakeTransport({"Runtime.evaluate": {"result": {"value": [1]}}})
 
         assert await page(transport).evaluate("1") == [1]
+        # A gesture, so the recorder may start its audio; awaited, so a promise settles first.
         assert transport.calls == [
-            ("Runtime.evaluate", {"expression": "1", "returnByValue": True}, "tab-session")
+            (
+                "Runtime.evaluate",
+                {
+                    "expression": "1",
+                    "returnByValue": True,
+                    "awaitPromise": True,
+                    "userGesture": True,
+                },
+                "tab-session",
+            )
         ]
 
     @pytest.mark.parametrize(
@@ -302,6 +312,27 @@ class TestSession:
             pass
 
         assert "Storage.setCookies" not in [m for m, _, _ in sandbox.transport.calls]
+        # Nor is it given the recorder, which only a bot that records audio needs.
+        assert "Page.addScriptToEvaluateOnNewDocument" not in [
+            m for m, _, _ in sandbox.transport.calls
+        ]
+
+    async def test_a_recording_bots_tab_gets_the_recorder_before_its_first_document(self, sandbox):
+        async with meet_page(
+            TARGET,
+            organization_id=ORG,
+            meeting_id=MEETING,
+            lifetime_seconds=60,
+            origin=MEET,
+            record_audio=True,
+        ):
+            pass
+
+        assert sandbox.transport.calls[-1] == (
+            "Page.addScriptToEvaluateOnNewDocument",
+            {"source": _audio.CAPTURE_JS},
+            "tab-session",
+        )
 
     async def test_a_tab_that_will_not_attach_fails_and_still_destroys_the_session(self, sandbox):
         sandbox.transport.replies["Target.attachToTarget"] = {}

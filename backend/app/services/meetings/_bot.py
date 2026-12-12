@@ -26,6 +26,8 @@ from typing import ClassVar, Protocol
 import anyio
 
 from app.db.models.meeting import MeetingLeaveReason
+from app.services.meetings import _audio
+from app.services.meetings._audio import AudioClip
 
 
 class MeetPage(Protocol):
@@ -82,6 +84,10 @@ class MeetingSink(Protocol):
         """Store `lines`, stamp the heartbeat, and say whether the bot was asked to leave."""
         ...
 
+    async def recorded(self, clips: list[AudioClip], *, captioned: bool) -> None:
+        """Keep recorded segments; `captioned` when the call showed captions while they were recorded."""
+        ...
+
 
 @dataclass(frozen=True)
 class BotSettings:
@@ -92,6 +98,8 @@ class BotSettings:
     caption_language: str | None
     signed_in: bool = False
     """The browser holds the member's sign-in, so the call shows their account, not a guest."""
+    audio_days: int | None = None
+    """How many days the call's audio is kept, when the bot records it; `None` when it does not."""
 
 
 NO_CHAT_NOTICE_ERROR = (
@@ -432,12 +440,18 @@ class Chat:
     send: Target
 
 
-def notice_text(guest_name: str, platform: str) -> str:
+def notice_text(guest_name: str, platform: str, audio_days: int | None = None) -> str:
     """What the bot writes in the call's chat once it is let in."""
+    if audio_days is None:
+        source = f"from {platform}'s live captions for the person who sent me. I don't record audio"
+    else:
+        source = (
+            f"for the person who sent me, from {platform}'s live captions and a recording of its "
+            f"audio that is kept for {audio_days} days only to transcribe it. I don't play or share it"
+        )
     return (
-        f"{guest_name}: this call is being transcribed from {platform}'s live captions for "
-        "the person who sent me. I don't record audio and I won't speak. If you object, ask "
-        "them or the host to remove me."
+        f"{guest_name}: this call is being transcribed {source} and I won't speak. "
+        "If you object, ask them or the host to remove me."
     )
 
 
@@ -467,6 +481,10 @@ class MeetingBot:
     _stop_read_at: float = float("-inf")
     _observing: bool = False
     """The caption observer was installed, so a document without it was reloaded under the bot."""
+    _recording: bool = False
+    """The page started recording the call's audio."""
+    _captioned: bool = False
+    """Captions were showing at the last check, so recorded audio needs no live transcription."""
 
     platform_name: ClassVar[str]
     """How participants know the platform, in the chat notice."""
@@ -590,13 +608,18 @@ class MeetingBot:
             outcome = BotOutcome(MeetingLeaveReason.PAGE_CLOSED)
         # Nobody in the call was told it is transcribed, so nothing heard is kept.
         unannounced = outcome.reason is MeetingLeaveReason.NO_CHAT_NOTICE
+        audio: list[AudioClip] = []
         if outcome.reason is not MeetingLeaveReason.PAGE_CLOSED:
             with contextlib.suppress(PageGone):
                 # What was said since the last read, then leave: a courtesy to the
                 # others in the call, since the browser ends either way.
                 if not unannounced:
                     await self._read_captions(self.clock())
+                if self._recording:
+                    audio = _audio.clips(await self.page.evaluate(_audio.STOP_JS))
                 await self.page.evaluate(self.leave_js)
+        if audio:
+            await self.sink.recorded(audio, captioned=self._captioned)
         held = self.buffer.flush()
         if unannounced:
             self._unsent.clear()
@@ -727,6 +750,9 @@ class MeetingBot:
                     # member's name nor a guest name the agent chose need say so.
                     if not sent:
                         return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
+                    if settings.audio_days is not None:
+                        # Only once everybody can read that it does.
+                        self._recording = await self.page.evaluate(_audio.START_JS) is True
                 elif now >= lobby_deadline:
                     return BotOutcome(
                         MeetingLeaveReason.LOBBY_TIMEOUT,
@@ -754,12 +780,17 @@ class MeetingBot:
                 elif captions_lost:
                     captions_lost = False
                     await self.sink.captions(on=True, language_applied=self._language_applied)
+                self._captioned = captions_on and not captions_lost
             if await self._read_captions(now) or (captions_on and heard is None):
                 heard = now
             if heard is not None and now - heard >= SILENCE_SECONDS:
                 return BotOutcome(MeetingLeaveReason.SILENT)
             if now - last_beat >= BEAT_SECONDS:
                 last_beat = now
+                if self._recording:
+                    recorded = _audio.clips(await self.page.evaluate(_audio.drain_js()))
+                    if recorded:
+                        await self.sink.recorded(recorded, captioned=self._captioned)
                 if await self.sink.beat(self._take_unsent()):
                     return BotOutcome(MeetingLeaveReason.REQUESTED)
             await self.sleep(TICK_SECONDS)
@@ -773,7 +804,7 @@ class MeetingBot:
         unsent rather than assumed. The chat is closed again, so the captions
         have the side of the page.
         """
-        notice = notice_text(self.settings.guest_name, self.platform_name)
+        notice = notice_text(self.settings.guest_name, self.platform_name, self.settings.audio_days)
         # Not the words still in the message field, which a rich-text box holds as text.
         exclude = ", ".join(css for css in (self.said, self.chat.box.css) if css)
         posted = Target(pattern=f"^\\s*{re.escape(notice)}\\s*$", text=True, exclude=exclude)

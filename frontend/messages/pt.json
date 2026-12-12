@@ -16258,6 +16258,10 @@
       "caption_language": {
         "title": "Idioma das legendas",
         "description": "Somente Google Meet: o idioma falado como as configurações de legendas do Meet o nomeiam, por exemplo Polish ou German. Vazio mantém o padrão do Meet, inglês. As legendas do Teams mantêm o idioma falado definido para a reunião."
+      },
+      "record_audio": {
+        "title": "Gravar áudio para transcrição",
+        "description": "Guarda o áudio da chamada durante alguns dias para o transcrever com a conversão de voz em texto da organização: em direto quando a chamada não mostra legendas e mais uma vez depois de terminar. Desativado, a transcrição são apenas as legendas em direto."
       }
     },
     "mirage": {

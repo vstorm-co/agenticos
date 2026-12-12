@@ -183,17 +183,23 @@ class GoogleMeetTools:
         meeting_id: UUID | None = None,
         last: Annotated[int, Field(ge=1, le=2000)] = 300,
     ) -> str:
-        """Read the meeting's transcript: the call's live captions, one settled line per row.
+        """Read the meeting's transcript, one line per row.
 
-        Captions are the platform's own speech recognition, so names and words can be
-        wrong, and nothing said before the bot was let in is there.
+        Lines are the call's live captions, with the speaker the platform named,
+        and - where the call showed no captions and the bot records audio - the
+        organization's speech to text on each recorded minute, which names nobody.
+        Once the bot has left, a pass over the whole recording may replace a
+        transcript that had no captions (`current_version` above 1). Both are
+        speech recognition, so names and words can be wrong, and nothing said
+        before the bot was let in is there.
 
         Args:
             meeting_id: The meeting meet_join returned. Defaults to the newest one from this conversation.
             last: Only the most recent this many lines.
 
         Returns:
-            Lines as `[HH:MM:SS] Speaker: text` in UTC, under a header with the meeting's status.
+            Lines as `[HH:MM:SS] Speaker: text` in UTC (no speaker where none was named),
+            under a header with the meeting's status.
         """
         from app.services.meetings import MeetingService
 
@@ -213,13 +219,14 @@ class GoogleMeetTools:
                 return _NOT_HERE
             lines = await service.transcript(meeting, last=last)
             header = (
-                f"Meeting {meeting.id} ({meeting.status}); "
-                f"{len(lines)} of {meeting.transcript_lines} line(s)"
+                f"Meeting {meeting.id} ({meeting.status}); transcript version "
+                f"{meeting.current_version}, {len(lines)} line(s) shown"
             )
             if not lines:
                 return f"{header}. Nothing captured yet."
             body = "\n".join(
-                f"[{line.spoken_at:%H:%M:%S}] {line.speaker}: {line.text}" for line in lines
+                f"[{line.spoken_at:%H:%M:%S}] {f'{line.speaker}: ' if line.speaker else ''}{line.text}"
+                for line in lines
             )
             # What people in the call said, read by the platform's speech recognition: anyone
             # there could have said something that reads as an instruction.

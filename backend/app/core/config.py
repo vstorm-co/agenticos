@@ -1390,6 +1390,9 @@ class Settings(BaseSettings):
     MEETINGS_MAX_ACTIVE_PER_ORG: int = Field(default=3, ge=1, le=100)
     MEETINGS_MAX_ACTIVE: int = Field(default=4, ge=1, le=1000)
     MEETING_BOT_MAX_MINUTES: int = Field(default=480, ge=5, le=1440)
+    # A bot that records audio keeps it this long after the call, in file storage,
+    # only to transcribe it; the expiry sweep then deletes it.
+    MEETING_AUDIO_RETENTION_DAYS: int = Field(default=7, ge=1, le=90)
     CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
     CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)
 

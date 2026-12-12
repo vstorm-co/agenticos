@@ -6,9 +6,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.db.models.meeting import Meeting, MeetingTranscriptLine
+from app.db.models.meeting import (
+    Meeting,
+    MeetingAudioSegment,
+    MeetingTranscriptLine,
+    MeetingTranscriptVersion,
+)
 from app.services import meetings
-from app.worker.jobs import RunMeetingBot
+from app.worker.jobs import RunMeetingBot, TranscribeMeeting, TranscribeMeetingAudio
 from app.worker.tasks import meeting_tasks
 
 pytestmark = pytest.mark.anyio
@@ -22,6 +27,36 @@ async def test_the_job_hands_its_meeting_to_the_runner(monkeypatch) -> None:
     await meeting_tasks.run_meeting_bot(job)
 
     run.assert_awaited_once_with(job)
+
+
+@pytest.mark.parametrize(
+    ("task", "runner", "payload_type"),
+    [
+        ("transcribe_meeting_audio", "transcribe_live", TranscribeMeetingAudio),
+        ("transcribe_meeting", "final_pass", TranscribeMeeting),
+    ],
+)
+async def test_the_transcription_jobs_hand_their_meeting_on(
+    monkeypatch, task, runner, payload_type
+) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, runner, run)
+    fields = {"organization_id": uuid.uuid4(), "meeting_id": uuid.uuid4()}
+    job = (
+        payload_type(**fields, seq=3)
+        if payload_type is TranscribeMeetingAudio
+        else payload_type(**fields)
+    )
+
+    await getattr(meeting_tasks, task)(job)
+
+    run.assert_awaited_once_with(job)
+
+
+async def test_the_audio_sweep_says_for_how_many_meetings_it_deleted_audio(monkeypatch) -> None:
+    monkeypatch.setattr(meetings, "purge_expired_audio", AsyncMock(return_value=3))
+
+    assert await meeting_tasks.purge_meeting_audio() == 3
 
 
 @pytest.mark.parametrize(("reaped", "logged"), [(2, True), (0, False)])
@@ -44,3 +79,13 @@ def test_a_meeting_and_its_lines_name_themselves_without_what_was_said() -> None
     )
     line = MeetingTranscriptLine(meeting_id=meeting_id, seq=4, speaker="Ann", text="Salary is 90k")
     assert "Salary" not in repr(line) and "seq=4" in repr(line)
+
+
+def test_a_version_and_a_recorded_minute_name_themselves_without_their_content() -> None:
+    meeting_id = uuid.uuid4()
+
+    assert repr(MeetingTranscriptVersion(meeting_id=meeting_id, number=2)) == (
+        f"<MeetingTranscriptVersion(meeting_id={meeting_id}, number=2)>"
+    )
+    segment = MeetingAudioSegment(meeting_id=meeting_id, seq=7, storage_path="meetings/x/7.webm")
+    assert repr(segment) == f"<MeetingAudioSegment(meeting_id={meeting_id}, seq=7)>"

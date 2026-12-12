@@ -12511,6 +12511,10 @@
       "caption_language": {
         "title": "Język napisów",
         "description": "Tylko Google Meet: język mówiony tak, jak nazywają go ustawienia napisów w Meet, np. Polish lub German. Puste pole zostawia domyślny angielski. Napisy w Teams zachowują język mówiony ustawiony dla spotkania."
+      },
+      "record_audio": {
+        "title": "Nagrywaj dźwięk do transkrypcji",
+        "description": "Przechowuje dźwięk rozmowy przez kilka dni, żeby przepisać go zamianą mowy na tekst organizacji: na bieżąco, gdy rozmowa nie pokazuje napisów, i jeszcze raz po jej zakończeniu. Wyłączone: transkrypcja to tylko napisy na żywo."
       }
     },
     "mirage": {

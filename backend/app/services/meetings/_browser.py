@@ -21,6 +21,7 @@ from pydantic_ai_backends.remote import wire
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
 from app.agents.browser_sign_ins import cookie_params
+from app.services.meetings import _audio
 from app.services.meetings._bot import MeetPage, PageGone
 
 logger = logging.getLogger(__name__)
@@ -98,8 +99,16 @@ class CdpMeetPage:
 
     async def evaluate(self, expression: str) -> object:
         await self._keep_alive()
+        # A gesture, so the recorder's audio context may start without a click
+        # of its own; awaited, so a probe may hand back what a promise settles on.
         result = await self._call(
-            "Runtime.evaluate", {"expression": expression, "returnByValue": True}
+            "Runtime.evaluate",
+            {
+                "expression": expression,
+                "returnByValue": True,
+                "awaitPromise": True,
+                "userGesture": True,
+            },
         )
         if result.get("exceptionDetails") is not None:
             # One of our own probes threw on a page it did not expect; the probe
@@ -168,6 +177,7 @@ async def meet_page(
     lifetime_seconds: int,
     origin: str,
     cookies: list[dict[str, JsonValue]] | None = None,
+    record_audio: bool = False,
 ) -> AsyncGenerator[OpenedPage]:
     """Open the meeting's own browser, yield a blank tab in it, and end it all on exit.
 
@@ -176,6 +186,8 @@ async def meet_page(
     before then. `origin` is the meeting's site, which is told the browser has no
     camera or microphone. `cookies` - a member's saved Google sign-in - are set in
     the browser before the tab opens, so Meet sees a signed-in account and not a guest.
+    With `record_audio` the tab is given :data:`_audio.CAPTURE_JS` before its first
+    document, so the bot can record the call once it starts to.
     """
     name = session_name(meeting_id)
     granted = min(lifetime_seconds, MAX_LIFETIME_SECONDS, await max_lifetime(target))
@@ -210,6 +222,12 @@ async def meet_page(
                 session_id = attached.get("sessionId")
                 if not isinstance(session_id, str):
                     raise BrowserError("The browser did not attach to the meeting tab")
+                if record_audio:
+                    await connection.transport.call(
+                        "Page.addScriptToEvaluateOnNewDocument",
+                        {"source": _audio.CAPTURE_JS},
+                        session_id=session_id,
+                    )
                 yield OpenedPage(CdpMeetPage(connection.transport, session_id), granted)
         finally:
             with anyio.CancelScope(shield=True):

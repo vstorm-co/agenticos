@@ -91,6 +91,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     # A meeting bot whose job died leaves its row "in the call" and its sandbox
     # browser open until its idle limit (#2093).
     Schedule("reap-meetings", jobs.REAP_MEETINGS, _MINUTE),
+    # A meeting bot's recorded audio is kept only for its retention days.
+    Schedule("purge-meeting-audio", jobs.PURGE_MEETING_AUDIO, _HOUR),
     # Schedule, start and settle the eval suites.
     Schedule("check-eval-suites", jobs.CHECK_EVAL_SUITES, _MINUTE),
     Schedule("sweep-improvements", jobs.SWEEP_IMPROVEMENTS, _MINUTE),

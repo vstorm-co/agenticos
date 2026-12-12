@@ -2072,8 +2072,13 @@ async def meeting_lines_of(
         return []
     return list(
         await db.scalars(
+            # The version each meeting reads, never every pass over it.
             select(MeetingTranscriptLine)
-            .where(MeetingTranscriptLine.meeting_id.in_(meeting_ids))
+            .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
+            .where(
+                MeetingTranscriptLine.meeting_id.in_(meeting_ids),
+                MeetingTranscriptLine.version == Meeting.current_version,
+            )
             .order_by(MeetingTranscriptLine.meeting_id, MeetingTranscriptLine.seq)
         )
     )
@@ -2093,7 +2098,10 @@ async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
             )
         )
         .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
-        .where(Meeting.user_id == user_id)
+        .where(
+            Meeting.user_id == user_id,
+            MeetingTranscriptLine.version == Meeting.current_version,
+        )
     )
     meetings = await db.scalar(
         select(func.count(Meeting.id) * 4096).where(Meeting.user_id == user_id)

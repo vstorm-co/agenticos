@@ -351,6 +351,17 @@ class RunMeetingBot(Payload):
     meeting_id: UUID
 
 
+class TranscribeMeetingAudio(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+    seq: int
+
+
+class TranscribeMeeting(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+
+
 class DispatchSourceEvent(Payload):
     organization_id: UUID
     dispatch_id: UUID
@@ -902,6 +913,31 @@ RUN_MEETING_BOT = Task(
     priority=Priority.INTERACTIVE,
 )
 
+# One recorded minute of a call that shows no captions, transcribed while the bot
+# is still in it - not on the meeting pool, whose slots the bots in calls hold.
+# One attempt: a minute that failed is left to the final pass.
+TRANSCRIBE_MEETING_AUDIO = Task(
+    kind="transcribe-meeting-audio",
+    payload_type=TranscribeMeetingAudio,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.INTERACTIVE,
+)
+
+# The whole recording once more after the call, a minute at a time. One attempt:
+# a pass that stops says why on the meeting, and the live transcript stays. On the
+# meeting pool, in the slot its bot just left, so an hours-long pass never holds
+# one of the sweeps' slots; a bot waiting to join still goes first.
+TRANSCRIBE_MEETING = Task(
+    kind="transcribe-meeting",
+    payload_type=TranscribeMeeting,
+    pool=Pool.MEETING,
+    max_attempts=1,
+    timeout=timedelta(hours=4),
+    priority=Priority.SCHEDULED,
+)
+
 # Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
 # the agent twice: the continuation claims the parked run and goes ahead only
 # while it still waits on this decision. A worker that died before the run moved
@@ -1219,6 +1255,7 @@ SWEEP_BACKGROUND_JOBS = _sweep("sweep-background-jobs")
 CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
 REAP_MEETINGS = _sweep("reap-meetings")
+PURGE_MEETING_AUDIO = _sweep("purge-meeting-audio")
 CHECK_EVAL_SUITES = _sweep("check-eval-suites")
 REAP_ABANDONED_EVALS = _sweep("reap-abandoned-evals")
 GROUP_KNOWLEDGE_GAPS = _sweep("group-knowledge-gaps")

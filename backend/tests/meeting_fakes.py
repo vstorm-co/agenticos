@@ -9,6 +9,8 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.services.meetings import _audio
+from app.services.meetings._audio import AudioClip
 from app.services.meetings._bot import DRAIN_JS, CaptionLine, PageGone, Target
 
 START = 1_000.0
@@ -71,6 +73,12 @@ class FakePage:
     observing: bool = False
     """The caption observer runs in the current document: until it is installed, or after a
     reload replaced the document, a drain finds none."""
+    recorder: object = True
+    """What starting the audio recorder answers: false where the browser has no `MediaRecorder`."""
+    audio: list[object] = field(default_factory=list)
+    """Segments the recorder finished, handed over by the next drain."""
+    audio_left: object = field(default_factory=list)
+    """What stopping the recorder hands over: the minute it was in the middle of."""
     _aimed: str = ""
 
     async def navigate(self, url: str) -> None:
@@ -79,6 +87,21 @@ class FakePage:
         self.navigated.append(url)
 
     async def evaluate(self, expression: str) -> object:
+        recording = {
+            _audio.START_JS: "audio_start",
+            _audio.STOP_JS: "audio_stop",
+            _audio.drain_js(): "audio_drain",
+        }.get(expression)
+        if recording is not None:
+            self.ran.append(recording)
+            if recording in self.gone_on:
+                raise PageGone("gone")
+            if recording == "audio_start":
+                return self.recorder
+            if recording == "audio_stop":
+                return self.audio_left
+            drained, self.audio = self.audio, []
+            return drained
         script = self.scripts.get(expression) or ({DRAIN_JS: "drain"}).get(expression)
         if script is not None:
             self.ran.append(script)
@@ -148,6 +171,7 @@ class FakeSink:
     captions_reported: list[tuple[bool, bool]] = field(default_factory=list)
     notices: list[bool] = field(default_factory=list)
     as_account: list[bool] = field(default_factory=list)
+    recordings: list[tuple[list[AudioClip], bool]] = field(default_factory=list)
     beats: int = 0
 
     async def waiting(self) -> None:
@@ -162,6 +186,10 @@ class FakeSink:
 
     async def noticed(self, *, sent: bool) -> None:
         self.notices.append(sent)
+
+    async def recorded(self, clips: list[AudioClip], *, captioned: bool) -> None:
+        self.recordings.append((clips, captioned))
+        self.events.append("recorded")
 
     async def beat(self, lines: list[CaptionLine]) -> bool:
         self.beats += 1

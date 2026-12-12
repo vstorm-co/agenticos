@@ -6,6 +6,13 @@ joins with no camera or microphone, writes a transcription notice in the call's
 chat, turns the call's live captions on and writes what they show to
 `meeting_transcript_lines`. The bot never speaks.
 
+Once the notice is up the bot also records the call's audio in one-minute
+segments (`meeting_audio_segments`, the bytes in file storage). Audio is kept
+only to transcribe: live when the call shows no captions, and once more after
+the call (the final pass), and it is deleted when `audio_expires_at` passes.
+Each pass writes a numbered transcript version (`meeting_transcript_versions`):
+1 is the live one, and `current_version` is the one read.
+
 The job heartbeats `heartbeat_at` while it holds the call and polls
 `stop_requested_at`, which is how `meet_leave` reaches a process that may be on
 another worker. A row whose heartbeat went stale is closed by the
@@ -50,6 +57,36 @@ class MeetingStatus(enum.StrEnum):
 
 ACTIVE_MEETING_STATUSES = (MeetingStatus.JOINING, MeetingStatus.WAITING, MeetingStatus.IN_CALL)
 
+LIVE_VERSION = 1
+"""The transcript version the bot writes while it is in the call."""
+
+
+class FinalPassStatus(enum.StrEnum):
+    """Where the after-call transcription of the recorded audio is."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    READY = "ready"
+    FAILED = "failed"
+    """It ran and a segment could not be transcribed; the live transcript stays the one read."""
+    UNAVAILABLE = "unavailable"
+    """Nothing to run it on or with: no audio was recorded, or no speech to text is chosen."""
+    OFF = "off"
+    """The bot recorded no audio, as the agent's configuration says: the live transcript is the record."""
+
+
+class TranscriptOrigin(enum.StrEnum):
+    LIVE = "live"
+    FINAL = "final"
+    EDIT = "edit"
+
+
+class LineSource(enum.StrEnum):
+    CAPTIONS = "captions"
+    """The platform's live captions, with the speaker it named."""
+    SPEECH_TO_TEXT = "stt"
+    """The organization's speech to text on the recorded audio."""
+
 
 class MeetingLeaveReason(enum.StrEnum):
     """Why the bot left, in words a status can show."""
@@ -70,6 +107,9 @@ class MeetingLeaveReason(enum.StrEnum):
     """The process holding the call stopped; the sweep closed the row."""
     NO_CHAT_NOTICE = "no_chat_notice"
     """The call's chat did not show the transcription notice, so the bot left before any caption."""
+
+
+_FINAL_STATUSES = ", ".join(f"'{status.value}'" for status in FinalPassStatus)
 
 
 class Meeting(Base, TimestampMixin):
@@ -94,6 +134,16 @@ class Meeting(Base, TimestampMixin):
         ),
         CheckConstraint("max_seconds > 0", name="ck_meetings_max_seconds"),
         CheckConstraint("transcript_lines >= 0", name="ck_meetings_transcript_lines"),
+        CheckConstraint(
+            f"final_status IS NULL OR final_status IN ({_FINAL_STATUSES})",
+            name="ck_meetings_final_status",
+        ),
+        CheckConstraint("current_version >= 1", name="ck_meetings_current_version"),
+        Index(
+            "ix_meetings_audio_expiry",
+            "audio_expires_at",
+            postgresql_where=text("audio_expires_at IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -153,24 +203,101 @@ class Meeting(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Whether the bot records the call's audio, as the agent's configuration said when it was sent.
+    records_audio: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    final_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    final_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    audio_segments: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    audio_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Set when the bot leaves; the audio is deleted once it passes.
+    audio_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    audio_deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=LIVE_VERSION)
 
     def __repr__(self) -> str:
         return f"<Meeting(id={self.id}, platform={self.platform}, status={self.status})>"
 
 
-class MeetingTranscriptLine(Base):
-    """One caption line: who Meet said spoke, what it showed, and when it settled."""
+class MeetingTranscriptVersion(Base, TimestampMixin):
+    """One pass over the meeting: the live transcript, a final pass, or a person's edit."""
 
-    __tablename__ = "meeting_transcript_lines"
+    __tablename__ = "meeting_transcript_versions"
     __table_args__ = (
-        UniqueConstraint("meeting_id", "seq", name="uq_meeting_transcript_lines_seq"),
+        UniqueConstraint("meeting_id", "number", name="uq_meeting_transcript_versions_number"),
+        CheckConstraint(
+            "origin IN ('live', 'final', 'edit')", name="ck_transcript_versions_origin"
+        ),
+        CheckConstraint(
+            "status IN ('building', 'ready', 'failed')", name="ck_transcript_versions_status"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     meeting_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
     )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    origin: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    # The speech to text a final pass used; null for the live version and for edits.
+    provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lines: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<MeetingTranscriptVersion(meeting_id={self.meeting_id}, number={self.number})>"
+
+
+class MeetingAudioSegment(Base):
+    """One recorded minute of the call, stored at `storage_path` until the audio expires."""
+
+    __tablename__ = "meeting_audio_segments"
+    __table_args__ = (UniqueConstraint("meeting_id", "seq", name="uq_meeting_audio_segments_seq"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
     seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    storage_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Transcribed into the live version because the call showed no captions meanwhile.
+    live_transcribed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    def __repr__(self) -> str:
+        return f"<MeetingAudioSegment(meeting_id={self.meeting_id}, seq={self.seq})>"
+
+
+class MeetingTranscriptLine(Base):
+    """One line of one transcript version: who spoke, what was said, and when.
+
+    A caption line's speaker is the one the platform named; a speech-to-text line's
+    is empty unless a caption at the same moment named one.
+    """
+
+    __tablename__ = "meeting_transcript_lines"
+    __table_args__ = (
+        UniqueConstraint("meeting_id", "version", "seq", name="uq_meeting_transcript_lines_seq"),
+        CheckConstraint("source IN ('captions', 'stt')", name="ck_meeting_transcript_lines_source"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=LIVE_VERSION)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=LineSource.CAPTIONS.value
+    )
     speaker: Mapped[str] = mapped_column(String(200), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     spoken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

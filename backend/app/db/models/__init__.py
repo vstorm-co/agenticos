@@ -193,7 +193,14 @@ from app.db.models.knowledge_gap import (
     KnowledgeSearch,
 )
 from app.db.models.voice_call import VoiceCall, VoiceEndReason
-from app.db.models.meeting import Meeting, MeetingLeaveReason, MeetingStatus, MeetingTranscriptLine
+from app.db.models.meeting import (
+    Meeting,
+    MeetingAudioSegment,
+    MeetingLeaveReason,
+    MeetingStatus,
+    MeetingTranscriptLine,
+    MeetingTranscriptVersion,
+)
 from app.db.models.generated_media import GeneratedMedia, GeneratedMediaReservation
 from app.db.models.visual import Visual
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
@@ -511,7 +518,9 @@ __all__ = [
     "Meeting",
     "MeetingLeaveReason",
     "MeetingStatus",
+    "MeetingAudioSegment",
     "MeetingTranscriptLine",
+    "MeetingTranscriptVersion",
     "GeneratedMedia",
     "GeneratedMediaReservation",
     "VoiceEndReason",

@@ -81,9 +81,15 @@ from app.services.email_confirmation import (
     is_held_back,
     require_confirmed_address,
 )
-from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
+from app.services.file_storage import (
+    avatar_filename,
+    delete_files_best_effort,
+    delete_prefix_best_effort,
+    get_file_storage,
+)
 from app.services.generated_media import GeneratedMediaService
 from app.services.invitation_admission import admits
+from app.services.meetings.transcripts import audio_prefixes_of_user
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
 from app.services.security_notice import queue_security_notice
@@ -1143,6 +1149,8 @@ class UserService:
         # were has not erased them, and nothing left can find them afterwards
         # (#1421).
         attachments = await personal_data_repo.attachment_paths_of(self.db, user_id)
+        # A meeting bot's recorded audio, whose rows cascade with the account too.
+        meeting_audio = await audio_prefixes_of_user(self.db, user_id)
         # And what their agents generated in those conversations (#2310): the
         # cascade would leave those rows with no conversation and the bytes
         # readable by the organization. After `_release_owned_rows`, so a project
@@ -1162,6 +1170,10 @@ class UserService:
                 self.db,
                 delete_files_best_effort(attachments),
                 name="delete-account-attachments",
+            )
+        for prefix in meeting_audio:
+            spawn_after_commit(
+                self.db, delete_prefix_best_effort(prefix), name="delete-account-meeting-audio"
             )
         return user
 

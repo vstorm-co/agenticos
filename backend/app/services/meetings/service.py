@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
@@ -16,8 +17,10 @@ from app.db.models.meeting import (
 from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services.background_jobs import enqueue
+from app.services.file_storage import delete_prefix_best_effort
 from app.services.meetings.google_meet import meet_url
 from app.services.meetings.teams import teams_url
+from app.services.meetings.transcripts import audio_prefix
 from app.services.sandbox_connection import SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
 
@@ -151,6 +154,7 @@ class MeetingService:
             guest_name=config.guest_name,
             signed_in=signed_in and platform == GOOGLE_MEET,
             caption_language=config.caption_language,
+            records_audio=config.record_audio,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,
             now=datetime.now(UTC),
@@ -202,7 +206,10 @@ class MeetingService:
         return stopped
 
     async def delete(self, meeting: Meeting) -> None:
-        """Delete a meeting and its whole transcript for good.
+        """Delete a meeting, its whole transcript and its recorded audio for good.
+
+        The audio's files go once the deletion commits, so a rollback never
+        leaves a meeting whose minutes are gone.
 
         Raises:
             ConflictError: The bot is still joining, waiting or in the call. It has
@@ -213,8 +220,16 @@ class MeetingService:
                 message="The bot has not left the call yet; call it back, then delete the meeting once it has left",
                 details={"meeting_id": meeting.id, "status": meeting.status},
             )
+        spawn_after_commit(
+            self.db,
+            delete_prefix_best_effort(audio_prefix(meeting.organization_id, meeting.id)),
+            name="meeting-audio-delete",
+        )
 
     async def transcript(
         self, meeting: Meeting, *, last: int | None
     ) -> list[MeetingTranscriptLine]:
-        return await meeting_repo.list_lines(self.db, meeting.id, last=last)
+        """The lines of the version read: the live one, or a final pass that replaced it."""
+        return await meeting_repo.list_lines(
+            self.db, meeting.id, version=meeting.current_version, last=last
+        )

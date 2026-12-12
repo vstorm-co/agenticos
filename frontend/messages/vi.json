@@ -16335,6 +16335,10 @@
       "caption_language": {
         "title": "Ngôn ngữ phụ đề",
         "description": "Chỉ Google Meet: ngôn ngữ nói theo tên trong cài đặt phụ đề của Meet, ví dụ Polish hoặc German. Để trống sẽ giữ mặc định của Meet là tiếng Anh. Phụ đề Teams giữ ngôn ngữ nói đã đặt cho cuộc họp."
+      },
+      "record_audio": {
+        "title": "Ghi âm để chép lời",
+        "description": "Giữ âm thanh cuộc gọi vài ngày để chép lời bằng công cụ chuyển giọng nói thành văn bản của tổ chức: trực tiếp khi cuộc gọi không hiển thị phụ đề, và thêm một lần sau khi kết thúc. Khi tắt, bản chép lời chỉ gồm phụ đề trực tiếp."
       }
     },
     "mirage": {

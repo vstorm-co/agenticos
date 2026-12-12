@@ -2,7 +2,8 @@
 
 The first slice of meetings (#2093). It has five tools. `meet_join` sends a visible,
 listen-only guest into a Google Meet or Microsoft Teams call. `meet_status` reports where the guest is.
-`meet_transcript` reads what the call's live captions showed. `meet_leave` calls the
+`meet_transcript` reads the transcript: the call's live captions and, where the
+call shows none, speech to text on the recorded audio. `meet_leave` calls the
 guest back. `meet_delete` deletes a meeting the guest has left, with its transcript; one
 statement refuses a row whose bot is still joining, waiting or in the call, so a bot
 never writes into a deleted meeting. The bot never speaks and never shares its screen. Its one message in
@@ -26,6 +27,8 @@ The domain is `app/services/meetings/`:
   attributes and implements the join, mute and captions steps.
 - `google_meet.py`: `GoogleMeetBot`, the Meet join flow, captions panel and caption language.
 - `teams.py`: `TeamsBot`, the Teams join on the web as a guest, and `teams_url`.
+- `_audio.py`: the in-page recorder and the parsing of the minutes it hands over.
+- `transcripts.py`: stored minutes, the live and final transcriptions, and the audio's expiry.
 
 The id `google_meet` and the `meet_*` tool names predate Teams and are kept, so
 published specs keep loading.
@@ -63,9 +66,11 @@ published specs keep loading.
    join* when the member is in the call on the same account. It never presses
    *Switch here*, which would move the call off the member's own device.
 4. While the guest waits to be let in, the row is `waiting`. When the bot is
-   admitted, it writes a notice in the call's chat: the call is transcribed from
-   the captions for the member who sent it, no audio is recorded and the bot will
-   not speak. #2093 asks for a visible bot and a text notice, and a signed-in bot
+   admitted, it writes a notice in the call's chat: the call is transcribed for
+   the member who sent it, from the captions and, when the agent's `record_audio`
+   is on (the default), a recording of its audio kept for
+   `MEETING_AUDIO_RETENTION_DAYS` days only to transcribe it; the bot will not
+   speak. Without `record_audio` the notice says no audio is recorded. #2093 asks for a visible bot and a text notice, and a signed-in bot
    shows the member's name, not `guest_name`. `chat_notice_sent` is true only
    once the chat shows the message; a host who turned chat off leaves it false.
    The bot then leaves before captions are on and keeps nothing it heard
@@ -81,6 +86,18 @@ published specs keep loading.
 5. Every few seconds the bot writes the settled lines and its heartbeat, and reads
    `stop_requested_at`, which `meet_leave` sets. Every minute it checks that its
    member is still active. If Meet turns captions off, the bot turns them on again.
+   A recording bot starts its recorder only once the notice is in the chat. The
+   tab was given `_audio.CAPTURE_JS` before its first document; it remembers
+   every remote audio track the page's peer connections receive, mixes them in
+   an `AudioContext` and records them with `MediaRecorder` as WebM/Opus at
+   32 kbit/s, one whole file a minute. The bot drains finished minutes at each
+   beat and takes the last one as it leaves. Each goes to file storage under
+   `meetings/<org>/<meeting>/audio/` and to `meeting_audio_segments`. A minute
+   recorded while the call showed no captions is queued as
+   `transcribe-meeting-audio` (the `system` pool) and heard by the speech to
+   text of the meeting's agent, or the organization's once the agent is gone,
+   into the live transcript, with no speaker. Every transcription leaves a usage
+   row with the surface `meeting`, attributed to the member.
 6. The bot leaves for one of these reasons:
    - a leave request
    - the longest stay ends
@@ -97,6 +114,18 @@ published specs keep loading.
      (`page_closed`)
 
    It presses *Leave call*, and the sandbox session is destroyed.
+
+When the bot has left, the live transcript (version 1 in
+`meeting_transcript_versions`) is closed and, if minutes were recorded,
+`transcribe-meeting` is queued on the `meeting` pool, in the slot the bot just
+left. It hears every minute once more into version 2, naming a speaker only where
+the captions named one person alone in that minute. Version 2 becomes the one
+`meet_transcript` reads (`current_version`) only where the live version holds no
+captions at all; beside captions it stays for a person to choose, because it
+names fewer speakers. A minute that fails stops the pass (`final_status`
+`failed`, with the reason) and the live transcript stays. `purge-meeting-audio`
+deletes the audio hourly once `audio_expires_at` passes, and deleting a meeting
+deletes its audio after the deletion commits.
 
 `reap-meetings` closes a row whose heartbeat is more than five minutes old as
 `reaped`, and destroys its sandbox session. It leaves a row whose job is still
@@ -129,6 +158,12 @@ fenced as data.
   *End meeting*. The caption language is the meeting's, set for everyone by whoever
   turned captions on, so `caption_language` is not applied. Teams' web UI has not
   been tested against a live call yet.
+- The recorder has not been tested against a live call. It needs the sandbox
+  Chromium to decode remote WebRTC audio and run an `AudioContext` without a sound
+  card; where it cannot, no minute is recorded and the final pass is
+  `unavailable`.
+- The speech to text here hears a minute at a time and returns no timestamps or
+  speakers, so it cannot say who spoke when several people did in one minute.
 - Each bot holds one slot of the `meeting` worker pool while it is in the call
   (`WORKER_MEETING_CONCURRENCY` per worker), so keep `MEETINGS_MAX_ACTIVE` at or
   below that times the workers serving `meeting`, or admitted bots wait queued.

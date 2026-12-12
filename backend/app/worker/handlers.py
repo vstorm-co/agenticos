@@ -205,6 +205,9 @@ def production() -> Handlers:
             Handler(jobs.REAP_VOICE_CALLS, _each_tick(voice_tasks.reap_voice_calls)),
             Handler(jobs.RUN_MEETING_BOT, meeting_tasks.run_meeting_bot),
             Handler(jobs.REAP_MEETINGS, _each_tick(meeting_tasks.reap_meetings)),
+            Handler(jobs.TRANSCRIBE_MEETING_AUDIO, meeting_tasks.transcribe_meeting_audio),
+            Handler(jobs.TRANSCRIBE_MEETING, meeting_tasks.transcribe_meeting),
+            Handler(jobs.PURGE_MEETING_AUDIO, _each_tick(meeting_tasks.purge_meeting_audio)),
             Handler(jobs.CHECK_EVAL_SUITES, _each_tick(eval_suite_tasks.check_eval_suites)),
             Handler(jobs.REAP_ABANDONED_EVALS, _each_tick(run_tasks.reap_abandoned_evals)),
             Handler(

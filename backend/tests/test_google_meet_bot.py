@@ -57,6 +57,7 @@ def bot(
     lobby: int = 300,
     language: str | None = None,
     signed_in: bool = False,
+    audio_days: int | None = None,
 ) -> GoogleMeetBot:
     settings = BotSettings(
         url="https://meet.google.com/abc-defg-hij?authuser=1&hl=pl",
@@ -65,6 +66,7 @@ def bot(
         lobby_timeout_seconds=lobby,
         caption_language=language,
         signed_in=signed_in,
+        audio_days=audio_days,
     )
     made = GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
     if page.notice is not None:
@@ -1211,6 +1213,24 @@ class TestChatNotice:
         assert "won't speak" in NOTICE
         assert re.fullmatch(POSTED.pattern, f"  {NOTICE} ", re.IGNORECASE)
 
+    async def test_a_recording_bots_notice_says_it_records_for_how_long_and_why(self):
+        notice = core.notice_text("Notes", "Meet", audio_days=7)
+
+        assert notice.startswith("Notes: this call is being transcribed for the person who sent me")
+        assert "a recording of its audio that is kept for 7 days only to transcribe it" in notice
+        assert "don't record audio" not in notice
+        assert "won't speak" in notice
+
+    async def test_a_recording_bot_writes_the_recording_notice_into_the_chat(self):
+        page = chat_page()
+        page.shown.discard(p(POSTED))
+        recording = gm._text(f"^\\s*{re.escape(core.notice_text('Notes', 'Meet', 7))}\\s*$")
+        page.on_click[p(gm._SEND)] = reveal(page, recording)
+
+        await bot(page, FakeSink(), Clock(), max_seconds=30, audio_days=7).run()
+
+        assert page.typed == [core.notice_text("Notes", "Meet", 7)]
+
     async def test_a_chat_panel_already_open_is_written_in_without_pressing_its_button(self):
         page = chat_page()
         reveal(page, gm._CHAT_BOX, gm._SEND, gm._CHAT_OPEN)()
@@ -1358,3 +1378,94 @@ class TestChatNotice:
 
         assert sink.notices == [False]
         assert page.typed == []
+
+
+def clip(started: int = 1_765_000_000_000) -> dict[str, object]:
+    return {
+        "data": "AAEC",
+        "mime": "audio/webm;codecs=opus",
+        "started": started,
+        "duration": 60_000,
+    }
+
+
+def recording_page(**changes: object) -> FakePage:
+    page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
+    for name, value in changes.items():
+        setattr(page, name, value)
+    return page
+
+
+class TestRecording:
+    async def test_a_bot_that_records_starts_only_once_its_notice_is_in_the_chat(self):
+        page = recording_page()
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30, audio_days=7).run()
+
+        assert page.ran.index("audio_start") > 0
+        assert sink.notices == [True]
+        assert "audio_drain" in page.ran
+        assert page.ran[-2:] == ["audio_stop", "leave"]
+
+    async def test_drained_minutes_go_to_the_sink_marked_captioned_while_captions_show(self):
+        page = recording_page(audio=[clip()], audio_left=[clip(1_765_000_060_000)])
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30, audio_days=7).run()
+
+        [(first, captioned), (last, captioned_last)] = sink.recordings
+        assert captioned and captioned_last
+        assert first[0].content == b"\x00\x01\x02"
+        assert first[0].mime_type == "audio/webm;codecs=opus"
+        assert first[0].duration_ms == 60_000
+        assert first[0].started_at == datetime(2025, 12, 6, 5, 46, 40, tzinfo=UTC)
+        assert last[0].started_at == datetime(2025, 12, 6, 5, 47, 40, tzinfo=UTC)
+
+    async def test_minutes_recorded_while_the_call_shows_no_captions_are_marked_for_transcription(
+        self,
+    ):
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, audio=[clip()])
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30, audio_days=7).run()
+
+        assert sink.recordings and not sink.recordings[0][1]
+
+    async def test_a_bot_that_does_not_record_never_starts_the_recorder(self):
+        page = recording_page(audio=[clip()])
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert not {"audio_start", "audio_drain", "audio_stop"} & set(page.ran)
+        assert sink.recordings == []
+
+    async def test_a_browser_without_a_recorder_is_never_drained(self):
+        page = recording_page(recorder=False, audio=[clip()])
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30, audio_days=7).run()
+
+        assert "audio_start" in page.ran
+        assert not {"audio_drain", "audio_stop"} & set(page.ran)
+        assert sink.recordings == []
+
+    async def test_a_bot_that_left_unannounced_never_recorded(self):
+        page = recording_page(notice=False, audio=[clip()])
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, Clock(), max_seconds=30, audio_days=7).run()
+
+        assert outcome.reason is MeetingLeaveReason.NO_CHAT_NOTICE
+        assert "audio_start" not in page.ran
+        assert sink.recordings == []
+
+    async def test_a_page_that_closes_as_the_recorder_stops_keeps_what_was_drained(self):
+        page = recording_page(audio=[clip()], gone_on={"audio_stop"})
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30, audio_days=7).run()
+
+        assert len(sink.recordings) == 1
+        assert "leave" not in page.ran

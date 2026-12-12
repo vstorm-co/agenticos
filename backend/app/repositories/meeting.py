@@ -1,4 +1,4 @@
-"""Meeting rows and their transcript lines (#2093).
+"""Meeting rows, their transcript versions and lines, and their recorded audio (#2093).
 
 Writes flush, never commit. Readers are tenant-scoped, except :func:`list_stale`,
 which belongs to the reaper, and the writers the bot's own job calls with the id
@@ -16,9 +16,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
+    LIVE_VERSION,
+    FinalPassStatus,
+    LineSource,
     Meeting,
+    MeetingAudioSegment,
     MeetingStatus,
     MeetingTranscriptLine,
+    MeetingTranscriptVersion,
+    TranscriptOrigin,
 )
 
 _ACTIVE = [status.value for status in ACTIVE_MEETING_STATUSES]
@@ -39,6 +45,7 @@ async def create(
     guest_name: str,
     signed_in: bool,
     caption_language: str | None,
+    records_audio: bool,
     max_seconds: int,
     lobby_timeout_seconds: int,
     now: datetime,
@@ -57,6 +64,10 @@ async def create(
         signed_in=signed_in,
         caption_language=caption_language,
         caption_language_applied=False,
+        records_audio=records_audio,
+        audio_segments=0,
+        audio_bytes=0,
+        current_version=LIVE_VERSION,
         max_seconds=max_seconds,
         lobby_timeout_seconds=lobby_timeout_seconds,
         status=MeetingStatus.JOINING.value,
@@ -65,6 +76,16 @@ async def create(
         heartbeat_at=now,
     )
     db.add(meeting)
+    await db.flush()
+    db.add(
+        MeetingTranscriptVersion(
+            meeting_id=meeting.id,
+            number=LIVE_VERSION,
+            origin=TranscriptOrigin.LIVE.value,
+            status="building",
+            lines=0,
+        )
+    )
     await db.flush()
     await db.refresh(meeting)
     return meeting
@@ -153,7 +174,7 @@ async def update_active(
         )
         .values(**values)
         .returning(Meeting)
-        .execution_options(synchronize_session=False)
+        .execution_options(synchronize_session=False, populate_existing=True)
     )
     return result.scalar_one_or_none()
 
@@ -204,34 +225,63 @@ async def close_stale(
         )
         .values(**values)
         .returning(Meeting)
-        .execution_options(synchronize_session=False)
+        .execution_options(synchronize_session=False, populate_existing=True)
     )
     return result.scalar_one_or_none()
 
 
 async def append_lines(
-    db: AsyncSession, meeting: Meeting, *, lines: Sequence[tuple[str, str, datetime]]
+    db: AsyncSession,
+    meeting: Meeting,
+    *,
+    lines: Sequence[tuple[str, str, datetime]],
+    source: LineSource = LineSource.CAPTIONS,
 ) -> None:
-    """Add `(speaker, text, spoken_at)` lines after the row's last one, in order."""
+    """Add `(speaker, text, spoken_at)` lines to the live transcript after its last one, in order.
+
+    The caller holds the row from :func:`heartbeat` or :func:`lock`, so two writers
+    to one meeting - the bot and a live transcription - never take the same `seq`.
+    """
     if not lines:
         return
     first = meeting.transcript_lines
     db.add_all(
         MeetingTranscriptLine(
-            meeting_id=meeting.id, seq=first + offset, speaker=speaker, text=text, spoken_at=at
+            meeting_id=meeting.id,
+            version=LIVE_VERSION,
+            seq=first + offset,
+            source=source.value,
+            speaker=speaker,
+            text=text,
+            spoken_at=at,
         )
         for offset, (speaker, text, at) in enumerate(lines)
     )
     meeting.transcript_lines = first + len(lines)
-    meeting.last_caption_at = lines[-1][2]
+    if source is LineSource.CAPTIONS:
+        meeting.last_caption_at = lines[-1][2]
     await db.flush()
 
 
+async def lock(db: AsyncSession, meeting_id: UUID) -> Meeting | None:
+    """The meeting's row, locked until the caller's transaction ends; `None` once deleted."""
+    result = await db.execute(
+        select(Meeting)
+        .where(Meeting.id == meeting_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def list_lines(
-    db: AsyncSession, meeting_id: UUID, *, last: int | None = None
+    db: AsyncSession, meeting_id: UUID, *, version: int = LIVE_VERSION, last: int | None = None
 ) -> list[MeetingTranscriptLine]:
-    """Lines in spoken order; only the final `last` of them when given."""
-    query = select(MeetingTranscriptLine).where(MeetingTranscriptLine.meeting_id == meeting_id)
+    """One version's lines in order; only the final `last` of them when given."""
+    query = select(MeetingTranscriptLine).where(
+        MeetingTranscriptLine.meeting_id == meeting_id,
+        MeetingTranscriptLine.version == version,
+    )
     if last is None:
         result = await db.execute(query.order_by(MeetingTranscriptLine.seq))
         return list(result.scalars().all())
@@ -262,3 +312,182 @@ async def list_stale(db: AsyncSession, *, before: datetime, limit: int = 100) ->
         .limit(limit)
     )
     return list(result.scalars().all())
+
+
+async def add_segment(
+    db: AsyncSession,
+    meeting: Meeting,
+    *,
+    storage_path: str,
+    mime_type: str,
+    started_at: datetime,
+    duration_ms: int,
+    size: int,
+    live: bool,
+) -> MeetingAudioSegment:
+    """Record one stored minute of audio after the meeting's last one."""
+    segment = MeetingAudioSegment(
+        meeting_id=meeting.id,
+        seq=meeting.audio_segments,
+        storage_path=storage_path,
+        mime_type=mime_type,
+        started_at=started_at,
+        duration_ms=duration_ms,
+        bytes=size,
+        live_transcribed=live,
+    )
+    db.add(segment)
+    meeting.audio_segments += 1
+    meeting.audio_bytes += size
+    await db.flush()
+    return segment
+
+
+async def get_segment(db: AsyncSession, meeting_id: UUID, seq: int) -> MeetingAudioSegment | None:
+    result = await db.execute(
+        select(MeetingAudioSegment).where(
+            MeetingAudioSegment.meeting_id == meeting_id, MeetingAudioSegment.seq == seq
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def list_segments(db: AsyncSession, meeting_id: UUID) -> list[MeetingAudioSegment]:
+    result = await db.execute(
+        select(MeetingAudioSegment)
+        .where(MeetingAudioSegment.meeting_id == meeting_id)
+        .order_by(MeetingAudioSegment.seq)
+    )
+    return list(result.scalars().all())
+
+
+async def get_version(
+    db: AsyncSession, meeting_id: UUID, number: int
+) -> MeetingTranscriptVersion | None:
+    result = await db.execute(
+        select(MeetingTranscriptVersion).where(
+            MeetingTranscriptVersion.meeting_id == meeting_id,
+            MeetingTranscriptVersion.number == number,
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def add_version(
+    db: AsyncSession,
+    meeting: Meeting,
+    *,
+    origin: TranscriptOrigin,
+    provider: str | None,
+    model: str | None,
+) -> MeetingTranscriptVersion:
+    """Open the next numbered version, building; the caller holds the meeting's row."""
+    result = await db.execute(
+        select(func.coalesce(func.max(MeetingTranscriptVersion.number), 0)).where(
+            MeetingTranscriptVersion.meeting_id == meeting.id
+        )
+    )
+    version = MeetingTranscriptVersion(
+        meeting_id=meeting.id,
+        number=int(result.scalar_one()) + 1,
+        origin=origin.value,
+        status="building",
+        provider=provider,
+        model=model,
+        lines=0,
+    )
+    db.add(version)
+    await db.flush()
+    return version
+
+
+async def add_version_lines(
+    db: AsyncSession,
+    version: MeetingTranscriptVersion,
+    *,
+    lines: Sequence[tuple[str, str, datetime]],
+    source: LineSource,
+) -> None:
+    """Add lines to a version that is not the live one, after its last."""
+    db.add_all(
+        MeetingTranscriptLine(
+            meeting_id=version.meeting_id,
+            version=version.number,
+            seq=version.lines + offset,
+            source=source.value,
+            speaker=speaker,
+            text=text,
+            spoken_at=at,
+        )
+        for offset, (speaker, text, at) in enumerate(lines)
+    )
+    version.lines += len(lines)
+    await db.flush()
+
+
+async def close_live_version(db: AsyncSession, meeting: Meeting) -> None:
+    """Mark the live version ready with the line count it ended on."""
+    await db.execute(
+        sql_update(MeetingTranscriptVersion)
+        .where(
+            MeetingTranscriptVersion.meeting_id == meeting.id,
+            MeetingTranscriptVersion.number == LIVE_VERSION,
+        )
+        .values(status="ready", lines=meeting.transcript_lines)
+        .execution_options(synchronize_session=False)
+    )
+    await db.flush()
+
+
+async def list_audio_expired(db: AsyncSession, *, before: datetime, limit: int) -> list[Meeting]:
+    """Meetings whose audio expired before `before` and is not deleted yet. Expiry sweep only."""
+    result = await db.execute(
+        select(Meeting)
+        .where(Meeting.audio_expires_at < before, Meeting.audio_deleted_at.is_(None))
+        .order_by(Meeting.audio_expires_at)
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def delete_segments(db: AsyncSession, meeting_id: UUID) -> None:
+    await db.execute(
+        sql_delete(MeetingAudioSegment).where(MeetingAudioSegment.meeting_id == meeting_id)
+    )
+    await db.flush()
+
+
+async def ids_of_user(db: AsyncSession, user_id: UUID) -> list[tuple[UUID, UUID]]:
+    """`(organization_id, meeting_id)` of every meeting the person sent a bot to."""
+    result = await db.execute(
+        select(Meeting.organization_id, Meeting.id).where(Meeting.user_id == user_id)
+    )
+    return [(row.organization_id, row.id) for row in result.all()]
+
+
+async def end_final_pass(
+    db: AsyncSession,
+    meeting_id: UUID,
+    *,
+    number: int,
+    status: FinalPassStatus,
+    error: str | None,
+    current: bool,
+) -> None:
+    """Record how a final pass ended, on the meeting and its version; nothing once the meeting is gone.
+
+    `current` makes the version the one read.
+    """
+    await db.execute(
+        sql_update(MeetingTranscriptVersion)
+        .where(
+            MeetingTranscriptVersion.meeting_id == meeting_id,
+            MeetingTranscriptVersion.number == number,
+        )
+        .values(status="ready" if status is FinalPassStatus.READY else "failed", error=error)
+    )
+    values: dict[str, object] = {"final_status": status.value, "final_error": error}
+    if current:
+        values["current_version"] = number
+    await db.execute(sql_update(Meeting).where(Meeting.id == meeting_id).values(**values))
+    await db.flush()

@@ -15974,6 +15974,10 @@
       "caption_language": {
         "title": "Untertitelsprache",
         "description": "Nur Google Meet: die gesprochene Sprache, wie Meets Untertiteleinstellungen sie nennen, etwa Polish oder German. Leer behält Meets Standard, Englisch. Teams-Untertitel behalten die für das Meeting eingestellte gesprochene Sprache."
+      },
+      "record_audio": {
+        "title": "Audio für die Transkription aufnehmen",
+        "description": "Bewahrt den Ton des Anrufs einige Tage auf, um ihn mit der Spracherkennung der Organisation zu transkribieren: live, wenn der Anruf keine Untertitel zeigt, und nach dem Ende noch einmal. Ausgeschaltet besteht das Transkript nur aus den Live-Untertiteln."
       }
     },
     "mirage": {

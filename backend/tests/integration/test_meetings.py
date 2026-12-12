@@ -69,6 +69,11 @@ class World:
 
 @pytest.fixture
 async def world(db: AsyncSession, monkeypatch) -> World:
+    return await make_world(db, monkeypatch)
+
+
+async def make_world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
+    """A member with a sandboxd connection, whose resolution is recorded rather than checked."""
     monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
     monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE_PER_ORG", 2)
     monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE", 10)

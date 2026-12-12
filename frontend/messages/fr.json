@@ -15466,6 +15466,10 @@
       "caption_language": {
         "title": "Langue des sous-titres",
         "description": "Google Meet uniquement : la langue parlée telle que la nomment les paramètres de sous-titres de Meet, par exemple Polish ou German. Vide garde l'anglais par défaut. Les sous-titres Teams gardent la langue parlée définie pour la réunion."
+      },
+      "record_audio": {
+        "title": "Enregistrer l'audio pour la transcription",
+        "description": "Conserve l'audio de l'appel quelques jours pour le transcrire avec la reconnaissance vocale de l'organisation : en direct quand l'appel n'affiche pas de sous-titres, et une fois de plus après la fin. Désactivé, la transcription se limite aux sous-titres en direct."
       }
     },
     "mirage": {

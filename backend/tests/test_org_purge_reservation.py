@@ -296,7 +296,11 @@ class TestGeneratedMedia:
         with _patched(mocks), patch("app.core.background.spawn_after_commit") as spawned:
             await OrganizationService(db).purge(org)
 
-        assert mocks["dispatch"].call_args.kwargs["prefixes"] == [f"generated_{org.id}"]
+        # With the meeting bots' recorded audio, whose rows cascade with it too.
+        assert mocks["dispatch"].call_args.kwargs["prefixes"] == [
+            f"generated_{org.id}",
+            f"meetings/{org.id}/",
+        ]
         assert mocks["dispatch"].call_args.kwargs["organization_id"] == org.id
         assert [call.kwargs["name"] for call in spawned.call_args_list] == ["org_purge_media"]
         for call in spawned.call_args_list:

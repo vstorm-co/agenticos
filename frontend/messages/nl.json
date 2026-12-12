@@ -16258,6 +16258,10 @@
       "caption_language": {
         "title": "Ondertitelingstaal",
         "description": "Alleen Google Meet: de gesproken taal zoals de ondertitelinstellingen van Meet die noemen, zoals Polish of German. Leeg houdt de standaard van Meet, Engels. Teams-ondertiteling houdt de gesproken taal die voor de vergadering is ingesteld."
+      },
+      "record_audio": {
+        "title": "Audio opnemen voor transcriptie",
+        "description": "Bewaart de audio van het gesprek een paar dagen om die met de spraak-naar-tekst van de organisatie te transcriberen: live wanneer het gesprek geen ondertitels toont, en nog een keer nadat het is afgelopen. Uit: het transcript bestaat alleen uit de live-ondertitels."
       }
     },
     "mirage": {

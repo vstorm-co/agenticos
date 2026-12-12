@@ -1,9 +1,13 @@
-"""Meetings: a listen-only bot's attendance at a call and its caption transcript (#2093).
+"""Meetings: a bot's attendance at a call, its transcript versions and its recorded audio (#2093).
 
 `meetings` holds one capture per row: the call's URL, the member who asked, the
 agent run that asked, where the bot is and why it left. `meeting_transcript_lines`
-holds what the call's live captions showed, in order. Both are new, so nothing is
-backfilled; downgrade drops both with every transcript in them.
+holds each transcript version's lines in order: version 1 is what the call's live
+captions showed, later ones are passes over the recorded audio
+(`meeting_transcript_versions`). `meeting_audio_segments` names the recorded
+minutes kept in file storage until the audio expires. All are new, so nothing is
+backfilled; downgrade drops them with every transcript in them. It does not
+delete audio files from storage, which their expiry sweep no longer finds.
 
 Meeting bots get a `meeting` pool of background jobs, so a bot holding its slot
 for a whole call never takes one an agent run needs. Downgrade deletes the jobs in
@@ -63,12 +67,28 @@ def upgrade() -> None:
         sa.Column("heartbeat_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("stop_requested_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("records_audio", sa.Boolean(), nullable=False),
+        sa.Column("final_status", sa.String(length=16), nullable=True),
+        sa.Column("final_error", sa.String(length=500), nullable=True),
+        sa.Column("audio_segments", sa.Integer(), nullable=False),
+        sa.Column("audio_bytes", sa.Integer(), nullable=False),
+        sa.Column("audio_expires_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("audio_deleted_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("current_version", sa.Integer(), nullable=False),
         sa.Column(
             "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "platform IN ('google_meet', 'teams')", name=op.f("meetings_ck_meetings_platform_check")
+        ),
+        sa.CheckConstraint(
+            "final_status IS NULL OR final_status IN ('queued', 'running', 'ready', 'failed', "
+            "'unavailable', 'off')",
+            name=op.f("meetings_ck_meetings_final_status_check"),
+        ),
+        sa.CheckConstraint(
+            "current_version >= 1", name=op.f("meetings_ck_meetings_current_version_check")
         ),
         sa.CheckConstraint(
             "status IN ('joining', 'waiting', 'in_call', 'ended', 'failed')",
@@ -123,12 +143,20 @@ def upgrade() -> None:
         ["heartbeat_at"],
         postgresql_where=sa.text("status IN ('joining', 'waiting', 'in_call')"),
     )
+    op.create_index(
+        "ix_meetings_audio_expiry",
+        "meetings",
+        ["audio_expires_at"],
+        postgresql_where=sa.text("audio_expires_at IS NOT NULL"),
+    )
 
     op.create_table(
         "meeting_transcript_lines",
         sa.Column("id", _UUID, nullable=False),
         sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("version", sa.Integer(), nullable=False),
         sa.Column("seq", sa.Integer(), nullable=False),
+        sa.Column("source", sa.String(length=16), nullable=False),
         sa.Column("speaker", sa.String(length=200), nullable=False),
         sa.Column("text", sa.Text(), nullable=False),
         sa.Column("spoken_at", sa.DateTime(timezone=True), nullable=False),
@@ -138,12 +166,72 @@ def upgrade() -> None:
             name=op.f("meeting_transcript_lines_meeting_id_fkey"),
             ondelete="CASCADE",
         ),
+        sa.CheckConstraint(
+            "source IN ('captions', 'stt')",
+            name=op.f("meeting_transcript_lines_ck_meeting_transcript_lines_source_check"),
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("meeting_transcript_lines_pkey")),
-        sa.UniqueConstraint("meeting_id", "seq", name="uq_meeting_transcript_lines_seq"),
+        sa.UniqueConstraint("meeting_id", "version", "seq", name="uq_meeting_transcript_lines_seq"),
+    )
+
+    op.create_table(
+        "meeting_transcript_versions",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("number", sa.Integer(), nullable=False),
+        sa.Column("origin", sa.String(length=16), nullable=False),
+        sa.Column("status", sa.String(length=16), nullable=False),
+        sa.Column("provider", sa.String(length=64), nullable=True),
+        sa.Column("model", sa.String(length=255), nullable=True),
+        sa.Column("lines", sa.Integer(), nullable=False),
+        sa.Column("error", sa.String(length=500), nullable=True),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "origin IN ('live', 'final', 'edit')",
+            name=op.f("meeting_transcript_versions_ck_transcript_versions_origin_check"),
+        ),
+        sa.CheckConstraint(
+            "status IN ('building', 'ready', 'failed')",
+            name=op.f("meeting_transcript_versions_ck_transcript_versions_status_check"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_transcript_versions_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_transcript_versions_pkey")),
+        sa.UniqueConstraint("meeting_id", "number", name="uq_meeting_transcript_versions_number"),
+    )
+
+    op.create_table(
+        "meeting_audio_segments",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("seq", sa.Integer(), nullable=False),
+        sa.Column("storage_path", sa.String(length=512), nullable=False),
+        sa.Column("mime_type", sa.String(length=64), nullable=False),
+        sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("duration_ms", sa.Integer(), nullable=False),
+        sa.Column("bytes", sa.Integer(), nullable=False),
+        sa.Column("live_transcribed", sa.Boolean(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_audio_segments_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_audio_segments_pkey")),
+        sa.UniqueConstraint("meeting_id", "seq", name="uq_meeting_audio_segments_seq"),
     )
 
 
 def downgrade() -> None:
+    op.drop_table("meeting_audio_segments")
+    op.drop_table("meeting_transcript_versions")
     op.drop_table("meeting_transcript_lines")
     op.drop_table("meetings")
     op.execute("DELETE FROM background_jobs WHERE pool = 'meeting'")
