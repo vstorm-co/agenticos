@@ -114,8 +114,11 @@ class MeetingItem(BaseSchema):
     )
 
     @classmethod
-    def of(cls, meeting: Meeting, *, reader: UUID | None) -> Self:
-        return cls.model_validate(meeting).model_copy(update={"owned": meeting.user_id == reader})
+    def of(cls, meeting: Meeting, *, reader: UUID | None, lines: int) -> Self:
+        """`lines` is how many lines the version read holds, not the live count."""
+        return cls.model_validate(meeting).model_copy(
+            update={"owned": meeting.user_id == reader, "transcript_lines": lines}
+        )
 
 
 class MeetingList(BaseSchema):
@@ -181,12 +184,24 @@ class MeetingDetail(MeetingRead):
 
     @classmethod
     def of(
-        cls, meeting: Meeting, *, reader: UUID | None, processing: bool, kept: MeetingKept
+        cls,
+        meeting: Meeting,
+        *,
+        reader: UUID | None,
+        processing: bool,
+        kept: MeetingKept,
+        lines: int,
     ) -> Self:
-        stored = cls.model_fields.keys() - {"owned", "processing", "kept"}
+        """`lines` is how many lines the version read holds, not the live count."""
+        given = {"owned", "processing", "kept", "transcript_lines"}
         return cls.model_validate(
-            {name: getattr(meeting, name) for name in stored}
-            | {"owned": meeting.user_id == reader, "processing": processing, "kept": kept}
+            {name: getattr(meeting, name) for name in cls.model_fields.keys() - given}
+            | {
+                "owned": meeting.user_id == reader,
+                "processing": processing,
+                "kept": kept,
+                "transcript_lines": lines,
+            }
         )
 
 

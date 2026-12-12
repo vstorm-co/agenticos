@@ -532,6 +532,33 @@ class TestCorrecting:
                 world.ctx, meeting.id, MeetingUpdate(expected_revision=1, current_version=7)
             )
 
+    async def test_the_line_count_shown_is_the_version_reads(self, db, world):
+        meeting = await held(db, world)
+        locked = await meeting_repo.lock(db, meeting.id)
+        assert locked is not None
+        # A minute transcribed after the call closed still counts in the live version.
+        await meeting_repo.append_lines(
+            db, locked, lines=[("", "late", AT)], source=LineSource.SPEECH_TO_TEXT
+        )
+        final = await meeting_repo.add_version(
+            db, locked, origin=TranscriptOrigin.FINAL, provider="openai", model="whisper-1"
+        )
+        await meeting_repo.add_version_lines(
+            db, final, lines=[("Ann", "Hello", AT)], source=LineSource.SPEECH_TO_TEXT
+        )
+        final.status = "ready"
+        await db.flush()
+
+        live = await records(db).detail(world.ctx, meeting)
+        await records(db).update(
+            world.ctx, meeting.id, MeetingUpdate(expected_revision=0, current_version=2)
+        )
+        [listed] = await records(db).listed(world.ctx, [meeting])
+
+        assert live.transcript_lines == 3
+        assert listed.transcript_lines == 1
+        assert (await records(db).detail(world.ctx, meeting)).transcript_lines == 1
+
     async def test_a_version_still_being_made_cannot_be_chosen(self, db, world):
         meeting = await held(db, world)
         locked = await meeting_repo.lock(db, meeting.id)

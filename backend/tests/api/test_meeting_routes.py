@@ -28,6 +28,7 @@ from app.schemas.meeting import (
     EffectiveAssistantSettings,
     LineCorrection,
     MeetingDetail,
+    MeetingItem,
     MeetingKept,
     MeetingUpdate,
     SeriesFollow,
@@ -98,9 +99,15 @@ def services() -> Iterator[SimpleNamespace]:
     async def detail(ctx: AuthContext, row: SimpleNamespace) -> MeetingDetail:
         kept = MeetingKept(audio=False, transcript=True, summary=True, records=False)
         processing = await records.processing(row)
-        return MeetingDetail.of(row, reader=ctx.user_id, processing=processing, kept=kept)
+        return MeetingDetail.of(
+            row, reader=ctx.user_id, processing=processing, kept=kept, lines=row.transcript_lines
+        )
+
+    async def listed(ctx: AuthContext, rows: list[SimpleNamespace]) -> list[MeetingItem]:
+        return [MeetingItem.of(row, reader=ctx.user_id, lines=0) for row in rows]
 
     records.detail = detail
+    records.listed = listed
     meetings = MagicMock()
     assistant = MagicMock()
     calendar = MagicMock()

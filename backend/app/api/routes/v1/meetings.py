@@ -37,7 +37,6 @@ from app.schemas.meeting import (
     MeetingAssistantRead,
     MeetingDetail,
     MeetingErase,
-    MeetingItem,
     MeetingList,
     MeetingSend,
     MeetingShareRead,
@@ -82,7 +81,7 @@ async def list_meetings(
         skip=skip,
         limit=limit,
     )
-    return MeetingList(items=[MeetingItem.of(m, reader=ctx.user_id) for m in items], total=total)
+    return MeetingList(items=await service.listed(ctx, items), total=total)
 
 
 @router.post("", response_model=MeetingDetail, status_code=status.HTTP_201_CREATED)

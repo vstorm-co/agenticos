@@ -9,6 +9,7 @@ meeting moved on since, so two tabs, or two people, never overwrite each other
 unseen; each is kept in `meeting_corrections` with what it changed.
 """
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,7 @@ from app.schemas.meeting import (
     AttachmentCreate,
     LineCorrection,
     MeetingDetail,
+    MeetingItem,
     MeetingKept,
     MeetingUpdate,
     ParticipantCreate,
@@ -189,9 +191,22 @@ class MeetingRecordService:
             summary=summary,
             records=records,
         )
+        lines = await meeting_repo.lines_read(self.db, [meeting])
         return MeetingDetail.of(
-            meeting, reader=ctx.user_id, processing=await self.processing(meeting), kept=kept
+            meeting,
+            reader=ctx.user_id,
+            processing=await self.processing(meeting),
+            kept=kept,
+            lines=lines.get(meeting.id, 0),
         )
+
+    async def listed(self, ctx: AuthContext, meetings: Sequence[Meeting]) -> list[MeetingItem]:
+        """The meetings as a list shows them, each with the line count of the version it reads."""
+        lines = await meeting_repo.lines_read(self.db, meetings)
+        return [
+            MeetingItem.of(meeting, reader=ctx.user_id, lines=lines.get(meeting.id, 0))
+            for meeting in meetings
+        ]
 
     async def processing(self, meeting: Meeting) -> bool:
         """Whether the pass over the audio, a live minute, or a summary is still being written."""

@@ -12,7 +12,19 @@ from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import Integer, and_, case, exists, false, func, literal, or_, select, text
+from sqlalchemy import (
+    Integer,
+    and_,
+    case,
+    exists,
+    false,
+    func,
+    literal,
+    or_,
+    select,
+    text,
+    tuple_,
+)
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -299,6 +311,16 @@ async def append_lines(
         for offset, (speaker, text, at) in enumerate(lines)
     )
     meeting.transcript_lines = first + len(lines)
+    # The live version counts its lines as they come, a minute transcribed late included.
+    await db.execute(
+        sql_update(MeetingTranscriptVersion)
+        .where(
+            MeetingTranscriptVersion.meeting_id == meeting.id,
+            MeetingTranscriptVersion.number == LIVE_VERSION,
+        )
+        .values(lines=MeetingTranscriptVersion.lines + len(lines))
+        .execution_options(synchronize_session=False)
+    )
     if source is LineSource.CAPTIONS:
         meeting.last_caption_at = lines[-1][2]
         await _note_speakers(db, meeting.id, {speaker for speaker, _, _ in lines if speaker})
@@ -547,15 +569,27 @@ async def add_version_lines(
     await db.flush()
 
 
+async def lines_read(db: AsyncSession, meetings: Sequence[Meeting]) -> dict[UUID, int]:
+    """Meeting id -> how many lines the transcript version it reads holds."""
+    result = await db.execute(
+        select(MeetingTranscriptVersion.meeting_id, MeetingTranscriptVersion.lines).where(
+            tuple_(MeetingTranscriptVersion.meeting_id, MeetingTranscriptVersion.number).in_(
+                [(meeting.id, meeting.current_version) for meeting in meetings]
+            )
+        )
+    )
+    return dict(result.tuples().all())
+
+
 async def close_live_version(db: AsyncSession, meeting: Meeting) -> None:
-    """Mark the live version ready with the line count it ended on."""
+    """Mark the live version ready; it has counted its lines as they came."""
     await db.execute(
         sql_update(MeetingTranscriptVersion)
         .where(
             MeetingTranscriptVersion.meeting_id == meeting.id,
             MeetingTranscriptVersion.number == LIVE_VERSION,
         )
-        .values(status="ready", lines=meeting.transcript_lines)
+        .values(status="ready")
         .execution_options(synchronize_session=False)
     )
     await db.flush()
