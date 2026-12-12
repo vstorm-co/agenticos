@@ -56,6 +56,7 @@ from app.db.models.embed_visitor import EmbedVisitor
 from app.db.models.generated_media import GeneratedMedia
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import MeetingAudioSegment
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization
 from app.db.models.organization_secret import OrganizationSecret
@@ -91,6 +92,7 @@ MEDIA_PATH_COLUMNS: tuple[InstrumentedAttribute[str | None] | InstrumentedAttrib
     AppTaskFile.storage_path,
     Visual.thumbnail_path,
     GeneratedMedia.storage_path,
+    MeetingAudioSegment.storage_path,
 )
 
 # Directories under `MEDIA_DIR` that hold files no row points at, by design: the

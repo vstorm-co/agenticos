@@ -112,3 +112,22 @@ def test_people_shares_attachments_and_corrections_name_no_personal_content() ->
     assert repr(MeetingSeries(id=series_id, platform="teams", call="https://x")) == (
         f"<MeetingSeries(id={series_id}, platform=teams)>"
     )
+
+
+def test_the_worker_knows_every_meeting_job_kind() -> None:
+    """A kind missing from `jobs.TASKS` fails permanently the moment it is claimed."""
+    from app.worker import handlers, jobs
+
+    meeting_kinds = {
+        task.kind
+        for task in (
+            jobs.RUN_MEETING_BOT,
+            jobs.TRANSCRIBE_MEETING_AUDIO,
+            jobs.TRANSCRIBE_MEETING,
+            jobs.REAP_MEETINGS,
+            jobs.PURGE_MEETING_AUDIO,
+        )
+    }
+
+    assert meeting_kinds <= set(jobs.TASKS)
+    assert meeting_kinds <= set(handlers.production())
