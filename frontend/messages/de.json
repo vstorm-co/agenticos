@@ -14531,6 +14531,7 @@
       "addOn": "Datensatz am {day} hinzufügen",
       "undated": "{count, plural, one {# Datensatz hat kein {column} und wird nicht angezeigt.} other {# Datensätze haben kein {column} und werden nicht angezeigt.}}",
       "capped": "Es werden die ersten 500 Datensätze in diesem Zeitraum angezeigt. Grenze die Ansicht ein, um den Rest zu sehen.",
+      "layerCapped": "{layers}: Es werden nur die ersten Einträge in diesem Zeitraum angezeigt. Grenzen Sie die Ansicht ein, um den Rest zu sehen.",
       "untitled": "Ohne Titel",
       "retry": "Erneut versuchen",
       "run": {

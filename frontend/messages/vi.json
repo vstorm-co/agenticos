@@ -14886,6 +14886,7 @@
       "addOn": "Thêm bản ghi vào {day}",
       "undated": "{count, plural, other {# bản ghi không có {column} và không được hiển thị.}}",
       "capped": "Đang hiển thị 500 bản ghi đầu tiên trong khoảng này. Thu hẹp chế độ xem để thấy phần còn lại.",
+      "layerCapped": "{layers}: chỉ hiển thị các mục đầu tiên trong khoảng này. Thu hẹp chế độ xem để xem phần còn lại.",
       "untitled": "Không có tiêu đề",
       "retry": "Thử lại",
       "run": {

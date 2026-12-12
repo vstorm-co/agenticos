@@ -14213,6 +14213,7 @@
       "addOn": "Ajouter un enregistrement le {day}",
       "undated": "{count, plural, one {# enregistrement n'a pas de {column} et n'est pas affiché.} other {# enregistrements n'ont pas de {column} et ne sont pas affichés.}}",
       "capped": "Affichage des 500 premiers enregistrements de cette période. Affinez la vue pour voir le reste.",
+      "layerCapped": "{layers} : seules les premières entrées de cette période sont affichées. Restreignez la vue pour voir le reste.",
       "untitled": "Sans titre",
       "retry": "Réessayer",
       "run": {

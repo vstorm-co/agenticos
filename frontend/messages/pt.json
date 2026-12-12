@@ -14809,6 +14809,7 @@
       "addOn": "Adicionar um registro em {day}",
       "undated": "{count, plural, one {# registro não tem {column} e não é exibido.} other {# registros não têm {column} e não são exibidos.}}",
       "capped": "Exibindo os primeiros 500 registros neste período. Restrinja a visualização para ver o resto.",
+      "layerCapped": "{layers}: exibindo apenas as primeiras entradas neste período. Restrinja a visualização para ver o resto.",
       "untitled": "Sem título",
       "retry": "Tentar novamente",
       "run": {

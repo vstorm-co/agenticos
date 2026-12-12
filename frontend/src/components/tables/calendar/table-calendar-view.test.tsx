@@ -224,6 +224,27 @@ describe("TableCalendarView", () => {
     expect(capped.textContent).not.toMatch(/·/);
   });
 
+  it("says which shown layers stopped at their cap", async () => {
+    // #3959 review: an hourly routine's runs past the cap read as days with nothing on.
+    const layer = (key: string, label: string, available: boolean) => ({
+      key,
+      kind: "view" as const,
+      label,
+      available,
+      capped: true,
+      items: [],
+    });
+    mockRead({
+      undated: 1,
+      layers: [layer("runs", "Agent runs", true), layer("view:v2", "Launches", false)],
+    });
+    renderCalendar();
+    const notice = await screen.findByText(/Agent runs: showing only the first entries/);
+    expect(notice.textContent).toBe(
+      "1 record has no Due and isn't shown. · Agent runs: showing only the first entries in this range. Narrow the view to see the rest.",
+    );
+  });
+
   it("places a datetime record on the viewer's day with its time, and keeps the time when moved", async () => {
     const nine = new Date(2026, 11, 3, 9, 30).toISOString();
     mockRead({ records: [entry("a", nine, { color: "blue" })] });

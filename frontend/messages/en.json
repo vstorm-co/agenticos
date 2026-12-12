@@ -14925,6 +14925,7 @@
       "addOn": "Add a record on {day}",
       "undated": "{count, plural, one {# record has no {column} and isn't shown.} other {# records have no {column} and aren't shown.}}",
       "capped": "Showing the first 500 records in this range. Narrow the view to see the rest.",
+      "layerCapped": "{layers}: showing only the first entries in this range. Narrow the view to see the rest.",
       "untitled": "Untitled",
       "retry": "Retry",
       "run": {

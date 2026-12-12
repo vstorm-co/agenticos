@@ -128,6 +128,7 @@ export function TableCalendarView({
       ),
     [layers, hiddenLayers],
   );
+
   useEffect(() => {
     if (data) onLayerNames?.(new Map(data.layers.map((layer) => [layer.key, layer.label])));
   }, [data, onLayerNames]);
@@ -230,6 +231,16 @@ export function TableCalendarView({
       router.push(`${ROUTES.TABLE_DETAIL(placed.target.tableId)}?record=${placed.target.recordId}`);
   };
   const startName = startColumn?.label ?? "";
+  // A layer past its cap, an hourly routine's 63rd run, would otherwise read as days
+  // with nothing scheduled.
+  const cappedLayers = layers
+    .filter((layer) => layer.capped && shown.has(layer.key))
+    .map((layer) => layer.label);
+  const notices = [
+    data?.undated ? t("undated", { count: data.undated, column: startName }) : null,
+    data?.capped ? t("capped") : null,
+    cappedLayers.length > 0 ? t("layerCapped", { layers: cappedLayers.join(", ") }) : null,
+  ].filter((notice) => notice !== null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-table-calendar>
@@ -251,11 +262,9 @@ export function TableCalendarView({
           })
         }
       />
-      {(data?.undated ?? 0) > 0 || data?.capped ? (
+      {notices.length > 0 ? (
         <p className="text-muted-foreground border-b px-3 py-1.5 text-xs sm:px-5">
-          {data?.undated ? t("undated", { count: data.undated, column: startName }) : null}
-          {data?.undated && data.capped ? " · " : null}
-          {data?.capped ? t("capped") : null}
+          {notices.join(" · ")}
         </p>
       ) : null}
       {conflict && (

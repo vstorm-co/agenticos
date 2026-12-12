@@ -2142,6 +2142,7 @@
       "addOn": "{day} tarihine kayıt ekle",
       "undated": "{count, plural, one {# kaydın {column} değeri yok ve gösterilmiyor.} other {# kaydın {column} değeri yok ve gösterilmiyor.}}",
       "capped": "Bu aralıktaki ilk 500 kayıt gösteriliyor. Gerisini görmek için görünümü daraltın.",
+      "layerCapped": "{layers}: bu aralıkta yalnızca ilk kayıtlar gösteriliyor. Gerisini görmek için görünümü daraltın.",
       "untitled": "Başlıksız",
       "retry": "Yeniden dene",
       "run": {

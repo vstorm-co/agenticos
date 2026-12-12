@@ -14809,6 +14809,7 @@
       "addOn": "Record toevoegen op {day}",
       "undated": "{count, plural, one {# record heeft geen {column} en wordt niet getoond.} other {# records hebben geen {column} en worden niet getoond.}}",
       "capped": "De eerste 500 records in deze periode worden getoond. Verfijn de weergave om de rest te zien.",
+      "layerCapped": "{layers}: alleen de eerste items in deze periode worden getoond. Verfijn de weergave om de rest te zien.",
       "untitled": "Zonder titel",
       "retry": "Opnieuw proberen",
       "run": {
