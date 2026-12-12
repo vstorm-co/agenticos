@@ -21,6 +21,7 @@ nobody, so those are retained rather than exported or removed.
 """
 
 import logging
+from collections import defaultdict
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -42,7 +43,15 @@ from app.schemas.personal_data import (
     ChatGPTRegistrationRead,
     CodingTaskChangeExport,
     ConnectedAccountExport,
+    MeetingAttachmentExport,
+    MeetingCalendarJoinExport,
+    MeetingCalendarSettingsExport,
+    MeetingChatMessageExport,
+    MeetingCorrectionExport,
     MeetingExport,
+    MeetingParticipantExport,
+    MeetingSummaryExport,
+    MeetingTaskCandidateExport,
     MeetingTranscriptLineExport,
     OutcomeExport,
     PersonalDataExport,
@@ -439,6 +448,18 @@ class PersonalDataService:
                 )
             ],
             meetings=await self._meetings(content_mfa, user_id),
+            meeting_calendar_settings=[
+                MeetingCalendarSettingsExport.model_validate(row)
+                for row in await content_mfa.rows(
+                    await personal_data_repo.meeting_calendar_settings_of(self.db, user_id)
+                )
+            ],
+            meeting_calendar_joins=[
+                MeetingCalendarJoinExport.model_validate(row)
+                for row in await content_mfa.rows(
+                    await personal_data_repo.meeting_calendar_joins_of(self.db, user_id)
+                )
+            ],
             project_trackers=[
                 ProjectTrackingExport.model_validate(row)
                 for row in await content_mfa.rows(
@@ -609,18 +630,54 @@ class PersonalDataService:
         return export
 
     async def _meetings(self, content_mfa: _ExportContentMfa, user_id: UUID) -> list[MeetingExport]:
-        """Their notetaker's visits, each with its transcript in order."""
+        """The meetings they sent a bot to, each with everything kept about it, in order.
+
+        The transcript is the version the meeting reads; the history of every edit,
+        with both sides, is in `corrections`, so an earlier reading is not lost.
+        """
         meetings = await content_mfa.rows(await personal_data_repo.meetings_of(self.db, user_id))
-        lines: dict[UUID, list[MeetingTranscriptLineExport]] = {}
-        for line in await personal_data_repo.meeting_lines_of(
-            self.db, [meeting.id for meeting in meetings]
-        ):
-            lines.setdefault(line.meeting_id, []).append(
-                MeetingTranscriptLineExport.model_validate(line)
+        ids = [meeting.id for meeting in meetings]
+        lines: defaultdict[UUID, list[MeetingTranscriptLineExport]] = defaultdict(list)
+        for line in await personal_data_repo.meeting_lines_of(self.db, ids):
+            lines[line.meeting_id].append(MeetingTranscriptLineExport.model_validate(line))
+        participants: defaultdict[UUID, list[MeetingParticipantExport]] = defaultdict(list)
+        for person in await personal_data_repo.meeting_participants_of(self.db, ids):
+            participants[person.meeting_id].append(MeetingParticipantExport.model_validate(person))
+        attachments: defaultdict[UUID, list[MeetingAttachmentExport]] = defaultdict(list)
+        for attachment in await personal_data_repo.meeting_attachments_of(self.db, ids):
+            attachments[attachment.meeting_id].append(
+                MeetingAttachmentExport.model_validate(attachment)
             )
+        corrections: defaultdict[UUID, list[MeetingCorrectionExport]] = defaultdict(list)
+        for correction in await personal_data_repo.meeting_corrections_of(self.db, ids):
+            corrections[correction.meeting_id].append(
+                MeetingCorrectionExport.model_validate(correction)
+            )
+        tasks: defaultdict[tuple[UUID, int], list[MeetingTaskCandidateExport]] = defaultdict(list)
+        for task in await personal_data_repo.meeting_task_candidates_of(self.db, ids):
+            tasks[(task.meeting_id, task.summary_number)].append(
+                MeetingTaskCandidateExport.model_validate(task)
+            )
+        summaries: defaultdict[UUID, list[MeetingSummaryExport]] = defaultdict(list)
+        for summary in await personal_data_repo.meeting_summaries_of(self.db, ids):
+            summaries[summary.meeting_id].append(
+                MeetingSummaryExport.model_validate(summary).model_copy(
+                    update={"tasks": tasks[(summary.meeting_id, summary.number)]}
+                )
+            )
+        chat: defaultdict[UUID, list[MeetingChatMessageExport]] = defaultdict(list)
+        for message in await personal_data_repo.meeting_chat_of(self.db, ids):
+            chat[message.meeting_id].append(MeetingChatMessageExport.model_validate(message))
         return [
             MeetingExport.model_validate(meeting).model_copy(
-                update={"transcript": lines.get(meeting.id, [])}
+                update={
+                    "transcript": lines[meeting.id],
+                    "participants": participants[meeting.id],
+                    "attachments": attachments[meeting.id],
+                    "corrections": corrections[meeting.id],
+                    "summaries": summaries[meeting.id],
+                    "chat": chat[meeting.id],
+                }
             )
             for meeting in meetings
         ]

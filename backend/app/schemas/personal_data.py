@@ -124,8 +124,105 @@ class MeetingTranscriptLineExport(BaseModel):
     spoken_at: datetime
 
 
+class MeetingParticipantExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    email: str | None
+    speaker: str | None
+    user_id: UUID | None
+    source: str
+
+
+class MeetingAttachmentExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    kind: str
+    title: str
+    note: str | None
+    chat_file_id: UUID | None
+    linked_meeting_id: UUID | None
+    created_at: datetime
+
+
+class MeetingCorrectionExport(BaseModel):
+    """One edit of the meeting's transcript, speakers, title, project or summary, both sides."""
+
+    model_config = ConfigDict(from_attributes=True)
+    revision: int
+    kind: str
+    target: str | None
+    before: dict[str, JsonValue] | None
+    after: dict[str, JsonValue] | None
+    user_id: UUID | None
+    created_at: datetime
+
+
+class MeetingTaskCandidateExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    summary_number: int
+    title: str
+    details: str
+    assignee_name: str | None
+    due_at: datetime | None
+    line_seq: int | None
+    clear: bool
+    state: str
+    task_id: UUID | None
+
+
+class MeetingSummaryExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    number: int
+    origin: str
+    status: str
+    preset: str | None
+    transcript_version: int | None
+    body: str
+    decisions: list[str]
+    error: str | None
+    created_at: datetime
+    tasks: list[MeetingTaskCandidateExport] = Field(default_factory=list)
+
+
+class MeetingChatMessageExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    seq: int
+    sender: str | None
+    text: str
+    said_at: datetime
+    answer_status: str | None
+    reply: str | None
+    replied_at: datetime | None
+    reply_sent: bool | None
+
+
+class MeetingCalendarJoinExport(BaseModel):
+    """A call read off their calendar, and whether a bot was sent to it."""
+
+    model_config = ConfigDict(from_attributes=True)
+    organization_id: UUID
+    title: str | None
+    platform: str
+    url: str
+    starts_at: datetime
+    ends_at: datetime
+    attendees: list[dict[str, str]]
+    source: str
+    status: str
+    meeting_id: UUID | None
+    error: str | None
+
+
+class MeetingCalendarSettingsExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    organization_id: UUID
+    auto_join: str
+    agent_id: UUID | None
+    series_keys: list[str]
+    synced_at: datetime | None
+
+
 class MeetingExport(BaseModel):
-    """A visit of their meeting notetaker, with what it transcribed: everyone's words in the call."""
+    """A visit of their meeting bot, with everything kept about it: everyone's words in the call."""
 
     model_config = ConfigDict(from_attributes=True)
     id: UUID
@@ -146,7 +243,14 @@ class MeetingExport(BaseModel):
     created_at: datetime
     joined_at: datetime | None
     ended_at: datetime | None
+    title: str | None
+    project_id: UUID | None
     transcript: list[MeetingTranscriptLineExport] = Field(default_factory=list)
+    participants: list[MeetingParticipantExport] = Field(default_factory=list)
+    attachments: list[MeetingAttachmentExport] = Field(default_factory=list)
+    corrections: list[MeetingCorrectionExport] = Field(default_factory=list)
+    summaries: list[MeetingSummaryExport] = Field(default_factory=list)
+    chat: list[MeetingChatMessageExport] = Field(default_factory=list)
 
 
 class PhoneCallExport(BaseModel):
@@ -275,6 +379,8 @@ class PersonalDataExport(BaseModel):
     phone_case_attempts: list[PhoneCaseAttemptExport] = Field(default_factory=list)
     phone_calls: list[PhoneCallExport] = Field(default_factory=list)
     meetings: list[MeetingExport] = Field(default_factory=list)
+    meeting_calendar_settings: list[MeetingCalendarSettingsExport] = Field(default_factory=list)
+    meeting_calendar_joins: list[MeetingCalendarJoinExport] = Field(default_factory=list)
     project_trackers: list[ProjectTrackingExport] = Field(default_factory=list)
     routine_sources: list[RoutineSourceExport] = Field(default_factory=list)
     routine_health: list[RoutineHealthExport] = Field(default_factory=list)

@@ -30,7 +30,19 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.background_job import BackgroundJob
-from app.db.models.meeting import Meeting, MeetingLeaveReason, MeetingStatus
+from app.db.models.meeting import (
+    Meeting,
+    MeetingAttachment,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
+    MeetingChatMessage,
+    MeetingCorrection,
+    MeetingLeaveReason,
+    MeetingParticipant,
+    MeetingStatus,
+    MeetingSummary,
+    MeetingTaskCandidate,
+)
 from app.db.models.organization import OrganizationMember
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.user import User
@@ -452,6 +464,85 @@ class TestReading:
         assert lines[0].seq < lines[1].seq
         assert by_id[silent.id].transcript == [] and by_id[meeting.id].url == LINK
         assert theirs.meetings == []
+
+    async def test_the_export_holds_everything_kept_about_a_meeting_and_their_calendar(
+        self, db, world
+    ):
+        from app.services.personal_data import PersonalDataService
+
+        meeting = await join(db, world.ctx)
+        at = datetime.now(UTC)
+        org, user = world.ctx.organization_id, world.ctx.subject_id
+        db.add_all(
+            [
+                MeetingParticipant(
+                    meeting_id=meeting.id, name="Ann", email="ann@example.com", source="calendar"
+                ),
+                MeetingAttachment(meeting_id=meeting.id, kind="note", title="Agenda", note="1."),
+                MeetingCorrection(
+                    meeting_id=meeting.id,
+                    user_id=user,
+                    revision=1,
+                    kind="title",
+                    before={"title": None},
+                    after={"title": "Sync"},
+                ),
+                MeetingSummary(
+                    meeting_id=meeting.id,
+                    number=1,
+                    origin="assistant",
+                    status="ready",
+                    body="Agreed.",
+                    decisions=["Ship"],
+                ),
+                MeetingTaskCandidate(
+                    meeting_id=meeting.id,
+                    summary_number=1,
+                    title="Write notes",
+                    details="",
+                    state="proposed",
+                    clear=True,
+                ),
+                MeetingChatMessage(
+                    meeting_id=meeting.id, seq=1, text="When?", said_at=at, reply="Friday."
+                ),
+                MeetingCalendarSettings(organization_id=org, user_id=user, auto_join="all"),
+                MeetingCalendarJoin(
+                    organization_id=org,
+                    user_id=user,
+                    event_key="google:e1",
+                    title="Planning",
+                    platform="google_meet",
+                    url=LINK,
+                    starts_at=at,
+                    ends_at=at + timedelta(minutes=30),
+                    attendees=[{"email": "ann@example.com", "name": "Ann"}],
+                    source="rule",
+                    status="scheduled",
+                ),
+            ]
+        )
+        await db.flush()
+        colleague = await second_member(db, world.ctx)
+        service = PersonalDataService(db)
+
+        exported = await service.export(user, actor_user_id=user)
+        theirs = await service.export(colleague.subject_id, actor_user_id=colleague.subject_id)
+
+        [row] = exported.meetings
+        assert [person.email for person in row.participants] == ["ann@example.com"]
+        assert [(item.title, item.note) for item in row.attachments] == [("Agenda", "1.")]
+        edits = [(edit.kind, edit.after) for edit in row.corrections]
+        assert edits == [("title", {"title": "Sync"})]
+        [summary] = row.summaries
+        assert (summary.body, summary.decisions) == ("Agreed.", ["Ship"])
+        assert [task.title for task in summary.tasks] == ["Write notes"]
+        assert [(message.text, message.reply) for message in row.chat] == [("When?", "Friday.")]
+        assert [settings_row.auto_join for settings_row in exported.meeting_calendar_settings] == [
+            "all"
+        ]
+        assert [join_row.title for join_row in exported.meeting_calendar_joins] == ["Planning"]
+        assert theirs.meeting_calendar_joins == [] and theirs.meeting_calendar_settings == []
 
     async def test_without_an_id_the_newest_of_this_conversation_is_read(self, db, world):
         conversation = None
