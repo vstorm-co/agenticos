@@ -173,7 +173,7 @@ LABELS = {
         "Wacht op jou",
         "goedkeuringen",
         "vragen",
-        "sloegen een stap over die jou nodig had",
+        "sloegen een stap over die jou nodig had",  # codespell:ignore stap
         "Nieuw in je geheugen: {count}. Bekijk of maak ongedaan: {url}",
     ),
     "pt": _Labels(

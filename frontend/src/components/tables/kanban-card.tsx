@@ -233,8 +233,8 @@ export function LaneCount({
   partial?: boolean;
 }) {
   const t = useTranslations("tables.kanban");
-  const atLeast = more || partial;
-  const shown = atLeast ? `${count}+` : count;
+  const orMore = more || partial;
+  const shown = orMore ? `${count}+` : count;
   if (limit === undefined) return <Badge variant="secondary">{shown}</Badge>;
   // More than the loaded cards and already at the limit is over it; under the
   // limit with more to come is not known to be within it. A board's unloaded
@@ -247,7 +247,7 @@ export function LaneCount({
       title={
         over
           ? t("overLimit", { count: shown, limit })
-          : t(atLeast ? "lowerBound" : "withinLimit", { count, limit })
+          : t(orMore ? "lowerBound" : "withinLimit", { count, limit })
       }
     >
       {t("countOfLimit", { count: shown, limit })}
