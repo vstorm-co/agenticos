@@ -221,7 +221,7 @@ test.describe("Meetings", () => {
 
     await expect(page.getByText(/No model is configured for the Meeting assistant/)).toBeVisible();
     await expect(page.getByText("We ship on Friday.")).toBeVisible();
-    await expect(page.getByText("On Friday.")).toBeVisible();
+    await expect(page.getByText("On Friday.", { exact: true })).toBeVisible();
     await expect(page.getByText("People", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible();
     expect(unexpected).toEqual([]);
