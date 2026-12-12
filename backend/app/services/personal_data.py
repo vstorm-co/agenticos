@@ -50,6 +50,7 @@ from app.schemas.personal_data import (
     MeetingCorrectionExport,
     MeetingExport,
     MeetingParticipantExport,
+    MeetingShareExport,
     MeetingSummaryExport,
     MeetingTaskCandidateExport,
     MeetingTranscriptLineExport,
@@ -668,6 +669,9 @@ class PersonalDataService:
         chat: defaultdict[UUID, list[MeetingChatMessageExport]] = defaultdict(list)
         for message in await personal_data_repo.meeting_chat_of(self.db, ids):
             chat[message.meeting_id].append(MeetingChatMessageExport.model_validate(message))
+        shares: defaultdict[UUID, list[MeetingShareExport]] = defaultdict(list)
+        for share in await personal_data_repo.meeting_shares_of(self.db, ids):
+            shares[share.meeting_id].append(MeetingShareExport.model_validate(share))
         return [
             MeetingExport.model_validate(meeting).model_copy(
                 update={
@@ -677,6 +681,7 @@ class PersonalDataService:
                     "corrections": corrections[meeting.id],
                     "summaries": summaries[meeting.id],
                     "chat": chat[meeting.id],
+                    "shares": shares[meeting.id],
                 }
             )
             for meeting in meetings

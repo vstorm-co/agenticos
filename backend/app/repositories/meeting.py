@@ -1533,6 +1533,23 @@ async def due_calendar_joins(
     return list(result.scalars().all())
 
 
+async def lock_calendar_join_for_event(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, event_key: str
+) -> MeetingCalendarJoin | None:
+    """The member's join for one occurrence, locked and read afresh, as the sweep reads it."""
+    result = await db.execute(
+        select(MeetingCalendarJoin)
+        .where(
+            MeetingCalendarJoin.organization_id == organization_id,
+            MeetingCalendarJoin.user_id == user_id,
+            MeetingCalendarJoin.event_key == event_key,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_calendar_join(
     db: AsyncSession, join_id: UUID, *, organization_id: UUID
 ) -> MeetingCalendarJoin | None:

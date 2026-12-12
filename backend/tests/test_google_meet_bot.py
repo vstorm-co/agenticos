@@ -1606,6 +1606,16 @@ class TestRecording:
 
         assert sink.recordings and not sink.recordings[0][1]
 
+    async def test_audio_drained_after_captions_dropped_and_returned_is_heard(self):
+        meeting_bot = bot(recording_page(), FakeSink(), Clock(), max_seconds=30, audio_days=7)
+        # Captions went at one check and were back by the next, before the drain.
+        meeting_bot._captioned = True
+        meeting_bot._caption_gap = True
+
+        assert meeting_bot._drained_captioned() is False
+        # The next stretch starts captioned, and stays so while no check finds them gone.
+        assert meeting_bot._drained_captioned() is True
+
     async def test_a_bot_that_does_not_record_never_starts_the_recorder(self):
         page = recording_page(audio=[clip()])
         sink = FakeSink()

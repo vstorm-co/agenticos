@@ -272,7 +272,9 @@ def outlook_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
 
 async def _read_account(
     account: McpConnection, token: SecretStr, *, start: datetime, end: datetime
-) -> list[CalendarEvent]:
+) -> tuple[list[CalendarEvent], bool]:
+    """The account's events, and whether they are all of them: past `MAX_EVENTS`
+    the calendar says there is another page, which is not read."""
     if account.catalog_key == "google":
         result = await client.execute(
             _GOOGLE_EVENTS,
@@ -286,11 +288,12 @@ async def _read_account(
             },
             body=None,
         )
-        return [
+        events = [
             event
             for item in _items(result.get("items"))
             if (event := google_event(account.id, item)) is not None
         ]
+        return events, _text(result.get("nextPageToken")) is None
     result = await client.execute(
         _OUTLOOK_VIEW,
         token,
@@ -303,11 +306,12 @@ async def _read_account(
         },
         body=None,
     )
-    return [
+    events = [
         event
         for item in _items(result.get("value"))
         if (event := outlook_event(account.id, item)) is not None
     ]
+    return events, _text(result.get("@odata.nextLink")) is None
 
 
 async def read_calendars(
@@ -343,11 +347,13 @@ async def read_calendars(
                 read.errors.append(f"{account.name}: reconnect it to read its calendar"[:500])
                 continue
             try:
-                events = await _read_account(account, token, start=start, end=end)
+                events, whole = await _read_account(account, token, start=start, end=end)
             except AppException as error:
                 read.errors.append(f"{account.name}: {error.message}"[:500])
                 continue
-            read.complete.add(str(account.id))
+            # A calendar read only in part cannot say a call missing from it is gone.
+            if whole:
+                read.complete.add(str(account.id))
             for event in events:
                 read.present.add(event.event_key)
                 call = (event.url.split("?", 1)[0], event.starts_at)
@@ -505,11 +511,12 @@ class MeetingCalendarService:
         await meeting_repo.ensure_calendar_settings(
             self.db, organization_id=ctx.organization_id, user_id=user_id
         )
-        existing = await meeting_repo.calendar_joins(
-            self.db, organization_id=ctx.organization_id, user_id=user_id, event_keys=[event_key]
+        # Locked, so a skip and the sweep sending the same bot never both succeed.
+        existing = await meeting_repo.lock_calendar_join_for_event(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, event_key=event_key
         )
-        if existing:
-            return existing[0]
+        if existing is not None:
+            return existing
         now = datetime.now(UTC)
         read = await read_calendars(
             self.db,

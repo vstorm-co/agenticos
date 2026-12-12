@@ -195,6 +195,15 @@ class MeetingChatMessageExport(BaseModel):
     reply_sent: bool | None
 
 
+class MeetingShareExport(BaseModel):
+    """A member the owner let read the meeting."""
+
+    model_config = ConfigDict(from_attributes=True)
+    user_id: UUID
+    shared_by_user_id: UUID | None
+    created_at: datetime
+
+
 class MeetingCalendarJoinExport(BaseModel):
     """A call read off their calendar, and whether a bot was sent to it."""
 
@@ -251,6 +260,7 @@ class MeetingExport(BaseModel):
     corrections: list[MeetingCorrectionExport] = Field(default_factory=list)
     summaries: list[MeetingSummaryExport] = Field(default_factory=list)
     chat: list[MeetingChatMessageExport] = Field(default_factory=list)
+    shares: list[MeetingShareExport] = Field(default_factory=list)
 
 
 class PhoneCallExport(BaseModel):

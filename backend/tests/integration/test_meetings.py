@@ -39,6 +39,7 @@ from app.db.models.meeting import (
     MeetingCorrection,
     MeetingLeaveReason,
     MeetingParticipant,
+    MeetingShare,
     MeetingStatus,
     MeetingSummary,
     MeetingTaskCandidate,
@@ -524,12 +525,21 @@ class TestReading:
         )
         await db.flush()
         colleague = await second_member(db, world.ctx)
+        db.add(
+            MeetingShare(
+                meeting_id=meeting.id, user_id=colleague.subject_id, shared_by_user_id=user
+            )
+        )
+        await db.flush()
         service = PersonalDataService(db)
 
         exported = await service.export(user, actor_user_id=user)
         theirs = await service.export(colleague.subject_id, actor_user_id=colleague.subject_id)
 
         [row] = exported.meetings
+        assert [(share.user_id, share.shared_by_user_id) for share in row.shares] == [
+            (colleague.subject_id, user)
+        ]
         assert [person.email for person in row.participants] == ["ann@example.com"]
         assert [(item.title, item.note) for item in row.attachments] == [("Agenda", "1.")]
         edits = [(edit.kind, edit.after) for edit in row.corrections]

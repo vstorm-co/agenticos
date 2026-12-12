@@ -668,6 +668,24 @@ class TestFinalPass:
         ).all()
         assert (summary.status, summary.transcript_version) == ("queued", 1)
 
+    async def test_a_summary_erased_while_the_pass_ran_is_not_written_again(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])
+        stt.heard[b"one"] = "Only audio."
+        await db.execute(
+            update(Meeting).where(Meeting.id == meeting.id).values(summary_erased_at=AT)
+        )
+        await db.commit()
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        assert (await reread(db, meeting)).current_version == 2
+        assert (
+            await db.scalars(select(MeetingSummary).where(MeetingSummary.meeting_id == meeting.id))
+        ).all() == []
+
     async def test_a_pass_that_is_not_queued_does_nothing(self, db, world, storage, stt):
         await speech_to_text(db, world)
         meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])

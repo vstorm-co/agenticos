@@ -297,6 +297,28 @@ class TestReadingCalendars:
         assert outlook_query["endDateTime"] == (START + timedelta(days=2)).isoformat()
         assert "onlineMeeting" in outlook_query["$select"]
 
+    @pytest.mark.parametrize(
+        ("provider", "operation", "answer"),
+        [
+            ("google", "meeting_calendar_events", {"items": [google()], "nextPageToken": "p2"}),
+            (
+                "microsoft",
+                "meeting_calendar_view",
+                {"value": [outlook()], "@odata.nextLink": "https://graph/next"},
+            ),
+        ],
+    )
+    async def test_a_calendar_with_another_page_is_read_but_not_complete(
+        self, connected, provider, operation, answer
+    ):
+        connected.held[provider].append(account(provider, "busy"))
+        connected.answers[operation] = answer
+
+        found = await read()
+
+        assert len(found.events) == 1
+        assert found.complete == set() and found.errors == []
+
     async def test_accounts_without_calendar_access_and_application_ones_are_not_read(
         self, connected
     ):

@@ -210,8 +210,11 @@ async def queue_summary(
     """Queue the meeting's next summary, of the transcript read; none when it holds no line.
 
     The caller holds the meeting's row and has checked the transcript settled.
-    `created_by` is the person who asked; none for the automatic first summary.
+    `created_by` is the person who asked; none for the automatic first summary,
+    which a summary its owner erased never gets: only one they ask for again.
     """
+    if created_by is None and meeting.summary_erased_at is not None:
+        return None
     if not await meeting_repo.has_lines(db, meeting.id, version=meeting.current_version):
         return None
     chosen = preset or (await resolve_settings(db, meeting)).preset

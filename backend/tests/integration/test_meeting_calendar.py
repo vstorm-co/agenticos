@@ -246,6 +246,21 @@ class TestSendAndSkip:
             await service.skip(world.ctx, f"{ACCOUNT}:evt1")
         assert refused.value.details == {"meeting_id": str(join.meeting_id)}
 
+    async def test_a_skip_reads_the_join_as_the_sweep_left_it(self, db, world, calendars):
+        calendars.events = [event()]
+        service = MeetingCalendarService(db)
+        join = await service.skip(world.ctx, f"{ACCOUNT}:evt1")
+        # The sweep sent the bot in its own transaction; this session still holds the old row.
+        await db.execute(
+            update(MeetingCalendarJoin)
+            .where(MeetingCalendarJoin.id == join.id)
+            .values(status="sent")
+            .execution_options(synchronize_session=False)
+        )
+
+        with pytest.raises(ConflictError):
+            await service.skip(world.ctx, f"{ACCOUNT}:evt1")
+
     async def test_one_members_occurrence_is_not_anothers(self, db, world, calendars):
         calendars.events = [event()]
         mine = await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")

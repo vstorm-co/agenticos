@@ -96,6 +96,7 @@ from app.db.models.meeting import (
     MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
+    MeetingShare,
     MeetingSummary,
     MeetingTaskCandidate,
     MeetingTranscriptLine,
@@ -2163,6 +2164,16 @@ async def meeting_chat_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[Mee
     )
 
 
+async def meeting_shares_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[MeetingShare]:
+    return list(
+        await db.scalars(
+            select(MeetingShare)
+            .where(MeetingShare.meeting_id.in_(meeting_ids))
+            .order_by(MeetingShare.meeting_id, MeetingShare.created_at, MeetingShare.user_id)
+        )
+    )
+
+
 async def meeting_calendar_settings_of(
     db: AsyncSession, user_id: UUID
 ) -> list[MeetingCalendarSettings]:
@@ -2189,8 +2200,9 @@ async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
     """Their meetings' exported text in characters, with an allowance per row.
 
     The transcripts, summaries, chat, corrections, attachment notes and action items
-    are counted as long as they are, since none is bounded per meeting; the fixed
-    allowance per meeting covers what is short beside them, such as participants.
+    are counted as long as they are and shares one by one, since none is bounded
+    per meeting; the fixed allowance per meeting covers what is short beside them,
+    such as participants.
     """
     lines = await db.scalar(
         select(
@@ -2255,12 +2267,18 @@ async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
         .join(Meeting, Meeting.id == MeetingTaskCandidate.meeting_id)
         .where(Meeting.user_id == user_id)
     )
+    shares = await db.scalar(
+        select(func.count() * 128)
+        .select_from(MeetingShare)
+        .join(Meeting, Meeting.id == MeetingShare.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
     meetings = await db.scalar(
         select(func.count(Meeting.id) * 16384).where(Meeting.user_id == user_id)
     )
     return sum(
         int(part or 0)
-        for part in (lines, summaries, chat, corrections, attachments, items, meetings)
+        for part in (lines, summaries, chat, corrections, attachments, items, shares, meetings)
     )
 
 

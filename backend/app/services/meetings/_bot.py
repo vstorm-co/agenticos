@@ -606,7 +606,9 @@ class MeetingBot:
     _recording: bool = False
     """The page started recording the call's audio."""
     _captioned: bool = False
-    """Captions were showing at the last check, so recorded audio needs no live transcription."""
+    """Captions were showing at the last check."""
+    _caption_gap: bool = False
+    """A check since the last drained audio found no captions, so that audio needs hearing."""
     _conversing: bool = False
     """The notice is up and the bot answers in the chat, so it reads the chat each beat."""
     _said: set[str] = field(default_factory=set)
@@ -747,7 +749,7 @@ class MeetingBot:
                     audio = _audio.clips(await self.page.evaluate(_audio.STOP_JS))
                 await self.page.evaluate(self.leave_js)
         if audio:
-            await self.sink.recorded(audio, captioned=self._captioned)
+            await self.sink.recorded(audio, captioned=self._drained_captioned())
         held = self.buffer.flush()
         if unannounced:
             self._unsent.clear()
@@ -911,6 +913,7 @@ class MeetingBot:
                     captions_lost = False
                     await self.sink.captions(on=True, language_applied=self._language_applied)
                 self._captioned = captions_on and not captions_lost
+                self._caption_gap = self._caption_gap or not self._captioned
             if await self._read_captions(now) or (captions_on and heard is None):
                 heard = now
             if heard is not None and now - heard >= SILENCE_SECONDS:
@@ -920,12 +923,18 @@ class MeetingBot:
                 if self._recording:
                     recorded = _audio.clips(await self.page.evaluate(_audio.drain_js()))
                     if recorded:
-                        await self.sink.recorded(recorded, captioned=self._captioned)
+                        await self.sink.recorded(recorded, captioned=self._drained_captioned())
                 if await self.sink.beat(self._take_unsent()):
                     return BotOutcome(MeetingLeaveReason.REQUESTED)
                 if self._conversing:
                     await self._converse()
             await self.sleep(TICK_SECONDS)
+
+    def _drained_captioned(self) -> bool:
+        """Whether captions showed throughout the audio just drained, starting the next stretch."""
+        captioned = self._captioned and not self._caption_gap
+        self._caption_gap = not self._captioned
+        return captioned
 
     async def _post_notice(self) -> bool:
         """Write the transcription notice in the call's chat; true once the chat shows it.

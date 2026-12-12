@@ -81,10 +81,13 @@ export function useMeeting(id: string) {
     enabled: !!meeting.data,
     refetchInterval: every,
   });
+  // Captions add the speakers they name, so the people follow a live bot and are read
+  // once more when it leaves.
   const participants = useQuery({
-    queryKey: qk.meetings.participants(id),
+    queryKey: [...qk.meetings.participants(id), live],
     queryFn: () => listParticipants(id),
     enabled: !!meeting.data,
+    refetchInterval: every,
   });
   // There is no summary to read until one is ready; a newer one is read afresh.
   const summaryNumber = meeting.data?.current_summary ?? null;
