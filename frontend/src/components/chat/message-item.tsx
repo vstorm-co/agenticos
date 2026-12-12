@@ -318,7 +318,7 @@ export const MessageItem = memo(function MessageItem({
       )}
       {...touch.handlers}
     >
-      {reachable && (
+      {reachable && !(isUser && !continuesTurn) && (
         <MessageToolbar
           actions={actions}
           reply={reply}
@@ -326,7 +326,7 @@ export const MessageItem = memo(function MessageItem({
           mine={mine}
           meta={meta}
           compact={compact}
-          own={own}
+          own={isUser}
         />
       )}
       {touch.progress > 0 && (
@@ -368,6 +368,18 @@ export const MessageItem = memo(function MessageItem({
               <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
             )}
           </span>
+          {reachable && isUser && (
+            <MessageToolbar
+              actions={actions}
+              reply={reply}
+              react={react}
+              mine={mine}
+              meta={meta}
+              compact={compact}
+              own={isUser}
+              inline
+            />
+          )}
         </div>
       )}
       <BubbleVoiceProvider value={voice}>

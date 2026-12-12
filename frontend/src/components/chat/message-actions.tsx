@@ -261,8 +261,13 @@ interface MessageToolbarProps {
   meta: ReactNode;
   /** The gap the message's row puts between its parts, which the row's anchor takes back. */
   compact?: boolean;
-  /** The reader's own message, which hangs from the other side. */
+  /** A message on the transcript's right, whose row hangs from the other side. */
   own?: boolean;
+  /**
+   * In the author's line itself, beside the name: where a message on the right
+   * has one, so the row stands next to who wrote it rather than across the page.
+   */
+  inline?: boolean;
 }
 
 /**
@@ -273,6 +278,7 @@ interface MessageToolbarProps {
  * As Grok has it: three quiet icons on the author's line, at the far end from
  * the name, so the emoji show only when asked for. The first child of the
  * message's row, at no height: an unseen row costs the transcript no space.
+ * On a message on the right it sits in the author's line, left of the name.
  */
 export function MessageToolbar({
   actions,
@@ -282,6 +288,7 @@ export function MessageToolbar({
   meta,
   compact = false,
   own = false,
+  inline = false,
 }: MessageToolbarProps) {
   const t = useTranslations("chat");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -289,7 +296,76 @@ export function MessageToolbar({
   if (!react && !reply && actions.length === 0) return null;
   // The reader's own message hangs its row from the transcript's left edge,
   // where what it opens would run leftwards over the chat list.
-  const align = own ? "start" : "end";
+  const align = own && !inline ? "start" : "end";
+  const row = (
+    <div
+      data-message-toolbar
+      className={cn(
+        "text-muted-foreground flex items-center gap-0.5",
+        inline ? "touch:hidden -my-1 me-1" : cn("absolute top-0", own ? "left-0" : "right-0"),
+        // Unseen rather than `hidden` until the pointer rests on the message, so Tab
+        // still reaches its buttons and focusing one shows the row.
+        menuOpen || picking
+          ? "pointer-events-auto"
+          : "opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100",
+      )}
+    >
+      {react && (
+        <ReactionPicker
+          onPick={react}
+          mine={mine}
+          onOpenChange={setPicking}
+          align={align}
+          className={cn(TURN_ACTION, "rounded-full")}
+        />
+      )}
+      {reply && (
+        <button
+          type="button"
+          onClick={reply}
+          title={t("reply.reply")}
+          aria-label={t("reply.reply")}
+          className={cn(TURN_ACTION, "rounded-full")}
+        >
+          <CornerUpLeft />
+        </button>
+      )}
+      {actions.length > 0 && (
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title={t("actions.more")}
+              aria-label={t("actions.more")}
+              className={cn(TURN_ACTION, "rounded-full")}
+            >
+              <MoreHorizontal />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align={align} className="min-w-52">
+            {actions.map((action) => (
+              <DropdownMenuItem
+                key={action.id}
+                onSelect={action.onSelect}
+                disabled={action.disabled}
+                className={cn(action.destructive && "text-destructive focus:text-destructive")}
+              >
+                <action.icon aria-hidden />
+                {action.label}
+              </DropdownMenuItem>
+            ))}
+            {meta && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="font-normal">{meta}</DropdownMenuLabel>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+  if (inline) return row;
   return (
     <div
       className={cn(
@@ -297,72 +373,7 @@ export function MessageToolbar({
         compact ? "-mb-1.5" : "-mb-2",
       )}
     >
-      <div
-        data-message-toolbar
-        className={cn(
-          "text-muted-foreground absolute top-0 flex items-center gap-0.5",
-          own ? "left-0" : "right-0",
-          // Unseen rather than `hidden` until the pointer rests on the message, so Tab
-          // still reaches its buttons and focusing one shows the row.
-          menuOpen || picking
-            ? "pointer-events-auto"
-            : "opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100",
-        )}
-      >
-        {react && (
-          <ReactionPicker
-            onPick={react}
-            mine={mine}
-            onOpenChange={setPicking}
-            align={align}
-            className={cn(TURN_ACTION, "rounded-full")}
-          />
-        )}
-        {reply && (
-          <button
-            type="button"
-            onClick={reply}
-            title={t("reply.reply")}
-            aria-label={t("reply.reply")}
-            className={cn(TURN_ACTION, "rounded-full")}
-          >
-            <CornerUpLeft />
-          </button>
-        )}
-        {actions.length > 0 && (
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                title={t("actions.more")}
-                aria-label={t("actions.more")}
-                className={cn(TURN_ACTION, "rounded-full")}
-              >
-                <MoreHorizontal />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align={align} className="min-w-52">
-              {actions.map((action) => (
-                <DropdownMenuItem
-                  key={action.id}
-                  onSelect={action.onSelect}
-                  disabled={action.disabled}
-                  className={cn(action.destructive && "text-destructive focus:text-destructive")}
-                >
-                  <action.icon aria-hidden />
-                  {action.label}
-                </DropdownMenuItem>
-              ))}
-              {meta && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="font-normal">{meta}</DropdownMenuLabel>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
+      {row}
     </div>
   );
 }

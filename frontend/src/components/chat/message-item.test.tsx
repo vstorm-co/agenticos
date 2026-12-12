@@ -1137,17 +1137,18 @@ describe("what can be done with a message", () => {
     expect(row).toHaveClass("absolute", "top-0", "right-0");
   });
 
-  it("hangs the row from the left of the reader's own message, opening rightwards", async () => {
+  it("puts the row of the reader's own message in its author line, left of the name", async () => {
     useAuthStore.setState({
       user: { id: "u-1", email: "k@example.com", full_name: "Kacper" } as never,
     });
     item({ role: "user", conversationId: "c-1", userId: "u-1" } as never);
     const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
-    expect(row).toHaveClass("left-0");
+    expect(row).not.toHaveClass("absolute");
+    expect(row.parentElement).toHaveTextContent("You");
     await userEvent.click(screen.getByRole("button", { name: "Add a reaction" }));
     expect(
       screen.getByRole("button", { name: "React with 👍" }).closest("[data-align]"),
-    ).toHaveAttribute("data-align", "start");
+    ).toHaveAttribute("data-align", "end");
   });
 
   it("asks whether the latest answer helped until it is rated, and no other", () => {
