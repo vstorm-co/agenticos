@@ -739,13 +739,16 @@ async def conversation_project(db: AsyncSession, conversation_id: UUID) -> UUID 
 async def earlier_for_call(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID, call: str
 ) -> Meeting | None:
-    """The member's newest meeting at this call link, in any state."""
+    """The member's newest meeting at this call link, in any state, that is in no series
+    and was never taken out of one."""
     result = await db.execute(
         select(Meeting)
         .where(
             Meeting.organization_id == organization_id,
             Meeting.user_id == user_id,
             func.split_part(Meeting.url, "?", 1) == call,
+            Meeting.series_id.is_(None),
+            Meeting.series_left.is_(False),
         )
         .order_by(Meeting.created_at.desc())
         .limit(1)
@@ -753,15 +756,15 @@ async def earlier_for_call(
     return result.scalar_one_or_none()
 
 
-async def series_for_call(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, call: str
+async def series_by_key(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, key: str
 ) -> MeetingSeries | None:
-    """The member's series at this call link in this organization; another's stays apart."""
+    """The member's series by its key in this organization; another's stays apart."""
     result = await db.execute(
         select(MeetingSeries).where(
             MeetingSeries.organization_id == organization_id,
             MeetingSeries.user_id == user_id,
-            MeetingSeries.call == call,
+            MeetingSeries.key == key,
         )
     )
     return result.scalar_one_or_none()
@@ -789,10 +792,10 @@ async def remember_series_project(
 
 
 async def add_series(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, platform: str, call: str
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, platform: str, call: str, key: str
 ) -> MeetingSeries:
     series = MeetingSeries(
-        organization_id=organization_id, user_id=user_id, platform=platform, call=call
+        organization_id=organization_id, user_id=user_id, platform=platform, call=call, key=key
     )
     db.add(series)
     await db.flush()

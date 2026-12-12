@@ -225,6 +225,7 @@ class TestSettings:
                 user_id=world.ctx.user_id,
                 platform="google_meet",
                 call="https://meet.google.com/abc",
+                key="call:https://meet.google.com/abc",
             )
         ).id
         await db.flush()

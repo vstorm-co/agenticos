@@ -778,6 +778,7 @@ async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: dateti
             duration_minutes=ceil(
                 (join.ends_at + OVERRUN - max(join.starts_at, now)).total_seconds() / 60
             ),
+            calendar_series=join.series_key,
         )
     except ConflictError as error:
         join.error = error.message[:500]

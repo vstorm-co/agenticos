@@ -17871,7 +17871,8 @@
         "project": "Project gewijzigd",
         "version": "Transcriptversie gekozen",
         "summary": "Samenvatting bewerkt",
-        "summary_version": "Samenvatting gekozen"
+        "summary_version": "Samenvatting gekozen",
+        "series": "Uit de reeks gehaald"
       }
     }
   },

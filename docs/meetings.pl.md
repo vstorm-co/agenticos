@@ -1,5 +1,5 @@
 ---
-source_sha: "271baee5559a"
+source_sha: "9caf2a0470e3"
 ---
 
 # Spotkania { #meetings }
@@ -109,6 +109,14 @@ uruchomienie jest w Aktywności. Przy spotkaniu z serii czyta też podsumowanie
 poprzedniego spotkania wraz z jego zadaniami wciąż otwartymi na tablicy zadań;
 te, których nikt nie dodał, są wymienione osobno, jako sugestie. Transkrypcja zbyt długa na jedno podsumowanie zachowuje
 początek i koniec.
+
+Seria to cykliczne spotkanie jednego członka. Wystąpienie cyklicznego wydarzenia
+z kalendarza należy do serii tego wydarzenia od pierwszego spotkania, niezależnie
+od linku poszczególnych wystąpień, więc pokój używany też przez inne wydarzenia
+nigdy ich nie łączy. Każdy inny link staje się serią, gdy członek wysyła na niego
+bota drugi raz. Właściciel może wyłączyć spotkanie z serii (`leave_series` w
+`PATCH /meetings/{id}`): kolejne spotkania nie czytają go już jako poprzedniego, a
+ono nigdy więcej nie trafia do serii.
 
 Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu:
 

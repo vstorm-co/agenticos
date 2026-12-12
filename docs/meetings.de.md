@@ -1,5 +1,5 @@
 ---
-source_sha: "271baee5559a"
+source_sha: "9caf2a0470e3"
 ---
 
 # Meetings { #meetings }
@@ -120,6 +120,14 @@ Bei einem Meeting einer Serie liest er auch die Zusammenfassung des vorigen
 Meetings, mit dessen Aufgaben, die auf dem Aufgabenboard noch offen sind; die,
 die niemand hinzugefügt hat, stehen getrennt als Vorschläge. Ein Transkript, das für eine Zusammenfassung zu lang ist, behält Anfang
 und Ende.
+
+Eine Serie ist das wiederkehrende Meeting eines Mitglieds. Ein Vorkommen eines
+wiederkehrenden Kalenderereignisses gehört ab seinem ersten Meeting zur Serie
+dieses Ereignisses, welchen Link jedes Vorkommen auch hat; ein Raum, den andere
+Ereignisse mitbenutzen, verbindet sie also nie. Jeder andere Link wird zur Serie,
+wenn das Mitglied zum zweiten Mal einen Bot dorthin schickt. Der Eigentümer kann ein
+Meeting aus seiner Serie nehmen (`leave_series` in `PATCH /meetings/{id}`): spätere
+Meetings lesen es nicht mehr als das vorige, und es kommt nie wieder in eine Serie.
 
 Wohin die erste Zusammenfassung geht, wird pro Meeting, pro Serie oder pro Projekt
 eingestellt:

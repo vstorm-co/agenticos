@@ -118,6 +118,62 @@ class TestSeries:
         assert series is not None
         assert (series.call, series.platform) == (LINK, "google_meet")
 
+    async def test_a_calendar_series_is_one_from_its_first_meeting_whatever_its_link(
+        self, db, world
+    ):
+        first = await close(db, await join(db, world.ctx, calendar_series="acc:weekly"))
+        moved = await close(
+            db, await join(db, world.ctx, url=OTHER_LINK, calendar_series="acc:weekly")
+        )
+
+        assert first.series_id is not None and moved.series_id == first.series_id
+        series = await db.get(MeetingSeries, first.series_id)
+        assert series is not None and series.key == "calendar:acc:weekly"
+
+    async def test_a_room_two_calendar_series_share_keeps_them_apart_and_out_of_its_own(
+        self, db, world
+    ):
+        standup = await close(db, await join(db, world.ctx, calendar_series="acc:standup"))
+        review = await close(db, await join(db, world.ctx, calendar_series="acc:review"))
+        ad_hoc = await join(db, world.ctx)
+
+        assert standup.series_id != review.series_id
+        # The calendar's meetings are in their series, so a call at the room is a first.
+        assert ad_hoc.series_id is None
+
+    async def test_a_meeting_taken_out_of_its_series_stays_out(self, db, world):
+        first = await close(db, await join(db, world.ctx))
+        second = await close(db, await join(db, world.ctx))
+        await db.refresh(first)
+        series_id = first.series_id
+
+        left = await records(db).update(
+            world.ctx, first.id, MeetingUpdate(expected_revision=0, leave_series=True)
+        )
+        third = await join(db, world.ctx)
+
+        assert (left.series_id, left.series_left) == (None, True)
+        assert second.series_id == third.series_id == series_id
+        correction = (await records(db).history(first))[0]
+        assert (correction.kind, correction.target) == ("series", str(series_id))
+        # Leaving again, or a meeting in no series, changes nothing.
+        unchanged = await records(db).update(
+            world.ctx, first.id, MeetingUpdate(expected_revision=1, leave_series=True)
+        )
+        assert unchanged.revision == 1
+
+    async def test_a_link_left_alone_never_makes_a_series_with_the_meeting_taken_out(
+        self, db, world
+    ):
+        standup = await close(db, await join(db, world.ctx, calendar_series="acc:standup"))
+        await records(db).update(
+            world.ctx, standup.id, MeetingUpdate(expected_revision=0, leave_series=True)
+        )
+
+        ad_hoc = await join(db, world.ctx)
+
+        assert ad_hoc.series_id is None
+
     async def test_another_link_is_another_series(self, db, world):
         await close(db, await join(db, world.ctx))
         await close(db, await join(db, world.ctx))

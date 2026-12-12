@@ -102,6 +102,13 @@ is in Activity. For a meeting in a series it also reads the previous meeting's
 summary, with its items still open on the task board; those nobody added are
 listed apart, as suggestions. A transcript too long for one summary keeps its start and its end.
 
+A series is one member's recurring meeting. An occurrence of a recurring calendar
+event is in that event's series from its first meeting, whatever link each
+occurrence has, so a room shared by other events never joins them. Any other call
+link becomes a series the second time the member sends a bot to it. The owner can
+take a meeting out of its series (`leave_series` on `PATCH /meetings/{id}`): later
+meetings no longer read it as the previous one, and it never joins a series again.
+
 Where the first summary goes is set per meeting, per series or per project:
 
 | Setting | Default | Does |

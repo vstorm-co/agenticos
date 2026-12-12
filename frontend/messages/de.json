@@ -17581,7 +17581,8 @@
         "project": "Projekt geändert",
         "version": "Transkriptversion gewählt",
         "summary": "Zusammenfassung bearbeitet",
-        "summary_version": "Zusammenfassung gewählt"
+        "summary_version": "Zusammenfassung gewählt",
+        "series": "Aus der Serie genommen"
       }
     }
   },

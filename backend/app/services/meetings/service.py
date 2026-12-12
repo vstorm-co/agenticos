@@ -176,6 +176,7 @@ class MeetingService:
         run_id: UUID | None,
         signed_in: bool,
         duration_minutes: int | None = None,
+        calendar_series: str | None = None,
     ) -> Meeting:
         """Record the meeting and queue its bot, in the caller's transaction.
 
@@ -186,7 +187,8 @@ class MeetingService:
         is the shortest of what was asked, the agent's configuration and the
         deployment's limit. `signed_in` lets a Google Meet bot start with the
         member's saved Google sign-in, and is for a run that is the member,
-        privately; a Teams bot always joins as a guest.
+        privately; a Teams bot always joins as a guest. `calendar_series` names the
+        calendar's recurring event the call is an occurrence of, which is its series.
 
         Raises:
             BadRequestError: The link is not a Google Meet or Teams meeting, or there is
@@ -257,7 +259,9 @@ class MeetingService:
             config.max_duration_minutes,
             settings.MEETING_BOT_MAX_MINUTES,
         )
-        series = await self._series(ctx, user_id=user_id, platform=platform, call=call)
+        series = await self._series(
+            ctx, user_id=user_id, platform=platform, call=call, calendar_series=calendar_series
+        )
         project_id = await self._project(
             ctx,
             conversation_id=conversation_id,
@@ -311,14 +315,35 @@ class MeetingService:
         return meeting
 
     async def _series(
-        self, ctx: AuthContext, *, user_id: UUID, platform: str, call: str
+        self,
+        ctx: AuthContext,
+        *,
+        user_id: UUID,
+        platform: str,
+        call: str,
+        calendar_series: str | None,
     ) -> MeetingSeries | None:
-        """The member's series at this call link; one is made the second time they use it."""
-        series = await meeting_repo.series_for_call(
-            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
+        """The member's series for this call.
+
+        A calendar's recurring event is one from its first meeting, by its own id, so
+        a room it shares with other events never joins them and a changed link never
+        splits it. Any other call link is made one the second time they use it.
+        """
+        key = f"calendar:{calendar_series}" if calendar_series else f"call:{call}"
+        series = await meeting_repo.series_by_key(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, key=key
         )
         if series is not None:
             return series
+        if calendar_series:
+            return await meeting_repo.add_series(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=user_id,
+                platform=platform,
+                call=call,
+                key=key,
+            )
         earlier = await meeting_repo.earlier_for_call(
             self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
         )
@@ -330,6 +355,7 @@ class MeetingService:
             user_id=user_id,
             platform=platform,
             call=call,
+            key=key,
         )
         earlier.series_id = series.id
         return series

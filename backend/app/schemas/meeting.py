@@ -258,6 +258,11 @@ class MeetingUpdate(BaseModel):
     current_summary: int | None = Field(
         default=None, ge=1, description="Read this summary; it must be ready."
     )
+    leave_series: bool = Field(
+        default=False,
+        description="Take the meeting out of its series for good: its later meetings no longer "
+        "read it as the previous one, and it never joins a series again.",
+    )
 
 
 class TranscriptVersionRead(BaseSchema):

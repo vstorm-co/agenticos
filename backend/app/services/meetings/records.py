@@ -249,7 +249,8 @@ class MeetingRecordService:
         return locked
 
     async def update(self, ctx: AuthContext, meeting_id: UUID, data: MeetingUpdate) -> Meeting:
-        """Correct the meeting's title, project, or the transcript version or summary read.
+        """Correct the meeting's title, project, the transcript version or summary read, or
+        take it out of its series.
 
         Raises:
             NotFoundError: They may not read it, or the project is not one they see.
@@ -311,6 +312,18 @@ class MeetingRecordService:
                 after={"summary": summary.number},
             )
             meeting.current_summary = summary.number
+        if data.leave_series and meeting.series_id is not None:
+            await meeting_repo.add_correction(
+                self.db,
+                meeting,
+                user_id=user_id,
+                kind=CorrectionKind.SERIES,
+                target=str(meeting.series_id),
+                before=None,
+                after=None,
+            )
+            meeting.series_id = None
+            meeting.series_left = True
         await self.db.flush()
         return meeting
 

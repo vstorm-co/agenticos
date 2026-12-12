@@ -17948,7 +17948,8 @@
         "project": "Đã đổi dự án",
         "version": "Đã chọn phiên bản bản ghi",
         "summary": "Đã sửa tóm tắt",
-        "summary_version": "Đã chọn tóm tắt"
+        "summary_version": "Đã chọn tóm tắt",
+        "series": "Đã tách khỏi chuỗi"
       }
     }
   },

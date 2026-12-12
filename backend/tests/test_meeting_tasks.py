@@ -193,7 +193,7 @@ def test_people_shares_attachments_and_corrections_name_no_personal_content() ->
         f"<MeetingAttachment(meeting_id={meeting_id}, kind=note)>"
     )
     assert repr(correction) == f"<MeetingCorrection(meeting_id={meeting_id}, revision=3)>"
-    assert repr(MeetingSeries(id=series_id, platform="teams", call="https://x")) == (
+    assert repr(MeetingSeries(id=series_id, platform="teams", call="https://x", key="k")) == (
         f"<MeetingSeries(id={series_id}, platform=teams)>"
     )
 

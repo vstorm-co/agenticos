@@ -165,6 +165,8 @@ class CorrectionKind(enum.StrEnum):
     """An edit of a summary's text or decisions."""
     SUMMARY_VERSION = "summary_version"
     """A choice of which summary is read."""
+    SERIES = "series"
+    """The meeting taken out of its series."""
 
 
 class AssistantPreset(enum.StrEnum):
@@ -244,15 +246,17 @@ _FINAL_STATUSES = _values(FinalPassStatus)
 
 
 class MeetingSeries(Base, TimestampMixin):
-    """Meetings one member sent a bot to at the same call link: a recurring meeting.
+    """One member's recurring meeting, and the project its meetings go to.
 
-    Created the second time the link is used, and remembers the project its
-    meetings go to.
+    A calendar's recurring event is a series by its own id (`key` is
+    `calendar:<series key>`) from its first meeting, whatever link each occurrence
+    has. Any other call is one by its link (`call:<link>`), made the second time the
+    member sends a bot there. A meeting taken out of its series stays out.
     """
 
     __tablename__ = "meeting_series"
     __table_args__ = (
-        UniqueConstraint("organization_id", "user_id", "call", name="uq_meeting_series_call"),
+        UniqueConstraint("organization_id", "user_id", "key", name="uq_meeting_series_key"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -263,7 +267,8 @@ class MeetingSeries(Base, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     platform: Mapped[str] = mapped_column(String(16), nullable=False)
-    # The canonical meeting link without its query.
+    key: Mapped[str] = mapped_column(String(2060), nullable=False)
+    # The canonical link without its query, of the meeting the series was made with.
     call: Mapped[str] = mapped_column(String(2048), nullable=False)
     title: Mapped[str | None] = mapped_column(String(200), nullable=True)
     project_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -405,6 +410,10 @@ class Meeting(Base, TimestampMixin):
         ForeignKey("meeting_series.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
+    )
+    # Taken out of its series by its owner: never put in one again.
+    series_left: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
     # Bumped by every correction; a correction names the revision it was made on.
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

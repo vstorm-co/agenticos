@@ -17111,7 +17111,8 @@
         "project": "Zmieniono projekt",
         "version": "Wybrano wersję transkrypcji",
         "summary": "Edytowano podsumowanie",
-        "summary_version": "Wybrano podsumowanie"
+        "summary_version": "Wybrano podsumowanie",
+        "series": "Wyłączone z serii"
       }
     }
   },

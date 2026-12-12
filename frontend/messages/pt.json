@@ -17871,7 +17871,8 @@
         "project": "Projeto alterado",
         "version": "Versão da transcrição escolhida",
         "summary": "Resumo editado",
-        "summary_version": "Resumo escolhido"
+        "summary_version": "Resumo escolhido",
+        "series": "Retirada da série"
       }
     }
   },

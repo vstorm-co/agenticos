@@ -24,6 +24,7 @@ from app.db.models.meeting import (
     MeetingCalendarJoin,
     MeetingCalendarSettings,
     MeetingParticipant,
+    MeetingSeries,
 )
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
@@ -374,11 +375,16 @@ class TestSendAndSkip:
         assert first.attendees[0] == {"email": "p0@example.com", "name": "p0"}
 
     async def test_a_call_under_way_gets_its_bot_at_once(self, db, world, calendars):
-        calendars.events = [event(starts_in=timedelta(minutes=-5))]
+        calendars.events = [event(starts_in=timedelta(minutes=-5), series="weekly")]
 
         join = await MeetingCalendarService(db).send(world.ctx, f"{ACCOUNT}:evt1")
 
         assert join.status == "sent" and join.meeting_id is not None
+        # An occurrence of a recurring event is in its series from the first meeting.
+        meeting = await db.get(Meeting, join.meeting_id)
+        assert meeting is not None and meeting.series_id is not None
+        series = await db.get(MeetingSeries, meeting.series_id)
+        assert series is not None and series.key == f"calendar:{ACCOUNT}:weekly"
 
     async def test_a_skipped_call_can_be_sent_after_all(self, db, world, calendars):
         calendars.events = [event()]

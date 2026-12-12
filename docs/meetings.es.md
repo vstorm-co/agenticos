@@ -1,5 +1,5 @@
 ---
-source_sha: "271baee5559a"
+source_sha: "9caf2a0470e3"
 ---
 
 # Reuniones { #meetings }
@@ -113,6 +113,14 @@ de una serie también lee el resumen de la reunión anterior, con sus tareas aú
 abiertas en el tablero de tareas; las que nadie añadió se listan aparte, como
 sugerencias. Una transcripción
 demasiado larga para un resumen conserva su principio y su final.
+
+Una serie es la reunión recurrente de un miembro. Una ocurrencia de un evento
+recurrente del calendario pertenece a la serie de ese evento desde su primera
+reunión, tenga el enlace que tenga cada ocurrencia, así que una sala que comparten
+otros eventos nunca los une. Cualquier otro enlace se vuelve una serie la segunda
+vez que el miembro envía un bot a él. El propietario puede sacar una reunión de su
+serie (`leave_series` en `PATCH /meetings/{id}`): las reuniones siguientes ya no la
+leen como la anterior, y nunca vuelve a entrar en una serie.
 
 A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
 

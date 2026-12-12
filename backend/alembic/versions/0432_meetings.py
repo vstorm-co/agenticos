@@ -65,6 +65,7 @@ def upgrade() -> None:
         sa.Column("organization_id", _UUID, nullable=False),
         sa.Column("user_id", _UUID, nullable=False),
         sa.Column("platform", sa.String(length=16), nullable=False),
+        sa.Column("key", sa.String(length=2060), nullable=False),
         sa.Column("call", sa.String(length=2048), nullable=False),
         sa.Column("title", sa.String(length=200), nullable=True),
         sa.Column("project_id", _UUID, nullable=True),
@@ -88,7 +89,7 @@ def upgrade() -> None:
             ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("meeting_series_pkey")),
-        sa.UniqueConstraint("organization_id", "user_id", "call", name="uq_meeting_series_call"),
+        sa.UniqueConstraint("organization_id", "user_id", "key", name="uq_meeting_series_key"),
     )
     op.create_table(
         "meetings",
@@ -134,6 +135,7 @@ def upgrade() -> None:
         sa.Column("title", sa.String(length=200), nullable=True),
         sa.Column("project_id", _UUID, nullable=True),
         sa.Column("series_id", _UUID, nullable=True),
+        sa.Column("series_left", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("revision", sa.Integer(), nullable=False),
         sa.Column("current_summary", sa.Integer(), nullable=True),
         sa.Column("last_summary_number", sa.Integer(), nullable=False),
@@ -479,7 +481,7 @@ def _people_and_context() -> None:
         ),
         sa.CheckConstraint(
             "kind IN ('line', 'speaker', 'title', 'project', 'version', 'summary', "
-            "'summary_version')",
+            "'summary_version', 'series')",
             name=op.f("meeting_corrections_ck_meeting_corrections_kind_check"),
         ),
         sa.ForeignKeyConstraint(

@@ -142,7 +142,15 @@ export interface Summary extends SummaryVersion {
 /** A correction to the meeting, as its history keeps it. */
 export interface Correction {
   revision: number;
-  kind: "line" | "speaker" | "title" | "project" | "version" | "summary" | "summary_version";
+  kind:
+    | "line"
+    | "speaker"
+    | "title"
+    | "project"
+    | "version"
+    | "summary"
+    | "summary_version"
+    | "series";
   target: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
