@@ -217,3 +217,30 @@ async def test_an_older_tab_does_not_hide_where_the_person_is_now(store: _Store)
     assert await table_viewers.viewers(TABLE) == [
         Viewing(user_id=anna, record_id=RECORD, column_id=None)
     ]
+
+
+async def test_an_idle_tab_s_heartbeat_does_not_hide_an_edit_in_another(store: _Store) -> None:
+    """Codex on #3945: every heartbeat is fresh, so the newest entry is whichever
+    tab ticked last, not where the person is working."""
+    anna, piotr = uuid4(), uuid4()
+    await _view(anna, "editing", record_id=RECORD, column_id=COLUMN)
+    store.now += 1
+    await _view(piotr)
+    store.now += 1
+    await _view(anna, "idle")
+
+    assert await table_viewers.viewers(TABLE) == [
+        Viewing(user_id=anna, record_id=RECORD, column_id=COLUMN),
+        Viewing(user_id=piotr, record_id=None, column_id=None),
+    ]
+
+
+async def test_a_record_open_in_one_tab_outranks_the_table_in_another(store: _Store) -> None:
+    anna = uuid4()
+    await _view(anna, "record", record_id=RECORD)
+    store.now += 1
+    await _view(anna, "table")
+
+    assert await table_viewers.viewers(TABLE) == [
+        Viewing(user_id=anna, record_id=RECORD, column_id=None)
+    ]

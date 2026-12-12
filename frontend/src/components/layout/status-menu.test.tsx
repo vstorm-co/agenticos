@@ -30,11 +30,12 @@ function presence(state: Record<string, unknown>) {
   http.get.mockResolvedValue({ items: [{ user_id: "me", ...state }] });
 }
 
-function draw(onCustom = vi.fn()) {
+/** The account menu; `closing` lets it close on a choice, as the real one does. */
+function draw(onCustom = vi.fn(), { closing = false } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <DropdownMenu open>
+      <DropdownMenu {...(closing ? { defaultOpen: true } : { open: true })}>
         <DropdownMenuTrigger>account</DropdownMenuTrigger>
         <DropdownMenuContent>
           <StatusMenu userId="me" onCustom={onCustom} />
@@ -126,13 +127,33 @@ describe("StatusMenu", () => {
     await waitFor(() => expect(http.delete).toHaveBeenCalledWith("/me/status"));
   });
 
-  it("says when the status could not be changed", async () => {
+  // The menu closes on a choice and takes the submenu with it, before the
+  // request answers: a callback given to `mutate` dies with it (Codex on #3945).
+  it("says when the status could not be changed, after the menu has closed", async () => {
     http.put.mockRejectedValue(new ApiError(500, "Internal error"));
-    draw();
+    draw(vi.fn(), { closing: true });
     await openStatus();
 
     await userEvent.click(await screen.findByRole("menuitem", { name: "Focus for an hour" }));
 
+    expect(screen.queryByRole("menuitem", { name: /^Status/ })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Could not change your status.", expect.anything()),
+    );
+  });
+
+  it("says when the status could not be cleared, after the menu has closed", async () => {
+    presence({ state: "away", until: new Date(2026, 11, 12, 9, 0).toISOString(), text: null });
+    http.delete.mockRejectedValue(new ApiError(500, "Internal error"));
+    draw(vi.fn(), { closing: true });
+    await waitFor(() =>
+      expect(screen.getByRole("menuitem", { name: /^Status/ })).toHaveTextContent(/Away/),
+    );
+    await openStatus();
+
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Clear status" }));
+
+    expect(screen.queryByRole("menuitem", { name: /^Status/ })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not change your status.", expect.anything()),
     );

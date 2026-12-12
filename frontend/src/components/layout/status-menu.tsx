@@ -29,6 +29,10 @@ import { useAuthStore } from "@/stores/auth-store";
  * the menu unmounts everything in it as it closes. Below them, the switch that
  * lets a connected calendar show the person as in a meeting, which is theirs
  * across every organization.
+ *
+ * Choosing closes the menu and unmounts this before the request answers, and a
+ * callback handed to `mutate` dies with its component, so a failure is caught
+ * on the promise `mutateAsync` returns, which outlives it.
  */
 export function StatusMenu({ userId, onCustom }: { userId: string; onCustom: () => void }) {
   const organizationId = useOrgStore((state) => state.activeOrgId);
@@ -70,10 +74,9 @@ function StatusSubmenu({ userId, onCustom }: { userId: string; onCustom: () => v
           <DropdownMenuItem
             key={preset.id}
             onSelect={() =>
-              set.mutate(
-                { state: preset.state, until: preset.until.toISOString(), text: null },
-                { onError: failed },
-              )
+              void set
+                .mutateAsync({ state: preset.state, until: preset.until.toISOString(), text: null })
+                .catch(failed)
             }
           >
             {label(preset)}
@@ -83,7 +86,7 @@ function StatusSubmenu({ userId, onCustom }: { userId: string; onCustom: () => v
         {hasStatus && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => clear.mutate(undefined, { onError: failed })}>
+            <DropdownMenuItem onSelect={() => void clear.mutateAsync().catch(failed)}>
               {t("clear")}
             </DropdownMenuItem>
           </>

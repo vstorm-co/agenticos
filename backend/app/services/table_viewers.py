@@ -137,10 +137,13 @@ async def leave(table_id: UUID, user_id: UUID, socket: str) -> bool:
 
 
 async def viewers(table_id: UUID) -> list[Viewing]:
-    """Who has the table open, each once, where their most recent tab is.
+    """Who has the table open, each once, at the most telling of their open tabs.
 
-    In the order they last spoke, most recent first. Nobody when Redis cannot say.
-    The caller decides who may be told; this only reads.
+    A cell being edited outranks an open record, which outranks the table alone,
+    and among equals the tab that spoke last wins: every tab heartbeats, so the
+    freshest is merely the one that ticked last, and an idle tab must not hide an
+    edit in another. In the order they last spoke, most recent first. Nobody when
+    Redis cannot say. The caller decides who may be told; this only reads.
     """
     if _redis is None:
         return []
@@ -151,7 +154,8 @@ async def viewers(table_id: UUID) -> list[Viewing]:
         redis_view.failed(logger, "table_viewers_read_failed", error)
         return []
     cutoff = time.time() - VIEWING_FOR
-    latest: dict[UUID, tuple[float, UUID | None, UUID | None]] = {}
+    shown: dict[UUID, tuple[float, UUID | None, UUID | None]] = {}
+    spoke: dict[UUID, float] = {}
     for entry, value in seen.items():
         place = _place(str(value))
         try:
@@ -160,10 +164,15 @@ async def viewers(table_id: UUID) -> list[Viewing]:
             continue
         if place is None or place[0] < cutoff:
             continue
-        if person not in latest or place[0] > latest[person][0]:
-            latest[person] = place
-    ordered = sorted(latest.items(), key=lambda item: item[1][0], reverse=True)
+        spoke[person] = max(place[0], spoke.get(person, place[0]))
+        if person not in shown or _telling(place) > _telling(shown[person]):
+            shown[person] = place
     return [
-        Viewing(user_id=person, record_id=record, column_id=column)
-        for person, (_, record, column) in ordered
+        Viewing(user_id=person, record_id=shown[person][1], column_id=shown[person][2])
+        for person in sorted(shown, key=spoke.__getitem__, reverse=True)
     ]
+
+
+def _telling(place: tuple[float, UUID | None, UUID | None]) -> tuple[int, float]:
+    at, record, column = place
+    return (2 if column else 1 if record else 0, at)
