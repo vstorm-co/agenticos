@@ -131,7 +131,7 @@ class MeetingAssistantService:
             BadRequestError: The transcript read holds no line to summarize.
         """
         meeting = await self.records.owned(ctx, meeting_id)
-        transcript_settled(meeting)
+        await transcript_settled(self.db, meeting)
         if await meeting_repo.summary_in_progress(self.db, meeting.id):
             raise ConflictError(
                 message="A summary of this meeting is already being written",

@@ -617,10 +617,14 @@ async def erase_records(db: AsyncSession, meeting_id: UUID) -> None:
 
 
 async def summary_runs(db: AsyncSession, meeting_id: UUID) -> list[UUID]:
-    """The runs that wrote the meeting's summaries, read before the meeting is deleted."""
+    """The runs that wrote the meeting's summaries, read before the meeting is deleted.
+
+    Kept apart from the run rows, so a run retention removed still names the
+    decisions it remembered.
+    """
     runs = await db.scalars(
-        select(MeetingSummary.run_id).where(
-            MeetingSummary.meeting_id == meeting_id, MeetingSummary.run_id.is_not(None)
+        select(MeetingSummary.memory_run_id).where(
+            MeetingSummary.meeting_id == meeting_id, MeetingSummary.memory_run_id.is_not(None)
         )
     )
     return [run_id for run_id in runs.all() if run_id is not None]

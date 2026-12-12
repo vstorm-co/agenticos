@@ -55,13 +55,18 @@ def _missing(meeting_id: UUID) -> NotFoundError:
     return NotFoundError(message="No such meeting", details={"meeting_id": meeting_id})
 
 
-def transcript_settled(meeting: Meeting) -> None:
-    """Refuse a transcript correction while the bot or the final pass may still write it.
+async def transcript_settled(db: AsyncSession, meeting: Meeting) -> None:
+    """Refuse a correction while the bot, the final pass or a live minute may still write it.
 
     Raises:
-        ConflictError: The bot is in the call, or the pass over its audio has not ended.
+        ConflictError: The bot is in the call, the pass over its audio has not ended,
+            or a minute the captions missed is still being transcribed into it.
     """
-    if meeting.status in ACTIVE_MEETING_STATUSES or meeting.final_status in _BUSY:
+    if (
+        meeting.status in ACTIVE_MEETING_STATUSES
+        or meeting.final_status in _BUSY
+        or await meeting_repo.live_segments_unsettled(db, meeting.id)
+    ):
         raise ConflictError(
             message="The transcript is still being written; correct it once the bot has left and its final pass has ended",
             details={"status": meeting.status, "final_status": meeting.final_status},
@@ -173,9 +178,11 @@ class MeetingRecordService:
         return conversation, meeting
 
     async def processing(self, meeting: Meeting) -> bool:
-        """Whether the pass over the recording, or a summary, is still being written."""
-        return meeting.final_status in _BUSY or await meeting_repo.summary_in_progress(
-            self.db, meeting.id
+        """Whether the pass over the audio, a live minute, or a summary is still being written."""
+        return (
+            meeting.final_status in _BUSY
+            or await meeting_repo.live_segments_unsettled(self.db, meeting.id)
+            or await meeting_repo.summary_in_progress(self.db, meeting.id)
         )
 
     async def owned(self, ctx: AuthContext, meeting_id: UUID) -> Meeting:
@@ -242,7 +249,7 @@ class MeetingRecordService:
                 ctx, meeting, data.project_id, remember=data.remember_project_for_series
             )
         if data.current_version is not None and data.current_version != meeting.current_version:
-            transcript_settled(meeting)
+            await transcript_settled(self.db, meeting)
             version = await meeting_repo.get_version(self.db, meeting.id, data.current_version)
             if version is None or version.status != "ready":
                 raise BadRequestError(
@@ -344,7 +351,7 @@ class MeetingRecordService:
             ConflictError: It moved on since `expected_revision`, or the transcript is still being written.
         """
         meeting = await self.own(ctx, meeting_id, data.expected_revision)
-        transcript_settled(meeting)
+        await transcript_settled(self.db, meeting)
         user_id = member_of(ctx)
         line = await meeting_repo.get_line(
             self.db, meeting.id, version=meeting.current_version, seq=seq

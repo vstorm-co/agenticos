@@ -142,6 +142,7 @@ async def ended_meeting(db: AsyncSession, world: World) -> tuple[Meeting, AgentR
                 status="ready",
                 body="Agreed.",
                 run_id=run.id,
+                memory_run_id=run.id,
             ),
             MeetingTaskCandidate(
                 meeting_id=meeting.id,
@@ -231,6 +232,17 @@ class TestErasingParts:
         claims = (await db.scalars(select(MemoryClaim.id))).all()
         assert kept.id not in claims and shared.id not in claims
         assert unrelated.id in claims
+
+    async def test_a_summary_whose_run_retention_removed_still_takes_its_memory(self, db, world):
+        meeting, run = await ended_meeting(db, world)
+        kept = await _claim(db, world, run_id=run.id)
+        await db.delete(run)
+        await db.flush()
+        await db.refresh(meeting)
+
+        await MeetingService(db).erase(meeting, MeetingErase(summary=True))
+
+        assert kept.id not in (await db.scalars(select(MemoryClaim.id))).all()
 
     async def test_the_derived_records_go_and_the_transcript_stays(self, db, world):
         meeting, _ = await ended_meeting(db, world)

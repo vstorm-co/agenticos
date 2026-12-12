@@ -541,6 +541,7 @@ def _assistant() -> None:
         ),
         sa.Column("proposed_project_id", _UUID, nullable=True),
         sa.Column("run_id", _UUID, nullable=True),
+        sa.Column("memory_run_id", _UUID, nullable=True),
         sa.Column("error", sa.Text(), nullable=True),
         sa.Column("created_by_user_id", _UUID, nullable=True),
         *_timestamps(),

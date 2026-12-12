@@ -488,7 +488,7 @@ async def _run(
                 await db.execute(
                     sql_update(MeetingSummary)
                     .where(MeetingSummary.id == summary_id)
-                    .values(run_id=run.id)
+                    .values(run_id=run.id, memory_run_id=run.id)
                 )
 
         try:

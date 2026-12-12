@@ -577,7 +577,7 @@ class TestWhatIsKept:
             "We agreed the launch date.",
             ["Launch on Monday"],
         )
-        assert summary.run_id == run.id
+        assert summary.run_id == summary.memory_run_id == run.id
         assert (meeting.current_summary, meeting.title) == (1, "Launch sync")
         brief, room = await candidates(db, meeting)
         assert (brief.assignee_user_id, brief.line_seq, brief.clear, brief.state) == (

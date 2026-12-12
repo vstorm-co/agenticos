@@ -22,6 +22,7 @@ from app.db.models.meeting import (
     FinalPassStatus,
     LineSource,
     Meeting,
+    MeetingAudioSegment,
     MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
@@ -42,7 +43,7 @@ from app.schemas.meeting import (
     ParticipantCreate,
     SpeakerMapping,
 )
-from app.services.meetings.records import MeetingRecordService
+from app.services.meetings.records import MeetingRecordService, transcript_settled
 from tests.integration.test_meetings import LINK, World, join, make_world, second_member
 from tests.integration.workflow_run_support import seed_member
 
@@ -855,6 +856,32 @@ class TestProcessing:
         db.add(MeetingSummary(meeting_id=meeting.id, number=1, origin="assistant", status="queued"))
         await db.flush()
         assert await records(db).processing(meeting) is True
+
+    async def test_a_minute_the_captions_missed_still_being_heard_holds_corrections(
+        self, db, world
+    ):
+        meeting = await held(db, world)
+        meeting.final_status = FinalPassStatus.READY.value
+        minute = MeetingAudioSegment(
+            meeting_id=meeting.id,
+            seq=0,
+            storage_path="meetings/gap.webm",
+            mime_type="audio/webm",
+            started_at=datetime.now(UTC),
+            duration_ms=60_000,
+            bytes=3,
+            live_transcribed=True,
+        )
+        db.add(minute)
+        await db.flush()
+
+        assert await records(db).processing(meeting) is True
+        with pytest.raises(ConflictError):
+            await transcript_settled(db, meeting)
+
+        await meeting_repo.settle_live_segment(db, meeting.id, 0)
+        assert await records(db).processing(meeting) is False
+        await transcript_settled(db, meeting)
 
 
 class TestAskingAnAgent:
