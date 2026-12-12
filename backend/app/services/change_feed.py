@@ -63,7 +63,7 @@ from app.repositories import virtual_table as virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource, ChangeSurface
 from app.schemas.presence import ViewingFrame
-from app.services import org_presence, table_viewers
+from app.services import org_presence, redis_view, table_viewers
 from app.services.access import (
     AGENT,
     ARTIFACT,
@@ -522,13 +522,15 @@ class _TableWatch:
                     return
         self.table_id = frame.table_id
         if news:
-            await publish(table_viewers_event(self.organization_id, frame.table_id, self.user_id))
+            await _publish_live(
+                table_viewers_event(self.organization_id, frame.table_id, self.user_id)
+            )
 
     async def leave(self) -> None:
         """Stop counting this tab on its table, and say so when it was counted."""
         table_id, self.table_id = self.table_id, None
         if table_id is not None and await table_viewers.leave(table_id, self.user_id, self.socket):
-            await publish(table_viewers_event(self.organization_id, table_id, self.user_id))
+            await _publish_live(table_viewers_event(self.organization_id, table_id, self.user_id))
 
 
 async def keep_present(organization_id: UUID, user_id: UUID) -> None:
@@ -540,7 +542,7 @@ async def keep_present(organization_id: UUID, user_id: UUID) -> None:
     """
     while True:
         if await org_presence.seen(organization_id, user_id):
-            await publish(presence_event(organization_id, user_id))
+            await _publish_live(presence_event(organization_id, user_id))
         await anyio.sleep(org_presence.HEARTBEAT_SECONDS)
 
 
@@ -588,6 +590,19 @@ async def publish(event: ChangeEvent) -> None:
         await _redis.raw.publish(channel(event.organization_id), event.model_dump_json())
     except Exception:
         logger.exception("change_feed_publish_failed", extra={"resource": event.resource})
+
+
+async def _publish_live(event: ChangeEvent) -> None:
+    """`publish`, given up after `redis_view.TIMEOUT_SECONDS`, for a socket's own news.
+
+    Presence and table viewers are published from the socket's task - a departure
+    from its shielded teardown - and a Redis that stopped answering would hold a
+    closed socket there for good. Its news is a view, missed as harmlessly as any.
+    """
+    with anyio.move_on_after(redis_view.TIMEOUT_SECONDS) as waited:
+        await publish(event)
+    if waited.cancelled_caught:
+        redis_view.failed(logger, "change_feed_live_publish_timed_out", TimeoutError())
 
 
 class ChangeFeedMiddleware:

@@ -34,6 +34,13 @@ def _change(
     return change_for(method=method, path=V1 + path, path_params=params, origin=ORIGIN, body=body)
 
 
+async def _never_answers(*_: object) -> None:
+    """A Redis that took the command and never replies."""
+    import anyio
+
+    await anyio.sleep_forever()
+
+
 @pytest.fixture
 def redis() -> Any:
     client = MagicMock(spec=RedisClient)
@@ -771,6 +778,61 @@ class TestPresence:
             ("presence", person, "updated", person)
         ]
         assert events[0].organization_id == org
+
+    async def test_a_closing_table_socket_does_not_wait_on_a_redis_that_stopped_answering(
+        self, redis: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Codex on #3945: the departure is published from the socket's shielded
+        teardown, where a publish that never answers kept the closed socket's task."""
+        import anyio
+
+        from app.services import redis_view, table_viewers
+
+        async def gone(table_id: uuid.UUID, user_id: uuid.UUID, socket: str) -> bool:
+            return True
+
+        monkeypatch.setattr(table_viewers, "leave", gone)
+        monkeypatch.setattr(redis_view, "TIMEOUT_SECONDS", 0.05)
+        redis.raw.publish = AsyncMock(side_effect=_never_answers)
+        watch = change_feed._TableWatch(uuid.uuid4(), "token", uuid.uuid4())
+        watch.table_id = uuid.uuid4()
+
+        # As in the socket's teardown, shielded; the deadline inside, so a hang fails.
+        with anyio.CancelScope(shield=True), anyio.fail_after(2):
+            await watch.leave()
+
+        assert watch.table_id is None
+        redis.raw.publish.assert_awaited_once()
+
+    async def test_an_arrival_that_cannot_be_published_does_not_stop_the_heartbeat(
+        self, redis: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import anyio
+
+        from app.services import org_presence, redis_view
+
+        beats = 0
+        two = anyio.Event()
+
+        async def seen(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+            nonlocal beats
+            beats += 1
+            if beats == 2:
+                two.set()
+            return True
+
+        monkeypatch.setattr(org_presence, "seen", seen)
+        monkeypatch.setattr(org_presence, "HEARTBEAT_SECONDS", 0)
+        monkeypatch.setattr(redis_view, "TIMEOUT_SECONDS", 0.05)
+        redis.raw.publish = AsyncMock(side_effect=_never_answers)
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(change_feed.keep_present, uuid.uuid4(), uuid.uuid4())
+            with anyio.fail_after(2):
+                await two.wait()
+            tasks.cancel_scope.cancel()
+
+        assert redis.raw.publish.await_count >= 1
 
     async def test_presence_travels_apart_from_the_changes_an_older_replica_reads(
         self, redis: Any
