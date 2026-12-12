@@ -300,8 +300,9 @@ class TestOneStepAtATime:
             {"error": {"code": "NOT_FOUND", "message": "No such table"}},
             {"created": 0, "updated": 0, "failed": [{"index": 0}], "outcome": "refused"},
             {"created": 199, "updated": 0, "failed": [{"index": 3}], "outcome": "partial"},
+            {"moved": [], "failed": [{"record_id": "r1", "code": "CONFLICT", "message": "x"}]},
         ],
-        ids=["raised", "refused", "import-refused", "import-partial"],
+        ids=["raised", "refused", "import-refused", "import-partial", "sprint-moves-failed"],
     )
     async def test_a_step_that_failed_stops_the_plan_and_the_next_asks(self, result) -> None:
         channel = self._channel()

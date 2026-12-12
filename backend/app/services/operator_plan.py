@@ -57,14 +57,21 @@ UNFINISHED_OUTCOMES = frozenset({"partial", "refused"})
 def step_failed(result: object | None) -> bool:
     """Whether a plan step's call did not do what the plan said (#3959 review).
 
-    `None` is a call that raised. A platform refusal is an `error` envelope, and an
-    import that wrote only some of its rows, or none, says so in `outcome`.
+    `None` is a call that raised. A platform refusal is an `error` envelope, an
+    import that wrote only some of its rows, or none, says so in `outcome`, and a
+    write that goes record by record - a batch, completing a sprint - lists each
+    record it left as it was in `failed`, still answering 200.
     """
     if result is None:
         return True
     if not isinstance(result, Mapping):
         return False
-    return isinstance(result.get("error"), Mapping) or result.get("outcome") in UNFINISHED_OUTCOMES
+    failed = result.get("failed")
+    return (
+        isinstance(result.get("error"), Mapping)
+        or result.get("outcome") in UNFINISHED_OUTCOMES
+        or (isinstance(failed, list) and len(failed) > 0)
+    )
 
 
 def _canonical(arguments: Mapping[str, Any]) -> str:
