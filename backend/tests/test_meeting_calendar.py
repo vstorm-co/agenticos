@@ -409,7 +409,10 @@ class TestReadingCalendars:
             (
                 "microsoft",
                 "meeting_calendar_view",
-                {"value": [outlook()], "@odata.nextLink": "https://graph/me/calendarView?$skiptoken=s"},
+                {
+                    "value": [outlook()],
+                    "@odata.nextLink": "https://graph/me/calendarView?$skiptoken=s",
+                },
             ),
         ],
     )
