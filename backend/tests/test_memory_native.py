@@ -37,6 +37,8 @@ async def _fake_session():
     # a test about writing is not also a test about erasure (#1421).
     session.execute = AsyncMock()
     session.scalar = AsyncMock(return_value=True)
+    # A replaced note's earlier body is flushed before older ones are pruned.
+    session.flush = AsyncMock()
     yield session
 
 

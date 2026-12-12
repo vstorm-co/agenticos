@@ -578,6 +578,25 @@ async def test_unchanged_note_has_no_new_revision_and_candidates_can_be_unranked
     assert [row.id for row in candidates] == [note.id]
 
 
+async def test_a_note_keeps_only_its_newest_earlier_bodies(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each edit keeps a whole earlier body, so the history is bounded per note."""
+    monkeypatch.setattr(memory_repo, "MAX_NOTE_REVISIONS", 3)
+    data = await world(db)
+    note = data.note
+    first = note.content
+    for body in ("one", "two", "three", "four", "five"):
+        await memory_repo.replace_content(db, file=note, content=body, changed_by="person")
+
+    kept, total = await memory_repo.note_revisions(
+        db, organization_id=note.organization_id, note_id=note.id, skip=0, limit=10
+    )
+    assert total == 3
+    assert [row.content for row in kept] == ["four", "three", "two"]
+    assert first not in {row.content for row in kept}
+
+
 @pytest.mark.parametrize(
     ("body", "before", "replacement"),
     [

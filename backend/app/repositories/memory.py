@@ -185,6 +185,11 @@ async def create_personal_note(
     return await db.scalar(statement)
 
 
+MAX_NOTE_REVISIONS = 50
+"""Earlier bodies kept per note, newest first: each edit keeps a whole body, up to
+100,000 characters, so an unbounded history let one member fill the database."""
+
+
 async def replace_content(
     db: AsyncSession,
     *,
@@ -194,7 +199,10 @@ async def replace_content(
     source_message_id: UUID | None = None,
     source_at: datetime | None = None,
 ) -> AgentMemoryFile:
-    """Replace a locked row and retain the previous body only when it changed."""
+    """Replace a locked row and retain the previous body only when it changed.
+
+    Only the newest `MAX_NOTE_REVISIONS` earlier bodies are kept.
+    """
     if file.content == content:
         return file
     db.add(
@@ -204,6 +212,26 @@ async def replace_content(
             content=file.content,
             changed_by=changed_by,
             source_message_id=source_message_id,
+            # The clock, not the transaction's `now()`: two edits in one transaction
+            # would tie, and the oldest could not be told apart to drop.
+            replaced_at=datetime.now(UTC),
+        )
+    )
+    await db.flush()
+    kept = (
+        select(MemoryNoteRevision.id)
+        .where(
+            MemoryNoteRevision.organization_id == file.organization_id,
+            MemoryNoteRevision.note_id == file.id,
+        )
+        .order_by(MemoryNoteRevision.replaced_at.desc(), MemoryNoteRevision.id.desc())
+        .limit(MAX_NOTE_REVISIONS)
+    )
+    await db.execute(
+        sa_delete(MemoryNoteRevision).where(
+            MemoryNoteRevision.organization_id == file.organization_id,
+            MemoryNoteRevision.note_id == file.id,
+            MemoryNoteRevision.id.not_in(kept),
         )
     )
     values: dict[str, object] = {"content": content}
