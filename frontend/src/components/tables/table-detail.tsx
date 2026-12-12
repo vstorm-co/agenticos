@@ -1040,7 +1040,7 @@ export function TableDetail({
                           disabled={groupingPending}
                           onValueChange={(value) => void chooseGrouping(value)}
                         >
-                          <SelectTrigger className="h-9 w-36" aria-label={t("kanbanGroupBy")}>
+                          <SelectTrigger className="h-(--field-height) w-36" aria-label={t("kanbanGroupBy")}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

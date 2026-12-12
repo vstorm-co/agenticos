@@ -28,6 +28,12 @@
 
 :root {
   interpolate-size: allow-keywords;
+  /* One control height per surface. A dialog, a form and a phone keep 40px;
+     a console page sets 32px from a tablet up (`MainViewport`), where a
+     header's button, search box and filters were 40, 36 and 36px side by side. */
+  --control-height: 2.5rem;
+  --field-height: 2.25rem;
+  --control-text: 0.875rem;
 }
 
 /* A compact control keeps a 44px touch target without drawing one. On a phone
@@ -60,8 +66,15 @@
   border-radius: 0;
 }
 
+/* A page's own list lies on the page: its table, pinned header and footer
+   included, takes the page's colour rather than a card's. */
+[data-list-frame="page"] [data-slot="data-table"],
+[data-list-frame="page"] [data-slot="data-table"] :is(thead, tfoot) {
+  background-color: var(--color-background);
+}
+
 @utility console-page-title {
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-size: clamp(1.125rem, 1rem + 0.25vw, 1.25rem);
   line-height: 1.333;
   font-weight: 600;
   letter-spacing: -0.025em;
@@ -354,10 +367,8 @@
   --radius-card: 0.75rem;
   --radius-pill: 999px;
 
-  /* Elevation. One soft step for resting cards - borders do the separating,
-     the shadow only lifts the surface off the page - and a heavier one for
-     things that float (menus, dialogs). */
-  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.05), 0 1px 3px 0 oklch(0% 0 0 / 0.03);
+  /* Elevation, only for what floats (menus, dialogs): a resting card is
+     separated by its border alone. */
   --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.04), 0 12px 32px -8px oklch(0% 0 0 / 0.12);
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.06), 0 24px 64px -16px oklch(0% 0 0 / 0.18);
 
@@ -498,7 +509,6 @@
     --color-accent: #34343c;
     --color-accent-foreground: oklch(95% 0 0);
     --color-border: #393941;
-    --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
     --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
     --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
     --color-destructive-ink: #ffb4b4;
@@ -555,7 +565,6 @@
   /* The light theme's shadows are black at 3-6%, which a near-black page does
      not show: a menu or a dialog lay flat on it, held up by its border alone.
      Several times the opacity reads as lifted here. */
-  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
   --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-destructive-ink: #ffb4b4;
@@ -639,7 +648,6 @@
   --color-muted: #29292f;
   --color-muted-foreground: #b0b0ba;
   --color-border: #393941;
-  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
   --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-primary: oklch(96% 0.003 250);

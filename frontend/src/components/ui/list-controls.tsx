@@ -154,7 +154,7 @@ export function SearchInput({
           }
         }}
         className={cn(
-          "h-9 pl-8 md:text-[13px] [&::-webkit-search-cancel-button]:appearance-none",
+          "h-(--field-height) pl-8 md:text-[13px] [&::-webkit-search-cancel-button]:appearance-none",
           value ? "pr-11" : "pr-3",
         )}
       />

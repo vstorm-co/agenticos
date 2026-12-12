@@ -363,7 +363,7 @@ export function DataTable<T>({
                       role={stackOnNarrow ? "cell" : undefined}
                       key={col.key}
                       className={cn(
-                        "px-3 py-2",
+                        "px-3 py-1 @max-md/table:py-2",
                         col.hideBelow && hideBelowClass[col.hideBelow],
                         col.className,
                       )}
@@ -434,7 +434,7 @@ export function DataTable<T>({
                       role={stackOnNarrow ? "cell" : undefined}
                       key={col.key}
                       className={cn(
-                        "text-foreground px-3 py-2",
+                        "text-foreground px-3 py-1 @max-md/table:py-2",
                         alignClass[col.align ?? "left"],
                         col.hideBelow && hideBelowClass[col.hideBelow],
                         col.className,

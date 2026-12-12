@@ -27,7 +27,12 @@ export {
   type ListCardEmptyProps,
 } from "./list-card-empty";
 
-/** Table lists keep a shared frame; galleries place their cards directly on the page. */
+/**
+ * A page's own list (`namedByPage`) lies on the page under its header, with no card
+ * around it: the console's frame already bounds it, and a card inside that frame
+ * drew a second border around the same content. A list that is one section among
+ * others keeps its card, as on Overview and in settings.
+ */
 export function ListCard({
   title,
   counted,
@@ -97,10 +102,10 @@ export function ListCard({
 } & HTMLAttributes<HTMLDivElement>) {
   if (namedByPage) {
     const gallery = layout === "grid";
-    const Frame = gallery ? "div" : Card;
     return (
-      <Frame
+      <div
         data-list-layout={layout}
+        data-list-frame="page"
         className={cn("min-w-0", fill && FILL, NO_COUNT_WHEN_EMPTY, className)}
         {...rest}
       >
@@ -148,7 +153,7 @@ export function ListCard({
         >
           {children}
         </CardContent>
-      </Frame>
+      </div>
     );
   }
   if (bare)

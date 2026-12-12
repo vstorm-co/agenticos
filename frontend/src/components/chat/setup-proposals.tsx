@@ -116,7 +116,7 @@ function ProposalCard({ proposal, onTake }: { proposal: SetupProposal; onTake: (
   const Icon = ICONS[proposal.kind];
   return (
     <div role="group" aria-label={proposal.title} className={CARD}>
-      <span className="bg-card text-foreground shadow-card flex h-8 w-8 items-center justify-center rounded-xl">
+      <span className="bg-card text-foreground flex h-8 w-8 items-center justify-center rounded-xl">
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <p className="text-sm font-medium">{proposal.title}</p>

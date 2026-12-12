@@ -129,7 +129,7 @@ function CapabilityRequestCard({ card, agentName }: { card: CapabilityCard; agen
 
   return (
     <div role="group" className="bg-muted/60 flex items-start gap-3 rounded-2xl p-3">
-      <span className="bg-card text-foreground shadow-card flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
+      <span className="bg-card text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
         <Sparkles className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1 space-y-2">
