@@ -9,6 +9,7 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import anyio
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError
@@ -33,6 +34,7 @@ from app.services.meetings.calendar import (
     CalendarEvent,
     CalendarRead,
     MeetingCalendarService,
+    send_due_bots,
     start_join,
     sync_calendars,
 )
@@ -136,7 +138,8 @@ async def sweep(db: AsyncSession) -> int:
     for row in (await db.scalars(select(MeetingCalendarSettings))).all():
         row.synced_at = None
     await db.commit()
-    return await sync_calendars(sessions=sessions(db))
+    await sync_calendars(sessions=sessions(db))
+    return await send_due_bots(sessions=sessions(db))
 
 
 async def add_join(
@@ -1022,6 +1025,48 @@ class TestTheSweep:
             "meeting_calendar_sync_failed",
             "meeting_calendar_join_failed",
         }
+
+    async def test_a_due_bot_is_sent_whatever_the_calendars_reads_are_doing(
+        self, db, world, calendars, monkeypatch
+    ):
+        calendars.events = [event(starts_in=timedelta(minutes=30))]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+        await db.execute(
+            update(MeetingCalendarJoin).values(starts_at=datetime.now(UTC) + timedelta(seconds=20))
+        )
+        await db.commit()
+
+        async def hangs(*args, **kwargs):
+            raise AssertionError("the sending sweep reads no calendar")
+
+        monkeypatch.setattr(calendar, "_sync_member", hangs)
+
+        assert await send_due_bots(sessions=sessions(db)) == 1
+        assert (await joins(db))["evt1"].status == "sent"
+
+    async def test_calendars_are_read_a_few_at_a_time(self, db, world, calendars, monkeypatch):
+        members = [world.ctx, await second_member(db, world.ctx)]
+        for ctx in members:
+            await rule(db, World(ctx, world.connection), AutoJoin.ALL)
+        monkeypatch.setattr(calendar, "SYNC_CONCURRENCY", 1)
+        running = 0
+        most = 0
+
+        async def counted(db_, **kwargs):
+            nonlocal running, most
+            running += 1
+            most = max(most, running)
+            await anyio.sleep(0.01)
+            running -= 1
+
+        monkeypatch.setattr(calendar, "_sync_member", counted)
+        for row in (await db.scalars(select(MeetingCalendarSettings))).all():
+            row.synced_at = None
+        await db.commit()
+
+        assert await sync_calendars(sessions=sessions(db)) == 2
+        assert most == 1
 
     async def test_a_join_settled_since_it_was_listed_is_left_alone(
         self, db, world, calendars, monkeypatch

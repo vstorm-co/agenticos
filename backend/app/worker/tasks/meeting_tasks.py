@@ -78,10 +78,17 @@ async def purge_meeting_audio() -> int:
 
 
 async def sync_meeting_calendars() -> int:
-    """Keep calendar bots in step with members' calendars and send those due. Returns how many."""
+    """Keep calendar bots in step with members' calendars. Returns how many calendars were read."""
     from app.services.meetings import sync_calendars
 
     return await sync_calendars()
+
+
+async def send_calendar_bots() -> int:
+    """Send the calendar bots whose calls start now. Returns how many."""
+    from app.services.meetings import send_due_bots
+
+    return await send_due_bots()
 
 
 async def answer_meeting_question(payload: AnswerMeetingQuestion) -> None:

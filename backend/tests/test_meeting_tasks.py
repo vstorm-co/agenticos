@@ -134,10 +134,12 @@ async def test_the_audio_sweep_says_for_how_many_meetings_it_deleted_audio(monke
     assert await meeting_tasks.purge_meeting_audio() == 3
 
 
-async def test_the_calendar_sweep_says_how_many_bots_it_sent(monkeypatch) -> None:
-    monkeypatch.setattr(meetings, "sync_calendars", AsyncMock(return_value=2))
+async def test_the_calendar_sweeps_say_how_many_they_read_and_sent(monkeypatch) -> None:
+    monkeypatch.setattr(meetings, "sync_calendars", AsyncMock(return_value=5))
+    monkeypatch.setattr(meetings, "send_due_bots", AsyncMock(return_value=2))
 
-    assert await meeting_tasks.sync_meeting_calendars() == 2
+    assert await meeting_tasks.sync_meeting_calendars() == 5
+    assert await meeting_tasks.send_calendar_bots() == 2
 
 
 @pytest.mark.parametrize(("reaped", "logged"), [(2, True), (0, False)])
@@ -228,6 +230,7 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
             jobs.REAP_MEETINGS,
             jobs.PURGE_MEETING_AUDIO,
             jobs.SYNC_MEETING_CALENDARS,
+            jobs.SEND_CALENDAR_BOTS,
         )
     }
 

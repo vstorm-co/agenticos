@@ -11,9 +11,10 @@ series they picked. Each is a `meeting_calendar_joins` row. The `meeting-calenda
 sweep rereads the calendars of members with a rule or a bot due every few
 minutes and keeps those rows in step: a moved call moves its row, a cancelled or
 declined one cancels it, and one that comes back is scheduled again. A member's
-"no bot" for an occurrence (`skipped`) is never overridden by their rule. When the
-call starts the sweep sends the bot through `MeetingService.join`, as the member,
-with the agent their rule names or the organization's AgenticOS agent.
+"no bot" for an occurrence (`skipped`) is never overridden by their rule. The
+`meeting-calendar-bots` sweep, apart from it so slow calendars never hold a bot
+back, sends each bot due through `MeetingService.join` when its call starts, as
+the member, with the agent their rule names or the organization's AgenticOS agent.
 """
 
 import logging
@@ -24,6 +25,7 @@ from datetime import UTC, datetime, timedelta
 from math import ceil
 from uuid import UUID, uuid5
 
+import anyio
 from pydantic import JsonValue, SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,6 +71,8 @@ SYNC_AHEAD = timedelta(days=2)
 MANUAL_AHEAD = timedelta(days=UPCOMING_DAYS)
 SYNC_EVERY = timedelta(minutes=5)
 SYNC_BATCH = 50
+# How many members' calendars one sweep reads at once.
+SYNC_CONCURRENCY = 5
 # A bot is sent this long before its call starts, so it is in the lobby on time.
 LEAD = timedelta(minutes=1)
 # How long past its calendar end a bot may stay, for a call that runs over.
@@ -806,10 +810,11 @@ def _one_bot_a_call(joins: Iterable[MeetingCalendarJoin]) -> None:
 
 
 async def sync_calendars(*, sessions: SessionFactory = get_worker_db_context) -> int:
-    """Reread the calendars that matter and send the bots that are due. Returns how many were sent.
+    """Reread the calendars that matter and keep their bots in step. Returns how many were read.
 
-    Each member and each bot is its own transaction, and one that fails is logged
-    and left for the next pass rather than stopping the ones after it.
+    Up to `SYNC_CONCURRENCY` members are read at once, each in its own transaction,
+    and one that fails is logged and left for the next pass rather than stopping the
+    others. Sending is `send_due_bots`, so a slow calendar never makes a bot late.
     """
     now = datetime.now(UTC)
     async with sessions() as db:
@@ -819,16 +824,37 @@ async def sync_calendars(*, sessions: SessionFactory = get_worker_db_context) ->
                 db, before=now - SYNC_EVERY, limit=SYNC_BATCH
             )
         ]
-    for organization_id, user_id in members:
-        try:
-            async with sessions() as db:
-                await _sync_member(db, organization_id=organization_id, user_id=user_id, now=now)
-        except Exception as error:
-            _log("meeting_calendar_sync_failed", user_id, error)
+    limiter = anyio.CapacityLimiter(SYNC_CONCURRENCY)
+
+    async def sync_one(organization_id: UUID, user_id: UUID) -> None:
+        async with limiter:
+            try:
+                async with sessions() as db:
+                    await _sync_member(
+                        db, organization_id=organization_id, user_id=user_id, now=now
+                    )
+            except Exception as error:
+                _log("meeting_calendar_sync_failed", user_id, error)
+
+    async with anyio.create_task_group() as group:
+        for organization_id, user_id in members:
+            group.start_soon(sync_one, organization_id, user_id)
+    return len(members)
+
+
+async def send_due_bots(*, sessions: SessionFactory = get_worker_db_context) -> int:
+    """Send the calendar bots whose calls start now. Returns how many were sent.
+
+    The time is read when the due joins are listed and again for each one, never
+    carried over from a sync. Each bot is its own transaction, and one that fails is
+    logged and left for the next pass.
+    """
     async with sessions() as db:
         due = [
             (join.organization_id, join.id)
-            for join in await meeting_repo.due_calendar_joins(db, starting_by=now + LEAD)
+            for join in await meeting_repo.due_calendar_joins(
+                db, starting_by=datetime.now(UTC) + LEAD
+            )
         ]
     sent = 0
     for organization_id, join_id in due:

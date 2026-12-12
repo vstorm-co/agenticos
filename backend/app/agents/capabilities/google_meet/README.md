@@ -40,7 +40,8 @@ The domain is `app/services/meetings/`:
 - `chat.py`: questions asked in the call's chat and the agent's answers.
 - `_camera.py`: the canvas the bot's camera shows.
 - `summaries.py`, `assistant.py`: the meeting assistant and what members do with its summaries.
-- `calendar.py`: the calendar rule and the `meeting-calendars` sweep.
+- `calendar.py`: the calendar rule, the `meeting-calendars` sweep that rereads calendars and
+  the `meeting-calendar-bots` sweep that sends the bots due.
 - `records.py`: corrections, shares and attachments in the console.
 
 The id `google_meet` and the `meet_*` tool names predate Teams and are kept, so

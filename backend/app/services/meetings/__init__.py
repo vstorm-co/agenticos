@@ -10,7 +10,7 @@ to the calls on members' calendars. The bot and its browser are internals of thi
 package.
 """
 
-from app.services.meetings.calendar import MeetingCalendarService, sync_calendars
+from app.services.meetings.calendar import MeetingCalendarService, send_due_bots, sync_calendars
 from app.services.meetings.chat import answer_question, settle_lost_question
 from app.services.meetings.runner import reap, run_meeting
 from app.services.meetings.service import MeetingService
@@ -36,6 +36,7 @@ __all__ = [
     "settle_lost_question",
     "settle_lost_summary",
     "summarize",
+    "send_due_bots",
     "sync_calendars",
     "transcribe_live",
 ]
