@@ -70,7 +70,6 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
               onChange={(event) => setUrl(event.target.value)}
               // i18n-exempt: an example address, the same in every language
               placeholder="https://meet.google.com/abc-defg-hij"
-              autoFocus
             />
           </FormField>
           <FormField label={t("agent")} htmlFor="meeting-agent">

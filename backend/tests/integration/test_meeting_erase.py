@@ -103,9 +103,16 @@ async def ended_meeting(db: AsyncSession, world: World) -> tuple[Meeting, AgentR
     meeting.last_summary_number = 1
     db.add_all(
         [
-            MeetingTranscriptVersion(meeting_id=meeting.id, number=2, origin="final", status="ready"),
+            MeetingTranscriptVersion(
+                meeting_id=meeting.id, number=2, origin="final", status="ready"
+            ),
             MeetingTranscriptLine(
-                meeting_id=meeting.id, seq=1, source="captions", speaker="Ann", text="Hi", spoken_at=at
+                meeting_id=meeting.id,
+                seq=1,
+                source="captions",
+                speaker="Ann",
+                text="Hi",
+                spoken_at=at,
             ),
             MeetingTranscriptLine(
                 meeting_id=meeting.id,
@@ -324,14 +331,9 @@ class TestDeletingEverything:
 
         assert await db.get(Meeting, meeting.id) is None
         assert await db.get(MemoryClaim, kept.id) is None
-        assert await _cleanups(db) == [
-            [audio_prefix(meeting.organization_id, meeting.id)]
-        ]
+        assert await _cleanups(db) == [[audio_prefix(meeting.organization_id, meeting.id)]]
 
-
-    async def test_a_meeting_never_summarized_is_deleted_without_touching_memory(
-        self, db, world
-    ):
+    async def test_a_meeting_never_summarized_is_deleted_without_touching_memory(self, db, world):
         meeting = await join(db, world.ctx)
         meeting.status = "ended"
         unrelated = await _claim(db, world, run_id=(await _run(db, world)).id)
@@ -360,9 +362,7 @@ class TestRetention:
         remaining = set((await db.scalars(select(Meeting.id))).all())
         assert old.id not in remaining
         assert {recent.id, live.id} <= remaining
-        assert await _cleanups(db) == [
-            [audio_prefix(old.organization_id, old.id)]
-        ]
+        assert await _cleanups(db) == [[audio_prefix(old.organization_id, old.id)]]
 
     async def test_a_sweep_with_nothing_old_removes_nothing(self, db, world):
         recent, _ = await ended_meeting(db, world)

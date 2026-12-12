@@ -53,6 +53,7 @@ import * as connectedAccounts from "./connected-accounts/[[...path]]/route";
 import * as myConnectedAccounts from "./me/connected-accounts/[[...path]]/route";
 import * as mcpConnections from "./mcp-connections/[[...path]]/route";
 import * as mcpOauth from "./mcp-oauth/[[...path]]/route";
+import * as meetings from "./meetings/[[...path]]/route";
 import * as memory from "./memory/[[...path]]/route";
 import * as outcomes from "./outcomes/[[...path]]/route";
 import * as systemAgents from "./system-agents/[[...path]]/route";
@@ -181,6 +182,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["service-connections", serviceConnections],
   ["mcp-connections", mcpConnections],
   ["mcp-oauth", mcpOauth],
+  ["meetings", meetings],
   ["memory", memory],
   ["outcomes", outcomes],
   ["system-agents", systemAgents],
