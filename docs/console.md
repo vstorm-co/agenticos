@@ -1403,7 +1403,7 @@ quiet one.
 - A page showing "nothing yet" may be **a failed request**, not an empty
   resource.
 
-Deployment administrators see the console build version in the sidebar footer and mobile menu. On the collapsed rail, an available update appears as a green arrow. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
+Deployment administrators see the console build version at the foot of the account menu. The sidebar footer shows it only when an update is available, and on the collapsed rail that update appears as a green arrow. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
 
 A newer stable AgenticOS release highlights that version with a green dot. Click it to see the running and available versions and open the official release. A background check runs when the console opens, every 30 minutes while active, and when stale data is revisited after focus or connectivity returns. The server shares public release checks for five minutes and sends no account, organization or deployment data to GitHub. Network failures leave the running version visible without claiming it is current. The notice never reloads the page or installs an update automatically.
 
