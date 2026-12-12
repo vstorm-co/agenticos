@@ -142,6 +142,9 @@ class RunSurface(enum.StrEnum):
     FOLLOW_UPS = "follow_ups"
     """Optional next-step generation after a saved answer; never an active chat turn."""
     PROACTIVE = "proactive"
+    # An agent filling a table column's cells, one run a cell (#3900), as the member
+    # who set the column up.
+    TABLE = "table"
 
 
 # The chat platforms a person reaches an agent through. A run parked on one of
@@ -473,6 +476,12 @@ class AgentRun(Base, TimestampMixin):
     tool_args_repaired: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    # Gated calls refused because nobody followed the run, whose content the
+    # answer carries for the person to act on by hand (#3959). Read by the
+    # morning briefing's "waiting for you".
+    held_back_calls: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     # Prompt-cache collapses on this run's own requests (#2109): a *bust* is a
     # prefix that moved while the provider should still have held it, an
@@ -659,10 +668,13 @@ class ApprovalDecidedVia(enum.StrEnum):
         STANDING: Granted by the conversation's approval mode, by the account
             `decided_by_user_id` names. Nobody saw these arguments before they
             ran; the row is what lets somebody see them afterwards.
+        PLAN: Granted by the person's click on a plan that listed this exact call
+            (#3904); `plan_approval_id` names that plan's own row.
     """
 
     CLICK = "click"
     STANDING = "standing"
+    PLAN = "plan"
 
 
 class ToolApproval(Base, TimestampMixin):
@@ -767,6 +779,12 @@ class ToolApproval(Base, TimestampMixin):
     Written when the call is parked rather than looked up from the tool later,
     because a tool may ask always for some calls and not others.
     """
+    plan_approval_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("tool_approvals.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    """The approved plan this call ran under, when a plan stood in for its click (#3904)."""
     platform_call: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -804,8 +822,17 @@ class ToolApproval(Base, TimestampMixin):
             name="ck_tool_approval_status",
         ),
         CheckConstraint(
-            "decided_via IN ('click', 'standing')",
+            "decided_via IN ('click', 'standing', 'plan')",
             name="ck_tool_approval_decided_via",
+        ),
+        CheckConstraint(
+            "(decided_via = 'plan') = (plan_approval_id IS NOT NULL)",
+            name="ck_tool_approval_plan",
+        ),
+        Index(
+            "ix_tool_approvals_plan_approval_id",
+            "plan_approval_id",
+            postgresql_where=text("plan_approval_id IS NOT NULL"),
         ),
         # The approvals queue: one organization's pending decisions. The single
         # `status` index the column declares cannot serve it - every row in the

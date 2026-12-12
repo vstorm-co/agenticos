@@ -1,4 +1,4 @@
-import type { OptionColor } from "@/types/tables";
+import type { OptionColor, OptionDef } from "@/types/tables";
 
 export const OPTION_TONES: Record<OptionColor, string> = {
   gray: "bg-muted text-muted-foreground",
@@ -8,3 +8,17 @@ export const OPTION_TONES: Record<OptionColor, string> = {
   purple: "bg-table-purple text-table-purple-foreground",
   red: "bg-table-red text-table-red-foreground",
 };
+
+/** The colours an option with none of its own takes by its place in the column. */
+const BY_PLACE: readonly OptionColor[] = ["blue", "green", "yellow", "purple", "red", "gray"];
+
+/**
+ * An option's colour: its own, or one by its place in the column, so a value keeps
+ * its colour wherever it appears and a new option takes the next. Null for a value
+ * that is not one of the options.
+ */
+export function optionColor(options: readonly OptionDef[], value: unknown): OptionColor | null {
+  const index = options.findIndex((option) => option.id === value);
+  if (index === -1) return null;
+  return options[index]!.color ?? BY_PLACE[index % BY_PLACE.length]!;
+}

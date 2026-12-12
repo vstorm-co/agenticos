@@ -15,8 +15,10 @@ from app.api.deps import (
     ConversationSvc,
     ConversationTaskSvc,
     CurrentUser,
+    DraftCorrectionSvc,
     McpAppSvc,
     MessageRatingSvc,
+    MessageReactionSvc,
     ProjectSvc,
     VisualSvc,
     WorkspaceSvc,
@@ -56,6 +58,7 @@ from app.schemas.conversation_share import (
     SharedConversationRead,
 )
 from app.schemas.conversation_task import ConversationTaskRead
+from app.schemas.draft_correction import DraftCorrectionCreate, DraftCorrectionRead
 from app.schemas.mcp_app import (
     McpAppApprovalRead,
     McpAppFrameRead,
@@ -67,6 +70,7 @@ from app.schemas.message_rating import (
     MessageRatingCreate,
     MessageRatingRead,
 )
+from app.schemas.message_reaction import ReactionGroupList
 from app.schemas.visual import VisualPublish, VisualPublished
 from app.schemas.workspace import (
     ConversationWorkspaceOrigins,
@@ -815,6 +819,31 @@ async def rate_message(
     return rating
 
 
+@router.post(
+    "/{conversation_id}/drafts/{tool_call_id}/corrections",
+    response_model=DraftCorrectionRead,
+    openapi_extra=INTERNAL,
+)
+async def correct_draft(
+    conversation_id: UUID,
+    tool_call_id: str,
+    data: DraftCorrectionCreate,
+    service: DraftCorrectionSvc,
+    ctx: Auth,
+) -> Any:
+    """Keep your own version of one part of a draft the agent wrote you.
+
+    Only in a conversation of your own. Where the agent keeps personal memory and
+    memory maintenance is on, the edit is read once for a lasting writing
+    preference, which that agent then remembers for you; `lesson_queued` says
+    whether it will be. 404 for a draft part that is not there, 400 for an
+    unchanged text.
+    """
+    return DraftCorrectionRead(
+        lesson_queued=await service.accept(ctx, conversation_id, tool_call_id, data)
+    )
+
+
 @router.delete(
     "/{conversation_id}/messages/{message_id}/rate",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -833,6 +862,59 @@ async def remove_rating(
         message_id=message_id,
         user_id=current_user.id,
         organization_id=active_org.id,
+    )
+
+
+@router.put(
+    "/{conversation_id}/messages/{message_id}/reactions/{emoji}",
+    response_model=ReactionGroupList,
+)
+async def react_to_message(
+    conversation_id: UUID,
+    message_id: UUID,
+    emoji: str,
+    service: MessageReactionSvc,
+    current_user: CurrentUser,
+    active_org: ActiveOrg,
+) -> Any:
+    """Put an emoji on a message you can read: an agent's answer or a person's turn.
+
+    Reacting again with the same emoji changes nothing. Reactions are social and
+    never count as a rating; the agent that wrote an answer reads them on its next
+    turn. 400 for an emoji outside the chat's set, 404 for a message you cannot read.
+    """
+    return ReactionGroupList(
+        items=await service.react(
+            conversation_id=conversation_id,
+            message_id=message_id,
+            user_id=current_user.id,
+            organization_id=active_org.id,
+            emoji=emoji,
+        )
+    )
+
+
+@router.delete(
+    "/{conversation_id}/messages/{message_id}/reactions/{emoji}",
+    response_model=ReactionGroupList,
+)
+async def remove_reaction(
+    conversation_id: UUID,
+    message_id: UUID,
+    emoji: str,
+    service: MessageReactionSvc,
+    current_user: CurrentUser,
+    active_org: ActiveOrg,
+) -> Any:
+    """Take your emoji off a message; one that was not there changes nothing."""
+    return ReactionGroupList(
+        items=await service.unreact(
+            conversation_id=conversation_id,
+            message_id=message_id,
+            user_id=current_user.id,
+            organization_id=active_org.id,
+            emoji=emoji,
+        )
     )
 
 

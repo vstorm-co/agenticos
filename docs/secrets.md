@@ -169,7 +169,7 @@ is refused.
 
 `microsoft_oauth_app` has the same fields and is spent differently: the Outlook
 trigger's connect flow signs a person in through it, with the delegated
-`Mail.Read` of whoever consents - their own mailbox and the shared ones they can
+`Mail.Read` and `Mail.ReadWrite` of whoever consents - their own mailbox and the shared ones they can
 already open - where an `entra_app` acts with the application permissions granted
 for the whole tenant. Like `github_oauth_app` it must be org-visible, and there
 must be exactly one. See [Outlook](triggers.md#outlook-1-minute-and-no-secret-anywhere).

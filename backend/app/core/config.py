@@ -118,6 +118,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     UPDATE_AGENT_SOCKET: Path | None = None
     UPDATE_PIPELINE_URL: str | None = None
+    # Set by the desktop app on the stack it runs: that stack updates from its menu.
+    UPDATE_MANAGED_BY: Literal["desktop"] | None = None
 
     @field_validator("UPDATE_PIPELINE_URL")
     @classmethod
@@ -1025,6 +1027,9 @@ class Settings(BaseSettings):
     TABLES_MAX_RECORD_BYTES: int = Field(default=1_000_000, ge=1)
     # Aggregate PostgreSQL JSONB payload storage: records, history, receipts and outbox.
     TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION: int = Field(default=1_073_741_824, ge=1)
+    # The largest CSV file a table imports in the background. Its parts are kept in
+    # file storage only until the import ends, or a day for an upload left unfinished.
+    TABLES_MAX_IMPORT_BYTES: int = Field(default=5_368_709_120, ge=1)
     # How long an idempotency receipt answers a retry. After it, the same key is
     # a new write. Also the bound on how long a receipt's full copy of a record
     # is kept.

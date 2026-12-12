@@ -37,7 +37,11 @@ def _operation_tool(
         deps = ctx.deps
         if deps.organization_id is None:
             return {"error": "This run has no organization for an integration account"}
-        if selection.account == "personal" and (deps.audience is None or not deps.audience.private):
+        # Read by others - a room, a shared or project chat, an answer to quoted
+        # input written where its authors read it - is not the person alone.
+        if selection.account == "personal" and (
+            deps.audience is None or not deps.audience.private or deps.audience.shared_transcript
+        ):
             return {
                 "error": "Personal integration accounts are available only in a private conversation"
             }

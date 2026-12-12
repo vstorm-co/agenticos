@@ -175,6 +175,20 @@ The department's lead and the administrators hear when it passes 80% of its
 month, once, and again when its cap stops a run. A run nobody started - a
 schedule, a channel visitor - belongs to no department and is not counted.
 
+### An hourly breaker { #hourly-breaker }
+
+An agent with a monthly cap also has an hourly one for the work nobody follows:
+its routines, watches, event triggers, schedules and table cells. Once the agent
+has spent its `budget.hourly_percent` of the month in the current clock hour - 10%
+unless the spec says otherwise, so $10 an hour on a $100 month - those runs stop
+with _Agent hourly budget exhausted_ until the hour ends, and the next fire runs
+again.
+
+The owner and whoever the agent's budget alert names hear once that hour,
+not once per refused run. Chats, channels, the API and workflow steps are not
+held by it; every spend still counts towards it. The Builder's **Hourly share of
+the monthly budget** sets the share.
+
 ### Enforcement is before the request
 
 !!! danger "Before, not after"
@@ -731,7 +745,8 @@ In **Settings → Notifications**, explicitly choose one linked private chat per
 platform for the current organization. Linking an account alone never enables
 notifications. Group chats, another person's account and another organization's
 bots are excluded. E-mail and push keep their existing setup. The chat selector
-in the event preferences changes which platform's switches you edit.
+in the event preferences changes which platform's switches you edit, and which
+platform its column header turns on or off for every event.
 
 Destinations bind the particular account link and bot authorization. Unlinking,
 relinking, replacing the bot's token/server or changing the destination requires
@@ -866,9 +881,9 @@ uses the agent's current sources and tools without a new review; **Ask first** a
 included. Its dialog offers **As the agent** in place of **Run freely**, which needs no
 standing consent, and has no delegates row. The routine row shows a **Trusts agent** badge. It is offered only for a
 schedule, not an event routine whose input comes from outside, to a creator holding
-`approvals:decide`, in an organization that has turned on **Routines may trust their
-agent** (`routines_may_trust_agent`). That switch sits beside the approval waiver under
-**Budget and approvals**, is off by default and is changed by someone holding both
+`approvals:decide`, in an organization where **Routines may trust their
+agent** (`routines_may_trust_agent`) is on. That switch sits beside the approval waiver under
+**Budget and approvals**, is on in a new organization and is changed by someone holding both
 `org:settings` and `approvals:decide`, audited as `organization.routine_trust_changed`.
 
 A trusting routine still reviews the creator's personal resources: their personal MCP
@@ -898,7 +913,7 @@ Chat delivery also rechecks active membership, agent run access and current writ
 access to the creator's private conversation. Archived conversations are closed
 to new messages. An unavailable destination retains the result in Activity and
 records unavailable delivery. Database failures leave the receipt pending for up
-to three job attempts; Admin → Background jobs shows an exhausted handoff. A
+to three job attempts; Admin → System → Background jobs shows an exhausted handoff. A
 completion notice links to a chat only after successful delivery. External-channel
 continuation remains separate acceptance work.
 
@@ -1266,6 +1281,11 @@ sees and the words that explain it.
 That is the join `rated=down` was built for: the dashboard says quality fell four
 points, and this is where the conversations that did it are read.
 
+The run detail also shows the emoji people put on each turn in the chat, with
+their names. A [reaction](console.md#reactions) is not a rating: it never
+reaches `down_rated`, `rated=down` or the quality numbers, and this page only
+reads it.
+
 The trend the dashboard reads is `GET /api/v1/ratings/summary` (a headline split
 plus a per-day series): `scope=org` under `runs:view`, `scope=own` for a member's
 own conversations, the same scope rule and window vocabulary as `GET /stats/usage`
@@ -1563,11 +1583,14 @@ including omitted approval and stored `default`, keep their previous policy.
 
 Some tools ask without anyone choosing it:
 
-- **The shipped agents.** The Architect and the starter agent ask before every
-  `web_fetch` and before `execute` in their sandbox. The starter agent also asks
-  before the browser tools that open, navigate, click, type or select, before
-  `computer_act` and before `run_coding_agent`. An edited copy takes this through
-  **Review built-in update**.
+- **The shipped agents.** The Architect asks before `execute` in its sandbox; the
+  starter agent runs commands in its own sandbox without asking, and asks before
+  `computer_act` and before `run_coding_agent`. Neither asks before reading a page
+  with `web_fetch` or before a step in the browser. The agent judges each step
+  itself and hands a sign-in, a captcha or a step that commits the person, such as
+  paying, sending, deleting or accepting terms, to the person: they take over the
+  browser and hand it back. An edited copy takes this through **Review built-in
+  update**.
 - **What the Architect adds.** A capability added to an agent draft through the
   platform tools asks before each of its tools unless the change states an
   approval, as switching one on in the Builder does. Asking the person a question
@@ -1581,6 +1604,18 @@ Required approvals can pause routines and channels as well as chat. For unattend
 work, deliberately choose which actions may run without approval. Mandatory approvals
 and stricter organization policies still apply. Provider-executed tools need a locally
 executed method to support approval; publication refuses an unenforceable gate.
+
+**When nobody is following.** The spec's `unattended_approval` decides what a gated
+call does in a routine, a watch, an event trigger, a schedule or a table cell. `wait`
+parks the run until a person decides, as every agent did before the setting
+existed, and is what a spec without it gets. `continue` refuses the call at once
+and the agent carries on: it finishes the rest and puts what the call would have
+sent or saved in its answer, so the person can do it. No card waits and nothing is
+replayed later. A routine's reviewed grant still runs what it names; a call that
+always asks is refused. Agents made from a template or with **New agent**,
+AgenticOS included, start with `continue`; the Builder's **Wait for approval when
+nobody is following** switch changes it. Chats, channels, the API and workflow
+steps always wait.
 
 Resolution is most-specific-first:
 
@@ -1728,15 +1763,6 @@ Five properties worth knowing:
   concurrently and the run's database session is not concurrency-safe
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
 
-### A page the person wrote { #a-page-the-person-wrote }
-
-A `web_fetch` binding that asks before every fetch can let a fetch of a page the
-person wrote in this conversation run unasked: `named_pages_without_approval`, on
-in the starter agent and the Architect. Only the exact address counts, never a
-host, and only the person's own words; every other fetch still asks. The
-[capabilities reference](reference/capabilities.md#a-page-the-person-wrote) has
-the rules.
-
 ### How much one conversation wants to be asked
 
 The approval card also offers **Allow this tool in this chat** and **Always allow this tool for this agent**. These remember only the named tool and account, for the consenting person and the published agent version. They require the same permission and organization switch as **Approve everything**. They never authorize a delegate or an unattended run. Changing the agent version requires a new choice. A tool that asks every time, such as `share_memory`, is never remembered and is not answered by **Approve everything**: its card offers neither option, and the server refuses to remember it.
@@ -1828,6 +1854,37 @@ queue, so its approvals are decided in the call, by the person on it:
 
 `approval_mode` follows the agent's spec, as in text chat, and every decision
 reaches the audit trail like any other.
+
+### Approvals over MCP { #approvals-over-mcp }
+
+The platform's MCP server lists what waits with `list_pending_approvals` and
+decides one with `decide_approval`. A connection made with a person's own key or
+sign-in decides exactly as that person could in the console: it needs
+`approvals:decide`, except for their own platform call, and the decision and its
+audit entry are the same.
+
+An agent's own run never decides. Its credential is refused whatever permissions
+it carries, with the link to the queue, so an agent lists what waits and hands it
+to a person. The client asks its person before every `decide_approval`.
+
+### One approval for a plan { #plan-approval }
+
+When a request needs several platform writes, the AgenticOS agent first shows
+the plan with `propose_plan`: each object, whether it is new, changed, reused or
+removed, the tool and exact arguments of each write, and what it costs to run
+each week. The call changes nothing and always asks.
+
+Once the person whose chat it is approves it, each step the card marks as
+covered runs in that same run without asking again, but only as the exact call
+the plan lists, and once per listed step. Anything else asks as usual: a call
+with a changed argument, a step whose ids wait on an earlier step, a second run,
+a delegate, another member, an API key or an impersonated session. Deletions,
+discards, publishes, removals, ended sessions, restoring an archived agent, App or
+workflow, and every change to authority, exposure, credentials or spend are never covered.
+
+Each covered call is recorded
+approved by that person, decided via `plan`, with the plan's approval id, and
+the queue says it was approved with the plan.
 
 ### A decision nobody makes
 
@@ -2056,9 +2113,18 @@ the same write, which is why one can fail - a bounced address, a down SMTP relay
 
 - without the other ever knowing.
 
-Both channels are switched independently, per event, at **Settings →
-Notifications** - a person can keep the in-app row for approvals and turn its
-email off, or the other way round.
+**Settings → Notifications** starts with **What reaches you**: **Everything**,
+**What needs me** - every event in the inbox, but email and push only for what
+asks something of the person or says something broke - or **Custom**. A preset
+is saved in one request, all or nothing, and the page shows the preset the
+stored switches match.
+
+Under **Custom**, both channels are switched independently, per event - a person can keep the in-app row for approvals and turn its
+email off, or the other way round. A channel's column header turns that channel
+on or off for every event at once, with **Undo** in the toast that follows. It
+skips the alerts that always arrive (security, configuration and paused
+background tasks) and leaves the budget, approval and usage e-mails, which are
+switched in the **Agent activity** card above.
 
 An `eval` run is one of many reported together by the eval; it sends no individual completion or failure notification.
 
@@ -2725,6 +2791,13 @@ The Inbox MCP tools are for signed-in sessions and trusted private-chat run
 credentials; the latter are restricted to cases belonging to that chat. Ordinary
 API keys, unattended runs and publisher fallback identities cannot read or settle
 private Inbox cases.
+
+The day's part of the briefing, when Daily briefing & suggestions is on, is
+counted in the database without a model call either: runs by how they ended,
+pending approvals and questions, runs that recorded calls they left for a
+person (`agent_runs.held_back_calls`), and current claims an agent recorded in
+the person's own memory. It looks at most once in 20 hours, from the time in
+`organization_members.briefed_at`.
 
 
 Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.

@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "247eedee1bd8"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -812,6 +812,22 @@ respuesta citada. Un `thread_id` vacío publica en el propio canal. Un id de can
 hilo con un `:`, o un hilo de Telegram que no es un número, hace fallar el paso con
 `CHANNEL_TARGET_INVALID` antes de enviar nada.
 
+Un bot de Teams tiene dos pasos propios y nada para escuchar: un flujo de trabajo
+puede publicar como un bot de Teams, pero no puede iniciarlo uno. **Enviar un mensaje**
+(`teams.message.send`) publica `text` como Markdown en un canal de equipo y pasa el
+`message_id` que Teams le dio, con el `conversation_id` del canal y el `thread_id` en
+el que respondió, si lo hay. **Actualizar un mensaje** (`teams.message.update`) toma
+esos tres identificadores y sustituye el texto del mensaje; poner el mismo texto dos
+veces deja el mismo mensaje, así que se reintenta.
+
+El canal es el identificador que
+lista `GET /channels/teams-conversations`, un canal de equipo en el que está el bot del
+paso: el canal de otro bot, un chat de grupo o un canal que según Teams el bot
+abandonó falla con `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` responde en el hilo de
+una publicación del canal, indicando su `message_id`; un identificador de mensaje que
+Teams no conoce falla con `CHANNEL_MESSAGE_NOT_FOUND`. Los bots no pueden añadir
+reacciones con emoji en Teams, así que no hay paso de reacción.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -823,6 +839,33 @@ hilo con un `:`, o un hilo de Telegram que no es un número, hace fallar el paso
 ::: app.workflows.nodes.channel_members._handler.ChannelMembersOutput
 
 ::: app.workflows.nodes.channel_find._handler.ChannelFindOutput
+
+## memory.observe { #memory-observe }
+
+Guarda una entrega de Gmail verificada o un webhook firmado en la memoria
+de la organización. Requiere un workflow publicado y `context:edit` para
+toda la organización al publicar y ejecutar. Configura tipo, nombre, clave
+externa y propiedad. Un borrador devuelve `preview`.
+
+Para [Gmail](#trigger-gmail), indica la dirección completa del remitente y
+elige `deadline`. Leemos una línea `Deadline: YYYY-MM-DD` o
+`Deadline: cancelled` y se vuelve a comprobar la autorización del buzón.
+
+El JSON del [Webhook](#trigger-webhook) firmado incluye `record_key`,
+`object_key`, `subject`, `value`, `quote` y `effective_at`. La clave y
+la propiedad deben coincidir con la configuración. El valor puede ser texto,
+entero, booleano o null. La fecha con hora debe incluir un desplazamiento.
+
+La salida proporciona `claim_id`, `status` y `changed`. Usa `changed`
+con [Notificar a miembros](#notification-send). Los duplicados, disputas
+y eventos tardíos tienen estados propios. Se aplican las reglas de entrega
+y reintento existentes del workflow.
+
+Para admitir varios objetos del mismo tipo y propiedad, activa **Allow a signed
+webhook namespace** y configura un prefijo como `crm:deals/`. El cuerpo
+firmado requiere `object_name` y un `object_key` como `crm:deals/42`.
+Con la opción desactivada, la clave y el nombre se fijan en el flujo.
+Gmail usa una clave fija.
 
 ## agent.run { #agent-run }
 
@@ -1058,6 +1101,46 @@ vuelve a enviar.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Marcar un mensaje** da a un mensaje del buzón de Outlook de la organización un
+estado que las personas ven en Outlook y por el que pueden filtrar. Añade
+`categories`, opcionalmente marca el mensaje como leído y opcionalmente lo mueve a
+`move_to_folder`. Vincula `message_id` y `mailbox` a la salida de
+[trigger.outlook](#trigger-outlook). La carpeta se escribe como la del trigger: un
+nombre conocido o una ruta de nombres para mostrar.
+
+El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
+distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
+reintento no añade nada dos veces. Las categorías y el estado de lectura cambian
+primero, y el movimiento va al final. El paso entrega el id que Graph devuelve para el
+mensaje movido, así que los pasos siguientes se vinculan al `message_id` de este paso.
+Mover un mensaje a una carpeta que vigila otro trigger de Outlook puede iniciar ese
+trigger, si el movimiento llega pocos minutos después de que llegara el mensaje.
+
+El paso no crea las categorías maestras de Outlook ni fija sus colores: eso necesita
+`MailboxSettings.ReadWrite`, que la conexión no pide. Crea cada categoría una vez en
+Outlook, con su color. Una categoría que Outlook no conoce se añade igualmente, sin
+color.
+
+Cambiar correo necesita los permisos delegados `Mail.ReadWrite` y
+`Mail.ReadWrite.Shared`, que la conexión de Outlook pide junto a sus permisos de
+lectura. Una conexión hecha antes de que los pidiera sigue sondeando, y sus triggers
+siguen funcionando. Solo este paso falla, con `OUTLOOK_WRITE_NOT_GRANTED`, hasta que
+alguien con `mcp:manage` vuelva a conectar el buzón desde el panel del paso y acepte
+el nuevo permiso.
+
+El principal del run también necesita `mcp:manage`, o el paso falla
+con `OUTLOOK_MARK_NOT_ALLOWED`. Un mensaje borrado o movido falla con
+`OUTLOOK_MESSAGE_NOT_FOUND`, y una carpeta que el buzón no tiene falla con
+`OUTLOOK_FOLDER_NOT_FOUND`. Si Graph no responde, limita el paso o falla con un estado
+5xx, el paso falla con `OUTLOOK_UNREACHABLE` y se reintenta. Un fallo lleva el estado y
+los códigos de error de Graph, nunca su texto de error.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

@@ -171,7 +171,7 @@ describe("useTriggers", () => {
     }
   });
 
-  it("sends only is_active when pausing, and names the act", async () => {
+  it("sends only is_active when pausing, and leaves saying so to the switch", async () => {
     const { toast } = await import("sonner");
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     const result = await hook();
@@ -179,17 +179,18 @@ describe("useTriggers", () => {
     await result.current.setActive.mutateAsync({ triggerId: "t1", isActive: false });
 
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: false });
-    expect(toast.success).toHaveBeenCalledWith("Trigger paused");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("says a trigger is resumed when it is switched back on", async () => {
+  it("resumes a trigger without a toast: its switch shows it", async () => {
     const { toast } = await import("sonner");
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: true }));
     const result = await hook();
 
     await result.current.setActive.mutateAsync({ triggerId: "t1", isActive: true });
 
-    expect(toast.success).toHaveBeenCalledWith("Trigger resumed");
+    expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: true });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("patches only the fields it is handed", async () => {

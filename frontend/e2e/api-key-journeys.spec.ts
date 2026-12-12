@@ -56,7 +56,8 @@ for (const device of [
           "aria-selected",
           "true",
         );
-        await page.goto("/settings/api-keys");
+        // Developer access opens on MCP clients; the keys are one tab over.
+        await page.goto("/settings/api-keys?access=api");
         await expect(page.getByRole("tab", { name: "API keys", exact: true })).toHaveAttribute(
           "aria-selected",
           "true",

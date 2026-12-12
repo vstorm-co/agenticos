@@ -33,6 +33,7 @@ from app.core.platform_tool_policy import (
     CONDITIONAL_EXECUTION,
     DEFAULT_APPROVAL_FREE,
     UNGATED,
+    WAIVABLE,
 )
 from app.db.models.agent_run import RunSurface
 from app.schemas.agent import PlatformToolGroup, QuestionAnswers
@@ -66,6 +67,7 @@ from app.services.platform_mcp._disclosure import (
     protect,
 )
 from app.services.platform_mcp._lifecycle import lifecycle_operations
+from app.services.platform_mcp._operator import operator_tools
 from app.services.workflow_execution import context as workflow_context
 from app.workflows.triggers import BY_HAND
 
@@ -232,6 +234,11 @@ class PlatformTool:
     def always_asks(self) -> bool:
         """Whether every binding holds a call to it for approval - see `ALWAYS_ASKS`."""
         return self.name in ALWAYS_ASKS
+
+    @property
+    def waivable(self) -> bool:
+        """Whether a binding's `never` releases it in a conversation - see `WAIVABLE`."""
+        return self.name in WAIVABLE
 
     @property
     def default_approval_free(self) -> bool:
@@ -1666,6 +1673,32 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         authority, not the sender. asked_in_chat names the unverified chat account.
         """
         return await api.request("GET", f"/runs/{run_id}")
+
+    async def report_run_outcome(
+        run_id: UUID,
+        label: Annotated[str, Field(min_length=1, max_length=60)],
+        verdict: Literal["good", "bad", "neutral"],
+        note: Annotated[str, Field(max_length=1000)] | None = None,
+        value: Decimal | None = None,
+        observed_at: AwareDatetime | None = None,
+    ) -> dict[str, Any]:
+        """Record what came of an ended run, learned later. Needs `runs:view` and `agents:run`.
+
+        Use it when evidence shows a run's result: the customer replied, the deal
+        closed, the reply bounced. `label` names the outcome (`reply_received`);
+        reporting the same label again replaces it. `bad` counts against the run
+        as a down-rating does and feeds Improve, `good` for it. Report only what
+        a source shows, never a guess.
+        """
+        body: dict[str, Any] = {"label": label, "verdict": verdict, "note": note}
+        if value is not None:
+            body["value"] = str(value)
+        if observed_at is not None:
+            body["observed_at"] = observed_at.isoformat()
+        reported = await api.request("POST", f"/runs/{run_id}/outcomes", json=body)
+        return {
+            key: reported.get(key) for key in ("id", "run_id", "label", "verdict", "observed_at")
+        }
 
     async def read_run_transcript(
         run_id: UUID,
@@ -4834,6 +4867,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         (delete_routine, True, PlatformToolGroup.AUTOMATIONS),
         (list_runs, False, PlatformToolGroup.RUNS),
         (get_run, False, PlatformToolGroup.RUNS),
+        (report_run_outcome, True, PlatformToolGroup.RUNS),
         (read_run_transcript, False, PlatformToolGroup.RUNS),
         (read_run_tool_call, False, PlatformToolGroup.RUNS),
         (read_conversation, False, PlatformToolGroup.RUNS),
@@ -4910,6 +4944,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         (set_my_language, True, PlatformToolGroup.ACCOUNT),
         (set_my_profile, True, PlatformToolGroup.ACCOUNT),
     )
+    operator = operator_tools(api)
     extra_groups = {
         PlatformToolGroup.AGENTS: "plan_solution install_solution prepare_solution get_solution_installation get_platform_context get_setup_link get_authoring_schema list_agent_versions get_agent_version list_agent_environments create_agent_environment update_agent_environment get_promotion_gate estimate_promotion_gate run_promotion_gate get_agent_environment",
         PlatformToolGroup.CONNECTIONS: "list_secret_references list_model_providers create_model_profile update_model_profile list_embedding_endpoints create_embedding_endpoint get_model_profile get_model_provider get_embedding_endpoint",
@@ -4923,8 +4958,10 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     }
     groups = {function.__name__: group for function, _, group in operations}
     groups.update({name: group for group, names in extra_groups.items() for name in names.split()})
+    groups.update({name: group for name, _, _, group in operator})
     raw: tuple[Operation, ...] = (
         tuple((function.__name__, function, writes) for function, writes, _ in operations)
+        + tuple((name, function, writes) for name, function, writes, _ in operator)
         + lifecycle_operations(api)
         + detail_operations(api)
         + administration_operations(api)

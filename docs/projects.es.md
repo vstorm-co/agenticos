@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "abc23bedee41"
+source_sha: "749d831db7a6"
 ---
 
 # Proyectos { #projects }
@@ -70,11 +70,12 @@ Dos formas de entrar:
   predeterminado ya elegidos.
 - El menú **+** del campo de mensaje ofrece **Trabajar en un proyecto** antes del
   primer mensaje, y también `@`: un proyecto elegido ahí empieza el chat en él en
-  lugar de escribir su nombre en el mensaje. La etiqueta junto al selector de agent muestra el proyecto; su
-  **×** empieza el chat fuera de él.
+  lugar de escribir su nombre en el mensaje. Una vez elegido, el **+** lleva un
+  punto y su menú nombra el proyecto; elegirlo de nuevo cambia el proyecto o
+  empieza el chat fuera de él.
 
-Un chat se queda en el proyecto en el que empezó. La etiqueta de un chat existente
-lleva de vuelta al proyecto.
+Un chat se queda en el proyecto en el que empezó. En un chat existente, el menú
+**+** nombra el proyecto y lo abre.
 
 La capability **Projects** busca proyectos accesibles, selecciona un ID devuelto y
 lee o escribe sus archivos. AgenticOS y Architect la incluyen. En una conversación
@@ -242,6 +243,9 @@ el sitio.
 - El menú **…** de un archivo o carpeta permite cambiar el nombre, mover o
   eliminar. Arrastra un elemento a una carpeta o a **Archivos del proyecto** para
   moverlo a la raíz. Nunca se sobrescribe un destino existente.
+- Selecciona **Archivos del proyecto** para ver la carpeta raíz junto al árbol.
+  Abre allí una carpeta para ver su contenido o un archivo para leerlo; la ruta
+  sobre la lista lleva de vuelta hacia arriba.
 - **Editar archivo** abre archivos de texto UTF-8 completos de hasta 1 MiB.
   Guarda los cambios o confirma que quieres descartarlos antes de cerrar. Si el
   archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo.
@@ -394,6 +398,11 @@ agents responden en él, cuándo se movió por última vez o quién está trabaj
 los nombres al pasar el ratón; quien lo tiene abierto ahora mismo va primero, con
 un punto verde. Un chat fuera de un proyecto sigue siendo de su
 autor, como en el resto de la consola.
+
+Al continuar un chat en la consola, el agente puede usar los argumentos y
+resultados anteriores del historial. Puede volver a usar una herramienta que
+funcionó antes y sigue disponible. Las llamadas nuevas se rigen por el acceso
+del participante actual y las reglas de aprobación vigentes.
 
 Un chat de un proyecto no se comparte por separado, ni por enlace ni con una
 persona: se lee a través del proyecto, así que comparte el proyecto.

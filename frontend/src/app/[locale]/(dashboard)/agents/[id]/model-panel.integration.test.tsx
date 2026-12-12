@@ -135,6 +135,7 @@ vi.mock("@/hooks", async () => {
       isLoading: false,
       deleteProfile: { mutate: vi.fn() },
       createProfile: { mutateAsync: vi.fn(), isPending: false },
+      updateProfile: { mutateAsync: vi.fn(), isPending: false },
       catalog: [],
     }),
     useMcpConnections: () => ({ connections: [] }),
@@ -217,7 +218,7 @@ describe("the Builder's model panel", () => {
     state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Add model" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove openai default" })).toBeInTheDocument();
   });
 
@@ -264,7 +265,7 @@ describe("the Builder's model panel", () => {
     state.profiles = [];
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Add model" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeInTheDocument();
     expect(screen.queryByText(/no model yet/)).toBeNull();
   });
 

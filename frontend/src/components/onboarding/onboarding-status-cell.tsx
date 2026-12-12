@@ -1,8 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Badge } from "@/components/ui";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import type { OnboardingProgressStatus } from "@/types/onboarding-status";
 
 const ADMIN_STEPS = [
@@ -54,19 +53,30 @@ export function OnboardingStatusCell({
   const timestamp = completed_at || updated_at;
   return (
     <div
-      className="flex min-w-0 flex-col items-start gap-1"
+      className="flex min-w-0 flex-col items-start gap-0.5"
       title={timestamp ? formatDateTime(timestamp, locale) : undefined}
     >
-      <Badge
-        variant="outline"
-        className={
-          status === "completed"
-            ? "border-success/20 bg-success/10 text-success font-normal"
-            : "border-border text-muted-foreground font-normal"
-        }
+      {/* Plain text with a dot: a pill on every row made "Not started" as loud
+          as "Completed", and a column of pills read as a wall of buttons. */}
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 text-sm",
+          status === "completed" ? "text-foreground" : "text-muted-foreground",
+        )}
       >
+        <span
+          aria-hidden
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            status === "completed"
+              ? "bg-success"
+              : status === "inProgress"
+                ? "bg-warning"
+                : "bg-muted-foreground/40",
+          )}
+        />
         {t(status)}
-      </Badge>
+      </span>
       {completed_at ? (
         <time dateTime={completed_at} className="text-muted-foreground text-xs">
           {formatDate(completed_at, locale)}

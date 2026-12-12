@@ -58,6 +58,7 @@ from app.repositories import (
     personal_data_repo,
     promotion_gate_repo,
     resource_grant_repo,
+    run_outcome_repo,
     user_repo,
 )
 from app.schemas.dataset import (
@@ -1258,11 +1259,23 @@ class DatasetService:
             noted_by=(
                 None
                 if note is None or case.source_run_id is None
-                else await message_rating_repo.noter_of(
-                    self.db, case.source_run_id, note, organization_id=ctx.organization_id
-                )
+                else await self._noter_of(ctx, case.source_run_id, note)
             ),
         )
+
+    async def _noter_of(self, ctx: AuthContext, run_id: UUID, note: str) -> UUID | None:
+        """Who wrote a case's note: a comment on the run's answer, or its `bad` outcome."""
+        rater = await message_rating_repo.noter_of(
+            self.db, run_id, note, organization_id=ctx.organization_id
+        )
+        if rater is not None:
+            return rater
+        outcome = (
+            await run_outcome_repo.bad_notes_for_runs(
+                self.db, [run_id], organization_id=ctx.organization_id
+            )
+        ).get(run_id)
+        return outcome[1] if outcome is not None and outcome[0] == note.strip() else None
 
     async def _held_case(
         self, ctx: AuthContext, dataset: Dataset, case_id: UUID
@@ -1635,6 +1648,22 @@ class DatasetService:
             self.db, message_ids=[turn.id for turn in reply], organization_id=ctx.organization_id
         )
         noted = next((notes[turn.id] for turn in reversed(reply) if turn.id in notes), None)
+        if noted is None:
+            # What came of the answer later says what was wrong with it, when
+            # nobody said so on the answer itself.
+            outcomes = await run_outcome_repo.bad_notes_for_runs(
+                self.db,
+                list({turn.run_id for turn in reply if turn.run_id is not None}),
+                organization_id=ctx.organization_id,
+            )
+            noted = next(
+                (
+                    outcomes[run]
+                    for turn in reversed(reply)
+                    if (run := turn.run_id) is not None and run in outcomes
+                ),
+                None,
+            )
         shown = earlier[:asked][-MAX_HISTORY_TURNS:] if with_history else []
         speakers = await self._speakers(
             [*shown, earlier[asked]],

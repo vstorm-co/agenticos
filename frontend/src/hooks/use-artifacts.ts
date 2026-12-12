@@ -248,10 +248,7 @@ export function useArtifact(artifactId: string) {
       on
         ? apiClient.put<ArtifactDetail>(`/apps/${artifactId}/follow`)
         : apiClient.delete<ArtifactDetail>(`/apps/${artifactId}/follow`),
-    onSuccess: (artifact) => {
-      queryClient.setQueryData(qk.artifacts.detail(artifactId), artifact);
-      toast.success(t(artifact.following ? "followed" : "unfollowed"));
-    },
+    onSuccess: (artifact) => queryClient.setQueryData(qk.artifacts.detail(artifactId), artifact),
     onError: fail,
   });
   const remove = useMutation({

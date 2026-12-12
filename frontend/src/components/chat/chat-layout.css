@@ -252,10 +252,6 @@
   font-size: 0.8125rem;
   scrollbar-gutter: stable;
 }
-.chat-settings-usage {
-  border-block-start: 1px solid var(--color-border);
-  padding: 0.75rem 0.375rem 0.25rem;
-}
 /* The open conversation's actions as tiles, an icon over its name: one row of
    six when every name fits on a line, else two even rows of three. */
 .chat-conversation-actions {
@@ -351,8 +347,7 @@
   cursor: pointer;
   list-style: none;
 }
-.chat-settings-panel
-  :is(.chat-settings-section, [data-tour="chat-your-connections"], .chat-settings-usage) {
+.chat-settings-panel :is(.chat-settings-section, [data-tour="chat-your-connections"]) {
   border-block-start: 0;
   background: linear-gradient(var(--color-border), var(--color-border)) no-repeat 0.625rem 0 /
     calc(100% - 1.25rem) 1px;
@@ -596,11 +591,6 @@
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
-.chat-layout .chat-home-timeline [data-chat-welcome-notice] {
-  margin-block: clamp(1.25rem, 3.5cqi, 2rem) 0.75rem;
-  padding-block-start: 0.375rem;
-  border-block-start: 1px solid var(--color-border);
-}
 .chat-layout .chat-home-timeline .composer-box {
   border-radius: 1rem;
 }
@@ -654,6 +644,29 @@
   padding: 0.5rem 0.625rem;
   border-radius: 9999px;
 }
+/* One row, loading or loaded, however long an agent's starters are: a starter
+   that would wrap stays out of sight rather than pushing the greeting and the
+   composer, and the skeleton is drawn chip-sized so it does not wrap either. */
+.chat-layout .chat-home-timeline .chat-home-starters [data-chat-welcome-hints] {
+  block-size: 2.75rem;
+  overflow: hidden;
+}
+.chat-layout
+  .chat-home-timeline
+  .chat-home-starters
+  [data-chat-welcome-hints][aria-busy="true"]
+  > div {
+  gap: 0.5rem;
+  padding-inline: 0.625rem;
+}
+.chat-layout
+  .chat-home-timeline
+  .chat-home-starters
+  [data-chat-welcome-hints][aria-busy="true"]
+  > div
+  > :last-child {
+  inline-size: 6.5rem;
+}
 /* A phone's new chat keeps its composer at the bottom from the start, where
    the first message leaves it, rather than under the greeting. */
 @media (max-width: 767px) {
@@ -674,27 +687,6 @@
   .chat-layout .chat-home-timeline .chat-input-editor {
     min-block-size: 2.75rem;
     padding-block-start: 0.125rem;
-  }
-  /* The start screen fits the phone rather than scrolling: Inbox topics keep
-     to one line each, and the shorter the screen, the fewer of them show.
-     Open inbox lists the rest. */
-  .chat-layout .chat-home-timeline [data-chat-home-inbox-title] {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chat-layout .chat-home-timeline [data-chat-welcome-notice] li:nth-child(n + 3) {
-    display: none;
-  }
-  @media (max-height: 780px) {
-    .chat-layout .chat-home-timeline [data-chat-welcome-notice] li:nth-child(n + 2) {
-      display: none;
-    }
-  }
-  @media (max-height: 680px) {
-    .chat-layout .chat-home-timeline [data-chat-welcome-notice] ol {
-      display: none;
-    }
   }
   .chat-layout [data-chat-composer-region] .chat-composer-body {
     padding-block: 0;
@@ -872,4 +864,104 @@
   block-size: 0.375rem;
   border-radius: 50%;
   background: var(--color-warning);
+}
+
+/* What a new chat has waiting, one line inside the composer over the text
+   (#3959): one item at a time, swiped sideways and settling on the next.
+   The line is as tall loading, loaded and failed, and an empty inbox leaves
+   its height above the box, so the greeting and the composer stay put. */
+.chat-layout {
+  --chat-home-inbox-lead: 0rem;
+  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 4rem);
+}
+/* As Mistral has it: the line is a soft grey strip of its own, and the box the
+   person types in rises over its lower edge, shadow and all. */
+.chat-layout [data-chat-home-inbox] {
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  block-size: var(--chat-home-inbox-block);
+  margin-block-end: -1.25rem;
+  padding: 0.375rem 1rem 1.25rem;
+  border-radius: 24px 24px 0 0;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+}
+.chat-layout [data-chat-home-inbox] + .composer-box {
+  position: relative;
+  z-index: 1;
+}
+.chat-layout [data-chat-home-inbox][data-empty] {
+  visibility: hidden;
+}
+.chat-home-inbox-track {
+  display: grid;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.chat-home-inbox-track::-webkit-scrollbar {
+  display: none;
+}
+.chat-home-inbox-track > li {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+:root[data-motion="reduce"] .chat-home-inbox-track {
+  scroll-behavior: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .chat-home-inbox-track {
+    scroll-behavior: auto;
+  }
+}
+/* A phone's keyboard leaves room for the message alone: the item and the
+   starters step aside while it is up, and the box keeps a gap above it. The
+   starters wait until the inbox is known to be empty - one thing to decide at
+   a time - and keep their room meanwhile, so nothing above them moves. */
+@media (max-width: 767px) {
+  .chat-layout {
+    --chat-home-inbox-lead: 0.625rem;
+  }
+  :root[data-typing] .chat-layout :is([data-chat-home-inbox], [data-chat-home-secondary]) {
+    display: none;
+  }
+  :root[data-typing] .chat-layout .composer-box {
+    margin-block-start: 0;
+  }
+  .chat-layout:has([data-chat-home-inbox]:not([data-empty]))
+    [data-chat-home-secondary]
+    .chat-welcome-suggestions {
+    visibility: hidden;
+  }
+  /* With the dock's own 0.5rem under the box, 1rem between it and the keys. */
+  :root[data-typing] .chat-layout [data-chat-composer-region] {
+    padding-block-end: 0.5rem;
+  }
+}
+
+/*
+ * People's bubbles (#3959): the reader's own words in a soft grey, a teammate's
+ * on white. An agent's answer is set on the page, with no bubble.
+ */
+.chat-bubble {
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+.chat-bubble-self {
+  border-radius: 1rem 1rem 0.375rem 1rem;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+}
+:root.dark .chat-bubble-self {
+  background: color-mix(in oklab, var(--color-foreground) 12%, var(--color-background));
+}
+.chat-bubble-person {
+  border-radius: 1rem 1rem 1rem 0.375rem;
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 0 0 1px color-mix(in oklab, var(--color-foreground) 4%, transparent);
 }

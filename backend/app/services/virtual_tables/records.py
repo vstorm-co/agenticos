@@ -36,6 +36,7 @@ from app.core.audit import current_impersonator
 from app.core.exceptions import (
     AlreadyExistsError,
     AppException,
+    BadRequestError,
     ConcurrentChangeError,
     ExportTooLargeError,
     NotFoundError,
@@ -45,7 +46,7 @@ from app.core.field_errors import field_problems
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, try_hold_name
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
-from app.repositories import virtual_table_repo
+from app.repositories import agent_run_repo, virtual_table_repo
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.repositories.virtual_table import FilterClause, SearchClause, SortClause
 from app.schemas.virtual_table import (
@@ -67,6 +68,7 @@ from app.schemas.virtual_table import (
     RecordQuery,
     RecordRead,
     RecordSort,
+    RecordSource,
     RecordUpdate,
     RecordUpsert,
 )
@@ -82,6 +84,7 @@ from app.services.virtual_tables.computed import (
     reach,
     read_through,
 )
+from app.services.virtual_tables.conversions import number_key
 from app.services.virtual_tables.deadline import ReadDeadline
 from app.services.virtual_tables.exceptions import (
     ArchivedColumnError,
@@ -94,11 +97,16 @@ from app.services.virtual_tables.exceptions import (
 from app.services.virtual_tables.media import PictureCopies, place_pictures
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, run_once
-from app.services.virtual_tables.record_sources import source_for
+from app.services.virtual_tables.record_sources import (
+    agent_source,
+    drafted_by,
+    filling_now,
+    source_for,
+)
 from app.services.virtual_tables.types import (
     COLUMN_TYPES,
-    COMPUTED_TYPES,
     OPTION_TYPES,
+    READ_ONLY_TYPES,
     SEARCHED_TYPES,
     CellProblem,
     validate_cell,
@@ -239,10 +247,10 @@ def _merge(
 
 
 def _labels(columns: list[ColumnDef]) -> dict[str, list[ColumnDef]]:
-    """The columns a write can name, by case-folded label: live and not computed."""
+    """The columns a write can name, by case-folded label: live, neither computed nor numbered."""
     labels: dict[str, list[ColumnDef]] = {}
     for column in columns:
-        if not column.archived and column.type not in COMPUTED_TYPES:
+        if not column.archived and column.type not in READ_ONLY_TYPES:
             labels.setdefault(column.label.casefold(), []).append(column)
     return labels
 
@@ -255,6 +263,13 @@ def _not_a_column(labels: dict[str, list[ColumnDef]], key: str) -> str:
     return "That is not a column of this table - values are keyed by column id"
 
 
+def _changed_keys(before: dict[str, CellValue], after: dict[str, CellValue]) -> frozenset[str]:
+    """The columns whose cell an update changed, a cell missing on one side being empty there."""
+    return frozenset(
+        key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+    )
+
+
 def _changed_cells(
     before: dict[str, CellValue], after: dict[str, CellValue]
 ) -> dict[str, dict[str, CellValue]]:
@@ -264,7 +279,7 @@ def _changed_cells(
     record, however large, and the cost of repeating it would be the size of the record
     times the number of requests. A column missing from one side was empty there.
     """
-    changed = [key for key in before.keys() | after.keys() if before.get(key) != after.get(key)]
+    changed = _changed_keys(before, after)
     return {
         "before": {key: before[key] for key in changed if key in before},
         "after": {key: after[key] for key in changed if key in after},
@@ -407,6 +422,8 @@ def _cell_text(column: ColumnDef, value: CellValue) -> str:
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
+    if column.type == "autonumber":
+        return number_key(column, value)
     if isinstance(value, int | float):
         return str(value)
     labels = {str(option.id): option.label for option in column.options}
@@ -1149,13 +1166,32 @@ class RecordOperations(Operations):
         An update that leaves every cell as it is changes nothing: the revision stays, no
         history row or receipt is written, and the current record is returned.
 
+        With `drafted_by_run_id` the values accept what an agent suggested in one of the
+        caller's own runs: the write is the caller's, and its source names that agent.
+
         Raises:
             RevisionConflictError: Someone changed the record since it was read.
-            NotFoundError: There is no such record.
+            NotFoundError: There is no such record, or no such run of the caller's.
+            BadRequestError: A draft is accepted by something other than a person.
         """
-        return await self._update(
-            ctx, table_id, record_id, data.values, data.expected_revision, operation_key
-        )
+        if data.drafted_by_run_id is None:
+            return await self._update(
+                ctx, table_id, record_id, data.values, data.expected_revision, operation_key
+            )
+        with drafted_by(await self._drafting_agent(ctx, data.drafted_by_run_id)):
+            return await self._update(
+                ctx, table_id, record_id, data.values, data.expected_revision, operation_key
+            )
+
+    async def _drafting_agent(self, ctx: AuthContext, run_id: UUID) -> RecordSource:
+        """The agent of the caller's own run whose suggestion they are accepting."""
+        if ctx.user_id is None or ctx.api_key_id is not None:
+            raise BadRequestError(message="Only a person accepts an agent's draft")
+        run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
+        # Someone else's run is no more found than a run that does not exist.
+        if run is None or run.user_id != ctx.user_id:
+            raise NotFoundError(message="Run not found", details={"run_id": run_id})
+        return await agent_source(self.db, ctx, run.agent_id)
 
     async def update_record_cells(
         self,
@@ -1352,6 +1388,7 @@ class RecordOperations(Operations):
                 revision=record.revision + 1,
                 operation="delete",
                 actor_user_id=ctx.subject_id,
+                source=(await source_for(self.db, ctx)).stored(),
                 before=snapshot,
                 after=None,
             )
@@ -1548,8 +1585,14 @@ class RecordOperations(Operations):
                 names=_column_names(columns),
             )
         await self._check_links(ctx, columns, values)
+        for column in columns:
+            if column.type == "autonumber" and not column.archived:
+                merged[str(column.id)] = await virtual_table_repo.take_numbers(
+                    self.db, table_id=table.id, column_id=column.id, count=1
+                )
         await quotas.enforce_record_size(ctx, table, merged)
         await quotas.enforce_record_count(self.db, ctx, table)
+        source = (await source_for(self.db, ctx)).stored()
         record = await virtual_table_repo.insert_record(
             self.db,
             organization_id=ctx.organization_id,
@@ -1558,7 +1601,7 @@ class RecordOperations(Operations):
             schema_version=table.schema_version,
             values=merged,
             created_by=ctx.subject_id,
-            source=(await source_for(self.db, ctx)).stored(),
+            source=source,
         )
         if record is None:
             return None
@@ -1570,6 +1613,7 @@ class RecordOperations(Operations):
             revision=record.revision,
             operation="create",
             actor_user_id=ctx.subject_id,
+            source=source,
             before=None,
             after=merged,
         )
@@ -1589,8 +1633,10 @@ class RecordOperations(Operations):
             },
         )
         from app.services.tasks import TaskLifecycle
+        from app.services.virtual_tables.fills import react_to_write
 
         await TaskLifecycle(self.db).changed(ctx, record)
+        await react_to_write(self.db, ctx, table, columns, record, changed=None)
         return record
 
     async def _lock_record(
@@ -1658,13 +1704,21 @@ class RecordOperations(Operations):
             )
         await self._check_links(ctx, columns, values)
         await quotas.enforce_record_size(ctx, table, merged)
+        source = (await source_for(self.db, ctx)).stored()
+        changed = _changed_keys(before, merged)
+        if filling_now() is None and record.cell_meta:
+            # Whoever wrote a cell now owns it: an agent's sources no longer describe it,
+            # and a fill that only takes empty or agent-filled cells leaves it alone.
+            record.cell_meta = {
+                key: meta for key, meta in record.cell_meta.items() if key not in changed
+            } or None
         await virtual_table_repo.update_record(
             self.db,
             record=record,
             values=merged,
             schema_version=table.schema_version,
             updated_by=ctx.subject_id,
-            source=(await source_for(self.db, ctx)).stored(),
+            source=source,
         )
         await virtual_table_repo.add_history(
             self.db,
@@ -1674,9 +1728,12 @@ class RecordOperations(Operations):
             revision=record.revision,
             operation="update",
             actor_user_id=ctx.subject_id,
+            source=source,
             **_changed_cells(before, merged),
         )
         await self._tell_triggers(ctx, table, record, UPDATED_EVENT, before=before, after=merged)
         from app.services.tasks import TaskLifecycle
+        from app.services.virtual_tables.fills import react_to_write
 
         await TaskLifecycle(self.db).changed(ctx, record)
+        await react_to_write(self.db, ctx, table, columns, record, changed=changed)

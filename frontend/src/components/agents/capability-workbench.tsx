@@ -386,7 +386,6 @@ export function CapabilityWorkbench({
         </p>
       ) : (
         <CapabilityGallery
-          expandAdvanced={query.trim() !== ""}
           shelves={categories.map((category) => ({
             ...category,
             // A category the console has no words for yet - one added in

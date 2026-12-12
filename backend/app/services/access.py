@@ -326,15 +326,24 @@ async def accessible_ids(
             if isinstance(resource, Skill) and not platform_skill_write_allowed(ctx, resource.name)
         )
     if resource_type is TABLE:
-        from app.services.task_access import table_access
+        from app.repositories import task as task_repo
+        from app.services.task_access import board_allows
 
-        for resource in resources:
-            if resource.organization_id == ctx.organization_id:
-                managed = await table_access(db, ctx, resource.id, perm)
-                if managed is True:
-                    allowed.add(resource.id)
-                elif managed is False:
-                    allowed.discard(resource.id)
+        # A task board's audience decides its table; read every board of the page at once.
+        boards = await task_repo.for_tables(
+            db,
+            [
+                resource.id
+                for resource in resources
+                if resource.organization_id == ctx.organization_id
+            ],
+            ctx.organization_id,
+        )
+        for table_id, board in boards.items():
+            if await board_allows(db, ctx, board, perm):
+                allowed.add(table_id)
+            else:
+                allowed.discard(table_id)
     return allowed
 
 

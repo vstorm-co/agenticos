@@ -50,6 +50,11 @@ function draw(node: ReactNode) {
 }
 
 /** The panel is closed by default; every test about its contents opens it. */
+/** The tree, which keeps the folders: the panel opens on its tiles. */
+async function asList() {
+  await userEvent.click(await screen.findByRole("button", { name: "Show as a list" }));
+}
+
 async function openPanel() {
   await userEvent.click(await screen.findByRole("button", { name: /^Show the files/ }));
   await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible());
@@ -229,9 +234,67 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
+    await asList();
 
     await waitFor(() => expect(screen.getByRole("button", { name: /report.csv/ })).toBeVisible());
     expect(screen.queryByText("month,total")).toBeNull();
+  });
+
+  it("opens on tiles that peek at each file, with the folders as chips", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [
+          {
+            path: "/out",
+            size: null,
+            is_dir: true,
+            modified_at: null,
+            preview: null,
+            thumbnail: null,
+          },
+          {
+            path: "/out/report.csv",
+            size: 2048,
+            is_dir: false,
+            modified_at: null,
+            preview: "month,total",
+            thumbnail: null,
+          },
+          {
+            path: "/notes/plan.md",
+            size: 12,
+            is_dir: false,
+            modified_at: null,
+            preview: null,
+            thumbnail: null,
+          },
+        ],
+        total: 3,
+      }),
+    );
+    draw(
+      <WorkspaceFiles
+        buttonSlot={document.body}
+        conversationId="c1"
+        attachments={[]}
+        revision={0}
+      />,
+    );
+    await openPanel();
+
+    const tiles = await waitFor(() => {
+      const found = document.querySelector("[data-workspace-tiles]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(within(tiles).getByText("month,total")).toBeInTheDocument();
+    // The folder is a chip to narrow by, never a tile of its own.
+    expect(within(tiles).getAllByRole("listitem")).toHaveLength(2);
+    await userEvent.click(within(tiles).getByRole("button", { name: "notes" }));
+    expect(within(tiles).queryByText("report.csv")).toBeNull();
+    expect(within(tiles).getByText("plan.md")).toBeVisible();
+    await userEvent.click(within(tiles).getByRole("button", { name: "All" }));
+    expect(within(tiles).getByText("report.csv")).toBeVisible();
   });
 
   it("says whose files these are", async () => {
@@ -364,6 +427,7 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
+    await asList();
 
     await waitFor(() => expect(screen.getByText("report.csv")).toBeVisible());
     expect(screen.getByRole("button", { name: "out" })).toBeVisible();
@@ -407,6 +471,7 @@ describe("the workspace panel", () => {
     );
     expect(await screen.findByRole("button", { name: "Show the files" })).toBeVisible();
     await openPanel();
+    await asList();
 
     expect(await screen.findByRole("button", { name: "drafts" })).toBeVisible();
     expect(screen.getByRole("button", { name: "workspace" })).toBeVisible();
@@ -460,6 +525,7 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
+    await asList();
 
     const folder = await screen.findByRole("button", { name: long.slice(1) });
     expect(folder).toHaveAttribute("title", long.slice(1));
@@ -889,6 +955,7 @@ describe("the workspace panel", () => {
         />,
       );
       await openPanel();
+      await asList();
       await userEvent.click(
         await screen.findByRole("button", { name: "Download aaaaaaaa-repo as .zip" }),
       );
@@ -969,6 +1036,7 @@ describe("the workspace panel", () => {
         />,
       );
       await openPanel();
+      await asList();
       await userEvent.click(await screen.findByRole("button", { name: "Download empty as .zip" }));
 
       await waitFor(() => expect(names).toEqual(["empty.zip"]));
@@ -1326,6 +1394,7 @@ it("groups duplicate file names under their actual folders and opens the full pa
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" revision={0} attachments={[]} />,
   );
   await openPanel();
+  await asList();
   const folder = await screen.findByRole("button", { name: "site" });
   const group = folder.closest("li")!;
   expect(within(group).getByText("index.html")).toBeVisible();
@@ -1356,6 +1425,7 @@ it("retains the listing node, scroll position and collapsed folders behind the r
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" revision={0} attachments={[]} />,
   );
   await openPanel();
+  await asList();
   const folder = await screen.findByRole("button", { name: "folder" });
   const group = folder.closest("li")!;
   await userEvent.click(folder);

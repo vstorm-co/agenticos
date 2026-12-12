@@ -538,7 +538,7 @@ async def test_a_brochure_page_keeps_its_times_with_their_heading(tmp_path: Path
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
 def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> None:
     """The preview draws a rotated page turned, so its pictures' frames have to turn with it."""
-    from app.services.rag import documents
+    from app.services.rag import _pymupdf_page
     from app.services.rag.models import DocumentImage, DocumentPage, PictureFate
 
     with pymupdf.open() as doc:
@@ -547,7 +547,7 @@ def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> Non
         expected = pymupdf.Rect(10, 20, 110, 70) * page.rotation_matrix
         displayed = (page.rect.width, page.rect.height)
 
-    record = documents._picture_record(
+    record = _pymupdf_page.picture_record(
         DocumentPage(page_num=1, content="", page_size=(595.0, 842.0), rotation=rotation),
         DocumentImage(image_bytes=b"x", bbox=(10.0, 20.0, 110.0, 70.0)),
         PictureFate.PENDING,
@@ -555,7 +555,7 @@ def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> Non
 
     assert record.page_size == pytest.approx(displayed)
     assert record.bbox == pytest.approx((expected.x0, expected.y0, expected.x1, expected.y1))
-    scan = documents._scan_record(
+    scan = _pymupdf_page.scan_record(
         DocumentPage(page_num=1, content="", page_size=(595.0, 842.0), rotation=rotation)
     )
     assert scan.bbox == pytest.approx((0.0, 0.0, *displayed))
@@ -592,9 +592,9 @@ async def test_a_page_drawing_a_picture_too_many_times_keeps_its_text_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A few kilobytes can repeat one picture millions of times; none of them is listed."""
-    from app.services.rag import documents
+    from app.services.rag import _pymupdf_page
 
-    monkeypatch.setattr(documents, "_MAX_PLACEMENTS", 5)
+    monkeypatch.setattr(_pymupdf_page, "MAX_PLACEMENTS", 5)
 
     with caplog.at_level(logging.WARNING, logger="app.services.rag.documents"):
         many = await PyMuPDFParser(image_describer=RecordingDescriber()).parse(

@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "247eedee1bd8"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -795,6 +795,22 @@ Wiadomość trafia do wątku, nigdy jako cytowana odpowiedź. Pusty `thread_id` 
 sam kanał. Id kanału lub wątku zawierające `:` albo wątek Telegrama, który nie jest
 liczbą, kończy krok błędem `CHANNEL_TARGET_INVALID` przed wysłaniem czegokolwiek.
 
+Bot Teams ma dwa własne kroki i nic do nasłuchiwania: przepływ pracy może publikować
+jako bot Teams, ale taki bot go nie uruchomi. **Wyślij wiadomość** (`teams.message.send`)
+publikuje `text` jako Markdown na kanale zespołu i przekazuje dalej `message_id`
+nadany przez Teams, razem z `conversation_id` kanału i `thread_id` wątku, w którym
+odpowiedział, jeśli taki był. **Zaktualizuj wiadomość** (`teams.message.update`)
+przyjmuje te trzy identyfikatory i zastępuje tekst wiadomości; ustawienie tego samego
+tekstu dwa razy zostawia tę samą wiadomość, więc krok jest ponawiany.
+
+Kanał to
+identyfikator z listy `GET /channels/teams-conversations`, kanał zespołu, w którym jest
+bot kroku: kanał innego bota, czat grupowy albo kanał, który według Teams bot opuścił,
+kończy krok błędem `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` odpowiada w wątku posta na
+kanale, podając jego `message_id`; identyfikator wiadomości nieznany Teams kończy krok
+błędem `CHANNEL_MESSAGE_NOT_FOUND`. Boty nie mogą dodawać reakcji emoji w Teams, więc
+nie ma kroku reakcji.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -806,6 +822,33 @@ liczbą, kończy krok błędem `CHANNEL_TARGET_INVALID` przed wysłaniem czegoko
 ::: app.workflows.nodes.channel_members._handler.ChannelMembersOutput
 
 ::: app.workflows.nodes.channel_find._handler.ChannelFindOutput
+
+## memory.observe { #memory-observe }
+
+Zapisuje zweryfikowaną dostawę Gmaila albo podpisanego webhooka do pamięci
+organizacji. Wymaga opublikowanego workflow i organizacyjnego `context:edit`
+przy publikacji oraz wykonaniu. Konfiguracja określa typ, nazwę i klucz
+obiektu oraz właściwość. Wersja robocza zwraca `preview`.
+
+Dla [Gmaila](#trigger-gmail) ustaw pełny adres nadawcy w triggerze i wybierz
+`deadline`. Krok czyta potwierdzony wiersz `Deadline: YYYY-MM-DD` lub
+`Deadline: cancelled` i ponownie sprawdza autoryzację skrzynki.
+
+Dla [Webhooka](#trigger-webhook) podpisany JSON ma pola `record_key`,
+`object_key`, `subject`, `value`, `quote` i `effective_at`. Klucz obiektu
+i właściwość muszą zgadzać się z konfiguracją. Wartość to tekst, liczba
+całkowita, wartość logiczna albo null. Czas wymaga strefy lub offsetu.
+
+Wynik zawiera `claim_id`, `status` i `changed`. Warunek na `changed`
+może uruchomić [powiadomienie](#notification-send). Ponowienia, konflikty
+i opóźnione obserwacje mają osobne statusy. Obowiązują istniejące reguły
+dostaw i ponowień workflow.
+
+Aby obsłużyć wiele obiektów tego samego typu i o tej samej właściwości,
+włącz **Allow a signed webhook namespace** i ustaw prefiks, np.
+`crm:deals/`. Podpisane żądanie musi podać `object_name` oraz
+`object_key`, np. `crm:deals/42`. Bez tej opcji klucz i nazwa pochodzą
+z konfiguracji. Gmail używa stałego klucza.
 
 ## agent.run { #agent-run }
 
@@ -1041,6 +1084,45 @@ Poczta nie ma klucza idempotencji, więc ponowiony krok wysyła ponownie.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Oznacz wiadomość** nadaje wiadomości w skrzynce Outlook organizacji status, który
+ludzie widzą w Outlooku i po którym mogą filtrować. Dodaje `categories`, opcjonalnie
+oznacza wiadomość jako przeczytaną i opcjonalnie przenosi ją do `move_to_folder`.
+Powiąż `message_id` i `mailbox` z wyjściem [trigger.outlook](#trigger-outlook).
+Folder zapisuje się jak folder triggera: znaną nazwą albo ścieżką nazw wyświetlanych.
+
+Krok najpierw czyta kategorie wiadomości i dodaje tylko brakujące, bez rozróżniania
+wielkości liter. Kategoria ustawiona ręcznie zostaje, a ponowienie niczego nie dodaje
+dwa razy. Kategorie i stan przeczytania zmieniają się najpierw, a przeniesienie jest
+na końcu. Krok przekazuje id, które Graph zwraca dla przeniesionej wiadomości, więc
+kolejne kroki wiąże się z `message_id` tego kroku. Przeniesienie do folderu, który
+obserwuje inny trigger Outlook, może uruchomić ten trigger, jeśli nastąpi kilka minut
+po nadejściu wiadomości.
+
+Krok nie tworzy głównych kategorii Outlooka i nie ustawia ich kolorów: do tego
+potrzebne jest `MailboxSettings.ReadWrite`, o które połączenie nie prosi. Utwórz każdą
+kategorię raz w Outlooku, z jej kolorem. Kategoria, której Outlook nie zna, i tak jest
+dodawana, bez koloru.
+
+Zmienianie poczty wymaga delegowanych uprawnień `Mail.ReadWrite` i
+`Mail.ReadWrite.Shared`, o które połączenie Outlook prosi obok uprawnień do odczytu.
+Połączenie utworzone, zanim o nie prosiło, nadal odpytuje skrzynkę, a jego triggery
+działają dalej. Tylko ten krok kończy się błędem `OUTLOOK_WRITE_NOT_GRANTED`, dopóki
+ktoś z `mcp:manage` nie podłączy skrzynki ponownie z panelu kroku i nie zaakceptuje
+nowego uprawnienia.
+
+Principal runa także potrzebuje `mcp:manage`, inaczej krok kończy
+się błędem `OUTLOOK_MARK_NOT_ALLOWED`. Usunięta lub przeniesiona wiadomość daje
+`OUTLOOK_MESSAGE_NOT_FOUND`, a folder, którego skrzynka nie ma,
+`OUTLOOK_FOLDER_NOT_FOUND`. Gdy Graph jest nieosiągalny, ogranicza krok albo odpowiada
+statusem 5xx, krok kończy się błędem `OUTLOOK_UNREACHABLE` i jest ponawiany. Błąd
+niesie status i kody błędów Graph, nigdy jego tekst błędu.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

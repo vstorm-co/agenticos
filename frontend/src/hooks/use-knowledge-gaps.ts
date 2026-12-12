@@ -132,7 +132,6 @@ export function useKnowledgeGapDraftEstimate(topicId: string, { enabled = true }
 
 /** Dismiss a topic as needing no document, or reopen it - a covered one too. */
 export function useSetKnowledgeGapStatus() {
-  const t = useTranslations("knowledgeGaps");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   return useMutation({
@@ -140,10 +139,7 @@ export function useSetKnowledgeGapStatus() {
       apiClient.post<KnowledgeGapTopicDetail>(
         `/knowledge-gaps/${topicId}/${status === "dismissed" ? "dismiss" : "reopen"}`,
       ),
-    onSuccess: async (topic) => {
-      await queryClient.invalidateQueries({ queryKey: qk.knowledgeGaps.all() });
-      toast.success(topic.status === "dismissed" ? t("dismissedToast") : t("reopenedToast"));
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.knowledgeGaps.all() }),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
 }

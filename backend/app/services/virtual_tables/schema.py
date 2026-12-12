@@ -22,11 +22,13 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from app.schemas.virtual_table import (
+    FILLABLE_TYPES,
     MAX_COLUMNS,
     MAX_OPTIONS,
     RECORD_METADATA_FIELDS,
     CellValue,
     ColumnDef,
+    ColumnFill,
     ColumnInput,
     DocumentTemplate,
     OptionDef,
@@ -217,6 +219,8 @@ def _column(index: int, submitted: ColumnInput, previous: ColumnDef | None) -> C
         target_column_id=submitted.target_column_id,
         aggregate=submitted.aggregate,
         formula=submitted.formula,
+        prefix=submitted.prefix,
+        fill=_fill(where, submitted, previous),
     )
     try:
         # Stored in its normalized form, exactly as a cell would be: a default of
@@ -226,6 +230,65 @@ def _column(index: int, submitted: ColumnInput, previous: ColumnDef | None) -> C
     except CellProblem as problem:
         raise InvalidSchemaError(f"{where}.default", str(problem)) from None
     return column
+
+
+def _fill(where: str, submitted: ColumnInput, previous: ColumnDef | None) -> ColumnFill | None:
+    """The column's fill as stored: the previous one while its settings are unchanged.
+
+    Kept as it was, it keeps who it runs as. Any change to it is a new fill with
+    nobody yet behind it: the service stamps the member saving it, once it has checked
+    they may run the agent (`TableOperations._stamp_fills`).
+    """
+    submitted_fill = submitted.fill
+    if submitted_fill is None:
+        return None
+    if submitted.type not in FILLABLE_TYPES:
+        raise InvalidSchemaError(
+            f"{where}.fill",
+            f"An agent cannot fill a {submitted.type} column. It fills text, long text, "
+            "number, integer, rating, single select, date and url columns",
+        )
+    if submitted.type == "single_select" and not any(
+        not option.archived for option in submitted.options
+    ):
+        raise InvalidSchemaError(
+            f"{where}.fill", "Give the column its options first, for the agent to choose from"
+        )
+    reads = submitted_fill.reads
+    if len(set(reads)) != len(reads):
+        raise InvalidSchemaError(f"{where}.fill.reads", "A column is listed twice")
+    if submitted.id is not None and submitted.id in reads:
+        raise InvalidSchemaError(f"{where}.fill.reads", "A filled column cannot read itself")
+    fill = ColumnFill.model_validate(submitted_fill.model_dump())
+    kept = previous.fill if previous is not None else None
+    if kept is not None and kept.model_copy(update={"configured_by": None}) == fill:
+        return kept
+    return fill
+
+
+def _check_fills(columns: Sequence[ColumnDef]) -> None:
+    """Every live filled column reads live columns of this table.
+
+    A change that archives a column a fill reads is refused at the filled column,
+    naming both: the fill would otherwise run on a record missing what it was set to read.
+    """
+    live = {column.id: column for column in columns if not column.archived}
+    labels = {column.id: column.label for column in columns}
+    for index, column in enumerate(columns):
+        if column.archived or column.fill is None:
+            continue
+        for read in column.fill.reads:
+            if read in live:
+                continue
+            if read in labels:
+                raise InvalidSchemaError(
+                    f"columns.{index}.fill.reads",
+                    f"The agent filling '{column.label}' reads '{labels[read]}', which is "
+                    "archived. Change what the fill reads first",
+                )
+            raise InvalidSchemaError(
+                f"columns.{index}.fill.reads", "That is not a column of this table"
+            )
 
 
 def _check_reference(where: str, submitted: ColumnInput, previous: ColumnDef | None) -> None:
@@ -275,6 +338,16 @@ def _check_reference(where: str, submitted: ColumnInput, previous: ColumnDef | N
     if (submitted.formula is not None) != (kind == "formula"):
         raise InvalidSchemaError(
             f"{where}.formula", "A formula column holds a formula, and only a formula column does"
+        )
+    if submitted.prefix is not None and kind != "autonumber":
+        raise InvalidSchemaError(
+            f"{where}.prefix", "Only an automatic number column shows a prefix"
+        )
+    if kind == "autonumber" and (not submitted.nullable or submitted.default is not None):
+        raise InvalidSchemaError(
+            f"{where}.nullable",
+            "An automatic number column numbers every record itself; it has no default "
+            "and is not marked required",
         )
 
 
@@ -427,6 +500,7 @@ def build_columns(
     if len(set(labels)) != len(labels):
         raise InvalidSchemaError("columns", "Two live columns have the same label")
     _check_links(columns)
+    _check_fills(columns)
     # Revised after the formulas are renamed, so each reads its columns by their new labels.
     checked = _check_formulas(columns, _renamed(columns, previous), previous)
     before, after = _live_ids(previous), _live_ids(checked)

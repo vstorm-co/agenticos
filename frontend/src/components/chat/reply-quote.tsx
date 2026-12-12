@@ -1,5 +1,6 @@
 "use client";
 
+import { markdownAsText } from "@/lib/markdown-text";
 import { CornerUpLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -16,7 +17,7 @@ const EXCERPT_CHARS = 280;
 
 /** A message as one short line, the way the server quotes it. */
 export function replyExcerpt(text: string): string {
-  const flat = text.split(/\s+/).filter(Boolean).join(" ");
+  const flat = markdownAsText(text).split(/\s+/).filter(Boolean).join(" ");
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS)}…`;
 }
 

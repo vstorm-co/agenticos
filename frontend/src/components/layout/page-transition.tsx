@@ -16,9 +16,12 @@ import { cn } from "@/lib/utils";
  * on its own root does NOT stop this box's min-content from growing to the
  * transcript's height. The workflow editor needs it for the same reason: its
  * palette and property panel scroll inside a workspace that fills the window.
+ * Memory's list scrolls under its tabs and search, which stay in view. A
+ * knowledge base's page scrolls its documents inside their card, keeping the
+ * tabs above and the pager below in view.
  */
 const OWN_SCROLL_PANE =
-  /\/(?:chat|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/orgs\/[^/]+\/roles\/?$/;
+  /\/(?:chat|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/orgs\/[^/]+\/roles\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
 
 /**
  * Routes that place their own room under themselves, lower down.

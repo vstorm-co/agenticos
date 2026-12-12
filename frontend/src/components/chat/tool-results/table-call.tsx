@@ -85,6 +85,11 @@ export function TableCallSummary({ call, table }: { call: TableCall; table: Tabl
         </Line>
         {call.recordId !== null && <RecordLine call={call} table={table} />}
         {call.values !== null && <Values values={call.values} table={table} />}
+        {call.rows !== null && (
+          <Line label={t("rowsLabel")}>
+            {t(call.rows.updateExisting ? "rowsUpdating" : "rows", { count: call.rows.count })}
+          </Line>
+        )}
       </dl>
       {call.query !== null && <TableCallQueryView query={call.query} table={table} />}
       {call.externalId !== null && (

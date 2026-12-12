@@ -1,8 +1,8 @@
 "use client";
 
 import { isChatGPTSignInKind, type SecretPurpose } from "@/types/secrets";
-import { useId, useRef, useState, type ReactNode } from "react";
-import { Check, KeyRound, Pencil, Plus, Save } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Check, KeyRound, Loader2, Pencil, Plus, Save } from "lucide-react";
 
 import { canonicalJson } from "@/lib/canonical-json";
 import { cn } from "@/lib/utils";
@@ -50,6 +50,12 @@ import { useTranslations } from "next-intl";
 
 interface AddModelProps {
   generationSettings?: boolean;
+  /**
+   * Save as soon as a model, key, API or region is picked from its list, with no
+   * "Add model" to press after: for a picker, where choosing the model is the
+   * whole errand. Typed fields - a name of its own, an endpoint - keep the button.
+   */
+  autoSave?: boolean;
   /** The caller owns the provider choice; do not draw a second selector. Remount on change. */
   fixedProviderId?: string;
   presentation?: "form" | "library";
@@ -302,6 +308,7 @@ export function AddModel({
   purpose,
   collapseConnection = false,
   generationSettings = false,
+  autoSave = false,
 }: AddModelProps) {
   const { data: currencyContext } = useCurrencies();
   const pricingCurrencies = Object.keys(currencyContext?.rates ?? { USD: "1" });
@@ -373,6 +380,10 @@ export function AddModel({
   const [pickedRegion, setPickedRegion] = useState<ModelRegion | null>(null);
   const [failure, setFailure] = useState(NO_FAILURE);
   const [naming, setNaming] = useState(false);
+  // A model or a key picked from a list, waiting to be saved once the form can
+  // be: choosing is the decision, and a second click on "Add model" after it
+  // asked the same question twice.
+  const armed = useRef(false);
 
   const chooseSource = (value: string) => {
     setPickedProvider(value);
@@ -672,6 +683,7 @@ export function AddModel({
   const chooseKey = (id: string) => {
     setSecretId(id);
     setFailure(NO_FAILURE);
+    armed.current = true;
   };
 
   const settingsValid = (): boolean =>
@@ -774,6 +786,21 @@ export function AddModel({
       onCreationPendingChange?.(false);
     }
   };
+
+  // Typed fields - a name of its own, an endpoint - are finished when the reader
+  // says so, so those keep their button; a pick from a list saves itself.
+  const typedChoice = !autoSave || naming || customEndpoint || endpointRequired;
+  const busy = createProfile.isPending || updateProfile.isPending;
+  useEffect(() => {
+    if (!armed.current || typedChoice || disabled || busy || !canSubmit || unchanged) return;
+    armed.current = false;
+    // Saved through the API, after this render: the save's own state (pending,
+    // a refusal) belongs to the request, not to the render that started it.
+    const save = !editing ? submit : !endpointChanged && !rebindLocked ? update : null;
+    if (save !== null) queueMicrotask(() => void save());
+    // `submit` and `update` read this render's fields, which are what was just picked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSubmit, unchanged, editing, typedChoice, disabled, busy, model, secretId, api, region]);
 
   const subscription = subscriptionFromChoice(providerId);
   const saveSubscriptionPricing = async (profileId: string) => {
@@ -903,6 +930,7 @@ export function AddModel({
               setModel(next);
               if (next !== model) setCustomPricing(null);
               setFailure(NO_FAILURE);
+              armed.current = true;
             }}
             options={suggestions}
             source={source}
@@ -1104,6 +1132,7 @@ export function AddModel({
               value={api}
               onValueChange={(value) => {
                 setPickedApi(capabilities?.apis.find((entry) => entry === value) ?? null);
+                armed.current = true;
                 setFailure(NO_FAILURE);
               }}
             >
@@ -1137,6 +1166,7 @@ export function AddModel({
               value={region}
               onValueChange={(value) => {
                 setPickedRegion(regions.find((entry) => entry === value) ?? null);
+                armed.current = true;
                 setFailure(NO_FAILURE);
               }}
             >
@@ -1254,7 +1284,7 @@ export function AddModel({
             {t("updateModel")}
           </Button>
         )}
-        {!unchanged && !editing && (
+        {!unchanged && !editing && typedChoice && (
           <Button
             type="button"
             size="sm"
@@ -1264,6 +1294,12 @@ export function AddModel({
             <Plus className="h-4 w-4" />
             {t("addModel")}
           </Button>
+        )}
+        {busy && (
+          <span className="text-muted-foreground inline-flex h-8 items-center gap-1.5 text-sm">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            {t("savingModel")}
+          </span>
         )}
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>

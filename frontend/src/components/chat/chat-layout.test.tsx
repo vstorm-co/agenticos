@@ -191,7 +191,7 @@ it("uses a readable subscription description while account details are unavailab
   );
 });
 
-it("separates optional coding accounts from the open tools and files section", async () => {
+it("separates optional coding accounts from the tools and files section, both folded", async () => {
   render(
     <ChatComposerControls
       desktop={false}
@@ -202,7 +202,8 @@ it("separates optional coding accounts from the open tools and files section", a
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const files = screen.getByText("Project workspace summary").closest("details");
   const accounts = screen.getByText("claude_code").closest("details");
-  expect(files).toHaveAttribute("open");
+  // Folded until asked for: an open section came back open every time the panel did.
+  expect(files).not.toHaveAttribute("open");
   expect(accounts).not.toHaveAttribute("open");
   expect(accounts).not.toBe(files);
   const summary = accounts?.querySelector("summary");
@@ -229,13 +230,19 @@ it("heads the panel with the chat, its actions first and what it used last", asy
       agentCapabilities={["sandbox"]}
       conversation={quarterly}
       usageSlot={<p>Fixture readings</p>}
+      usageSummary="1.8% · $0.0046"
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
   expect(within(panel).getByRole("heading", { name: "Quarterly plan" })).toBeVisible();
   const actions = within(panel).getByRole("button", { name: "Fixture action" });
-  const usage = within(panel).getByRole("region", { name: "Usage of this conversation" });
+  // A closed row like the others, saying the two figures that matter.
+  const row = within(panel).getByText("Usage").closest("summary")!;
+  expect(row).toHaveTextContent("1.8% · $0.0046");
+  expect(row.closest("details")).not.toHaveAttribute("open");
+  await userEvent.click(row);
+  const usage = within(panel).getByRole("region", { name: "Usage" });
   expect(usage).toHaveTextContent("Fixture readings");
   const workspace = within(panel).getByText("Project workspace summary");
   expect(
@@ -274,20 +281,19 @@ it("opens a phone sheet with settings and usage collapsed", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const sheet = screen.getByRole("dialog", { name: "Quarterly plan" });
   const settings = within(sheet).getByText("Settings");
-  const usage = within(sheet).getByText("Usage of this conversation");
+  const usage = within(sheet).getByText("Usage");
   expect(settings.closest("details")).not.toHaveAttribute("open");
   expect(usage.closest("details")).not.toHaveAttribute("open");
-  expect(usage.closest("summary")).toHaveAccessibleName(
-    "Usage of this conversation - near a limit",
-  );
+  expect(usage.closest("summary")).toHaveAccessibleName("Usage - near a limit");
   await userEvent.click(settings);
   expect(settings.closest("details")).toHaveAttribute("open");
+  await userEvent.click(within(sheet).getByText("Tools & files"));
   expect(within(sheet).getByText("Project workspace summary")).toBeVisible();
   await userEvent.click(usage);
   expect(usage.closest("details")).toHaveAttribute("open");
-  expect(
-    within(sheet).getByRole("region", { name: "Usage of this conversation" }),
-  ).toHaveTextContent("Fixture readings");
+  expect(within(sheet).getByRole("region", { name: "Usage" })).toHaveTextContent(
+    "Fixture readings",
+  );
   await userEvent.click(within(sheet).getByRole("button", { name: "Fixture sheet action" }));
   expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
 });
@@ -350,7 +356,7 @@ it("marks the menu while a reading is near its limit, and leaves out readings it
   const { rerender } = render(<ChatComposerControls desktop={false} harnesses={[]} />);
   expect(screen.queryByTestId("usage-attention")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
-  expect(screen.queryByRole("region", { name: "Usage of this conversation" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Usage" })).toBeNull();
   rerender(<ChatComposerControls attention desktop={false} harnesses={[]} />);
   expect(screen.getByTestId("usage-attention")).toBeInTheDocument();
 });
@@ -370,7 +376,9 @@ it("restores the menu's entry point after closing without changing saved prefere
   await userEvent.click(trigger);
   expect(trigger).not.toHaveAttribute("title");
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
+  await userEvent.click(within(panel).getByText("Usage"));
   expect(within(panel).getByText("Context used: fixture")).toBeVisible();
+  await userEvent.click(within(panel).getByText("Tools & files"));
   expect(within(panel).getByText("Project workspace summary")).toBeVisible();
   await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog", { name: "Chat controls" })).not.toBeInTheDocument();

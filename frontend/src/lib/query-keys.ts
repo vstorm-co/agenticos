@@ -7,6 +7,7 @@
  */
 import { canonicalFacet } from "@/lib/agent-facets";
 import type { LogQuery, RunHistoryQuery } from "@/lib/workflows/types";
+import type { WorkingQuery } from "@/lib/table-views-api";
 import type { SharingResourceType } from "@/types/sharing";
 
 export const qk = {
@@ -153,6 +154,23 @@ export const qk = {
     all: (orgId: string) => ["memory", orgId] as const,
     /** One page of what the agents in one organization have written about the caller. */
     mine: (orgId: string, skip: number, q = "") => ["memory", orgId, "mine", skip, q] as const,
+    inboxRule: (orgId: string) => ["memory", orgId, "inbox-rule"] as const,
+    inboxDecisions: (orgId: string, version: number) =>
+      ["memory", orgId, "inbox-decisions", version] as const,
+    inboxModelDecisions: (org: string, version: number) =>
+      ["memory", org, "inbox-model-decisions", version] as const,
+    objectBackfill: (orgId: string) => ["memory", orgId, "object-backfill"] as const,
+    objectAliases: (orgId: string, library: string, id: string, cursor: string | null) =>
+      ["memory", orgId, "aliases", library, id, cursor] as const,
+    objectMergeCandidates: (
+      orgId: string,
+      library: string,
+      id: string,
+      q: string,
+      cursor: string | null,
+    ) => ["memory", orgId, "merge-candidates", library, id, q, cursor] as const,
+    noteRevisions: (orgId: string, noteId: string, skip: number) =>
+      ["memory", orgId, "note-revisions", noteId, skip] as const,
     /** The claims recorded about the caller; history adds what they replaced. */
     claims: (
       orgId: string,
@@ -858,6 +876,9 @@ export const qk = {
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
+    // One numbered page of the documents list, beside the per-document keys
+    // under the same prefix; `isDocumentsPage` tells the two apart.
+    documentsPage: (id: string, page: number) => ["kb", id, "documents", page] as const,
     probeEstimate: (id: string) => ["kb", id, "embedding-probe-estimate"] as const,
     // The three sources feeding a collection, each its own key so a failure in
     // one is that section's rather than the page's. They sit behind
@@ -1214,6 +1235,7 @@ export const qk = {
   tables: {
     assignees: (id: string) => ["tables", id, "assignees"] as const,
     all: () => ["tables"] as const,
+    pages: (search: string) => ["tables", "pages", search] as const,
     // The whole query object as the key, matching `skills.list`/`context.list`:
     // the server applies `search`/`includeArchived`/paging, so two filters are
     // two cache entries rather than one list narrowed on the client.
@@ -1221,9 +1243,11 @@ export const qk = {
       search: string;
       includeArchived: boolean;
       sort: string;
+      scope: string | null;
       skip: number;
       limit: number;
     }) => ["tables", "list", query] as const,
+    templates: () => ["tables", "templates"] as const,
     // Every `list(...)` page at once: what creating, renaming or archiving a
     // table invalidates, without refetching every cached table's records.
     lists: () => ["tables", "list"] as const,
@@ -1241,14 +1265,56 @@ export const qk = {
     // Every `records(tableId, …)` query at once: what a record write invalidates,
     // without also refetching the table itself, its views and its schema versions.
     recordsAll: (tableId: string) => ["tables", tableId, "records"] as const,
+    // An agent column's latest fill: its own key, polled while it runs.
+    fill: (tableId: string, columnId: string) => ["tables", tableId, "fills", columnId] as const,
+    // Every agent column's fill: a record write can start one, so it reads them again.
+    fills: (tableId: string) => ["tables", tableId, "fills"] as const,
+    // The table's background imports: polled while one uploads or runs.
+    imports: (tableId: string) => ["tables", tableId, "imports"] as const,
+    // What filling it would cost now: under `recordsAll`, since it counts the empty cells.
+    fillEstimate: (tableId: string, columnId: string, refill: boolean) =>
+      ["tables", tableId, "records", "fill-estimate", columnId, refill] as const,
+    // What a type change would rewrite: under `recordsAll`, since it counts their values.
+    schemaPreview: (tableId: string, change: unknown) =>
+      ["tables", tableId, "records", "schema-preview", change] as const,
     // The grid's records loaded page after page, and how many match: both under
     // `recordsAll`, so a record write refreshes them with every other listing.
     recordsInfinite: (tableId: string, query: unknown) =>
       ["tables", tableId, "records", "infinite", query] as const,
     recordCount: (tableId: string, query: unknown) =>
       ["tables", tableId, "records", "count", query] as const,
+    // A calendar view's visible range: under `recordsAll`, so moving a record refreshes it.
+    // The filters and search on screen are part of a read: changing them reads again.
+    calendar: (
+      tableId: string,
+      viewId: string,
+      range: { from: string; to: string },
+      working: WorkingQuery | null = null,
+    ) => ["tables", tableId, "records", "calendar", viewId, range, working] as const,
+    timeline: (
+      tableId: string,
+      viewId: string,
+      range: { from: string; to: string },
+      working: WorkingQuery | null = null,
+    ) => ["tables", tableId, "records", "timeline", viewId, range, working] as const,
+    // A sprint board's summary: under `recordsAll`, so moving a card refreshes its burndown.
+    sprint: (tableId: string, viewId: string, on: string) =>
+      ["tables", tableId, "records", "sprint", viewId, on] as const,
     // One record, as "reload and reapply" refetches it after a conflict.
     record: (tableId: string, recordId: string) => ["tables", tableId, "record", recordId] as const,
+    // What the record page reads beside the record, under it so one invalidation refreshes all.
+    revisions: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "revisions"] as const,
+    comments: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "comments"] as const,
+    // The answers of agents the reader asked in the comments, awaiting them.
+    commentAnswers: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "comment-answers"] as const,
+    linkedFrom: (tableId: string, recordId: string) =>
+      ["tables", tableId, "record", recordId, "linked-from"] as const,
+    // An agent asked to draft into the record or to answer in its comments.
+    agentRun: (tableId: string, recordId: string, requestId: string) =>
+      ["tables", tableId, "record", recordId, "agent-run", requestId] as const,
     views: (tableId: string) => ["tables", tableId, "views"] as const,
     // One kind's views, as the picker for that tab reads them; under `views` so
     // one invalidation refreshes every kind.

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import httpx2
@@ -674,6 +675,77 @@ class TestApprovalMarks:
         assert marked["agenticos_set_my_language"].tool_def.metadata[NEEDS_APPROVAL] is False
         assert marked["agenticos_publish_agent"].tool_def.metadata[NEEDS_APPROVAL] is True
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_run_quoting_others_asks_for_every_write_past_its_binding(self):
+        """An agent asked in a record thread (#3959): planted text there must not
+        make it comment, write or change a preference as the asker unasked - not
+        under `none`, not with a tool's own `never`, not as an ungated or
+        approval-free write. A call declared read-only still runs."""
+        from pydantic_ai.toolsets.abstract import ToolsetTool
+
+        from app.agents.mcp import ALWAYS_ASKS, NEEDS_APPROVAL, ApprovalMarked
+
+        inner = MagicMock()
+        inner.get_tools = AsyncMock(
+            return_value={
+                name: ToolsetTool(
+                    toolset=inner,
+                    tool_def=_mcp_tool(name, read_only),
+                    max_retries=1,
+                    args_validator=MagicMock(),
+                )
+                for name, read_only in (
+                    ("agenticos_comment_on_record", False),
+                    ("agenticos_set_my_language", False),
+                    ("agenticos_list_record_comments", True),
+                )
+            }
+        )
+        names = frozenset({"agenticos_comment_on_record", "agenticos_set_my_language"})
+
+        def marked(writes_ask: bool) -> ApprovalMarked:
+            return ApprovalMarked(
+                inner,
+                policy="none",
+                in_process=True,
+                tool_approval={"agenticos_comment_on_record": "never"},
+                ungated=frozenset({"agenticos_set_my_language"}),
+                default_approval_free=names,
+                writes_ask=writes_ask,
+            )
+
+        held = await marked(True).get_tools(MagicMock())
+        free = await marked(False).get_tools(MagicMock())
+
+        for name in names:
+            assert held[name].tool_def.metadata[NEEDS_APPROVAL] is True
+            assert held[name].tool_def.metadata[ALWAYS_ASKS] is True
+            assert free[name].tool_def.metadata[NEEDS_APPROVAL] is False
+        read = held["agenticos_list_record_comments"].tool_def.metadata
+        assert read[NEEDS_APPROVAL] is False
+        assert read[ALWAYS_ASKS] is False
+
+    def test_a_platform_run_quoting_others_waives_nothing_and_holds_its_writes(self):
+        from app.agents.mcp import platform_spec
+
+        quoting = platform_spec(
+            "aos_key",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={"run_agent": "never"},
+            with_the_person=True,
+            read_alone=True,
+            quotes_others=True,
+        )
+        assert quoting.writes_ask is True
+        assert "run_agent" in quoting.always_asks
+        assert "list_pending_approvals" in quoting.withheld
+        # A group's budget and terms are not the room's to read (#3959).
+        assert "list_groups" in quoting.withheld
+        plain = platform_spec("aos_key", allowed_tools=None, approval="writes")
+        assert plain.writes_ask is False
+
     def test_only_the_platform_s_own_server_names_ungated_tools(self):
         from app.agents.mcp import (
             PLATFORM_UNGATED_TOOLS,
@@ -1319,6 +1391,37 @@ class TestToolsetsForAgent:
         )
 
         assert [spec.include_instructions for spec in seen[0]] == [include]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("environment", [False, True])
+    @pytest.mark.parametrize("quotes_others", [False, True])
+    async def test_a_run_quoting_others_holds_every_servers_writes(
+        self, monkeypatch, environment, quotes_others
+    ):
+        """A planted comment must not send mail through a binding set to `approval: none`."""
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm")
+        sandbox = _connection(name="crm-sandbox")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[
+                OrgMcpServerRef(
+                    connection_id=production.id, approval="none", tool_approval={"send": "never"}
+                )
+            ],
+            test_connections={production.id: sandbox.id} if environment else None,
+            quotes_others=quotes_others,
+        )
+
+        assert [spec.writes_ask for spec in seen[0]] == [quotes_others]
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -7091,7 +7194,15 @@ class TestStartingOutlooksConsent:
         assert url.startswith(
             "https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/authorize?"
         )
-        assert "Mail.Read" in url
+        scopes = parse_qs(urlsplit(url).query)["scope"][0].split()
+        assert scopes == [
+            "https://graph.microsoft.com/Mail.Read",
+            "https://graph.microsoft.com/Mail.Read.Shared",
+            "offline_access",
+            # What `outlook.message.mark` changes mail with, asked for at the same consent.
+            "https://graph.microsoft.com/Mail.ReadWrite",
+            "https://graph.microsoft.com/Mail.ReadWrite.Shared",
+        ]
         assert "offline_access" in url
         assert "org-secret" not in url
         asked = service_module.OrganizationSecretService.oauth_app.await_args
@@ -7581,3 +7692,95 @@ async def test_deployment_mutation_is_external_only_even_when_allowlisted(
         )
     assert "agenticos_change_organization" in named
     assert ("agenticos_change_deployment" in named) is not internal
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("read_alone", [True, False])
+async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answer(
+    read_alone: bool,
+) -> None:
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.toolsets import FunctionToolset
+    from pydantic_ai.usage import RunUsage
+
+    from app.agents.mcp import platform_spec
+
+    def get_my_agenda() -> str:
+        return "agenda"
+
+    def list_my_chat_accounts() -> str:
+        return "accounts"
+
+    def list_pending_approvals() -> str:
+        return "queue"
+
+    def list_agents() -> str:
+        return "agents"
+
+    def read_project_file() -> str:
+        return "notes"
+
+    def list_record_comments() -> str:
+        return "comments"
+
+    def list_apps() -> str:
+        return "apps"
+
+    def get_sharing() -> str:
+        return "shared with"
+
+    def list_project_resources() -> str:
+        return "linked"
+
+    def get_app() -> str:
+        return "app"
+
+    def list_app_versions() -> str:
+        return "versions"
+
+    def list_chat_apps() -> str:
+        return "bots"
+
+    inner = FunctionToolset(
+        [
+            get_my_agenda,
+            list_my_chat_accounts,
+            list_pending_approvals,
+            list_agents,
+            read_project_file,
+            list_record_comments,
+            list_apps,
+            get_app,
+            get_sharing,
+            list_project_resources,
+            list_app_versions,
+            list_chat_apps,
+        ]
+    )
+    spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
+    with patch("app.agents.mcp.MCPToolset", return_value=inner):
+        named = await _make_toolset(spec).get_tools(
+            RunContext(deps=object(), model=TestModel(), usage=RunUsage())
+        )
+    assert "agenticos_list_agents" in named
+    assert ("agenticos_get_my_agenda" in named) is read_alone
+    assert ("agenticos_list_my_chat_accounts" in named) is read_alone
+    # The organization's queue for a decider, their own calls' arguments otherwise.
+    assert ("agenticos_list_pending_approvals" in named) is read_alone
+    # A project's files are its members', and nobody checks the room against them.
+    assert ("agenticos_read_project_file" in named) is read_alone
+    # A record's comments are for who may open its table, not for the room.
+    assert ("agenticos_list_record_comments" in named) is read_alone
+    # An app's public link is a bearer key to it (Codex Security on #3959).
+    assert ("agenticos_list_apps" in named) is read_alone
+    assert ("agenticos_get_app" in named) is read_alone
+    # Codex Security on #3959: a sharing roster names people other readers may not see.
+    assert ("agenticos_get_sharing" in named) is read_alone
+    # Codex Security on #3959: members may see different linked resources.
+    assert ("agenticos_list_project_resources" in named) is read_alone
+    # Codex Security on #3959: an app's runs and consents, and the chat apps a member
+    # manages, are theirs to read, not the room's.
+    assert ("agenticos_list_app_versions" in named) is read_alone
+    assert ("agenticos_list_chat_apps" in named) is read_alone

@@ -117,6 +117,31 @@ it("opens exact paths from a completed turn and navigates the reported file set"
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+it("lists only what the timeline has no card for", () => {
+  const write = {
+    id: "w",
+    name: "write_file",
+    args: { path: "site/index.html" },
+    status: "completed" as const,
+    result: "created",
+  };
+  const coding = message()["toolCalls"]![0]!;
+  const timeline: ChatMessage = {
+    ...message(),
+    toolCalls: undefined,
+    parts: [
+      { id: "p1", type: "tool", toolCall: write },
+      { id: "p2", type: "tool", toolCall: coding },
+    ],
+  };
+  const view = render(<TurnFiles message={timeline} />);
+  expect(screen.queryByRole("button", { name: "site/index.html" })).toBeNull();
+  expect(screen.getByRole("button", { name: "site/style.css" })).toBeInTheDocument();
+
+  view.rerender(<TurnFiles message={{ ...message(), toolCalls: [write] }} />);
+  expect(screen.getByRole("button", { name: "site/index.html" })).toBeInTheDocument();
+});
+
 it("does not offer files for user messages, a streaming turn, missing reports or an unavailable source", () => {
   const base = message();
   const view = render(<TurnFiles message={{ ...base, role: "user" }} />);

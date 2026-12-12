@@ -23,6 +23,10 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { CardHeading } from "@/components/ui/card-heading";
 import { ContextHelp } from "@/components/ui/context-help";
+import { SectionCard, SettingsFold } from "@/components/settings/settings-section";
+
+/** The built-in roles a sentence can describe; another name still gets its matrix column. */
+const ROLE_SUMMARY = new Set(["owner", "admin", "builder", "operator", "member", "viewer"]);
 
 const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"> = {
   none: "outline",
@@ -35,6 +39,7 @@ const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"
 export default function RolesPage() {
   const t = useTranslations("pages.orgs");
   const tc = useTranslations("common");
+  const tr = useTranslations("roleSummary");
   const matrixId = useId();
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
@@ -111,118 +116,144 @@ export default function RolesPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Card data-tour="org-roles" className="flex min-h-0 flex-col">
-        <CardHeader className="gap-3 space-y-0 border-b">
-          <CardHeading
-            titleId={matrixId}
-            title={t("permissionMatrix2")}
-            status={
-              <ContextHelp>
-                {t.rich("scopeDescription", { strong: (chunks) => <strong>{chunks}</strong> })}
-              </ContextHelp>
-            }
-            description={
-              myRole ? (
-                <>
-                  {t.rich("yourRoleHere", {
-                    role: myRole,
-                    badge: (chunks) => (
-                      <Badge variant="secondary" className="capitalize">
-                        {chunks}
-                      </Badge>
-                    ),
-                  })}
-                  {isAppAdmin ? t("platformSuperadmin") : null}
-                </>
-              ) : undefined
-            }
-          />
-        </CardHeader>
-        {toolbar}
-        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-          {/* Wide table: scrolls inside its own container so the page never scrolls sideways. */}
-          <div
-            role="region"
-            aria-labelledby={matrixId}
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scroll region needs focus for native arrow-key scrolling.
-            tabIndex={0}
-            className="focus-visible:outline-ring min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2"
-          >
-            <table
-              className={cn(
-                "w-full border-separate border-spacing-0 text-sm",
-                !focusedRole && "min-w-[46rem]",
+      {/* What a role means in a sentence first; the permission ids are for whoever checks one. */}
+      <SectionCard
+        framed
+        tour="org-roles"
+        title={tr("title")}
+        description={myRole ? tr("yours", { role: myRole }) : tr("description")}
+      >
+        <ul className="divide-border divide-y">
+          {catalog.roles.map((role) => (
+            <li key={role.name} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+              <span className="flex items-center gap-2 text-sm font-medium capitalize">
+                {role.name}
+                {role.name === myRole && <Badge variant="secondary">{tr("you")}</Badge>}
+              </span>
+              {ROLE_SUMMARY.has(role.name) && (
+                <span className="text-muted-foreground text-[13px] leading-5">{tr(role.name)}</span>
               )}
-            >
-              <thead className="bg-card sticky top-0 z-20">
-                <tr className="border-b">
-                  <th
-                    scope="col"
-                    className="bg-card text-muted-foreground sticky start-0 z-30 border-b px-4 py-3 text-start text-xs font-medium sm:px-5"
-                  >
-                    {t("permission")}
-                  </th>
-                  {visibleRoles.map((role) => (
-                    <th
-                      key={role.name}
-                      scope="col"
-                      className="bg-card text-muted-foreground border-b px-3 py-3 text-start text-xs font-medium capitalize"
-                    >
-                      {role.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((permission) => (
-                  <tr key={permission} className="border-b last:border-0">
-                    <th
-                      scope="row"
-                      className="bg-card sticky start-0 z-10 border-b px-4 py-3 text-start font-mono text-xs font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
-                    >
-                      {permission}
-                      {resourcePerms.has(permission) ? (
-                        <span className="text-muted-foreground"> {t("scoped")}</span>
-                      ) : null}
-                    </th>
-                    {visibleRoles.map((role) => {
-                      const scope =
-                        role.permissions.find((entry) => entry.permission === permission)?.scope ??
-                        "none";
-                      const isResource = resourcePerms.has(permission);
-                      return (
-                        <td key={role.name} className="border-b px-3 py-3">
-                          {scope === "none" ? (
-                            <span className="text-muted-foreground">
-                              <span aria-hidden>—</span>
-                              <span className="sr-only">{tc("no")}</span>
-                            </span>
-                          ) : (
-                            <Badge variant={SCOPE_VARIANT[scope]}>
-                              {isResource ? scopeLabels[scope] : tc("yes")}
-                            </Badge>
-                          )}
-                        </td>
-                      );
+            </li>
+          ))}
+        </ul>
+      </SectionCard>
+      <SettingsFold
+        title={tr("matrixTitle")}
+        summary={tr("matrixSummary", { count: catalog.all_permissions.length })}
+      >
+        <Card className="flex min-h-0 flex-col">
+          <CardHeader className="gap-3 space-y-0 border-b">
+            <CardHeading
+              titleId={matrixId}
+              title={t("permissionMatrix2")}
+              status={
+                <ContextHelp>
+                  {t.rich("scopeDescription", { strong: (chunks) => <strong>{chunks}</strong> })}
+                </ContextHelp>
+              }
+              description={
+                myRole ? (
+                  <>
+                    {t.rich("yourRoleHere", {
+                      role: myRole,
+                      badge: (chunks) => (
+                        <Badge variant="secondary" className="capitalize">
+                          {chunks}
+                        </Badge>
+                      ),
                     })}
-                  </tr>
-                ))}
-                {shown.length === 0 && (
-                  <tr>
-                    <td colSpan={visibleRoles.length + 1}>
-                      <ListCardEmpty
-                        icon={Search}
-                        title={t("noPermissionsMatch")}
-                        onClearFilters={() => setQuery("")}
-                      />
-                    </td>
-                  </tr>
+                    {isAppAdmin ? t("platformSuperadmin") : null}
+                  </>
+                ) : undefined
+              }
+            />
+          </CardHeader>
+          {toolbar}
+          <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+            {/* Wide table: scrolls inside its own container so the page never scrolls sideways. */}
+            <div
+              role="region"
+              aria-labelledby={matrixId}
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scroll region needs focus for native arrow-key scrolling.
+              tabIndex={0}
+              className="focus-visible:outline-ring min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2"
+            >
+              <table
+                className={cn(
+                  "w-full border-separate border-spacing-0 text-sm",
+                  !focusedRole && "min-w-[46rem]",
                 )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+              >
+                <thead className="bg-card sticky top-0 z-20">
+                  <tr className="border-b">
+                    <th
+                      scope="col"
+                      className="bg-card text-muted-foreground sticky start-0 z-30 border-b px-4 py-3 text-start text-xs font-medium sm:px-5"
+                    >
+                      {t("permission")}
+                    </th>
+                    {visibleRoles.map((role) => (
+                      <th
+                        key={role.name}
+                        scope="col"
+                        className="bg-card text-muted-foreground border-b px-3 py-3 text-start text-xs font-medium capitalize"
+                      >
+                        {role.name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((permission) => (
+                    <tr key={permission} className="border-b last:border-0">
+                      <th
+                        scope="row"
+                        className="bg-card sticky start-0 z-10 border-b px-4 py-3 text-start font-mono text-xs font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
+                      >
+                        {permission}
+                        {resourcePerms.has(permission) ? (
+                          <span className="text-muted-foreground"> {t("scoped")}</span>
+                        ) : null}
+                      </th>
+                      {visibleRoles.map((role) => {
+                        const scope =
+                          role.permissions.find((entry) => entry.permission === permission)
+                            ?.scope ?? "none";
+                        const isResource = resourcePerms.has(permission);
+                        return (
+                          <td key={role.name} className="border-b px-3 py-3">
+                            {scope === "none" ? (
+                              <span className="text-muted-foreground">
+                                <span aria-hidden>—</span>
+                                <span className="sr-only">{tc("no")}</span>
+                              </span>
+                            ) : (
+                              <Badge variant={SCOPE_VARIANT[scope]}>
+                                {isResource ? scopeLabels[scope] : tc("yes")}
+                              </Badge>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                  {shown.length === 0 && (
+                    <tr>
+                      <td colSpan={visibleRoles.length + 1}>
+                        <ListCardEmpty
+                          icon={Search}
+                          title={t("noPermissionsMatch")}
+                          onClearFilters={() => setQuery("")}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </SettingsFold>
     </div>
   );
 }

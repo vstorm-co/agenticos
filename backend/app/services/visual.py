@@ -175,6 +175,13 @@ VISUAL_RUNTIME = """<script data-agenticos="visual">(function () {
   // drawing that was once tall - a map's tiles stacked for a moment before
   // their stylesheet applied - stayed that tall, and was shrunk to fit with a
   // band of nothing under it.
+  // When the person last pressed or typed in the drawing: a height that changes
+  // right after it - a list opened, a panel shown - is theirs, and the console
+  // makes room for it rather than shrinking the drawing to fit.
+  var lastInput = 0;
+  function input() { lastInput = Date.now(); }
+  window.addEventListener("pointerdown", input, true);
+  window.addEventListener("keydown", input, true);
   function size() {
     var body = document.body;
     var height = document.documentElement.scrollHeight;
@@ -182,7 +189,24 @@ VISUAL_RUNTIME = """<script data-agenticos="visual">(function () {
       var style = getComputedStyle(body);
       height = body.scrollHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
     }
-    post({ type: "agenticos:visual-size", height: Math.ceil(height) });
+    // Only the first change after an input is the person's: a page sized to its
+    // own viewport answers every growth of the frame with one of its own.
+    var byInput = Date.now() - lastInput < 2000;
+    if (byInput) lastInput = 0;
+    post({ type: "agenticos:visual-size", height: Math.ceil(height), input: byInput });
+  }
+  // A canvas a script makes - a 3D scene, a chart - fades in as it appears
+  // rather than snapping onto an empty page.
+  if (window.MutationObserver && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        change.addedNodes.forEach(function (node) {
+          if (node.nodeName === "CANVAS" && typeof node.animate === "function") {
+            node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+          }
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
   }
   var watch = window.ResizeObserver ? new ResizeObserver(size) : null;
   if (watch) watch.observe(document.documentElement);
@@ -669,14 +693,21 @@ class VisualService:
                 message="Saving this visual takes access to run the agent that drew it",
                 details={"visual_id": visual_id},
             )
-        title = (data.title or "").strip() or visual.title or data.name
+        title = (data.title or "").strip() or visual.title or data.name or ""
+        name = data.name or await artifacts.free_name(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=visual.agent_id,
+            run_id=visual.run_id,
+            title=title,
+        )
         content = await inlined(visual, ctx.organization_id, conversation_id)
         document = visual_document(visual.kind, content, title=title).encode("utf-8")
         problem = artifacts.publish_problem(
-            name=data.name, media_type=ArtifactMediaType.HTML, data=document
+            name=name, media_type=ArtifactMediaType.HTML, data=document
         )
         if problem is not None:
-            if not artifacts.valid_name(data.name):
+            if not artifacts.valid_name(name):
                 raise refused_field("name", problem)
             raise BadRequestError(message=problem, details={"visual_id": visual_id})
         published = await artifacts.publish_with(
@@ -685,7 +716,7 @@ class VisualService:
             agent_id=visual.agent_id,
             owner_user_id=ctx.user_id,
             run_id=visual.run_id,
-            name=data.name,
+            name=name,
             title=title[:200],
             media_type=ArtifactMediaType.HTML,
             data=document,

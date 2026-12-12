@@ -15,7 +15,9 @@ import {
   GitFork,
   Reply,
   Search,
+  Pencil,
   Send,
+  Tag,
   WandSparkles,
   Zap,
 } from "lucide-react";
@@ -181,6 +183,17 @@ describe("nodeVisual", () => {
     expect(operationVisual("slack.channels.find", "slack", "colour").icon).toBe(Search);
     expect(operationVisual("slack.something.new", "slack", "colour").icon).toBe(Zap);
     expect(operationVisual("http.download", "http", "colour").icon).toBe(Download);
+  });
+
+  it("draws the Teams steps with the Teams mark, an edit after a send", () => {
+    expect(groupVisual("teams", "colour").icon).not.toBe(Zap);
+    expect(operationVisual("teams.message.update", "teams", "colour").icon).toBe(Pencil);
+    expect(operationRank("teams.message.send")).toBeLessThan(operationRank("teams.message.update"));
+  });
+
+  it("draws marking an Outlook message as a tag, after sending in its group", () => {
+    expect(operationVisual("outlook.message.mark", "outlook", "colour").icon).toBe(Tag);
+    expect(operationRank("slack.message.send")).toBeLessThan(operationRank("outlook.message.mark"));
   });
 });
 

@@ -44,7 +44,7 @@ class NativeIntegration(AbstractCapability[AgentDeps]):
         if deps.organization_id is None:
             return f"{product.name} is unavailable because this run has no organization. {setup}"
         if self.selection.account == "personal" and (
-            deps.audience is None or not deps.audience.private
+            deps.audience is None or not deps.audience.private or deps.audience.shared_transcript
         ):
             return (
                 f"{product.name} uses each person's own account and is unavailable in this shared surface. "

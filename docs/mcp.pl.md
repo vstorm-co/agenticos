@@ -1,5 +1,5 @@
 ---
-source_sha: "088ab6bb2f6c"
+source_sha: "0ff6396b2b9b"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -266,7 +266,8 @@ rewizji. Upsert pyta, chyba że jawnie wybiera Person albo stan końcowy/oczekuj
 ponieważ może odtworzyć równolegle usunięty rekord. Zwykły zapis tabeli nie pyta
 ponownie tylko dlatego, że nasłuchuje go wcześniej zatwierdzona automatyzacja.
 
-Każda zmiana schematu, usunięcie, publikacja, zmiana aktywnej wersji, promocja,
+Każda zmiana schematu, usunięcie, publikacja, przywrócenie zarchiwizowanego agenta,
+App lub workflow, zmiana aktywnej wersji, promocja,
 publiczny link App, rozstrzygnięcie Inboxa, wykonanie lub płatna operacja wymaga
 nowej odpowiedzi. Dotyczy to testów, ewaluacji i kroków ulepszania, ingestii/sync,
 testów połączeń, definicji automatyzacji i uruchamiania rutyn, środowisk agentów,
@@ -1495,6 +1496,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_routine`, `run_routine_now` | `agents:run` na agencie; w przebiegu samego agenta `create_routine` może pominąć `agent_id`, co oznacza tego agenta |
 | `update_routine`, `delete_routine` | twórca rutyny albo `agents:edit` na jej agencie |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
+| `report_run_outcome` | `runs:view`, `agents:run` |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
@@ -1517,6 +1519,31 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` i `roles:manage` |
+| `list_pending_approvals` | — (własne wywołania platformy); kolejka organizacji z `approvals:decide`. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `propose_plan` | — (pokazuje plan i niczego nie zmienia; zawsze pyta, a jego zatwierdzenie obejmuje wymienione w planie wywołania, zob. [zarządzanie](governance.md#plan-approval)) |
+| `decide_approval` | `approvals:decide`, w połączeniu zalogowanym jako osoba; nigdy we własnym przebiegu agenta |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` na tabeli; widok innego członka także `tables:edit` dla wszystkich tabel |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` na tabeli |
+| `list_record_comments`, `comment_on_record` | `tables:view` na tabeli; wzmianki w komentarzu powiadamiają tylko osoby, które mogą ją otworzyć. `list_record_comments` jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `delete_task` | prawo edycji tablicy zadania |
+| `repeat_task` | dostęp do zadania i `agents:run` na agencie, którego rutyna tworzy każdą kopię; zawsze pyta. Rutyna wskazuje zadanie tylko po id i wywołuje `copy_task`, więc tekst zadania nigdy nie staje się jej promptem. Każde wystąpienie tworzy jedną kopię, także co godzinę, a ponowione wystąpienie znajduje kopię, którą już zrobiło |
+| `copy_task` | prawo edycji tablicy zadania; serwer kopiuje zadanie i zwraca tylko id kopii; pyta, gdy kopia przekazuje pracę agentowi |
+| `list_project_files`, `read_project_file` | dostęp do projektu. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu. |
+| `list_project_resources` | dostęp do projektu. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu, bo czytelnicy mogą widzieć różne powiązane zasoby. |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | prawo edycji projektu |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | prawo udostępniania zasobu; nigdy sekretu, połączenia MCP ani źródła zdarzeń. `get_sharing` wymienia, kto ma dostęp, więc nie jest oferowane w czacie grupowym, czacie projektu, czacie udostępnionym ani w wątku rekordu. |
+| `list_apps`, `get_app`, `list_app_versions` | dostęp do aplikacji. `list_apps` i `get_app` zwracają publiczny link aplikacji, a `list_app_versions` jej uruchomienia i zgody, więc żadne z nich nie jest dostępne w czacie grupowym, czacie projektu, czacie udostępnionym ani w wątku rekordu. |
+| `archive_app`, `restore_app` | prawo edycji aplikacji. Odpowiedź pomija publiczny link. |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` na agencie |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` na workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | prawo edycji bazy wiedzy |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage` albo prowadzenie tej grupy |
+| `change_member_role` | `roles:manage`; nigdy na właściciela |
+| `start_mcp_connection` | `agents:view`; logowanie odbywa się we własnej sesji konsoli tej osoby |
+| `list_chat_apps` | `channels:manage`. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu. |
+| `list_my_chat_accounts`, `get_my_agenda` | — (własne dane wywołującego; niedostępne w czacie grupowym, czacie projektu i czacie udostępnionym) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (własne wywołującego; klucz wymaga `agents:run` dla `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` i dostęp do odczytu agenta |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | dostęp do edycji agenta i `runs:view`; uruchomienie także `datasets:run`, publikacja `agents:publish` |
@@ -1555,9 +1582,11 @@ zapisuje jego rolę i to, czym się zajmuje, co od tej pory słyszy każdy agent
 `create_skill` zapisuje procedurę, która zadziałała, jako [skill](skills.md) - na
 „zrób z tego skill”.
 
-Celowo nie ma tu dotykania poświadczeń ani usuwania czegokolwiek poza draftem
-agenta, który wywołujący sam utworzył i nigdy nie opublikował - to cofnięcie
-draftu utworzonego przez pomyłkę - albo rutyną. Podłączone aplikacje są
+Celowo nie ma tu dotykania poświadczeń ani usuwania agenta, tabeli czy projektu.
+Usunąć można draft agenta, który wywołujący sam utworzył i nigdy nie opublikował -
+to cofnięcie draftu utworzonego przez pomyłkę - rutynę, zapisany widok, zadanie oraz
+dokument lub źródło bazy wiedzy; agenty, workflow, tabele i aplikacje się
+archiwizuje i przywraca. Podłączone aplikacje są
 widoczne w **Ustawienia → Klienci MCP**, gdzie odłączenie kończy ich dostęp razem
 z każdym tokenem. Wywołania, które coś
 zmieniają, czekają na zatwierdzenie, jak wyjaśnia [sekcja wyżej](#which-calls-wait-for-a-person).
@@ -1616,8 +1645,19 @@ nazwana jak to wdrożenie; jej włączenie wiąże go jako
   Ownera. Ich tarczy nie da się wyłączyć, a publikacja odrzuca dla nich `never`.
   Każde wywołanie czeka na osobną odpowiedź: ani **Zatwierdzaj wszystko**, ani
   zapamiętana decyzja go nie przepuszcza.
+- **Część z nich może działać bez pytania w rozmowie.** Narzędzie, które osoba
+  widzi i może cofnąć - jej własne rutyny i obserwacje, testy, pliki projektu,
+  importy, synchronizacje, edycja skilla lub pliku Context, uruchomienie agenta
+  albo workflowu - można ustawić tak, by działało bez pytania, a publikacja
+  przyjmuje dla niego `never`. Działa wtedy bez pytania tylko w rozmowie z osobą,
+  dla której agent działa: w jej własnym czacie albo w wiadomości prywatnej.
+  Rutyna, wyzwalacz, krok workflowu, czat grupowy, czat projektu, czat udostępniony
+  do edycji, klucz API i delegat nadal pytają za każdym razem. Usunięcie rutyny działa bez pytania tylko dla własnej rutyny tej
+  osoby; cudza pyta. Publikacja, udostępnianie, widoczność, role, organizacja,
+  ewaluacje i ulepszanie nigdy do nich nie należą.
 
-Szablon **AgenticOS** wiąże go właśnie tak, podobnie jak każdy agent tworzony od
+Szablon **AgenticOS** wiąże go właśnie tak, z tymi narzędziami ustawionymi na
+działanie bez pytania, podobnie jak każdy agent tworzony od
 zera, więc agent od razu sięga do platformy - i ustawia rutynę albo przełącza język
 konsoli, gdy się go o to poprosi.
 

@@ -68,6 +68,7 @@ const PLATFORM_APPROVAL_SUMMARIES: Partial<Record<string, ApprovalSummary>> = {
     needs: ["skill", "outcome"],
   },
   agenticos_start_eval_run: { key: "approveStartEvalRun", needs: ["agent", "dataset", "version"] },
+  agenticos_propose_plan: { key: "approveProposePlan", needs: ["steps", "covered_count"] },
 };
 
 /**

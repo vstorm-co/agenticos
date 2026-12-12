@@ -173,7 +173,7 @@ export function RatingButtons({
           disabled={inFlight !== null || isMissingConversationId}
           className={cn(
             TURN_ACTION,
-            "w-auto min-w-7 px-1.5 sm:opacity-0 sm:group-hover:opacity-100",
+            "w-auto min-w-7 px-1.5",
             currentRating === RatingValue.LIKE && "bg-success/15 text-success hover:text-success",
             isMissingConversationId && "cursor-not-allowed opacity-50",
           )}
@@ -190,7 +190,7 @@ export function RatingButtons({
           disabled={inFlight !== null || isMissingConversationId}
           className={cn(
             TURN_ACTION,
-            "w-auto min-w-7 px-1.5 sm:opacity-0 sm:group-hover:opacity-100",
+            "w-auto min-w-7 px-1.5",
             currentRating === RatingValue.DISLIKE &&
               "bg-destructive/15 text-destructive hover:text-destructive",
             isMissingConversationId && "cursor-not-allowed opacity-50",

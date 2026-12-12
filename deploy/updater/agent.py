@@ -254,6 +254,10 @@ class Compose:
         proxy = self.config.proxy
         if proxy not in {"nginx", "traefik"}:
             raise Refused("unsupported_configuration")
+        # `scripts/deploy.sh` and `make prod` read the proxy from this file. Recreating
+        # the services with the other proxy's files would take the site offline.
+        if (values.get("PROXY") or "nginx") != proxy:
+            raise Refused("proxy_mismatch")
         files = ["docker-compose-prod.frontend.yml"] if frontend else ["docker-compose-prod.yml"]
         if proxy == "traefik":
             files.append(

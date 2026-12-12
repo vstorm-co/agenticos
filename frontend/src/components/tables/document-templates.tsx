@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -210,7 +211,7 @@ function TemplateLibrary({
                     variant="outline"
                     size="sm"
                     disabled={!canEdit || busy || templates.length >= 10}
-                    onClick={() => edit({ id: crypto.randomUUID(), name: "", body })}
+                    onClick={() => edit({ id: clientUuid(), name: "", body })}
                   >
                     <Plus className="size-4" aria-hidden />
                     {t("newTemplate")}
@@ -301,7 +302,7 @@ function TemplateLibrary({
                         onClick={() =>
                           edit(
                             {
-                              id: crypto.randomUUID(),
+                              id: clientUuid(),
                               name: t(`templates.${key}.label`),
                               body: t(`templates.${key}.body`),
                             },

@@ -44,6 +44,12 @@ export { useOrgMcpConnections, useOrgMcpToolCalls } from "./use-org-mcp-connecti
 export { useUsableMcpConnections } from "./use-usable-mcp-connections";
 export { useMcpToolServers } from "./use-mcp-tool-servers";
 export { useMyMemory } from "./use-my-memory";
+export {
+  useMemoryObjectMerges,
+  useMemoryObjectBackfill,
+  useMemoryInboxRule,
+  useMemoryInboxDecisions,
+} from "./use-memory-operations";
 export { useMyClaims } from "./use-my-claims";
 export { usePermissions, useRoleCatalog, useAssignableRoles } from "./use-permissions";
 export { useRetention } from "./use-retention";
@@ -101,7 +107,7 @@ export {
 } from "./use-model-providers";
 export { useDeploymentSettings } from "./use-deployment-settings";
 export { useBrandingNotice } from "./use-branding-notice";
-export { useTables, useTable, useAllTables, useTableRecord } from "./use-tables";
+export { useTables, useTable, useAllTables, useTableRecord, useTableTemplates } from "./use-tables";
 export { useTableRecords } from "./use-table-records";
 export { useTableRecordCount, useTableRecordPages } from "./use-table-record-pages";
 export { useTableViews, useTableDefaultView } from "./use-table-views";

@@ -33,9 +33,14 @@ def _ctx() -> AuthContext:
     return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
 
 
-def _agent(name: str) -> Any:
+def _agent(name: str, status: str = "published") -> Any:
     return SimpleNamespace(
-        id=uuid4(), name=name, slug=name.lower().replace(" ", "-"), has_avatar=False, avatar_color=3
+        id=uuid4(),
+        name=name,
+        slug=name.lower().replace(" ", "-"),
+        has_avatar=False,
+        avatar_color=3,
+        status=status,
     )
 
 
@@ -85,6 +90,8 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         read={},
         pinned=[],
         recent=[],
+        own=[],
+        last={},
         agents={},
         hidden=set(),
         set_pin=AsyncMock(),
@@ -131,6 +138,14 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     async def recent_agent_ids(*_a: object, **_k: object) -> list[UUID]:
         return fakes.recent
 
+    async def own_agent_ids(*_a: object, **_k: object) -> list[UUID]:
+        return fakes.own
+
+    async def last_conversations(
+        *_a: object, agent_ids: list[UUID], **_k: object
+    ) -> dict[UUID, UUID]:
+        return {key: value for key, value in fakes.last.items() if key in agent_ids}
+
     async def visible_ids(*_a: object, **_k: object) -> None:
         return None
 
@@ -143,6 +158,8 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.agent_presence_repo, "presence_runs", presence_runs)
     monkeypatch.setattr(module.agent_presence_repo, "pinned_agent_ids", pinned_agent_ids)
     monkeypatch.setattr(module.agent_presence_repo, "recent_agent_ids", recent_agent_ids)
+    monkeypatch.setattr(module.agent_presence_repo, "own_agent_ids", own_agent_ids)
+    monkeypatch.setattr(module.agent_presence_repo, "last_conversations", last_conversations)
     monkeypatch.setattr(module.agent_presence_repo, "set_pin", fakes.set_pin)
     monkeypatch.setattr(module.conversation_repo, "unread_ids", unread_ids)
     monkeypatch.setattr(module.conversation_repo, "read_times", read_times)
@@ -404,6 +421,35 @@ async def test_an_agent_lists_its_most_demanding_runs_first_and_only_a_few(
     assert [run.started_at for run in runs[1:]] == sorted(
         (run.started_at for run in runs[1:]), reverse=True
     )
+
+
+async def test_an_agent_the_person_is_building_is_shown_as_a_draft_after_the_rest(
+    repos: SimpleNamespace,
+) -> None:
+    """A draft has never run, so only its maker's recent edits bring it to the list."""
+    recent, draft = _agent("Recent"), _agent("Scout", status="draft")
+    _known(repos, recent, draft)
+    repos.recent = [recent.id]
+    repos.own = [draft.id, recent.id]
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    assert [(i.name, i.draft) for i in result.items] == [("Recent", False), ("Scout", True)]
+
+
+async def test_an_agent_carries_the_persons_last_chat_with_it(repos: SimpleNamespace) -> None:
+    talked, never = _agent("Talked"), _agent("Never")
+    _known(repos, talked, never)
+    repos.recent = [talked.id, never.id]
+    chat = uuid4()
+    repos.last = {talked.id: chat}
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    assert {i.name: i.last_conversation_id for i in result.items} == {
+        "Talked": chat,
+        "Never": None,
+    }
 
 
 async def test_an_agent_the_person_cannot_see_is_never_shown(repos: SimpleNamespace) -> None:

@@ -190,7 +190,6 @@ export function Pager({
   onPage,
   counted,
   isLoading,
-  showSinglePage = false,
 }: {
   page: number;
   pageCount: number;
@@ -212,10 +211,9 @@ export function Pager({
    */
   counted: string;
   isLoading?: boolean;
-  showSinglePage?: boolean;
 }) {
   const t = useTranslations("ui");
-  if (!showSinglePage && (matched === 0 || pageCount <= 1)) return null;
+  if (matched === 0 || pageCount <= 1) return null;
 
   return (
     <PaginationFooter

@@ -369,6 +369,17 @@ def get_rating_service(db: DBSession) -> MessageRatingService:
 MessageRatingSvc = Annotated[MessageRatingService, Depends(get_rating_service)]
 
 
+from app.services.message_reaction import MessageReactionService
+
+
+def get_reaction_service(db: DBSession) -> MessageReactionService:
+    """Create MessageReactionService instance with database session."""
+    return MessageReactionService(db)
+
+
+MessageReactionSvc = Annotated[MessageReactionService, Depends(get_reaction_service)]
+
+
 def get_streaming_rating_service(db: StreamingDBSession) -> MessageRatingService:
     """The ratings service for the CSV export, and nothing else.
 
@@ -382,6 +393,26 @@ def get_streaming_rating_service(db: StreamingDBSession) -> MessageRatingService
 
 
 StreamingMessageRatingSvc = Annotated[MessageRatingService, Depends(get_streaming_rating_service)]
+
+
+from app.services.run_outcome import RunOutcomeService
+
+
+def get_run_outcome_service(db: DBSession) -> RunOutcomeService:
+    return RunOutcomeService(db)
+
+
+RunOutcomeSvc = Annotated[RunOutcomeService, Depends(get_run_outcome_service)]
+
+
+from app.services.memory.corrections import DraftCorrectionService
+
+
+def get_draft_correction_service(db: DBSession) -> DraftCorrectionService:
+    return DraftCorrectionService(db)
+
+
+DraftCorrectionSvc = Annotated[DraftCorrectionService, Depends(get_draft_correction_service)]
 from app.services.rag_document import RAGDocumentService
 from app.services.rag_sync import RAGSyncService
 from app.services.sync_source import SyncSourceService
@@ -1340,6 +1371,16 @@ def get_table_view_service(db: DBSession) -> TableViewService:
 
 
 TableViewSvc = Annotated[TableViewService, Depends(get_table_view_service)]
+
+from app.services.virtual_tables.templates import TableTemplateService
+
+
+def get_table_template_service(db: DBSession) -> TableTemplateService:
+    """Create TableTemplateService instance with database session."""
+    return TableTemplateService(db)
+
+
+TableTemplateSvc = Annotated[TableTemplateService, Depends(get_table_template_service)]
 
 from app.services.virtual_tables.triggers import TableTriggerService
 

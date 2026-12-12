@@ -58,3 +58,18 @@ export const updateDurableTask = (task: DurableTask, status: TaskStatus) =>
     due_at: task.due_at,
     expected_revision: task.revision,
   });
+/** Move a task's start, which is when an agent's scheduled work on it runs. */
+export const moveDurableTask = (task: DurableTask, startAt: string) =>
+  apiClient.put<DurableTask>(`/tasks/${task.id}`, {
+    title: task.title,
+    description: task.description,
+    status: task.status,
+    assignee_user_id: task.assignee_user_id,
+    assignee_agent_id: task.assignee_agent_id,
+    next_actor: task.next_actor,
+    start_at: startAt,
+    due_at: task.due_at,
+    expected_revision: task.revision,
+  });
+export const getDurableTask = (taskId: string, signal?: AbortSignal) =>
+  apiClient.get<DurableTask>(`/tasks/${taskId}`, { signal });

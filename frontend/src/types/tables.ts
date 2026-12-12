@@ -28,6 +28,7 @@ export const COLUMN_TYPES = [
   "lookup",
   "rollup",
   "formula",
+  "autonumber",
 ] as const;
 
 export type ColumnTypeName = (typeof COLUMN_TYPES)[number];
@@ -43,6 +44,12 @@ export const REFERENCE_TYPES: ReadonlySet<ColumnTypeName> = new Set(["link", "lo
 export const MAX_TABLE_LABEL = 64;
 
 export const COMPUTED_TYPES: ReadonlySet<ColumnTypeName> = new Set(["lookup", "rollup", "formula"]);
+
+/** Types no write names: worked out when read, or numbered by the table; `READ_ONLY_TYPES`. */
+export const READ_ONLY_TYPES: ReadonlySet<ColumnTypeName> = new Set([
+  ...COMPUTED_TYPES,
+  "autonumber",
+]);
 
 /** Types the service cannot sort by. */
 export const UNSORTABLE_TYPES: ReadonlySet<ColumnTypeName> = new Set([
@@ -102,7 +109,7 @@ export const COLUMN_CONVERSIONS: Record<ColumnTypeName, readonly ColumnTypeName[
   rating: ["text", "long_text", "number", "integer"],
   boolean: ["text", "long_text"],
   date: ["text", "long_text", "datetime"],
-  datetime: ["text", "long_text"],
+  datetime: ["text", "long_text", "date"],
   single_select: ["text", "long_text", "multi_select"],
   multi_select: ["text", "long_text", "single_select"],
   user: ["multi_user"],
@@ -113,6 +120,7 @@ export const COLUMN_CONVERSIONS: Record<ColumnTypeName, readonly ColumnTypeName[
   lookup: [],
   rollup: [],
   formula: [],
+  autonumber: ["text", "long_text", "number", "integer"],
 };
 
 export type FilterOp =
@@ -151,6 +159,34 @@ export const PRINCIPAL_COLUMN_TYPES: ReadonlySet<ColumnTypeName> = new Set([
   "multi_agent",
 ]);
 
+/** The column types an agent can fill: one plain value a model can be asked for. */
+export const FILLABLE_COLUMN_TYPES: ReadonlySet<ColumnTypeName> = new Set([
+  "text",
+  "long_text",
+  "number",
+  "integer",
+  "rating",
+  "single_select",
+  "date",
+  "url",
+]);
+
+/** An agent that fills a column's cells, and when (#3900). */
+export interface ColumnFillInput {
+  agent_id: string;
+  instruction: string;
+  /** The record's columns the agent is given, by id. */
+  reads: string[];
+  when_added?: boolean;
+  when_inputs_change?: boolean;
+  review_when_unsure?: boolean;
+}
+
+export interface ColumnFill extends Required<ColumnFillInput> {
+  /** Read-only: whoever last changed its settings. A fill runs as whoever wants it. */
+  configured_by: string | null;
+}
+
 export interface ColumnDef {
   document_templates?: DocumentTemplate[];
   default_template_id?: string | null;
@@ -178,6 +214,10 @@ export interface ColumnDef {
   aggregate?: Aggregate | null;
   /** A formula column: an expression over the record's columns, each `{Label}`. */
   formula?: string | null;
+  /** An automatic number column: the letters shown before each number, `AOS` in `AOS-431`. */
+  prefix?: string | null;
+  /** An agent that fills the column's cells; absent on every other column. */
+  fill?: ColumnFill | null;
 }
 
 /** A column as the client submits it on a schema change - no id for a new one. */
@@ -201,6 +241,9 @@ export interface ColumnInput {
   aggregate?: Aggregate | null;
   /** A formula column: an expression over the record's columns, each `{Label}`. */
   formula?: string | null;
+  /** An automatic number column: the letters shown before each number, `AOS` in `AOS-431`. */
+  prefix?: string | null;
+  fill?: ColumnFillInput | null;
 }
 
 export interface TableSummary {
@@ -246,16 +289,63 @@ export interface TableRead extends TableSummary {
   can_manage: boolean;
 }
 
+/** The tabs of the Tables home. Mirrors `TableScope`. */
+export type TableScope = "mine" | "organization" | "agents" | "projects" | "shared";
+export const TABLE_SCOPES: readonly TableScope[] = [
+  "mine",
+  "organization",
+  "agents",
+  "projects",
+  "shared",
+];
+
+/** What a table belongs to, as the Tables home names it. Mirrors `TableBelonging`. */
+export interface TableBelonging {
+  kind: "me" | "person" | "organization" | "group" | "agent" | "project";
+  id: string | null;
+  name: string | null;
+}
+
+/** The latest write to one of a table's records. Mirrors `TableLastChange`. */
+export interface TableLastChange {
+  at: string;
+  source: RecordSource | null;
+}
+
 /** A table as the catalog lists it: how much it holds. Mirrors `TableListItem`. */
 export interface TableListItem extends TableSummary {
   record_count: number;
   /** Live columns of its current schema. */
   column_count: number;
+  belongs_to: TableBelonging;
+  /** The kinds of the views the caller can open on it: shared ones and their own. */
+  view_kinds: ViewKind[];
+  last_change: TableLastChange | null;
 }
+
+export type TableScopeCounts = Record<TableScope, number>;
 
 export interface TableList {
   items: TableListItem[];
   total: number;
+  /** Counts per tab, over the same search and archive filter as `items`. */
+  scopes: TableScopeCounts;
+}
+
+export type TableTemplateId = "note" | "calendar" | "roadmap" | "crm" | "meeting_notes" | "sprint";
+
+/** What a table template makes. Mirrors `TableTemplateRead`. */
+export interface TableTemplate {
+  id: TableTemplateId;
+  columns: { label: string; type: ColumnTypeName }[];
+  /** Its views' kinds, the default first. */
+  view_kinds: ViewKind[];
+  /** A second table it makes first, named after the new one: the sprint template's sprints. */
+  companion?: {
+    name_suffix: string;
+    columns: { label: string; type: ColumnTypeName }[];
+    view_kinds: ViewKind[];
+  } | null;
 }
 
 export interface TableCreate {
@@ -266,6 +356,10 @@ export interface TableCreate {
   group_ids?: string[];
   user_ids?: string[];
   columns?: ColumnInput[];
+  /** Start from a template: it supplies the columns and the shared views. */
+  template?: TableTemplateId;
+  /** The name of the second table a template makes, such as the sprint template's sprints. */
+  companion_name?: string;
 }
 
 export interface TableUpdate {
@@ -279,6 +373,34 @@ export interface TableUpdate {
 export interface SchemaUpdate {
   expected_version: number;
   columns: ColumnInput[];
+  /** Columns changing type whose values that do not convert are emptied, kept in history. */
+  clear_unconvertible?: string[];
+  /** The IANA zone a date and time is read in when its column becomes a date. */
+  time_zone?: string;
+}
+
+export interface ConversionExample {
+  before: string;
+  /** Empty when the cell is emptied; `null` when the value cannot convert. */
+  after: string | null;
+}
+
+/** What changing one column's type would do to the values it holds. */
+export interface TypeChangePreview {
+  column_id: string;
+  label: string;
+  from_type: ColumnTypeName;
+  to_type: ColumnTypeName;
+  unchanged: number;
+  rewritten: number;
+  unconvertible: number;
+  /** False for a required column, which cannot be emptied. */
+  can_clear: boolean;
+  examples: ConversionExample[];
+}
+
+export interface SchemaPreview {
+  columns: TypeChangePreview[];
 }
 
 export interface RecordFilter {
@@ -344,6 +466,9 @@ export interface RecordSource {
   slug?: string | null;
   has_avatar?: boolean;
   avatar_color?: number | null;
+  /** The agent whose suggestion the person accepted in this write, which is still theirs. */
+  drafted_by_id?: string | null;
+  drafted_by_name?: string | null;
 }
 
 export interface RecordRead {
@@ -364,6 +489,72 @@ export interface RecordRead {
    * the reader may not see is left out.
    */
   links?: Record<string, LinkedRecord[]>;
+  /** Each agent-filled cell's origin, by column id; a cell a person wrote has none. */
+  cell_meta?: Record<string, CellMeta>;
+}
+
+export interface CellSource {
+  title: string;
+  url: string;
+}
+
+/** Where an agent-filled cell came from. */
+export interface CellMeta {
+  state: "filled" | "needs_review" | "failed";
+  agent_id: string | null;
+  run_id: string | null;
+  fill_id: string | null;
+  sources: CellSource[];
+  /** Why the agent was unsure, or why the cell could not be filled. */
+  note: string | null;
+  filled_at: string;
+}
+
+export interface FillStart {
+  dry_run?: boolean;
+  /** Fill every cell again, a person's edits included. */
+  refill?: boolean;
+}
+
+export interface FillEstimate {
+  cells: number;
+  /** Cells past the per-run cap, left for a later fill. */
+  more: number;
+  per_cell_usd: string | null;
+  total_usd: string | null;
+  basis: "column" | "agent" | "none";
+}
+
+export type FillStopReason = "asked" | "budget" | "limit" | "access" | "changed";
+
+export interface FillRead {
+  id: string;
+  column_id: string;
+  agent_id: string;
+  runs_as_user_id: string | null;
+  started_by: string | null;
+  trigger: "manual" | "added" | "changed";
+  refill: boolean;
+  state: "running" | "done" | "stopped";
+  stop_reason: FillStopReason | null;
+  total: number;
+  filled: number;
+  review: number;
+  failed: number;
+  skipped: number;
+  queued: number;
+  cost_usd: string;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface FillOutcome {
+  estimate: FillEstimate;
+  fill: FillRead | null;
+}
+
+export interface FillStatus {
+  fill: FillRead | null;
 }
 
 /** One record a link names: `LinkedRecord` in the service. */
@@ -387,9 +578,28 @@ export interface RecordCreate {
 export interface RecordUpdate {
   expected_revision: number;
   values: Record<string, CellValue>;
+  /** The caller's own agent run whose suggestion these values accept. */
+  drafted_by_run_id?: string;
 }
 
-export type ViewKind = "table" | "kanban" | "list";
+/** Ask an agent to write into a record's document. Mirrors `RecordDraftRequest`. */
+export interface RecordDraftRequest {
+  agent_id: string;
+  instruction: string;
+}
+
+/** An asynchronous agent run, as `GET /run-requests/{id}` answers it. Mirrors `RunRequestRead`. */
+export interface RunRequestRead {
+  id: string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled" | "steered";
+  conversation_id: string;
+  created_at: string;
+  finished_at?: string | null;
+  error?: string | null;
+  result?: { run_id: string; output: string; status: string } | null;
+}
+
+export type ViewKind = "table" | "kanban" | "list" | "calendar" | "timeline";
 export type ViewVisibility = "private" | "shared";
 
 export interface TableDisplay {
@@ -411,6 +621,240 @@ export interface TableViewConfig {
   visible_columns: string[] | null;
   /** A live `single_select` column - required for a kanban view. */
   group_by: string | null;
+  /** Where a calendar view places its records; absent on every other kind. */
+  calendar?: CalendarConfig | null;
+  /** What a timeline view draws its bars by; absent on every other kind. */
+  timeline?: TimelineConfig | null;
+  /** A kanban view's rows, lane limits and sums; absent or null shows lanes only. */
+  kanban?: KanbanConfig | null;
+}
+
+/** The highest lane limit a board keeps; `MAX_COLUMN_LIMIT` in the service. */
+export const MAX_COLUMN_LIMIT = 999;
+
+export interface KanbanConfig {
+  /** A live `single_select`, `user` or `agent` column: one row of lanes per value. */
+  swimlane_by?: string | null;
+  /** How many records a lane holds before it is marked, by its option id. */
+  column_limits?: Record<string, number>;
+  /** A live `number`, `integer` or `rating` column summed per lane and row. */
+  card_sum_field?: string | null;
+  /** Run the board in sprints. Mirrors `SprintConfig`. */
+  sprint?: SprintConfig | null;
+}
+
+export interface SprintConfig {
+  /** This table's link column to the table of sprints. */
+  link_field: string;
+  /** The sprints table's date columns they start and end on. */
+  start_field: string;
+  end_field: string;
+  /** The lanes whose records count as done. */
+  done_lanes: string[];
+  /** A person column the summary totals each person's work by. */
+  assignee_field?: string | null;
+}
+
+export interface SprintRef {
+  record_id: string;
+  name: string;
+  start: string;
+  end: string;
+}
+
+/** Where a board's running sprint stands. Mirrors `SprintRead`. */
+export interface SprintRead {
+  view_id: string;
+  sprint: SprintRef | null;
+  next_sprint: SprintRef | null;
+  day: number | null;
+  days: number | null;
+  unit: "points" | "records";
+  total: number;
+  done: number;
+  records: number;
+  open_records: { record_id: string; revision: number }[];
+  burndown: { day: string; remaining: number; ideal: number }[];
+  assignees: { user_id: string | null; total: number; done: number }[];
+  capped: boolean;
+}
+
+export interface SprintComplete {
+  sprint_id: string;
+  move_to: string | null;
+  records: { record_id: string; expected_revision: number }[];
+}
+
+export interface SprintCompleteResult {
+  moved: string[];
+  failed: {
+    record_id: string;
+    code: "revision_conflict" | "not_found" | "not_in_sprint" | "refused";
+    message: string;
+  }[];
+}
+
+export type TimelineScale = "week" | "month" | "quarter";
+
+export interface TimelineConfig {
+  /** A live `date` or `datetime` column: where a bar starts. */
+  start_field: string;
+  /** A live column of the start's type: where a bar ends. Only an end makes a marker. */
+  end_field: string;
+  title_field: string | null;
+  /** A live `single_select` or `link` column the rows group by. */
+  group_by: string | null;
+  /** A live `single_select` column; an option coloured yellow marks its records at risk. */
+  status_field: string | null;
+  /** A live person or agent column shown beside each row. */
+  owner_field: string | null;
+  /** A live number, integer or rollup column holding 0 to 100. */
+  progress_field: string | null;
+  /** A live `link` column to this same table naming what blocks a record. */
+  dependency_field: string | null;
+  /** A live `boolean` column: a marker with it set draws a line across the view. */
+  line_field: string | null;
+  scale: TimelineScale;
+}
+
+export interface TimelineItem {
+  record: RecordRead;
+  title: string;
+  shape: "bar" | "marker" | "unscheduled";
+}
+
+export interface TimelineRead {
+  view_id: string;
+  items: TimelineItem[];
+  capped: boolean;
+  unscheduled: TimelineItem[];
+  unscheduled_total: number;
+}
+
+export type CalendarMode = "month" | "week" | "day";
+
+/** Something drawn under a calendar, read-only: another table's calendar, my tasks, agent runs. */
+export type CalendarLayer =
+  { kind: "view"; view_id: string } | { kind: "my_tasks" } | { kind: "agent_runs" };
+
+export interface CalendarConfig {
+  /** A live `date` or `datetime` column: where a record starts. */
+  date_field: string;
+  /** A live column of the start's type: where a multi-day record ends. */
+  end_field: string | null;
+  /** The column a record is titled by; `null` uses its first text. */
+  title_field: string | null;
+  /** A live `single_select` column whose option colours the record. */
+  color_by: string | null;
+  mode: CalendarMode;
+  layers: CalendarLayer[];
+}
+
+export interface CalendarRecord {
+  id: string;
+  revision: number;
+  title: string;
+  /** As stored: `YYYY-MM-DD` for a date column, an ISO instant for a datetime one. */
+  start: string;
+  end: string | null;
+  color: OptionColor | null;
+}
+
+export interface CalendarAgentRun {
+  trigger_id: string;
+  agent_id: string;
+  agent_name: string;
+  agent_slug: string | null;
+  agent_has_avatar: boolean;
+  agent_avatar_color: number | null;
+  one_shot: boolean;
+  expected_seconds: number | null;
+  task_id: string | null;
+  task_table_id: string | null;
+  can_run: boolean;
+  /** A task's scheduled work, moved by changing the task's start. */
+  can_move: boolean;
+}
+
+export interface CalendarLayerItem {
+  id: string;
+  title: string;
+  start: string;
+  end: string | null;
+  color: OptionColor | null;
+  table_id: string | null;
+  record_id: string | null;
+  run: CalendarAgentRun | null;
+}
+
+export interface CalendarLayerRead {
+  key: string;
+  kind: CalendarLayer["kind"];
+  /** The other table's name for a view layer; empty for the built-in ones and hidden ones. */
+  label: string;
+  /** False when the viewer may not read what it shows: it is left out. */
+  available: boolean;
+  capped: boolean;
+  items: CalendarLayerItem[];
+}
+
+/** A CSV file imported in the background, and how far it got. */
+export interface TableImport {
+  id: string;
+  table_id: string;
+  created_by: string | null;
+  file_name: string;
+  size_bytes: number;
+  /** How much of the file has been uploaded. */
+  received_bytes: number;
+  /** How long every part but the last is. */
+  part_bytes: number;
+  state: "uploading" | "running" | "done" | "stopped";
+  stop_reason: "asked" | "limit" | "access" | "unreadable" | "expired" | "failed" | null;
+  /** How many of the file's bytes have been imported. */
+  offset: number;
+  /** Rows read so far, the header not counted. */
+  rows: number;
+  created: number;
+  updated: number;
+  refused: number;
+  /** The first rows refused, with their line in the file. */
+  failures: { line: number; message: string }[];
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface TableImports {
+  /** Newest first. */
+  imports: TableImport[];
+  records: number;
+  record_limit: number;
+  max_bytes: number;
+  part_bytes: number;
+}
+
+export interface ImportCreate {
+  file_name: string;
+  size_bytes: number;
+  delimiter: "," | ";";
+  /** Per file column: a column id, `external_id`, or null for one not imported. */
+  mapping: (string | null)[];
+  update_existing: boolean;
+  /** The IANA zone a timestamp without an offset is read in, as `Date.parse` reads it here. */
+  time_zone: string;
+}
+
+export interface CalendarRead {
+  view_id: string;
+  /** The column each record's `start` was read from: what a drag writes, whatever is chosen since. */
+  date_field: string;
+  /** The column each record's `end` was read from, if any. */
+  end_field: string | null;
+  records: CalendarRecord[];
+  capped: boolean;
+  /** Records the view matches that have no start date. */
+  undated: number;
+  layers: CalendarLayerRead[];
 }
 
 export interface TableViewRead {
@@ -515,4 +959,106 @@ export interface TableTriggerAdmission {
 export interface TableTriggerAdmissionList {
   items: TableTriggerAdmission[];
   total: number;
+}
+
+/** One change to a record, newest first; an update names only the cells it changed. */
+export interface RecordRevision {
+  revision: number;
+  operation: "create" | "update";
+  at: string;
+  actor: RecordSource | null;
+  /** An update's changed cells as they were; a cell absent here was empty. */
+  before: Record<string, CellValue>;
+  after: Record<string, CellValue>;
+}
+
+export interface RecordRevisionList {
+  items: RecordRevision[];
+  has_more: boolean;
+}
+
+export interface CommentMention {
+  id: string;
+  name: string;
+}
+
+export interface RecordComment {
+  id: string;
+  record_id: string;
+  /** The first comment of its thread; `null` on a thread's first comment. */
+  parent_id: string | null;
+  body: string;
+  author: RecordSource;
+  mentions: CommentMention[];
+  created_at: string;
+  edited_at: string | null;
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
+export interface RecordCommentList {
+  items: RecordComment[];
+  has_more: boolean;
+}
+
+export interface RecordCommentCreate {
+  body: string;
+  parent_id?: string | null;
+  mentions?: string[];
+  /** An agent the comment asks with `@`; its answer waits for the asker to post it. */
+  ask_agent_id?: string;
+}
+
+export interface RecordCommentUpdate {
+  body: string;
+  mentions?: string[];
+}
+
+export interface RecordCommentWrite {
+  comment: RecordComment;
+  /** People the comment named who cannot open the table, so were not told. */
+  unreached: string[];
+  /** The run answering a comment that asked an agent. */
+  asked?: RunRequestRead | null;
+}
+
+/** An agent the caller asked in a record's comments, its answer awaiting them. */
+export interface RecordCommentAnswer {
+  request: RunRequestRead;
+  agent_id: string;
+  /** Empty once the agent is deleted. */
+  agent_name: string;
+  thread_id: string;
+}
+
+export interface RecordCommentAnswerList {
+  items: RecordCommentAnswer[];
+}
+
+/** A record that reads as a page, found by its title. Mirrors `PageHit`. */
+export interface PageHit {
+  table_id: string;
+  table_name: string;
+  record_id: string;
+  title: string;
+}
+
+export interface PageSearch {
+  items: PageHit[];
+  has_more: boolean;
+}
+
+export interface LinkedFromRecord {
+  table_id: string;
+  table_name: string;
+  column_id: string;
+  column_label: string;
+  record_id: string;
+  title: string;
+}
+
+export interface RecordLinkedFrom {
+  records: LinkedFromRecord[];
+  projects: { id: string; name: string }[];
+  has_more: boolean;
 }

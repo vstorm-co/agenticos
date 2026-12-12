@@ -37,7 +37,7 @@ export function PaginationFooter({
  * `list-controls.tsx`, which pages a list the client already holds.
  *
  * One control instead of the three dialects the admin pages grew (#284):
- * a "showing X–Y of N" range, chevron buttons, nothing when there is nothing.
+ * a "showing X–Y of N" range, chevron buttons, nothing when there is one page.
  * The page-size select stays in the caller's toolbar — which sizes a page
  * offers is the page's decision, which page is shown is this control's.
  */
@@ -47,20 +47,19 @@ export function PaginationBar({
   total,
   isLoading,
   onPage,
-  showSinglePage = false,
 }: {
   page: number;
   pageSize: number;
   total: number;
   isLoading?: boolean;
-  /** Keep the footer visible for a primary list, including zero records. */
-  showSinglePage?: boolean;
   onPage: (page: number) => void;
 }) {
   const tc = useTranslations("common");
-  if (total === 0 && !showSinglePage) return null;
-
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  // One page has nowhere to go: "1–3 of 3" and a disabled "1 / 1" only took a
+  // phone's last lines. A page past the last still shows the way back.
+  if (pageCount <= 1 && page === 0) return null;
+
   const start = total === 0 ? 0 : page * pageSize + 1;
   const end = Math.min(total, (page + 1) * pageSize);
 

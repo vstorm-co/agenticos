@@ -32,14 +32,18 @@ it("shows inheritance and prevents personal choices from bypassing availability"
     );
   }
   render(<Harness />);
-  expect(screen.getByRole("combobox", { name: "Inbox preview" })).toBeDisabled();
+  const inbox = screen.getByRole("switch", { name: "Inbox preview" });
+  expect(inbox).toBeDisabled();
+  expect(inbox).not.toBeChecked();
   expect(screen.getByText("Unavailable for this deployment.")).toBeVisible();
-  const greeting = screen.getByRole("combobox", { name: "Welcome greeting" });
-  expect(greeting).toHaveTextContent("Inherit (hidden)");
+  // Nothing stored: the switch shows the organization's default, here off.
+  const greeting = screen.getByRole("switch", { name: "Welcome greeting" });
+  expect(greeting).not.toBeChecked();
   await userEvent.click(greeting);
-  await userEvent.click(screen.getByRole("option", { name: "Show" }));
   expect(change).toHaveBeenLastCalledWith("greeting", true);
-  await userEvent.click(greeting);
-  await userEvent.click(screen.getByRole("option", { name: "Inherit (hidden)" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Use the default for Welcome greeting" }),
+  );
   expect(change).toHaveBeenLastCalledWith("greeting", null);
+  expect(screen.getByRole("switch", { name: "Welcome greeting" })).not.toBeChecked();
 });

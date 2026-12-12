@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { PresenceBadge } from "@/components/agents/presence-badge";
+import { PresenceRing } from "@/components/agents/presence-ring";
+import { blobLook } from "@/lib/avatar-blob";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import type { AvatarMood } from "@/components/ui/avatar-face";
@@ -105,6 +106,11 @@ function doing(
   }
 }
 
+/** What one run is doing, in a few words: the step it is in, or that it waits on the reader. */
+export function presenceLine(run: PresenceRun, t: Translate, tTools: Translate): string {
+  return doing(run, t, tTools, () => "", true);
+}
+
 /** Where one run happens, named for a person: in its project, where it has one. */
 function where(run: PresenceRun, t: Translate, nameOf: (id: string) => string | null): string {
   let place: string;
@@ -130,8 +136,9 @@ function liveViewPath(run: PresenceRun): string | null {
  * Pinned, recent, and any agent at work on the reader's behalf or waiting on
  * them, most demanding first - the order and the states come from the server
  * (`GET /agents/presence`). A row opens where the work is: the conversation of
- * its most demanding run, the run itself when it has no conversation, and a new
- * chat with the agent when it is idle. Resting on a row lists every run it
+ * its most demanding run, the run itself when it has no conversation, and - when
+ * it is idle - the reader's last chat with it, a new one when there is none, or
+ * a draft's builder. Resting on a row lists every run it
  * stands for, each opening its own place.
  *
  * A person keeps many chats with one agent, and a routine writes either to a
@@ -139,6 +146,30 @@ function liveViewPath(run: PresenceRun): string | null {
  * whichever it was, so opening a run always lands in its chat. A new chat with
  * the agent stays one click away on every row, busy or not.
  */
+/** The state in words for a screen reader and a hover: a quiet draft is a draft, a
+ * quiet published agent is ready. */
+function stateLabel(agent: AgentPresence, t: Translate): string {
+  if (agent.state !== "idle") return t(`state.${agent.state}`);
+  return agent.draft ? t("draft") : t("ready");
+}
+
+/**
+ * Where a click on an agent with nothing under way lands: a draft in its builder,
+ * since nobody chats with an unpublished agent; otherwise the reader's last chat
+ * with it, and a new one when there is none. A new chat stays on the row's pen.
+ */
+function useOpenQuiet(
+  onOpenConversation: (conversationId: string) => void,
+  onStartWith: (agentId: string) => void,
+): (agent: AgentPresence) => void {
+  const router = useRouter();
+  return (agent) => {
+    if (agent.draft) router.push(ROUTES.AGENT_DETAIL(agent.agent_id));
+    else if (agent.last_conversation_id) onOpenConversation(agent.last_conversation_id);
+    else onStartWith(agent.agent_id);
+  };
+}
+
 /** The reader's agents, asked again whenever another conversation opens. */
 function usePresenceItems(currentConversationId: string | null): AgentPresence[] {
   const { data, refetch } = useAgentPresence();
@@ -173,13 +204,18 @@ export function AgentPresenceRail({
   // The same agents the folded-open list starts with; the quiet rest are a
   // click away there, and a column of faces nobody is waiting on is noise here.
   const items = shownAgents(usePresenceItems(currentConversationId));
+  const openQuiet = useOpenQuiet(onOpenConversation, onStartWith);
   if (items.length === 0) return null;
   return (
     <>
       <ul aria-label={t("heading")} className="flex flex-col items-center gap-0.5" data-agent-rail>
         {items.map((agent) => {
           const top = agent.runs[0];
-          const status = top ? doing(top, t, tTools, action) : t(`state.${agent.state}`);
+          const doingNow = top ? doing(top, t, tTools, action) : stateLabel(agent, t);
+          const status =
+            agent.runs.length > 1
+              ? `${doingNow} · ${t("runCount", { count: agent.runs.length })}`
+              : doingNow;
           return (
             <li key={agent.agent_id}>
               <IconTooltip label={`${agent.name} · ${status}`}>
@@ -188,13 +224,18 @@ export function AgentPresenceRail({
                   data-agent-rail-face={agent.agent_id}
                   aria-label={`${agent.name}, ${status}`}
                   onClick={() => {
-                    if (!top) onStartWith(agent.agent_id);
+                    if (!top) openQuiet(agent);
                     else if (top.conversation_id) onOpenConversation(top.conversation_id);
                     else router.push(`${ROUTES.RUNS}?run=${top.run_id}`);
                   }}
                   className="hover:bg-foreground/5 flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                 >
-                  <PresenceBadge state={agent.state} label={t(`state.${agent.state}`)}>
+                  <PresenceRing
+                    state={agent.state}
+                    label={stateLabel(agent, t)}
+                    draft={agent.draft}
+                    color={blobLook(agent.slug, agent.avatar_color).body}
+                  >
                     <AgentAvatar
                       agentId={agent.agent_id}
                       slug={agent.slug}
@@ -204,7 +245,7 @@ export function AgentPresenceRail({
                       className="size-7"
                       mood={MOOD[agent.state]}
                     />
-                  </PresenceBadge>
+                  </PresenceRing>
                 </button>
               </IconTooltip>
             </li>
@@ -331,6 +372,7 @@ function AgentRow({
   };
 
   const top = agent.runs[0];
+  const openQuiet = useOpenQuiet(onOpenConversation, onStartWith);
   const goTo = (run: PresenceRun) => {
     setOpen(false);
     if (run.conversation_id) onOpenConversation(run.conversation_id);
@@ -338,7 +380,7 @@ function AgentRow({
   };
   const elapsed = (run: PresenceRun) =>
     formatElapsed(now - Date.parse(run.step_started_at ?? run.started_at), tSteps);
-  const status = top ? doing(top, t, tTools, action) : "";
+  const status = top ? doing(top, t, tTools, action) : agent.draft ? t("draft") : "";
   const via = top?.place === "delegation" ? where(top, t, nameOf) : (top?.project_name ?? null);
   const screen = agent.runs.find((run) => run.live_view !== null);
   const watch = (run: PresenceRun) => {
@@ -363,7 +405,7 @@ function AgentRow({
           <button
             type="button"
             data-agent-row={agent.agent_id}
-            onClick={() => (top ? goTo(top) : onStartWith(agent.agent_id))}
+            onClick={() => (top ? goTo(top) : openQuiet(agent))}
             // The runs open on a resting pointer; from the keyboard, on the
             // right arrow, as a submenu does, and focus moves into them.
             aria-haspopup={agent.runs.length > 0 ? "dialog" : undefined}
@@ -381,7 +423,12 @@ function AgentRow({
               screen ? "pr-28" : "pr-24",
             )}
           >
-            <PresenceBadge state={agent.state} label={t(`state.${agent.state}`)}>
+            <PresenceRing
+              state={agent.state}
+              label={stateLabel(agent, t)}
+              draft={agent.draft}
+              color={blobLook(agent.slug, agent.avatar_color).body}
+            >
               <AgentAvatar
                 agentId={agent.agent_id}
                 slug={agent.slug}
@@ -391,10 +438,21 @@ function AgentRow({
                 className="size-7"
                 mood={MOOD[agent.state]}
               />
-            </PresenceBadge>
+            </PresenceRing>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 text-sm">
                 <span className="truncate">{agent.name}</span>
+                {/* Two chats or a chat and a routine at once read as one agent
+                    otherwise; the runs themselves are on the popover. */}
+                {agent.runs.length > 1 && (
+                  <span
+                    data-agent-run-count
+                    className="bg-foreground/[0.07] text-muted-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums"
+                  >
+                    <span aria-hidden>×{agent.runs.length}</span>
+                    <span className="sr-only">{t("runCount", { count: agent.runs.length })}</span>
+                  </span>
+                )}
                 {screen && (
                   <Monitor
                     className="text-muted-foreground size-3.5 shrink-0 group-focus-within/agent:hidden group-hover/agent:hidden"
@@ -411,28 +469,21 @@ function AgentRow({
                       ? "text-warning-ink"
                       : agent.state === "stopped"
                         ? "text-destructive"
-                        : "text-muted-foreground",
+                        : agent.state === "done"
+                          ? "text-success-ink"
+                          : "text-muted-foreground",
+                    // What it is doing, with a light passing over it while it does.
+                    inFlight(agent.state) && "shimmer-text",
                   )}
                 >
                   {via ? t("statusVia", { status, via }) : status}
-                  {agent.state === "thinking" && (
-                    <span className="typing-dots ml-1 py-0! align-middle" aria-hidden>
-                      <i className="size-1!" />
-                      <i className="size-1!" />
-                      <i className="size-1!" />
-                    </span>
-                  )}
                 </span>
               )}
             </span>
           </button>
         </PopoverAnchor>
         <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1 text-xs tabular-nums group-focus-within/agent:hidden group-hover/agent:hidden">
-          {top && inFlight(top.state)
-            ? elapsed(top)
-            : agent.runs.length > 1
-              ? t("more", { count: agent.runs.length - 1 })
-              : null}
+          {top && inFlight(top.state) ? elapsed(top) : null}
         </span>
         <span className="absolute top-1/2 right-1 hidden -translate-y-1/2 items-center group-focus-within/agent:flex group-hover/agent:flex">
           {screen && (
@@ -444,13 +495,16 @@ function AgentRow({
               <Monitor />
             </IconButton>
           )}
-          <IconButton
-            className="size-7"
-            aria-label={t("newChatWith", { name: agent.name })}
-            onClick={() => onStartWith(agent.agent_id)}
-          >
-            <SquarePen />
-          </IconButton>
+          {/* A draft has no chat to start: its row opens the builder. */}
+          {!agent.draft && (
+            <IconButton
+              className="size-7"
+              aria-label={t("newChatWith", { name: agent.name })}
+              onClick={() => onStartWith(agent.agent_id)}
+            >
+              <SquarePen />
+            </IconButton>
+          )}
           <IconButton
             className="size-7"
             aria-label={

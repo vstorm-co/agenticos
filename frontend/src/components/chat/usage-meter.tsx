@@ -227,6 +227,27 @@ export function UsageReadings({ readings }: { readings: UsageReadingsState }) {
   );
 }
 
+/**
+ * The readings in a few characters, for the closed row of the chat's menu:
+ * how full the context is and what the conversation has cost, when costs show.
+ */
+export function UsageSummary({ readings }: { readings: UsageReadingsState }) {
+  const t = useTranslations("chat.usage");
+  const money = useMoney();
+  const locale = useLocale();
+  const { context, visibleTotal } = readings;
+  const parts: string[] = [];
+  if (context !== null) parts.push(t("percent", { percent: share(context.percent) }));
+  if (visibleTotal !== null) {
+    const cost = money.amount(visibleTotal.cost_usd) ?? 0;
+    const decimals = cost === 0 || Math.abs(cost) >= 0.01 ? 2 : 4;
+    parts.push(money.format(visibleTotal.cost_usd, locale, decimals));
+  }
+  if (parts.length === 0) return null;
+  // i18n-exempt: a separator between two figures, not copy.
+  return <>{parts.join(" · ")}</>;
+}
+
 const RING_TONE: Record<Level, string> = {
   calm: "text-muted-foreground",
   warning: "text-warning",

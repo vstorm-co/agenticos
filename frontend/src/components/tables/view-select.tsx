@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   Input,
   Select,
   SelectContent,
@@ -154,6 +155,7 @@ export function ViewSelect({
   meId,
   canCreate,
   matching,
+  extraItems,
 }: {
   kind: ViewKind;
   views: TableViewRead[];
@@ -173,6 +175,12 @@ export function ViewSelect({
    * is known; counting every view would be a request per view nobody asked for.
    */
   matching?: RecordCount | null;
+  /**
+   * Rows for the table itself, after the view's own: where the table has no
+   * header of its own (a project's Tasks tab), its actions share this one menu
+   * rather than a second "…" beside it.
+   */
+  extraItems?: ReactNode;
 }) {
   const t = useTranslations("pages.tables.views");
   const [createOpen, setCreateOpen] = useState(false);
@@ -181,6 +189,10 @@ export function ViewSelect({
   const [deleting, setDeleting] = useState<TableViewRead | null>(null);
 
   const active = views.find((view) => view.id === activeViewId) ?? null;
+  // New, share, rename and delete live in one menu beside the picker: four
+  // buttons of their own wrapped the toolbar onto a second row.
+  const viewItems = canCreate || Boolean(active?.can_manage) || Boolean(active?.can_delete);
+  const menu = viewItems || Boolean(extraItems);
 
   return (
     <div className="min-w-0 flex-1 sm:flex-none">
@@ -195,15 +207,14 @@ export function ViewSelect({
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-48 sm:flex-none",
-                (canCreate || active?.can_manage || active?.can_delete) && "max-sm:rounded-r-none",
-                canCreate && "sm:rounded-r-none",
+                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-40 sm:flex-none",
+                menu && "rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
             >
               <SelectValue placeholder={t("unsavedView")} />
-              {/* The page header counts the table's records; on the narrowest phone the
-                  view's name needs the room more than this view's count. */}
+              {/* How many records this view shows - the page's only count of them. On
+                  the narrowest phone the view's name needs the room more. */}
               {matching && (
                 <span className="text-muted-foreground shrink-0 text-xs tabular-nums max-[359px]:hidden">
                   {t(matching.capped ? "countCapped" : "count", { count: matching.count })}
@@ -219,14 +230,15 @@ export function ViewSelect({
               ))}
             </SelectContent>
           </Select>
-          {(active?.can_manage || active?.can_delete) && (
+          {menu && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
+                  data-tour="table-view-new"
                   aria-label={t("label")}
                   title={t("label")}
-                  className="border-input text-muted-foreground hover:bg-accent focus-visible:outline-foreground/60 touch-hit flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+                  className="border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-foreground/60 touch-hit flex min-h-10 min-w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-0"
                 >
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
@@ -243,7 +255,7 @@ export function ViewSelect({
                     {t("newView")}
                   </DropdownMenuItem>
                 )}
-                {active.can_manage && active.owner_user_id === meId && (
+                {active?.can_manage && active.owner_user_id === meId && (
                   <DropdownMenuItem
                     onSelect={() =>
                       void onSetVisibility(
@@ -260,13 +272,13 @@ export function ViewSelect({
                     {active.visibility === "private" ? t("makeShared") : t("makePrivate")}
                   </DropdownMenuItem>
                 )}
-                {active.can_manage && (
+                {active?.can_manage && (
                   <DropdownMenuItem onSelect={() => setRenaming(active)}>
                     <Pencil className="size-4" />
                     {t("rename")}
                   </DropdownMenuItem>
                 )}
-                {active.can_delete && (
+                {active?.can_delete && (
                   <DropdownMenuItem
                     className="text-destructive"
                     onSelect={() => setDeleting(active)}
@@ -275,78 +287,16 @@ export function ViewSelect({
                     {t("delete")}
                   </DropdownMenuItem>
                 )}
+                {extraItems && (
+                  <>
+                    {viewItems && <DropdownMenuSeparator />}
+                    {extraItems}
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {canCreate && (
-            <button
-              type="button"
-              data-tour="table-view-new"
-              onClick={() => {
-                setDraftVisibility("private");
-                setCreateOpen(true);
-              }}
-              aria-label={t("newView")}
-              title={t("newView")}
-              className={cn(
-                "border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit touch:min-w-10 flex w-9 shrink-0 touch-manipulation items-center justify-center rounded-r-lg border border-l-0 outline-none focus-visible:ring-2",
-                (active?.can_manage || active?.can_delete) && "max-sm:hidden",
-              )}
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          )}
         </div>
-        {/* The owner's alone: an admin may manage anyone's view, but sharing a
-            person's own filters is theirs to choose. */}
-        {active?.can_manage && active.owner_user_id === meId && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground h-8 gap-1.5 px-2 text-xs max-sm:hidden"
-            title={active.visibility === "private" ? t("makeShared") : t("makePrivate")}
-            onClick={() =>
-              void onSetVisibility(
-                active.id,
-                active.visibility === "private" ? "shared" : "private",
-              )
-            }
-          >
-            {active.visibility === "private" ? (
-              <Lock className="h-3.5 w-3.5" aria-hidden />
-            ) : (
-              <Users className="h-3.5 w-3.5" aria-hidden />
-            )}
-            {active.visibility === "private" ? t("private") : t("shared")}
-          </Button>
-        )}
-        {active?.can_manage && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground size-8 max-sm:hidden"
-            aria-label={t("rename")}
-            title={t("rename")}
-            onClick={() => setRenaming(active)}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-        )}
-        {active?.can_delete && (
-          <Button
-            type="button"
-            variant="destructive-ghost"
-            size="icon"
-            className="size-8 max-sm:hidden"
-            aria-label={t("delete")}
-            title={t("delete")}
-            onClick={() => setDeleting(active)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
       </div>
 
       <ViewNameDialog

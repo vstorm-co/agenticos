@@ -16,18 +16,10 @@ This module imports nothing from `app`.
 """
 
 from collections.abc import Awaitable, Callable
-from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
-
-released_call: ContextVar[str | None] = ContextVar("released_call", default=None)
-"""The id of the tool call running because a capability released it unasked.
-
-Set by the gate around a call a capability's `released_when` let run without a
-person's answer, so the tool can hold the call to what released it.
-"""
 
 
 class ApprovalMode(StrEnum):
@@ -143,6 +135,14 @@ class ApprovalPending:
 # A union rather than one class with a status field: "granted without arguments"
 # and "rejected with arguments" are states that should not be expressible.
 ApprovalDecision = ApprovalGranted | ApprovalRejected | ApprovalPending
+
+
+NOBODY_WAITS = (
+    "nobody is following this run to approve it. Do not wait for a decision: finish the "
+    "rest of the work, and put what this call would have sent, written or saved in your "
+    "answer, word for word, so the person can do it themselves"
+)
+"""Why an unattended run's gated call was refused rather than parked (#3959)."""
 
 
 def refusal(tool_name: str, reason: str) -> str:

@@ -11,7 +11,6 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { useAgents } from "@/hooks/use-agents";
 import { useAssistant } from "@/hooks/use-assistant";
 import { useRouter } from "@/lib/locale-navigation";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { Onboarding } from "@/lib/onboarding-api";
 import { StartSetup } from "./start-setup";
 import styles from "./start-experience.module.css";
@@ -24,7 +23,8 @@ export function StartLaunch({ data }: { data: Onboarding }) {
   const setupButton = useRef<HTMLButtonElement>(null);
   const starterHeading = useRef<HTMLHeadingElement>(null);
   const agents = useAgents();
-  const assistant = useAssistant();
+  const { assistant } = useAssistant();
+  const architect = assistant?.agent_id ? { ...assistant, agent_id: assistant.agent_id } : null;
   const router = useRouter();
   // Older published installations predate the provenance marker. Their canonical
   // slug identifies the card only; the server's runnable list still authorizes it.
@@ -89,47 +89,40 @@ export function StartLaunch({ data }: { data: Onboarding }) {
             </div>
           )}
         </article>
-        <article className={styles.agentCard} data-start-launch-agent="architect">
-          <span className={styles.agentFace}>
-            <AvatarFace seed={assistant.assistant?.slug ?? "architect"} />
-          </span>
-          <div>
-            <span className={styles.eyebrow}>{t("builderPartner")}</span>
-            <h2>{assistant.assistant?.name ?? t("architectName")}</h2>
-            <p>{t("architectBody")}</p>
-          </div>
-          {assistant.isLoading ? (
-            <LoadingState variant="pending" className="min-h-10 w-full justify-start" />
-          ) : assistant.error ? (
-            <ErrorState
-              title={t("agentsFailed")}
-              cta={{ label: t("retry"), onClick: assistant.retry }}
-            />
-          ) : assistant.assistant?.can_use && assistant.assistant.status === "ready" ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                useArchitectAskStore.getState().open();
-                router.push("/chat");
-              }}
-            >
-              <Wrench size={16} aria-hidden />
-              {t("openArchitect")}
-            </Button>
-          ) : (
+        {/* The Architect is off by default: its card is for an organization that switched it on. */}
+        {architect && (
+          <article className={styles.agentCard} data-start-launch-agent="architect">
+            <span className={styles.agentFace}>
+              <AvatarFace seed={architect.slug ?? "architect"} />
+            </span>
             <div>
-              <p className={styles.connectionFootnote}>{t("architectUnavailable")}</p>
-              {assistant.assistant?.can_configure && assistant.assistant.agent_id && (
-                <Link
-                  className="mt-3 inline-flex text-sm underline underline-offset-4"
-                  href={ROUTES.AGENT_DETAIL(assistant.assistant.agent_id)}
-                >
-                  {t("configureArchitect")}
-                </Link>
-              )}
+              <span className={styles.eyebrow}>{t("builderPartner")}</span>
+              <h2>{architect.name}</h2>
+              <p>{t("architectBody")}</p>
             </div>
-          )}
-        </article>
+            {architect.can_use && architect.status === "ready" ? (
+              <Button
+                variant="outline"
+                onClick={() => router.push(`/chat?with=${encodeURIComponent(architect.agent_id)}`)}
+              >
+                <Wrench size={16} aria-hidden />
+                {t("openArchitect")}
+              </Button>
+            ) : (
+              <div>
+                <p className={styles.connectionFootnote}>{t("architectUnavailable")}</p>
+                {architect.can_configure && (
+                  <Link
+                    className="mt-3 inline-flex text-sm underline underline-offset-4"
+                    href={ROUTES.AGENT_DETAIL(architect.agent_id)}
+                  >
+                    {t("configureArchitect")}
+                  </Link>
+                )}
+              </div>
+            )}
+          </article>
+        )}
       </div>
       {data.can_prepare && (
         <StartSetup

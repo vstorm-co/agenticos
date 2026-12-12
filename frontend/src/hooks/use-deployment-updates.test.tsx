@@ -10,7 +10,13 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
 });
-const state = { configured: true, reachable: true, pipeline_url: null, operation: null };
+const state = {
+  configured: true,
+  reachable: true,
+  pipeline_url: null,
+  managed_by: null,
+  operation: null,
+};
 const operation = {
   id: "a".repeat(32),
   version: "1.33.0",

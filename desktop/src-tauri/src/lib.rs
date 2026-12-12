@@ -239,12 +239,12 @@ fn reachable(server: &Url) -> Result<(), String> {
     }
 }
 
-/// The console's own first page. Not the server's root, which sends everyone to
+/// The console's own first page, the chat, where signing in lands too. Not the server's root, which sends everyone to
 /// the sign-in form whether or not they are signed in: the shell keeps its
 /// session in its cookies, and opening on the form made a signed-in person sign
 /// in again on every launch. Somebody signed out is sent on to the form from here.
 fn home(server: &Url) -> Url {
-    server.join("dashboard").unwrap_or_else(|_| server.clone())
+    server.join("chat").unwrap_or_else(|_| server.clone())
 }
 
 /// The stored server when it answers; otherwise the connect page, with the reason.
@@ -2163,9 +2163,9 @@ mod tests {
     }
 
     #[test]
-    fn the_console_opens_on_its_dashboard_not_the_sign_in_form() {
+    fn the_console_opens_on_its_chat_not_the_sign_in_form() {
         let server = Url::parse("https://agenticos.acme.com/").unwrap();
-        assert_eq!(super::home(&server).as_str(), "https://agenticos.acme.com/dashboard");
+        assert_eq!(super::home(&server).as_str(), "https://agenticos.acme.com/chat");
     }
 
     #[test]

@@ -36,19 +36,37 @@ from app.services.access import (
     WORKFLOW,
 )
 
-agent_sharing_router = build_sharing_router(resource_type=AGENT, load=load_agent)
-collection_sharing_router = build_sharing_router(resource_type=COLLECTION, load=load_collection)
-skill_sharing_router = build_sharing_router(resource_type=SKILL, load=load_skill)
-context_sharing_router = build_sharing_router(resource_type=CONTEXT, load=load_context)
+agent_sharing_router = build_sharing_router(
+    resource_type=AGENT, load=load_agent, platform_tools=True
+)
+collection_sharing_router = build_sharing_router(
+    resource_type=COLLECTION, load=load_collection, platform_tools=True
+)
+skill_sharing_router = build_sharing_router(
+    resource_type=SKILL, load=load_skill, platform_tools=True
+)
+context_sharing_router = build_sharing_router(
+    resource_type=CONTEXT, load=load_context, platform_tools=True
+)
 secret_sharing_router = build_sharing_router(resource_type=SECRET, load=load_secret)
-table_sharing_router = build_sharing_router(resource_type=TABLE, load=load_table)
-workflow_sharing_router = build_sharing_router(resource_type=WORKFLOW, load=load_workflow)
-artifact_sharing_router = build_sharing_router(resource_type=ARTIFACT, load=load_artifact)
-dataset_sharing_router = build_sharing_router(resource_type=DATASET, load=load_dataset)
+table_sharing_router = build_sharing_router(
+    resource_type=TABLE, load=load_table, platform_tools=True
+)
+workflow_sharing_router = build_sharing_router(
+    resource_type=WORKFLOW, load=load_workflow, platform_tools=True
+)
+artifact_sharing_router = build_sharing_router(
+    resource_type=ARTIFACT, load=load_artifact, platform_tools=True
+)
+dataset_sharing_router = build_sharing_router(
+    resource_type=DATASET, load=load_dataset, platform_tools=True
+)
 mcp_connection_sharing_router = build_sharing_router(
     resource_type=MCP_CONNECTION, load=load_mcp_connection
 )
-project_sharing_router = build_sharing_router(resource_type=PROJECT, load=load_project)
+project_sharing_router = build_sharing_router(
+    resource_type=PROJECT, load=load_project, platform_tools=True
+)
 
 event_source_sharing_router = build_sharing_router(
     resource_type=EVENT_SOURCE, load=load_event_source

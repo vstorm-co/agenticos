@@ -1,8 +1,8 @@
 "use client";
 
-import { ProjectAvatar } from "@/components/projects/project-avatar";
+import { ProjectAvatar, splitLeadingEmoji } from "@/components/projects/project-avatar";
 
-import { use, useId } from "react";
+import { use, useId, useState } from "react";
 import Link from "next/link";
 import { Plus, AppWindow, Layers, ListChecks, ListTodo, Settings } from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
@@ -20,7 +20,7 @@ import { ProjectFiles } from "@/components/projects/project-files";
 import { ProjectTasks } from "@/components/projects/project-tasks";
 import { ProjectSettings } from "@/components/projects/project-settings";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
-import { AudienceChip } from "@/components/sharing/audience-chip";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import { ErrorState, LoadingState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -46,9 +46,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const tNav = useTranslations("nav");
   const tTasks = useTranslations("durableTasks");
   const { project, isLoading, error } = useProject(id);
+  const access = useAudienceAccess(project?.visibility, project?.shared_groups);
   const chatCount = useProjectChatCount(id) ?? project?.chat_count;
+  // "Chats 0" over "No chats yet" said it twice.
+  const chatsCounted = project !== undefined && (chatCount ?? 0) > 0;
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "chats";
+  // The Tasks tab puts its board's New task here, in place of New chat.
+  const [taskActions, setTaskActions] = useState<HTMLElement | null>(null);
 
   // A missing or private project is a way back to the list, not "Something went
   // wrong" with nowhere to go.
@@ -69,32 +74,29 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           // Projects" read as a page about the list.
           { label: project?.name ?? "" },
         ]}
-        title={
-          <span className="flex items-center gap-3">
-            {project ? (
-              <ProjectAvatar name={project.name} size="lg" />
-            ) : (
-              <Skeleton className="size-10 rounded-xl" />
-            )}
-            {project?.name ?? (
-              <span
-                aria-hidden
-                className="bg-muted inline-block h-7 w-48 animate-pulse rounded-md"
-              />
-            )}
-          </span>
-        }
-        description={project?.description ?? undefined}
-        badges={
+        icon={
           project ? (
-            <AudienceChip visibility={project.visibility} groups={project.shared_groups} />
+            <ProjectAvatar name={project.name} size="lg" />
           ) : (
-            <Skeleton className="h-5 w-20" />
+            <Skeleton className="size-10 rounded-xl" />
           )
         }
+        access={access}
+        title={
+          (project && splitLeadingEmoji(project.name).rest) ?? (
+            <span aria-hidden className="bg-muted inline-block h-7 w-48 animate-pulse rounded-md" />
+          )
+        }
+        description={project?.description ?? undefined}
         secondaryActions={
           project && (
             <>
+              {/* Beside Share rather than New chat: on a phone it is a row of
+                  the "…" menu, and New chat is the header's one button. */}
+              {project.can_use &&
+                !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
+                  <ProjectTrackingControl project={project} />
+                )}
               <ShareResourceButton
                 resourceType="project"
                 resourceId={project.id}
@@ -106,21 +108,21 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         }
         actions={
           project ? (
-            <>
-              {project.can_use &&
-                !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
-                  <ProjectTrackingControl project={project} />
-                )}
-              {project.can_use &&
-                !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
-                  <Button asChild>
-                    <Link href={ROUTES.PROJECT_CHAT(project.id)} data-tour="project-new-chat">
-                      <Plus className="h-4 w-4" />
-                      {t("newChat")}
-                    </Link>
-                  </Button>
-                )}
-            </>
+            tab === "tasks" ? (
+              <span ref={setTaskActions} className="contents" />
+            ) : (
+              <>
+                {project.can_use &&
+                  !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
+                    <Button asChild>
+                      <Link href={ROUTES.PROJECT_CHAT(project.id)} data-tour="project-new-chat">
+                        <Plus className="h-4 w-4" />
+                        {t("newChat")}
+                      </Link>
+                    </Button>
+                  )}
+              </>
+            )
           ) : (
             <Skeleton className="h-9 w-28" />
           )
@@ -137,16 +139,18 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         }}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList data-tour="project-tabs" className="shrink-0">
+        {/* Seven tabs and their icons ran past a phone's edge; the names alone
+            fit more of them before the strip scrolls. */}
+        <TabsList data-tour="project-tabs" className="shrink-0 max-sm:[&_svg]:hidden">
           <TabsTrigger
             disabled={isLoading}
             value="chats"
             aria-label={t("chats")}
-            aria-describedby={project ? chatCountId : undefined}
+            aria-describedby={chatsCounted ? chatCountId : undefined}
           >
             <MessageSquare className="size-4 shrink-0" aria-hidden />
             {t("chats")}
-            {project && (
+            {chatsCounted && (
               <>
                 <span
                   className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-xs tabular-nums"
@@ -187,7 +191,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         </TabsList>
         <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectTasks project={project} />
+            <ProjectTasks project={project} actionsSlot={taskActions} />
           ) : (
             <LoadingState variant="skeleton-list" rows={4} />
           )}

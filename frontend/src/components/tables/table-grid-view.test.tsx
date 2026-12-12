@@ -237,6 +237,35 @@ describe("TableGridView", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
+  it("marks a cell an agent filled beside its value, and no other", async () => {
+    const onOpenRecord = vi.fn();
+    renderEditable({
+      onOpenRecord,
+      records: [
+        {
+          ...(records[0] as RecordRead),
+          cell_meta: {
+            c1: {
+              state: "needs_review",
+              agent_id: "a1",
+              run_id: "run1",
+              fill_id: "f1",
+              sources: [],
+              note: "Two people of that name.",
+              filled_at: "2026-12-09T10:00:00Z",
+            },
+          },
+        },
+      ],
+    });
+    // The value stays its own button to edit; the mark beside it opens on why.
+    expect(screen.getByRole("button", { name: "Edit Name" })).toHaveTextContent("Ada");
+    await userEvent.click(screen.getByRole("button", { name: "Needs review" }));
+    expect(screen.getByText("Two people of that name.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Needs review" })).toHaveLength(1);
+    expect(onOpenRecord).not.toHaveBeenCalled();
+  });
+
   it("opens the record when a row is clicked", async () => {
     const onOpenRecord = vi.fn();
     const user = userEvent.setup();
@@ -832,5 +861,58 @@ describe("selection bar", () => {
 
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     expect(screen.getByRole("toolbar", { name: "2 selected" })).toBeInTheDocument();
+  });
+
+  it("moves a column by dropping its header on another's", () => {
+    const onMoveColumn = vi.fn();
+    renderEditable({ onMoveColumn, columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+    const header = (key: string) => document.querySelector(`[data-column-drag="${key}"]`)!;
+
+    fireEvent.dragStart(header("c2"), { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
+    fireEvent.dragOver(header("c1"), { dataTransfer: { dropEffect: "" } });
+    fireEvent.drop(header("c1"));
+
+    expect(onMoveColumn).toHaveBeenCalledWith("c2", "c1");
+  });
+
+  it("takes no drop it did not start, and lets a drag that left or ended go", () => {
+    const onMoveColumn = vi.fn();
+    renderEditable({ onMoveColumn, columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+    const header = (key: string) => document.querySelector(`[data-column-drag="${key}"]`)!;
+
+    // Something dragged in from elsewhere - a file, another tab's text - is no column.
+    fireEvent.dragOver(header("c1"), { dataTransfer: { dropEffect: "" } });
+    expect(header("c1")).not.toHaveClass("bg-accent");
+
+    fireEvent.dragStart(header("c2"), { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
+    fireEvent.dragOver(header("c1"), { dataTransfer: { dropEffect: "" } });
+    expect(header("c1")).toHaveClass("bg-accent");
+    fireEvent.dragLeave(header("c2"));
+    expect(header("c1")).toHaveClass("bg-accent");
+    fireEvent.dragLeave(header("c1"));
+    expect(header("c1")).not.toHaveClass("bg-accent");
+
+    fireEvent.dragEnd(header("c2"));
+    expect(header("c2")).not.toHaveClass("opacity-50");
+    fireEvent.drop(header("c1"));
+    expect(onMoveColumn).not.toHaveBeenCalled();
+  });
+
+  it("moves a column one place from its menu, and not past either end", async () => {
+    const user = userEvent.setup();
+    const onMoveColumn = vi.fn();
+    renderEditable({ onMoveColumn, columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+
+    await user.click(screen.getByRole("button", { name: "Name column actions" }));
+    expect(screen.getByRole("menuitem", { name: "Move left" })).toHaveAttribute("data-disabled");
+    await user.click(screen.getByRole("menuitem", { name: "Move right" }));
+
+    expect(onMoveColumn).toHaveBeenCalledWith("c1", "c2");
+  });
+
+  it("makes no header draggable where the order cannot change", () => {
+    renderEditable({ columnActions: { onSort: vi.fn(), onHide: vi.fn() } });
+
+    expect(document.querySelector("[data-column-drag]")).toBeNull();
   });
 });

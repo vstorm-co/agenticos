@@ -41,51 +41,80 @@ is refused. Keys are scoped to the caller and the kind of write. A replayed dele
 204 as the first one did and is not marked.
 """
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Path, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import (
     Auth,
     DurableTaskSvc,
     StreamingVirtualTableSvc,
+    TableTemplateSvc,
     VirtualTableSvc,
+    key_needs,
     limit_table_write,
     require,
 )
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._path_convertors import ANYTEXT
 from app.api.routes.v1._table_responses import answer
+from app.core.config import settings
+from app.core.exceptions import BadRequestError
 from app.core.permissions import Perm
+from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
+    MAX_PAGE_SEARCH,
     ErrorEnvelope,
+    FillOutcome,
+    FillRead,
+    FillStart,
+    FillStatus,
+    ImportCreate,
+    ImportRead,
     OperationKey,
+    PageSearch,
     RecordBatchCreate,
     RecordBatchResult,
+    RecordCommentAnswerList,
+    RecordCommentCreate,
+    RecordCommentList,
+    RecordCommentUpdate,
+    RecordCommentWrite,
     RecordCount,
     RecordCountQuery,
     RecordCreate,
+    RecordDraftRequest,
     RecordExists,
     RecordExportQuery,
+    RecordLinkedFrom,
     RecordList,
     RecordQuery,
     RecordRead,
+    RecordRestore,
+    RecordRevisionList,
     RecordSort,
     RecordSource,
     RecordUpdate,
     RecordUpsert,
+    SchemaPreview,
     SchemaUpdate,
     SchemaVersionList,
     SortDirection,
     TableCreate,
     TableImageRead,
+    TableImports,
     TableList,
     TableRead,
+    TableScope,
+    TableSort,
+    TableTemplateList,
     TableUpdate,
 )
+from app.services.virtual_tables.imports import PART_BYTES
 from app.services.virtual_tables.media import MAX_IMAGE_BYTES, media_url
+from app.services.virtual_tables.templates import list_templates
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -176,15 +205,28 @@ async def list_tables(
         None, max_length=100, pattern=_NO_NUL, description="Match on name or description"
     ),
     include_archived: bool = Query(False),
-    sort: Literal["name", "updated_at"] = Query(
-        "name", description="`updated_at` orders most-recently-changed first"
+    sort: TableSort = Query(
+        "name",
+        description="`updated_at` orders by the table's own latest change, newest first; "
+        "`last_change` also counts the latest write to one of its records",
+    ),
+    scope: TableScope | None = Query(
+        None,
+        description="One tab of the Tables home: `mine`, `organization`, `agents`, "
+        "`projects` or `shared`. `scopes` in the answer counts every tab either way",
     ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
     """The tables the caller may see, by name or by most recently changed."""
     return await service.list_tables(
-        ctx, include_archived=include_archived, search=q, sort=sort, skip=skip, limit=limit
+        ctx,
+        include_archived=include_archived,
+        search=q,
+        sort=sort,
+        scope=scope,
+        skip=skip,
+        limit=limit,
     )
 
 
@@ -195,9 +237,45 @@ async def list_tables(
     responses={**_GATED_REFUSALS, **_STORING_REFUSALS},
     dependencies=[Depends(require(Perm.TABLES_CREATE)), Depends(limit_table_write)],
 )
-async def create_table(data: TableCreate, service: VirtualTableSvc, ctx: Auth) -> Any:
-    """Create a table with its first schema version."""
+async def create_table(
+    data: TableCreate, service: VirtualTableSvc, templates: TableTemplateSvc, ctx: Auth
+) -> Any:
+    """Create a table with its first schema version, or start one from a template."""
+    if data.template is not None:
+        return await templates.create(ctx, data.template, data)
     return await service.create_table(ctx, data)
+
+
+@router.get(
+    "/templates",
+    response_model=TableTemplateList,
+    responses=_GATED_REFUSALS,
+    dependencies=[Depends(require(Perm.TABLES_VIEW))],
+)
+async def list_table_templates() -> Any:
+    """What each table template makes: its columns and its views, the default first."""
+    return list_templates()
+
+
+@router.get(
+    "/pages",
+    response_model=PageSearch,
+    responses=_GATED_REFUSALS,
+    dependencies=[Depends(require(Perm.TABLES_VIEW))],
+)
+async def search_table_pages(
+    service: VirtualTableSvc,
+    ctx: Auth,
+    search: Annotated[str, Query(min_length=1, max_length=200)],
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SEARCH)] = 10,
+) -> Any:
+    """Records the caller may open whose title contains `search`, newest change first.
+
+    A record is a page when its table has a document column; it is titled by the
+    table's first text column. Only the caller's most recently changed tables are
+    searched.
+    """
+    return await service.search_pages(ctx, search, limit=limit)
 
 
 @router.get("/{table_id}", response_model=TableRead, responses=_REFUSALS)
@@ -258,8 +336,154 @@ async def unarchive_table(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -
 async def change_schema(
     table_id: UUID, data: SchemaUpdate, service: VirtualTableSvc, ctx: Auth
 ) -> Any:
-    """Append the next schema version from the full list of columns the table should have."""
+    """Append the next schema version from the full list of columns the table should have.
+
+    A column whose type changes rewrites the values it holds. One holding values that
+    do not read as the new type is refused unless it is in `clear_unconvertible`, which
+    empties those cells, each record keeping its old value in history.
+    """
     return await service.update_schema(ctx, table_id, data)
+
+
+@router.post("/{table_id}/schema/preview", response_model=SchemaPreview, responses=_BOARD_REFUSALS)
+async def preview_schema(
+    table_id: UUID, data: SchemaUpdate, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """What `PUT /schema` with the same body would do to each column changing type.
+
+    Counts the values that stay, are rewritten and do not convert, with a few
+    examples, and writes nothing. Needs the same edit right as the change itself.
+    """
+    return await service.preview_schema(ctx, table_id, data)
+
+
+@router.post(
+    "/{table_id}/columns/{column_id}/fill",
+    response_model=FillOutcome,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def start_fill(
+    table_id: UUID, column_id: UUID, data: FillStart, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Estimate filling an agent column's cells and, unless `dry_run`, start it.
+
+    The cells are the empty ones, or with `refill` every one - a person's edits
+    included - oldest record first, at most 500. A fill already running takes them
+    on its queue. The fill runs as the member who set the column's fill up, with their
+    access to the table and the agent's own tools and budget. The estimate comes
+    from the column's earlier fills, or the agent's recent runs, and says which.
+    """
+    return await service.start_fill(ctx, table_id, column_id, data)
+
+
+@router.post(
+    "/{table_id}/columns/{column_id}/fill/stop",
+    response_model=FillRead,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def stop_fill(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """Stop the column's running fill. The cells it already wrote stay; the rest stay empty."""
+    return await service.stop_fill(ctx, table_id, column_id)
+
+
+@router.get("/{table_id}/columns/{column_id}/fill", response_model=FillStatus, responses=_REFUSALS)
+async def fill_status(table_id: UUID, column_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """The column's latest fill: how many cells are done, for review or failed, and its cost."""
+    return await service.fill_status(ctx, table_id, column_id)
+
+
+_NOT_ACCEPTABLE: dict[int | str, dict[str, Any]] = {
+    400: {"model": ErrorEnvelope, "description": "The file or a part of it is not acceptable"},
+}
+_IMPORT_REFUSALS: dict[int | str, dict[str, Any]] = {**_STORING_REFUSALS, **_NOT_ACCEPTABLE}
+# A part is not metered as a write: it stores no record, and the declared size bounds them.
+_PART_REFUSALS: dict[int | str, dict[str, Any]] = {**_REFUSALS, **_NOT_ACCEPTABLE}
+
+
+@router.get("/{table_id}/imports", response_model=TableImports, responses=_REFUSALS)
+async def list_imports(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """The table's latest background imports, and how many more records it holds."""
+    return await service.list_imports(ctx, table_id)
+
+
+@router.post(
+    "/{table_id}/imports",
+    status_code=201,
+    response_model=ImportRead,
+    responses=_IMPORT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def start_import(
+    table_id: UUID, data: ImportCreate, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Import a CSV file in the background: say its size and where its columns go, then
+    send it with `PUT .../parts/{index}`.
+
+    The import runs once its last part arrives, as the caller, whose access bounds every
+    row it writes; the first row is the file's header. A table imports one file at a time.
+    """
+    return await service.start_import(ctx, table_id, data)
+
+
+@router.get("/{table_id}/imports/{import_id}", response_model=ImportRead, responses=_REFUSALS)
+async def get_import(table_id: UUID, import_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """How far an import got: the bytes uploaded and read, the rows written and refused."""
+    return await service.get_import(ctx, table_id, import_id)
+
+
+# routes-helper: bound the raw part read before handing its bytes to the service.
+async def _part(request: Request) -> bytes:
+    """The request's body, refused once it is longer than any part may be."""
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > PART_BYTES:
+            raise BadRequestError(
+                message="A part is longer than a part may be", details={"max_bytes": PART_BYTES}
+            )
+        body.extend(chunk)
+    return bytes(body)
+
+
+@router.put(
+    "/{table_id}/imports/{import_id}/parts/{index}",
+    response_model=ImportRead,
+    responses=_PART_REFUSALS,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
+async def upload_import_part(
+    table_id: UUID,
+    import_id: UUID,
+    index: Annotated[int, Path(ge=0)],
+    request: Request,
+    service: VirtualTableSvc,
+    ctx: Auth,
+) -> Any:
+    """Send the file's part `index`, the bytes from `index` times `part_bytes`.
+
+    Every part but the last is exactly `part_bytes` long, and they go in order. A part
+    sent again is answered with the import as it stands. The last one starts the import.
+    """
+    return await service.upload_import_part(ctx, table_id, import_id, index, await _part(request))
+
+
+@router.post(
+    "/{table_id}/imports/{import_id}/stop",
+    response_model=ImportRead,
+    responses=_WRITE_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def stop_import(table_id: UUID, import_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """Stop an import. The rows it wrote stay; the rest of the file is not read."""
+    return await service.stop_import(ctx, table_id, import_id)
 
 
 @router.get("/{table_id}/schema-versions", response_model=SchemaVersionList, responses=_REFUSALS)
@@ -469,6 +693,255 @@ async def update_record(
         ctx, table_id, record_id, data, operation_key=idempotency_key
     )
     return answer(response, written)
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/revisions",
+    response_model=RecordRevisionList,
+    responses=_REFUSALS,
+)
+async def list_record_revisions(
+    table_id: UUID,
+    record_id: UUID,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+) -> Any:
+    """A record's changes, newest first, each with who or what made it.
+
+    History older than the deployment's retention window is gone, so the oldest
+    change listed may not be the record's creation.
+    """
+    return await service.list_revisions(ctx, table_id, record_id, skip=skip, limit=limit)
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/revisions/{revision}/restore",
+    response_model=RecordRead,
+    responses=_STORING_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def restore_record_revision(
+    table_id: UUID,
+    record_id: UUID,
+    data: RecordRestore,
+    response: Response,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    revision: int = Path(ge=1),
+) -> Any:
+    """Put the record's cells back as they were at `revision`, as a new revision.
+
+    An ordinary update in the caller's name: it needs edit access and the revision the
+    caller read. Computed and archived columns keep what they hold now. Refused with
+    `BAD_REQUEST` when the history no longer holds every change since that revision.
+    """
+    written = await service.restore_revision(ctx, table_id, record_id, revision, data)
+    return answer(response, written)
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/linked-from",
+    response_model=RecordLinkedFrom,
+    responses=_REFUSALS,
+)
+async def record_linked_from(
+    table_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """What points at a record: up to 50 records that link to it, and the projects holding its table.
+
+    Only records of tables the caller can view and projects they can open are listed.
+    """
+    return await service.linked_from(ctx, table_id, record_id)
+
+
+_COMMENT_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    403: {
+        "model": ErrorEnvelope,
+        "description": "Only the comment's author, or someone who may edit the table, may",
+    },
+}
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/comments",
+    response_model=RecordCommentList,
+    responses=_REFUSALS,
+)
+async def list_record_comments(
+    table_id: UUID,
+    record_id: UUID,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=200),
+) -> Any:
+    """A record's comments, oldest first; a reply names its thread's first comment."""
+    return await service.list_comments(ctx, table_id, record_id, skip=skip, limit=limit)
+
+
+_DRAFT_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    403: {
+        "model": ErrorEnvelope,
+        "description": "The caller may not edit the table, or may not run the agent",
+    },
+}
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/drafts",
+    response_model=RunRequestRead,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=_DRAFT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def ask_for_record_draft(
+    table_id: UUID,
+    record_id: UUID,
+    data: RecordDraftRequest,
+    service: VirtualTableSvc,
+    ctx: Auth,
+    response: Response,
+) -> Any:
+    """Ask an agent to write into the record's document, as the caller. Saves nothing.
+
+    The run is queued like `POST /agents/{agent_id}/run` with `Prefer: respond-async`,
+    in the caller's name and against their budget, with the record given to the agent
+    as data. Poll `Location` (`GET /api/v1/run-requests/{id}`) for the suggestion;
+    accepting it is an ordinary record update carrying `drafted_by_run_id`.
+    """
+    queued = await service.ask_for_draft(ctx, table_id, record_id, data)
+    response.headers["Location"] = f"{settings.API_V1_STR}/run-requests/{queued.id}"
+    return queued
+
+
+_ASKING_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    403: {
+        "model": ErrorEnvelope,
+        "description": "The comment asks an agent the caller may read but not run",
+    },
+}
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/comments",
+    response_model=RecordCommentWrite,
+    status_code=status.HTTP_201_CREATED,
+    responses=_ASKING_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def create_record_comment(
+    table_id: UUID,
+    record_id: UUID,
+    data: RecordCommentCreate,
+    service: VirtualTableSvc,
+    ctx: Auth,
+) -> Any:
+    """Comment on a record, or answer a thread. Needs only view access to the table.
+
+    Each member in `mentions` who can open the table is told; the rest are named in
+    `unreached`, and the comment gives them no access.
+
+    With `ask_agent_id` the comment also asks that agent, run as the caller with the
+    record and the thread as data: `asked` is the run request to poll. Its answer is
+    not posted by itself: the caller reads it and posts it in the thread as the agent
+    (`POST .../comments/answers/{request_id}`) or dismisses it, since the agent read
+    what anyone who may comment wrote, with the caller's authority.
+    """
+    return await service.create_comment(ctx, table_id, record_id, data)
+
+
+_ANSWER_REFUSALS: dict[int | str, dict[str, Any]] = {
+    **_WRITE_REFUSALS,
+    400: {"model": ErrorEnvelope, "description": "The run has not completed with an answer"},
+    409: {"model": ErrorEnvelope, "description": "The answer was already posted or dismissed"},
+}
+
+
+@router.get(
+    "/{table_id}/records/{record_id}/comments/answers",
+    response_model=RecordCommentAnswerList,
+    responses=_REFUSALS,
+    dependencies=[Depends(key_needs(Perm.AGENTS_RUN))],
+)
+async def list_record_comment_answers(
+    table_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """The agents the caller asked in the record's comments whose answers wait for them.
+
+    Newest first, at most 20, each with its run request as `GET /run-requests/{id}`
+    reads it: still running, failed, or completed with the answer to post. A key
+    needs `agents:run`, as `GET /run-requests/{id}` does: an answer not yet posted
+    holds what the agent read with the caller's whole authority.
+    """
+    return await service.comment_answers(ctx, table_id, record_id)
+
+
+@router.post(
+    "/{table_id}/records/{record_id}/comments/answers/{request_id}",
+    response_model=RecordCommentWrite,
+    status_code=status.HTTP_201_CREATED,
+    responses=_ANSWER_REFUSALS,
+    dependencies=[Depends(key_needs(Perm.AGENTS_RUN)), Depends(limit_table_write)],
+)
+async def post_record_comment_answer(
+    table_id: UUID, record_id: UUID, request_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> Any:
+    """Post an answer the caller asked for in its thread, as the agent, exactly as it ran."""
+    return await service.post_answer(ctx, table_id, record_id, request_id)
+
+
+@router.delete(
+    "/{table_id}/records/{record_id}/comments/answers/{request_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    responses=_ANSWER_REFUSALS,
+    dependencies=[Depends(key_needs(Perm.AGENTS_RUN)), Depends(limit_table_write)],
+)
+async def dismiss_record_comment_answer(
+    table_id: UUID, record_id: UUID, request_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> None:
+    """Set aside an answer the caller asked for, without posting it."""
+    await service.dismiss_answer(ctx, table_id, record_id, request_id)
+
+
+@router.patch(
+    "/{table_id}/records/{record_id}/comments/{comment_id}",
+    response_model=RecordCommentWrite,
+    responses=_COMMENT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def update_record_comment(
+    table_id: UUID,
+    record_id: UUID,
+    comment_id: UUID,
+    data: RecordCommentUpdate,
+    service: VirtualTableSvc,
+    ctx: Auth,
+) -> Any:
+    """Change the caller's own comment. One an agent or a key wrote stays as written."""
+    return await service.update_comment(ctx, table_id, record_id, comment_id, data)
+
+
+@router.delete(
+    "/{table_id}/records/{record_id}/comments/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    responses=_COMMENT_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
+)
+async def delete_record_comment(
+    table_id: UUID, record_id: UUID, comment_id: UUID, service: VirtualTableSvc, ctx: Auth
+) -> None:
+    """Delete a comment, and a thread's replies with its first one.
+
+    Its author, or someone who may edit the table, may.
+    """
+    await service.delete_comment(ctx, table_id, record_id, comment_id)
 
 
 @router.delete(

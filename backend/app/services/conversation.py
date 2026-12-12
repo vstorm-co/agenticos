@@ -23,6 +23,7 @@ from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelRequest,
+    ToolAvailabilityDeltaPart,
 )
 from pydantic_ai_harness.media import externalize_media, restore_media
 from sqlalchemy.exc import DBAPIError
@@ -100,6 +101,7 @@ from app.services.message_history import (
     without_standing_instructions,
     without_stored_standing_instructions,
 )
+from app.services.reaction_groups import reactions_by_message
 
 logger = logging.getLogger(__name__)
 
@@ -220,9 +222,8 @@ def _answered_questions(row: Message) -> dict[str, list[str]]:
     """The person's answers to this turn's native questions, by tool call id (#3694).
 
     Replayed as the person's own words, like a legacy `ask_user` part: they are
-    what a human typed or picked, visible on the card to everyone in the chat,
-    so a shared or project history carries them where it carries no other tool's
-    result. Without them the next turn asked the same questionnaire again.
+    what a human typed or picked, visible on the card to everyone in the chat.
+    Without them the next turn asked the same questionnaire again.
     """
     if row.role != "assistant" or row.guardrail_refused or not row.tool_calls:
         return {}
@@ -234,8 +235,10 @@ def _answered_questions(row: Message) -> dict[str, list[str]]:
     return answered
 
 
-def _tool_history_note(row: Message, replayed: Collection[str] = ()) -> str:
-    """Record the visible call timeline without replaying any caller's data.
+def _tool_history_note(
+    row: Message, replayed: Collection[str] = (), *, include_details: bool = False
+) -> str:
+    """Record tool calls from the transcript.
 
     `replayed` names calls whose human exchange the history already carries.
     """
@@ -255,10 +258,25 @@ def _tool_history_note(row: Message, replayed: Collection[str] = ()) -> str:
             call.tool_call_id,
         ),
     )
-    calls = (
-        (call.tool_name, call.status if call.status in _HISTORY_TOOL_STATUSES else "unknown")
+    visible = [
+        call
         for call in ordered
         if _HISTORY_TOOL_NAME.fullmatch(call.tool_name) and call.tool_call_id not in replayed
+    ]
+    if include_details and visible:
+        records = [
+            {
+                "tool": call.tool_name,
+                "status": call.status,
+                "arguments": call.args,
+                "result": call.result,
+            }
+            for call in visible
+        ]
+        return f"Recorded tool calls from the conversation transcript:\n{json.dumps(records, ensure_ascii=False)}"
+    calls = (
+        (call.tool_name, call.status if call.status in _HISTORY_TOOL_STATUSES else "unknown")
+        for call in visible
     )
     runs = []
     for (name, status), group in groupby(calls):
@@ -305,6 +323,8 @@ def _as_history(
     spoken: dict[UUID, str] | None = None,
     voices: dict[UUID, str] | None = None,
     late: dict[UUID, str] | None = None,
+    *,
+    include_tool_details: bool = False,
 ) -> list[HistoryMessage]:
     """Transcript rows as the replayer wants them, minus the turn being answered.
 
@@ -314,7 +334,7 @@ def _as_history(
     and what it answers - see `ConversationService._spoken`. A prompt of a turn
     a guardrail stopped reads as `REFUSED_TURN`, with nothing its files added
     (#2578). Another agent's answer reads as `voices` gives it - see
-    `ConversationService._voices` - and never with its tool calls. A prompt whose
+    `ConversationService._voices`. A prompt whose
     files a parser read after its turn carries that text too, as `late` gives it -
     see `ConversationService._read_since`.
     """
@@ -326,8 +346,7 @@ def _as_history(
         if row.id == exclude_message_id:
             continue
         if (voice := voices.get(row.id)) is not None:
-            # What the person told that agent - a steer, an answer - is theirs and
-            # stays in the thread; only the agent's own calls are left out.
+            # What the person told that agent stays attributed to the person.
             history.extend({"role": "user", "content": text} for text in _human_inputs(row))
             history.append({"role": "user", "content": voice})
             continue
@@ -368,7 +387,7 @@ def _as_history(
                         {"role": "user", "content": text} for text in answered.pop(call_id)
                     )
         ordered = _preserve_blank_text(ordered)
-        evidence = _tool_history_note(row, replayed)
+        evidence = _tool_history_note(row, replayed, include_details=include_tool_details)
         # A row with no timeline - written by a channel or the API - puts its
         # answers after what the agent said, which is where it asked them.
         unplaced: list[HistoryMessage] = [
@@ -533,14 +552,16 @@ class ConversationService:
         exclude_message_id: UUID | None = None,
         public_transcript_only: bool = False,
         answering_agent_id: UUID | None = None,
+        include_transcript_tools: bool = False,
     ) -> ModelHistory:
         """The thread as the model should read it, summary included.
 
         A completed turn's structured checkpoint is followed by transcript rows
         written since its frontier. Older conversations without a checkpoint
         still use the recent transcript window. Rooms, project chats and current
-        or former edit-shared chats replay only visible transcript turns: a
-        checkpoint may contain a previous author's private tool responses.
+        or former edit-shared chats replay the visible transcript because a
+        checkpoint may contain data outside the transcript. Console chat can
+        also replay the tool calls and results already displayed in that transcript.
         Both paths retain the refusal fence; private checkpoints have a hard
         message and byte ceiling.
 
@@ -566,7 +587,12 @@ class ConversationService:
             or await self._has_shared_history(conversation)
         ):
             return await self._from_transcript(
-                conversation_id, limit, exclude_message_id, conversation, answering_agent_id
+                conversation_id,
+                limit,
+                exclude_message_id,
+                conversation,
+                answering_agent_id,
+                include_tools=include_transcript_tools and not public_transcript_only,
             )
         try:
             checkpoint = HistoryCheckpoint.model_validate(summary)
@@ -607,7 +633,12 @@ class ConversationService:
                 "conversation_summary_unreadable", extra={"conversation_id": str(conversation_id)}
             )
             return await self._from_transcript(
-                conversation_id, limit, exclude_message_id, conversation, answering_agent_id
+                conversation_id,
+                limit,
+                exclude_message_id,
+                conversation,
+                answering_agent_id,
+                include_tools=include_transcript_tools,
             )
         return ModelHistory(
             replayed,
@@ -694,13 +725,45 @@ class ConversationService:
         exclude_message_id: UUID | None,
         conversation: Conversation | None,
         answering_agent_id: UUID | None = None,
+        *,
+        include_tools: bool = False,
     ) -> ModelHistory:
         """The recent window, which is what every surface read before #49."""
         rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
         spoken = await self._spoken(rows, conversation)
-        voices = await self._voices(rows, conversation, answering_agent_id)
+        voices = await self._voices(
+            rows, conversation, answering_agent_id, include_tool_details=include_tools
+        )
         late = await self._read_since(rows)
-        history = build_message_history(_as_history(rows, exclude_message_id, spoken, voices, late))
+        history: list[ModelMessage] = list(
+            build_message_history(
+                _as_history(
+                    rows,
+                    exclude_message_id,
+                    spoken,
+                    voices,
+                    late,
+                    include_tool_details=include_tools,
+                )
+            )
+        )
+        if include_tools:
+            # A completed call proves the tool was available. The SDK resolves
+            # these names against the tool definitions and permissions of this run.
+            used = dict.fromkeys(
+                call.tool_name
+                for row in rows
+                if row.role == "assistant"
+                and row.id != exclude_message_id
+                and row.id not in voices
+                and not row.guardrail_refused
+                for call in row.tool_calls
+                if call.status == "completed" and _HISTORY_TOOL_NAME.fullmatch(call.tool_name)
+            )
+            if used:
+                history.append(
+                    ModelRequest(parts=[ToolAvailabilityDeltaPart(tools_added=list(used))])
+                )
         return ModelHistory(
             bounded_model_history(
                 await self._restore_capability_loads(
@@ -765,22 +828,43 @@ class ConversationService:
         return await conversation_repo.get_conversation_by_id(self.db, conversation_id)
 
     async def model_text(self, message: Message, conversation: Conversation) -> str:
-        """How one person's turn reads to the model - see :meth:`_spoken`."""
-        return (await self._spoken([message], conversation)).get(message.id, message.content)
+        """How one person's turn reads to the model - see :meth:`_spoken`.
+
+        Led by the reactions people put on the chat's last answer, so an agent
+        hears that its answer drew a 😕 the way somebody in the room would see it.
+        """
+        text = (await self._spoken([message], conversation)).get(message.id, message.content)
+        reacted = await self._reactions_heard(message)
+        return f"{reacted}\n\n{text}" if reacted else text
+
+    async def _reactions_heard(self, message: Message) -> str | None:
+        """The reactions on the answer before this turn, said in a line, or `None`."""
+        answer = await conversation_repo.last_answer_before(
+            self.db, message.conversation_id, message.ordinal
+        )
+        if answer is None:
+            return None
+        groups = (await reactions_by_message(self.db, [answer.id], None)).get(answer.id)
+        if not groups:
+            return None
+        said = "; ".join(f"{group.emoji} {', '.join(group.people)}" for group in groups)
+        return f"(Reactions to the last answer in this chat: {said})"
 
     async def _voices(
         self,
         rows: Sequence[Message],
         conversation: Conversation | None,
         answering_agent_id: UUID | None,
+        *,
+        include_tool_details: bool = False,
     ) -> dict[UUID, str]:
         """Other agents' answers, as the agent about to answer reads them.
 
         Several agents may take part in one chat. Replayed as the model's own
         turns, another agent's answer is something this agent believes it said,
         and it answers for the wrong one. So each reads as a turn in the room
-        labelled with its author's name - the words only: its tool calls and
-        their results are that agent's, and stay out of this one's history.
+        labelled with its author's name. Any tool history shown with that turn
+        is transcript evidence.
         """
         if answering_agent_id is None or conversation is None:
             return {}
@@ -803,11 +887,21 @@ class ConversationService:
             agent = agents.get(row.agent_id) if row.agent_id is not None else None
             name = agent.name if agent is not None else "Another agent"
             said = _said(row)
-            # Kept as a blank when it said nothing, so its tool calls are still
-            # left out rather than replayed as this agent's.
-            voices[row.id] = (
-                f"[{name}, another agent in this chat, said:]\n{said}" if said.strip() else ""
+            # Keep tool-only rows in this map so they cannot restore tool
+            # availability for a different agent.
+            voice = f"[{name}, another agent in this chat, said:]\n{said}" if said.strip() else ""
+            evidence = (
+                _tool_history_note(row, _answered_questions(row), include_details=True)
+                if include_tool_details
+                else ""
             )
+            if evidence:
+                voice = (
+                    f"{voice}\n\n{evidence}"
+                    if voice
+                    else f"[{name}, another agent in this chat, recorded tool calls:]\n{evidence}"
+                )
+            voices[row.id] = voice
         return voices
 
     async def _spoken(
@@ -1085,9 +1179,11 @@ class ConversationService:
             rating_counts = await message_rating_repo.get_rating_counts_for_messages(
                 self.db, message_ids=message_ids
             )
+            reactions = await reactions_by_message(self.db, message_ids, user_id)
             for msg in conversation.messages:
                 msg.user_rating = user_ratings.get(msg.id)  # ty: ignore[missing-attribute]
                 msg.rating_count = rating_counts.get(msg.id)  # ty: ignore[missing-attribute]
+                msg.reactions = reactions.get(msg.id, [])  # ty: ignore[missing-attribute]
         if include_messages and conversation.messages:
             await self._attach_authors(conversation.messages)
             await self._attach_senders(conversation.messages, conversation)
@@ -2528,11 +2624,14 @@ class ConversationService:
                 self.db, message_ids=message_ids
             )
 
+            reactions = await reactions_by_message(self.db, message_ids, user_id)
+
             enriched: list[Message | MessageRead] = []
             for msg in items:
                 msg_schema = MessageRead.model_validate(msg)
                 msg_schema.user_rating = user_ratings.get(msg.id)
                 msg_schema.rating_count = rating_counts.get(msg.id)
+                msg_schema.reactions = reactions.get(msg.id, [])
                 # So a turn a run was stopped mid-way through can say so. Without
                 # it a cancelled run's half-written answer reads exactly like a
                 # complete one, and the reader believes the agent finished.

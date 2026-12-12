@@ -9,18 +9,6 @@ reaches one API this deployment picked; a fetch dereferences whatever URL the
 model asks for, from inside the container, so the two are separate decisions and
 an operator can allow searching without allowing that.
 
-## A page the person wrote
-
-`named_pages_without_approval` lets a binding that asks before every fetch fetch
-a page unasked when the run's person wrote its exact address - in this
-conversation or in a correction sent while the run works. The address is
-compared whole, as `app.agents.named_urls.page_address` spells it: a host match
-would let a fetched page steer the next request to the same host with whatever
-the conversation holds in its path or query. The runner collects the addresses
-(`AgentDeps.person_pages`), only where a person typed what the run reads. A
-released fetch is held to its own host, so a redirect elsewhere is refused and
-fetching it asks.
-
 ## What it deliberately does not do
 
 **It does not fetch through code written here.** The request is Pydantic AI's

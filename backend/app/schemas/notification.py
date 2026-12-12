@@ -144,6 +144,8 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     ),
     "suggestions_ready": (("count",), ()),
     "briefing": (("count",), ()),
+    "morning": ((), ("findings", "finished", "waiting", "problems", "learned")),
+    "briefing_needs_model": ((), ()),
     "ingestion_failed": (("filename", "error_message"), ()),
     "sync_completed": (
         ("collection_name", "ingested", "updated", "skipped", "removed", "failed"),
@@ -156,6 +158,8 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "resource_shared": (("resource_name", "group_name"), ()),
     "conversation_shared": (("shared_by",), ("conversation_title",)),
     "mentioned": (("mentioned_by",), ("conversation_title", "excerpt")),
+    "comment_mentioned": (("mentioned_by", "record_title"), ("excerpt",)),
+    "table_cells_review": (("table_name", "column_label", "count"), ()),
     "mcp_server_down": (("server_name",), ()),
     "mcp_server_recovered": (("server_name",), ()),
     "eval_suite_reevaluated": (("suite_name", "agent_name", "previous_verdict", "status"), ()),
@@ -257,6 +261,7 @@ class NotificationRead(BaseSchema):
         *,
         strip_context_url: bool,
         summary_override: str | None = None,
+        wording_override: dict[str, str] | None = None,
     ) -> NotificationRead:
         """Decision 7's degrade shape: the row is never rewritten, only what a
         reader without current `approvals:decide` is served from it changes -
@@ -273,7 +278,8 @@ class NotificationRead(BaseSchema):
             outcome=_outcome_of(notification),
             outcome_id=notification.outcome_id,
             params=None if summary_override else _params_of(notification),
-            wording_params=None if summary_override else _worded(notification.render_context or {}),
+            wording_params=wording_override
+            or (None if summary_override else _worded(notification.render_context or {})),
             reporting_quote=None
             if summary_override
             else (notification.render_context or {}).get("reporting_quote"),
@@ -393,3 +399,7 @@ class NotificationPreferenceUpdate(BaseSchema):
     event_type: NotificationEventType
     channel: NotificationChannel
     enabled: bool
+
+
+class NotificationPreferenceBatchUpdate(BaseSchema):
+    items: list[NotificationPreferenceUpdate] = Field(min_length=1, max_length=500)

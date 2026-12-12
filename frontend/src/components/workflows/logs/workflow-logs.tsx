@@ -390,7 +390,6 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
             />
             <div className="mt-auto shrink-0 pt-4">
               <PaginationBar
-                showSinglePage
                 page={page}
                 pageSize={LOG_PAGE}
                 total={total}

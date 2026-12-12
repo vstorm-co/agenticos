@@ -31,12 +31,12 @@ test.describe("Chat on a phone", () => {
     await expect(hints).toBeVisible();
     await input.tap();
     await expect(input).toBeFocused();
-    await expect(hints).toBeVisible();
+    // The starters step aside while the keyboard is up, leaving room for the message.
+    await expect(hints).toBeHidden();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");
     await input.pressSequentially("one");
-    await expect(hints).toBeHidden();
     expect((await composer.boundingBox())?.y).toBeCloseTo(before.y, 0);
     await input.press("Enter");
     await input.pressSequentially("two");

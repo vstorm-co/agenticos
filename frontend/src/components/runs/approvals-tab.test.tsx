@@ -196,8 +196,8 @@ describe("deciding a parked call", () => {
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("Change a record in Support")).toBeVisible();
-    // The ids it was made with stay one click away, under the sentence.
-    const [described] = screen.getAllByRole("button", { name: "Details" });
+    // The ids it was made with stay one click away: the request unfolds them.
+    const [described] = screen.getAllByRole("button", { name: /wants to/ });
     await userEvent.click(described as HTMLElement);
     expect(screen.getByText(/6f1c/)).toBeVisible();
     expect(screen.getByText("change_ticket")).toBeVisible();

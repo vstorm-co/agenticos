@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "639126d3aeb9"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -107,7 +107,7 @@ notificaciones, un botón abre los ajustes del sistema; al volver se revisa el p
 **Ajustes → Aplicación móvil → Cambiar servidor** abre las conexiones guardadas.
 Asigna un nombre, escanea otro código o introduce una dirección. Se guardan hasta
 20 servidores. La dirección existente se migra automáticamente. Volver abre el
-panel con su sesión persistente. Las cookies y los datos sin conexión no se copian
+chat con su sesión persistente. Las cookies y los datos sin conexión no se copian
 entre orígenes; cerrar sesión o cambiar de cuenta sigue borrando su caché del
 dispositivo. Cada servidor debe tener un nombre de host diferente: los puertos no
 aíslan cookies. Quitar una entrada no borra los datos del navegador; cierra sesión
@@ -157,7 +157,8 @@ un permiso del sistema denegado. No se añade Firebase.
 | Un navegador, o la consola añadida a la pantalla de inicio | Web Push, con la clave propia del despliegue | Ajustes → Notificaciones |
 
 Las notificaciones de cada evento - correo, push - se eligen por evento en Ajustes
-→ Notificaciones. Una notificación abre su página a través del bloqueo de la app.
+→ Notificaciones, donde el encabezado de columna de un canal también lo activa o
+desactiva para todos los eventos a la vez. Una notificación abre su página a través del bloqueo de la app.
 
 El push registrado por un inicio de sesión se detiene cuando la sesión se revoca
 o caduca. Un token vinculado solo recibe mensajes si su sesión pertenece al

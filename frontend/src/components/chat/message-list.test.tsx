@@ -440,40 +440,51 @@ describe("where the transcript crosses into another day", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("marks each new day, and the first one unless it is today", () => {
+  const said = (day: string, at: Date) =>
+    `${day} ${at.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}`;
+
+  it("says the day and the time above the first message, each new day and after an hour of quiet", () => {
+    const at = [
+      new Date(2026, 9, 5, 9, 0),
+      new Date(2026, 9, 5, 9, 5),
+      new Date(2026, 9, 12, 18, 0),
+      new Date(2026, 9, 13, 8, 0),
+      new Date(2026, 9, 13, 8, 30),
+      new Date(2026, 9, 13, 10, 0),
+    ];
     render(
       <MessageList
-        messages={[
-          message({ id: "a", timestamp: new Date(2026, 9, 5, 9, 0) }),
-          message({ id: "b", timestamp: new Date(2026, 9, 5, 9, 5) }),
-          message({ id: "c", timestamp: new Date(2026, 9, 12, 18, 0) }),
-          message({ id: "d", timestamp: new Date(2026, 9, 13, 8, 0) }),
-        ]}
+        messages={at.map((timestamp, index) => message({ id: `m${index}`, timestamp }))}
       />,
     );
 
     expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual([
-      "Monday, October 5",
-      "Yesterday",
-      "Today",
+      said("Monday, October 5", at[0]!),
+      said("Yesterday", at[2]!),
+      said("Today", at[3]!),
+      said("Today", at[5]!),
     ]);
   });
 
-  it("says nothing over a thread that is wholly from today", () => {
-    render(<MessageList messages={[message({ timestamp: new Date(2026, 9, 13, 9, 0) })]} />);
-    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+  it("says when a thread from today began, too", () => {
+    const at = new Date(2026, 9, 13, 9, 0);
+    render(<MessageList messages={[message({ timestamp: at })]} />);
+    expect(screen.getByRole("separator")).toHaveTextContent(said("Today", at));
   });
 
   it("does not split one run that crossed midnight", () => {
+    const at = new Date(2026, 9, 12, 23, 59);
     render(
       <MessageList
         messages={[
-          message({ id: "a", runId: "r1", timestamp: new Date(2026, 9, 12, 23, 59) }),
+          message({ id: "a", runId: "r1", timestamp: at }),
           message({ id: "b", runId: "r1", timestamp: new Date(2026, 9, 13, 0, 1) }),
         ]}
       />,
     );
-    expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual(["Yesterday"]);
+    expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual([
+      said("Yesterday", at),
+    ]);
   });
 });
 

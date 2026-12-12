@@ -36,7 +36,13 @@ from app.core.memory_keys import person_owner_key
 from app.db.locks import LockScope, hold_subject
 from app.db.models.notification import Notification
 from app.db.models.virtual_table import VirtualTableSchemaVersion
-from app.repositories import oidc_username_repo, personal_data_repo, user_repo
+from app.repositories import (
+    message_reaction_repo,
+    oidc_username_repo,
+    personal_data_repo,
+    run_outcome_repo,
+    user_repo,
+)
 from app.repositories import personal_context as context_repo
 from app.schemas.personal_data import (
     ChatGPTRegistrationRead,
@@ -77,6 +83,8 @@ _TOOL_CALL_FIELDS = (
     "started_at",
 )
 _RATING_FIELDS = ("id", "message_id", "rating", "comment", "created_at")
+_REACTION_FIELDS = ("id", "message_id", "emoji", "created_at")
+_OUTCOME_FIELDS = ("id", "run_id", "label", "verdict", "value", "note", "observed_at", "created_at")
 _VERDICT_FIELDS = ("id", "dataset_id", "case_id", "human_passed", "human_note", "reviewed_at")
 _SCORED_ANSWER_FIELDS = ("id", "dataset_id", "case_id", "run_id", "answer", "created_at")
 _SESSION_FIELDS = ("id", "device_name", "device_type", "ip_address", "created_at", "last_used_at")
@@ -481,6 +489,13 @@ class PersonalDataService:
             ),
             personal_work_context=await content_mfa.work_context(await self._work_context(user_id)),
             ratings=personal_data_repo.as_rows(ratings, _RATING_FIELDS),
+            reactions=personal_data_repo.as_rows(
+                await message_reaction_repo.of_user(self.db, user_id), _REACTION_FIELDS
+            ),
+            run_outcomes=personal_data_repo.as_rows(
+                await content_mfa.rows(await run_outcome_repo.reported_by(self.db, user_id)),
+                _OUTCOME_FIELDS,
+            ),
             case_verdicts=personal_data_repo.as_rows(
                 await content_mfa.rows(await personal_data_repo.verdicts_of(self.db, user_id)),
                 _VERDICT_FIELDS,
@@ -734,6 +749,7 @@ class PersonalDataService:
         gap_reasons = await personal_data_repo.clear_gap_reasons_of(self.db, user_id)
         scored_answers = await personal_data_repo.purge_scored_answers_of(self.db, user_id)
         case_proposals = await personal_data_repo.delete_case_proposals_of(self.db, user_id)
+        table_authorship = await personal_data_repo.forget_table_authorship_of(self.db, user_id)
         # Last: which runs answered them through a chat account is read through the link.
         identities = await personal_data_repo.purge_identities_of(self.db, user_id)
         purged = PersonalDataPurge(
@@ -754,6 +770,7 @@ class PersonalDataService:
             knowledge_gap_reasons=gap_reasons,
             scored_answers=scored_answers,
             case_proposals=case_proposals,
+            table_authorship=table_authorship,
         )
         if any(purged.model_dump().values()):
             logger.info(

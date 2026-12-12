@@ -50,6 +50,7 @@ export { GeneratedImage, type GeneratedImageProps } from "./generated-image";
 export { ThinkingOrb, type ThinkingOrbProps, type OrbState } from "./thinking-orb";
 export { VoiceGlow, useMicrophone, type VoiceGlowProps } from "./voice-glow";
 export { EntityAvatar, type EntityAvatarProps } from "./entity-avatar";
+export { DetailAction, DetailActions, DetailList, DetailRow, DetailSection } from "./detail-sheet";
 export { AvatarColorPicker, type AvatarColorPickerProps } from "./avatar-color-picker";
 export { Skeleton } from "./skeleton";
 export { Separator } from "./separator";

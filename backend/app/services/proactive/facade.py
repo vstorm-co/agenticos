@@ -112,7 +112,7 @@ class ProactiveService:
                 dedupe_active=True,
             )
             queued += 1
-        for candidate in await member_repo.briefing_candidates(self.db):
+        for candidate in await member_repo.briefing_candidates(self.db, now=now):
             if not _its_time(candidate, now):
                 continue
             await enqueue(

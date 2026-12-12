@@ -20,17 +20,32 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.table_import import ImportState
 from app.main import app
+from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
+    ImportRead,
+    PageSearch,
     RecordBatchResult,
+    RecordCommentAnswerList,
+    RecordCommentList,
+    RecordCommentRead,
+    RecordCommentWrite,
     RecordCount,
     RecordExists,
+    RecordLinkedFrom,
     RecordList,
     RecordQuery,
     RecordRead,
+    RecordRevisionList,
+    RecordSource,
+    SchemaPreview,
+    TableImports,
     TableList,
     TableRead,
+    TableScope,
+    TableScopeCounts,
 )
 from app.services.virtual_tables import RecordWrite
 from app.services.virtual_tables.exceptions import (
@@ -91,13 +106,18 @@ def service() -> MagicMock:
     return MagicMock(
         create_table=AsyncMock(return_value=_table()),
         list_tables=AsyncMock(
-            return_value=TableList(items=[], total=0),
+            return_value=TableList(
+                items=[],
+                total=0,
+                scopes=TableScopeCounts(mine=0, organization=0, agents=0, projects=0, shared=0),
+            ),
         ),
         describe_table=AsyncMock(return_value=_table()),
         update_table=AsyncMock(return_value=_table()),
         archive_table=AsyncMock(return_value=_table()),
         unarchive_table=AsyncMock(return_value=_table()),
         update_schema=AsyncMock(return_value=_table()),
+        preview_schema=AsyncMock(return_value=SchemaPreview(columns=[])),
         list_schema_versions=AsyncMock(return_value={"items": []}),
         list_records=AsyncMock(return_value=RecordList(items=[], skip=0, limit=50, has_more=False)),
         count_records=AsyncMock(return_value=RecordCount(count=3, capped=False)),
@@ -152,11 +172,16 @@ async def test_a_table_is_created_with_201_and_listed_with_its_total(client, ser
         listed = await http.get(_url(), params={"q": "ord", "include_archived": "true"})
 
     assert created.status_code == 201 and created.json()["name"] == "Orders"
-    assert listed.json() == {"items": [], "total": 0}
+    assert listed.json() == {
+        "items": [],
+        "total": 0,
+        "scopes": {"mine": 0, "organization": 0, "agents": 0, "projects": 0, "shared": 0},
+    }
     assert service.list_tables.await_args.kwargs == {
         "include_archived": True,
         "search": "ord",
         "sort": "name",
+        "scope": None,
         "skip": 0,
         "limit": 50,
     }
@@ -167,6 +192,214 @@ async def test_the_listing_can_be_asked_to_sort_by_most_recently_changed(client,
         await http.get(_url(), params={"sort": "updated_at"})
 
     assert service.list_tables.await_args.kwargs["sort"] == "updated_at"
+
+
+async def test_a_table_starts_from_a_template_and_the_templates_are_listed(client, service):
+    templates = MagicMock(create=AsyncMock(return_value=_table()))
+    app.dependency_overrides[deps.get_table_template_service] = lambda: templates
+    try:
+        async with client() as http:
+            listed = await http.get(_url("/templates"))
+            started = await http.post(_url(), json={"name": "Plan", "template": "roadmap"})
+            mixed = await http.post(
+                _url(),
+                json={
+                    "name": "Plan",
+                    "template": "roadmap",
+                    "columns": [{"label": "Mine", "type": "text"}],
+                },
+            )
+    finally:
+        app.dependency_overrides.pop(deps.get_table_template_service, None)
+
+    assert {item["id"] for item in listed.json()["items"]} == {
+        "note",
+        "calendar",
+        "roadmap",
+        "crm",
+        "meeting_notes",
+        "sprint",
+    }
+    assert started.status_code == 201
+    assert templates.create.await_args.args[1] == "roadmap"
+    service.create_table.assert_not_awaited()
+    assert mixed.status_code == 422
+
+
+async def test_a_record_s_revisions_are_listed_and_one_is_restored(client, service):
+    service.list_revisions = AsyncMock(return_value=RecordRevisionList(items=[], has_more=False))
+    service.restore_revision = AsyncMock(
+        return_value=RecordWrite(record=_record(), created=False, replayed=False)
+    )
+    record = uuid.uuid4()
+    async with client() as http:
+        listed = await http.get(_url(f"/{_TABLE}/records/{record}/revisions?limit=20&skip=5"))
+        restored = await http.post(
+            _url(f"/{_TABLE}/records/{record}/revisions/3/restore"),
+            json={"expected_revision": 7},
+        )
+        zero = await http.post(
+            _url(f"/{_TABLE}/records/{record}/revisions/0/restore"),
+            json={"expected_revision": 7},
+        )
+        too_many = await http.get(_url(f"/{_TABLE}/records/{record}/revisions?limit=101"))
+
+    assert (listed.status_code, listed.json()) == (200, {"items": [], "has_more": False})
+    assert service.list_revisions.await_args.kwargs == {"skip": 5, "limit": 20}
+    assert restored.status_code == 200
+    args = service.restore_revision.await_args.args
+    assert (args[3], args[4].expected_revision) == (3, 7)
+    assert (zero.status_code, too_many.status_code) == (422, 422)
+
+
+async def test_a_record_s_comments_are_listed_written_changed_and_deleted(client, service):
+    comment = RecordCommentRead(
+        id=uuid.uuid4(),
+        record_id=_RECORD,
+        parent_id=None,
+        body="Looks right",
+        author=RecordSource(kind="user", name="Ada"),
+        mentions=[],
+        created_at=datetime(2026, 12, 9, tzinfo=UTC),
+        can_edit=True,
+        can_delete=True,
+    )
+    service.list_comments = AsyncMock(return_value=RecordCommentList(items=[], has_more=False))
+    service.create_comment = AsyncMock(
+        return_value=RecordCommentWrite(comment=comment, unreached=["Bo"])
+    )
+    service.update_comment = AsyncMock(return_value=RecordCommentWrite(comment=comment))
+    service.delete_comment = AsyncMock(return_value=None)
+    base = f"/{_TABLE}/records/{_RECORD}/comments"
+    async with client() as http:
+        listed = await http.get(_url(f"{base}?limit=10"))
+        created = await http.post(_url(base), json={"body": "Looks right"})
+        empty = await http.post(_url(base), json={"body": ""})
+        changed = await http.patch(_url(f"{base}/{comment.id}"), json={"body": "Fixed"})
+        deleted = await http.delete(_url(f"{base}/{comment.id}"))
+
+    assert (listed.status_code, service.list_comments.await_args.kwargs) == (
+        200,
+        {"skip": 0, "limit": 10},
+    )
+    assert (created.status_code, created.json()["unreached"]) == (201, ["Bo"])
+    assert empty.status_code == 422
+    assert (changed.status_code, changed.json()["comment"]["body"]) == (200, "Looks right")
+    assert deleted.status_code == 204
+
+
+async def test_an_asked_agent_s_answer_is_listed_posted_and_discarded_by_its_asker(client, service):
+    comment = RecordCommentRead(
+        id=uuid.uuid4(),
+        record_id=_RECORD,
+        parent_id=uuid.uuid4(),
+        body="Call Acme.",
+        author=RecordSource(kind="agent", name="Scout"),
+        mentions=[],
+        created_at=datetime(2026, 12, 10, tzinfo=UTC),
+        can_edit=False,
+        can_delete=True,
+    )
+    service.comment_answers = AsyncMock(return_value=RecordCommentAnswerList(items=[]))
+    service.post_answer = AsyncMock(return_value=RecordCommentWrite(comment=comment))
+    service.dismiss_answer = AsyncMock(return_value=None)
+    request_id = uuid.uuid4()
+    base = f"/{_TABLE}/records/{_RECORD}/comments/answers"
+    async with client() as http:
+        listed = await http.get(_url(base))
+        posted = await http.post(_url(f"{base}/{request_id}"))
+        discarded = await http.delete(_url(f"{base}/{request_id}"))
+
+    assert (listed.status_code, listed.json()) == (200, {"items": []})
+    assert (posted.status_code, posted.json()["comment"]["body"]) == (201, "Call Acme.")
+    assert discarded.status_code == 204
+    assert service.comment_answers.await_args.args[1:] == (_TABLE, _RECORD)
+    assert service.post_answer.await_args.args[1:] == (_TABLE, _RECORD, request_id)
+    assert service.dismiss_answer.await_args.args[1:] == (_TABLE, _RECORD, request_id)
+
+
+@pytest.mark.security
+async def test_a_key_not_issued_for_runs_reaches_no_waiting_answer(client, service):
+    """Codex on #3959: an answer not yet posted is run output, which a key reads only
+    when issued for `agents:run`, as `GET /run-requests/{id}` asks."""
+    narrow = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        role=OrgRoleName.OWNER,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.TABLES_VIEW, Perm.TABLES_EDIT}),
+    )
+    app.dependency_overrides[deps.get_auth_context] = lambda: narrow
+    base = f"/{_TABLE}/records/{_RECORD}/comments/answers"
+    async with client() as http:
+        refused = [
+            await http.get(_url(base)),
+            await http.post(_url(f"{base}/{uuid.uuid4()}")),
+            await http.delete(_url(f"{base}/{uuid.uuid4()}")),
+        ]
+
+    assert [answer.status_code for answer in refused] == [403, 403, 403]
+    assert refused[0].json()["error"]["details"] == {"permission": "agents:run"}
+    service.comment_answers.assert_not_called()
+
+
+async def test_what_links_to_a_record_is_read_from_the_service(client, service):
+    service.linked_from = AsyncMock(
+        return_value=RecordLinkedFrom(records=[], projects=[], has_more=False)
+    )
+    async with client() as http:
+        found = await http.get(_url(f"/{_TABLE}/records/{_RECORD}/linked-from"))
+    assert (found.status_code, found.json()) == (
+        200,
+        {"records": [], "projects": [], "has_more": False},
+    )
+    assert service.linked_from.await_args.args[1:] == (_TABLE, _RECORD)
+
+
+async def test_a_draft_is_queued_and_answers_where_to_poll(client, service):
+    queued = RunRequestRead(
+        id=uuid.uuid4(),
+        status="queued",
+        conversation_id=uuid.uuid4(),
+        created_at=datetime(2026, 12, 9, tzinfo=UTC),
+    )
+    service.ask_for_draft = AsyncMock(return_value=queued)
+    agent = uuid.uuid4()
+    async with client() as http:
+        asked = await http.post(
+            _url(f"/{_TABLE}/records/{_RECORD}/drafts"),
+            json={"agent_id": str(agent), "instruction": "Summarise"},
+        )
+    assert asked.status_code == 202
+    assert asked.headers["location"] == f"{settings.API_V1_STR}/run-requests/{queued.id}"
+    assert asked.json()["id"] == str(queued.id)
+    _ctx, table, record, data = service.ask_for_draft.await_args.args
+    assert (table, record, data.agent_id, data.instruction) == (
+        _TABLE,
+        _RECORD,
+        agent,
+        "Summarise",
+    )
+
+
+async def test_pages_are_searched_by_title(client, service):
+    service.search_pages = AsyncMock(return_value=PageSearch(items=[], has_more=False))
+    async with client() as http:
+        found = await http.get(_url("/pages"), params={"search": "acme", "limit": 5})
+        empty = await http.get(_url("/pages"), params={"search": ""})
+    assert (found.status_code, found.json()) == (200, {"items": [], "has_more": False})
+    assert service.search_pages.await_args.args[1:] == ("acme",)
+    assert service.search_pages.await_args.kwargs == {"limit": 5}
+    assert empty.status_code == 422
+
+
+async def test_the_listing_narrows_to_one_tab_of_the_tables_home(client, service):
+    async with client() as http:
+        await http.get(_url(), params={"scope": "agents"})
+        refused = await http.get(_url(), params={"scope": "everyone"})
+
+    assert service.list_tables.await_args.kwargs["scope"] is TableScope.AGENTS
+    assert refused.status_code == 422
 
 
 async def test_the_per_table_routes_answer_with_the_table(client):
@@ -182,6 +415,64 @@ async def test_the_per_table_routes_answer_with_the_table(client):
 
     assert [r.status_code for r in responses] == [200, 200, 200, 200, 200]
     assert versions.json() == {"items": []}
+
+
+async def test_a_schema_preview_reads_the_same_body_and_its_time_zone(client, service):
+    body = {"expected_version": 1, "columns": [], "time_zone": "Europe/Warsaw"}
+    async with client() as http:
+        preview = await http.post(_url(f"/{_TABLE}/schema/preview"), json=body)
+        unknown = await http.post(
+            _url(f"/{_TABLE}/schema/preview"), json={**body, "time_zone": "Mars/Base"}
+        )
+
+    assert preview.status_code == 200 and preview.json() == {"columns": []}
+    assert service.preview_schema.await_args.args[2].time_zone == "Europe/Warsaw"
+    assert unknown.status_code == 422
+
+
+async def test_a_column_fill_is_estimated_started_stopped_and_followed(client, service):
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.schemas.virtual_table import FillEstimate, FillOutcome, FillRead, FillStatus
+
+    column = uuid.uuid4()
+    read = FillRead(
+        id=uuid.uuid4(),
+        column_id=column,
+        agent_id=uuid.uuid4(),
+        runs_as_user_id=None,
+        started_by=None,
+        trigger="manual",
+        refill=False,
+        state="stopped",
+        stop_reason="asked",
+        total=3,
+        filled=1,
+        review=0,
+        failed=0,
+        skipped=0,
+        queued=2,
+        cost_usd=Decimal("0.04"),
+        created_at=datetime.now(UTC),
+        finished_at=datetime.now(UTC),
+    )
+    estimate = FillEstimate(cells=3, more=0, basis="none")
+    service.start_fill = AsyncMock(return_value=FillOutcome(estimate=estimate))
+    service.stop_fill = AsyncMock(return_value=read)
+    service.fill_status = AsyncMock(return_value=FillStatus(fill=read))
+    base = _url(f"/{_TABLE}/columns/{column}/fill")
+    async with client() as http:
+        started = await http.post(base, json={"dry_run": True, "refill": True})
+        stopped = await http.post(f"{base}/stop")
+        status = await http.get(base)
+        unknown = await http.post(base, json={"cells": 3})
+
+    assert started.status_code == 200 and started.json()["estimate"]["cells"] == 3
+    assert service.start_fill.await_args.args[3].refill is True
+    assert stopped.json()["stop_reason"] == "asked" and stopped.json()["queued"] == 2
+    assert status.json()["fill"]["id"] == str(read.id)
+    assert unknown.status_code == 422
 
 
 async def test_creating_a_record_is_a_201_and_passes_the_operation_key_through(client, service):
@@ -569,18 +860,26 @@ def test_the_openapi_document_lists_403_on_the_gated_routes_and_only_on_them():
 
     # The collection's role gate, and refusals about something the caller can already
     # see, so answered outright rather than as a 404: changes to a task board itself, a
-    # view's visibility, which only its owner changes, and resuming a table trigger
-    # without the right to run its workflow.
+    # view's visibility, which only its owner changes, resuming a table trigger
+    # without the right to run its workflow, somebody else's comment, and a draft or a
+    # comment's question for an agent the caller may read but not run.
     assert with_403 == {
         (prefix, "get"),
         (prefix, "post"),
+        (f"{prefix}/pages", "get"),
+        (f"{prefix}/templates", "get"),
         (f"{prefix}/{{table_id}}", "patch"),
         (f"{prefix}/{{table_id}}/archive", "post"),
         (f"{prefix}/{{table_id}}/unarchive", "post"),
         (f"{prefix}/{{table_id}}/schema", "put"),
+        (f"{prefix}/{{table_id}}/schema/preview", "post"),
         (f"{prefix}/{{table_id}}/triggers/{{trigger_id}}", "patch"),
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "patch"),
         (f"{prefix}/{{table_id}}/views/{{view_id}}", "delete"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "patch"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/comments/{{comment_id}}", "delete"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/drafts", "post"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/comments", "post"),
     }
     refusal = table_routes[(prefix, "post")]["responses"]["403"]
     assert refusal["content"]["application/json"]["schema"] == {
@@ -826,13 +1125,16 @@ def test_the_openapi_document_lists_429_on_every_write_and_402_only_where_someth
         (f"{prefix}/{{table_id}}/records/query", "post"),
         (f"{prefix}/{{table_id}}/records/count", "post"),
         (f"{prefix}/{{table_id}}/records/export", "post"),
+        (f"{prefix}/{{table_id}}/imports/{{import_id}}/parts/{{index}}", "put"),
     }
     storing = {
+        (f"{prefix}/{{table_id}}/imports", "post"),
         (f"{prefix}/{{table_id}}/media", "post"),
         (prefix, "post"),
         (f"{prefix}/{{table_id}}/records", "post"),
         (f"{prefix}/{{table_id}}/records/{{record_id}}", "patch"),
         (f"{prefix}/{{table_id}}/records/by-external-id/{{external_id}}", "put"),
+        (f"{prefix}/{{table_id}}/records/{{record_id}}/revisions/{{revision}}/restore", "post"),
     }
 
     limited = writes | {(f"{prefix}/{{table_id}}/records/export", "post")}
@@ -883,3 +1185,112 @@ async def test_schema_history_accepts_an_exact_positive_version(client, service)
     assert response.status_code == 200
     assert invalid.status_code == 422
     assert service.list_schema_versions.call_args.kwargs == {"version": 7}
+
+
+@pytest.mark.security
+async def test_starting_and_stopping_a_fill_spend_the_write_allowance(client, limiter, service):
+    """Each start makes a fill row and a job; a loop of start and stop must not
+    outrun the limit every other table write keeps."""
+    from app.schemas.virtual_table import FillEstimate, FillOutcome
+
+    service.start_fill = AsyncMock(
+        return_value=FillOutcome(estimate=FillEstimate(cells=0, more=0, basis="none"))
+    )
+    service.stop_fill = AsyncMock(
+        side_effect=NotFoundError(message="No fill of this column is running")
+    )
+    base = _url(f"/{_TABLE}/columns/{uuid.uuid4()}/fill")
+    async with client() as http:
+        answers = [
+            await http.post(base, json={}),
+            await http.post(f"{base}/stop"),
+            await http.post(base, json={}),
+            await http.post(f"{base}/stop"),
+        ]
+
+    assert [a.status_code for a in answers] == [200, 404, 200, 429]
+    assert len(limiter.keys) == 4
+
+
+def _import_read(state: str = "uploading") -> ImportRead:
+    return ImportRead(
+        id=uuid.uuid4(),
+        table_id=_TABLE,
+        created_by=None,
+        file_name="leads.csv",
+        size_bytes=10,
+        received_bytes=0,
+        part_bytes=8,
+        state=ImportState(state),
+        offset=0,
+        rows=0,
+        created=0,
+        updated=0,
+        refused=0,
+        failures=[],
+        created_at=_AS_OF,
+    )
+
+
+async def test_a_background_import_is_started_sent_in_parts_watched_and_stopped(client, service):
+    read = _import_read()
+    service.list_imports = AsyncMock(
+        return_value=TableImports(
+            imports=[read], records=3, record_limit=100, max_bytes=50, part_bytes=8
+        )
+    )
+    service.start_import = AsyncMock(return_value=read)
+    service.get_import = AsyncMock(return_value=read)
+    service.upload_import_part = AsyncMock(return_value=_import_read("running"))
+    service.stop_import = AsyncMock(return_value=_import_read("stopped"))
+    imports = _url(f"/{_TABLE}/imports")
+    async with client() as http:
+        listed = await http.get(imports)
+        started = await http.post(
+            imports,
+            json={"file_name": "leads.csv", "size_bytes": 10, "mapping": [None, "external_id"]},
+        )
+        got = await http.get(f"{imports}/{read.id}")
+        part = await http.put(f"{imports}/{read.id}/parts/1", content=b"ab")
+        stopped = await http.post(f"{imports}/{read.id}/stop")
+
+    assert listed.json()["records"] == 3
+    assert started.status_code == 201
+    assert service.start_import.await_args.args[2].mapping == [None, "external_id"]
+    assert service.start_import.await_args.args[2].time_zone == "UTC"
+    assert got.json()["file_name"] == "leads.csv"
+    assert part.json()["state"] == "running"
+    assert service.upload_import_part.await_args.args[2:] == (read.id, 1, b"ab")
+    assert stopped.json()["state"] == "stopped"
+
+
+async def test_an_import_in_a_zone_that_does_not_exist_is_refused(client, service):
+    service.start_import = AsyncMock()
+    async with client() as http:
+        response = await http.post(
+            _url(f"/{_TABLE}/imports"),
+            json={
+                "file_name": "leads.csv",
+                "size_bytes": 10,
+                "mapping": ["name"],
+                "time_zone": "Europe/Atlantis",
+            },
+        )
+
+    assert response.status_code == 422
+    service.start_import.assert_not_awaited()
+
+
+async def test_a_part_longer_than_a_part_may_be_is_refused_before_the_service(
+    client, service, monkeypatch
+):
+    monkeypatch.setattr("app.api.routes.v1.virtual_tables.PART_BYTES", 4)
+    service.upload_import_part = AsyncMock()
+    async with client() as http:
+        response = await http.put(
+            _url(f"/{_TABLE}/imports/{uuid.uuid4()}/parts/0"), content=b"too long"
+        )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"max_bytes": 4}
+    service.upload_import_part.assert_not_awaited()

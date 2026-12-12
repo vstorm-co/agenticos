@@ -56,6 +56,7 @@ The connected server is the authority: if a tool here is missing from the connec
 | Tool | Needs | Changes something |
 |---|---|---|
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `get_spend` | `runs:view` | no |
+| `report_run_outcome` | `runs:view` | yes |
 | `list_conversations`, `read_conversation`, `read_conversation_tool_call` | `runs:view`; the caller's own chats only | no |
 | `create_conversation` | `agents:run` | yes |
 | `get_eval_run` | `runs:view` | no |

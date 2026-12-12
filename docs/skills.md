@@ -694,10 +694,14 @@ Platform MCP can discover/create/edit Context files, bind their `context_ids` to
 an agent draft, and read/edit skills or add text resources. Context supports
 `inject` for standing prompt material and `link` for on-demand reading. Editing a
 bound file takes effect on the next run; changing a draft binding still requires
-publication. Resource writes keep normal permissions and approval gates. Editing a
+publication. Resource writes keep normal permissions and approval gates.
+
+Editing a
 skill, adding a resource to it and editing a Context file always ask the person
 first: every agent on the skill's line, or bound to the file, reads the change on
-its next run.
+its next run. A binding may set editing a skill or a Context file to run freely
+in a conversation with the person ([how](mcp.md)); AgenticOS does, and confirms
+in chat first unless the person clearly asked for that change.
 
 The document-production skill includes LaTeX starter sources and a build/render
 procedure. HTML Apps and browser decks remain distinct from compiled PDF or

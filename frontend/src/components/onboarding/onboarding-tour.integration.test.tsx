@@ -388,19 +388,20 @@ describe("OnboardingTour", () => {
     );
   });
 
-  it("offers the section's create flow when a '?' walk runs to its end", async () => {
-    // Every section's "?" ends by asking whether to make the thing the section
-    // is for - the re-entry into the interactive flows.
-    // The Skills walk ends on a skill's own page, which is where the reader is.
+  it.each([
+    ["/skills/skill-1", "create-skill"],
+    [ROUTES.SETTINGS_MEMORY, "create-memory"],
+    [ROUTES.SETTINGS_NOTIFICATIONS, null],
+  ])("offers the appropriate create flow when a '?' walk ends on %s", async (path, offer) => {
     servePermissions(OWNER);
-    nav.pathname = "/skills/skill-1";
+    nav.pathname = path;
     useOnboardingStore.setState({ isOpen: true, index: 99, mode: "page" });
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
     render(<OnboardingTour />, { wrapper });
     await waitFor(() => expect(spotlight.highlight).toHaveBeenCalled());
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    expect(useOnboardingStore.getState().offer).toBe("create-skill");
+    expect(useOnboardingStore.getState().offer).toBe(offer);
   });
 
   it.each([
@@ -534,7 +535,7 @@ describe("the tables walk", () => {
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
     render(<OnboardingTour />, { wrapper });
 
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Your tables"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Start from a template"));
   });
 });
 

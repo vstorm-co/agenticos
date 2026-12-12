@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui";
-import { SectionCard } from "./settings-section";
+import { SETTINGS_ROW_GRID, SectionCard } from "./settings-section";
 import { OnboardingReminderControls } from "./onboarding-reminder-controls";
 import { ConsoleCatalogControls } from "./console-catalog-controls";
 import { ConsoleNavigationDialog } from "./console-navigation-dialog";
@@ -40,24 +40,26 @@ export function ChatHomePreferences() {
           description={t("catalogs.personalHint")}
           tour="personal-console-catalogs"
         >
-          <ConsoleCatalogControls
-            key={`${experience.organizationId}-${experience.userId}-mcp`}
-            kind="mcp_gallery"
-            value={experience.data.presentation.preferences.mcp_gallery}
-            disabled={experience.save.isPending}
-            onSave={(mcp_gallery, onSaved) =>
-              experience.save.mutate({ console: { mcp_gallery } }, onSaved)
-            }
-          />
-          <ConsoleCatalogControls
-            key={`${experience.organizationId}-${experience.userId}-skills`}
-            kind="skill_gallery"
-            value={experience.data.presentation.preferences.skill_gallery}
-            disabled={experience.save.isPending}
-            onSave={(skill_gallery, onSaved) =>
-              experience.save.mutate({ console: { skill_gallery } }, onSaved)
-            }
-          />
+          <div className={SETTINGS_ROW_GRID}>
+            <ConsoleCatalogControls
+              key={`${experience.organizationId}-${experience.userId}-mcp`}
+              kind="mcp_gallery"
+              value={experience.data.presentation.preferences.mcp_gallery}
+              disabled={experience.save.isPending}
+              onSave={(mcp_gallery, onSaved) =>
+                experience.save.mutate({ console: { mcp_gallery } }, onSaved)
+              }
+            />
+            <ConsoleCatalogControls
+              key={`${experience.organizationId}-${experience.userId}-skills`}
+              kind="skill_gallery"
+              value={experience.data.presentation.preferences.skill_gallery}
+              disabled={experience.save.isPending}
+              onSave={(skill_gallery, onSaved) =>
+                experience.save.mutate({ console: { skill_gallery } }, onSaved)
+              }
+            />
+          </div>
         </SectionCard>
       )}
       {experience.data?.presentation && (
@@ -68,6 +70,7 @@ export function ChatHomePreferences() {
           tour="personal-console-notices"
         >
           <ConsoleNoticeControls
+            className={SETTINGS_ROW_GRID}
             mode="preference"
             value={experience.data.presentation.preferences}
             ceiling={{
@@ -108,17 +111,15 @@ export function ChatHomePreferences() {
         ) : experience.error || !experience.data ? (
           <ErrorState cta={{ label: tc("retry"), onClick: () => void experience.refetch() }} />
         ) : (
-          <>
-            <ChatHomeControls
-              mode="inheritance"
-              value={experience.data.preferences}
-              defaults={defaults}
-              availability={experience.data.availability}
-              disabled={experience.save.isPending}
-              onChange={(field, value) =>
-                experience.save.mutate({ preferences: { [field]: value } })
-              }
-            />
+          <ChatHomeControls
+            className={SETTINGS_ROW_GRID}
+            mode="inheritance"
+            value={experience.data.preferences}
+            defaults={defaults}
+            availability={experience.data.availability}
+            disabled={experience.save.isPending}
+            onChange={(field, value) => experience.save.mutate({ preferences: { [field]: value } })}
+          >
             {experience.data.costs && (
               <PersonalChatCostControl
                 policy={experience.data.costs}
@@ -126,12 +127,13 @@ export function ChatHomePreferences() {
                 onChange={(chat_costs) => experience.save.mutate({ chat_costs })}
               />
             )}
-          </>
+          </ChatHomeControls>
         )}
       </SectionCard>
       <SectionCard framed title={t("remindersTitle")} description={t("remindersPersonalHint")}>
         {experience.data && (
           <OnboardingReminderControls
+            className={SETTINGS_ROW_GRID}
             value={experience.data.reminders.preferences}
             available={experience.data.reminders.availability}
             defaults={{

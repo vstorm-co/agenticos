@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -46,7 +47,7 @@ export function LocalServiceSettings() {
           event.preventDefault();
           save.mutate(
             {
-              id: crypto.randomUUID().replaceAll("-", ""),
+              id: clientUuid().replaceAll("-", ""),
               name,
               endpoint,
               kind,

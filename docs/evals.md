@@ -309,7 +309,7 @@ provider allows the organization.
 Cancelling (`POST /api/v1/eval-runs/{id}/cancel`, by whoever started it or
 anyone who may edit the agent) stops what has not started: cases already running
 finish and are kept, and no other case starts. Cancelling a run's job in
-**Admin** → **Background jobs** before a worker took it cancels the run the
+**Admin** → **System** → **Background jobs** before a worker took it cancels the run the
 same way, within seconds.
 
 A run its worker cannot finish - the database lost mid-run, say - ends `failed`

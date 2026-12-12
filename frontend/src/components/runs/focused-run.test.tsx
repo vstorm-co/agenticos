@@ -150,6 +150,41 @@ describe("stepping to a neighbour", () => {
     expect(screen.getByRole("link", { name: "legacy" })).toBeVisible();
   });
 
+  it("lists what came of the run, reported after it ended (#3959)", () => {
+    serve({
+      run: run({
+        outcomes: [
+          {
+            id: "o1",
+            run_id: "run-2",
+            agent_id: "a1",
+            label: "deal_lost",
+            verdict: "bad",
+            value: null,
+            note: "Too expensive",
+            source: "api",
+            reported_by_user_id: null,
+            observed_at: "2026-12-09T10:00:00Z",
+            created_at: "2026-12-09T10:00:00Z",
+          },
+        ],
+      }),
+    });
+    renderRun();
+
+    const outcomes = screen.getByRole("region", { name: "Outcomes" });
+    expect(outcomes).toHaveTextContent("deal_lost");
+    expect(outcomes).toHaveTextContent("bad");
+    expect(outcomes).toHaveTextContent("Too expensive");
+  });
+
+  it("shows no outcomes for a run nobody reported on", () => {
+    serve({ run: run() });
+    renderRun();
+
+    expect(screen.queryByRole("region", { name: "Outcomes" })).toBeNull();
+  });
+
   it("says nothing about repairs for a run that needed none", () => {
     serve({ run: run() });
     renderRun();

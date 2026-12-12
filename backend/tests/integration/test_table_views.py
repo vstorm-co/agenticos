@@ -13,12 +13,23 @@ from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFound
 from app.core.permissions import AuthContext
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import resource_grant_repo, table_view_repo
-from app.schemas.table_view import TableDisplay, TableViewConfig, TableViewCreate, TableViewUpdate
+from app.schemas.table_view import (
+    KanbanConfig,
+    TableDisplay,
+    TableViewConfig,
+    TableViewCreate,
+    TableViewUpdate,
+)
 from app.schemas.virtual_table import RecordFilter, RecordSort, SchemaUpdate
 from app.services.access import TABLE
 from app.services.virtual_tables import TableViewService, VirtualTableService
-from app.services.virtual_tables.exceptions import SchemaDependencyError, TableArchivedError
+from app.services.virtual_tables.exceptions import (
+    InvalidQueryError,
+    SchemaDependencyError,
+    TableArchivedError,
+)
 from tests.integration.virtual_table_support import (
+    cid,
     column,
     ctx_for,
     make_org,
@@ -984,3 +995,31 @@ async def test_default_view_must_be_shared_and_belong_to_the_table_and_resets_on
     persisted = await db.get(VirtualTable, table.id)
     await db.refresh(persisted)
     assert (await tables.describe_table(ctx, table.id)).default_view_id is None
+
+
+async def test_a_board_keeps_its_rows_limits_and_sum_and_refuses_ones_that_do_not_fit(db):
+    views, _tables, ctx, _owner, _org, table = await _setup(db)
+    status = next(item for item in table.columns if item.label == "Status")
+    lane = status.options[0].id
+    fitting = TableViewConfig(
+        group_by=status.id,
+        kanban=KanbanConfig(
+            column_limits={lane: 2},
+            card_sum_field=uuid.UUID(cid(table, "Quantity")),
+        ),
+    )
+
+    board = await views.create_view(
+        ctx, table.id, TableViewCreate(name="Board", kind="kanban", config=fitting)
+    )
+    assert board.config.kanban == fitting.kanban
+
+    wrong = fitting.model_copy(
+        update={"kanban": KanbanConfig(card_sum_field=uuid.UUID(cid(table, "Customer")))}
+    )
+    with pytest.raises(InvalidQueryError):
+        await views.create_view(
+            ctx, table.id, TableViewCreate(name="Wrong", kind="kanban", config=wrong)
+        )
+    with pytest.raises(InvalidQueryError):
+        await views.update_view(ctx, table.id, board.id, TableViewUpdate(config=wrong))

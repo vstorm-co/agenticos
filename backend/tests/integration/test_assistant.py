@@ -106,14 +106,16 @@ async def test_its_draft_is_not_held_to_the_only_model_it_was_installed_beside(
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     first = await _model(db, organization)
     service = AssistantService(db)
-    # Installed switched off: nothing publishes it yet.
+    # Installed switched off, as an organization from before it was off by default
+    # can have it: nothing publishes it yet.
+    await service._installed(organization.id)
     await service.update(ctx, AssistantUpdate(enabled=False))
     first.secret_id = None
     await db.flush()
     second = await _model(db, organization)
 
     await service.update(ctx, AssistantUpdate(enabled=True))
-    ready = await service.state(ctx)
+    ready = await service.install(ctx)
 
     assert ready.status == "ready"
     assert ready.agent_id is not None
@@ -122,14 +124,14 @@ async def test_its_draft_is_not_held_to_the_only_model_it_was_installed_beside(
     assert AgentSpec.model_validate(agent.draft_spec).model_profile_id == second.id
 
 
-async def test_a_viewer_s_first_look_installs_it_and_a_model_publishes_it(
+async def test_a_viewer_s_install_installs_it_and_a_model_publishes_it(
     db: AsyncSession,
 ) -> None:
     organization, _owner = await _organization(db)
     viewer = await _member(db, organization, OrgRoleName.VIEWER)
     service = AssistantService(db)
 
-    waiting = await service.state(viewer)
+    waiting = await service.install(viewer)
     assert waiting.status == "needs_model"
     assert waiting.name == "Architect"
     assert waiting.named_by_default
@@ -139,7 +141,7 @@ async def test_a_viewer_s_first_look_installs_it_and_a_model_publishes_it(
     assert not waiting.can_configure
 
     profile = await _model(db, organization)
-    ready = await service.state(viewer)
+    ready = await service.install(viewer)
 
     assert ready.status == "ready"
     assert ready.agent_id == waiting.agent_id
@@ -171,10 +173,10 @@ async def test_a_speech_model_is_not_one_it_publishes_on(db: AsyncSession) -> No
     service = AssistantService(db)
     await _model(db, organization, model="gpt-4o-mini-tts")
 
-    assert (await service.state(viewer)).status == "needs_model"
+    assert (await service.install(viewer)).status == "needs_model"
 
     chat = await _model(db, organization)
-    ready = await service.state(viewer)
+    ready = await service.install(viewer)
 
     assert ready.status == "ready"
     agent = (await db.execute(select(Agent).where(Agent.id == ready.agent_id))).scalar_one()
@@ -190,14 +192,14 @@ async def test_a_chatgpt_sign_in_is_not_one_it_publishes_on(db: AsyncSession) ->
     service = AssistantService(db)
     await _sign_in(db, organization, owner)
 
-    waiting = await service.state(ctx)
+    waiting = await service.install(ctx)
 
     assert waiting.status == "needs_model"
     agent = (await db.execute(select(Agent).where(Agent.id == waiting.agent_id))).scalar_one()
     assert AgentSpec.model_validate(agent.draft_spec).model_profile_id is None
 
     keyed = await _model(db, organization)
-    ready = await service.state(ctx)
+    ready = await service.install(ctx)
 
     assert ready.status == "ready"
     await db.refresh(agent)
@@ -214,7 +216,7 @@ async def test_a_chatgpt_sign_in_picked_for_it_waits_for_its_author_to_publish(
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
-    installed = await service.state(ctx)
+    installed = await service.install(ctx)
     sign_in = await _sign_in(db, organization, owner)
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     spec = AgentSpec.model_validate(agent.draft_spec).model_copy(
@@ -224,7 +226,7 @@ async def test_a_chatgpt_sign_in_picked_for_it_waits_for_its_author_to_publish(
     if beside_a_shared_model:
         await _model(db, organization)
 
-    state = await service.state(ctx)
+    state = await service.install(ctx)
 
     assert state.status == "needs_model"
     await db.refresh(agent)
@@ -241,7 +243,7 @@ async def test_a_drafted_model_that_falls_back_to_a_sign_in_waits_for_its_author
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
-    installed = await service.state(ctx)
+    installed = await service.install(ctx)
     chosen = await _model(db, organization)
     chosen.fallback_profile_ids = [str((await _sign_in(db, organization, owner)).id)]
     await db.flush()
@@ -252,7 +254,7 @@ async def test_a_drafted_model_that_falls_back_to_a_sign_in_waits_for_its_author
     await AgentRegistryService(db).save_draft(ctx, agent.id, spec)
     await _model(db, organization)
 
-    state = await service.state(ctx)
+    state = await service.install(ctx)
 
     assert state.status == "needs_model"
     await db.refresh(agent)
@@ -273,7 +275,7 @@ async def test_architect_skips_a_chat_profile_with_an_incompatible_fallback(
     valid = await _model(db, organization) if has_valid_model else None
     await db.flush()
 
-    state = await AssistantService(db).state(viewer)
+    state = await AssistantService(db).install(viewer)
 
     assert state.status == ("ready" if valid else "needs_model")
     agent = (await db.execute(select(Agent).where(Agent.id == state.agent_id))).scalar_one()
@@ -302,7 +304,7 @@ async def test_it_is_not_published_on_a_model_that_falls_back_to_a_chatgpt_sign_
     primary.fallback_profile_ids = [str(fallback.id)]
     await db.flush()
 
-    state = await AssistantService(db).state(viewer)
+    state = await AssistantService(db).install(viewer)
 
     assert state.status == ("needs_model" if onto_a_sign_in else "ready")
     agent = (await db.execute(select(Agent).where(Agent.id == state.agent_id))).scalar_one()
@@ -319,7 +321,7 @@ async def test_an_explicit_architect_draft_model_is_preserved(
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
-    installed = await service.state(ctx)
+    installed = await service.install(ctx)
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     chosen = await _model(db, organization, model="gpt-4.1" if compatible else "gpt-4o-mini-tts")
     chosen.label = "Z deliberately selected"
@@ -330,7 +332,7 @@ async def test_an_explicit_architect_draft_model_is_preserved(
     alternative = await _model(db, organization)
     alternative.label = "A otherwise preferred"
     await db.flush()
-    state = await service.state(ctx)
+    state = await service.install(ctx)
     assert state.status == ("ready" if compatible else "needs_model")
     assert AgentSpec.model_validate(agent.draft_spec).model_profile_id == chosen.id
 
@@ -343,6 +345,7 @@ async def test_a_sign_in_picked_while_it_looked_is_not_published_from_a_stale_re
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
+    await service._installed(organization.id)
     installed = await service.update(ctx, AssistantUpdate(enabled=False))
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     stale = Agent(
@@ -373,7 +376,7 @@ async def test_a_drafted_model_publish_would_refuse_is_kept_unpublished(
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
-    installed = await service.state(ctx)
+    installed = await service.install(ctx)
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     speech = await _model(db, organization, model="gpt-4o-mini-tts")
     chosen = await _model(db, organization)
@@ -384,7 +387,7 @@ async def test_a_drafted_model_publish_would_refuse_is_kept_unpublished(
     )
     await AgentRegistryService(db).save_draft(ctx, agent.id, spec)
 
-    assert (await service.state(ctx)).status == "needs_model"
+    assert (await service.install(ctx)).status == "needs_model"
     await db.refresh(agent)
     assert AgentSpec.model_validate(agent.draft_spec).model_profile_id == chosen.id
 
@@ -393,8 +396,8 @@ async def test_one_organization_gets_one_assistant(db: AsyncSession) -> None:
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
 
-    first = await AssistantService(db).state(ctx)
-    again = await AssistantService(db).state(ctx)
+    first = await AssistantService(db).install(ctx)
+    again = await AssistantService(db).install(ctx)
 
     assert first.agent_id == again.agent_id
     assert first.can_configure
@@ -405,7 +408,7 @@ async def test_an_agent_already_called_that_does_not_stop_it_existing(db: AsyncS
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     await AgentRegistryService(db).create(ctx, AgentSpec(name="Architect"))
 
-    state = await AssistantService(db).state(ctx)
+    state = await AssistantService(db).install(ctx)
 
     # The handle had to differ; the console still calls it the Architect.
     assert state.name == "Architect (AgenticOS)"
@@ -421,8 +424,8 @@ async def test_who_may_talk_to_it_is_agents_run_as_for_any_agent(db: AsyncSessio
     member = await _member(db, organization, OrgRoleName.MEMBER)
     registry = AgentRegistryService(db)
 
-    seen_by_viewer = await AssistantService(db).state(viewer)
-    seen_by_member = await AssistantService(db).state(member)
+    seen_by_viewer = await AssistantService(db).install(viewer)
+    seen_by_member = await AssistantService(db).install(member)
     assert seen_by_viewer.agent_id is not None
 
     assert not seen_by_viewer.can_use
@@ -433,13 +436,44 @@ async def test_who_may_talk_to_it_is_agents_run_as_for_any_agent(db: AsyncSessio
     assert agent.id == seen_by_viewer.agent_id
 
 
+async def test_it_is_off_until_an_administrator_switches_it_on(db: AsyncSession) -> None:
+    """Off by default since 2026-12-10: no look at the console installs it."""
+    organization, owner = await _organization(db)
+    await _model(db, organization)
+    admin = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    service = AssistantService(db)
+
+    await service.seed(organization.id)
+    looked = await service.state(admin)
+
+    assert looked.status == "disabled"
+    assert looked.agent_id is None
+    assert looked.can_configure
+    assert await organization_assistant_repo.get(db, organization.id) is None
+    names = set(
+        (await db.execute(select(Agent.name).where(Agent.organization_id == organization.id)))
+        .scalars()
+        .all()
+    )
+    assert names == {"AgenticOS"}
+
+    with pytest.raises(NotFoundError, match="switch it on"):
+        await service.update(admin, AssistantUpdate(greeting="Hi"))
+    assert await organization_assistant_repo.get(db, organization.id) is None
+
+    on = await service.update(admin, AssistantUpdate(enabled=True))
+    assert on.agent_id is not None
+    assert on.status == "ready"
+    assert (await service.state(admin)).agent_id == on.agent_id
+
+
 async def test_an_administrator_sets_its_greeting_and_can_switch_it_off(db: AsyncSession) -> None:
     organization, owner = await _organization(db)
     await _model(db, organization)
     admin = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     member = await _member(db, organization, OrgRoleName.MEMBER)
     service = AssistantService(db)
-    installed = await service.state(admin)
+    installed = await service.install(admin)
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     version_before = agent.current_version_id
 
@@ -463,7 +497,7 @@ async def test_a_switched_off_assistant_is_no_longer_served_over_a2a(db: AsyncSe
     await _model(db, organization)
     admin = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     service = AssistantService(db)
-    installed = await service.state(admin)
+    installed = await service.install(admin)
     assert installed.agent_id is not None
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
     agent.a2a_enabled = True
@@ -490,7 +524,7 @@ async def test_an_organization_at_its_agent_ceiling_hears_it_is_unavailable(
     ceiling = BadRequestError(message="This organization has reached its agent limit")
 
     with patch.object(AgentRegistryService, "create", new=AsyncMock(side_effect=ceiling)):
-        state = await AssistantService(db).state(ctx)
+        state = await AssistantService(db).install(ctx)
 
     assert (state.status, state.agent_id) == ("unavailable", None)
     # Nothing it set up on the way is left behind: not the gallery skills it
@@ -517,7 +551,7 @@ async def test_its_name_and_model_are_the_agents_and_changed_in_the_builder(
     organization, owner = await _organization(db)
     admin = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     service = AssistantService(db)
-    installed = await service.state(admin)
+    installed = await service.install(admin)
     assert installed.agent_id is not None
     agent = (await db.execute(select(Agent).where(Agent.id == installed.agent_id))).scalar_one()
 
@@ -529,7 +563,7 @@ async def test_its_name_and_model_are_the_agents_and_changed_in_the_builder(
 
     spec = AgentSpec.model_validate(agent.draft_spec).model_copy(update={"name": "Ola z IT"})
     await AgentRegistryService(db).save_draft(admin, agent.id, spec)
-    renamed = await service.state(admin)
+    renamed = await service.install(admin)
 
     # Renamed, it is called what the administrator chose, in every language.
     assert (renamed.name, renamed.named_by_default) == ("Ola z IT", False)
@@ -541,7 +575,7 @@ async def test_a_model_chosen_in_the_builder_is_the_one_it_publishes_on(
     organization, owner = await _organization(db)
     admin = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     service = AssistantService(db)
-    installed = await service.state(admin)
+    installed = await service.install(admin)
     await _model(db, organization)
     chosen = await _model(db, organization)
     assert installed.agent_id is not None
@@ -551,8 +585,8 @@ async def test_a_model_chosen_in_the_builder_is_the_one_it_publishes_on(
     )
     await AgentRegistryService(db).save_draft(admin, agent.id, spec)
 
-    published = await service.state(admin)
-    again = await service.state(admin)
+    published = await service.install(admin)
+    again = await service.install(admin)
 
     assert published.status == "ready"
     await db.refresh(agent)
@@ -566,7 +600,7 @@ async def test_an_uploaded_picture_replaces_the_generated_face(db: AsyncSession)
     organization, owner = await _organization(db)
     admin = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     service = AssistantService(db)
-    installed = await service.state(admin)
+    installed = await service.install(admin)
     assert installed.agent_id is not None
 
     await AgentRegistryService(db).set_avatar(
@@ -576,7 +610,7 @@ async def test_an_uploaded_picture_replaces_the_generated_face(db: AsyncSession)
         content_type="image/png",
     )
 
-    assert not (await service.state(admin)).wears_mark
+    assert not (await service.install(admin)).wears_mark
 
 
 async def test_avatar_backfill_clears_only_recorded_shipped_pictures(db: AsyncSession) -> None:
@@ -594,7 +628,7 @@ async def test_avatar_backfill_clears_only_recorded_shipped_pictures(db: AsyncSe
     ):
         organization, owner = await _organization(db)
         ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
-        state = await AssistantService(db).state(ctx)
+        state = await AssistantService(db).install(ctx)
         assert state.agent_id is not None
         agent = await agent_repo.get(db, state.agent_id, organization_id=organization.id)
         assert agent is not None
@@ -648,7 +682,7 @@ async def test_a_deployment_with_a_sandbox_gives_it_files_and_code(
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
 
-    state = await AssistantService(db).state(ctx)
+    state = await AssistantService(db).install(ctx)
 
     agent = (await db.execute(select(Agent).where(Agent.id == state.agent_id))).scalar_one()
     sandbox = [
@@ -674,7 +708,7 @@ async def test_refresh_publishes_new_instructions_and_guide_without_changing_con
     await _model(db, organization)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
-    state = await service.state(ctx)
+    state = await service.install(ctx)
     assert state.agent_id is not None
     agent = await service.registry.get(ctx, state.agent_id)
     await _bind_legacy_guide(db, ctx, service, agent)
@@ -730,7 +764,7 @@ async def test_refresh_protects_organization_edits_and_pending_configuration(
     await _model(db, organization)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     service = AssistantService(db)
-    state = await service.state(ctx)
+    state = await service.install(ctx)
     assert state.agent_id is not None
     agent = await service.registry.get(ctx, state.agent_id)
     await _bind_legacy_guide(db, ctx, service, agent)
@@ -803,13 +837,13 @@ async def test_a_shipped_refresh_failure_keeps_the_existing_assistant_available(
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
     service = AssistantService(db)
-    original = await service.state(ctx)
+    original = await service.install(ctx)
     monkeypatch.setattr(
         ShippedAgentService,
         "refresh",
         AsyncMock(side_effect=BadRequestError(message="Model temporarily unavailable")),
     )
-    current = await service.state(ctx)
+    current = await service.install(ctx)
     assert current.agent_id == original.agent_id
     assert current.status == original.status
 
@@ -830,7 +864,7 @@ async def test_a_publish_refusal_leaves_it_waiting_rather_than_failing_the_look(
         AsyncMock(side_effect=BadRequestError(message="This agent cannot be published yet")),
     )
 
-    state = await AssistantService(db).state(ctx)
+    state = await AssistantService(db).install(ctx)
 
     assert state.status == "needs_model"
     agent = (await db.execute(select(Agent).where(Agent.id == state.agent_id))).scalar_one()
@@ -864,7 +898,7 @@ async def test_a_publish_refusal_is_one_line_naming_what_it_waits_for(
     )
 
     with caplog.at_level(logging.WARNING, logger="app.services.assistant"):
-        await AssistantService(db).state(ctx)
+        await AssistantService(db).install(ctx)
 
     records = [r for r in caplog.records if r.name == "app.services.assistant"]
     assert records
@@ -881,7 +915,7 @@ async def test_an_unexpected_install_failure_keeps_its_traceback(
 
     organization, owner = await _organization(db)
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     monkeypatch.setattr(
         ShippedAgentService,
         "refresh",
@@ -889,19 +923,20 @@ async def test_an_unexpected_install_failure_keeps_its_traceback(
     )
 
     with caplog.at_level(logging.WARNING, logger="app.services.assistant"):
-        await AssistantService(db).state(ctx)
+        await AssistantService(db).install(ctx)
 
     failures = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert failures
     assert all(r.exc_info is not None for r in failures)
 
 
-async def test_a_new_organization_opens_with_the_architect_and_agenticos(
+async def test_a_new_organization_opens_with_agenticos_alone(
     db: AsyncSession,
 ) -> None:
-    """Created with both, as drafts until a model arrives - not on somebody's first look."""
+    """Created with AgenticOS as a draft until a model arrives; the Architect is off
+    by default, so it is neither installed nor set up as the assistant."""
     from app.schemas.organization import OrganizationCreate
-    from app.services.agent_defaults import ARCHITECT, STARTER
+    from app.services.agent_defaults import STARTER
     from app.services.organization import OrganizationService
 
     owner = await _person(db)
@@ -913,11 +948,10 @@ async def test_a_new_organization_opens_with_the_architect_and_agenticos(
         .all()
     )
     shipped = {agent.shipped_template["key"]: agent for agent in agents if agent.shipped_template}
-    assert set(shipped) == {ARCHITECT, STARTER}
-    assert all(agent.status == "draft" for agent in shipped.values())
-    assert all(agent.owner_user_id == owner.id for agent in shipped.values())
-    row = await organization_assistant_repo.get(db, organization.id)
-    assert row is not None and row.agent_id == shipped[ARCHITECT].id
+    assert set(shipped) == {STARTER}
+    assert shipped[STARTER].status == "draft"
+    assert shipped[STARTER].owner_user_id == owner.id
+    assert await organization_assistant_repo.get(db, organization.id) is None
 
 
 async def test_a_shipped_agent_that_cannot_install_never_refuses_the_organization(
@@ -941,5 +975,5 @@ async def test_a_shipped_agent_that_cannot_install_never_refuses_the_organizatio
             OrganizationCreate(name="Acme"), owner.id
         )
 
-    assert await organization_assistant_repo.get(db, organization.id) is not None
+    assert organization.id is not None
     assert any("general/agenticos" in record.getMessage() for record in caplog.records)

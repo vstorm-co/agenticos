@@ -339,6 +339,29 @@ describe("the tool approval dialog", () => {
   });
 });
 
+it("shows an operator's plan as its steps, with what the server says it covers (#3904)", () => {
+  const step = { kind: "routine", name: "Digest", operation: "new" };
+  mount([
+    action("a-1", {
+      tool_name: "agenticos_propose_plan",
+      args: {
+        plan: {
+          title: "Vendor review",
+          steps: [
+            { ...step, tool: "create_routine", arguments: { prompt: "d" } },
+            { ...step, name: "Scout", tool: "publish_agent", arguments: { agent_id: "a" } },
+          ],
+        },
+      },
+      context: { title: "Vendor review", steps: "2", covered_count: "1", covered: "1" },
+    }),
+  ]);
+
+  expect(screen.getByText("1 of 2 steps then run without asking again")).toBeVisible();
+  expect(screen.getByText("Vendor review")).toBeVisible();
+  expect(screen.getByText("Asks again when it runs")).toBeVisible();
+});
+
 it("keeps platform approvals compact while showing the task title", () => {
   mount([
     action("a-1", {

@@ -33,13 +33,17 @@ from tests.test_native_integrations import account
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def context(*, private: bool = True, organization_id: UUID | None = None) -> RunContext[AgentDeps]:
+def context(
+    *, private: bool = True, organization_id: UUID | None = None, shared: bool = False
+) -> RunContext[AgentDeps]:
     person = uuid4()
     return RunContext(
         deps=AgentDeps(
             organization_id=organization_id or uuid4(),
             run_person=person,
-            audience=RunAudience(user_id=person, room_key=None if private else "room"),
+            audience=RunAudience(
+                user_id=person, room_key=None if private else "room", shared_transcript=shared
+            ),
         ),
         model=TestModel(),
         usage=RunUsage(),
@@ -224,6 +228,8 @@ async def test_shared_surfaces_do_not_disclose_personal_account_metadata(
     )
     prompt = await integration.get_instructions()(context(private=False))
     assert "private chat" in prompt
+    # Read by others too: a shared chat, or a fill answering in a shared table.
+    assert "private chat" in await integration.get_instructions()(context(shared=True))
     missing_org = context()
     missing_org.deps.organization_id = None
     assert "no organization" in await integration.get_instructions()(missing_org)

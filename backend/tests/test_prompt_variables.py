@@ -563,3 +563,171 @@ def test_an_agents_own_variable_cannot_replace_a_reserved_system_one():
     spec = _spec("{{user_name}}", variables=[PromptVariableSpec(name="user_name", value="x")])
 
     assert render(spec, facts).instructions == "Ada"
+
+
+class TestStateVariables:
+    """`{{automations}}`, `{{waiting_for_user}}`, `{{user_connections}}`, `{{user_role}}`."""
+
+    def test_only_the_state_variables_named_and_not_redefined_are_read(self) -> None:
+        spec = _spec(
+            "{{automations}} {{user_role}} {{user_name}} {{waiting_for_user}}",
+            variables=[PromptVariableSpec(name="user_role", value="Their own words")],
+        )
+
+        assert prompt_variables.state_names(spec) == {"automations", "waiting_for_user"}
+        assert prompt_variables.state_names(_spec("{{user_name}}")) == frozenset()
+
+    def test_what_the_run_read_is_written_in_and_what_it_did_not_is_empty(self) -> None:
+        facts = replace(FACTS, state={"automations": '- Routine "Daily": on'})
+
+        rendered = render(_spec("A: {{automations}}. C: {{user_connections}}."), facts)
+
+        assert rendered.instructions == 'A: - Routine "Daily": on. C: .'
+
+    def test_an_agent_s_own_variable_of_the_same_name_keeps_its_value(self) -> None:
+        spec = _spec(
+            "{{automations}}", variables=[PromptVariableSpec(name="automations", value="mine")]
+        )
+
+        assert render(spec, replace(FACTS, state={"automations": "state"})).instructions == "mine"
+        assert not _variable_problems(spec).messages
+
+    def test_they_are_offered_and_may_be_redefined(self) -> None:
+        offered = {variable.name for variable in prompt_variables.SYSTEM_VARIABLES}
+
+        assert offered >= prompt_variables.STATE_NAMES
+        assert not prompt_variables.STATE_NAMES & prompt_variables.RESERVED_NAMES
+
+
+class TestTheRunnersState:
+    """Whether a run reads the person's state, and as whom."""
+
+    async def _request(
+        self,
+        *,
+        instructions: str = "{{waiting_for_user}}",
+        ctx: AuthContext | None = None,
+        room_key: str | None = None,
+        conversation: object = None,
+        shared: bool = False,
+        audience_user_id: object = "ctx",
+        restored: object = None,
+        quotes_others: bool = False,
+    ):
+        from unittest.mock import AsyncMock, MagicMock, patch
+
+        from app.services.agent_runner import AgentRunnerService
+
+        ctx = ctx or AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        runner = AgentRunnerService(MagicMock())
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=conversation),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_share_repo.has_reader_share",
+                new=AsyncMock(return_value=shared),
+            ),
+        ):
+            return await runner._state_request(
+                ctx,
+                _spec(instructions),
+                agent_id=uuid.uuid4(),
+                existing_run=None,
+                conversation_id=uuid.uuid4(),
+                audience_user_id=ctx.user_id if audience_user_id == "ctx" else audience_user_id,
+                room_key=room_key,
+                restored_audience=restored,
+                quotes_others=quotes_others,
+            )
+
+    async def test_instructions_that_name_none_read_nothing(self) -> None:
+        assert await self._request(instructions="{{user_name}}") is None
+
+    async def test_the_person_s_own_chat_reads_them_as_the_person(self) -> None:
+        from unittest.mock import MagicMock
+
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+
+        request = await self._request(ctx=ctx, conversation=MagicMock(project_id=None))
+
+        assert request is not None
+        assert request.private and request.owner == ctx
+        assert request.names == {"waiting_for_user"}
+
+    @pytest.mark.parametrize(
+        ("case", "kwargs"),
+        [
+            ("a room", {"room_key": "room:slack:C1"}),
+            # Codex on #3959: a view share or a public link reads the answer too.
+            ("a chat shared at all", {"shared": True}),
+            ("a run quoting others, such as a column fill", {"quotes_others": True}),
+            ("a visitor", {"audience_user_id": None}),
+        ],
+    )
+    async def test_where_others_read_the_answer_it_is_withheld(
+        self, case: str, kwargs: dict[str, object]
+    ) -> None:
+        request = await self._request(**kwargs)
+
+        assert request is not None, case
+        assert not request.private and request.owner is None
+
+    async def test_a_project_chat_is_withheld(self) -> None:
+        from unittest.mock import MagicMock
+
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        request = await self._request(
+            ctx=ctx,
+            conversation=MagicMock(project_id=uuid.uuid4(), organization_id=ctx.organization_id),
+        )
+
+        assert request is not None and not request.private
+
+    async def test_an_event_trigger_is_withheld(self) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role="member",
+            fired_as_creator="event",
+        )
+
+        request = await self._request(ctx=ctx)
+
+        assert request is not None and not request.private
+
+    async def test_a_withheld_request_says_why_and_a_private_one_reads(self) -> None:
+        from unittest.mock import AsyncMock, MagicMock, patch
+
+        from app.services.agent_runner import AgentRunnerService, _StateRequest
+        from app.services.run_state import WITHHELD
+
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        runner = AgentRunnerService(MagicMock())
+        names = frozenset({"user_role", "automations"})
+        withheld = _StateRequest(
+            names=names, agent_id=uuid.uuid4(), time_zone="user", owner=None, private=False
+        )
+        read = replace(withheld, owner=ctx, private=True)
+        nobody = replace(
+            read, owner=AuthContext(user_id=None, organization_id=uuid.uuid4(), role="")
+        )
+        values = AsyncMock(return_value={"user_role": "Role: member."})
+        now = datetime(2026, 12, 10, tzinfo=UTC)
+
+        assert await runner._state_values(None, now=now, person_zone=None) == {}
+        assert await runner._state_values(withheld, now=now, person_zone=None) == dict.fromkeys(
+            names, WITHHELD
+        )
+        assert await runner._state_values(nobody, now=now, person_zone=None) == dict.fromkeys(
+            names, WITHHELD
+        )
+        with patch("app.services.agent_runner.RunStateService.values", new=values):
+            assert await runner._state_values(read, now=now, person_zone="Europe/Warsaw") == {
+                "user_role": "Role: member."
+            }
+        assert values.await_args is not None
+        assert values.await_args.args[0] == ctx
+        assert values.await_args.kwargs["zone"].key == "Europe/Warsaw"
+        assert values.await_args.kwargs["names"] == names

@@ -102,3 +102,24 @@ export function saveConsoleExperience(
     headers: { "X-Organization-Id": organizationId },
   });
 }
+
+/**
+ * How many of the person's console preferences differ from what their organization set:
+ * one per chat-home item, reminder setting, cost choice, notice, gallery and the
+ * navigation they chose. A preference left at "inherit" is stored as null or absent.
+ */
+export function countPersonalChanges(experience: ConsoleExperience): number {
+  const set = (value: unknown) => value !== null && value !== undefined;
+  const console = experience.presentation?.preferences ?? {};
+  return [
+    ...CHAT_HOME_ITEMS.map((item) => experience.preferences[item]),
+    experience.reminders.preferences.enabled,
+    experience.reminders.preferences.snooze_days,
+    experience.costs?.preference,
+    console.desktop_install_prompt,
+    console.product_notices,
+    console.mcp_gallery,
+    console.skill_gallery,
+    console.navigation,
+  ].filter(set).length;
+}

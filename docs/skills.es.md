@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "0304d800145c"
 ---
 
 # Skills { #skills }
@@ -733,10 +733,15 @@ El MCP de plataforma permite buscar, crear y editar Context, vincular
 `context_ids` a un borrador y leer/editar skills o añadir recursos de texto.
 Context admite `inject` para material permanente y `link` para lectura bajo
 demanda. Editar un archivo vinculado afecta al siguiente uso; cambiar el vínculo
-del borrador requiere publicación. Se mantienen permisos y aprobaciones. Editar un
+del borrador requiere publicación. Se mantienen permisos y aprobaciones.
+
+Editar un
 skill, añadirle un recurso y editar un archivo Context siempre preguntan antes a la
 persona: cada agent de la línea del skill, o con el archivo vinculado, lee el
-cambio en su siguiente run.
+cambio en su siguiente run. Un binding puede configurar la edición de un skill o
+un archivo Context para ejecutarse libremente en una conversación con la persona
+([cómo](mcp.md)); AgenticOS lo hace y confirma antes en el chat, salvo que la
+persona haya pedido claramente ese cambio.
 
 El skill documental incluye fuentes iniciales LaTeX y un proceso de compilación,
 renderizado y revisión. Apps HTML y diapositivas web no equivalen a PDF compilado

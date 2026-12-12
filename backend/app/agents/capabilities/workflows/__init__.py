@@ -34,7 +34,7 @@ __all__ = ["WORKFLOW_IDS_RESOURCE", "Workflows", "WorkflowsConfig", "workflow_id
         ),
         CapabilityToolInfo(
             id="get_workflow_run",
-            description="Read how a workflow run this agent started stands now.",
+            description="Wait for a workflow run this agent started, and read how it stands.",
             side_effecting=False,
             read_only=True,
         ),

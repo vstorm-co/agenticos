@@ -147,7 +147,7 @@ export function InboxPage() {
       ) : open.length === 0 ? (
         !showsApprovals && !showsQuestions && !showsWorkflowQuestions && <Nothing filter={filter} />
       ) : (
-        <SuggestionRows items={open} expandedDetails />
+        <SuggestionRows items={open} />
       )}
     </ListCard>
   );
@@ -310,7 +310,7 @@ function Decided() {
                 when: timeAgo(item.created_at, tTime, locale),
               })}
             </span>
-            {item.detail && <p className={styles.detail}>{item.detail}</p>}
+            {item.detail && <p className={`${styles.detail} line-clamp-2`}>{item.detail}</p>}
           </div>
           <div className={styles.actions}>
             <Badge variant="secondary">{tStatus(`status.${item.status}`)}</Badge>

@@ -232,7 +232,6 @@ export function ApiKeysManager() {
                   </ul>
                 </div>
                 <Pager
-                  showSinglePage
                   page={list.page}
                   pageCount={list.pageCount}
                   matched={list.matched}

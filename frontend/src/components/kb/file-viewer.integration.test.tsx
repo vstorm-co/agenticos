@@ -4,11 +4,11 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FileViewer } from "./file-viewer";
+import { SnapshotViewer } from "./file-viewer";
 import { apiClient } from "@/lib/api-client";
 
 /**
- * A knowledge base document, opened.
+ * A knowledge base document imported as parsed text, without its original.
  *
  * Two tabs are about the ingestion pipeline rather than about the file: what the
  * parser made of it, and the records that went into the store. They read one
@@ -40,14 +40,11 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function show(filename = "handbook.pdf", filetype = "application/pdf") {
-  render(
-    <FileViewer kbId="kb-1" open onClose={vi.fn()} doc={{ id: "doc-1", filename, filetype }} />,
-    { wrapper },
-  );
+function show(filename = "handbook.pdf") {
+  render(<SnapshotViewer kbId="kb-1" onClose={vi.fn()} doc={{ id: "doc-1", filename }} />, {
+    wrapper,
+  });
 }
-
-const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,22 +52,6 @@ beforeEach(() => {
     if (path.endsWith("/parsed")) return PARSED;
     if (path.endsWith("/pages")) return { pages: [{ page_num: 1, width: 600, height: 800 }] };
     return { items: [], total: 0 };
-  });
-});
-
-describe("a PDF, opened", () => {
-  it("reads beside its drawn pages, as the upload preview does, in place of two tabs", async () => {
-    show();
-
-    expect(screen.getByRole("tab", { name: "Original and parsed" })).toHaveAttribute(
-      "data-state",
-      "active",
-    );
-    expect(screen.queryByRole("tab", { name: "Parsed" })).toBeNull();
-    expect(await screen.findByRole("listitem", { name: "Chunk 1" })).toBeInTheDocument();
-    expect(screen.getByText("2 chunks")).toBeVisible();
-    expect(await screen.findByText("page 1 / 1")).toBeVisible();
-    expect(screen.getByRole("tab", { name: "JSON" })).toBeInTheDocument();
   });
 });
 
@@ -111,7 +92,7 @@ describe("the records a document became", () => {
   });
 
   it("names the parser on both tabs, and counts characters on neither but this one", async () => {
-    show("handbook.docx", DOCX);
+    show("handbook.docx");
     await userEvent.click(screen.getByRole("tab", { name: "Parsed" }));
 
     expect(await screen.findByText("liteparse")).toBeInTheDocument();
@@ -124,7 +105,7 @@ describe("the records a document became", () => {
   it("reads the parse once for both tabs", async () => {
     // Two tabs over one payload. A second request would be a second answer to a
     // question whose answer cannot change - the parse is stored, not recomputed.
-    show("handbook.docx", DOCX);
+    show("handbook.docx");
     await userEvent.click(screen.getByRole("tab", { name: "Parsed" }));
     await screen.findByText("the first chunk");
     await userEvent.click(screen.getByRole("tab", { name: "JSON" }));
@@ -150,21 +131,8 @@ describe("the records a document became", () => {
 });
 
 it("opens imported parsed text without requesting a missing original", async () => {
-  render(
-    <FileViewer
-      kbId="kb-1"
-      open
-      onClose={vi.fn()}
-      doc={{
-        id: "doc-1",
-        filename: "handbook.pdf",
-        filetype: "pdf",
-        has_file: false,
-        has_parsed_content: true,
-      }}
-    />,
-    { wrapper },
-  );
+  show();
+
   expect(await screen.findByText("the first chunk")).toBeInTheDocument();
   expect(
     screen.getByText("Imported parsed text. The original file was not included."),
@@ -175,4 +143,7 @@ it("opens imported parsed text without requesting a missing original", async () 
   expect(
     vi.mocked(apiClient.get).mock.calls.filter(([path]) => String(path).endsWith("/parsed")),
   ).toHaveLength(1);
+  expect(
+    vi.mocked(apiClient.get).mock.calls.filter(([path]) => String(path).endsWith("/pages")),
+  ).toHaveLength(0);
 });

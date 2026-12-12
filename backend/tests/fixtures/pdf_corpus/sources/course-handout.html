@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang='en'><head><meta charset='utf-8'><title>Databases 101</title><style>body{font-family:Helvetica,Arial,sans-serif;font-size:12pt;margin:0}pre{font-family:'Courier New',monospace;font-size:11pt}.hl{background:#fff200}.warn{color:#d00000;font-weight:bold}body{padding:40px}</style></head><body>
+<h1>Databases 101 - week 3</h1><p>The two highlighted lines are the ones this week is about.</p><pre>SELECT m.name, COUNT(*) AS visits
+FROM members m
+<span class='hl'>JOIN visits v ON v.member_id = m.id</span>
+<span class='hl'>WHERE v.day &gt;= DATE '2026-01-01'</span>
+GROUP BY m.name;</pre><p class='warn'>Never run this against the production database.</p>
+</body></html>

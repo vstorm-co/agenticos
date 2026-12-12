@@ -74,6 +74,15 @@ async def has_edit_share(db: AsyncSession, conversation_id: UUID, *, organizatio
     return any(share.shared_with is not None and share.permission == "edit" for share in shares)
 
 
+async def has_reader_share(
+    db: AsyncSession, conversation_id: UUID, *, organization_id: UUID
+) -> bool:
+    """Whether anybody besides the owner can read the conversation's new turns:
+    a public link, or a member it is shared with to view or to edit."""
+    shares = await get_shares_for_conversation(db, conversation_id, organization_id=organization_id)
+    return bool(shares)
+
+
 def _shared_with_member(
     user_id: UUID, *, include_archived: bool = True
 ) -> tuple[ColumnElement[bool], ...]:

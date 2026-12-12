@@ -7,7 +7,13 @@ const env = vi.hoisted(() => ({
   loading: false,
   agentLoading: false,
   agentError: null as Error | null,
-  agents: [{ status: "published", can_run: true }],
+  agents: [{ status: "published", can_run: true }] as {
+    status: string;
+    can_run: boolean;
+    is_starter?: boolean;
+    can_edit?: boolean;
+    id?: string;
+  }[],
   modelLoading: false,
   modelError: null as Error | null,
   model: "ready" as string | null,
@@ -41,7 +47,9 @@ vi.mock("./use-agents", () => ({
 }));
 vi.mock("./use-assistant", () => ({
   useAssistant: () => ({
-    assistant: env.model ? { status: env.model, can_configure: env.configure } : null,
+    assistant: env.model
+      ? { status: env.model, can_configure: env.configure, agent_id: "architect" }
+      : null,
     isLoading: env.modelLoading,
     error: env.modelError,
     retry: env.retry,
@@ -160,4 +168,23 @@ it("distinguishes absent configuration, unsupported capabilities and checks in f
   expect(result.current.items.find((i) => i.key === "model")?.href).toBeUndefined();
   expect(state("shortcuts")).toBe("missing");
   expect(result.current.revision).toBe("shell");
+});
+it("reads the model from AgenticOS while the Architect is off", () => {
+  env.model = null;
+  env.agents = [
+    { id: "starter", status: "draft", can_run: true, is_starter: true, can_edit: true },
+  ];
+  const { result, rerender } = renderHook(useDesktopSetup);
+  const model = () => result.current.items.find((i) => i.key === "model");
+  expect(model()).toMatchObject({ state: "missing", href: "/agents/starter" });
+  env.agents = [{ id: "starter", status: "published", can_run: true, is_starter: true }];
+  rerender();
+  expect(model()).toMatchObject({ state: "ready", href: undefined });
+  env.agentLoading = true;
+  rerender();
+  expect(model()?.state).toBe("checking");
+  env.agentLoading = false;
+  env.agentError = new Error("down");
+  rerender();
+  expect(model()?.state).toBe("error");
 });

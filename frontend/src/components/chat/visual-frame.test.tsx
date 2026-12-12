@@ -78,6 +78,7 @@ describe("VisualFrame", () => {
   });
 
   it("reserves space and reveals a finished visual only after its own renderer is ready", () => {
+    vi.useFakeTimers();
     const { container } = render(
       <VisualFrame kind="html" title="T" content="<p>Ready</p>" done height={480} />,
     );
@@ -86,9 +87,32 @@ describe("VisualFrame", () => {
     say({ type: "agenticos:visual-ready" });
     expect(container.querySelector("[data-preview-skeleton]")).not.toBeNull();
     say({ type: "agenticos:visual-rendered" });
+    // It fades out over the drawing, then goes.
+    expect(container.querySelector("[data-preview-skeleton]")).toHaveAttribute("data-leaving");
+    act(() => vi.advanceTimersByTime(400));
     expect(container.querySelector("[data-preview-skeleton]")).toBeNull();
     expect(frameOf()).toBe(originalFrame);
     expect(originalFrame).toHaveClass("opacity-100", "motion-reduce:transition-none");
+  });
+
+  it("keeps its outline over a streaming page until something on it shows", () => {
+    const { container } = render(
+      <VisualFrame
+        kind="html"
+        title="T"
+        content="<script>scene()</script>"
+        done={false}
+        height={480}
+      />,
+    );
+    say({ type: "agenticos:visual-ready" });
+    say({ type: "agenticos:visual-size", height: 480, drawn: false });
+    expect(frameOf()).toHaveClass("opacity-0");
+    expect(container.querySelector("[data-preview-skeleton]:not([data-leaving])")).not.toBeNull();
+
+    say({ type: "agenticos:visual-size", height: 480, drawn: true });
+    expect(frameOf()).toHaveClass("opacity-100");
+    expect(container.querySelector("[data-preview-skeleton]")).toHaveAttribute("data-leaving");
   });
 
   it("does not leave a loading animation over a failed renderer", () => {
@@ -133,9 +157,9 @@ describe("VisualFrame", () => {
     const box = boxOf();
     expect(box.style.height).toBe("300px");
 
-    say({ type: "agenticos:visual-size", height: 1800 });
+    say({ type: "agenticos:visual-size", height: 1280 });
     expect(frameOf().style.transform).toBe("scale(0.5)");
-    expect(box.style.height).toBe("900px");
+    expect(box.style.height).toBe("640px");
     expect(frameOf().style.width).toBe("600px");
   });
 
@@ -150,8 +174,8 @@ describe("VisualFrame", () => {
 
   it("fits an SVG by its viewBox instead of measuring it", () => {
     render(<VisualFrame kind="svg" title="T" content="<svg/>" done height={480} aspect={2} />);
-    expect(frameOf().style.width).toBe("280px");
-    expect(frameOf().style.height).toBe("560px");
+    expect(frameOf().style.width).toBe("240px");
+    expect(frameOf().style.height).toBe("480px");
     // From the left edge, where the message's text starts.
     expect(sizerOf().style.marginLeft).toBe("");
   });
@@ -160,21 +184,45 @@ describe("VisualFrame", () => {
     render(
       <VisualFrame kind="svg" title="T" content="<svg/>" done height={480} aspect={2} zoom={2} />,
     );
-    expect(frameOf().style.width).toBe("560px");
-    expect(frameOf().style.height).toBe("1120px");
+    expect(frameOf().style.width).toBe("480px");
+    expect(frameOf().style.height).toBe("960px");
     expect(frameOf().style.transform).toBe("");
     expect(sizerOf().style.marginLeft).toBe("");
-    expect(boxOf().style.height).toBe("560px");
+    expect(boxOf().style.height).toBe("480px");
     expect(boxOf().className).toContain("overflow-auto");
   });
 
   it("zooms a page by scaling it, clipped to what it shows", () => {
     render(<VisualFrame kind="html" title="T" content="<p/>" done height={300} zoom={1.5} />);
-    say({ type: "agenticos:visual-size", height: 1800 });
+    say({ type: "agenticos:visual-size", height: 1280 });
     expect(frameOf().style.transform).toBe("scale(0.75)");
     expect(sizerOf().style.width).toBe("450px");
-    expect(sizerOf().style.height).toBe("1350px");
+    expect(sizerOf().style.height).toBe("960px");
     expect(sizerOf().style.marginLeft).toBe("");
+  });
+
+  it("makes room for what the person opened, keeping the scale it was fitted at", () => {
+    render(<VisualFrame kind="html" title="T" content="<p/>" done height={300} />);
+    say({ type: "agenticos:visual-size", height: 800 });
+    expect(frameOf().style.transform).toBe("scale(0.8)");
+    expect(boxOf().style.height).toBe("640px");
+
+    say({ type: "agenticos:visual-size", height: 1300, input: true });
+    expect(frameOf().style.transform).toBe("scale(0.8)");
+    expect(boxOf().style.height).toBe("1040px");
+
+    say({ type: "agenticos:visual-size", height: 800, input: true });
+    expect(boxOf().style.height).toBe("640px");
+  });
+
+  it("believes every growth the person caused, past the few a page gets on its own", () => {
+    render(<VisualFrame kind="html" title="T" content="<p/>" done height={300} />);
+    for (let height = 400; height <= 1000; height += 100) {
+      say({ type: "agenticos:visual-size", height });
+    }
+    expect(frameOf().style.height).toBe("800px");
+    say({ type: "agenticos:visual-size", height: 1200, input: true });
+    expect(frameOf().style.height).toBe("1200px");
   });
 
   it("keeps a page that fits unscrolled", () => {

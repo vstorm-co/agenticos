@@ -89,6 +89,24 @@ const eslintConfig = [
     },
   },
   {
+    // `crypto.randomUUID` exists only in a secure context, so on a deployment
+    // served over plain HTTP from a LAN host it is undefined and the page that
+    // calls it while rendering fails to load. `@/lib/ids` falls back.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/ids.ts", "src/app/api/**", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "crypto",
+          property: "randomUUID",
+          message:
+            "Use clientUuid() or clientId() from @/lib/ids: plain-HTTP pages have no randomUUID.",
+        },
+      ],
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",

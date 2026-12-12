@@ -403,6 +403,25 @@ class TestBudgetExceeded:
 
         assert written.calls[0]["occurrence_id"] == str(run.id)
 
+    @pytest.mark.anyio
+    async def test_the_hourly_breaker_is_reported_once_an_hour(self, written):
+        """Every unattended run is refused until the hour ends; the owner hears once (#3959)."""
+        from app.services.spend import hour_start
+
+        agent = _agent()
+        run = _run()
+        run.ended_at = datetime(2026, 12, 10, 14, 37, tzinfo=UTC)
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
+            patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
+        ):
+            await NotificationService(MagicMock()).budget_exceeded(
+                run, agent=agent, spec=_spec(), reason="cap", scope=BudgetScope.HOUR
+            )
+
+        assert hour_start(run.ended_at) == datetime(2026, 12, 10, 14, tzinfo=UTC)
+        assert written.calls[0]["occurrence_id"] == f"{agent.id}:hour:2026-12-10T14"
+
 
 class TestAnApprovalAskedInAWorkflow:
     """An agent step parked on a call: the notice names the workflow waiting on it (#3938)."""
@@ -2827,10 +2846,80 @@ class TestTheMorningBriefing:
         assert "/inbox" in call["context_url"]
 
     @pytest.mark.anyio
+    async def test_the_days_part_names_only_what_it_holds(self, written):
+        """#3959: with Daily briefing & suggestions on, the counts beyond findings."""
+        person = uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing(
+                organization_id=uuid.uuid4(),
+                user_id=person,
+                count=0,
+                now=datetime(2026, 12, 10, 6, tzinfo=UTC),
+                waiting=2,
+                problems=0,
+                learned=3,
+            )
+
+        (call,) = written.calls
+        assert call["occurrence_id"] == f"briefing:{person}:2026-12-10"
+        assert call["summary"] == "Morning briefing - waiting for you: 2, new in your memory: 3"
+        assert call["render_context"] == {
+            "wording": "morning",
+            "findings": 0,
+            "finished": 0,
+            "waiting": 2,
+            "problems": 0,
+            "learned": 3,
+        }
+
+    @pytest.mark.anyio
+    async def test_a_night_of_only_finished_work_says_so(self, written):
+        """Completed overnight runs alone make a briefing, and it names them."""
+        person = uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing(
+                organization_id=uuid.uuid4(),
+                user_id=person,
+                count=0,
+                now=datetime(2026, 12, 10, 6, tzinfo=UTC),
+                finished=4,
+            )
+
+        (call,) = written.calls
+        assert call["summary"] == "Morning briefing - finished overnight: 4"
+        assert call["render_context"]["finished"] == 4
+
+    @pytest.mark.anyio
     async def test_somebody_who_left_hears_nothing(self, written):
         with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()):
             await NotificationService(MagicMock()).briefing(
                 organization_id=uuid.uuid4(), user_id=uuid.uuid4(), count=2, now=datetime.now(UTC)
+            )
+
+        assert written.calls == []
+
+
+class TestTheBriefingWithNoModel:
+    """#3959: suggestions on with no model, said to whoever may choose one."""
+
+    @pytest.mark.anyio
+    async def test_one_row_a_day_linking_to_the_setting(self, written):
+        person, org = uuid.uuid4(), uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing_needs_model(
+                organization_id=org, user_id=person, now=datetime(2026, 12, 11, 6, tzinfo=UTC)
+            )
+
+        (call,) = written.calls
+        assert call["occurrence_id"] == f"briefing-model:{person}:2026-12-11"
+        assert call["render_context"] == {"wording": "briefing_needs_model"}
+        assert call["context_url"] == f"/orgs/{org}/members?tab=assistant&org={org}"
+
+    @pytest.mark.anyio
+    async def test_somebody_who_left_hears_nothing(self, written):
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()):
+            await NotificationService(MagicMock()).briefing_needs_model(
+                organization_id=uuid.uuid4(), user_id=uuid.uuid4(), now=datetime.now(UTC)
             )
 
         assert written.calls == []

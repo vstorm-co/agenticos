@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TablesPage from "./page";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores";
-import { apiClient } from "@/lib/api-client";
-import type { TableListItem } from "@/types/tables";
+import { ApiError, apiClient } from "@/lib/api-client";
+import type { PageHit, TableList, TableListItem, TableTemplate } from "@/types/tables";
 
 /**
- * The tables catalog: the list, its search, the create control's permission
- * gate, and the create dialog wired through to a real navigation. `create-table-dialog.test.tsx`
+ * The Tables home: its templates and list of tables, its search, the create
+ * control's permission gate, and the create dialog wired through to a real navigation. `create-table-dialog.test.tsx`
  * covers the dialog's own field behaviour; this suite proves the page renders
  * it, gates it, and reacts correctly to what it produces.
  */
@@ -25,7 +25,7 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -57,8 +57,53 @@ function table(overrides: Partial<TableListItem> = {}): TableListItem {
     can_edit: true,
     record_count: 3,
     column_count: 2,
+    belongs_to: { kind: "me", id: null, name: null },
+    view_kinds: ["table"],
+    last_change: null,
     ...overrides,
   };
+}
+
+const SCOPES = { mine: 1, organization: 4, agents: 2, projects: 0, shared: 3 };
+const TEMPLATES: TableTemplate[] = [
+  { id: "note", columns: [{ label: "Title", type: "text" }], view_kinds: ["list"] },
+  { id: "crm", columns: [{ label: "Company", type: "text" }], view_kinds: ["kanban", "table"] },
+];
+
+/** The params of the latest catalog read, whatever else the page fetched after it. */
+function lastListParams(): Record<string, string> {
+  const reads = vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === "/tables");
+  return (reads.at(-1)?.[1] as { params: Record<string, string> }).params;
+}
+
+function listed(items: TableListItem[], total = items.length): TableList {
+  return { items, total, scopes: SCOPES };
+}
+
+/** Answer each GET by its path, as the server would: the catalog and its templates. */
+function serve({
+  list = listed([table()]),
+  boards = [] as unknown[],
+  pages = [] as PageHit[],
+}: {
+  list?: TableList | Error;
+  boards?: unknown[];
+  pages?: PageHit[];
+} = {}) {
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path === "/tables") {
+      if (list instanceof Error) throw list;
+      return list;
+    }
+    if (path === "/tables/templates") return { items: TEMPLATES };
+    if (path === "/tables/pages") return { items: pages, has_more: false };
+    if (path === "/tasks/boards") return boards;
+    if (path.endsWith("/views")) return { items: [] };
+    if (path.endsWith("/imports"))
+      return { imports: [], records: 0, record_limit: 100_000, max_bytes: 1, part_bytes: 1 };
+    if (path.startsWith("/tables/")) return { ...table(), columns: [] };
+    return {};
+  });
 }
 
 async function showFilters() {
@@ -73,6 +118,7 @@ beforeEach(() => {
   push.mockReset();
   vi.mocked(apiClient.get).mockReset();
   vi.mocked(apiClient.post).mockReset();
+  vi.mocked(apiClient.put).mockReset();
 });
 
 afterEach(() => {
@@ -80,128 +126,229 @@ afterEach(() => {
   useOrgStore.setState({ activeOrgId: null });
 });
 
-describe("the tables catalog page", () => {
+describe("the tables home", () => {
   it("shows a load failure with retry instead of an empty catalog", async () => {
-    vi.mocked(apiClient.get).mockRejectedValue(new Error("network unavailable"));
+    serve({ list: new Error("network unavailable") });
     render(<TablesPage />, { wrapper });
     expect(await screen.findByText("Something went wrong")).toBeVisible();
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [table()], total: 1 });
+    serve();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Orders")).toBeVisible();
   });
 
+  it("holds the list's own table rows while the first page loads, not cards", async () => {
+    serve();
+    vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
+    const view = render(<TablesPage />, { wrapper });
+    const busy = view.container.querySelector("[aria-busy='true']");
+    expect(busy?.tagName).toBe("TABLE");
+    expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
+  });
+
+  it("lists every table newest change first, with no tabs to pick from", async () => {
+    serve();
+    render(<TablesPage />, { wrapper });
+    await screen.findByText("Orders");
+    expect(lastListParams()).toMatchObject({ sort: "last_change" });
+    expect(lastListParams()).not.toHaveProperty("scope");
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  });
+
+  it("narrows to whose tables a link names", async () => {
+    params = new URLSearchParams("scope=shared");
+    serve({ list: listed([]) });
+    render(<TablesPage />, { wrapper });
+
+    expect(await screen.findByText("Nothing is shared with you yet")).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith("/tables", {
+      params: expect.objectContaining({ scope: "shared" }),
+    });
+  });
+
   it("lists live tables only until archived ones are asked for, and keeps that in the URL", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [table()], total: 1 });
+    serve();
     const user = userEvent.setup();
     render(<TablesPage />, { wrapper });
     await screen.findByText("Orders");
-    expect(apiClient.get).toHaveBeenLastCalledWith("/tables", {
-      params: expect.not.objectContaining({ include_archived: "true" }),
-    });
-    vi.mocked(apiClient.get).mockResolvedValue({
-      items: [
+    expect(lastListParams()).not.toHaveProperty("include_archived");
+    serve({
+      list: listed([
         table(),
         table({ id: "t-2", name: "Old orders", archived_at: "2026-10-01T09:00:00Z" }),
-      ],
-      total: 2,
+      ]),
     });
 
     await showFilters();
     await user.click(screen.getByRole("combobox", { name: "Which tables" }));
     await user.click(screen.getByRole("option", { name: "Archived included" }));
 
-    await waitFor(() =>
-      expect(apiClient.get).toHaveBeenLastCalledWith("/tables", {
-        params: expect.objectContaining({ include_archived: "true" }),
-      }),
-    );
+    await waitFor(() => expect(lastListParams()).toMatchObject({ include_archived: "true" }));
     expect(await screen.findByText("Old orders")).toBeInTheDocument();
     expect(screen.getByText("Archived")).toBeInTheDocument();
     expect(window.location.search).toBe("?show=all");
-
-    await showFilters();
-    await user.click(screen.getByRole("combobox", { name: "Which tables" }));
-    await user.click(screen.getByRole("option", { name: "Active tables" }));
-    expect(window.location.search).toBe("");
   });
 
-  it("opens on the archive when a link asks for it", async () => {
-    params = new URLSearchParams("show=all");
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  it("lists each table with what it belongs to, its views, its size and its last change", async () => {
+    serve({
+      list: listed([
+        table({
+          id: "t-1",
+          name: "Leads",
+          record_count: 214,
+          belongs_to: { kind: "agent", id: "a-1", name: "Scout" },
+          view_kinds: ["table", "kanban"],
+          last_change: {
+            at: new Date(Date.now() - 120_000).toISOString(),
+            source: { kind: "agent", id: "a-1", name: "Scout" },
+          },
+        }),
+        table({
+          id: "t-2",
+          name: "Backlog",
+          belongs_to: { kind: "project", id: "p-1", name: "Product" },
+        }),
+      ]),
+    });
     render(<TablesPage />, { wrapper });
 
-    await waitFor(() =>
-      expect(apiClient.get).toHaveBeenCalledWith("/tables", {
-        params: expect.objectContaining({ include_archived: "true" }),
-      }),
-    );
+    const leads = (await screen.findByRole("link", { name: "Open Leads" })).closest("tr");
+    expect(leads).not.toBeNull();
+    const row = within(leads as HTMLElement);
+    expect(row.getByText("Agent: Scout")).toBeInTheDocument();
+    expect(row.getByRole("img", { name: "Kanban" })).toBeInTheDocument();
+    // In its column, and under the name for a phone, where the column is hidden.
+    expect(row.getAllByText("214 records")).toHaveLength(2);
+    // Who last wrote, and the agent the table belongs to, shown by name.
+    expect(row.getAllByText("Scout")).toHaveLength(2);
+    expect(row.getByText("· 2m ago")).toBeInTheDocument();
+    expect(screen.getByText("Project: Product")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Leads" })).toHaveAttribute("href", "/tables/t-1");
   });
 
-  it("lists each table with its size, description and visibility, linking to its detail page", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [table()], total: 1 });
+  it("opens a table from its row, its name link staying a plain link, and dashes no views", async () => {
+    serve({ list: listed([table({ id: "t-9", name: "Bare", view_kinds: [] })]) });
     render(<TablesPage />, { wrapper });
 
-    expect(await screen.findByText("Orders")).toBeInTheDocument();
-    expect(screen.getByText("Customer orders")).toBeInTheDocument();
-    expect(screen.getByText("3 records · 2 columns")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Private" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Orders/ })).toHaveAttribute("href", "/tables/t-1");
+    const link = await screen.findByRole("link", { name: "Open Bare" });
+    const row = within(link.closest("tr") as HTMLElement);
+    expect(row.getAllByText("—").length).toBeGreaterThan(0);
+    fireEvent.click(link);
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(row.getAllByText("—")[0]!);
+    expect(push).toHaveBeenCalledWith("/tables/t-9");
   });
 
-  it("shows the empty state with a create shortcut when there are no tables", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  it("starts a table from a template in New table, numbering a taken name, and opens it", async () => {
+    serve();
+    vi.mocked(apiClient.post)
+      .mockRejectedValueOnce(new ApiError(409, "taken"))
+      .mockResolvedValueOnce({ ...table(), id: "t-crm", name: "CRM 2" });
     render(<TablesPage />, { wrapper });
+    await screen.findByText("Orders");
+    // The templates are a step of New table, not a row above the list.
+    expect(screen.queryByRole("button", { name: /^CRM/ })).not.toBeInTheDocument();
 
-    expect(await screen.findByText("No tables yet")).toBeInTheDocument();
-    // Two "New table" buttons exist once empty - the header action and the
-    // empty state's own shortcut - so both, rather than one ambiguous query.
-    expect(screen.getAllByRole("button", { name: "New table" })).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    // Only the templates the server offers, beside the task board and a blank table.
+    expect(await screen.findByRole("button", { name: /^Blank table/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Roadmap/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^CRM/ }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/t-crm"));
+    expect(apiClient.post).toHaveBeenNthCalledWith(1, "/tables", { name: "CRM", template: "crm" });
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, "/tables", {
+      name: "CRM 2",
+      template: "crm",
+    });
   });
 
-  it("shows the filtered-empty copy, not the catalog-empty one, once a search matches nothing", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  it("opens the person's own task board rather than making another", async () => {
+    useAuthStore.setState({
+      user: {
+        id: "person",
+        email: "person@example.com",
+        is_active: true,
+        created_at: "2026-11-01",
+      },
+    });
+    useOrgStore.setState({ activeOrgId: "org" });
+    serve({
+      boards: [
+        {
+          id: "board",
+          scope_kind: "private",
+          scope_id: "person",
+          table_id: "tasks",
+          scope_name: null,
+          can_edit: true,
+        },
+      ],
+    });
+    render(<TablesPage />, { wrapper });
+    await screen.findByText("Orders");
+
+    await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Task board/ }));
+
+    expect(push).toHaveBeenCalledWith("/tables/tasks");
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("shows the filtered-empty copy, not the empty list's, once a search matches nothing", async () => {
+    serve({ list: listed([]) });
     render(<TablesPage />, { wrapper });
     await screen.findByText("No tables yet");
 
     await userEvent.type(screen.getByPlaceholderText("Search tables…"), "zzz");
 
     expect(await screen.findByText("No table matches")).toBeInTheDocument();
-  });
-
-  it("hides the New table control from a caller without tables:create", async () => {
-    canCreate = false;
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [table()], total: 1 });
-    render(<TablesPage />, { wrapper });
-
-    await screen.findByText("Orders");
-    // With at least one table shown, the header action is the only one that
-    // could render at all - the empty-state shortcut needs an empty catalog.
-    expect(screen.queryByRole("button", { name: "New table" })).not.toBeInTheDocument();
-  });
-
-  it("searches by the typed text, once debounced", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [table()], total: 1 });
-    render(<TablesPage />, { wrapper });
-    await screen.findByText("Orders");
-
-    await userEvent.type(screen.getByPlaceholderText("Search tables…"), "ord");
-
     await waitFor(() =>
       expect(apiClient.get).toHaveBeenCalledWith(
         "/tables",
-        expect.objectContaining({ params: expect.objectContaining({ q: "ord" }) }),
+        expect.objectContaining({ params: expect.objectContaining({ q: "zzz" }) }),
       ),
     );
   });
 
+  it("finds pages by title beside the tables a search matches", async () => {
+    serve({
+      list: listed([]),
+      pages: [
+        { table_id: "t9", table_name: "Meeting notes", record_id: "r9", title: "Acme kickoff" },
+      ],
+    });
+    render(<TablesPage />, { wrapper });
+    await screen.findByText("No tables yet");
+    expect(screen.queryByRole("region", { name: "Pages" })).toBeNull();
+
+    await userEvent.type(screen.getByPlaceholderText("Search tables…"), "acme");
+
+    const page = await screen.findByRole("link", { name: "Acme kickoff" });
+    expect(page).toHaveAttribute("href", "/tables/t9/records/r9");
+    expect(screen.getByText("Meeting notes")).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith("/tables/pages", {
+      params: { search: "acme", limit: "10" },
+    });
+  });
+
+  it("hides creating from a caller without tables:create", async () => {
+    canCreate = false;
+    serve();
+    render(<TablesPage />, { wrapper });
+
+    await screen.findByText("Orders");
+    expect(screen.queryByRole("button", { name: "New table" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Blank table/ })).not.toBeInTheDocument();
+  });
+
   it("creates a table from the dialog and navigates to its detail page", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    serve({ list: listed([]) });
     vi.mocked(apiClient.post).mockResolvedValue({ ...table(), id: "t-new", name: "Invoices" });
     render(<TablesPage />, { wrapper });
     await screen.findByText("No tables yet");
 
-    const [headerNewTable] = screen.getAllByRole("button", { name: "New table" });
-    await userEvent.click(headerNewTable as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Blank table/ }));
     await userEvent.type(screen.getByLabelText("Name"), "Invoices");
     await userEvent.click(screen.getByRole("button", { name: "Create table" }));
 
@@ -216,7 +363,7 @@ describe("the tables catalog page", () => {
   });
 
   it("imports a file's rows into a table started from it, then opens the table", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    serve({ list: listed([]) });
     vi.mocked(apiClient.post)
       .mockResolvedValueOnce({
         ...table(),
@@ -238,8 +385,8 @@ describe("the tables catalog page", () => {
     render(<TablesPage />, { wrapper });
     await screen.findByText("No tables yet");
 
-    const [headerNewTable] = screen.getAllByRole("button", { name: "New table" });
-    await userEvent.click(headerNewTable as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "New table" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Blank table/ }));
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Start from a CSV file"), {
         target: { files: [new File(["Company,Seats\nAcme,3\n"], "Leads.csv")] },
@@ -254,18 +401,10 @@ describe("the tables catalog page", () => {
     expect(await screen.findByRole("combobox", { name: "Where Company goes" })).toHaveTextContent(
       "Company",
     );
-    expect(screen.getByRole("combobox", { name: "Where Seats goes" })).toHaveTextContent(
-      "Don't import",
-    );
     expect(push).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Import 1 row" }));
     expect(await screen.findByText("1 record added.")).toBeInTheDocument();
-    expect(apiClient.post).toHaveBeenLastCalledWith("/tables/t-new/records/batch", {
-      records: [{ external_id: null, values: { "c-company": "Acme" } }],
-      update_existing: false,
-    });
 
-    // The footer's Close and the corner X both close it.
     await userEvent.click(screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith("/tables/t-new");
   });
@@ -276,9 +415,7 @@ it("creates only a missing personal task table on the first authorized visit", a
     user: { id: "person", email: "person@example.com", is_active: true, created_at: "2026-11-01" },
   });
   useOrgStore.setState({ activeOrgId: "org" });
-  vi.mocked(apiClient.get).mockImplementation(async (path) =>
-    path === "/tasks/boards" ? [] : { items: [table()], total: 1 },
-  );
+  serve();
   vi.mocked(apiClient.post).mockResolvedValue({
     id: "board",
     scope_kind: "private",
@@ -297,8 +434,6 @@ it("creates only a missing personal task table on the first authorized visit", a
   await screen.findByText("Orders");
   expect(apiClient.post).toHaveBeenCalledTimes(1);
   view.unmount();
-  useAuthStore.setState({ user: null });
-  useOrgStore.setState({ activeOrgId: null });
 });
 
 it.each(["existing", "forbidden"] as const)(
@@ -314,20 +449,18 @@ it.each(["existing", "forbidden"] as const)(
     });
     useOrgStore.setState({ activeOrgId: "org" });
     canCreate = reason !== "forbidden";
-    vi.mocked(apiClient.get).mockImplementation(async (path) =>
-      path === "/tasks/boards"
-        ? [
-            {
-              id: "board",
-              scope_kind: "private",
-              scope_id: "person",
-              table_id: "tasks",
-              scope_name: null,
-              can_edit: true,
-            },
-          ]
-        : { items: [table()], total: 1 },
-    );
+    serve({
+      boards: [
+        {
+          id: "board",
+          scope_kind: "private",
+          scope_id: "person",
+          table_id: "tasks",
+          scope_name: null,
+          can_edit: true,
+        },
+      ],
+    });
     render(<TablesPage />, { wrapper });
     await screen.findByText("Orders");
     expect(apiClient.post).not.toHaveBeenCalled();

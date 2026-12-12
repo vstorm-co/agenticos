@@ -6,7 +6,8 @@ import { useArtifactThumbnail } from "@/hooks/use-artifacts";
 import { cn } from "@/lib/utils";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 
-function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
+/** Whether the element has come near the viewport once: a preview starts no work before. */
+export function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const element = ref.current;

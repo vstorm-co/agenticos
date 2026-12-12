@@ -3,9 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PublishedArtifactResult, parsePublishedArtifact, publishedApps } from "./artifact";
 
+let seen = true;
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  ArtifactThumbnail: ({ artifactId, versionId }: { artifactId: string; versionId: string }) => (
-    <span data-testid="thumbnail">{`${artifactId}@${versionId}`}</span>
+  useSeen: () => seen,
+}));
+vi.mock("@/components/artifacts/artifact-frame", () => ({
+  ArtifactFrame: ({ artifactId, versionId }: { artifactId: string; versionId: string }) => (
+    <span data-testid="app-frame">{`${artifactId}@${versionId}`}</span>
   ),
 }));
 
@@ -49,42 +53,41 @@ describe("parsePublishedArtifact", () => {
   });
 });
 
+const DATA = {
+  artifactId: "a1",
+  versionId: "v 3",
+  version: 3,
+  title: "Weekly report",
+  unchanged: false,
+};
+
 describe("PublishedArtifactResult", () => {
-  it("links to the version this run published", () => {
-    render(
-      <PublishedArtifactResult
-        data={{
-          artifactId: "a1",
-          versionId: "v 3",
-          version: 3,
-          title: "Weekly report",
-          unchanged: false,
-        }}
-      />,
-    );
-    const link = screen.getByRole("link");
+  it("shows a picture of the version this run published, and opens it in a new tab", () => {
+    seen = true;
+    render(<PublishedArtifactResult data={DATA} />);
+    const link = screen.getByRole("link", { name: /Open the app/ });
     expect(link).toHaveAttribute("href", "/apps/a1?version=v%203");
     // A new tab, so the conversation stays where it was.
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText("Version 3 · open the page")).toBeInTheDocument();
-    // The preview is of that version too, not of whatever the link shows today.
-    expect(screen.getByTestId("thumbnail")).toHaveTextContent("a1@v 3");
+    expect(screen.getByText("Version 3")).toBeInTheDocument();
+    // The page of that version, not of whatever the link shows today - drawn small
+    // and inert, a picture to recognise rather than a window to use in the chat.
+    expect(screen.getByTestId("app-frame")).toHaveTextContent("a1@v 3");
+    expect(screen.getByTestId("app-frame").closest("[inert]")).not.toBeNull();
+  });
+
+  it("runs no page before the card comes near the screen", () => {
+    seen = false;
+    render(<PublishedArtifactResult data={DATA} />);
+    expect(screen.getByRole("region", { name: "Weekly report" })).toBeInTheDocument();
+    expect(screen.queryByTestId("app-frame")).not.toBeInTheDocument();
   });
 
   it("says when nothing changed and no version was added", () => {
-    render(
-      <PublishedArtifactResult
-        data={{
-          artifactId: "a1",
-          versionId: "v3",
-          version: 3,
-          title: "Weekly report",
-          unchanged: true,
-        }}
-      />,
-    );
-    expect(screen.getByText("Unchanged, still version 3 · open the page")).toBeInTheDocument();
+    seen = true;
+    render(<PublishedArtifactResult data={{ ...DATA, versionId: "v3", unchanged: true }} />);
+    expect(screen.getByText("Unchanged, still version 3")).toBeInTheDocument();
   });
 });
 

@@ -184,7 +184,8 @@ describe("WorkflowApprovalsCard", () => {
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith("/workflow-approvals/wa-1", { approved: false }),
     );
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await waitFor(() => expect(toast.error).not.toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("approves, and says what went wrong when the decision is refused", async () => {

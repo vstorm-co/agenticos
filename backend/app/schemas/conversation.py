@@ -14,6 +14,7 @@ from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.mcp_app import McpAppRead
 from app.schemas.mention import MentionKind
+from app.schemas.message_reaction import ReactionGroup
 
 if TYPE_CHECKING:
     from app.db.models.user import User
@@ -550,6 +551,10 @@ class MessageRead(MessageBase, TimestampSchema):
     rating_count: dict[str, int] | None = Field(
         default=None,
         description="Aggregate counts {likes: N, dislikes: N}",
+    )
+    reactions: list[ReactionGroup] = Field(
+        default_factory=list,
+        description="Emoji people put on this message, grouped, as the reader sees them",
     )
     author: MessageAuthor | None = Field(
         default=None,

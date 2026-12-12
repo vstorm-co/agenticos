@@ -1,0 +1,89 @@
+"""Emoji reactions on chat messages: who may react, and what a reader sees."""
+
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import NotFoundError, ValidationError
+from app.repositories import conversation as conversation_repo
+from app.repositories import message_reaction as reaction_repo
+from app.schemas.message_reaction import REACTION_EMOJI, ReactionGroup
+from app.services.conversation import ConversationService
+from app.services.reaction_groups import reactions_by_message
+
+_REACTABLE_ROLES = frozenset({"user", "assistant"})
+
+
+class MessageReactionService:
+    """Put an emoji on a message somebody can read, or take theirs off."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def _reactable(
+        self, conversation_id: UUID, message_id: UUID, user_id: UUID, organization_id: UUID
+    ) -> None:
+        """Refuse a message the reader cannot see, or one that is nobody's words.
+
+        The same read the transcript makes, so whoever can read a message can
+        react to it - a teammate in a project chat, somebody it was shared with.
+        """
+        await ConversationService(self.db).get_conversation(
+            conversation_id,
+            organization_id=organization_id,
+            user_id=user_id,
+            include_favourite=False,
+        )
+        message = await conversation_repo.get_message_by_id(self.db, message_id)
+        if message is None or message.conversation_id != conversation_id:
+            raise NotFoundError(
+                message="Message not found in this conversation",
+                details={"message_id": str(message_id), "conversation_id": str(conversation_id)},
+            )
+        if message.role not in _REACTABLE_ROLES:
+            raise ValidationError(
+                message="Only a person's or an agent's message can be reacted to",
+                details={"message_role": message.role},
+            )
+
+    @staticmethod
+    def _known(emoji: str) -> str:
+        if emoji not in REACTION_EMOJI:
+            raise ValidationError(
+                message="Not a reaction this chat offers",
+                details={"emoji": emoji, "allowed": list(REACTION_EMOJI)},
+            )
+        return emoji
+
+    async def react(
+        self,
+        *,
+        conversation_id: UUID,
+        message_id: UUID,
+        user_id: UUID,
+        organization_id: UUID,
+        emoji: str,
+    ) -> list[ReactionGroup]:
+        """Add the reader's emoji (again is a no-op) and return the message's reactions."""
+        self._known(emoji)
+        await self._reactable(conversation_id, message_id, user_id, organization_id)
+        await reaction_repo.add(self.db, message_id=message_id, user_id=user_id, emoji=emoji)
+        return await self._groups(message_id, user_id)
+
+    async def unreact(
+        self,
+        *,
+        conversation_id: UUID,
+        message_id: UUID,
+        user_id: UUID,
+        organization_id: UUID,
+        emoji: str,
+    ) -> list[ReactionGroup]:
+        """Take the reader's emoji off (absent is a no-op) and return what is left."""
+        self._known(emoji)
+        await self._reactable(conversation_id, message_id, user_id, organization_id)
+        await reaction_repo.remove(self.db, message_id=message_id, user_id=user_id, emoji=emoji)
+        return await self._groups(message_id, user_id)
+
+    async def _groups(self, message_id: UUID, reader_id: UUID) -> list[ReactionGroup]:
+        return (await reactions_by_message(self.db, [message_id], reader_id)).get(message_id, [])

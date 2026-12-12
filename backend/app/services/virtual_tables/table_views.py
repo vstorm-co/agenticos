@@ -39,11 +39,16 @@ from app.db.models.virtual_table import VirtualTable
 from app.db.updates import writable
 from app.repositories import table_view_repo, virtual_table_repo
 from app.schemas.table_view import (
+    CalendarConfig,
+    CalendarViewLayer,
+    KanbanConfig,
+    SprintConfig,
     TableViewConfig,
     TableViewCreate,
     TableViewList,
     TableViewRead,
     TableViewUpdate,
+    TimelineConfig,
     ViewKind,
     ViewVisibility,
 )
@@ -67,6 +72,26 @@ def _referenced_column_ids(config: dict[str, object]) -> set[UUID]:
     group_by = config.get("group_by")
     if group_by:
         ids.add(UUID(str(group_by)))
+    calendar = config.get("calendar")
+    if isinstance(calendar, dict):
+        for key in ("date_field", "end_field", "title_field", "color_by"):
+            if calendar.get(key):
+                ids.add(UUID(str(calendar[key])))
+    kanban = config.get("kanban")
+    if isinstance(kanban, dict):
+        for key in ("swimlane_by", "card_sum_field"):
+            if kanban.get(key):
+                ids.add(UUID(str(kanban[key])))
+        sprint = kanban.get("sprint")
+        if isinstance(sprint, dict):
+            for key in ("link_field", "assignee_field"):
+                if sprint.get(key):
+                    ids.add(UUID(str(sprint[key])))
+    timeline = config.get("timeline")
+    if isinstance(timeline, dict):
+        for key in _TIMELINE_FIELDS:
+            if timeline.get(key):
+                ids.add(UUID(str(timeline[key])))
     filters = config.get("filters")
     for item in filters if isinstance(filters, list) else []:
         column_id = item.get("column_id") if isinstance(item, dict) else None
@@ -160,6 +185,10 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
     except InvalidQueryError:
         sort = RecordSort()
     grouping = live.get(config.group_by) if config.group_by is not None else None
+    if grouping is not None and grouping.type != "single_select":
+        grouping = None
+    calendar = _live_calendar(config.calendar, live)
+    timeline = _live_timeline(config.timeline, live, table_id=view.table_id)
     return TableViewConfig(
         display=config.display.model_copy(
             update={
@@ -174,8 +203,282 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
         search=config.search,
         sort=sort,
         visible_columns=visible,
-        group_by=grouping.id if grouping is not None and grouping.type == "single_select" else None,
+        group_by=grouping.id if grouping is not None else None,
+        calendar=calendar,
+        timeline=timeline,
+        kanban=_live_kanban(config.kanban, live, grouping),
     )
+
+
+_SWIMLANE_TYPES = frozenset({"single_select", "user", "agent"})
+_SUMMED_TYPES = frozenset({"number", "integer", "rating"})
+
+
+def _kanban_problem(field: str, column: ColumnDef | None, grouping: ColumnDef | None) -> str | None:
+    """Why `column` cannot be a kanban view's `field`, or None when it fits."""
+    if column is None:
+        return "Choose a live column"
+    if field == "swimlane_by" and (
+        column.type not in _SWIMLANE_TYPES or (grouping is not None and column.id == grouping.id)
+    ):
+        return "Choose a live single select, person or agent column other than the lanes' column"
+    if field == "card_sum_field" and column.type not in _SUMMED_TYPES:
+        return "Choose a live number, whole number or rating column"
+    return None
+
+
+def _sprint_problem(field: str, column: ColumnDef | None) -> str | None:
+    """Why `column` cannot be a sprint's `link_field` or `assignee_field`, or None."""
+    if column is None:
+        return "Choose a live column"
+    if field == "link_field" and (column.type != "link" or column.link_table_id is None):
+        return "Choose a live column linking to the table of sprints"
+    if field == "assignee_field" and column.type != "user":
+        return "Choose a live person column"
+    return None
+
+
+def _lanes(grouping: ColumnDef | None) -> set[UUID]:
+    if grouping is None or grouping.type != "single_select":
+        return set()
+    return {option.id for option in grouping.options if not option.archived}
+
+
+def _live_sprint(
+    sprint: SprintConfig | None, live: dict[UUID, ColumnDef], lanes: set[UUID]
+) -> SprintConfig | None:
+    """The sprint block while its link and a done lane remain; what else went is dropped."""
+    if sprint is None or _sprint_problem("link_field", live.get(sprint.link_field)):
+        return None
+    done = [lane for lane in sprint.done_lanes if lane in lanes]
+    if not done:
+        return None
+    assignee = sprint.assignee_field
+    if assignee is not None and _sprint_problem("assignee_field", live.get(assignee)):
+        assignee = None
+    return sprint.model_copy(update={"done_lanes": done, "assignee_field": assignee})
+
+
+def _live_kanban(
+    kanban: KanbanConfig | None, live: dict[UUID, ColumnDef], grouping: ColumnDef | None
+) -> KanbanConfig | None:
+    """`kanban` with what no longer fits dropped: a column archived or retyped, a lane gone."""
+    if kanban is None:
+        return None
+    update: dict[str, object] = {}
+    for field in ("swimlane_by", "card_sum_field"):
+        chosen = getattr(kanban, field)
+        if chosen is not None and _kanban_problem(field, live.get(chosen), grouping):
+            update[field] = None
+    lanes = _lanes(grouping)
+    update["column_limits"] = {
+        lane: limit for lane, limit in kanban.column_limits.items() if lane in lanes
+    }
+    update["sprint"] = _live_sprint(kanban.sprint, live, lanes)
+    return kanban.model_copy(update=update)
+
+
+def check_kanban(config: TableViewConfig, columns: list[ColumnDef]) -> None:
+    """Refuse a kanban block whose columns or lanes do not fit the table, naming the field.
+
+    Raises:
+        InvalidQueryError: A row or sum column that does not fit, or a limit on no lane.
+    """
+    kanban = config.kanban
+    if kanban is None:
+        return
+    live = {column.id: column for column in columns if not column.archived}
+    grouping = live.get(config.group_by) if config.group_by is not None else None
+    for field in ("swimlane_by", "card_sum_field"):
+        chosen = getattr(kanban, field)
+        if chosen is None:
+            continue
+        problem = _kanban_problem(field, live.get(chosen), grouping)
+        if problem is not None:
+            raise InvalidQueryError(f"config.kanban.{field}", problem)
+    lanes = _lanes(grouping)
+    if any(lane not in lanes for lane in kanban.column_limits):
+        raise InvalidQueryError(
+            "config.kanban.column_limits", "A limit names a lane the board does not have"
+        )
+    sprint = kanban.sprint
+    if sprint is None:
+        return
+    for field in ("link_field", "assignee_field"):
+        chosen = getattr(sprint, field)
+        if chosen is None:
+            continue
+        problem = _sprint_problem(field, live.get(chosen))
+        if problem is not None:
+            raise InvalidQueryError(f"config.kanban.sprint.{field}", problem)
+    if any(lane not in lanes for lane in sprint.done_lanes):
+        raise InvalidQueryError(
+            "config.kanban.sprint.done_lanes", "A done lane names a lane the board does not have"
+        )
+
+
+def sprint_dates_problem(sprint: SprintConfig, sprint_columns: list[ColumnDef]) -> str | None:
+    """Why the sprints table's start and end columns do not fit, or None when they do."""
+    live = {column.id: column for column in sprint_columns if not column.archived}
+    start, end = live.get(sprint.start_field), live.get(sprint.end_field)
+    if start is None or end is None or start.type != "date" or end.type != "date":
+        return "Choose the live date columns the sprints start and end on"
+    if start.id == end.id:
+        return "Choose different columns for the start and the end"
+    return None
+
+
+_DATE_TYPES = frozenset({"date", "datetime"})
+_TIMELINE_FIELDS = (
+    "start_field",
+    "end_field",
+    "title_field",
+    "group_by",
+    "status_field",
+    "owner_field",
+    "progress_field",
+    "dependency_field",
+    "line_field",
+)
+_OWNER_TYPES = frozenset({"user", "multi_user", "agent", "multi_agent"})
+_PROGRESS_TYPES = frozenset({"number", "integer", "rollup"})
+
+
+def _timeline_problem(
+    field: str, column: ColumnDef | None, *, start: ColumnDef, table_id: UUID
+) -> str | None:
+    """Why `column` cannot be a timeline's `field`, or None when it fits."""
+    if column is None:
+        return "Choose a live column"
+    if field == "end_field" and column.type != start.type:
+        return f"Choose a live {start.type} column, as the start is"
+    if field == "group_by" and column.type not in ("single_select", "link"):
+        return "Choose a live single select or link column"
+    if field == "status_field" and column.type != "single_select":
+        return "Choose a live single select column"
+    if field == "owner_field" and column.type not in _OWNER_TYPES:
+        return "Choose a live person or agent column"
+    if field == "progress_field" and column.type not in _PROGRESS_TYPES:
+        return "Choose a live number, whole number or rollup column"
+    if field == "dependency_field" and (column.type != "link" or column.link_table_id != table_id):
+        return "Choose a link column to this same table"
+    if field == "line_field" and column.type != "boolean":
+        return "Choose a live yes/no column"
+    return None
+
+
+def _live_timeline(
+    timeline: TimelineConfig | None, live: dict[UUID, ColumnDef], *, table_id: UUID
+) -> TimelineConfig | None:
+    """`timeline` with what no longer fits dropped; None without its start and end columns."""
+    if timeline is None:
+        return None
+    start = live.get(timeline.start_field)
+    if start is None or start.type not in _DATE_TYPES:
+        return None
+    if _timeline_problem("end_field", live.get(timeline.end_field), start=start, table_id=table_id):
+        return None
+    update: dict[str, UUID | None] = {}
+    for field in _TIMELINE_FIELDS[2:]:
+        chosen = getattr(timeline, field)
+        if chosen is not None and _timeline_problem(
+            field, live.get(chosen), start=start, table_id=table_id
+        ):
+            update[field] = None
+    return timeline.model_copy(update=update)
+
+
+def check_timeline(config: TableViewConfig, columns: list[ColumnDef], *, table_id: UUID) -> None:
+    """Refuse a timeline view whose columns do not fit the table, naming the field that does not.
+
+    Raises:
+        InvalidQueryError: No timeline block, or one of its columns does not fit.
+    """
+    live = {column.id: column for column in columns if not column.archived}
+    timeline = config.timeline
+    if timeline is None:
+        raise InvalidQueryError("config.timeline", "Choose the start and end columns")
+    start = live.get(timeline.start_field)
+    if start is None or start.type not in _DATE_TYPES:
+        raise InvalidQueryError(
+            "config.timeline.start_field", "Choose a live date or date and time column"
+        )
+    for field in _TIMELINE_FIELDS[1:]:
+        chosen = getattr(timeline, field)
+        if chosen is None:
+            continue
+        problem = _timeline_problem(field, live.get(chosen), start=start, table_id=table_id)
+        if problem is not None:
+            raise InvalidQueryError(f"config.timeline.{field}", problem)
+
+
+def _live_calendar(
+    calendar: CalendarConfig | None, live: dict[UUID, ColumnDef]
+) -> CalendarConfig | None:
+    """`calendar` with what no longer fits the live columns dropped; None without a start column.
+
+    A start column archived or retyped leaves nothing to place records by, so the
+    view asks for one again, the same way a board without its grouping column does.
+    """
+    if calendar is None:
+        return None
+    start = live.get(calendar.date_field)
+    if start is None or start.type not in _DATE_TYPES:
+        return None
+    end = live.get(calendar.end_field) if calendar.end_field is not None else None
+    colour = live.get(calendar.color_by) if calendar.color_by is not None else None
+    return calendar.model_copy(
+        update={
+            "end_field": end.id if end is not None and end.type == start.type else None,
+            "title_field": calendar.title_field if calendar.title_field in live else None,
+            "color_by": colour.id
+            if colour is not None and colour.type == "single_select"
+            else None,
+        }
+    )
+
+
+def check_calendar(
+    config: TableViewConfig, columns: list[ColumnDef], *, view_id: UUID | None
+) -> None:
+    """Refuse a calendar view whose columns do not fit the table, naming the field that does not.
+
+    The calendar block's columns must be live and of the type the calendar reads them
+    as. A view layered under itself is refused; whether the viewer may read another
+    view's layer is decided per viewer when the calendar is read. Filters and sort keep
+    their existing treatment: unavailable clauses are dropped when the view is read.
+
+    Raises:
+        InvalidQueryError: No start column, or a calendar column that does not fit.
+    """
+    live = {column.id: column for column in columns if not column.archived}
+    calendar = config.calendar
+    if calendar is None:
+        raise InvalidQueryError("config.calendar", "Choose the date column the calendar uses")
+    start = live.get(calendar.date_field)
+    if start is None or start.type not in _DATE_TYPES:
+        raise InvalidQueryError(
+            "config.calendar.date_field", "Choose a live date or date and time column"
+        )
+    if calendar.end_field is not None:
+        end = live.get(calendar.end_field)
+        if end is None or end.type != start.type:
+            raise InvalidQueryError(
+                "config.calendar.end_field", f"Choose a live {start.type} column, as the start is"
+            )
+    if calendar.title_field is not None and calendar.title_field not in live:
+        raise InvalidQueryError("config.calendar.title_field", "Choose a live column")
+    if calendar.color_by is not None:
+        colour = live.get(calendar.color_by)
+        if colour is None or colour.type != "single_select":
+            raise InvalidQueryError(
+                "config.calendar.color_by", "Choose a live single select column"
+            )
+    if view_id is not None and any(
+        isinstance(layer, CalendarViewLayer) and layer.view_id == view_id
+        for layer in calendar.layers
+    ):
+        raise InvalidQueryError("config.calendar.layers", "A calendar cannot be its own layer")
 
 
 @dataclass(frozen=True)
@@ -266,6 +569,14 @@ class TableViewOperations(Operations):
     ) -> TableViewRead:
         """Save a view. Creating one is a table-edit action, not a per-view one."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
+        if data.kind == "calendar":
+            check_calendar(data.config, await self._columns(table), view_id=None)
+        elif data.kind == "timeline":
+            check_timeline(data.config, await self._columns(table), table_id=table_id)
+        elif data.kind == "kanban":
+            columns = await self._columns(table)
+            check_kanban(data.config, columns)
+            await self._check_sprint(ctx, data.config, columns)
         if await table_view_repo.get_by_name(
             self.db,
             organization_id=ctx.organization_id,
@@ -375,6 +686,14 @@ class TableViewOperations(Operations):
                 details={"name": new_name},
             )
         if data.config is not None:
+            if view.kind == "calendar":
+                check_calendar(data.config, await self._columns(table), view_id=view.id)
+            elif view.kind == "timeline":
+                check_timeline(data.config, await self._columns(table), table_id=view.table_id)
+            elif view.kind == "kanban":
+                columns = await self._columns(table)
+                check_kanban(data.config, columns)
+                await self._check_sprint(ctx, data.config, columns)
             changes["config"] = data.config.model_dump(mode="json")
         if changes:
             try:
@@ -461,6 +780,34 @@ class TableViewOperations(Operations):
             config=config,
             filters_dropped=len(stored.filters) > len(config.filters),
         )
+
+    async def _check_sprint(
+        self, ctx: AuthContext, config: TableViewConfig, columns: list[ColumnDef]
+    ) -> None:
+        """Refuse a sprint block whose dates are not the sprints table's own date columns.
+
+        The sprints table is read as the caller: one they cannot see is refused like a
+        column that does not fit, without saying what it holds.
+        """
+        sprint = config.kanban.sprint if config.kanban is not None else None
+        if sprint is None:
+            return
+        linked = next(
+            (column.link_table_id for column in columns if column.id == sprint.link_field), None
+        )
+        if linked is None:
+            raise InvalidQueryError(
+                "config.kanban.sprint.link_field", "Choose a column linking to the sprints"
+            )
+        try:
+            sprints = await self._load_table(ctx, linked, Perm.TABLES_VIEW)
+        except NotFoundError:
+            raise InvalidQueryError(
+                "config.kanban.sprint.link_field", "You cannot see the table this column links to"
+            ) from None
+        problem = sprint_dates_problem(sprint, await self._columns(sprints))
+        if problem is not None:
+            raise InvalidQueryError("config.kanban.sprint.start_field", problem)
 
     async def _visible_view(self, ctx: AuthContext, table_id: UUID, view_id: UUID) -> TableView:
         view = await table_view_repo.get(

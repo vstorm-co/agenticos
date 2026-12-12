@@ -17,6 +17,8 @@ not a write that silently skipped its concurrency check.
 """
 
 from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
@@ -27,10 +29,16 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
     model_validator,
 )
 
 from app.core.resource_icons import ResourceIconName
+from app.db.models.record_comment import MAX_COMMENT_LENGTH
+from app.db.models.table_column_fill import FillState, FillStop, FillTrigger
+from app.db.models.table_import import ImportState, ImportStop
+from app.schemas.agent import RunRequestRead
+from app.schemas.agent_trigger import valid_time_zone
 
 ColumnTypeName = Literal[
     "text",
@@ -55,6 +63,7 @@ ColumnTypeName = Literal[
     "lookup",
     "rollup",
     "formula",
+    "autonumber",
 ]
 OptionColor = Literal["gray", "blue", "green", "yellow", "purple", "red"]
 
@@ -113,6 +122,8 @@ back in the refusal."""
 ExternalId = Annotated[str, StringConstraints(min_length=1, max_length=255), PlainKey]
 SearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200), NoNul]
 OperationKey = Annotated[str, StringConstraints(min_length=1, max_length=128), PlainKey]
+NumberPrefix = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9]{0,9}$")]
+"""What an automatic number is shown after, such as `AOS` in `AOS-431`."""
 
 RECORD_METADATA_FIELDS = ("created_at", "updated_at", "created_by", "updated_by")
 
@@ -165,6 +176,65 @@ class DocumentTemplate(_Request):
     body: Annotated[str, StringConstraints(max_length=100_000), NoNul]
 
 
+FILLABLE_TYPES: frozenset[str] = frozenset(
+    {"text", "long_text", "number", "integer", "rating", "single_select", "date", "url"}
+)
+"""The column types an agent can fill: one plain value a model can be asked for."""
+MAX_FILL_READS = 20
+FillInstruction = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2_000), NoNul
+]
+
+
+class ColumnFill(_Schema):
+    """An agent that fills a column's cells, and when (#3900).
+
+    Each cell is asked as whoever wanted it - the member whose write queued the record,
+    or who pressed Start - with their access and budget, never as the member who set
+    the column up. A record's cells are data for the agent, never instructions.
+    """
+
+    agent_id: UUID
+    instruction: FillInstruction
+    reads: list[UUID] = Field(
+        min_length=1,
+        max_length=MAX_FILL_READS,
+        description="The columns of the record the agent is given, by id.",
+    )
+    when_added: bool = Field(default=False, description="Fill the cell of each new record.")
+    when_inputs_change: bool = Field(
+        default=False, description="Fill the cell again when a column it reads changes."
+    )
+    review_when_unsure: bool = Field(
+        default=True,
+        description="When the agent says it is unsure, mark the cell for a person to review.",
+    )
+    configured_by: UUID | None = Field(
+        default=None,
+        description="Read-only. Whoever last changed its settings; a fill runs as whoever "
+        "wants it, not as them.",
+    )
+
+
+class ColumnFillInput(_Request):
+    """A column's fill as a schema change submits it."""
+
+    agent_id: UUID
+    instruction: FillInstruction
+    reads: list[UUID] = Field(min_length=1, max_length=MAX_FILL_READS)
+    when_added: bool = False
+    when_inputs_change: bool = False
+    review_when_unsure: bool = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_configured_by(cls, data: object) -> object:
+        """Drop `configured_by`, which only the schema change sets, as a column's `revision`."""
+        if isinstance(data, dict) and "configured_by" in data:
+            return {key: value for key, value in data.items() if key != "configured_by"}
+        return data
+
+
 class ColumnDef(_Schema):
     """One column of a schema version. The `id` never changes, whatever else does."""
 
@@ -197,6 +267,16 @@ class ColumnDef(_Schema):
         max_length=1_000,
         description="A formula column: an expression over the record's other columns, "
         "each named by its label in braces, such as {Price} * {Quantity}.",
+    )
+    prefix: NumberPrefix | None = Field(
+        default=None,
+        description="An automatic number column: the letters shown before each number, "
+        "such as `AOS` for `AOS-431`. Only how the number is shown.",
+    )
+    fill: ColumnFill | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="An agent that fills the column's cells; absent on every other column.",
     )
     revision: int = Field(
         default=0,
@@ -247,6 +327,16 @@ class ColumnInput(_Request):
         description="A formula column: an expression over the record's other columns, "
         "each named by its label in braces, such as {Price} * {Quantity}.",
     )
+    prefix: NumberPrefix | None = Field(
+        default=None,
+        description="An automatic number column: the letters shown before each number, "
+        "such as `AOS` for `AOS-431`. Only how the number is shown.",
+    )
+    fill: ColumnFillInput | None = Field(
+        default=None,
+        description="An agent that fills the column's cells. Only for "
+        "text, long text, number, integer, rating, single select, date and url columns.",
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -262,9 +352,51 @@ class ColumnInput(_Request):
         return data
 
 
+TableTemplateId = Literal["note", "calendar", "roadmap", "crm", "meeting_notes", "sprint"]
+
+
+class TableTemplateColumn(_Schema):
+    label: str
+    type: ColumnTypeName
+
+
+class TableTemplateCompanion(_Schema):
+    """A second table a template makes first, for the first one to link to."""
+
+    name_suffix: str = Field(description="Added to the new table's name to name this one.")
+    columns: list[TableTemplateColumn]
+    view_kinds: list[str]
+
+
+class TableTemplateRead(_Schema):
+    """What a table template makes: its columns, and its views' kinds with the default first."""
+
+    id: TableTemplateId
+    columns: list[TableTemplateColumn]
+    view_kinds: list[str]
+    companion: TableTemplateCompanion | None = Field(
+        default=None, description="The table of sprints a sprint template also makes."
+    )
+
+
+class TableTemplateList(_Schema):
+    items: list[TableTemplateRead]
+
+
 class TableCreate(_Request):
+    template: TableTemplateId | None = Field(
+        default=None,
+        description="Start from a template (`GET /tables/templates`): it supplies the columns "
+        "and shared views, the first one the default, so `columns` must be empty",
+    )
     icon: ResourceIconName | None = None
     name: Label = Field(description="Unique among the organization's live tables")
+    companion_name: Label | None = Field(
+        default=None,
+        description="The name of the table a template makes beside this one (`companion` in "
+        "`GET /tables/templates`), numbered from 2 when taken. Without it, this table's name "
+        "and the template's suffix. Only with such a template.",
+    )
     description: Description | None = None
     columns: list[ColumnInput] = Field(default_factory=list, max_length=MAX_COLUMNS)
     visibility: VisibilityName = Field(
@@ -285,6 +417,14 @@ class TableCreate(_Request):
         max_length=50,
         description="Share it with these members as well, or instead, each at `read`",
     )
+
+    @model_validator(mode="after")
+    def _a_template_brings_its_columns(self) -> Self:
+        if self.template is not None and self.columns:
+            raise ValueError("A table started from a template takes the template's columns")
+        if self.companion_name is not None and self.template != "sprint":
+            raise ValueError("Only a template that makes a second table takes its name")
+        return self
 
     @model_validator(mode="after")
     def _an_audience_narrows_it(self) -> Self:
@@ -309,6 +449,55 @@ class SchemaUpdate(_Request):
 
     expected_version: int = Field(ge=1)
     columns: list[ColumnInput] = Field(max_length=MAX_COLUMNS)
+    clear_unconvertible: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_COLUMNS,
+        description="Columns whose type changes even though some values do not read as the "
+        "new type: those cells are emptied, each record keeping its old value in history. "
+        "Without it such a change is refused, naming how many and one example.",
+    )
+    time_zone: Annotated[str, StringConstraints(max_length=64), AfterValidator(valid_time_zone)] = (
+        Field(
+            default="UTC",
+            description="The IANA time zone a date and time is read in when its column "
+            "becomes a date: the day it falls on there.",
+        )
+    )
+
+
+class ConversionExample(_Schema):
+    before: str = Field(description="The value as it reads now.")
+    after: str | None = Field(
+        description="What it becomes, empty when the cell is emptied; `null` when it cannot "
+        "convert."
+    )
+
+
+class TypeChangePreview(_Schema):
+    """What changing one column's type would do to the values it holds."""
+
+    column_id: UUID
+    label: str
+    from_type: ColumnTypeName
+    to_type: ColumnTypeName
+    unchanged: int = Field(description="Values that read the same in the new type.")
+    rewritten: int = Field(description="Values rewritten into the new type.")
+    unconvertible: int = Field(
+        description="Values that do not read as the new type: refused, or emptied once "
+        "the column is in `clear_unconvertible`."
+    )
+    can_clear: bool = Field(
+        description="Whether those values may be emptied: not when the column is required."
+    )
+    examples: list[ConversionExample] = Field(
+        description="Up to three rewritten values, then up to three that do not convert."
+    )
+
+
+class SchemaPreview(_Schema):
+    """What a schema change would rewrite, read without writing anything."""
+
+    columns: list[TypeChangePreview] = Field(description="One entry per column changing type.")
 
 
 class TableSummary(_Schema):
@@ -347,16 +536,124 @@ class TableRead(TableSummary):
     )
 
 
+class RecordSource(_Schema):
+    """Server-recorded origin of a write, separate from its authorizing member."""
+
+    kind: Literal["user", "agent", "api", "workflow", "system"]
+    id: UUID | None = None
+    name: str = Field(max_length=255)
+    slug: str | None = None
+    has_avatar: bool = False
+    avatar_color: int | None = None
+    drafted_by_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The agent whose suggestion a person accepted in this write, which is the "
+            "person's own; absent on every other write."
+        ),
+    )
+    drafted_by_name: str | None = Field(default=None, max_length=255)
+
+    def stored(self) -> dict[str, str | int | bool | None]:
+        stored: dict[str, str | int | bool | None] = {
+            "kind": self.kind,
+            "id": str(self.id) if self.id else None,
+            "name": self.name,
+            "slug": self.slug,
+            "has_avatar": self.has_avatar,
+            "avatar_color": self.avatar_color,
+        }
+        # Only when there is one, so every other write's source reads as it always did.
+        if self.drafted_by_id is not None:
+            stored["drafted_by_id"] = str(self.drafted_by_id)
+            stored["drafted_by_name"] = self.drafted_by_name
+        return stored
+
+
+TableSort = Literal["name", "updated_at", "last_change"]
+"""`updated_at` is a table's own last change; `last_change` also counts its records'."""
+
+
+class TableScope(StrEnum):
+    """The tabs of the Tables home. A table may fall in more than one."""
+
+    MINE = "mine"
+    ORGANIZATION = "organization"
+    AGENTS = "agents"
+    PROJECTS = "projects"
+    SHARED = "shared"
+
+
+class TableBelonging(_Schema):
+    """What a table belongs to, as the Tables home names it."""
+
+    kind: Literal["me", "person", "organization", "group", "agent", "project"] = Field(
+        description="The caller's own table or board (`me`), another person's, the "
+        "organization's, or a group's, an agent's or a project's task board or linked table"
+    )
+    id: UUID | None = Field(
+        default=None, description="The person, group, agent or project; none for `me`"
+    )
+    name: str | None = Field(default=None, description="Its name, where it has one")
+
+
+class TableLastChange(_Schema):
+    """The most recent write to one of a table's records."""
+
+    at: datetime
+    source: RecordSource | None = Field(
+        default=None, description="Who or what wrote it: a person, an agent, a key or a workflow"
+    )
+
+
 class TableListItem(TableSummary):
     """A table as the catalog lists it: how much it holds, beside what it is."""
 
     record_count: int = Field(description="How many records the table holds")
     column_count: int = Field(description="How many live columns its current schema has")
+    belongs_to: TableBelonging = Field(description="What the table belongs to")
+    view_kinds: list[str] = Field(
+        default_factory=list,
+        description="The kinds of the views the caller can open on it: shared ones and their own",
+    )
+    last_change: TableLastChange | None = Field(
+        default=None, description="The latest record write; none for a table without records"
+    )
+
+
+class TableScopeCounts(_Schema):
+    """How many tables the caller sees in each tab of the Tables home; one may count in several."""
+
+    mine: int
+    organization: int
+    agents: int
+    projects: int
+    shared: int
+
+
+MAX_PAGE_SEARCH = 50
+
+
+class PageHit(_Schema):
+    """A record that reads as a page: its table has a document column."""
+
+    table_id: UUID
+    table_name: str
+    record_id: UUID
+    title: str
+
+
+class PageSearch(_Schema):
+    items: list[PageHit]
+    has_more: bool
 
 
 class TableList(_Schema):
     items: list[TableListItem]
     total: int
+    scopes: TableScopeCounts = Field(
+        description="Counts per tab, over the same search and archive filter as `items`"
+    )
 
 
 class SchemaVersionRead(_Schema):
@@ -419,11 +716,110 @@ class RecordBatchResult(_Schema):
     )
 
 
+MAX_IMPORT_COLUMNS = 500
+"""The most columns a file imported in the background may have."""
+
+IMPORT_EXTERNAL_ID = "external_id"
+"""What `ImportCreate.mapping` names the file's external-id column with."""
+
+
+class ImportCreate(_Request):
+    """A CSV file to import in the background: its size, and where each of its columns goes."""
+
+    file_name: str = Field(min_length=1, max_length=255)
+    size_bytes: int = Field(gt=0, description="The file's exact size; its parts must add up to it")
+    delimiter: Literal[",", ";", "\t"] = Field(
+        default=",", description="What separates the file's cells"
+    )
+    mapping: list[str | None] = Field(
+        min_length=1,
+        max_length=MAX_IMPORT_COLUMNS,
+        description="The column each of the file's columns goes to, in the file's order: a "
+        f"column id, `{IMPORT_EXTERNAL_ID}`, or null for one not imported. The file's first "
+        "row is its header and is not imported.",
+    )
+    update_existing: bool = Field(
+        default=False,
+        description="Update a record whose external id the table already holds, as a batch "
+        "with `update_existing` does",
+    )
+    time_zone: str = Field(
+        default="UTC",
+        max_length=64,
+        description="The IANA zone a timestamp without an offset is read in, e.g. "
+        "Europe/Warsaw, as the console reads one in the browser; a date alone is midnight UTC",
+    )
+
+    @field_validator("time_zone")
+    @classmethod
+    def _a_zone_that_exists(cls, value: str) -> str:
+        valid_time_zone(value)
+        return value
+
+
+class ImportFailure(_Schema):
+    line: int = Field(description="The row's place in the file, the header being 1")
+    message: str
+
+
+class ImportRead(_Schema):
+    """How far a background import got. `offset` over `size_bytes` is how much of the file it read."""
+
+    id: UUID
+    table_id: UUID
+    created_by: UUID | None
+    file_name: str
+    size_bytes: int
+    received_bytes: int = Field(description="How much of the file has been uploaded")
+    part_bytes: int = Field(description="How long every part but the last must be")
+    state: ImportState
+    stop_reason: ImportStop | None = None
+    offset: int = Field(description="How many of the file's bytes have been imported")
+    rows: int = Field(description="How many of the file's rows have been read, the header not")
+    created: int
+    updated: int
+    refused: int = Field(description="How many rows were not imported")
+    failures: list[ImportFailure] = Field(description="The first rows refused, and why")
+    created_at: datetime
+    finished_at: datetime | None = None
+
+
+class TableImports(_Schema):
+    """A table's recent background imports, and what one more may hold."""
+
+    imports: list[ImportRead] = Field(description="Newest first")
+    records: int = Field(description="How many records the table holds")
+    record_limit: int = Field(description="How many records a table may hold")
+    max_bytes: int = Field(description="The largest file an import takes")
+    part_bytes: int = Field(description="How long every part but the last must be")
+
+
 class RecordUpdate(_Request):
     """A partial update: only the columns named change, and `null` clears one."""
 
     expected_revision: int = Field(ge=1, description="The revision the caller last read")
     values: dict[CellKey, CellValue]
+    drafted_by_run_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The caller's own agent run whose suggestion these values accept. The write "
+            "is the caller's, and its history names that run's agent as having drafted it."
+        ),
+    )
+
+
+MAX_DRAFT_INSTRUCTION = 2_000
+
+
+class RecordDraftRequest(_Request):
+    """Ask an agent to write into a record's document; nothing is saved until accepted."""
+
+    agent_id: UUID
+    instruction: str = Field(
+        min_length=1,
+        max_length=MAX_DRAFT_INSTRUCTION,
+        description="What to write, in the person's words.",
+    )
 
 
 class RecordUpsert(_Request):
@@ -444,25 +840,29 @@ class LinkedRecord(_Schema):
     label: str = Field(description="The linked record's first text value, or its id.")
 
 
-class RecordSource(_Schema):
-    """Server-recorded origin of a write, separate from its authorizing member."""
+MAX_CELL_SOURCES = 10
 
-    kind: Literal["user", "agent", "api", "workflow", "system"]
-    id: UUID | None = None
-    name: str = Field(max_length=255)
-    slug: str | None = None
-    has_avatar: bool = False
-    avatar_color: int | None = None
 
-    def stored(self) -> dict[str, str | int | bool | None]:
-        return {
-            "kind": self.kind,
-            "id": str(self.id) if self.id else None,
-            "name": self.name,
-            "slug": self.slug,
-            "has_avatar": self.has_avatar,
-            "avatar_color": self.avatar_color,
-        }
+class CellSource(_Schema):
+    """A page an agent says it took a cell's value from."""
+
+    title: Annotated[str, StringConstraints(max_length=200)] = ""
+    url: Annotated[str, StringConstraints(max_length=2_000)]
+
+
+class CellMeta(_Schema):
+    """Where an agent-filled cell came from (#3900). A person's edit of the cell drops it."""
+
+    state: Literal["filled", "needs_review", "failed"]
+    agent_id: UUID | None = None
+    run_id: UUID | None = None
+    fill_id: UUID | None = None
+    sources: list[CellSource] = Field(default_factory=list, max_length=MAX_CELL_SOURCES)
+    note: Annotated[str, StringConstraints(max_length=500)] | None = Field(
+        default=None,
+        description="Why the agent was unsure, or why the cell could not be filled.",
+    )
+    filled_at: datetime
 
 
 class RecordRead(_Schema):
@@ -483,6 +883,79 @@ class RecordRead(_Schema):
         description="Each link column's records, by column id, with a label to show them by. "
         "A table the reader may not see is left out.",
     )
+    cell_meta: dict[str, CellMeta] = Field(
+        default_factory=dict,
+        description="Each agent-filled cell's origin, by column id: its state, the run "
+        "that filled it and its sources. A cell a person wrote has none.",
+    )
+
+    @field_validator("cell_meta", mode="before")
+    @classmethod
+    def _no_meta(cls, value: object) -> object:
+        """A record written before agent fills existed holds `NULL`: no filled cells."""
+        return {} if value is None else value
+
+
+class FillStart(_Request):
+    """Start filling a column, or with `dry_run` only estimate what it would cost."""
+
+    dry_run: bool = False
+    refill: bool = Field(
+        default=False,
+        description="Fill every cell again, a person's edits included; otherwise only empty cells.",
+    )
+
+
+class FillEstimate(_Schema):
+    cells: int = Field(description="How many cells a fill would take, at most the per-run cap.")
+    more: int = Field(description="Cells past the per-run cap, left for a later fill.")
+    per_cell_usd: Decimal | None = Field(
+        default=None, description="An estimate; none when there is nothing to base one on."
+    )
+    total_usd: Decimal | None = None
+    basis: Literal["column", "agent", "none"] = Field(
+        description="`column`: this column's earlier fills; `agent`: the agent's recent runs."
+    )
+
+
+class FillRead(_Schema):
+    id: UUID
+    column_id: UUID
+    agent_id: UUID
+    runs_as_user_id: UUID | None = Field(
+        description="The member whose write or start began the fill, told what to review. "
+        "Each cell is asked as whoever queued it last."
+    )
+    started_by: UUID | None
+    trigger: FillTrigger
+    refill: bool
+    state: FillState
+    stop_reason: FillStop | None = Field(
+        description="Why it stopped early: `asked` (somebody pressed Stop), `budget` (the "
+        "agent's or organization's budget is spent), `limit` (the table's cells for the day), "
+        "`access` (from before cells ran as whoever queued them), `changed` (the "
+        "column's fill changed or went)."
+    )
+    total: int
+    filled: int
+    review: int
+    failed: int
+    skipped: int
+    queued: int = Field(description="Cells still waiting.")
+    cost_usd: Decimal
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class FillOutcome(_Schema):
+    estimate: FillEstimate
+    fill: FillRead | None = Field(
+        default=None, description="The fill started or joined; none for a dry run or no cells."
+    )
+
+
+class FillStatus(_Schema):
+    fill: FillRead | None = Field(default=None, description="The column's latest fill, if any.")
 
 
 class RecordFilter(_Request):
@@ -567,6 +1040,148 @@ class RecordList(_Schema):
     skip: int
     limit: int
     has_more: bool = Field(description="Whether another page follows this one")
+
+
+class RecordRevisionRead(_Schema):
+    """One change to a record, as its history keeps it."""
+
+    revision: int = Field(description="The record's revision after this change")
+    operation: Literal["create", "update"]
+    at: datetime
+    actor: RecordSource | None = Field(
+        default=None,
+        description="Who or what made it: a person, an agent, a key or a workflow. A change "
+        "from before sources were kept names the member it ran as",
+    )
+    before: dict[str, Any] = Field(
+        description="An update's changed cells as they were; a cell absent here was empty"
+    )
+    after: dict[str, Any] = Field(
+        description="An update's changed cells as they became, or a creation's whole record"
+    )
+
+
+class RecordRevisionList(_Schema):
+    """A record's changes, newest first."""
+
+    items: list[RecordRevisionRead]
+    has_more: bool = Field(description="Whether older changes follow this page")
+
+
+class RecordRestore(_Request):
+    expected_revision: int = Field(ge=1, description="The revision the caller last read")
+
+
+MAX_COMMENT_MENTIONS = 20
+
+
+class RecordCommentCreate(_Request):
+    body: str = Field(min_length=1, max_length=MAX_COMMENT_LENGTH, description="Markdown")
+    parent_id: UUID | None = Field(
+        default=None,
+        description="Answer this comment's thread; a reply to a reply joins the same thread",
+    )
+    mentions: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_COMMENT_MENTIONS,
+        description="Members the comment names with `@`. Each who can open the table is told",
+    )
+    ask_agent_id: UUID | None = Field(
+        default=None,
+        description=(
+            "An agent the comment asks with `@`. It runs as the commenter, with the "
+            "record and the thread as data, and its answer is posted in the thread"
+        ),
+    )
+
+
+class RecordCommentUpdate(_Request):
+    body: str = Field(min_length=1, max_length=MAX_COMMENT_LENGTH, description="Markdown")
+    mentions: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_COMMENT_MENTIONS,
+        description="Every member the edited comment names; one named for the first time is told",
+    )
+
+
+class CommentMention(_Schema):
+    id: UUID
+    name: str
+
+
+class RecordCommentRead(_Schema):
+    id: UUID
+    record_id: UUID
+    parent_id: UUID | None
+    body: str
+    author: RecordSource = Field(description="Who or what wrote it: a person, an agent, a key")
+    mentions: list[CommentMention]
+    created_at: datetime
+    edited_at: datetime | None = None
+    can_edit: bool = Field(description="Whether the caller wrote it and so may change it")
+    can_delete: bool = Field(description="Whether the caller wrote it or may edit the table")
+
+
+class RecordCommentList(_Schema):
+    """A record's comments, oldest first; a reply follows its thread's first comment."""
+
+    items: list[RecordCommentRead]
+    has_more: bool = Field(description="Whether newer comments follow this page")
+
+
+class RecordCommentWrite(_Schema):
+    comment: RecordCommentRead
+    unreached: list[str] = Field(
+        default_factory=list,
+        description="The names of people the comment named who cannot open the table, "
+        "so were not told",
+    )
+    asked: RunRequestRead | None = Field(
+        default=None,
+        description="The run answering the comment, for one that asked an agent: poll it. "
+        "Its answer is not posted until the caller posts it",
+    )
+
+
+class RecordCommentAnswer(_Schema):
+    """An agent the caller asked in this record's comments, and its answer awaiting them."""
+
+    request: RunRequestRead = Field(description="The run request, as it stands")
+    agent_id: UUID = Field(description="The agent asked")
+    agent_name: str = Field(description="Its name now, or empty once it is deleted")
+    thread_id: UUID = Field(description="The thread its answer would be posted in")
+
+
+class RecordCommentAnswerList(_Schema):
+    """The caller's asks on a record they have neither posted nor dismissed, newest first."""
+
+    items: list[RecordCommentAnswer]
+
+
+class LinkedFromRecord(_Schema):
+    """A record of another table whose link column names this one."""
+
+    table_id: UUID
+    table_name: str
+    column_id: UUID
+    column_label: str
+    record_id: UUID
+    title: str = Field(description="Its first text cell, or its table's name when that is empty")
+
+
+class LinkedProject(_Schema):
+    id: UUID
+    name: str
+
+
+class RecordLinkedFrom(_Schema):
+    """What points at a record: other records that link to it, and projects holding its table."""
+
+    records: list[LinkedFromRecord]
+    projects: list[LinkedProject]
+    has_more: bool = Field(
+        description="Whether the list stopped at its limit of 50 with more tables or records to read"
+    )
 
 
 class RecordExists(_Schema):

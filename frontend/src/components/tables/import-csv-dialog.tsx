@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
 
-import { type CellProblem, readCell, readCsvFile } from "./csv-cells";
+import { type CellProblem, type CsvRead, readCell, readCsvFile } from "./csv-cells";
 import {
   Button,
   Checkbox,
@@ -25,8 +25,18 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { qk } from "@/lib/query-keys";
-import { batchRefusal, createRecords } from "@/lib/tables-api";
-import type { CellValue, ColumnDef, RecordCreate } from "@/types/tables";
+import {
+  batchRefusal,
+  createRecords,
+  listImports,
+  startImport,
+  stopImport,
+} from "@/lib/tables-api";
+import { formatBytes } from "@/lib/utils";
+import { sendParts, unfinished, useTableImports } from "@/hooks/use-table-imports";
+import { ImportOutcome } from "./table-imports-strip";
+import { useAuthStore } from "@/stores/auth-store";
+import type { CellValue, ColumnDef, RecordCreate, TableImport, TableImports } from "@/types/tables";
 
 /** Records sent in one request: the service's batch limit. */
 const BATCH = 200;
@@ -43,15 +53,17 @@ interface Failure {
 
 type Step =
   | { name: "pick"; error: string | null }
-  | { name: "map"; fileName: string; headers: string[]; rows: string[][] }
+  | ({ name: "map"; fileName: string; file: File } & CsvRead)
   | { name: "importing"; done: number; total: number }
-  | { name: "done"; created: number; updated: number; failures: Failure[] };
+  | { name: "done"; created: number; updated: number; failures: Failure[] }
+  // A large file: its parts going to the server, then the server importing it.
+  | { name: "uploading"; sent: number; total: number }
+  | { name: "background"; importId: string };
 
 /** A file read before the dialog opened, and where each of its columns goes. */
-export interface CsvPreset {
+export interface CsvPreset extends CsvRead {
   fileName: string;
-  headers: string[];
-  rows: string[][];
+  file: File;
   /** The column id each header goes to, in header order; null for one not imported. */
   mapping: (string | null)[];
 }
@@ -64,6 +76,31 @@ function guess(header: string, columns: ColumnDef[]): string {
 }
 
 /**
+ * Which file an unfinished upload was sent from, kept in this browser: the server
+ * knows only the name and the size, and an edited file of the same length would
+ * otherwise go on from the old one's parts, joining two versions of it.
+ */
+const sentFrom = (importId: string) => `table-import:${importId}`;
+const fileIdentity = (file: File) => `${file.name}\u0000${file.size}\u0000${file.lastModified}`;
+
+function rememberFile(importId: string, file: File | null) {
+  try {
+    if (file) localStorage.setItem(sentFrom(importId), fileIdentity(file));
+    else localStorage.removeItem(sentFrom(importId));
+  } catch {
+    // Storage refused: the upload still runs, it just cannot be resumed.
+  }
+}
+
+function sentFromThisFile(importId: string, file: File): boolean {
+  try {
+    return localStorage.getItem(sentFrom(importId)) === fileIdentity(file);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Records from a CSV file: pick it, say which column each of its columns goes
  * to, and import - a batch at a time, so a file of thousands never holds one
  * request open, with the progress in view and every row that did not make it
@@ -73,6 +110,11 @@ function guess(header: string, columns: ColumnDef[]): string {
  * is sent; the service then refuses what it refuses (a taken external id, a
  * table that is full), one row at a time rather than the whole file. Each record
  * created is the member's own write, so a table trigger starts for it.
+ *
+ * A file over `BACKGROUND_FROM_BYTES` is not read here past its first rows: it
+ * is sent to the server in parts, retried when a part fails, and imported there
+ * a batch at a time, so its progress shows on the table after this closes. An
+ * upload of the same file the member left unfinished picks up where it stopped.
  */
 export function ImportCsvDialog({
   tableId,
@@ -92,6 +134,9 @@ export function ImportCsvDialog({
   const t = useTranslations("tables.import");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
+  const meId = useAuthStore((state) => state.user?.id ?? null);
+  const imports = useTableImports(tableId, open);
+  const capacity = imports.data;
   const [step, setStep] = useState<Step>(
     preset ? { name: "map", ...preset } : { name: "pick", error: null },
   );
@@ -111,10 +156,27 @@ export function ImportCsvDialog({
   }
   const byExternalId = mapping.includes(EXTERNAL_ID);
 
+  // An upload goes on with the dialog closed, while the tab stays open; its
+  // progress is the table's. Only rows sent from here hold it open.
   const close = (next: boolean) => {
     if (step.name === "importing") return;
     if (!next) setStep({ name: "pick", error: null });
     onOpenChange(next);
+  };
+
+  /** Send a large file's parts, from where an earlier upload of it stopped if one did. */
+  const upload = async (started: TableImport, file: File) => {
+    setStep({ name: "uploading", sent: started.received_bytes, total: file.size });
+    try {
+      const sent = await sendParts(tableId, started, file, (received) =>
+        setStep({ name: "uploading", sent: received, total: file.size }),
+      );
+      rememberFile(sent.id, null);
+      setStep({ name: "background", importId: sent.id });
+    } catch (error) {
+      setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
+    }
+    await queryClient.invalidateQueries({ queryKey: qk.tables.imports(tableId) });
   };
 
   const pick = async (file: File) => {
@@ -123,8 +185,70 @@ export function ImportCsvDialog({
       setStep({ name: "pick", error: t("empty") });
       return;
     }
+    if (!read.whole) {
+      // Read now if the dialog has not yet: what it says decides the next step.
+      let known: TableImports;
+      try {
+        known = await queryClient.ensureQueryData({
+          queryKey: qk.tables.imports(tableId),
+          queryFn: () => listImports(tableId),
+        });
+      } catch (error) {
+        setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
+        return;
+      }
+      if (file.size > known.max_bytes) {
+        setStep({ name: "pick", error: t("tooLarge", { max: formatBytes(known.max_bytes) }) });
+        return;
+      }
+      const left = known.imports.find(
+        (item) =>
+          item.state === "uploading" &&
+          item.created_by === meId &&
+          item.file_name === file.name &&
+          item.size_bytes === file.size,
+      );
+      if (left && sentFromThisFile(left.id, file)) {
+        void upload(left, file);
+        return;
+      }
+      if (left) {
+        // Not provably the same file: its parts would join another version's, so
+        // the old upload stops and this one starts again from its mapping.
+        try {
+          await stopImport(tableId, left.id);
+        } catch (error) {
+          setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
+          return;
+        }
+        rememberFile(left.id, null);
+        await queryClient.invalidateQueries({ queryKey: qk.tables.imports(tableId) });
+      }
+    }
     setMapping(read.headers.map((header) => guess(header, columns)));
-    setStep({ name: "map", fileName: file.name, ...read });
+    setStep({ name: "map", fileName: file.name, file, ...read });
+  };
+
+  /** Hand a large file to the server: where its columns go, then its parts. */
+  const runInBackground = async (file: File, delimiter: CsvRead["delimiter"]) => {
+    let started: TableImport;
+    try {
+      started = await startImport(tableId, {
+        file_name: file.name,
+        size_bytes: file.size,
+        delimiter,
+        mapping: mapping.map((target) =>
+          target === SKIP ? null : target === EXTERNAL_ID ? "external_id" : target,
+        ),
+        update_existing: updateExisting && byExternalId,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+    } catch (error) {
+      setStep({ name: "pick", error: getErrorMessage(error, tErrors) });
+      return;
+    }
+    rememberFile(started.id, file);
+    await upload(started, file);
   };
 
   const byId = new Map(columns.map((column) => [column.id, column]));
@@ -207,7 +331,11 @@ export function ImportCsvDialog({
           total: ready.length,
         });
       }
-      await queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) }),
+        // Imported records can start an agent column's fill.
+        queryClient.invalidateQueries({ queryKey: qk.tables.fills(tableId) }),
+      ]);
       failures.sort((a, b) => a.line - b.line);
       setStep({ name: "done", created, updated, failures });
     }
@@ -246,8 +374,18 @@ export function ImportCsvDialog({
           {step.name === "map" && (
             <div className="space-y-3">
               <p className="text-muted-foreground text-sm">
-                {t("found", { file: step.fileName, count: step.rows.length })}
+                {step.whole
+                  ? t("found", { file: step.fileName, count: step.rows.length })
+                  : t("foundLarge", { file: step.fileName, size: formatBytes(step.file.size) })}
               </p>
+              {!step.whole && capacity && (
+                <p className="text-muted-foreground text-sm">
+                  {t("capacity", {
+                    free: Math.max(capacity.record_limit - capacity.records, 0),
+                    limit: capacity.record_limit,
+                  })}
+                </p>
+              )}
               <div className="border-border divide-border divide-y rounded-lg border">
                 {step.headers.map((header, at) => (
                   <div
@@ -326,6 +464,22 @@ export function ImportCsvDialog({
             </div>
           )}
 
+          {step.name === "uploading" && (
+            <div className="space-y-2 py-4">
+              <Progress value={(step.sent / step.total) * 100} />
+              <p className="text-muted-foreground text-center text-sm tabular-nums">
+                {t("uploading", { sent: formatBytes(step.sent), total: formatBytes(step.total) })}
+              </p>
+              <p className="text-muted-foreground text-center text-xs">{t("uploadingHint")}</p>
+            </div>
+          )}
+
+          {step.name === "background" && (
+            <BackgroundProgress
+              item={capacity?.imports.find((item) => item.id === step.importId)}
+            />
+          )}
+
           {step.name === "done" && (
             <div className="space-y-3">
               <p className="text-sm">{t("created", { count: step.created })}</p>
@@ -365,13 +519,15 @@ export function ImportCsvDialog({
               </Button>
               <Button
                 disabled={duplicates.size > 0 || mapping.every((target) => target === SKIP)}
-                onClick={() => void run(step.rows)}
+                onClick={() =>
+                  void (step.whole ? run(step.rows) : runInBackground(step.file, step.delimiter))
+                }
               >
-                {t("import", { count: step.rows.length })}
+                {step.whole ? t("import", { count: step.rows.length }) : t("importLarge")}
               </Button>
             </>
           )}
-          {(step.name === "pick" || step.name === "done") && (
+          {step.name !== "map" && step.name !== "importing" && (
             <Button variant="outline" onClick={() => close(false)}>
               {t("close")}
             </Button>
@@ -379,5 +535,22 @@ export function ImportCsvDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** What the server has made of a large file so far; the table shows the same once this closes. */
+function BackgroundProgress({ item }: { item: TableImport | undefined }) {
+  const t = useTranslations("tables.import");
+  if (item && !unfinished(item)) return <ImportOutcome item={item} />;
+  return (
+    <div className="space-y-2 py-4">
+      <Progress value={item ? (item.offset / item.size_bytes) * 100 : 0} />
+      <p className="text-muted-foreground text-center text-sm tabular-nums">
+        {item
+          ? t("backgroundProgress", { rows: item.rows, created: item.created })
+          : t("backgroundQueued")}
+      </p>
+      <p className="text-muted-foreground text-center text-xs">{t("backgroundHint")}</p>
+    </div>
   );
 }

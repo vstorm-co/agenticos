@@ -14,6 +14,7 @@ import {
   SKILL_IMPROVEMENT,
   SKILL_IMPROVEMENT_START,
   TABLE_DETAIL,
+  TABLE_RECORD,
 } from "@/lib/onboarding/tour";
 import { Perm, type Permission } from "@/types/permissions";
 
@@ -47,6 +48,7 @@ export type FlowId =
   | "create-dataset"
   | "create-table"
   | "create-event-source"
+  | "create-memory"
   | "create-workflow"
   | "explore-chat"
   | "test-change"
@@ -1017,6 +1019,19 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       },
     ],
   },
+  "create-memory": {
+    id: "create-memory",
+    steps: [
+      {
+        id: "flow-memory-open",
+        page: ROUTES.SETTINGS_MEMORY,
+        target: "memory-create-claim",
+        activate: "memory-claims-tab",
+        optional: true,
+        signal: { kind: "opened" },
+      },
+    ],
+  },
   "create-workflow": {
     id: "create-workflow",
     permission: Perm.workflowsCreate,
@@ -1352,11 +1367,14 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-kb";
     case ROUTES.TABLES:
     case TABLE_DETAIL:
+    case TABLE_RECORD:
       return "create-table";
     case ROUTES.MCP_SERVERS:
       return "create-mcp";
     case PROJECT_DETAIL:
       return "create-project-tracker";
+    case ROUTES.SETTINGS_MEMORY:
+      return "create-memory";
     case ROUTES.EVENT_SOURCES:
       return "create-event-source";
     case ROUTES.ROUTINES:

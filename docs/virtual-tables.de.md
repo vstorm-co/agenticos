@@ -1,10 +1,10 @@
 ---
-source_sha: "0b3627376c78"
+source_sha: "0c1ede613d27"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Das Tabellensymbol wählen Sie neben dem Namen in der Detailansicht. Katalogkarte und Dashboard-Zeile verwenden dasselbe Zeichen. **Standardsymbol verwenden** setzt es zurück; Spalten, Datensätze und Schemaversionen bleiben unverändert. Die Steuerung folgt dem Verwaltungsrecht der Tabelle, einschließlich der Einschränkungen von Aufgabenboards.
+Das Tabellensymbol wählen Sie neben dem Namen in der Detailansicht. Ihre Zeile auf der [Tabellen-Startseite](#tables-home) sowie die Dashboard-Zeile verwenden dasselbe Zeichen. **Standardsymbol verwenden** setzt es zurück; Spalten, Datensätze und Schemaversionen bleiben unverändert. Die Steuerung folgt dem Verwaltungsrecht der Tabelle, einschließlich der Einschränkungen von Aufgabenboards.
 
 Eine **Virtual Table** ist eine typisierte Tabelle mit Datensätzen, die eine
 Organisation für ihre Agents, [Workflows](workflows.md) und Integrationen führt: abzugleichende
@@ -68,6 +68,45 @@ Berechnete Spalten werden vor der Projektion ausgewertet; ihre Abhängigkeiten m
 nicht ausgewählt sein. Dieselben Datensätze erscheinen sofort in der Konsole; die
 asynchrone Ausführung des Tabellen-Triggers verzögert die CRUD-Antwort nicht.
 
+## Die Tabellen-Startseite { #tables-home }
+
+**Tabellen** zeigt alle Tabellen, die Sie öffnen können, in einer Liste, neueste
+Änderung zuerst; **Gehört zu** sagt, wem jede gehört. **Filter** grenzt sie auf
+**Meine** (Tabellen, die Ihnen gehören, und Ihr eigenes Aufgabenboard),
+**Organisation** (Tabellen, die jeder darin öffnen kann), **Agents** (Aufgabenboards
+von Agents und Tabellen, in die ein Agent geschrieben hat), **Projekte**
+(Aufgabenboards von Projekten und mit einem Projekt verknüpfte Tabellen) oder **Mit
+mir geteilt** ein, jeweils mit Anzahl. Eine Tabelle kann in mehreren zählen. Der
+Filter steht in der Adresse (`?scope=`), sodass ein Link ihn öffnet.
+
+**Neue Tabelle** fragt zuerst, womit Sie beginnen: **Leere Tabelle**, **Aufgabenboard**
+oder eine Vorlage. Eine Vorlage legt eine Tabelle in einem Schritt an und öffnet sie. **Notiz**,
+**Kalender**, **Roadmap**, **CRM** und **Besprechungsnotizen** bringen ihre Spalten
+und geteilten Ansichten mit, die erste als Standard; ein bereits vergebener Name
+bekommt die nächste Nummer. Der Status **At risk** einer Roadmap ist gelb, was eine
+Zeitachse markiert. **Aufgabenboard** öffnet Ihr eigenes Board, statt ein weiteres
+anzulegen, und **Leere Tabelle** öffnet den Spaltendialog.
+
+**Sprints** legt zwei Tabellen an: ein Backlog, dessen Datensätze einen nummerierten
+**Key** erhalten und Punkte, ein Epic, eine Person, einen Agenten, Daten und einen
+Rang tragen, und eine Tabelle der Sprints mit Beginn und Ende, auf die die Spalte
+**Sprint** des Backlogs verweist. Die zweite erhält den Namen, den die Konsole in
+Ihrer Sprache vergibt, nummeriert, wenn er vergeben ist. Das Backlog öffnet sein
+**Sprint board**, das in Sprints läuft, neben **Backlog** (Datensätze ohne Sprint),
+**By person**, **Timeline** und **All work**.
+
+**Zuletzt** listet alle Tabellen, die Sie öffnen können, die neueste Änderung zuerst,
+ein geschriebener Eintrag eingeschlossen, mit Zugehörigkeit, Ansichten, Größe und wer
+zuletzt geändert hat, ein Agent als solcher benannt; **Filters** grenzt sie darauf ein,
+wem die Tabellen gehören. Die Suche schränkt die Liste ein und listet über den
+gefundenen Tabellen **Seiten**: Datensätze, deren Titel passt, aus Ihren Tabellen mit
+einer Dokumentspalte, die neueste Änderung zuerst, jeder als [Seite](#record-page) zu öffnen.
+
+Die Routen dahinter: `GET /tables?scope=` mit `sort=last_change` und den Zählern
+`scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
+Titel einer Seite ist die erste Textspalte ihrer Tabelle; die Suche liest die 200
+zuletzt geänderten Tabellen.
+
 ## Wie eine Tabelle aufgebaut ist { #how-a-table-is-built }
 
 | Teil | Was es ist | Identität |
@@ -108,6 +147,7 @@ die Sie als `null` senden, bleibt leer.
 | `link` | Eine Liste von bis zu 100 Datensatz-ids der verknüpften Tabelle | `contains` (eine Datensatz-id) `is_null` |
 | `lookup`, `rollup` | Nichts: beim Lesen eines Datensatzes ermittelt | keine |
 | `formula` | Nichts: beim Lesen aus den übrigen Spalten des Datensatzes ermittelt | keine |
+| `autonumber` | Eine ganze Zahl, die die Tabelle jedem Datensatz bei seiner Erstellung vergibt | wie `number`, ohne `in` und `is_null` |
 
 Text wird genau so gespeichert, wie er gesendet wurde. Führende und nachgestellte
 Leerzeichen, Zeilenumbrüche und Werte, die nur aus Leerzeichen bestehen, sind Daten des
@@ -129,6 +169,22 @@ Auswahl stattdessen über das Label ihrer Option, ohne Beachtung der Groß- und
 Kleinschreibung: Sie schreiben und filtern per Label und lesen die Auswahl eines
 Datensatzes als Labels zurück, auch die einer archivierten Option. Ein Wert, der keine
 aktive Option nennt, wird mit den Optionen der Spalte abgelehnt.
+
+### Automatische Nummern { #automatic-numbers }
+
+Eine Spalte **Automatische Nummer** (`autonumber`) gibt jedem neuen Datensatz die
+nächste Nummer seiner Tabelle, beginnend mit 1, sodass ein Eintrag `AOS-431`
+heißen kann. Das optionale `prefix`, ein Buchstabe und bis zu neun weitere
+Buchstaben oder Ziffern, ändert nur die Anzeige: Konsole und Export zeigen
+`AOS-431`, Zelle, Filter und Sortierung arbeiten mit `431`. Niemand schreibt die
+Nummer, weder in der Konsole noch über die API oder durch einen Agenten, und eine
+Wiederherstellung lässt sie unverändert. Eine Nummer wird nie zweimal vergeben,
+auch nicht nach dem Löschen ihres Datensatzes.
+
+Wird die Spalte hinzugefügt oder
+aus dem Archiv geholt, erhalten Datensätze ohne Nummer eine, die ältesten zuerst,
+jeweils als neue Revision. Sie kann zu Text, Zahl oder ganzer Zahl werden; kein
+Typ wird zu ihr.
 
 ### Formatierter Text und Markdown { #rich-text }
 
@@ -213,15 +269,24 @@ Der Service gleicht sie mit den aktuellen Spalten ab:
   zu Text; Text wird zu einer Zahl, einem Ja/Nein, einem Datum oder einer
   Einfachauswahl, wenn er eines sagt - eine Auswahl erhält je unterschiedlichem Wert
   eine Option; eine ganze Zahl wird zur Zahl und zurück, wenn sie ganz ist; ein Datum
-  wird zu Datum und Uhrzeit; eine Auswahl wird zu mehreren und zurück, wenn es eine
-  ist. Jede andere Änderung wird abgelehnt, ebenso eine, die ein Wert nicht übersteht -
-  mit Anzahl und Beispiel, und nichts wird geschrieben. Was die Spalte verwendet, lehnt
-  sie wie eine Archivierung ab. Ein Datensatz, dessen Wert sich im neuen Typ anders
-  liest, erhält eine neue Revision, sodass eine Bearbeitung gegen den alten Wert ein
-  Konflikt ist, und sein Verlauf hält die Änderung unter der Person fest, die sie
-  vorgenommen hat; ein Wert, den die Änderung nicht berührt, lässt die Revision seines
-  Datensatzes unverändert. Eine Typänderung löst keinen [Trigger](#triggers) aus: Eine
-  Schemaänderung startet nicht für jeden Datensatz einen Workflow.
+  wird zu Datum und Uhrzeit, und Datum und Uhrzeit werden zu dem Tag, auf den sie in
+  `time_zone` fallen, einer IANA-Zeitzone mit `UTC` als Vorgabe; eine Auswahl wird zu
+  mehreren und zurück, wenn es eine ist. Jede andere Änderung wird abgelehnt.
+- Eine Änderung, die ein Wert nicht übersteht, wird mit Anzahl und Beispiel abgelehnt,
+  und nichts wird geschrieben - es sei denn, die `id` der Spalte steht in
+  `clear_unconvertible`. Dann werden diese Zellen geleert, und der Verlauf jedes
+  Datensatzes behält den Wert, den er hatte. Eine Pflichtspalte wird nie geleert:
+  Machen Sie sie zuerst optional. `POST /tables/{id}/schema/preview` nimmt denselben
+  Inhalt entgegen und schreibt nichts. Für jede Spalte, deren Typ sich ändert, nennt es,
+  wie viele Werte bleiben, neu geschrieben werden und sich nicht umwandeln lassen, mit
+  bis zu drei Beispielen je Art und `can_clear`.
+- Was die Spalte verwendet, lehnt eine Typänderung ab wie eine Archivierung. Ein
+  Datensatz, dessen Wert sich im neuen Typ anders liest, erhält eine neue Revision,
+  sodass eine Bearbeitung gegen den alten Wert ein Konflikt ist, und sein Verlauf hält
+  die Änderung unter der Person fest, die sie vorgenommen hat; ein Wert, den die
+  Änderung nicht berührt, lässt die Revision seines Datensatzes unverändert. Eine
+  Typänderung löst keinen [Trigger](#triggers) aus: Eine Schemaänderung startet nicht
+  für jeden Datensatz einen Workflow.
 - Text wird zu einer `email`-, `url`-, `phone`- oder `rating`-Spalte, wenn jeder Wert
   sich so liest, und eine Zahl wird zu einer Bewertung, wenn sie eine ganze Zahl von 1
   bis 5 ist. Jede davon wird wieder zu Text, eine Bewertung auch zu einer Zahl.
@@ -307,11 +372,9 @@ und Trigger blockieren nur das Archivieren einer Spalte.
 Die Seite einer archivierten Tabelle sagt, wann sie archiviert wurde. Für ein
 Mitglied, das die Tabelle bearbeiten darf, trägt der Hinweis **Restore**, das sie
 unter ihrem Namen zurückholt; alle anderen lesen ihre Datensätze und erfahren, wer
-sie wiederherstellen kann. Der Katalog listet aktive Tabellen, bis darüber
-**Archived included** gewählt wird. Die Karte einer archivierten Tabelle hat einen
-gestrichelten Ring um ihr Symbol, die einer aktiven Tabelle einen grünen; eine
-Tabelle, die Sie nur lesen dürfen, zeigt ein kleines Stiftzeichen mit dem Tooltip
-**Read only**.
+sie wiederherstellen kann. **Zuletzt** auf der Tabellen-Startseite
+listet aktive Tabellen, bis darüber **Archived included** gewählt wird, und markiert
+eine archivierte als **Archived**.
 
 | Aktion | Route | Abgelehnt mit |
 |---|---|---|
@@ -357,6 +420,47 @@ zurückgegeben. Eine veraltete `expected_revision` ist weiterhin ein Konflikt, w
 zuerst geprüft wird. Ein Upsert, der den Datensatz findet, folgt derselben Regel.
 
 Ein Delete ist ein hartes Löschen. Die Historie des Datensatzes bleibt, bis ihre Aufbewahrung sie entfernt.
+
+### Historie und Wiederherstellen einer Revision { #record-history }
+
+`GET .../records/{record_id}/revisions` listet die Änderungen eines Datensatzes, die
+neueste zuerst. Jede nennt ihre Revision, ob sie den Datensatz angelegt oder geändert
+hat, wann, und wer oder was sie vorgenommen hat: eine Person, ein Agent, ein Schlüssel
+oder ein Workflow. Eine Aktualisierung listet nur die geänderten Zellen, vorher und
+nachher. Ältere Zeilen, aus der Zeit bevor die Historie ihre Quelle speicherte, nennen
+nur das Mitglied, in dessen Namen der Schreibvorgang lief.
+
+`POST .../revisions/{revision}/restore` mit `expected_revision` setzt die Zellen auf
+den Stand dieser Revision zurück. Das ist eine gewöhnliche Aktualisierung im Namen des
+Aufrufers: Sie braucht Bearbeitungsrecht und schreibt eine neue Revision. Berechnete und
+archivierte Spalten behalten ihre aktuellen Werte. Hat die Aufbewahrung diese Revision
+oder eine Änderung seit ihr schon entfernt, oder hat eine Spalte, die zurückgeschrieben
+würde, seitdem den Typ gewechselt, auch während die Zelle leer war, wird das
+Wiederherstellen mit `BAD_REQUEST` abgelehnt.
+
+### Kommentare { #comments }
+
+Wer eine Tabelle sehen darf, kann Kommentare zu ihren Datensätzen unter
+`.../records/{record_id}/comments` lesen und schreiben. Ein Kommentar ist Markdown mit
+bis zu 10.000 Zeichen. Eine Antwort nennt den ersten Kommentar ihres Threads in
+`parent_id`; Threads sind eine Ebene tief. Nur die Person, die einen Kommentar
+geschrieben hat, darf ihn ändern. Ein Kommentar, den ein Agent oder ein Schlüssel
+geschrieben hat, behält seinen Wortlaut. Löschen dürfen ihn sein Mitglied und alle, die
+die Tabelle bearbeiten dürfen. Wer den ersten Kommentar eines Threads löscht, löscht
+seine Antworten, und wer den Datensatz löscht, löscht seine Kommentare.
+
+`mentions` nennt Mitglieder. Jedes, das die Tabelle öffnen kann, wird mit einem Link
+zum Kommentar benachrichtigt. Die übrigen listet die Antwort in `unreached`. Ein
+Kommentar gewährt nie Zugriff. Eine Benachrichtigung verschwindet aus dem Posteingang,
+sobald ihr Empfänger den Zugriff auf die Tabelle verliert.
+
+### Was auf einen Datensatz verweist { #linked-from }
+
+`GET .../records/{record_id}/linked-from` listet bis zu 50 Datensätze anderer Tabellen,
+deren Link-Spalte diesen Datensatz nennt, jeweils mit Tabelle, Spalte und Titel, sowie
+die Projekte, die die Tabelle des Datensatzes enthalten. Gelistet werden nur Tabellen,
+die der Aufrufer sehen darf, und Projekte, die er öffnen darf. `has_more` sagt, dass die
+Liste an ihrer Grenze angehalten hat.
 
 ## Datensätze in der Konsole bearbeiten { #editing-in-the-console }
 
@@ -412,14 +516,190 @@ wieder zeigt; **Save view** speichert beides. **Rename** und **Archive column** 
 Tabelle für alle, jeweils als dieselbe neue Schemaversion, die der Dialog Columns
 schreiben würde, und eine Archivierung von etwas, das noch verwendet wird,
 wird abgelehnt, mit den Workflows, Ansichten und Triggern im Dialog. Das **+** nach der letzten Spalte fügt eine hinzu,
-anfangs optional. Der Typ einer Spalte ändert sich in **Columns**, in die Typen, in
-die sich ihre Werte umwandeln lassen.
+anfangs optional.
+
+**Change type** bietet nur die Typen an, in die sich die Werte der
+Spalte umwandeln lassen, und zeigt die Folgen, bevor etwas gespeichert wird: wie viele
+Werte neu geschrieben werden und unverändert bleiben, einige Beispiele und wie viele
+sich nicht umwandeln lassen. Diese werden erst geleert, wenn das Kästchen darunter
+angehakt ist, und eine Pflichtspalte, die solche Werte enthält, behält ihren Typ, bis
+sie optional ist. **Columns** zeigt dieselbe Vorschau unter jeder Spalte, deren Typ
+sich ändert.
 
 In **Columns** macht **Required** eine Spalte zur Pflicht, und eine archivierte Spalte
 wandert unter **Archived columns**, wo **Restore** sie samt ihren Werten
 zurückbringt.
 
 Das Lesen des Vergleichs erhält ungespeicherte Änderungen anderer Felder und deren ursprüngliche Revision. Ein weiterer Konflikt liest einen neuen Vergleich; eine Antwort für einen geschlossenen Datensatz schließt keinen anderen. Lange Werte erscheinen als gekürzte Vorschau.
+
+### Ein Datensatz als Seite { #record-page }
+
+**Als Seite öffnen** oben im Datensatzbereich öffnet den Datensatz unter
+`/tables/{table_id}/records/{record_id}`, einer Seite mit eigener Adresse, die Sie als
+Lesezeichen speichern oder versenden können. Sie liest sich wie ein Dokument: Der
+Name des Datensatzes ist ihr Titel (bei einem nummerierten Datensatz sein erster Text,
+der Schlüssel in der Brotkrumenleiste), die Felder sind ruhige Eigenschaftszeilen, die
+ein Feld erst zeigen, wenn Sie darauf zeigen, und eine Rich-Text-Spalte steht zuletzt
+als Dokument des Datensatzes. Jedes Feld speichert einzeln
+gegen die Revision des Datensatzes, wie im Bereich, sodass eine zwischenzeitliche
+Änderung neben Ihrer Bearbeitung erscheint, statt überschrieben zu werden. **Als Zeile
+öffnen** führt mit geöffnetem Bereich zurück zur Tabelle.
+
+Unter dem Dokument enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
+hält einen Thread zusammen, und `@` im Kommentarfeld oben im Thread nennt ein Mitglied
+aus demselben Menü wie im Chat, das benachrichtigt wird, wenn es die Tabelle öffnen kann. Eine Benachrichtigung verlinkt ihren Kommentar, zu dem
+die Seite scrollt und den sie markiert.
+
+**Aktivität** listet jede Änderung mit dem, wer
+oder was sie vorgenommen hat, und den geänderten Zellen, die Werte einer Auswahl in den
+Farben ihrer Optionen, und **Wiederherstellen** setzt
+nach Rückfrage eine frühere Revision zurück, außer eine Spalte, die es zurücksetzen
+würde, hat seitdem ihren Typ geändert: Die Werte von vor der Änderung sind im alten Typ
+gespeichert. **Verlinkt von** listet die Datensätze
+anderer Tabellen, die hierher verlinken, und die Projekte, die die Tabelle enthalten,
+und fehlt, wenn es keine gibt.
+
+Das `@`-Menü bietet auch **Agenten** an: Ein Kommentar, der einen Agenten mit `@` nennt,
+fragt ihn. Der Agent läuft in Ihrem Namen, mit Ihrem Budget und Ihrem Zugriff, und liest
+den Datensatz und den bisherigen Thread als Daten. Während er läuft, zeigt die Seite, dass
+er antwortet; scheitert der Lauf, sagt sie, warum. Seine Antwort wird nicht von selbst
+veröffentlicht: Nur Sie sehen sie im Thread, bis Sie **Antwort veröffentlichen** wählen,
+was sie dort als den Agenten veröffentlicht, oder **Verwerfen**.
+
+Der Agent hat gelesen,
+was jeder schrieb, der kommentieren darf, und mit Ihrer Berechtigung gehandelt, deshalb
+lesen Sie seine Antwort, bevor der Thread sie liest. Aus demselben Grund wartet jede
+Änderung, die er mit den eigenen Werkzeugen der Plattform oder über einen gebundenen
+MCP-Server vornähme, auch ein Kommentar, auf Ihre Freigabe, und Ihre Agenda, Ihre
+Chat-Konten, die auf Sie wartenden Freigaben und die Dateien eines Projekts kann er nicht
+lesen. Agenten, an die er delegiert, gelten dieselben Grenzen.
+
+Über die API ist das das Feld `ask_agent_id` eines neuen Kommentars, und `asked` ist die
+abzufragende Laufanfrage. `GET .../comments/answers` listet die Antworten, die auf Sie
+warten, `POST .../comments/answers/{request_id}` veröffentlicht eine als den Agenten, und
+`DELETE` auf demselben Pfad verwirft sie. Über jede Antwort wird einmal entschieden. Ein
+API-Schlüssel erreicht diese drei nur, wenn er für `agents:run` ausgestellt wurde, wie beim
+Lesen einer Laufanfrage, und eine Antwort wartet auf die Zugangsdaten, mit denen gefragt
+wurde: Eine in der Konsole erbetene sehen Ihre Schlüssel nicht, eine mit einem Schlüssel
+erbetene weder die Konsole noch ein anderer Schlüssel.
+
+### Lebende Blöcke in einem Dokument { #document-blocks }
+
+Ein `/` am Zeilenanfang eines Dokuments bietet neben Überschriften, Listen und dem Rest
+drei lebende Blöcke an. **Verknüpfte Tabellenansicht** zeigt die Zeilen einer anderen
+Tabelle als Tabelle, Liste, Board oder Kalender, wahlweise über eine ihrer gespeicherten
+Ansichten und nur für die Datensätze, deren Verknüpfungsspalte auf diesen Datensatz
+zeigt. **Diagramm aus einer Tabelle** zählt die Datensätze dieser Tabelle oder summiert
+eine ihrer Zahlenspalten je Wert einer anderen Spalte. **Datensatz erwähnen** setzt
+einen Link auf die Seite eines Datensatzes in den Satz.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+Das Dokument bleibt Markdown. Eine Ansicht oder ein Diagramm ist ein Codeblock in der
+Sprache `table-view` oder `table-chart`, ein `key: value` pro Zeile, sodass auch ein
+Agent oder die API einen schreiben kann. Ein Diagramm nimmt `table`, `group`, eine
+optionale Zahlenspalte `value` (ohne sie wird gezählt), `type` (`bar`, `line` oder
+`pie`) und `title`.
+
+Jeder Block wird mit dem Zugriff der lesenden Person gelesen und aktualisiert, solange
+die Seite offen ist. Wer die Tabelle nicht öffnen darf, sieht, dass dort eine Tabelle
+steht, aber weder ihren Namen noch ihre Zeilen. Ein Block, den die Konsole nicht kennt,
+oder einer mit einem unbekannten Schlüssel erscheint als der Code, als der er
+geschrieben wurde. Ein Diagramm liest höchstens 500 Datensätze und zeichnet zwölf
+Gruppen; den Rest fasst es zu einer zusammen.
+
+### Einen Agenten schreiben lassen { #agent-drafts }
+
+**Einen Agenten hier schreiben lassen** im selben `/`-Menü bittet einen der veröffentlichten
+Agenten, die Sie ausführen dürfen, in das Dokument zu schreiben. Sie sagen, was Sie
+möchten; der Agent liest den Datensatz - Titel, Eigenschaften, Dokument und die
+verknüpften Datensätze - als Daten, nicht als Anweisungen, und läuft in Ihrem Namen, mit
+Ihrem Budget und Ihrem Zugriff, wie jeder Lauf, den Sie starten. Seine Antwort erscheint
+neben dem Dokument als Vorschlag. **Einfügen** setzt sie dort ein, wo Sie `/` getippt
+haben, und speichert das Dokument in Ihrem Namen; die Aktivität des Datensatzes nennt den
+Agenten, der den Entwurf schrieb. **Verwerfen** lässt das Dokument, wie es war. Solange Sie
+nicht gewählt haben, wird nichts geschrieben. Da jeder den Datensatz schreibt, der die
+Tabelle bearbeiten darf, zitiert der Lauf andere: Er erreicht weder Ihre eigenen Lesezugriffe
+noch Ihre persönlichen Konten, und jeder Schreibvorgang auf der Plattform wartet auf Ihre
+Freigabe.
+
+Über die API stellt `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` mit
+`agent_id` und `instruction` den Lauf in die Warteschlange und antwortet mit `202` und der
+abzufragenden Laufanfrage. Dafür sind Bearbeitungsrechte an der Tabelle und das Recht,
+den Agenten auszuführen, nötig. Die Antwort zu übernehmen ist eine gewöhnliche
+Aktualisierung des Datensatzes mit der Lauf-ID in `drafted_by_run_id`; nur wer gefragt
+hat, kann den eigenen Lauf angeben.
+
+### Spalten, die ein Agent füllt { #agent-columns }
+
+**Fill with an agent** im Menü einer Spaltenüberschrift beauftragt einen der
+veröffentlichten Agenten, die Sie ausführen dürfen, die Zellen dieser Spalte zu schreiben.
+Sie geben eine Anweisung und die Spalten, die er liest, höchstens 20; der Agent erhält
+deren Werte als Daten, nie als Anweisungen, und beantwortet eine Zelle nach der anderen mit
+einem Wert vom Typ der Spalte, wie sicher er ist, und den Webseiten, die er genutzt hat.
+Ein Agent füllt Text, langen Text, Zahlen, ganze Zahlen, Bewertungen, eine Einfachauswahl,
+Datumsangaben und Links. Eine Einfachauswahl braucht zuerst ihre Optionen: Der Agent
+wählt eine davon.
+
+Jede Zelle läuft als die Person, die sie wollte: wer **Start** gedrückt hat oder wessen
+Änderung den Datensatz eingereiht hat, mit deren Budget und Zugriff, wie jeder Lauf, den
+sie startet. Sie läuft nie als das Mitglied, das die Spalte eingerichtet hat, sodass das
+Bearbeiten einer gelesenen Zelle weder dessen Budget ausgibt noch erreicht, worauf es
+Zugriff hat. Jede Antwort ist ein Lauf mit der Oberfläche `table` und erscheint wie jeder
+andere unter **Runs** und in Kostenberichten.
+
+Die Änderung von jemandem, der den Agenten nicht ausführen darf, oder von einem Agenten,
+einer Routine oder einem API-Lauf reiht nichts ein: Der Datensatz wartet, bis jemand, der
+es darf, **Start** drückt. Verlässt die Person, für die eine Zelle eingereiht wurde, die
+Organisation, verliert sie die Tabelle oder darf sie den Agenten nicht mehr ausführen,
+wird diese Zelle übersprungen, und die übrigen laufen weiter.
+
+Der Dialog schätzt ein Füllen vor dem Start: wie viele Zellen und was sie kosten würden,
+nach den bisherigen Kosten dieser Spalte oder, falls sie nie gefüllt wurde, nach den
+letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every cell again**
+überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
+laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
+beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
+**Stop**.
+
+Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Needs review**, wenn der Agent
+unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffnet zeigt sie
+die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
+gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
+Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
+begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**.
+
+Eine Antwort wird nicht geschrieben, wenn sich das Gelesene geändert hat, während der Agent antwortete: eine Zelle, aus der sie ermittelt wurde, ein Wert, den ein `lookup` oder `rollup` aus einem verknüpften Datensatz übernommen hat, die Definition einer Formel oder der Name einer gelesenen Spalte oder Auswahloption. Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
+
+Ein Füllen schreibt höchstens 500 Zellen, die in den letzten 24 Stunden gestarteten
+Füllvorgänge einer Tabelle zusammen höchstens 2.000; der Rest wartet auf ein späteres
+Füllen. Jedes Füllen prüft diese Zahl, bevor es nach einer Zelle fragt; gleichzeitig
+laufende Füllvorgänge einer Tabelle können daher jeweils die begonnene Zelle über die
+Grenze hinaus beenden. Ist das Budget aufgebraucht, stoppt
+das Füllen, und seine Zellen bleiben für das nächste in der Warteschlange.
+
+Ein Agent, der
+für einen Werkzeugaufruf die Freigabe einer Person braucht, kann keine Zelle füllen: Seine
+Zellen schlagen fehl. Die übrigen Werkzeuge des Agenten, darunter die Websuche, sind die,
+die seine eigene Spezifikation ihm gibt, aber ein Füllen läuft wie ein Lauf, der andere
+Personen zitiert, denn wer die Tabelle bearbeiten darf, schreibt ihre Zeilen und liest ihre
+Zellen: Die eigenen Lesewerkzeuge der Person, etwa ihr Kalender und ihre offenen
+Freigaben, werden nicht angeboten, und ein Schreibvorgang auf der Plattform wartet auf
+sie, sodass die Zelle fehlschlägt.
+
+Über die API liefert `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` mit
+`dry_run: true` die Schätzung; ohne startet es auch das Füllen. `POST .../fill/stop`
+stoppt es, und `GET .../fill` liest das letzte. Das Feld `fill` einer Spalte im Schema
+enthält ihre Einstellungen, und `cell_meta` an einem Datensatz sagt, welche seiner Zellen
+ein Agent gefüllt hat.
 
 ### Import und Export { #import-and-export }
 
@@ -464,6 +744,45 @@ Beginn nach der Serveruhr, und die übrigen senden es zurück. Eine Zeile, die e
 externe ID wiederholt, die die Datei schon genannt hat, wird aufgeführt statt gesendet,
 und der Batch lehnt eine Zeile, die eine ID wiederholt, die er schon enthält, mit
 `INVALID_RECORD` ab.
+
+#### Eine große Datei { #import-a-large-file }
+
+Eine Datei über 10 MB wird im Browser nur bis zu ihren ersten Zeilen gelesen. Der Import
+zeigt ihre Größe und wie viele Datensätze die Tabelle noch aufnimmt
+(`TABLES_MAX_RECORDS_PER_TABLE`), sendet sie dann in Teilen zu 8 MB an den Server, und
+ein Worker importiert sie dort Batch für Batch nach denselben Regeln wie oben: Jede Zeile
+wird gegen ihre Spalte geprüft, eine externe ID zugeordnet oder abgelehnt, und jeder
+Datensatz ist ein eigener Schreibvorgang des Mitglieds, der die Trigger der Tabelle
+startet.
+
+Zeilen über dem Limit der Tabelle werden nicht importiert; der Import hält dort
+an und sagt es. Ein fehlgeschlagener Teil wird erneut gesendet, bis zu viermal, und wer
+dieselbe Datei im selben Browser erneut wählt, setzt ein unvollständiges Hochladen fort.
+Eine Datei, die der Browser nicht als dieselbe erkennen kann, etwa eine bearbeitete Kopie
+mit gleichem Namen und gleicher Größe, hält das alte Hochladen an und beginnt neu. Das
+Hochladen braucht den offenen Tab, der Import danach nicht.
+
+Die Tabelle zeigt den Import über ihren Datensätzen, solange er hochlädt oder läuft, mit
+**Anhalten**, und einen Tag nach seinem Ende, was er hinzugefügt, aktualisiert und
+abgelehnt hat, mit den ersten 100 abgelehnten Zeilen und ihren Nummern. Eine Tabelle
+führt einen Import zur Zeit. Ein Hochladen, das einen Tag unvollständig bleibt, wird
+abgebrochen, und die Teile eines beendeten Imports werden gelöscht. Ein Import hält von
+selbst an, wenn das Mitglied, das ihn gestartet hat, die Tabelle nicht mehr bearbeiten
+kann, die Tabelle archiviert wird oder eine Zeile nicht als CSV lesbar ist.
+
+`POST /tables/{id}/imports` startet einen mit Dateiname, Größe, Trennzeichen (`,`, `;`
+oder Tabulator) und dem Ziel jeder Dateispalte (eine Spalten-ID, `external_id` oder
+`null`); für den Schlüssel eines Agenten und über `TABLES_MAX_IMPORT_BYTES` (5 GiB)
+wird er abgelehnt. Jeder Teil sind die rohen Bytes von
+`PUT /tables/{id}/imports/{import_id}/parts/{index}`, der Reihe nach, vom Mitglied und
+mit dem Schlüssel, die den Import gestartet haben (oder ohne Schlüssel, wenn so gestartet);
+`GET /tables/{id}/imports` und `GET /tables/{id}/imports/{import_id}` lesen den
+Fortschritt, und `POST /tables/{id}/imports/{import_id}/stop` hält ihn an.
+
+`time_zone` beim Start nennt die IANA-Zone, in der ein Zeitstempel ohne Offset gelesen
+wird; ohne sie ist es UTC. Die Konsole sendet die des Browsers, sodass eine Datei im
+Hintergrund ihre Zeiten liest wie ein Import im Browser; ein reines Datum ist in beiden
+Mitternacht UTC.
 
 **New table** beginnt mit einer Spalte **Name**. Geben Sie den Tabellennamen an, wählen Sie, wer sie sehen kann, und fügen Sie die Spalten hinzu; die Beschreibung steht unter **More options**. Eine Tabelle beginnt als **Only me**; **Everyone** öffnet sie für die Organisation, und **Some people** teilt sie mit den gewählten Gruppen und Mitgliedern, jeweils auf `read`, in derselben Anfrage (`group_ids` und `user_ids` bei `POST /tables`). Stattdessen kann sie mit einer Datei
 beginnen: **Start from a CSV file** macht aus der Kopfzeile Spalten und gibt jeder den engsten Typ, als den
@@ -543,14 +862,108 @@ zeichnet nur die sichtbaren Zeilen. Jenseits der 10.000 Datensätze, die eine Ab
 
 ## Gespeicherte Ansichten { #saved-views }
 
-**Sortieren** neben **Filter** wählt eine sortierbare Spalte und aufsteigende oder absteigende Reihenfolge für Tabelle, Liste oder Karten innerhalb jeder Kanban-Spalte. Ausgeblendete sortierbare Spalten und Systemdaten bleiben verfügbar. Die Schaltfläche zeigt Spalte und Richtung. Der Server sortiert vor der Seiteneinteilung, auch noch nicht geladene Datensätze. **Ansicht speichern** behält die Reihenfolge zusammen mit Filtern und Darstellung; **+** erstellt eine neue Ansicht. **Standardreihenfolge: älteste zuerst** stellt die Sortierung nach Erstellungsdatum wieder her.
+**Sortieren** neben **Filter** wählt eine sortierbare Spalte und aufsteigende oder absteigende Reihenfolge für Tabelle, Liste oder Karten innerhalb jeder Kanban-Spalte. Ausgeblendete sortierbare Spalten und Systemdaten bleiben verfügbar. Die Schaltfläche zeigt Spalte und Richtung. Der Server sortiert vor der Seiteneinteilung, auch noch nicht geladene Datensätze. **Ansicht speichern** behält die Reihenfolge zusammen mit Filtern und Darstellung; **Save as a new view** im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue Ansicht. **Standardreihenfolge: älteste zuerst** stellt die Sortierung nach Erstellungsdatum wieder her.
 
-**Ansichtseinstellungen** steuert Reihenfolge und Sichtbarkeit aller Spalten einschließlich Systemfelder. Ziehe Spalten oder nutze die Pfeile; ausgeblendete Systemfelder behalten ihre automatischen Werte. **Text umbrechen** zeigt vollständigen Text mit Zeilenumbrüchen, ausgeschaltet bleiben Zeilen kompakt. Wähle automatische, ISO-, Tag-zuerst-, Monat-zuerst- oder lange Datumsangaben und automatische, 24-Stunden-, 12-Stunden- oder ausgeblendete Uhrzeiten. Reine Datumswerte behalten ihren Tag; Zeitstempel verwenden die Zeitzone der betrachtenden Person. **Ansicht speichern** speichert die Auswahl für diese Ansicht; **+** erstellt eine neue. Formatierung ändert weder Werte noch Filter.
+**Ansichtseinstellungen** steuert Reihenfolge und Sichtbarkeit aller Spalten einschließlich Systemfelder. Ziehe Spalten oder nutze die Pfeile; in Table ziehe einen Spaltenkopf auf einen anderen oder wähle **Move left** bzw. **Move right** in seinem Menü; ausgeblendete Systemfelder behalten ihre automatischen Werte. **Text umbrechen** zeigt vollständigen Text mit Zeilenumbrüchen, ausgeschaltet bleiben Zeilen kompakt. Wähle automatische, ISO-, Tag-zuerst-, Monat-zuerst- oder lange Datumsangaben und automatische, 24-Stunden-, 12-Stunden- oder ausgeblendete Uhrzeiten. Reine Datumswerte behalten ihren Tag; Zeitstempel verwenden die Zeitzone der betrachtenden Person. **Ansicht speichern** speichert die Auswahl für diese Ansicht; **Save as a new view** im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue. Formatierung ändert weder Werte noch Filter.
 
 Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Listenzeilen benennen zusätzliche Felder und zeigen **Unnamed record** bei leerem Titel. **Triggers** bietet **Open workflows**, wenn noch kein Workflow von der Tabelle startet.
 
+### Kalenderansichten { #calendar-views }
+
+**Calendar** ordnet die Datensätze auf einem Monat, einer Woche oder einem Tag nach
+einer Datums- oder Datum-und-Uhrzeit-Spalte an. Beim ersten Mal fragt er, welche
+Datumsspalte jeden Datensatz platziert, und speichert eine private Ansicht, die nach
+ihr benannt ist. Eine zweite Spalte desselben Typs kann das Ende eines Datensatzes
+markieren, der dann mehrere Tage überspannt; eine weitere Spalte kann ihn betiteln,
+und eine Einzelauswahl-Spalte kann ihn nach ihrer Option einfärben: Ein neuer
+Kalender nimmt die erste solche Spalte der Tabelle, und eine Option ohne eigene Farbe
+bekommt eine nach ihrer Stelle in der Spalte. **Today** und die Pfeile bewegen den
+Kalender, und das Umschalten zwischen Monat, Woche und Tag dort speichert nichts. Im
+Monat ist ein Datensatz über mehrere Tage ein Balken über diese Tage, eine Woche
+stapelt drei Balken, und **N more** an einem Tag öffnet den Rest. Ein einzelner Tag listet seine Datensätze als Zeilen mit
+Uhrzeit und sagt, wenn nichts ansteht.
+
+Ein `date`-Wert benennt einen Tag und erscheint an diesem Tag, wo auch immer der
+Betrachter ist. Ein `datetime`-Wert ist ein Zeitpunkt und landet mit seiner Uhrzeit
+auf dem eigenen Tag des Betrachters. Datensätze ohne Startdatum werden nicht
+gezeichnet; eine Zeile über dem Kalender zählt sie.
+
+Das Ziehen eines Datensatzes auf einen anderen Tag schreibt den neuen Start und das
+um dieselbe Zahl von Tagen verschobene Ende über die normale Datensatzänderung mit
+der Revision, die der Kalender gelesen hat. Ein zwischenzeitlich von jemand anderem
+geänderter Datensatz wird abgelehnt; der Kalender zeigt dann den jetzt gespeicherten
+Wert und bietet **Move it again** oder **Keep their change** an. Ein Klick öffnet den
+Datensatz; **+** an einem Tag legt einen Datensatz an, der an diesem Tag beginnt (um
+09:00 bei einer Datum-und-Uhrzeit-Spalte). Wer die Tabelle nicht bearbeiten darf,
+sieht den Kalender, kann aber weder ziehen noch hinzufügen.
+
+**View settings** wählt Start-, End-, Titel- und Farbspalte, den Modus, in dem der
+Kalender öffnet, und was zusätzlich schreibgeschützt unter den Datensätzen
+erscheint: die Kalenderansicht einer anderen Tabelle, **My tasks** (offene Aufgaben
+mit Fälligkeit im Zeitraum auf den eigenen Boards des Betrachters und ihm
+zugewiesene Aufgaben auf geteilten Boards) und **Agent runs** (anstehende geplante
+Läufe von Routinen, die der Betrachter sieht, und Arbeit, die ein Agent an einer
+sichtbaren Aufgabe geplant hat). Jede Ebene lässt sich in der Kalenderleiste
+ausblenden. Eine Ebene, deren Kalender der Betrachter nicht lesen darf, bleibt in
+der Ansicht, erscheint als **Not available** und zeichnet nichts. Ein Klick auf einen
+Agentenlauf zeigt den Agent, den Zeitpunkt und ungefähr die Dauer der letzten Läufe;
+**Run now** erscheint für jemanden, der die Routine verwaltet, **Move** für
+Aufgabenarbeit, die der Betrachter bearbeiten darf, und **Open the task** öffnet den
+Datensatz der Aufgabe.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` liest eine Kalenderansicht über
+einen Zeitraum von höchstens 62 Tagen. `from` und `to` sind Zeitpunkte mit Zeitzone;
+der Zeitraum ist halboffen, und eine `date`-Spalte trifft jeden Tag, den der Zeitraum
+berührt. Die Antwort enthält bis zu 500 Datensätze mit `capped`, wenn mehr passen,
+die Zahl `undated` und jede Ebene mit `available`, `capped` und ihren Einträgen
+(höchstens 300 je Ebene). Eine Ansicht anderer Art, ein Zeitraum ohne Zeitzone, ein
+umgekehrter oder ein längerer wird mit `INVALID_QUERY` (422) und dem Feldnamen
+abgelehnt.
+
+### Zeitleistenansichten { #timeline-views }
+
+**Timeline** zeichnet jeden Datensatz als Balken von einer Startspalte zu einer
+Endspalte desselben Typs, über Wochen, Monate oder Quartale. Beim ersten Mal fragt sie
+nach den beiden Spalten und speichert eine private Ansicht, die nach dem Start benannt
+ist. Ein Datensatz mit Ende und ohne Start ist eine Raute; ist eine Ja/Nein-Spalte
+**Release line** gesetzt, zeichnet die Raute eine gestrichelte Linie quer durch die
+Ansicht. Ein Datensatz ohne Ende hat keinen Balken: Er steht unter den Zeilen mit
+dem Hinweis, sein Ende zu setzen. Eine Linie markiert heute, und **Today** holt sie
+zurück in den Blick.
+
+Zeilen lassen sich nach einer Einzelauswahl- oder Verknüpfungsspalte gruppieren; eine
+Gruppe klappt zu und zeigt ihre Anzahl. Jede Zeile zeigt ihren Titel und, falls
+gewählt, Verantwortliche und Status. Eine Fortschrittsspalte (eine Zahl von 0 bis 100
+oder ein Rollup) dunkelt diesen Anteil des Balkens ab und zeigt den Prozentwert
+daneben.
+
+Ein Balken trägt die Farbe seiner Statusoption, dieselbe wie ihr Chip, und ist ohne
+Status neutral. Ein Titel, der zu lang für seinen Balken ist, steht hinter
+ihm. Die Kopfzeile nennt die Wochen, Monate oder Quartale und darunter die Tage
+(Wochenenden schattiert), die Wochen oder die Monate.
+
+Das Ziehen eines Balkens verschiebt beide Daten um ganze Tage, das Ziehen einer Kante
+verschiebt dieses eine Datum, und ein fokussierter Balken bewegt sich mit den
+Pfeiltasten um eine Einheit der Skala (einen Tag, eine Woche oder 30 Tage), mit Shift
+sein Ende. Jedes Ablegen ist die normale Datensatzänderung mit der Revision, die die
+Zeitleiste gelesen hat, sodass eine zwischenzeitliche Änderung durch jemand anderen
+dieselbe Konfliktmeldung wie im Kalender zeigt. Ein Ende rückt nie vor seinen Start.
+Wer die Tabelle nicht bearbeiten darf, sieht die Zeitleiste, kann aber nichts
+verschieben.
+
+**Blocked by** ist eine Verknüpfungsspalte zur selben Tabelle. Ein Pfeil läuft vom Ende
+jedes Blockierers zu dem Datensatz, den er blockiert; ein Datensatz, der beginnt,
+bevor ein Blockierer endet, wird markiert. Das Verschieben eines Balkens verschiebt
+nie einen anderen.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` liest eine Zeitleistenansicht
+über höchstens 400 Tage: Balken, deren Spanne den Zeitraum berührt, und Rauten, deren
+Ende darin liegt, zusammen bis zu 500 mit `capped`, wenn mehr passen, jeweils mit
+dem über seine Verknüpfungen gelesenen Datensatz. Datensätze ohne Ende kommen getrennt
+in `unscheduled` zurück, bis zu 100, und `unscheduled_total` zählt sie alle.
+
 Eine **Ansicht** ist ein gespeicherter Filter, eine Sortierung und eine Gruppierung
-über die Datensätze einer Tabelle - was die Tabellen-/Kanban-/Listenansichten der
+über die Datensätze einer Tabelle - was die Tabellen-/Kanban-/Listen-/Kalender-/Zeitleistenansichten der
 Konsole speichern, damit niemand bei jedem Besuch dasselbe Board neu aufbaut. Sie
 ist eine Unterressource der Tabelle, keine eigene teilbare Ressource: Eine Ansicht
 hat keinen eigenen Besitzer und keine eigenen Grants ihrer Art, und `shared`
@@ -574,16 +987,62 @@ Auf dem Telefon enthält das Menü **Views** einer gespeicherten Ansicht das Spe
 listen, erstellen, lesen, aktualisieren und löschen sie. Die Liste ist mit `skip`
 und `limit` (höchstens 100) seitenweise: zuerst die eigenen Ansichten des Aufrufers,
 dann die geteilten, jeweils nach Name; `total` zählt alle. `config` ist `{filters,
-search, sort, visible_columns, group_by, display}` - eine `RecordQuery` plus Darstellungsfelder, die
+search, sort, visible_columns, group_by, display, calendar, timeline, kanban}` - eine `RecordQuery` plus Darstellungsfelder, die
 nur die Darstellung der Konsole braucht: `visible_columns` (`null` bedeutet jede
 lebende Spalte) und `group_by` (eine lebende `single_select`-Spalte, für die
 Spalten eines Kanban-Boards).
+
+`kanban` ist in einer Kanban-Ansicht optional: `swimlane_by` (eine lebende
+`single_select`-, `user`- oder `agent`-Spalte außer `group_by`) teilt das Board in
+Zeilen, `column_limits` ordnet der Options-ID einer Spalte die Höchstzahl ihrer
+Karten zu, von 1 bis 999, und `card_sum_field` (eine lebende `number`-, `integer`-
+oder `rating`-Spalte) wird pro Spalte und Zeile summiert. Eine unpassende Spalte
+wird beim Speichern abgelehnt; eine seither archivierte oder umgetypte Spalte oder
+ein Limit für eine nicht mehr vorhandene Spalte entfällt beim Lesen der Ansicht.
+
+`kanban.sprint` lässt ein Board in Sprints laufen: `link_field` (eine lebende
+`link`-Spalte dieser Tabelle, zur Tabelle mit den Sprints), `start_field` und
+`end_field` (lebende `date`-Spalten jener Tabelle, beim Speichern der Ansicht als
+Aufrufer gegen sie geprüft), `done_lanes` (eine bis zwanzig `group_by`-Optionen,
+deren Datensätze als erledigt zählen) und optional `assignee_field` (eine lebende
+`user`-Spalte). Die Punkte sind `card_sum_field`; ohne sie zählt jeder Datensatz
+als eins. Beim Lesen entfällt der Block, sobald seine Verweisspalte oder jede
+Erledigt-Spalte fehlt.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` liest den am Tag `on`
+laufenden Sprint, bei Überschneidung den zuletzt begonnenen, mit dem Tag des
+Sprints, erledigten und allen Punkten, dem Anteil jeder Person, den offenen
+Datensätzen mit ihren Revisionen und einem Burndown mit einem Punkt pro Tag bis
+`on`, wobei jeder Tag um Mitternacht in `time_zone` endet. Der Burndown stammt aus
+dem Statusverlauf der Datensätze, mit Umfang und Punkten des Sprints, wie sie jetzt
+sind. `sprint` ist `null`, wenn keiner läuft; `next_sprint` ist der erste, der
+danach beginnt. Gelesen werden bis zu 500 Datensätze.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` mit `sprint_id`, `move_to` (ein
+Sprint oder `null` für das Backlog) und `records` (je `record_id` und
+`expected_revision`) erfordert `tables:edit`. Jeder Datensatz wird einzeln
+geschrieben: einer, der seither geändert wurde, bleibt, kommt in `failed` mit
+`revision_conflict` (oder `not_in_sprint`, `not_found`, `refused`) zurück, und die
+übrigen werden trotzdem verschoben.
+
+`calendar` ist Pflicht für eine Kalenderansicht: `date_field` (eine lebende `date`- oder `datetime`-Spalte), optional `end_field`
+desselben Typs, `title_field` und `color_by` (eine `single_select`-Spalte), `mode`
+(`month`, `week` oder `day`) und bis zu acht `layers` (`{"kind": "view", "view_id": ...}`,
+`{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
+
+`timeline` ist Pflicht für eine Zeitleistenansicht: `start_field` (eine lebende
+`date`- oder `datetime`-Spalte) und `end_field` desselben Typs; optional
+`title_field`, `group_by` (eine `single_select`- oder `link`-Spalte), `status_field`
+(eine `single_select`-Spalte), `owner_field` (eine Personen- oder Agentenspalte),
+`progress_field` (eine `number`-, `integer`- oder `rollup`-Spalte), `dependency_field`
+(eine `link`-Spalte zur selben Tabelle), `line_field` (eine `boolean`-Spalte); und
+`scale` (`week`, `month` oder `quarter`).
 
 Das Objekt `display` enthält `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` und `time_format`. Ältere Ansichten behalten kompakte Zeilen und sprachabhängige Formate. Ein ausdrückliches `visible_columns: []` blendet alle benutzerdefinierten Spalten aus.
 
 | Feld | Bedeutung |
 |---|---|
-| `kind` | `table`, `kanban` oder `list` - eine Ansicht wird *für* eine Art gespeichert |
+| `kind` | `table`, `kanban`, `list`, `calendar` oder `timeline` - eine Ansicht wird *für* eine Art gespeichert |
 | `visibility` | `private` (nur ihr Besitzer) oder `shared` (jeder, der die Tabelle sehen kann) |
 | `can_manage` | Ob dieser Aufrufer sie umbenennen oder umkonfigurieren darf; teilen darf nur ihr Besitzer |
 | `can_delete` | Ob dieser Aufrufer sie löschen darf |
@@ -623,7 +1082,11 @@ Was eine Ansicht noch von einer Spalte nennt, die nicht mehr lebt, wird beim Les
 der Ansicht weggelassen: ein Filter darauf entfällt, eine Sortierung danach fällt auf
 `created_at` zurück, eine Gruppierung danach wird geleert, und sie verlässt
 `visible_columns` - eine Ansicht, die keine ihrer gewählten Spalten mehr zeigt, zeigt
-alle lebenden. Die gespeicherte Konfiguration wird nicht umgeschrieben.
+alle lebenden. Ein Kalender, dessen Startspalte fehlt, hat keinen Kalender, bis
+wieder eine gewählt wird; eine fehlende End-, Titel- oder Farbspalte wird ignoriert.
+Eine Zeitleiste ohne ihre Start- oder Endspalte fragt erneut danach; jede andere
+fehlende Spalte wird ignoriert.
+Die gespeicherte Konfiguration wird nicht umgeschrieben.
 
 ### Seiten und Ansichten { #views-for-pages }
 
@@ -664,6 +1127,25 @@ ein Archivieren blockiert. `share_view` gibt es nicht mehr; es gibt keine privat
 Ansicht, die für eine Seite zu teilen wäre.
 
 ## Trigger { #triggers }
+
+**Ansichtseinstellungen** eines gespeicherten Boards legen seine **Zeilen**,
+seine **Summe** und die Höchstzahl der Karten pro Spalte fest. Mit Zeilen nimmt
+jede Spalte jeder Zeile eine abgelegte Karte an, und ein Wechsel der Zeile schreibt
+beide Spalten in einer Aktualisierung gegen die Revision des Datensatzes, mit
+demselben Konflikthinweis wie ein Wechsel der Spalte. Ein Board mit Zeilen liest
+bis zu 500 Datensätze auf einmal, sodass Zähler und Summen das ganze Board abdecken;
+eine Spalte über ihrem Limit wird markiert, ohne das Verschieben zu verhindern. Eine
+Karte zeigt einen zugewiesenen Agenten, der für Sie arbeitet oder auf Sie wartet,
+mit seinem Schritt.
+
+Ein Board in Sprints zeigt über seinen Spalten den laufenden Sprint mit Tag,
+erledigten Punkten, Burndown und dem Anteil jeder Person und listet nur dessen
+Datensätze; läuft keiner, nennt es den Beginn des nächsten und listet alle
+Datensätze. **Sprint abschließen** verschiebt Unerledigtes in den nächsten Sprint
+oder ins Backlog und nennt, wie viele Datensätze jemand geändert hat, seit Sie das
+Board geöffnet haben; diese bleiben, wo sie sind. **Ansichtseinstellungen** wählen
+die Sprint-Spalte, die Datumsspalten der Sprints, die Erledigt-Spalten und die
+Personenspalte; ein Board hat keine Sprints, bis die ersten drei gewählt sind.
 
 Kanban-Spalten laden jeweils 25 Karten. **Weitere laden** behält vorhandene Karten; nach einem Seitenfehler ist ein erneuter Versuch möglich. Eine geänderte Gruppierung kann in der aktiven Ansicht gespeichert werden. Werden Spaltentypen durch ein anderes Mitglied geändert, entfernt das Lesen einer privaten Ansicht inkompatible Filter, Sortierung und Gruppierung aus der Antwort, ohne die gespeicherte Ansicht ihres Eigentümers zu überschreiben. Eine Seitenabfrage, die einen Filter verliert, erfordert erneute Zustimmung.
 
@@ -760,6 +1242,7 @@ die Nutzung eines Tenants nie auf einen anderen angerechnet wird, und wird mit
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tabellen einer Organisation. Archivierte zählen mit, weil eine Tabelle nie gelöscht wird |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Datensätze in einer Tabelle. Ein Update eines Datensatzes in einer vollen Tabelle ist erlaubt |
+| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Eine im Hintergrund importierte CSV-Datei |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Die serialisierten Werte eines Datensatzes in Bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze, Historie, Quittungen und Outbox; Tabellen- und Index-Overhead zählt separat |
 
@@ -926,6 +1409,8 @@ Aufgaben werden in **Tables** (`/tables`) verwaltet. **Hintergrundarbeit** (`/wo
 
 Eine Aufgabentabelle entsteht bei der ersten Nutzung für eine **Person**, ein **Projekt**, eine **Gruppe** oder eine **Organisation** und wird wiederverwendet. Projects und Groups bieten **Aufgaben**; Tables öffnet die private Tabelle. Installation und neue Mitgliedschaften erzeugen keine leeren Tabellen. Die erste Erstellung erfordert `tables:create`. Aktuelle Projektberechtigungen und Gruppenmitgliedschaften gelten auch für Tabellen-API, Verknüpfungen und gespeicherte Ansichten. Private Aufgaben bleiben selbst vor einem anderen Organisationseigentümer verborgen. Eigene bestehende Aufgabentabellen und Projektverfolgungs-Presets werden nicht automatisch umgewandelt.
 
+Der Tab **Aufgaben** eines Projekts zeigt seine Tabelle nur als Kanban. **Neue Aufgabe** steht im Kopf des Projekts an der Stelle von **Neuer Chat**, und **Trigger** sowie die Aktionen der Tabelle selbst sind Einträge im Menü **…** neben der gespeicherten Ansicht.
+
 Eine Aufgabe hat Titel, Rich-Text-Notizen, Status, getrennte Verknüpfungen für **Person** und **Agent**, **Nächster Schritt**, **Startzeit** und **Frist**. Die Frist startet keine Arbeit. Ein Personen-Start plant eine Inbox-Erinnerung ohne Modellaufruf. Ein Agenten-Start plant genau eine Ausführung einer festgelegten Version über den bestehenden Routine-Runner; ohne Startzeit beginnt sie sofort. Geprüfte Quellen, aktuelle Rechte, Budgets und Freigaben gelten weiterhin. Eine Zuweisung gewährt keinen Zugriff auf fremde Konten. Ergebnisse warten im verknüpften Arbeitschat oder einem neuen privaten Chat auf Prüfung; Fehler blockieren die Aufgabe.
 
 Routine-Ergebnisse in der Inbox behalten eine private Aufgabe je Quellfall. Neue Quellrevisionen verwenden dieselbe Aufgabe und denselben Chat. Das Erledigen schließt den Inbox-Fall und umgekehrt; Bestätigen bedeutet nur gelesen. Abbrechen oder Löschen zieht wartende Erinnerungen zurück und stoppt weitere Agentenwerkzeuge, macht aber bereits an externe Anbieter gesendete Aktionen nicht rückgängig. Ein E-Mail-Entwurf ist nicht versendet: den Versand im Chat autorisieren und erst nach Erfolg abschließen.
@@ -953,7 +1438,7 @@ Tabelleneditoren können **Als Standard festlegen** unter **Ansichtseinstellunge
 Aufgabennotizen sind Markdown-Dokumente mit demselben Rich-Text-Editor und derselben Vorschau wie andere Dokumentzellen. Separate Beziehungen **Person** und **Agent** behalten die verantwortliche Person und den ausführenden Agenten. **Nächster Schritt** wählt Person oder Agent und kehrt nach einem Ergebnis zur Person zurück. Die verantwortliche Person startet Agentenarbeit mit ihrem eigenen Konto. Für eine Übergabe zuerst die Person als nächsten Schritt wählen und den Empfänger selbst starten lassen.
 
 
-**Group by** wird automatisch gespeichert, wenn ein Bearbeiter eine Spalte auswählt. Ein verwaltbarer gespeicherter Kanban wird aktualisiert; andernfalls wird eine private Ansicht erstellt und ausgewählt. Bei abgelehntem Speichern bleibt die bisherige Gruppierung erhalten. Leser können die Gruppierung vorübergehend ändern. **Set as default** unter **View settings** speichert das aktuelle Format für alle; normale Tabellen öffnen sich als Table, bis ein Bearbeiter eine andere Standardansicht auswählt.
+**Group by** unter **View settings** wird automatisch gespeichert, wenn ein Bearbeiter eine Spalte auswählt. Ein verwaltbarer gespeicherter Kanban wird aktualisiert; andernfalls wird eine private Ansicht erstellt und ausgewählt. Bei abgelehntem Speichern bleibt die bisherige Gruppierung erhalten. Leser können die Gruppierung vorübergehend ändern. **Set as default** unter **View settings** speichert das aktuelle Format für alle; normale Tabellen öffnen sich als Table, bis ein Bearbeiter eine andere Standardansicht auswählt.
 
 Ein Agent kann nicht gelöscht werden, solange eine verwaltete Aufgabe von seiner geplanten Ausführung abhängt. Weise diese Aufgaben zuerst neu zu, schließe sie ab oder brich sie ab; das Löschen darf ihre Ausführung nicht stillschweigend verwerfen.
 

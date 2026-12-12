@@ -1,5 +1,5 @@
 ---
-source_sha: "6e3af70703fc"
+source_sha: "26c640e4f96c"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -577,14 +577,13 @@ herramienta recibe un ámbito y no hay nada que el agent pueda confundir.
   almacén, y las herramientas lo dicen en vez de guardar en algún sitio. Un run
   iniciado con una [clave API](../api.md#organization-api-keys) tampoco lo tiene:
   la clave actúa por quien la emitió, pero quien la tiene no es esa persona.
-- En un chat que leen otras personas, el de un proyecto o uno compartido con
-  alguien para editar, no hay almacén personal. El agent no muestra, no recupera
-  ni guarda allí lo que sabe de la persona; sigue leyendo los claims del
-  proyecto y de la organización. Compartir un chat para editar, o moverlo a un
-  proyecto, muestra su historial, incluidas las respuestas escritas mientras era
-  privado; desde ese momento, las respuestas siguientes no usan memoria
-  personal. Un chat compartido solo para ver muestra todas las respuestas,
-  también las posteriores escritas con memoria personal.
+- En un chat que leen otras personas, el de un proyecto o uno compartido de
+  cualquier forma, para editar, para ver o por un enlace público, no hay
+  almacén personal ni claims de grupos. El agent no muestra, no recupera ni
+  guarda allí lo que sabe de la persona; sigue leyendo los claims del proyecto
+  y de la organización. Compartir un chat, o moverlo a un proyecto, muestra su
+  historial, incluidas las respuestas escritas mientras era privado; desde ese
+  momento, las respuestas siguientes no usan memoria personal.
 - En una programación o en un trigger de evento tampoco hay almacén, aunque el
   run se ejecuta como el creador del trigger. El creador presta al run su
   autoridad, no su identidad, así que nadie escucha y las herramientas se
@@ -594,16 +593,143 @@ herramienta recibe un ámbito y no hay nada que el agent pueda confundir.
   [se ejecute como su creador](../concepts.md#unless-its-creator-lets-it-run-as-them):
   un horario lee y escribe entonces el almacén del creador, y un evento solo lo lee.
 
-No hay un almacén para toda la organización. Existió uno y se retiró: era un
-segundo mecanismo para lo que ya hacen los [archivos de contexto](../context.md)
-— conocimiento permanente que una persona escribe y vincula a agents — y un solo
-trabajo con dos mecanismos es la forma en que los dos acaban contradiciéndose. La
-memoria es lo que aprendió el _agent_; lo que escribe una persona va en el
-contexto.
+Los [archivos de contexto](../context.md) contienen instrucciones permanentes.
+Los agentes guardan sus notas de trabajo en el espacio personal o del chat.
+Quien tenga `context:edit` en toda la organización puede publicar desde los
+ajustes una copia revisada de una nota o un claim propio para un grupo o para
+la organización.
+
+### Objetos de negocio e historial { #memory-business-objects }
+
+Para añadir una entrada manualmente, abre **Ajustes → Memoria** y elige
+**Personal** u **Organización**. En **Memories**, añade un hecho, una preferencia
+o una decisión. También puedes añadir una entrada desde la cronología de un
+objeto. Una corrección conserva la versión anterior en el historial.
+
+En **Notas**, elige **Añadir nota** e introduce el nombre y el contenido. Para
+una nota personal, elige el agente en cuya memoria se guardará. En la biblioteca
+de la organización, los miembros con `context:edit` para toda la organización
+pueden crear notas y entradas y editar el contenido compartido con audiencias
+a las que tengan acceso. Editar una copia compartida conserva el original
+personal. Las notas compartidas están disponibles para los miembros en la
+biblioteca. Usa [archivos de contexto](../context.md) para proporcionar material
+de consulta permanente a los agentes.
+
+**Settings → Memory** tiene vistas personal y de organización, ambas con
+Memories y Notes. En Memories se puede filtrar por persona, empresa o cliente,
+proyecto de negocio y compromiso. Un proyecto de negocio tiene identidad propia
+y puede existir sin un espacio en Projects. Las publicaciones de un grupo son
+visibles para sus miembros actuales. Al compartir se guarda una versión revisada
+de la nota. Al eliminar la fuente personal se eliminan sus notas publicadas.
+
+Usa `remember` para hechos, preferencias y decisiones duraderos. Usa
+`write_memory` para notas de trabajo, como traspasos y listas de comprobación,
+aunque ocupen una sola línea.
+
+`object_ref` indica un objeto y `value` un valor simple
+con tipo. `recall(as_of=…)` consulta la validez en una fecha y `known_at`
+limita el conocimiento anterior a una corrección. Los intervalos excluyen su
+fecha final. Los registros sin fecha inicial siguen en la búsqueda actual. Una
+consulta histórica requiere una observación fechada. Corrige un intervalo cerrado desde el historial personal para conservar el estado de conocimiento anterior. Los cambios de estado se
+registran desde el nuevo esquema. Los registros existentes conservan sus IDs.
+
+Usa `recall(include_notes=True)` para buscar por nombre, descripción o
+contenido en las notas activas de la conversación. Abre una coincidencia
+con `read_memory`. Usa `object_id` y `subject` para una consulta exacta.
+Los resultados actuales pueden incluir valores tipados, su vigencia y los
+indicios accesibles. Las consultas históricas se ordenan por el estado
+conocido en esa fecha. Con consentimiento, el mantenimiento reemplaza un
+bloque exacto y único, comprueba la versión y registra la fuente.
+
+Registra una relación tipada con `remember(object_ref=…, relation=…)`.
+Los predicados son `client` (proyecto a empresa), `responsible` (proyecto a
+persona) y `part_of` (compromiso a proyecto). Ambos objetos conservan el mismo
+ámbito. La relación conserva fechas e indicios y aparece en ambas cronologías.
+`recall(related_to=…)` busca relaciones por ID de destino. Una publicación
+revisada copia ambos objetos.
+
+### Observaciones desde workflows { #memory-gmail }
+
+Un workflow publicado puede guardar entregas verificadas en la memoria
+de la organización. Usa el trigger existente **Gmail** o **Webhook** y añade
+[Registrar observación](workflow-nodes.md#memory-observe). Configura la clave
+del objeto y la propiedad en el editor. Para Gmail indica la dirección
+completa de un remitente verificado y elige `deadline`. Se acepta una línea
+`Deadline: YYYY-MM-DD` o `Deadline: cancelled`. Un borrador no escribe memoria.
+
+Un webhook firmado puede recibir observaciones tipadas de una integración
+con CRM. La persona que ejecuta el workflow necesita `context:edit` para
+toda la organización al publicar y ejecutar. Usa los pasos de aprobación
+y notificación existentes. El paso devuelve `changed` cuando una fuente
+habilitada actualiza un valor vigente. Las repeticiones, disputas y
+observaciones tardías tienen resultados propios que el grafo puede utilizar.
+
+Para combinar evidencia del workflow y del chat, usa la misma clave del
+objeto, propiedad y valor tipado, y publica la afirmación revisada a la
+organización. Las observaciones coincidentes con vigencia solapada pasan
+a un registro con evidencia independiente. Revocar el acceso a Gmail
+detiene las nuevas observaciones, incluidas las escrituras pendientes. Los
+hechos y extractos ya guardados siguen sujetos a los permisos y las reglas de
+conservación y eliminación de la memoria de la organización.
+
+En **Organización → Memories → Solo conflictos**, una persona con
+`context:edit` para toda la organización confirma un valor. Las alternativas
+siguen en la cronología y la decisión queda registrada. Si cambia la lista
+de candidatos, se revisa de nuevo. La consolidación de texto conserva las
+observaciones tipadas y sus disputas.
 
 Un interruptor, **Allow personal memory**, elimina por completo el almacén por
 persona, por motivos de cumplimiento o de privacidad; las notas guardadas en chats
 de grupo se quedan.
+
+Una corrección del texto conserva el valor tipado. Edita **Valor registrado** o pasa `value` a `correct_memory` para sustituirlo. Una etiqueta nueva para la misma clave externa conserva el historial del objeto con el mismo ID.
+
+El propietario de la organización puede asignar un flujo por tipo de objeto
+y propiedad con `GET /memory/source-authorities` y `PUT /memory/source-authorities`.
+Un valor nulo en `workflow_id` elimina la asignación. Una observación admitida
+de ese flujo puede actualizar la propiedad a partir de una fecha posterior.
+Los demás flujos pueden aportar indicios o discrepancias. La regla se aplica
+a nuevas observaciones y sus cambios quedan auditados.
+
+### Alias de objetos y actualización del historial { #memory-object-operations }
+
+Abre **Alias del objeto** en su historial y revisa el segundo objeto del
+mismo tipo y ámbito antes de fusionarlo. En la biblioteca personal, decide el
+dueño. La biblioteca compartida exige `context:edit` para toda la organización y
+acceso a las dos identidades. El historial principal muestra ambos historiales.
+Los enlaces al alias también llevan allí. Cada entrada conserva su objeto y
+fuente. **Deshacer la fusión** separa también las entradas posteriores a la unión.
+Ambas operaciones quedan auditadas. Desvincula los alias antes de mover su objeto.
+
+El propietario de la organización inicia o reanuda **Relacionar memorias antiguas** en
+**Memoria → Organización → Alertas y vinculación**. El worker guarda el
+punto de reanudación con cada lote acotado y encola el siguiente. Una entrada
+antigua se asocia solo si todos sus predecesores indican el mismo objeto
+externo, ámbito, agente y propiedad. Las entradas ambiguas siguen accesibles
+en Memories. La actualización conserva el contenido, las fuentes y las fechas.
+No genera tarjetas en la bandeja de entrada.
+
+### Cambios de compromisos en la bandeja { #memory-inbox }
+
+El propietario de la organización configura **Alertas de cambio de plazo** en
+**Memoria → Organización → Alertas y vinculación**. La regla cubre
+fechas límite modificadas o canceladas de compromisos compartidos. También
+puede enviar fechas en disputa a revisión. Al principio está **Desactivada**;
+las fuentes y los destinatarios aparecen cuando se activa.
+
+**Solo contar** cuenta los resultados por versión de la regla y no envía nada.
+**Activada** muestra una tarjeta con la fecha anterior y la nueva, la fuente y un
+enlace al historial. El worker verifica la revisión, la evidencia conservada
+y la pertenencia a la organización y al grupo. La bandeja vuelve a comprobar
+el acceso al mostrar la tarjeta. Cada revisión, regla y destinatario se
+procesan una vez. Un workflow puede usar su propio paso de notificación para
+una acción distinta.
+
+Con **Solo contar**, **Preguntar también a un modelo qué haría** ejecuta un trabajo
+para cambios admisibles con el perfil y presupuesto de mantenimiento.
+El modelo recomienda notificar, resumir, revisar u omitir. Los contadores
+comparan el modelo con la regla para cada versión. Antes de guardar la
+recomendación, el trabajo vuelve a comprobar fuente, revisión y acceso.
 
 ### Hechos, preferencias y decisiones { #memory-claims }
 
@@ -644,12 +770,28 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
   que contradice lo que dijo una persona se aparta como _en disputa_ y nunca se
   ofrece como establecido. Dos agents que discrepan también son una disputa, hasta
   que alguien la resuelva.
-- **La consolidación solo pliega el acuerdo.** Cada quince minutos se fusionan los
-  claims de cada scope que _cambió_: las frases idénticas pasan a ser un claim
-  derivado que nombra sus fuentes, el desacuerdo se marca en disputa. Es
-  determinista —sin llamada al modelo—, así que un scope sin cambios no cuesta
+- **La consolidación pliega el acuerdo y resuelve un cambio con fuente.** Cada
+  quince minutos se fusionan los claims de cada scope que _cambió_: las frases
+  idénticas pasan a ser un claim derivado que nombra sus fuentes. Cuando los claims
+  de agents sobre un tema discrepan, gana el más reciente si nombra el run, la
+  conversación o el mensaje del que viene y es estrictamente más nuevo que el
+  resto; los anteriores quedan en el historial como _reemplazados_, cerrados en su
+  momento. Si no, se marcan en disputa. La palabra de una persona nunca se anula.
+  Es determinista —sin llamada al modelo—, así que un scope sin cambios no cuesta
   nada y una segunda pasada no cambia nada. Retirar un claim derivado devuelve sus
   fuentes y no se vuelve a extraer.
+- **Un hecho con último día caduca.** La memoria automática guarda el último día
+  que indica una cita - un plazo, un evento con fecha, «cerrado hasta el
+  2026-12-24» - y deja de leer el hecho después. Un hecho cuyo último día ya pasó
+  no se guarda.
+- **Editar un borrador enseña un estilo.** Cuando una persona reescribe parte de
+  un [borrador](#drafts) en su propio chat, el mantenimiento de memoria compara
+  ambos una vez. Una edición que muestra una preferencia duradera - tono,
+  longitud, saludo, despedida - se convierte en un claim `preference` sobre su
+  estilo de escritura en la relación persona-agent; una edición que solo corrige
+  datos de este borrador no enseña nada, como tampoco la que hace un administrador
+  suplantando a la persona. El texto editado en sí no se guarda, termine como
+  termine el trabajo que lo lee.
 - **La ascendencia se filtra por acceso.** Un claim compartido con el proyecto no
   revela el claim privado del que se copió a quien no pueda leerlo.
 
@@ -728,6 +870,13 @@ Trabajo explícito en un tema nuevo que dura más que la respuesta de origen. El
 ## Conversaciones anteriores { #conversation-search }
 
 `search_conversations`, `read_conversation`
+
+El agente predeterminado de AgenticOS usa `recall` para los hechos registrados
+y busca en las conversaciones el texto original, los motivos, los detalles que
+faltan o una afirmación disputada. En un chat interactivo privado, `recall`
+puede enlazar al mensaje exacto si la persona aún puede leerlo. La búsqueda y
+los enlaces a fuentes no están disponibles en canales de grupo ni en
+transcripciones compartidas, incluidos los chats de proyectos.
 
 Encuentra una conversación pasada por lo que se **dijo** en ella, y la abre
 entera. La memoria solo puede recordar lo que algún turno anterior consideró digno
@@ -841,7 +990,6 @@ La lectura local de páginas largas acepta una posición de carácter `offset` y
 | `max_content_chars` | 50000 | 1000–200000, ignorado por `native` |
 | `allowed_domains` | — | nombres de host desnudos que el agent puede leer; null significa cualquiera |
 | `blocked_domains` | — | nombres de host desnudos que nunca puede leer |
-| `named_pages_without_approval` | `false` | cuando cada lectura pide aprobación, leer sin preguntar una página cuya dirección exacta escribió la persona — ver [más abajo](#a-page-the-person-wrote) |
 
 - **`local`** — este despliegue descarga la página. Es el valor por defecto, porque
   es el único método que se comporta igual en todos los modelos.
@@ -940,38 +1088,6 @@ de funcionar hasta que se edite, en vez de seguir descargando sin aprobación.
 Una página llega como Markdown, truncada en `max_content_chars`; un PDF o una
 imagen llegan como contenido binario que el modelo lee de forma nativa. Nada la
 resume: qué hacer con una página corresponde a las instrucciones del agent.
-
-### Una página cuya dirección escribió la persona { #a-page-the-person-wrote }
-
-Cuando la vinculación pide aprobación antes de cada lectura,
-`named_pages_without_approval` deja que una lectura se ejecute sin preguntar si la
-persona escribió su dirección exacta en esta conversación. «Resume
-https://example.com/pricing» no necesita entonces aprobación para la página que la
-persona acaba de dar. El agente inicial y el Architect lo tienen activado.
-
-- **Solo cuentan las palabras de la persona:** sus mensajes en esta conversación y
-  las correcciones que envía mientras el run trabaja. Una página, un archivo, el
-  resultado de una herramienta, un fragmento de conocimiento, el propio texto del
-  agente y el mensaje de otra persona en un chat compartido nunca liberan una
-  lectura.
-- **Se compara la dirección entera.** El esquema, el host, el puerto, la ruta y la
-  query deben coincidir; la barra final y el fragmento no cuentan, y un puerto
-  predeterminado equivale a ninguno. Un dominio escrito sin esquema, como
-  `example.com`, nombra su página raíz `https://example.com/` y nada debajo.
-  Cualquier otra dirección del mismo host sigue pidiendo aprobación, porque
-  comparar por host dejaría que el contenido leído dirigiera más peticiones a ese
-  host.
-- **Un host se compara como lo escribe la petición**, en ASCII. Un nombre que los
-  dos estándares IDNA escriben de forma distinta no coincide con nada, y un host
-  parecido es otro host.
-- **Una lectura liberada se queda en su host.** No se sigue una redirección a otro
-  sitio: el modelo sabe adónde lleva, y leer esa dirección pide aprobación.
-- **Solo se levanta la aprobación de la propia vinculación.** Una herramienta que
-  siempre pregunta, una sesión de chat que pregunta por todo, el mínimo de
-  aprobaciones de una rutina y una llamada en pausa del modo código siguen
-  preguntando.
-- **Las rutinas, la API, los workflows, el correo y los widgets incrustados no
-  liberan nada**: ninguna persona escribió lo que leen esos runs.
 
 ## Navegador web { #browser-automation }
 
@@ -1423,10 +1539,7 @@ turno normal no.
 `ls`, `read_file`, `glob`, `grep` — _lectura._
 `write_file`, `edit_file`, `execute` — _escritura y ejecución._
 `present_file` — _mostrar bajo la respuesta, como tarjeta con **Open** y **Download**, un
-archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada.
-El archivo debe estar en las carpetas propias del workspace, las que lista el
-explorador de archivos; uno bajo `/tmp` o en una carpeta de herramientas como
-`node_modules` se rechaza, con la indicación de copiarlo antes al workspace._
+archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada._
 
 Un workspace que sobrevive entre turnos. `code_execution` calcula y olvida; este
 recuerda, y en un backend respaldado por contenedores tiene una shell de verdad. Un
@@ -2970,7 +3083,16 @@ limita cuánto espera una llamada: 60 segundos salvo que se indique, entre 5 y 3
 
 `list_workflows` nombra los que el agente puede iniciar con los campos de entrada que
 declara cada uno. `run_workflow` inicia uno con esos campos y espera su respuesta, y
-`get_workflow_run` lee una ejecución que seguía en curso cuando terminó la espera. Cada
+`get_workflow_run` vuelve a esperar una ejecución que seguía en curso cuando terminó
+la espera.
+
+Mientras una ejecución trabaja, cada respuesta dice cuánto lleva, así que el
+detector de bucles no confunde la espera con un bucle. Una ejecución que espera una
+aprobación, una respuesta o la atención de alguien vuelve al instante, y el agente se
+lo dice a la persona en lugar de consultar una y otra vez; preguntar por ella sin
+parar sigue siendo un bucle.
+
+Cada
 inicio es la misma petición que hace la API, hecha como el miembro por quien actúa la
 ejecución, reconstruido desde su membresía en cada llamada: rigen su acceso, la entrada
 declarada, los presupuestos y las cuotas de admisión, y la ejecución dice que la inició
@@ -3726,6 +3848,14 @@ no ve la herramienta y escribe el texto en su respuesta como hasta ahora.
 Está activada por defecto en cada agent nuevo, cada plantilla y los agents que crea
 el Architect, y un autor puede desactivarla. Los agents existentes no cambian hasta
 que su autor la active y publique una versión nueva.
+
+En la conversación propia de la persona, cada parte de texto o markdown tiene
+un botón **Editar**. Su versión sustituye la del agent en la tarjeta y en lo que
+da Copiar mientras la página esté abierta; el borrador guardado no cambia. Si el
+agent tiene [memoria personal](#memory-claims) y el mantenimiento de memoria está
+activo, la edición también se lee una vez para saber cómo le gustan esos
+borradores, y el agent [lo recuerda](#memory-claims). Las transcripciones compartidas y
+las partes de código no tienen Editar.
 
 !!! note "Límite: una herramienta renombrada"
 La consola encuentra la tarjeta por el nombre de la herramienta, igual que con

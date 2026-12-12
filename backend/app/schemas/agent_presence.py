@@ -99,6 +99,20 @@ class AgentPresence(BaseSchema):
     has_avatar: bool
     avatar_color: int | None = None
     pinned: bool
+    draft: bool = Field(
+        default=False,
+        description=(
+            "Never published: the person is still building it, so it opens in the "
+            "builder rather than in a chat."
+        ),
+    )
+    last_conversation_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The person's latest open conversation with the agent, which a click on an "
+            "idle agent opens; `null` when they have none."
+        ),
+    )
     state: PresenceState = Field(
         description="The most demanding state among `runs`; `idle` when none."
     )

@@ -34,6 +34,8 @@ interface ComposerSheetProps {
   onVoice?: () => void;
   /** Picks the project a new chat starts in; absent once the chat exists. */
   onProject?: () => void;
+  /** The project the chat is in or will start in: named on its row, marked on the `+`. */
+  project?: ComposerProject | null;
   /** A voice call with the agent, as one more row; absent where none is offered. */
   call?: ComposerCall;
   /**
@@ -54,6 +56,12 @@ export interface ComposerCall {
   run: () => void;
   off?: string;
   disabled?: boolean;
+}
+
+/** A chat's project as the `+` shows it; `open` goes to its files and instructions. */
+export interface ComposerProject {
+  name: string;
+  open: () => void;
 }
 
 interface Action {
@@ -79,6 +87,7 @@ export function ComposerSheet({
   onAttach,
   onVoice,
   onProject,
+  project,
   call,
   phoneRows,
   disabled,
@@ -105,14 +114,20 @@ export function ComposerSheet({
           },
         ]
       : []),
-    ...(onProject
+    // Picked, the row names the project: a new chat can change it there or
+    // start outside it, and a chat that has begun opens it.
+    ...(onProject || project
       ? [
           {
             key: "project",
             icon: FolderKanban,
-            label: t("project"),
-            description: t("projectHint"),
-            run: onProject,
+            label: project ? t("projectNamed", { name: project.name }) : t("project"),
+            description: !project
+              ? t("projectHint")
+              : onProject
+                ? t("projectChangeHint")
+                : t("projectOpenHint"),
+            run: onProject ?? project?.open ?? (() => undefined),
           },
         ]
       : []),
@@ -139,9 +154,17 @@ export function ComposerSheet({
       disabled={disabled}
       className={className}
       aria-label={t("addToMessage")}
-      title={t("addToMessage")}
+      title={project ? t("projectNamed", { name: project.name }) : t("addToMessage")}
     >
       <Plus className="text-muted-foreground h-5 w-5" />
+      {project && (
+        // The project is chosen behind the `+`, so the `+` says something is.
+        <span
+          data-testid="composer-project-mark"
+          aria-hidden
+          className="bg-foreground absolute top-1.5 right-1.5 size-1.5 rounded-full"
+        />
+      )}
     </Button>
   );
 
@@ -158,7 +181,11 @@ export function ComposerSheet({
         ]
       : actions;
     return (
-      <ChatComposerMenu actions={menuActions} disabled={disabled}>
+      <ChatComposerMenu
+        actions={menuActions}
+        disabled={disabled}
+        marked={project ? t("projectNamed", { name: project.name }) : undefined}
+      >
         {phoneRows}
       </ChatComposerMenu>
     );
@@ -168,7 +195,7 @@ export function ComposerSheet({
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          {trigger("hidden h-9 w-9 shrink-0 data-[state=open]:bg-accent md:inline-flex")}
+          {trigger("relative hidden h-9 w-9 shrink-0 data-[state=open]:bg-accent md:inline-flex")}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
@@ -197,7 +224,7 @@ export function ComposerSheet({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {trigger("h-9 w-9 shrink-0 md:hidden", () => setSheetOpen(true))}
+      {trigger("relative h-9 w-9 shrink-0 md:hidden", () => setSheetOpen(true))}
       {/* A phone's sheet, the way a messenger's is: where a file comes from as
           three tiles, then the rest as grouped rows (#2066, #2097). */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>

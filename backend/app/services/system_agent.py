@@ -73,9 +73,9 @@ class SystemAgentService:
     async def update(self, ctx: AuthContext, role: str, data: SystemAgentUpdate) -> SystemAgentRead:
         """Replace memory maintenance's switch, model and budget.
 
-        Refused for a model that is not this organization's or cannot chat, and for
-        switching it on with no model chosen: the role spends money nobody asked
-        for in the moment, so it never runs on a default.
+        Refused for a model that is not this organization's or cannot chat. On with
+        no model chosen is allowed (#3959): the role spends money nobody asked for
+        in the moment, so it never runs on a default - it waits for a model.
 
         Raises:
             NotFoundError: `role` is not one with a profile of its own. The daily
@@ -86,10 +86,6 @@ class SystemAgentService:
         await hold_subject_shared(self.db, LockScope.MODEL_PROFILE_REFERENCES, ctx.organization_id)
         if data.model_profile_id is not None:
             await self._check_model(ctx, data.model_profile_id)
-        if data.enabled and data.model_profile_id is None:
-            raise refused_field(
-                "model_profile_id", "Choose the model this role runs on before turning it on"
-            )
         profile = await system_agent_repo.provision(
             self.db, organization_id=ctx.organization_id, role=role
         )
@@ -171,7 +167,7 @@ class SystemAgentService:
         return SystemAgentRead(
             role=MEMORY_MAINTENANCE,
             unavailable=None,
-            enabled=profile is not None and profile.enabled and label is not None,
+            enabled=profile is not None and profile.enabled,
             model_profile_id=profile.model_profile_id if profile is not None else None,
             model_label=label,
             monthly_budget_usd=profile.monthly_budget_usd if profile is not None else None,
@@ -187,7 +183,7 @@ class SystemAgentService:
         return SystemAgentRead(
             role=DAILY_BRIEFING,
             unavailable=await self._unavailable(ctx),
-            enabled=organization.proactive_enabled and label is not None,
+            enabled=organization.proactive_enabled,
             model_profile_id=profile_id,
             model_label=label,
             monthly_budget_usd=None,

@@ -1427,7 +1427,8 @@ def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
     A name its server does not offer is the same silence as a capability's
     mistyped `tool_approval`: the tool the author meant to gate, or to let run,
     behaves as the binding's default and nobody is told. A `never` on a tool that
-    always asks would be dropped at run time just as silently.
+    always asks would be dropped at run time just as silently, unless the tool is
+    one a conversation with the person may release (`WAIVABLE`).
     """
     # Imported here: the platform's tools reach workflow execution, whose node
     # handlers import this module back.
@@ -1435,7 +1436,7 @@ def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
 
     catalog = platform_tool_catalog()
     offered = {tool.name for tool in catalog}
-    always = {tool.name for tool in catalog if tool.always_asks}
+    always = {tool.name for tool in catalog if tool.always_asks and not tool.waivable}
     problems: list[str] = []
     if unknown := sorted(set(ref.tool_approval) - offered):
         problems.append(
@@ -2089,8 +2090,8 @@ class AgentRegistryService:
 
         It starts as the organization's own AgenticOS agent does: its
         instructions, which lead with the agent's own `{{agent_name}}`, and
-        whatever of its common capabilities, skills, platform tools, starters and budget
-        the caller left empty. Computer use, browser and coding remain explicit choices
+        whatever of its common capabilities, skills, platform tools, starters, budget
+        and unattended approval the caller left empty. Computer use, browser and coding remain explicit choices
         outside the shipped AgenticOS. The author then edits the first paragraph and
         switches off what this agent should not do. Asked for rather than implied
         by an empty spec: an integration creating a bare agent over the API is
@@ -2123,6 +2124,8 @@ class AgentRegistryService:
             update["starters"] = list(template.starters)
         if spec.budget is None and template.budget_usd is not None:
             update["budget"] = {"monthly_usd": template.budget_usd}
+        if "unattended_approval" not in spec.model_fields_set:
+            update["unattended_approval"] = template.unattended_approval
         return AgentSpec.model_validate({**spec.model_dump(), **update})
 
     async def install_template(
@@ -2177,6 +2180,7 @@ class AgentRegistryService:
                 if template.budget_usd is not None
                 else None
             ),
+            unattended_approval=template.unattended_approval,
             starters=list(template.starters),
         )
         agent = await self.create(ctx, spec, visibility=visibility, slug=slugify(template.name))

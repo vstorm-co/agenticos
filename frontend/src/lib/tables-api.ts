@@ -10,6 +10,13 @@ import { apiClient } from "./api-client";
 import { ApiError } from "./api-error";
 import { saveBlob } from "./file-access";
 import type {
+  ImportCreate,
+  TableImport,
+  TableImports,
+  FillOutcome,
+  FillRead,
+  FillStart,
+  FillStatus,
   RecordBatchFailure,
   RecordBatchResult,
   RecordCount,
@@ -19,24 +26,49 @@ import type {
   RecordList,
   RecordQuery,
   SchemaVersionRead,
+  RecordCommentAnswerList,
+  RecordCommentCreate,
+  RecordCommentList,
+  RecordCommentUpdate,
+  RecordCommentWrite,
+  PageSearch,
+  RecordDraftRequest,
+  RecordLinkedFrom,
+  RunRequestRead,
   RecordRead,
+  RecordRevisionList,
   RecordSource,
   RecordUpdate,
+  SchemaPreview,
   SchemaUpdate,
   TableCreate,
   TableList,
   TableListItem,
   TableRead,
+  TableScope,
+  TableTemplate,
   TableUpdate,
 } from "@/types/tables";
 
 export interface TableListQuery {
   search?: string;
   includeArchived?: boolean;
-  /** `updated_at` orders most-recently-changed first; the server default is `name`. */
-  sort?: "name" | "updated_at";
+  /**
+   * `updated_at` orders by a table's own latest change, `last_change` also by its
+   * records' latest write, newest first; the server default is `name`.
+   */
+  sort?: "name" | "updated_at" | "last_change";
+  /** One tab of the Tables home; none lists everything the caller may open. */
+  scope?: TableScope | null;
   skip?: number;
   limit?: number;
+}
+
+/** Records of the caller's tables whose title contains `search`: pages, newest first. */
+export function searchTablePages(search: string, limit = 10): Promise<PageSearch> {
+  return apiClient.get<PageSearch>("/tables/pages", {
+    params: { search, limit: String(limit) },
+  });
 }
 
 export function listTables(query: TableListQuery = {}): Promise<TableList> {
@@ -44,6 +76,7 @@ export function listTables(query: TableListQuery = {}): Promise<TableList> {
   if (query.search) params.q = query.search;
   if (query.includeArchived) params.include_archived = "true";
   if (query.sort) params.sort = query.sort;
+  if (query.scope) params.scope = query.scope;
   params.skip = String(query.skip ?? 0);
   params.limit = String(query.limit ?? 50);
   return apiClient.get<TableList>("/tables", { params });
@@ -63,6 +96,10 @@ export async function listAllTables(): Promise<TableListItem[]> {
 
 export function createTable(data: TableCreate): Promise<TableRead> {
   return apiClient.post<TableRead>("/tables", data);
+}
+
+export function listTableTemplates(): Promise<{ items: TableTemplate[] }> {
+  return apiClient.get<{ items: TableTemplate[] }>("/tables/templates");
 }
 
 export function getTable(tableId: string): Promise<TableRead> {
@@ -94,6 +131,33 @@ export function unarchiveTable(tableId: string): Promise<TableRead> {
 
 export function updateSchema(tableId: string, data: SchemaUpdate): Promise<TableRead> {
   return apiClient.put<TableRead>(`/tables/${tableId}/schema`, data);
+}
+
+/** What `updateSchema(data)` would do to each column changing type; writes nothing. */
+export function previewSchema(
+  tableId: string,
+  data: SchemaUpdate,
+  signal?: AbortSignal,
+): Promise<SchemaPreview> {
+  return apiClient.post<SchemaPreview>(`/tables/${tableId}/schema/preview`, data, { signal });
+}
+
+/** Estimate filling an agent column and, unless `dry_run`, start it. */
+export function startFill(
+  tableId: string,
+  columnId: string,
+  data: FillStart,
+): Promise<FillOutcome> {
+  return apiClient.post<FillOutcome>(`/tables/${tableId}/columns/${columnId}/fill`, data);
+}
+
+export function stopFill(tableId: string, columnId: string): Promise<FillRead> {
+  return apiClient.post<FillRead>(`/tables/${tableId}/columns/${columnId}/fill/stop`, {});
+}
+
+/** The column's latest fill, running or finished. */
+export function getFillStatus(tableId: string, columnId: string): Promise<FillStatus> {
+  return apiClient.get<FillStatus>(`/tables/${tableId}/columns/${columnId}/fill`);
 }
 
 export function queryRecords(tableId: string, query: RecordQuery): Promise<RecordList> {
@@ -133,6 +197,29 @@ export function batchRefusal(failure: RecordBatchFailure): ApiError {
   });
 }
 
+export function listImports(tableId: string): Promise<TableImports> {
+  return apiClient.get<TableImports>(`/tables/${tableId}/imports`);
+}
+
+export function startImport(tableId: string, body: ImportCreate): Promise<TableImport> {
+  return apiClient.post<TableImport>(`/tables/${tableId}/imports`, body);
+}
+
+export function uploadImportPart(
+  tableId: string,
+  importId: string,
+  index: number,
+  part: Blob,
+): Promise<TableImport> {
+  // Sent as bytes whatever the file's type: a CSV part is not JSON to the server.
+  const bytes = new Blob([part], { type: "application/octet-stream" });
+  return apiClient.put<TableImport>(`/tables/${tableId}/imports/${importId}/parts/${index}`, bytes);
+}
+
+export function stopImport(tableId: string, importId: string): Promise<TableImport> {
+  return apiClient.post<TableImport>(`/tables/${tableId}/imports/${importId}/stop`);
+}
+
 /** The records a query matches, as a CSV file saved to disk under the name the server gives. */
 export async function exportRecords(tableId: string, query: RecordExportQuery): Promise<void> {
   const response = await apiClient.raw(`/tables/${tableId}/records/export`, {
@@ -158,6 +245,126 @@ export function updateRecord(
   data: RecordUpdate,
 ): Promise<RecordRead> {
   return apiClient.patch<RecordRead>(`/tables/${tableId}/records/${recordId}`, data);
+}
+
+export function listRecordRevisions(
+  tableId: string,
+  recordId: string,
+  limit = 50,
+): Promise<RecordRevisionList> {
+  return apiClient.get<RecordRevisionList>(
+    `/tables/${tableId}/records/${recordId}/revisions?limit=${limit}`,
+  );
+}
+
+export function restoreRecordRevision(
+  tableId: string,
+  recordId: string,
+  revision: number,
+  expectedRevision: number,
+): Promise<RecordRead> {
+  return apiClient.post<RecordRead>(
+    `/tables/${tableId}/records/${recordId}/revisions/${revision}/restore`,
+    { expected_revision: expectedRevision },
+  );
+}
+
+const COMMENT_PAGE = 200;
+
+/** Every comment on a record, oldest first: read a page at a time until none follow. */
+export async function listRecordComments(
+  tableId: string,
+  recordId: string,
+): Promise<RecordCommentList> {
+  const items: RecordCommentList["items"] = [];
+  for (let skip = 0; ; skip += COMMENT_PAGE) {
+    const page = await apiClient.get<RecordCommentList>(
+      `/tables/${tableId}/records/${recordId}/comments?skip=${skip}&limit=${COMMENT_PAGE}`,
+    );
+    items.push(...page.items);
+    if (!page.has_more) return { items, has_more: false };
+  }
+}
+
+export function createRecordComment(
+  tableId: string,
+  recordId: string,
+  data: RecordCommentCreate,
+): Promise<RecordCommentWrite> {
+  return apiClient.post<RecordCommentWrite>(
+    `/tables/${tableId}/records/${recordId}/comments`,
+    data,
+  );
+}
+
+export function updateRecordComment(
+  tableId: string,
+  recordId: string,
+  commentId: string,
+  data: RecordCommentUpdate,
+): Promise<RecordCommentWrite> {
+  return apiClient.patch<RecordCommentWrite>(
+    `/tables/${tableId}/records/${recordId}/comments/${commentId}`,
+    data,
+  );
+}
+
+export function deleteRecordComment(
+  tableId: string,
+  recordId: string,
+  commentId: string,
+): Promise<void> {
+  return apiClient.delete<void>(`/tables/${tableId}/records/${recordId}/comments/${commentId}`);
+}
+
+/** The agents the caller asked in the record's comments whose answers wait for them. */
+export function listRecordCommentAnswers(
+  tableId: string,
+  recordId: string,
+): Promise<RecordCommentAnswerList> {
+  return apiClient.get<RecordCommentAnswerList>(
+    `/tables/${tableId}/records/${recordId}/comments/answers`,
+  );
+}
+
+/** Post an asked agent's answer in its thread, as the agent. */
+export function postRecordCommentAnswer(
+  tableId: string,
+  recordId: string,
+  requestId: string,
+): Promise<RecordCommentWrite> {
+  return apiClient.post<RecordCommentWrite>(
+    `/tables/${tableId}/records/${recordId}/comments/answers/${requestId}`,
+  );
+}
+
+/** Set an asked agent's answer aside without posting it. */
+export function dismissRecordCommentAnswer(
+  tableId: string,
+  recordId: string,
+  requestId: string,
+): Promise<void> {
+  return apiClient.delete<void>(
+    `/tables/${tableId}/records/${recordId}/comments/answers/${requestId}`,
+  );
+}
+
+/** Queue a run of an agent that drafts into the record's document. Writes nothing. */
+export function askForRecordDraft(
+  tableId: string,
+  recordId: string,
+  data: RecordDraftRequest,
+): Promise<RunRequestRead> {
+  return apiClient.post<RunRequestRead>(`/tables/${tableId}/records/${recordId}/drafts`, data);
+}
+
+/** Where a queued run is, and once finished, what it answered. */
+export function getRunRequest(requestId: string): Promise<RunRequestRead> {
+  return apiClient.get<RunRequestRead>(`/run-requests/${requestId}`);
+}
+
+export function getRecordLinkedFrom(tableId: string, recordId: string): Promise<RecordLinkedFrom> {
+  return apiClient.get<RecordLinkedFrom>(`/tables/${tableId}/records/${recordId}/linked-from`);
 }
 
 export function deleteRecord(

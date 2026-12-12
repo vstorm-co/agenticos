@@ -1,3 +1,5 @@
+import type { ReactionGroup } from "./chat";
+
 /** Types for run history, approvals and the cost dashboard. */
 
 export type RunStatus =
@@ -130,6 +132,8 @@ export interface AgentRun {
   eval_case?: EvalCaseLink | null;
   /** The skills the run opened or read, at their versions; only the single-run read sends it. */
   skills_used?: RunSkillUse[];
+  /** What came of the run, reported after it ended; on the single-run read only. */
+  outcomes?: RunOutcome[];
   /** For a platform agent's run - the judge, the assistant, the knowledge-gap and case helpers. */
   origin?: RunOrigin | null;
   /**
@@ -278,6 +282,8 @@ export interface RunTranscriptMessage {
   rating_count?: { likes: number; dislikes: number } | null;
   /** The free-text comment left with a thumb down, when there was one. */
   rating_comment?: string | null;
+  /** The emoji people put on the turn in the chat - social, never a rating. */
+  reactions?: ReactionGroup[] | null;
 }
 
 /**
@@ -513,9 +519,12 @@ export interface ToolApproval {
    * How it was decided, which is a different question from what was decided.
    * `click` is somebody reading the arguments and pressing a button; `standing`
    * is a conversation that had waived approvals in advance, by the account
-   * `decided_by_user_id` names. Both are `approved` (#925).
+   * `decided_by_user_id` names. Both are `approved` (#925). `plan` is that
+   * person's click on a plan that listed this exact call (#3904).
    */
-  decided_via: "click" | "standing";
+  decided_via: "click" | "standing" | "plan";
+  /** The plan approval this call ran under, when `decided_via` is `plan`. */
+  plan_approval_id?: string | null;
   note: string | null;
   created_at?: string;
 }
@@ -771,6 +780,21 @@ export interface ParkedQuestion {
 }
 
 /** A skill a run opened or read, at the version it was served. */
+export interface RunOutcome {
+  id: string;
+  run_id: string;
+  agent_id: string;
+  label: string;
+  verdict: "good" | "bad" | "neutral";
+  /** A decimal, as a string. */
+  value: string | null;
+  note: string | null;
+  source: "api" | "tool";
+  reported_by_user_id: string | null;
+  observed_at: string;
+  created_at: string;
+}
+
 export interface RunSkillUse {
   skill_id: string;
   name: string;

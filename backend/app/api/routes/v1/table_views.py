@@ -16,21 +16,27 @@ does (`limit_table_write`, #1823): a saved view is a row the table's members can
 create without bound otherwise.
 """
 
-from typing import Any
+from datetime import date, datetime
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import Auth, TableViewSvc, limit_table_write
-from app.api.public_api import PUBLIC
+from app.api.public_api import ASSISTANT, PUBLIC
 from app.schemas.table_view import (
+    CalendarRead,
+    SprintComplete,
+    SprintCompleteResult,
+    SprintRead,
     TableViewCreate,
     TableViewList,
     TableViewRead,
     TableViewUpdate,
+    TimelineRead,
     ViewKind,
 )
-from app.schemas.virtual_table import ErrorEnvelope
+from app.schemas.virtual_table import ErrorEnvelope, SearchTerm
 
 router = APIRouter()
 
@@ -92,7 +98,7 @@ async def list_views(
     response_model=TableViewRead,
     status_code=status.HTTP_201_CREATED,
     responses=_WRITE_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
 )
 async def create_view(
     table_id: UUID, data: TableViewCreate, service: TableViewSvc, ctx: Auth
@@ -111,7 +117,7 @@ async def get_view(table_id: UUID, view_id: UUID, service: TableViewSvc, ctx: Au
     "/{table_id}/views/{view_id}",
     response_model=TableViewRead,
     responses=_UPDATE_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
 )
 async def update_view(
     table_id: UUID, view_id: UUID, data: TableViewUpdate, service: TableViewSvc, ctx: Auth
@@ -131,8 +137,132 @@ async def update_view(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     responses=_BOARD_VIEW_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
 )
 async def delete_view(table_id: UUID, view_id: UUID, service: TableViewSvc, ctx: Auth) -> None:
     """Delete a view. Refused (404) to anyone but its owner or a caller with `tables:edit` `ALL`."""
     await service.delete_view(ctx, table_id, view_id)
+
+
+WorkingFilters = Annotated[
+    str | None,
+    Query(
+        max_length=20_000,
+        description="The filters on screen, as a JSON list of `RecordQuery` filters. Given, "
+        "they replace the view's saved ones, so an unsaved change narrows the read too",
+    ),
+]
+WorkingSearch = Annotated[
+    SearchTerm | None,
+    Query(description="The search on screen; given, it replaces the view's, and empty is none"),
+]
+
+
+@router.get(
+    "/{table_id}/views/{view_id}/calendar",
+    response_model=CalendarRead,
+    responses=_REFUSALS,
+    dependencies=[PUBLIC],
+)
+async def read_calendar(
+    table_id: UUID,
+    view_id: UUID,
+    service: TableViewSvc,
+    ctx: Auth,
+    start: datetime = Query(
+        alias="from", description="Where the visible range starts, with a time zone offset"
+    ),
+    end: datetime = Query(
+        alias="to", description="Where it ends, exclusive; at most 62 days after `from`"
+    ),
+    filters: WorkingFilters = None,
+    search: WorkingSearch = None,
+) -> Any:
+    """A calendar view's records in one visible range, and its layers.
+
+    Records come back when their start, or their span from start to end, falls in
+    the range, up to 500 (`capped` says there were more). A `date` column compares
+    by the dates of `from` and `to` in their own offset, a `datetime` column by the
+    instants. `undated` counts what the view matches with no start. Each layer is
+    read with the caller's own access; one the caller may not read comes back with
+    `available: false` and no items.
+    """
+    return await service.read_calendar(
+        ctx, table_id, view_id, start=start, end=end, filters=filters, search=search
+    )
+
+
+@router.get(
+    "/{table_id}/views/{view_id}/timeline",
+    response_model=TimelineRead,
+    responses=_REFUSALS,
+    dependencies=[PUBLIC],
+)
+async def read_timeline(
+    table_id: UUID,
+    view_id: UUID,
+    service: TableViewSvc,
+    ctx: Auth,
+    start: datetime = Query(
+        alias="from", description="Where the visible range starts, with a time zone offset"
+    ),
+    end: datetime = Query(
+        alias="to", description="Where it ends, exclusive; at most 400 days after `from`"
+    ),
+    filters: WorkingFilters = None,
+    search: WorkingSearch = None,
+) -> Any:
+    """A timeline view's bars and markers in one visible range, and its records with no end.
+
+    A bar comes back when its span from start to end touches the range, a marker
+    (a record with an end and no start) when its end falls in it, up to 500 together
+    (`capped` says there were more). Records with no end are listed apart in
+    `unscheduled`, up to 100, with `unscheduled_total` counting them all. Each record
+    is read through its links with the caller's own access.
+    """
+    return await service.read_timeline(
+        ctx, table_id, view_id, start=start, end=end, filters=filters, search=search
+    )
+
+
+@router.get(
+    "/{table_id}/views/{view_id}/sprint",
+    response_model=SprintRead,
+    responses=_REFUSALS,
+    dependencies=[PUBLIC],
+)
+async def read_sprint(
+    table_id: UUID,
+    view_id: UUID,
+    service: TableViewSvc,
+    ctx: Auth,
+    on: date = Query(description="The day to read the sprint for, in the caller's calendar"),
+    time_zone: str = Query(
+        "UTC", max_length=64, description="The IANA time zone the sprint's days end in"
+    ),
+) -> Any:
+    """Where a sprint board's sprint running on `on` stands.
+
+    Its day of the sprint, its points or records done and in all, each person's share,
+    the records not yet done, and a burndown with one point per day so far, worked out
+    from the records' status history. `sprint` is `null` when none runs on the day;
+    `next_sprint` is the first one starting after it. Up to 500 records are read.
+    """
+    return await service.read_sprint(ctx, table_id, view_id, on=on, time_zone=time_zone)
+
+
+@router.post(
+    "/{table_id}/views/{view_id}/sprint/complete",
+    response_model=SprintCompleteResult,
+    responses=_WRITE_REFUSALS,
+    dependencies=[ASSISTANT, Depends(limit_table_write)],
+)
+async def complete_sprint(
+    table_id: UUID, view_id: UUID, data: SprintComplete, service: TableViewSvc, ctx: Auth
+) -> Any:
+    """Move a sprint's unfinished records to the next sprint, or back to the backlog.
+
+    Each record is written on its own against the revision the caller saw: one changed
+    since stays where it is and comes back in `failed`, and the others still move.
+    """
+    return await service.complete_sprint(ctx, table_id, view_id, data)

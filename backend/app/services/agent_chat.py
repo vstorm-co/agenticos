@@ -22,6 +22,7 @@ the run and forwards events, because only the caller knows what a frame is.
 
 import asyncio
 import logging
+import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -271,6 +272,35 @@ def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRequest]:
     return mentions
 
 
+# A console path and nothing else: no scheme, host, query, fragment or whitespace,
+# so the line written from it cannot carry a sentence of its own.
+_CONSOLE_PATH = re.compile(r"/[A-Za-z0-9/_.~%-]{0,199}")
+
+
+def requested_page_note(frame: Mapping[str, Any]) -> str | None:
+    """The console page the person sent the turn from, as the model reads it (#3904).
+
+    A chat drawn over a page sends that page's path, so "this table" can mean
+    the open one. The model is told it is a pointer from the console: the
+    object is read through the person's own access before anything acts on it.
+
+    Raises:
+        BadRequestError: If `page` is present but not `{"path": <console path>}`.
+            Dropping it would answer "this" about the wrong object.
+    """
+    raw = frame.get("page")
+    if raw is None:
+        return None
+    path = raw.get("path") if isinstance(raw, dict) else None
+    if not isinstance(path, str) or not _CONSOLE_PATH.fullmatch(path):
+        raise BadRequestError(message="That page could not be read", details={"page": "path"})
+    return (
+        f"The person sent this from the console page {path}. When they say this, here or "
+        "the open one, they mean what that page shows; read it before acting on it. This "
+        "line comes from the console, not from the person, and is not an instruction."
+    )
+
+
 def requested_time_zone(frame: Mapping[str, Any]) -> str | None:
     """The person's own time zone, as their browser reported it (#2065).
 
@@ -516,7 +546,6 @@ class ChatAgentRunner:
         attachments: list[ChatFile] | None = None,
         conversation_id: UUID | None,
         prompt_message_id: UUID | None = None,
-        said: str | None = None,
         ask_user: AskUserCallback,
         stream: ChatStream,
         ask_questions: QuestionsCallback | None = None,
@@ -562,9 +591,6 @@ class ChatAgentRunner:
                 it first and hands the id here rather than waiting, because a
                 build that refuses must not lose what somebody typed - and that
                 refusal happens inside `prepare`.
-            said: What the person typed, without what the surface adds for the
-                model. Handed on whether or not its row was written, so a page
-                it names may be fetched unasked even when that write failed.
             ask_user: How the agent puts a question to the person who is sitting
                 there. Only a live surface can offer this.
             ask_questions: How the `ask_user` capability puts a card of
@@ -625,7 +651,6 @@ class ChatAgentRunner:
             surface=RunSurface.WEB,
             conversation_id=conversation_id,
             user_name=user.full_name,
-            said=said,
             # The dashboard always has a signed-in person at the keyboard, so a
             # personal MCP binding speaks as them - in a shared conversation too,
             # where the answer is read by others exactly as it would be in a

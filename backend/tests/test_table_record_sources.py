@@ -132,3 +132,19 @@ async def test_an_unregistered_workflow_and_a_system_write_have_fallbacks(monkey
     with context.dispatching_as(dispatch):
         assert (await sources.source_for(AsyncMock(), auth)).name == "Workflow"
     assert (await sources.source_for(AsyncMock(), replace(auth, user_id=None))).kind == "system"
+
+
+async def test_a_person_accepting_a_draft_names_the_drafting_agent(monkeypatch, auth):
+    monkeypatch.setattr(
+        sources.user_repo,
+        "get_by_id",
+        AsyncMock(return_value=SimpleNamespace(full_name="Jordan", email="j@example.com")),
+    )
+    agent = sources.RecordSource(kind="agent", id=uuid4(), name="Scout")
+    with sources.drafted_by(agent):
+        source = await sources.source_for(AsyncMock(), auth)
+    assert source.kind == "user" and source.id == auth.user_id
+    assert source.stored()["drafted_by_id"] == str(agent.id)
+    assert source.stored()["drafted_by_name"] == "Scout"
+    # Only inside the block: the next write is the person's alone.
+    assert "drafted_by_id" not in (await sources.source_for(AsyncMock(), auth)).stored()

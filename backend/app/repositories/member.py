@@ -1,6 +1,6 @@
 """OrganizationMember repository (PostgreSQL async)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
@@ -138,11 +138,19 @@ async def sweep_candidates(db: AsyncSession, *, agent_slug: str) -> list[SweepCa
     return [SweepCandidate(*row) for row in result.all()]
 
 
-async def briefing_candidates(db: AsyncSession) -> list[SweepCandidate]:
-    """Active members of organizations with watches on who have findings no briefing listed yet.
+BRIEFING_EVERY = timedelta(hours=20)
+"""How long after one morning briefing the next may look again: the sweep's
+window passes the same hour several times, and the next morning is a day on."""
 
-    Only the ones a briefing would say something to: a finding that is still
-    open, was not sent at once, and is in no earlier briefing (#2301).
+
+async def briefing_candidates(db: AsyncSession, *, now: datetime) -> list[SweepCandidate]:
+    """Active members a morning briefing may have something to say to.
+
+    Members of organizations with watches on who have a finding that is still
+    open, was not sent at once, and is in no earlier briefing (#2301); and, in
+    an organization with Daily briefing & suggestions on, members who have not
+    opted out and were not briefed in the last `BRIEFING_EVERY` (#3959). The
+    job decides whether anything waits.
     """
     waiting = (
         select(Suggestion.id)
@@ -170,11 +178,26 @@ async def briefing_candidates(db: AsyncSession) -> list[SweepCandidate]:
         .join(Organization, Organization.id == OrganizationMember.organization_id)
         .where(
             User.is_active.is_(True),
-            Organization.proactive_watches_enabled.is_(True),
-            waiting,
+            or_(
+                and_(Organization.proactive_watches_enabled.is_(True), waiting),
+                and_(
+                    Organization.proactive_enabled.is_(True),
+                    User.proactive_opt_out.is_(False),
+                    or_(
+                        OrganizationMember.briefed_at.is_(None),
+                        OrganizationMember.briefed_at <= now - BRIEFING_EVERY,
+                    ),
+                ),
+            ),
         )
     )
     return [SweepCandidate(*row) for row in result.all()]
+
+
+async def mark_briefed(db: AsyncSession, member: OrganizationMember, *, at: datetime) -> None:
+    """Record that the member's morning briefing looked at `at`."""
+    member.briefed_at = at
+    await db.flush()
 
 
 async def list_for_org(

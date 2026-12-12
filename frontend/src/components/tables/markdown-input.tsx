@@ -12,12 +12,18 @@ import {
   ImagePlus,
   Video,
   Link2,
+  Rows3,
+  ChartColumn,
+  AtSign,
+  Sparkles,
 } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 import { Textarea } from "@/components/ui";
 import { discardTableImage } from "@/lib/tables-api";
 import { markdownCaret } from "./markdown-caret";
+import { DirectivePicker, type PickedBlock } from "./directives/directive-picker";
+import { AgentDraftDialog } from "./directives/agent-draft";
 import { useTableImageUpload } from "@/hooks/use-table-image-upload";
 
 const BLOCKS = [
@@ -32,7 +38,15 @@ const BLOCKS = [
   { key: "image", icon: ImagePlus, body: "![](https://)" },
   { key: "video", icon: Video, body: "[Video](https://example.com/video.mp4)" },
   { key: "link", icon: Link2, body: "[](https://)" },
+  // Live blocks: each opens a picker, which writes the block it describes.
+  { key: "linkedView", icon: Rows3, pick: "view" },
+  { key: "chart", icon: ChartColumn, pick: "chart" },
+  { key: "mention", icon: AtSign, pick: "mention" },
+  // Offered only where a record is being edited: the agent writes into that record.
+  { key: "agentDraft", icon: Sparkles, pick: "draft" },
 ] as const;
+
+type Block = (typeof BLOCKS)[number];
 
 type Slash = { start: number; end: number; query: string };
 
@@ -48,15 +62,20 @@ export function MarkdownInput({
   onValueChange,
   onImageInserted,
   tableId,
+  draft,
   ...props
 }: Omit<ComponentProps<typeof Textarea>, "value" | "onChange"> & {
   value: string;
   onValueChange: (value: string) => void;
   onImageInserted: (value: string) => void;
   tableId?: string;
+  /** The record an agent may be asked to write into, and how an accepted draft is written. */
+  draft?: { tableId: string; recordId: string; onAccept: (value: string, runId: string) => void };
 }) {
   const t = useTranslations("tables.markdown");
   const [slash, setSlash] = useState<Slash | null>(null);
+  // A live block being described, and where its `/` was typed.
+  const [picking, setPicking] = useState<{ kind: PickedBlock | "draft"; at: Slash } | null>(null);
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState({ top: 56, left: 16 });
   const [uploading, setUploading] = useState(false);
@@ -67,10 +86,12 @@ export function MarkdownInput({
   useLayoutEffect(() => {
     current.current = { value, onValueChange, onImageInserted };
   }, [value, onValueChange, onImageInserted]);
-  const matches = BLOCKS.filter((block) =>
-    `${block.key} ${t(`blocks.${block.key}`)}`
-      .toLowerCase()
-      .includes(slash?.query.toLowerCase() ?? ""),
+  const matches = BLOCKS.filter(
+    (block) =>
+      (draft !== undefined || block.key !== "agentDraft") &&
+      `${block.key} ${t(`blocks.${block.key}`)}`
+        .toLowerCase()
+        .includes(slash?.query.toLowerCase() ?? ""),
   );
   useLayoutEffect(() => {
     if (!slash) return;
@@ -89,16 +110,49 @@ export function MarkdownInput({
     setActive(0);
   };
   const insertBlock = (body: string, at: Slash) => {
-    onValueChange(value.slice(0, at.start) + body + value.slice(at.end));
+    const next = value.slice(0, at.start) + body + value.slice(at.end);
+    onValueChange(next);
     const caret = at.start + body.length;
     setSlash(null);
     requestAnimationFrame(() => {
       input.current?.focus();
       input.current?.setSelectionRange(caret, caret);
     });
+    return next;
+  };
+  const choose = (block: Block, at: Slash) => {
+    if ("pick" in block) {
+      setSlash(null);
+      setPicking({ kind: block.pick, at });
+    } else insertBlock(block.body, at);
   };
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {picking?.kind === "draft" && draft && (
+        <AgentDraftDialog
+          tableId={draft.tableId}
+          recordId={draft.recordId}
+          onClose={() => setPicking(null)}
+          onAccept={(markdown, runId) => {
+            // Written at once, in the person's name and naming the agent; the
+            // buffer is told too, so the document shows what was saved.
+            draft.onAccept(insertBlock(`${markdown}\n`, picking.at), runId);
+            setPicking(null);
+          }}
+        />
+      )}
+      {picking && picking.kind !== "draft" && (
+        <DirectivePicker
+          kind={picking.kind}
+          hostTableId={tableId}
+          onClose={() => setPicking(null)}
+          onInsert={(text) => {
+            // A block stands on its own lines; a mention sits in the sentence.
+            insertBlock(picking.kind === "mention" ? text : `${text}\n`, picking.at);
+            setPicking(null);
+          }}
+        />
+      )}
       <Textarea
         {...props}
         ref={input}
@@ -128,7 +182,7 @@ export function MarkdownInput({
             );
           } else if (event.key === "Enter" && !event.nativeEvent.isComposing && matches[active]) {
             event.preventDefault();
-            insertBlock(matches[active].body, slash);
+            choose(matches[active], slash);
           }
         }}
         onPaste={async (event) => {
@@ -195,9 +249,9 @@ export function MarkdownInput({
           className="bg-popover absolute z-20 max-h-72 w-64 overflow-y-auto rounded-xl border p-1.5 shadow-lg"
         >
           <p className="text-muted-foreground px-2 py-1.5 text-xs">{t("insertBlock")}</p>
-          {matches.map(({ key, body, icon: Icon }, index) => (
+          {matches.map((block, index) => (
             <div
-              key={key}
+              key={block.key}
               id={`${props.id}-block-${index}`}
               role="option"
               aria-selected={active === index}
@@ -207,10 +261,10 @@ export function MarkdownInput({
                 tabIndex={-1}
                 className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm ${active === index ? "bg-accent" : "hover:bg-accent"}`}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => insertBlock(body, slash)}
+                onClick={() => choose(block, slash)}
               >
-                <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                {t(`blocks.${key}`)}
+                <block.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                {t(`blocks.${block.key}`)}
               </button>
             </div>
           ))}

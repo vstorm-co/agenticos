@@ -3,14 +3,8 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { SettingsRow } from "@/components/settings/settings-section";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-} from "@/components/ui";
+import { Switch } from "@/components/ui";
+import { InheritedSwitch } from "./inherited-switch";
 import type { ConsoleNotices } from "@/lib/console-experience-api";
 
 const FIELDS = ["desktop_install_prompt", "product_notices"] as const;
@@ -20,18 +14,20 @@ export function ConsoleNoticeControls({
   ceiling,
   disabled,
   mode,
+  className,
   onChange,
 }: {
   value: ConsoleNotices | undefined;
   ceiling?: ConsoleNotices;
   disabled: boolean;
   mode: "availability" | "preference";
+  className?: string;
   onChange: (changes: ConsoleNotices) => void;
 }) {
   const id = useId();
   const t = useTranslations("consoleExperience");
   return (
-    <div>
+    <div className={className}>
       {FIELDS.map((field) => {
         const available = ceiling?.[field] !== false;
         return (
@@ -51,28 +47,15 @@ export function ConsoleNoticeControls({
                   onCheckedChange={(next) => onChange({ [field]: next })}
                 />
               ) : (
-                <Select
-                  value={value?.[field] == null ? "inherit" : value[field] ? "show" : "hide"}
+                <InheritedSwitch
+                  id={`${id}-${field}`}
+                  label={t(`presentation.${field}`)}
+                  override={value?.[field]}
+                  inherited={available}
                   disabled={disabled || !available}
-                  onValueChange={(next) =>
-                    onChange({ [field]: next === "inherit" ? null : next === "show" })
-                  }
-                >
-                  <SelectTrigger
-                    id={`${id}-${field}`}
-                    className="w-56 max-w-full"
-                    aria-describedby={`${id}-${field}-hint`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="inherit">
-                      {t(available ? "inheritShown" : "inheritHidden")}
-                    </SelectItem>
-                    <SelectItem value="show">{t("show")}</SelectItem>
-                    <SelectItem value="hide">{t("hide")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                  describedBy={`${id}-${field}-hint`}
+                  onChange={(next) => onChange({ [field]: next })}
+                />
               )
             }
           >

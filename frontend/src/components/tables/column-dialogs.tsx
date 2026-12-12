@@ -29,6 +29,7 @@ import { ColumnDefaultField } from "./column-default-field";
 import { OptionColorPicker } from "./option-color-picker";
 import { DocumentTemplateField } from "./document-template-field";
 import { FormulaField } from "./formula-field";
+import { NumberPrefixField, prefixReady } from "./number-prefix-field";
 import { AGGREGATES, COLUMN_TYPES, REFERENCE_TYPES } from "@/types/tables";
 import type { Aggregate, ColumnDef, ColumnInput, ColumnTypeName } from "@/types/tables";
 
@@ -304,6 +305,7 @@ export function AddColumnDialog({
   const labels = [...new Set(options.split("\n").map((line) => line.trim()))].filter(Boolean);
   const [reference, setReference] = useState<Reference>(NO_REFERENCE);
   const [formula, setFormula] = useState("");
+  const [prefix, setPrefix] = useState("");
   const [defaultValue, setDefaultValue] = useState<import("@/types/tables").CellValue>(null);
   const [optionColors, setOptionColors] = useState<
     Record<string, import("@/types/tables").OptionColor | null>
@@ -313,7 +315,8 @@ export function AddColumnDialog({
     label.trim() !== "" &&
     (!needsOptions || labels.length > 0) &&
     referenceReady(type, reference) &&
-    (type !== "formula" || formula.trim() !== "");
+    (type !== "formula" || formula.trim() !== "") &&
+    (type !== "autonumber" || prefixReady(prefix));
 
   // Cleared as the dialog closes, however it closes - a column added closes it
   // from the caller - during render rather than in an effect.
@@ -323,6 +326,7 @@ export function AddColumnDialog({
     setOptions("");
     setReference(NO_REFERENCE);
     setFormula("");
+    setPrefix("");
     setDefaultValue(null);
     setOptionColors({});
     setTemplate(tm("templates.note.body"));
@@ -357,6 +361,7 @@ export function AddColumnDialog({
                 : [],
               ...referenceInput(type, reference),
               ...(type === "formula" ? { formula: formula.trim() } : {}),
+              ...(type === "autonumber" && prefix !== "" ? { prefix } : {}),
             });
           }}
         >
@@ -412,6 +417,9 @@ export function AddColumnDialog({
               columns={columns}
               onChange={setFormula}
             />
+          )}
+          {type === "autonumber" && (
+            <NumberPrefixField id="new-column-prefix" value={prefix} onChange={setPrefix} />
           )}
           {needsOptions && (
             <div className="space-y-1.5">

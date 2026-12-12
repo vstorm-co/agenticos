@@ -9,7 +9,8 @@ import type { CellValue, ColumnDef, RecordFilter, RecordRead, RecordSort } from 
  * analyzed" to anybody holding the schema. This module only parses; naming the
  * ids needs the table, which the component reads.
  */
-export type TableTool = "query" | "get" | "exists" | "add" | "update" | "upsert" | "delete";
+export type TableTool =
+  "query" | "get" | "exists" | "add" | "update" | "upsert" | "delete" | "import";
 
 const TOOLS: Record<string, TableTool> = {
   agenticos_query_virtual_table: "query",
@@ -19,6 +20,7 @@ const TOOLS: Record<string, TableTool> = {
   agenticos_update_virtual_table_record: "update",
   agenticos_upsert_virtual_table_record: "upsert",
   agenticos_delete_virtual_table_record: "delete",
+  agenticos_import_virtual_table_records: "import",
 };
 
 export interface TableCallQuery {
@@ -37,6 +39,8 @@ export interface TableCall {
   externalId: string | null;
   query: TableCallQuery | null;
   values: Record<string, CellValue> | null;
+  /** An import's rows, and whether rows matching by external ID update their records. */
+  rows: { count: number; updateExisting: boolean } | null;
 }
 
 type Json = Record<string, unknown>;
@@ -111,6 +115,10 @@ export function parseTableCall(toolName: string, rawArgs: unknown): TableCall | 
           : tool === "upsert"
             ? readValues(object(args.record)?.values)
             : null,
+    rows:
+      tool === "import" && Array.isArray(args.records)
+        ? { count: args.records.length, updateExisting: args.update_existing === true }
+        : null,
   };
 }
 
@@ -123,7 +131,14 @@ export type TableCallAnswer =
   | { kind: "records"; records: RecordRead[]; hasMore: boolean }
   | { kind: "record"; record: RecordRead }
   | { kind: "exists"; exists: boolean }
-  | { kind: "deleted" };
+  | { kind: "deleted" }
+  | { kind: "imported"; created: number; updated: number; failed: ImportFailure[] };
+
+/** A row an import refused: its place in the batch, from 0, and why. */
+export interface ImportFailure {
+  index: number;
+  message: string;
+}
 
 function isRecord(value: Json | null): value is Json & RecordRead {
   return value !== null && typeof value.id === "string" && object(value.values) !== null;
@@ -142,6 +157,22 @@ export function readTableAnswer(tool: TableTool, result: unknown): TableCallAnsw
     return typeof data.exists === "boolean" ? { kind: "exists", exists: data.exists } : null;
   }
   if (tool === "delete") return data.deleted === true ? { kind: "deleted" } : null;
+  if (tool === "import") {
+    if (typeof data.created !== "number" || !Array.isArray(data.failed)) return null;
+    const failed = data.failed
+      .map(object)
+      .filter(
+        (row): row is Json & ImportFailure =>
+          row !== null && typeof row.index === "number" && typeof row.message === "string",
+      )
+      .map((row) => ({ index: row.index, message: row.message }));
+    return {
+      kind: "imported",
+      created: data.created,
+      updated: typeof data.updated === "number" ? data.updated : 0,
+      failed,
+    };
+  }
   return isRecord(data) ? { kind: "record", record: data } : null;
 }
 

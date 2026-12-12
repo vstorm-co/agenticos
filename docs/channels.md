@@ -1176,7 +1176,7 @@ seen before is ignored, so a relay's retry runs the agent once.
 
 Inbound attachments share a live cache limit of 64 MiB of encoded data and 1,024 files per bot. Each delivery is stored atomically; exhaustion returns 429 with Retry-After before any file or thread is cached. Reading or discarding files releases their capacity immediately. Unread files expire after 15 minutes, and the next cache operation reclaims their capacity. Processing failures also discard unused attachments. Replies and prompts retain the thread of their own inbound message even when another message arrives meanwhile.
 
-The webhook commits a `process-email-delivery` job before returning 200. The job retains the validated message body, including attachments, so an API restart or an expired cache cannot erase accepted work. Message-ID deduplication commits with that job; a rolled-back request remains retriable. Workers recheck the bot and organization, serialize deliveries to the same correspondent, and record failed attempts in Admin → Background jobs. Finished job payloads follow `BACKGROUND_JOB_RETENTION_DAYS`; deployment administrators can inspect them.
+The webhook commits a `process-email-delivery` job before returning 200. The job retains the validated message body, including attachments, so an API restart or an expired cache cannot erase accepted work. Message-ID deduplication commits with that job; a rolled-back request remains retriable. Workers recheck the bot and organization, serialize deliveries to the same correspondent, and record failed attempts in Admin → System → Background jobs. Finished job payloads follow `BACKGROUND_JOB_RETENTION_DAYS`; deployment administrators can inspect them.
 
 SMS and iMessage webhooks commit a `process-channel-delivery` job before acknowledging a valid message. The payload and Message-ID receipt share one database transaction, so rollback permits retry and API restarts preserve accepted work. Workers recheck the bot’s organization, platform and active state, then resolve numbered replies against current prompts; expired SMS identities cannot approve old requests. Delivery payloads follow the background-job retention policy and are visible to deployment administrators.
 
@@ -2484,7 +2484,7 @@ The bot, chat session and access policy are checked again before sending. A
 revoked destination receives nothing. Platforms without send idempotency can
 show a duplicate if a send succeeded but its acknowledgement was lost; this is
 at-least-once delivery, not a promise of exactly-once messages. Exhausted attempts
-are visible in **Admin → Background jobs** (`deliver-channel-handback`).
+are visible in **Admin → System → Background jobs** (`deliver-channel-handback`).
 
 ### Routine answers in a private chat { #routine-answers-in-a-private-chat }
 
@@ -3031,11 +3031,16 @@ Which tools count as that kind is `opensOnSight` in `lib/tool-catalog.ts`, the s
 row the step reads to decide whether to open itself, so the rail and the step cannot
 disagree. Nothing marks a step that simply worked, so a marker means what it says.
 
-Once the turn has answered, **the work above the answer folds into one line** —
-*Worked for 12s · 3 steps* — with the thinking, the calls and the short narration
-between them behind it, one click away. The length is the run's, from its start to its
-end, so it includes any wait for an approval. While the turn is still working, the
-same place reads *Working for 5s…* with a light passing over it.
+Once the turn has answered, **the work above the answer folds into one line**, with
+the thinking, the calls and the short narration between them behind it, one click
+away. The line says what the work left behind: *Published Bill splitter in 35s · 4
+steps* for an App, *Wrote notes.md* for a file, *Made an image* for a picture. Work
+that left nothing says how long it took: *Worked for 12s · 3 steps*. The length is
+the run's, from its start to its end, so it includes any wait for an approval.
+
+While the turn is still working, the same place is one live line: the step happening
+now in plain words, such as *Reading notes.md*, with a light passing over it and the
+seconds beside it. It changes at each step instead of growing a list.
 
 What is never folded stays on the page: the three kinds of run above, a question the agent asked,
 what the person added mid-turn, and a passage long enough to be an answer of its own.

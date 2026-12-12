@@ -264,6 +264,11 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             },
         ),
         (
+            NotificationEventType.FINDING,
+            {"wording": "morning", "findings": 0, "finished": 4, "learned": True, "url": "/x"},
+            {"wording": "morning", "findings": "0", "finished": "4"},
+        ),
+        (
             NotificationEventType.SECURITY_EVENT,
             {"wording": "coalesced", "coalesced": "security_event", "action": "secret.created"},
             {"wording": "coalesced", "coalesced": "security_event"},

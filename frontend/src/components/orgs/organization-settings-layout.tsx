@@ -86,8 +86,8 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const canBudget = tenantId === id && can(Perm.budgetsManage);
   const canGovern = canBudget || (tenantId === id && can(Perm.approvalsDecide)) || canSettings;
   const { assistant } = useAssistant({ enabled: activeOrgId === id });
-  const canConfigureAssistant =
-    activeOrgId === id && !!assistant?.can_configure && !!assistant.agent_id;
+  // Off by default, with no agent until switched on: the switch is how it is installed.
+  const canConfigureAssistant = activeOrgId === id && !!assistant?.can_configure;
   const canSystemServices = canBudget;
   const canShowServices =
     canConfigureAssistant || canSystemServices || canSettings || tenantId !== id;
@@ -119,11 +119,27 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       ? (systemRoles ?? []).flatMap(systemAgentSetupHints)
       : []),
   ];
+  // What an owner sets up first leads - members, then the assistant and its
+  // services - and reference views close the row: Roles only explains the
+  // permission catalog, nothing on it is decided there.
   const tabs: PageTab[] = [
     { href: memberHref, labelKey: "members", icon: Users, tour: "org-tab-members" },
-    { href: ROUTES.ORG_ROLES(id), labelKey: "roles", icon: ShieldCheck, tour: "org-tab-roles" },
-    { href: ROUTES.ORG_GROUPS(id), labelKey: "groups", icon: UsersRound, tour: "org-tab-groups" },
   ];
+  if (canShowServices)
+    tabs.push({
+      href: routes.assistant,
+      labelKey: "aiAndServices",
+      icon: Sparkles,
+      tour: "org-tab-assistant",
+      descriptionId: hints.length ? setupId : undefined,
+      indicator: <SetupIndicator hints={hints} className="-me-1.5" focusable={false} />,
+    });
+  tabs.push({
+    href: ROUTES.ORG_GROUPS(id),
+    labelKey: "groups",
+    icon: UsersRound,
+    tour: "org-tab-groups",
+  });
   if (canManage)
     tabs.push({
       href: ROUTES.ORG_DIRECTORY(id),
@@ -131,8 +147,6 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       icon: Network,
       tour: "org-tab-directory",
     });
-  if (canManage)
-    tabs.push({ href: routes.reports, labelKey: "reports", icon: Flag, tour: "org-tab-reports" });
   if (canGovern)
     tabs.push({
       href: routes.governance,
@@ -147,8 +161,6 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       icon: LockKeyhole,
       tour: "org-tab-security",
     });
-  if (canSeeAllAccountActivity)
-    tabs.push({ href: routes["account-activity"], labelKey: "accountActivity", icon: History });
   if (canSettings)
     tabs.push({
       href: ROUTES.ORG_RETENTION(id),
@@ -156,15 +168,16 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       icon: Archive,
       tour: "org-tab-retention",
     });
-  if (canShowServices)
-    tabs.push({
-      href: routes.assistant,
-      labelKey: "aiAndServices",
-      icon: Sparkles,
-      tour: "org-tab-assistant",
-      descriptionId: hints.length ? setupId : undefined,
-      indicator: <SetupIndicator hints={hints} className="-me-1.5" focusable={false} />,
-    });
+  if (canManage)
+    tabs.push({ href: routes.reports, labelKey: "reports", icon: Flag, tour: "org-tab-reports" });
+  if (canSeeAllAccountActivity)
+    tabs.push({ href: routes["account-activity"], labelKey: "accountActivity", icon: History });
+  tabs.push({
+    href: ROUTES.ORG_ROLES(id),
+    labelKey: "roles",
+    icon: ShieldCheck,
+    tour: "org-tab-roles",
+  });
 
   const workspaceOpen = memberPage && tabParam === "profile";
   const closeWorkspace = () =>

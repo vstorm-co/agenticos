@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.db.models.agent import Agent, AgentKind
+from app.db.models.agent import Agent, AgentKind, AgentStatus
 from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -148,6 +148,59 @@ async def recent_agent_ids(
         .limit(limit)
     )
     return list(result.scalars().all())
+
+
+async def own_agent_ids(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, since: datetime, limit: int
+) -> list[UUID]:
+    """The agents this person made and edited since a moment, drafts too, latest first.
+
+    A draft has never run, so nothing else would bring it to the person's list.
+    """
+    touched = func.coalesce(Agent.updated_at, Agent.created_at)
+    result = await db.execute(
+        select(Agent.id)
+        .where(
+            Agent.organization_id == organization_id,
+            Agent.created_by_user_id == user_id,
+            Agent.kind == AgentKind.AGENT.value,
+            Agent.status != AgentStatus.ARCHIVED.value,
+            touched >= since,
+        )
+        .order_by(touched.desc())
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def last_conversations(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, agent_ids: Collection[UUID]
+) -> dict[UUID, UUID]:
+    """This person's latest open conversation with each agent, by agent.
+
+    Read from their own top-level runs: the chat a run answered in is the chat
+    they had with that agent, whoever else it admitted.
+    """
+    if not agent_ids:
+        return {}
+    result = await db.execute(
+        select(AgentRun.agent_id, AgentRun.conversation_id)
+        .join(Conversation, Conversation.id == AgentRun.conversation_id)
+        .where(
+            *_own_agent_runs(organization_id, user_id),
+            AgentRun.agent_id.in_(list(agent_ids)),
+            AgentRun.parent_run_id.is_(None),
+            Conversation.user_id == user_id,
+            Conversation.is_archived.is_(False),
+        )
+        .distinct(AgentRun.agent_id)
+        .order_by(AgentRun.agent_id, AgentRun.created_at.desc())
+    )
+    return {
+        agent_id: conversation_id
+        for agent_id, conversation_id in result.all()
+        if conversation_id is not None
+    }
 
 
 async def answer_heads(

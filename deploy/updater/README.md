@@ -39,15 +39,35 @@ persisted in the root-owned updater configuration.
 This copies the helper to `/opt/agenticos-updater`, installs its systemd unit and
 starts the helper. It does **not** restart or update AgenticOS. The default GID
 matches the production API image; use the actual container group if customized.
-On the next intentional backend restart, include `docker-compose-prod.updater.yml`
-and set `UPDATE_STATE_DIR=/run/agenticos-updater`. Keep your existing proxy
-overlays, profiles, project name and environment file. For the default nginx setup:
+The installer refuses a `--proxy` that differs from `PROXY` in `backend/.env`,
+and the helper refuses to run if the two drift apart later (`proxy_mismatch`):
+recreating the services with the other proxy's files would take the site offline.
+
+Add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`. `make prod` and
+`scripts/deploy.sh` then include `docker-compose-prod.updater.yml` on every
+deploy; without it, a pipeline deploy recreates the API without the socket and
+the console's panel shows the updater as not connected again. (`scripts/deploy.sh`
+also adds the overlay when the helper's socket exists.) Apply it on the next
+intentional backend restart, keeping your proxy overlays, profiles and project
+name. For the default nginx setup:
 
 ```bash
-UPDATE_STATE_DIR=/run/agenticos-updater docker compose \
-  --env-file backend/.env -p agenticos \
+docker compose --env-file backend/.env -p agenticos \
   -f docker-compose-prod.yml -f docker-compose-prod.updater.yml up -d
 ```
+
+A host deployed by a pipeline (for example `.github/workflows/deploy.yml`) can
+use both: the pipeline deploys `main` commits, the panel installs releases. A
+release the helper prepared is refused at apply time (`checkout_changed`) if a
+pipeline deploy moved the checkout in between; prepare it again.
+
+### Not for the desktop app
+
+A workspace the desktop app runs on a Mac or Windows computer has no systemd and
+no production checkout, so this helper does not apply. Update the desktop app,
+then use **Update local workspace…** in its menu: it pulls the version the app
+ships, backs up the database, files and keys, and restarts. The app marks the
+stack with `UPDATE_MANAGED_BY=desktop`, and the console panel shows that path.
 
 The overlay mounts only the updater runtime directory **read-only** into API and
 worker containers and configures `UPDATE_AGENT_SOCKET`. It never mounts the Docker

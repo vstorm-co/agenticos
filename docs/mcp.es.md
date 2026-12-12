@@ -1,5 +1,5 @@
 ---
-source_sha: "088ab6bb2f6c"
+source_sha: "0ff6396b2b9b"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -272,7 +272,8 @@ valores seleccionen expresamente Person o un estado final/de espera, porque pued
 recrear un registro eliminado simultáneamente. Una escritura normal de tabla no
 vuelve a preguntar solo porque la observe una automatización ya aprobada.
 
-Cada cambio de esquema, eliminación, publicación, cambio de versión activa,
+Cada cambio de esquema, eliminación, publicación, restauración de un agente, una App o
+un workflow archivados, cambio de versión activa,
 promoción, enlace público de App, resolución de Inbox, ejecución u operación de
 pago exige una respuesta nueva. Incluye pruebas, evaluaciones y pasos de mejora,
 ingestión/sync, pruebas de conexión, definiciones de automatización y ejecuciones
@@ -1543,6 +1544,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `create_routine`, `run_routine_now` | `agents:run` sobre el agent; en la propia ejecución de un agent, `create_routine` puede omitir `agent_id` y entonces se refiere a ese agent |
 | `update_routine`, `delete_routine` | quien creó la rutina, o `agents:edit` sobre su agent |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
+| `report_run_outcome` | `runs:view`, `agents:run` |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
@@ -1565,6 +1567,31 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` y `roles:manage` |
+| `list_pending_approvals` | — (las llamadas propias a la plataforma); la cola de la organización con `approvals:decide`. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `propose_plan` | — (muestra un plan y no cambia nada; siempre pregunta y su aprobación cubre las llamadas listadas en el plan, ver [gobernanza](governance.md#plan-approval)) |
+| `decide_approval` | `approvals:decide`, en una conexión iniciada como una persona; nunca en la ejecución propia de un agent |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` sobre la tabla; la vista de otro miembro, además `tables:edit` para todas las tablas |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |
+| `list_record_comments`, `comment_on_record` | `tables:view` sobre la tabla; las menciones de un comentario solo notifican a quien puede abrirla. `list_record_comments` no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `delete_task` | acceso de edición al tablero de la tarea |
+| `repeat_task` | acceso a la tarea y `agents:run` sobre el agente cuya rutina crea cada copia; siempre pregunta. La rutina nombra la tarea solo por su id y llama a `copy_task`, así que el texto de la tarea nunca se convierte en su prompt. Cada ocurrencia crea una copia, también cada hora, y una ocurrencia reintentada encuentra la copia que hizo |
+| `copy_task` | acceso de edición al tablero de la tarea; el servidor copia la tarea y devuelve solo el id de la copia; pregunta cuando la copia entrega trabajo a un agente |
+| `list_project_files`, `read_project_file` | acceso al proyecto. No se ofrecen en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `list_project_resources` | acceso al proyecto. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro, porque no todos los lectores ven los mismos recursos vinculados. |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | acceso de edición al proyecto |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | el derecho a compartir el recurso; nunca un secreto, una conexión MCP ni una fuente de eventos. `get_sharing` nombra quién tiene acceso, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `list_apps`, `get_app`, `list_app_versions` | acceso a la app. `list_apps` y `get_app` responden con el enlace público de una app y `list_app_versions` con sus ejecuciones y consentimientos, así que ninguna se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `archive_app`, `restore_app` | acceso de edición a la app. La respuesta omite el enlace público. |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` sobre el agent |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` sobre el workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | acceso de edición a la base de conocimiento |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage`, o dirigir ese grupo |
+| `change_member_role` | `roles:manage`; nunca a propietario |
+| `start_mcp_connection` | `agents:view`; el inicio de sesión ocurre en la propia sesión de consola de la persona |
+| `list_chat_apps` | `channels:manage`. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `list_my_chat_accounts`, `get_my_agenda` | — (lo propio de quien llama; no se ofrece en un chat de grupo, un chat de proyecto ni un chat compartido) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (los de quien llama; una clave necesita `agents:run` para `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` y acceso de lectura al agente |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | acceso de edición al agente y `runs:view`; iniciar también `datasets:run`, publicar `agents:publish` |
@@ -1607,9 +1634,11 @@ a cada agent.
 `create_skill` guarda como [skill](skills.md) un procedimiento que funcionó,
 para «haz un skill de esto».
 
-A propósito no hay: tocar credenciales ni borrar nada salvo un borrador de agent
-que quien llama creó y nunca publicó - deshacer un borrador creado por error - o
-una rutina. Las aplicaciones conectadas
+A propósito no hay: tocar credenciales ni borrar un agent, una tabla o un proyecto.
+Se puede borrar un borrador de agent que quien llama creó y nunca publicó - deshacer
+un borrador creado por error -, una rutina, una vista guardada, una tarea y un
+documento o una fuente de una base de conocimiento; los agents, workflows, tablas y
+apps se archivan y se restauran. Las aplicaciones conectadas
 aparecen en **Settings → MCP clients**, donde desconectar una termina su acceso y
 el de cada token que tiene. Las llamadas que cambian
 algo esperan aprobación, como explica [la sección de arriba](#which-calls-wait-for-a-person).
@@ -1672,8 +1701,22 @@ con los propios registros de la plataforma. En el Builder es la primera tarjeta 
   publicar rechaza `never` en cualquiera de las dos. Cada llamada espera su
   propia respuesta: ni **Aprobar todo** ni una decisión recordada la dejan
   ejecutarse.
+- **Algunas de ellas pueden ejecutarse libremente en una conversación.** Una
+  herramienta que la persona ve y puede deshacer - sus propias rutinas y watches,
+  pruebas, archivos de proyecto, importaciones, sincronizaciones, un cambio en un
+  skill o un archivo Context, ejecutar un agent o un workflow - se puede configurar
+  para ejecutarse libremente, y publicar acepta `never` en ella. Entonces se
+  ejecuta sin preguntar solo en una conversación con la persona para la que
+  trabaja el agent: su propio chat o un mensaje directo. Una rutina, un
+  disparador, un paso de workflow, un chat de grupo, un chat de proyecto, un chat
+  compartido para editar, una clave de API y un delegado siguen preguntando cada
+  vez. Borrar una rutina se ejecuta sin preguntar
+  solo para una rutina propia de la persona; la de otro pregunta. Publicar,
+  compartir, la visibilidad, los roles, la organización, las evaluaciones y la
+  mejora nunca están entre ellas.
 
-La plantilla **AgenticOS** lo enlaza así, igual que cada agent creado desde cero,
+La plantilla **AgenticOS** lo enlaza así, con esas herramientas configuradas para
+ejecutarse libremente, igual que cada agent creado desde cero,
 de modo que un agent consulta la plataforma desde el principio - y configura una
 rutina o cambia el idioma de la consola cuando se lo piden.
 

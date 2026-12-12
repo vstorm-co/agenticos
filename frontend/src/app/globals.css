@@ -1135,6 +1135,86 @@ html:lang(uk) {
   }
 }
 
+/* An agent's state around its face (PresenceRing): an arc of its own colour
+   turning while it works over a faint track of the same colour, and an amber
+   ring breathing while it waits on the reader. Still with less motion: the arc
+   becomes a full ring and the amber one stops breathing. */
+.presence-track,
+.presence-arc {
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2.5px),
+    #000 calc(100% - 2px)
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+.presence-track {
+  background: currentColor;
+  opacity: 0.35;
+}
+.presence-arc {
+  background: conic-gradient(currentColor 0 32%, transparent 32% 100%);
+  filter: saturate(1.6) brightness(0.9);
+  animation: presence-spin 1.4s linear infinite;
+}
+@keyframes presence-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.presence-wait {
+  box-shadow: inset 0 0 0 2px var(--color-warning);
+  animation: presence-breathe 1.8s ease-in-out infinite;
+}
+@keyframes presence-breathe {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--color-warning),
+      0 0 0 4px color-mix(in oklab, var(--color-warning) 0%, transparent);
+  }
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 2px var(--color-warning),
+      0 0 0 0 color-mix(in oklab, var(--color-warning) 35%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presence-arc {
+    animation: none;
+    background: currentColor;
+  }
+  .presence-wait {
+    animation: none;
+  }
+}
+
+/* A light passing slowly over a placeholder while what it stands for is still
+   being made - a drawing the agent is writing. Still, without motion. */
+.skeleton-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--color-foreground) 5%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: skeleton-sheen 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes skeleton-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-sheen::after {
+    display: none;
+  }
+}
+
 /* =========================================================================
    Agent step animations - used by ToolCallCard.
    step-card-in  : card entrance (a panel appears in the timeline)

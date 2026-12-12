@@ -51,6 +51,8 @@ export function formatCellValue(
     case "formula":
       // A formula answers with whatever it works out - a yes or no reads as one.
       return typeof value === "boolean" ? boolLabel(value) : scalarText(value, locale);
+    case "autonumber":
+      return numberKey(column, value);
     case "lookup":
       return Array.isArray(value)
         ? value.map((item) => scalarText(item, locale)).join(listSeparator(locale))
@@ -74,6 +76,12 @@ export function formatCellValue(
     default:
       return scalarText(value, locale);
   }
+}
+
+/** An automatic number as it is shown: `AOS-431` with a prefix, `431` without; `number_key`. */
+export function numberKey(column: Pick<ColumnDef, "prefix">, value: CellValue): string {
+  if (typeof value !== "number") return "";
+  return column.prefix ? `${column.prefix}-${value}` : String(value);
 }
 
 const scientificFormats = new Map<string, Intl.NumberFormat>();

@@ -12,6 +12,7 @@ import {
   SEEDED_KB_NAME,
   SEEDED_PROJECT_NAME,
   SEEDED_SKILL_NAME,
+  openPermissionMatrix,
 } from "./helpers";
 import { contentFits, expectTouchTarget } from "./touch-hit";
 
@@ -286,7 +287,8 @@ for (const platform of ["ios", "android"] as const) {
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto("/inbox");
       const queue = page.getByRole("region", { name: "Approval requests" });
-      const details = queue.getByRole("button", { name: "Details", exact: true });
+      // The request itself unfolds the call's arguments; there is no Details button.
+      const details = queue.getByRole("button", { name: /wants to/ });
       await expect(details).toHaveAttribute("aria-expanded", "false");
       await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
       await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
@@ -335,9 +337,7 @@ for (const platform of ["ios", "android"] as const) {
           path: test.info().outputPath(`organization-actions-${width}.png`),
         });
         await roles.tap();
-        await expect(
-          page.getByRole("region", { name: "Permission matrix", exact: true }),
-        ).toBeVisible();
+        await openPermissionMatrix(page);
         await expectContained(page);
       }
     });

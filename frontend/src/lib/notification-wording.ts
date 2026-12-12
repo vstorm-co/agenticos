@@ -199,6 +199,19 @@ export function wordedSummary(
       return t("kind.suggestionsReady", { count: Number(v("count")) });
     case "briefing":
       return t("kind.briefing", { count: Number(v("count")) });
+    case "morning": {
+      // Only what the briefing holds, as `label: count` pairs the way its chat message reads.
+      const parts = [
+        [v("findings"), t("kind.morningFindings", { count: Number(v("findings")) })],
+        [v("finished"), t("kind.morningFinished", { count: Number(v("finished")) })],
+        [v("waiting"), t("kind.morningWaiting", { count: Number(v("waiting")) })],
+        [v("problems"), t("kind.morningProblems", { count: Number(v("problems")) })],
+        [v("learned"), t("kind.morningLearned", { count: Number(v("learned")) })],
+      ].flatMap(([count, part]) => (Number(count) > 0 ? [part] : []));
+      return t("kind.morning", { parts: parts.join(", ") });
+    }
+    case "briefing_needs_model":
+      return t("kind.briefingNeedsModel");
     case "ingestion_failed":
       return t("kind.ingestionFailed", { file: v("filename"), error: v("error_message") });
     case "sync_completed":
@@ -245,6 +258,14 @@ export function wordedSummary(
       });
     case "workflow_question":
       return t("kind.workflowQuestion", { agent: v("agent_name"), workflow: v("workflow_name") });
+    case "comment_mentioned":
+      return t("kind.commentMentioned", { by: v("mentioned_by"), record: v("record_title") });
+    case "table_cells_review":
+      return t("kind.tableCellsReview", {
+        column: v("column_label"),
+        table: v("table_name"),
+        count: v("count"),
+      });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":
@@ -299,6 +320,14 @@ export function wordedSummary(
       return t("kind.usageReport", { name: v("org_name") });
     case "agent_usage_report":
       return t("kind.usageReport", { name: v("agent_name") });
+    case "memory_deadline_change":
+      return t("kind.memoryDeadlineChange", {
+        name: v("object_name"),
+        change: v("change"),
+        source: v("source"),
+        before: v("before") || "—",
+        after: v("after") || "—",
+      });
     case "workflow_log_alert":
       return logAlert(v, t);
     case "coalesced": {

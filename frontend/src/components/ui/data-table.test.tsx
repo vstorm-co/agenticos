@@ -72,6 +72,24 @@ describe("DataTable", () => {
     expect(action?.previousElementSibling).toHaveTextContent("Existing row");
   });
 
+  it("pins the add action and the figures to the bottom of a filling table", () => {
+    const view = renderTable({
+      fillHeight: true,
+      columns: [{ key: "name", header: "Name", cell: (row) => row.name, footer: "1 name" }],
+      rows: [{ id: "one", name: "Existing row" }],
+      afterRows: <button>Add row</button>,
+    });
+    const foot = view.container.querySelector("tfoot");
+    const action = screen.getByRole("button", { name: "Add row" }).closest("tr");
+    expect(action?.parentElement).toBe(foot);
+    expect(action?.nextElementSibling).toHaveTextContent("1 name");
+    expect(foot).toHaveClass("sticky", "bottom-0");
+    expect(screen.getByRole("table")).toHaveClass("h-full");
+    const filler = view.container.querySelector('tbody > tr[data-slot="filler"]');
+    expect(filler).toHaveClass("h-full");
+    expect(filler?.previousElementSibling).toHaveTextContent("Existing row");
+  });
+
   it("draws the rows it was given", () => {
     renderTable({ rows: [{ id: "1", name: "Billing clerk" }] });
 

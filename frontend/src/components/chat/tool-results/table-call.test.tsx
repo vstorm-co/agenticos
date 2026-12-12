@@ -286,6 +286,31 @@ describe("table tool results", () => {
     expect(await screen.findByText("Record deleted")).toBeVisible();
   });
 
+  it("counts an import's rows and says what it created, updated and refused", async () => {
+    const { unmount } = shown(
+      call(
+        "agenticos_import_virtual_table_records",
+        { records: [{ values: {} }, { values: {} }, { values: {} }], update_existing: true },
+        { created: 1, updated: 1, failed: [{ index: 2, code: "VALIDATION", message: "Bad date" }] },
+      ),
+    );
+    expect(await screen.findByText("3 rows, updating matches by external ID")).toBeVisible();
+    expect(screen.getByText("Created: 1 · updated: 1")).toBeVisible();
+    expect(screen.getByText("Row 3 refused: Bad date")).toBeVisible();
+    unmount();
+
+    shown(
+      call(
+        "agenticos_import_virtual_table_records",
+        { records: [{ values: {} }] },
+        { created: 1, updated: 0, failed: [] },
+      ),
+    );
+    expect(await screen.findByText("1 row")).toBeVisible();
+    expect(screen.getByText("Created: 1 · updated: 0")).toBeVisible();
+    expect(screen.queryByText(/refused/)).toBeNull();
+  });
+
   it("titles a record only from a text column the table has", async () => {
     serve({ ...table, columns: [table.columns[3]!] });
     shown(call("agenticos_get_virtual_table_record", { record_id: "r1" }, row("r1", "x")));

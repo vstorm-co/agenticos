@@ -542,13 +542,13 @@ there is nothing for the agent to get wrong.
   there is no store, and the tools say so rather than saving somewhere. A run
   started with an [API key](../api.md#organization-api-keys) has none either:
   the key acts for its issuer, but whoever holds it is not that person.
-- In a chat other people read - a project's, or one shared with somebody to
-  edit - there is no personal store. The agent neither shows, recalls nor saves
-  what it knows about the person there; it still reads the project's and the
-  organization's claims. Sharing a chat to edit, or moving it into a project,
-  shows its history, answers written while it was private included; from that
-  moment, later answers use no personal memory. A chat shared only to view
-  shows every answer, later ones written with personal memory included.
+- In a chat other people read - a project's, or one shared at all, to edit, to
+  view or by a public link - there is no personal store, and no group's claims
+  either. The agent neither shows, recalls nor saves what it knows about the
+  person there; it still reads the project's and the organization's claims.
+  Sharing a chat, or moving it into a project, shows its history, answers
+  written while it was private included; from that moment, later answers use no
+  personal memory.
 - On a schedule or an event trigger there is no store either, even though the
   run executes as the trigger's creator. The creator lends the run their
   authority, not their identity, so nobody is listening and the tools refuse.
@@ -557,14 +557,139 @@ there is nothing for the agent to get wrong.
   creator](../concepts.md#unless-its-creator-lets-it-run-as-them): a schedule then
   reads and writes the creator's store, and an event only reads it.
 
-There is no organisation-wide store. One existed and was removed: it was a second
-mechanism for what [context files](../context.md) already do — standing knowledge
-a person authors and binds to agents — and one job with two mechanisms is how the
-two disagree. Memory is what the *agent* learned; anything a human writes belongs
-in context.
+Use [context files](../context.md) for authored standing instructions. Agents keep
+their working notes in the person or room store. A member with organization-wide
+`context:edit` can publish a reviewed copy of a personal note or claim to the
+organization or one of its groups from Settings.
+
+### Business objects and history { #memory-business-objects }
+
+To add an entry yourself, open **Settings → Memory** and choose **Personal** or
+**Organization**. In **Memories**, use **Add memory** for a fact, preference or
+decision. You can also add a claim directly from an object's timeline. Edits
+record a correction and keep the previous entry in history.
+
+In **Notes**, use **Add note** and enter a name and a body. For a personal note,
+choose the agent whose store should hold it. In the organization library, members
+with organization-wide `context:edit` can create notes and claims and edit shared
+entries within the audiences they can read. Editing a shared copy changes that
+copy independently of the personal original. The shared notes library is for
+members to browse. Use [Context files](../context.md) to give agents standing
+reference material.
+
+**Settings → Memory** has Personal and Organization views. Each contains Memories
+and Notes. In Memories, filter Objects by person, company/client, business project
+or commitment. Business projects have their own identity and may exist without a
+workspace in Projects. The current member's group memberships determine which
+group publications are visible. Publishing a note takes a snapshot at the
+reviewed revision. Deleting the personal source removes its published notes.
+
+Use `remember` for durable facts, preferences and decisions. Use `write_memory`
+for working notes such as handoffs and checklists, even if they fit on one line.
+
+An optional `object_ref` names a business object, and `value` carries an
+exact scalar property. Use `recall(as_of=…)` for validity on a date and
+`known_at` to cut off knowledge before a later correction. Explicit time ranges
+are half-open. A claim with no start date remains available in current search.
+Historical queries need a dated observation. Open a completed interval in a personal object's timeline and use **Correct** to revise that interval while preserving the earlier knowledge snapshot. History of status changes starts
+with the new schema. Existing claims and their IDs remain available.
+
+Use `recall(include_notes=True)` to find active notes by name, description or
+body in the conversation's note store. Open a match with `read_memory`.
+Use `object_id` and `subject` for an exact fact lookup. Current results can
+include typed values, validity and accessible source evidence. Historical
+recall ranks claims by the status known at its cutoff. Maintenance updates
+an opted-in note by replacing one exact, uniquely matching block, with a
+version check and a recorded source.
+
+Record a typed relationship with `remember(object_ref=…, relation=…)`.
+The predicates are `client` (project to company), `responsible` (project
+to person) and `part_of` (commitment to project). Both objects stay in
+the same audience. The relationship retains the claim's dates and evidence.
+Both object timelines show it. Use `recall(related_to=…)` to find incoming
+relationships by target object ID. A reviewed share copies both objects.
+
+### Workflow observations { #memory-gmail }
+
+A published workflow can record a verified delivery in organization memory.
+Use the existing **Gmail** or **Webhook** trigger and add
+[Record memory observation](workflow-nodes.md#memory-observe). Configure
+the business object key and property in the workflow editor. For Gmail,
+set a full verified sender address in the trigger and choose the `deadline`
+property. The accepted email line is `Deadline: YYYY-MM-DD` or
+`Deadline: cancelled`. A draft run leaves memory unchanged.
+
+A signed Webhook trigger can receive a typed observation from a CRM relay.
+The workflow principal needs organization-wide `context:edit` at publish
+and run time. Use existing approval and notification steps where the
+workflow calls for them. The action returns `changed` when an eligible source
+advances an existing value. Replays, disputes and late
+observations can be routed separately through their status.
+
+To combine evidence from a workflow and chat, use the same business object
+key, property and typed value. Publish the chat claim to the organization
+after review. Agreement for overlapping validity keeps one entry with
+independent support. Revoking Gmail access stops new observations, including
+waiting writes. Facts and excerpts already recorded remain subject to the
+organization's memory permissions, retention and deletion rules.
+
+Open **Organization → Memories → Conflicts only** to review contradictory
+values. An editor with organization-wide `context:edit` confirms the value.
+The alternatives stay on the timeline, and the decision is audited. If the
+set of candidates changes, the editor reviews the updated list. Text-only
+consolidation leaves typed observations and their disputes intact.
 
 One switch, **Allow personal memory**, drops the per-person store entirely for
 compliance or privacy; the notes kept in group chats stay.
+
+Corrections keep the current typed value when you edit the wording. Change **Recorded value** in the editor or pass `value` to `correct_memory` to replace it. A new label for an existing external key keeps the object's history under the same ID.
+
+An organization owner can use `GET /memory/source-authorities` and
+`PUT /memory/source-authorities` to assign a workflow ID per object kind
+and property. Set `workflow_id` to null to clear a selection. An admitted
+observation from that workflow can advance the property at a strictly later
+effective time. A different workflow can supply evidence or a dispute. The
+rule applies to future admissions and updates are audited.
+
+### Object aliases and backfill { #memory-object-operations }
+
+In an object's timeline, open **Object aliases** to review another object of
+the same type and audience before merging it. Personal merges belong to the
+memory owner. Shared merges require organization-wide `context:edit` and
+access to both identities. The primary timeline shows the histories together,
+and links to the alias open that timeline. Each claim keeps its original
+object and source. **Undo merge** restores the separate histories, including
+claims added after the merge. Both actions are audited. To move an identity
+that already has aliases, undo those links first.
+
+An organization owner can start or resume **Link older memories** under
+**Memory → Organization → Alerts & linking**. A worker commits each bounded batch with
+its checkpoint, then queues the next batch. Backfill links an older claim only
+when all its recorded predecessors identify the same external object in the
+same audience, agent and property. Ambiguous or unlinked claims stay
+available in Memories. The backfill keeps their content, sources and
+timestamps and creates no Inbox cards.
+
+### Commitment changes in Inbox { #memory-inbox }
+
+An organization owner configures **Deadline change alerts** under
+**Memory → Organization → Alerts & linking**. The rule covers changed or cancelled
+deadlines on shared commitments and optionally routes disputed dates for
+review. It starts **Off**; sources and recipients appear once it runs. **Count
+only** records counts by result and rule version and sends nothing.
+
+**On** writes a card with the previous and new date, the source and a
+link to the object timeline. The worker rechecks the current revision,
+retained evidence, organization membership and group access. Inbox also checks
+access each time it shows a card. Retries for the same revision, rule and
+recipient settle once. A workflow may still use its own notification step
+for a separate action.
+
+With **Also ask a model what it would do** enabled in **Count only**, eligible changes
+also reach a budgeted job using the Memory Maintenance profile. The model
+suggests notify, digest, review or ignore. Counts compare the model with the
+deterministic rule for the selected version. The job checks the source,
+current revision and recipient access again before storing the recommendation.
 
 ### Facts, preferences and decisions { #memory-claims }
 
@@ -603,12 +728,26 @@ Such a correction through `correct_memory` also waits for a person every time, w
 - **A person's word outranks an inference.** An agent claim that contradicts what
   a person said is kept aside as *disputed* and is never offered as established.
   Two agents disagreeing is a dispute too, until somebody settles it.
-- **Consolidation folds agreement only.** Every fifteen minutes the claims of each
-  scope that *changed* are merged: identical statements become one derived claim
-  that names its sources, disagreement is marked disputed. It is deterministic -
-  no model call - so an unchanged scope costs nothing, and a second pass changes
-  nothing. Retracting a derived claim returns its sources and it is not drawn
-  again.
+- **Consolidation folds agreement and settles a sourced change.** Every fifteen
+  minutes the claims of each scope that *changed* are merged: identical statements
+  become one derived claim that names its sources. When agents' claims about one
+  subject disagree, the newest wins if it names the run, conversation or message
+  it came from and is strictly newer than the rest; the older ones stay in history
+  as *superseded*, closed at its time. Otherwise they are marked disputed. A
+  person's word is never overruled. It is deterministic - no model call - so an
+  unchanged scope costs nothing, and a second pass changes nothing. Retracting a
+  derived claim returns its sources and it is not drawn again.
+- **A fact with a last day expires.** Automatic memory records the last day a
+  quote states - a deadline, a dated event, "closed until 2026-12-24" - and stops
+  reading the fact after it. A fact whose last day has already passed is not
+  recorded.
+- **An edit of a draft teaches a style.** When a person rewrites part of a
+  [draft](#drafts) in their own chat, memory maintenance compares the two once.
+  An edit that shows a lasting preference - tone, length, greeting, sign-off -
+  becomes one `preference` claim about their writing style in the person-agent
+  relationship; an edit that only fixes this draft's facts teaches nothing, and
+  neither does one an administrator makes while impersonating the person. The
+  edited text itself is not kept, however the job that reads it ends.
 - **Ancestry is access-filtered.** A claim shared to the project does not reveal
   the private claim it was copied from to anybody who may not read it.
 
@@ -684,6 +823,12 @@ Explicit work in a fresh topic that outlives its source reply. The source agent 
 ## Past conversations { #conversation-search }
 
 `search_conversations`, `read_conversation`
+
+The default AgenticOS agent uses `recall` for recorded facts and conversation
+search for original wording, reasoning, missing details or a disputed claim.
+In a private interactive chat, recall can link to the exact source message if
+the person can still read it. Search and source links are unavailable in group
+channels and shared transcripts, including project chats.
 
 Finds a past conversation by what was **said** in it, and opens it in full. Memory
 can only recall what some earlier turn thought worth writing down; everything else
@@ -790,7 +935,6 @@ Local fetch accepts a character `offset` and `limit` for long pages. Start at ze
 | `max_content_chars` | 50000 | 1000–200000, ignored by `native` |
 | `allowed_domains` | — | bare hostnames the agent may fetch; null means any |
 | `blocked_domains` | — | bare hostnames it may never fetch |
-| `named_pages_without_approval` | `false` | when each fetch asks, fetch a page whose exact address the person wrote without asking — see [below](#a-page-the-person-wrote) |
 
 - **`local`** — this deployment fetches the page. The default, because it is the
   only method that behaves identically on every model.
@@ -883,34 +1027,6 @@ running until it is edited, rather than going on fetching unapproved.
 A page arrives as Markdown, truncated at `max_content_chars`; a PDF or an image
 arrives as binary content the model reads natively. Nothing summarises it — what
 to do with a page belongs to the agent's instructions.
-
-### A page the person wrote { #a-page-the-person-wrote }
-
-When the binding asks before every fetch, `named_pages_without_approval` lets a
-fetch run unasked if the person wrote its exact address in this conversation.
-"Summarise https://example.com/pricing" then needs no approval for the page the
-person just gave. The starter agent and the Architect turn it on.
-
-- **Only the person's own words count:** their messages in this conversation and
-  the corrections they send while the run works. A page, a file, a tool result, a
-  knowledge passage, the agent's own text and another person's message in a shared
-  chat never release a fetch.
-- **The match is on the whole address.** Scheme, host, port, path and query must be
-  the same; a trailing slash and the fragment are ignored, and a default port
-  equals none. A domain written without a scheme, such as `example.com`, names its
-  root page `https://example.com/` and nothing under it. Any other address on the
-  same host still asks, because a host match would let fetched content steer
-  further requests to that host.
-- **A host is compared as the request spells it**, in ASCII. A name the two IDNA
-  standards spell differently matches nothing, and a look-alike host is another
-  host.
-- **A released fetch stays on its host.** A redirect to another site is not
-  followed: the model is told where it leads, and fetching that address asks.
-- **Only the binding's own approval is lifted.** A tool set to always ask, a chat
-  session that asks about everything, a routine's approval floor and a paused
-  code-mode call still ask.
-- **Routines, the API, workflows, email and embedded widgets release nothing**:
-  no person typed what those runs read.
 
 ## Web browser { #browser-automation }
 
@@ -2790,7 +2906,14 @@ unless set, between 5 and 300.
 
 `list_workflows` names the ones the agent may start with the input fields each
 declares. `run_workflow` starts one with those fields and waits for its answer,
-and `get_workflow_run` reads a run still going when the wait ended. Each start is
+and `get_workflow_run` waits again for a run still going when the wait ended.
+
+While a run works, each answer says how long it has run, so the loop guard does not
+mistake waiting for a loop. A run waiting for an approval, an answer or someone's
+attention comes back at once, and the agent tells the person instead of polling;
+asking about it again and again is still a loop.
+
+Each start is
 the API's own request, made as the member the run acts for, rebuilt from their
 membership on each call: their access, the declared input, budgets and admission
 quotas all hold, and the run says it was started by **An agent**.
@@ -3496,6 +3619,13 @@ see the tool and writes the draft into its answer as before.
 It is on by default in every new agent, every template and the agents the
 Architect creates, and an author can switch it off. Existing agents are
 unchanged until their author turns it on and publishes a new version.
+
+In the person's own conversation each text or markdown part has an **Edit**
+button. Their version replaces the agent's in the card and in what Copy gives,
+for as long as the page is open; the stored draft does not change. Where the
+agent keeps [personal memory](#memory-claims) and memory maintenance is on, the edit is
+also read once for how they like such drafts written, and the agent
+[remembers it](#memory-claims). Shared transcripts and code parts have no Edit.
 
 !!! note "Limit: a renamed tool"
     The console finds the card by the tool's name, as it does for `draw` and

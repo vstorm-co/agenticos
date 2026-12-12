@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "abc23bedee41"
+source_sha: "749d831db7a6"
 ---
 
 # Projekte { #projects }
@@ -71,11 +71,12 @@ Zwei Wege hinein:
   seinem Standard-Agent bereits gewählt.
 - Das **+**-Menü des Eingabefelds bietet vor der ersten Nachricht **In einem
   Projekt arbeiten** an, und `@` ebenso: Ein dort gewähltes Projekt beginnt den
-  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Der Chip neben der Agent-Auswahl zeigt das Projekt; sein
-  **×** beginnt den Chat stattdessen außerhalb.
+  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Ist es gewählt,
+  trägt das **+** einen Punkt und sein Menü nennt das Projekt; ein erneuter
+  Klick wechselt das Projekt oder beginnt den Chat außerhalb.
 
-Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. Der Chip in einem
-bestehenden Chat führt zurück zum Projekt.
+Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. In einem bestehenden
+Chat nennt das **+**-Menü das Projekt und öffnet es.
 
 Die Capability **Projects** sucht zugängliche Projekte, wählt eine zurückgegebene
 ID und liest oder schreibt deren Dateien. AgenticOS und Architect enthalten sie.
@@ -243,6 +244,9 @@ neben einer Ansicht, die Markdown, PDFs, Bilder, Tabellen und Code direkt öffne
   verschieben oder löschen. Ziehe einen Eintrag auf einen Ordner oder auf
   **Projektdateien**, um ihn ins Stammverzeichnis zu verschieben. Ein bestehendes
   Ziel wird nie überschrieben.
+- Wähle **Projektdateien**, um den obersten Ordner neben dem Baum aufzulisten.
+  Öffne dort einen Ordner, um seinen Inhalt zu sehen, oder eine Datei, um sie zu
+  lesen; der Pfad über der Liste führt wieder nach oben.
 - **Datei bearbeiten** öffnet vollständige UTF-8-Textdateien bis 1 MiB. Speichere
   Änderungen oder bestätige das Verwerfen vor dem Schließen. Wurde die Datei
   seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut.
@@ -396,6 +400,12 @@ sagt jede Zeile, wessen Chat es ist, welche Agents darin antworten, wann sich
 zuletzt etwas getan hat oder wer gerade darin arbeitet, und wer ihn geöffnet hat - die letzten Gesichter, alle Namen beim Darüberfahren; wer ihn gerade
 offen hat, steht vorn, mit einem grünen Punkt. Ein Chat
 außerhalb eines Projekts bleibt bei seinem Autor, wie überall sonst in der Konsole.
+
+Wenn Sie einen Chat in der Konsole fortsetzen, kann der Agent frühere Argumente
+und Ergebnisse aus dem Chatverlauf verwenden. Er kann ein Werkzeug erneut
+verwenden, wenn es zuvor erfolgreich war und weiter verfügbar ist. Neue Aufrufe
+unterliegen den Berechtigungen des aktuellen Teilnehmers und den geltenden
+Freigaberegeln.
 
 Ein Chat eines Projekts wird nicht für sich geteilt, weder per Link noch mit einer
 Person: Gelesen wird er über das Projekt, also teile das Projekt.

@@ -1,5 +1,5 @@
 ---
-source_sha: "baa7330a02c6"
+source_sha: "247eedee1bd8"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -835,6 +835,23 @@ zitierte Antwort. Eine leere `thread_id` postet in den Kanal selbst. Eine Kanal-
 Thread-ID mit einem `:` darin oder ein Telegram-Thread, der keine Zahl ist, lässt den
 Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
 
+Ein Teams-Bot hat zwei eigene Schritte und nichts zum Zuhören: Ein Workflow kann
+als Teams-Bot posten, aber nicht von einem gestartet werden. **Nachricht senden**
+(`teams.message.send`) postet `text` als Markdown in einen Teamkanal und gibt die
+`message_id` weiter, die Teams vergeben hat, zusammen mit der `conversation_id` des
+Kanals und der `thread_id`, in der geantwortet wurde, falls vorhanden. **Nachricht
+aktualisieren** (`teams.message.update`) nimmt diese drei IDs und ersetzt den Text der
+Nachricht; derselbe Text zweimal ergibt dieselbe Nachricht, daher wird der Schritt
+wiederholt.
+
+Der Kanal ist die ID, die `GET /channels/teams-conversations` auflistet,
+ein Teamkanal, in dem der Bot des Schritts ist: Der Kanal eines anderen Bots, ein
+Gruppenchat oder ein Kanal, den der Bot laut Teams verlassen hat, scheitert mit
+`CHANNEL_NOT_IN_CONVERSATION`. `reply_to` antwortet im Thread eines Kanalbeitrags,
+angegeben mit dessen `message_id`; eine Nachrichten-ID, die Teams nicht kennt,
+scheitert mit `CHANNEL_MESSAGE_NOT_FOUND`. Bots können in Teams keine Emoji-Reaktionen
+setzen, daher gibt es keinen Reaktionsschritt.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -846,6 +863,34 @@ Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
 ::: app.workflows.nodes.channel_members._handler.ChannelMembersOutput
 
 ::: app.workflows.nodes.channel_find._handler.ChannelFindOutput
+
+## memory.observe { #memory-observe }
+
+Speichert eine verifizierte Gmail- oder signierte Webhook-Zustellung im
+Organisationsgedächtnis. Erfordert einen veröffentlichten Workflow und
+organisationsweites `context:edit` bei Veröffentlichung und Ausführung.
+Die Konfiguration umfasst Objekttyp, Name, externe Kennung und Eigenschaft.
+Ein Entwurf liefert `preview`.
+
+Bei [Gmail](#trigger-gmail) nutze die vollständige Absenderadresse und wähle
+`deadline`. Die Nachricht muss `Deadline: YYYY-MM-DD` oder
+`Deadline: cancelled` enthalten. Die Autorisierung des Postfachs wird geprüft.
+
+Der signierte [Webhook](#trigger-webhook)-JSON-Text enthält `record_key`,
+`object_key`, `subject`, `value`, `quote` und `effective_at`. Kennung
+und Eigenschaft müssen zur Konfiguration passen. Werte sind Text, Ganzzahl,
+Boolesch oder null. Der Zeitstempel enthält einen Offset.
+
+Die Ausgabe enthält `claim_id`, `status` und `changed`. Verwende `changed`
+mit [Mitglieder benachrichtigen](#notification-send). Wiederholungen,
+Konflikte und verspätete Beobachtungen haben eigene Statuswerte. Die
+vorhandenen Zustell- und Wiederholungsregeln des Workflows gelten.
+
+Für mehrere Objekte desselben Typs und derselben Eigenschaft aktiviere
+**Allow a signed webhook namespace** und setze ein Präfix wie `crm:deals/`.
+Der signierte Inhalt enthält dann `object_name` und einen `object_key` wie
+`crm:deals/42`. Ohne diese Einstellung bleiben Schlüssel und Anzeigename
+im Workflow festgelegt. Gmail verwendet einen festen Schlüssel.
 
 ## agent.run { #agent-run }
 
@@ -1087,6 +1132,48 @@ Idempotenzschlüssel, daher sendet ein wiederholter Schritt erneut.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Nachricht markieren** gibt einer Nachricht im Outlook-Postfach der Organisation
+einen Status, den man in Outlook sieht und nach dem man filtern kann. Der Schritt fügt
+`categories` hinzu, markiert die Nachricht auf Wunsch als gelesen und verschiebt sie
+auf Wunsch nach `move_to_folder`. Binden Sie `message_id` und `mailbox` an die Ausgabe
+von [trigger.outlook](#trigger-outlook). Der Ordner wird wie der Ordner des Triggers
+geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
+
+Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
+hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
+Hand gesetzt hat, bleibt, und eine Wiederholung fügt nichts doppelt hinzu. Kategorien
+und Lesestatus ändern sich zuerst, das Verschieben kommt zuletzt. Der Schritt gibt die
+ID weiter, die Graph für die verschobene Nachricht zurückgibt, daher binden spätere
+Schritte an die `message_id` dieses Schritts. Das Verschieben in einen Ordner, den ein
+anderer Outlook-Trigger beobachtet, kann diesen Trigger starten, wenn es wenige
+Minuten nach dem Eingang der Nachricht geschieht.
+
+Der Schritt legt keine Hauptkategorien in Outlook an und setzt keine Farben: Dafür wäre
+`MailboxSettings.ReadWrite` nötig, das die Verbindung nicht anfordert. Legen Sie jede
+Kategorie einmal in Outlook mit ihrer Farbe an. Eine Kategorie, die Outlook nicht
+kennt, wird trotzdem hinzugefügt, ohne Farbe.
+
+Mails zu ändern braucht die delegierten Berechtigungen `Mail.ReadWrite` und
+`Mail.ReadWrite.Shared`, die die Outlook-Verbindung neben ihren Leseberechtigungen
+anfordert. Eine Verbindung, die hergestellt wurde, bevor sie angefordert wurden, liest
+weiter, und ihre Trigger arbeiten weiter. Nur dieser Schritt scheitert mit
+`OUTLOOK_WRITE_NOT_GRANTED`, bis jemand mit `mcp:manage` das Postfach im Bereich des
+Schritts neu verbindet und die neue Berechtigung erteilt.
+
+Auch der Principal des Runs
+braucht `mcp:manage`, sonst scheitert der Schritt mit `OUTLOOK_MARK_NOT_ALLOWED`. Eine
+gelöschte oder verschobene Nachricht scheitert mit `OUTLOOK_MESSAGE_NOT_FOUND`, ein
+Ordner, den das Postfach nicht hat, mit `OUTLOOK_FOLDER_NOT_FOUND`. Ist Graph nicht
+erreichbar, drosselt es den Schritt oder antwortet es mit einem 5xx-Status, scheitert
+der Schritt mit `OUTLOOK_UNREACHABLE` und wird wiederholt. Ein Fehler enthält den
+Status und die Fehlercodes von Graph, nie seinen Fehlertext.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

@@ -1,6 +1,6 @@
 # Virtual Tables
 
-Choose a table’s icon beside its name in the detail view. Its catalog card and dashboard row use the same mark. **Use default icon** resets it; the choice does not change columns, records or schema versions. The control follows the table’s management access, including task-board restrictions.
+Choose a table’s icon beside its name in the detail view. Its row on the [Tables home](#tables-home) and its dashboard row use the same mark. **Use default icon** resets it; the choice does not change columns, records or schema versions. The control follows the table’s management access, including task-board restrictions.
 
 A **virtual table** is a typed table of records that an organization keeps for its
 agents, [workflows](workflows.md) and integrations: orders to reconcile, files to
@@ -62,6 +62,42 @@ columns are evaluated before projection, so their dependencies need not be selec
 The same records immediately appear in the console; table-trigger dispatch is
 asynchronous and never delays the CRUD response.
 
+## The Tables home { #tables-home }
+
+**Tables** lists every table you can open in one list, newest change first; **Belongs
+to** says whose each one is. **Filters** narrows it to **Mine** (tables you own and
+your own task board), **Organization** (tables everyone in it can open), **Agents**
+(agent task boards and tables an agent has written to), **Projects** (project task
+boards and tables linked to a project) or **Shared with me**, each with its count.
+A table can count in more than one. The filter is kept in the address (`?scope=`),
+so a link opens it.
+
+**New table** first asks what to start from: **Blank table**, **Task board** or a
+template. A template makes a table in one step and opens it. **Note**, **Calendar**,
+**Roadmap**, **CRM** and **Meeting notes** each bring their columns and shared views,
+the first one the default; a name already taken gets the next number. A roadmap's
+**At risk** status is yellow, which a timeline marks. **Task board** opens your own
+board instead of making another, and **Blank table** opens the column dialog.
+
+**Sprints** makes two tables: a backlog, whose records get a numbered **Key** and
+carry points, an epic, a person, an agent, dates and a rank, and a table of sprints
+with their start and end, which the backlog's **Sprint** column links to. The second
+takes the name the console gives it in your language, numbered when taken. The
+backlog opens on its **Sprint board**, which runs in sprints, beside **Backlog**
+(records in no sprint), **By person**, **Timeline** and **All work**.
+
+**Recent** lists every table you can open, newest change first, a record write
+included, with what each belongs to, its views, its size and who changed it last, an
+agent named as such; **Filters** narrows it to whose tables they are. Search narrows
+the list, and above the tables it finds lists **Pages**: records whose title matches,
+in tables of yours that have a document column, newest change first, each opening as
+its [page](#record-page).
+
+The routes behind it: `GET /tables?scope=` with `sort=last_change` and the `scopes`
+counts, `GET /tables/templates`, `POST /tables` with `template`, and `GET /tables/pages?search=` for pages by title. A page's
+title is its table's first text column; the search reads the 200 tables you changed
+most recently.
+
 ## How a table is built { #how-a-table-is-built }
 
 | Part | What it is | Identity |
@@ -101,6 +137,7 @@ you leave out; a cell you send as `null` stays empty.
 | `link` | A list of up to 100 record ids of the table it links to | `contains` (a record id) `is_null` |
 | `lookup`, `rollup` | Nothing: worked out when a record is read | none |
 | `formula` | Nothing: worked out from the record's other columns when it is read | none |
+| `autonumber` | A whole number the table gives each record when it is created | the same as `number`, without `in` and `is_null` |
 
 Text is stored exactly as sent. Leading and trailing spaces, line breaks and
 whitespace-only values are the user's data, so they are not trimmed. Only a length
@@ -120,6 +157,20 @@ An agent's table tools and a workflow's table steps name a choice by its option'
 label instead, matched case-insensitively: they write and filter by label, and read a
 record's choices back as labels, an archived option's too. A value naming no live
 option is refused with the options the column has.
+
+### Automatic numbers { #automatic-numbers }
+
+An **Automatic number** column (`autonumber`) gives each new record the next
+number of its table, 1 first, so an item can be called `AOS-431`. Its optional
+`prefix`, a letter followed by up to nine letters or digits, is only how the
+number is shown: the console and an export show `AOS-431`, while the cell, a
+filter and a sort hold `431`. Nobody writes the number, through the console, the
+API or an agent, and a restore leaves it as it is. A number is never given twice,
+not even after its record is deleted.
+
+Adding the column, or bringing it back from
+the archive, numbers the records that hold none, oldest first, each as a new
+revision. It can become text, a number or a whole number; nothing becomes one.
 
 ### Rich text and Markdown { #rich-text }
 
@@ -196,14 +247,22 @@ current columns:
   rewrites every record's value. Any value becomes text; text becomes a number, a
   yes/no, a date or a single select when it says one - a select gains an option per
   distinct value; a whole number becomes a number and back when it is whole; a date
-  becomes a date and time; one choice becomes several and back when there is one.
-  Any other change is refused, and so is one some value does not survive, naming
-  how many and one example - nothing is written. Something that uses the column
-  refuses it as an archive does. A record whose value reads differently in the new
-  type moves to a new revision, so an edit against its old value is a conflict, and its
-  history records the change under the person who made it; a value the change leaves
-  as it was keeps its record's revision. A type change fires no
-  [trigger](#triggers): one schema edit does not start a workflow per record.
+  becomes a date and time, and a date and time becomes the day it falls on in
+  `time_zone`, an IANA zone that defaults to `UTC`; one choice becomes several and
+  back when there is one. Any other change is refused.
+- A change some value does not survive is refused, naming how many and one example,
+  and nothing is written - unless the column's id is in `clear_unconvertible`. Those
+  cells are then emptied, and each record's history keeps the value it held. A
+  required column is never emptied: make it optional first.
+  `POST /tables/{id}/schema/preview` takes the same body and writes nothing. For each
+  column changing type it answers how many values stay, are rewritten and do not
+  convert, with up to three examples of each and `can_clear`.
+- Something that uses the column refuses a type change as it refuses an archive. A
+  record whose value reads differently in the new type moves to a new revision, so an
+  edit against its old value is a conflict, and its history records the change under
+  the person who made it; a value the change leaves as it was keeps its record's
+  revision. A type change fires no [trigger](#triggers): one schema edit does not
+  start a workflow per record.
 - Text becomes an `email`, `url`, `phone` or `rating` column when every value reads
   as one, and a number becomes a rating when it is a whole number from 1 to 5. Each
   of them becomes text again, and a rating a number.
@@ -275,10 +334,9 @@ as a link. Saved views and triggers block only a column archive.
 
 An archived table's page says when it was archived. For a member who may edit the
 table, the notice carries **Restore**, which brings it back under its name; anyone
-else reads its records and is told who can restore it. The catalog lists live tables
-until **Archived included** is chosen above it. An archived table's card has a dashed
-ring round its icon, where an active table's is green; a table you can only read
-shows a small pencil mark with **Read only** as its tooltip.
+else reads its records and is told who can restore it. **Recent** on the Tables home lists
+live tables until **Archived included** is chosen above it, and marks an archived one
+**Archived**.
 
 | Action | Route | Refused with |
 |---|---|---|
@@ -322,6 +380,42 @@ history row or receipt is written, and the current record is returned. A stale
 the record follows the same rule.
 
 A delete is a hard delete. The record's history stays until its retention removes it.
+
+### History and restoring a revision { #record-history }
+
+`GET .../records/{record_id}/revisions` lists a record's changes, newest first. Each
+names its revision, whether it created or updated the record, when, and who or what
+made it: a person, an agent, a key or a workflow. An update lists only the cells it
+changed, before and after. Older rows, from before history kept its source, name only
+the member the write ran as.
+
+`POST .../revisions/{revision}/restore` with `expected_revision` puts the cells back as
+they were at that revision. It is an ordinary update in the caller's name, so it needs
+edit access and writes a new revision. Computed and archived columns keep their current
+values. Once retention has removed that revision or a change since it, or when a column
+it would put back has changed type since, even while the cell was empty, the restore is
+refused with `BAD_REQUEST`.
+
+### Comments { #comments }
+
+Anybody who can view a table can read and write comments on its records under
+`.../records/{record_id}/comments`. A comment is Markdown of up to 10,000 characters.
+A reply names its thread's first comment in `parent_id`; threads are one level deep.
+Only the person who wrote a comment may change it. A comment an agent or a key wrote
+keeps its wording. Its member, or anyone who may edit the table, may delete it.
+Deleting a thread's first comment deletes its replies, and deleting the record deletes
+its comments.
+
+`mentions` names members. Each one who can open the table is notified, with a link to
+the comment. The response lists the others in `unreached`. A comment never grants
+access. A notice disappears from the inbox once its reader loses access to the table.
+
+### What links to a record { #linked-from }
+
+`GET .../records/{record_id}/linked-from` lists up to 50 records of other tables whose
+link column names this record, each with its table, column and title, and the projects
+that hold the record's table. Only tables the caller can view and projects they can
+open are listed. `has_more` says the list stopped at its limit.
 
 ## Editing records in the console { #editing-in-the-console }
 
@@ -371,13 +465,167 @@ screen until the hidden-columns button shows it again; **Save view** keeps both.
 **Rename** and **Archive column** change the table for everyone, each as the same new
 schema version the Columns dialog would write, and an archive something still uses is
 refused, with the workflows, views and triggers listed in the dialog. The **+** after the last column adds one, optional to begin
-with. A column's type changes in **Columns**, to the types its values convert to.
+with.
+
+**Change type** offers only the types the column's values convert to, and shows
+what the change does before anything is saved: how many values are rewritten and stay
+as they are, a few examples, and how many do not convert. Those are emptied only once
+the box under them is ticked, and a required column holding them keeps its type until
+it is made optional. **Columns** shows the same preview under each column whose type
+changes.
 
 In **Columns**, **Required** makes a column need a
 value, and an archived column moves under **Archived columns**, where **Restore** brings
 it back with its values.
 
 Reading the comparison keeps unsaved edits in other fields and their original revision. A later conflict reads a new comparison; a response for a record you closed cannot close another record. Long values show a shortened preview.
+
+### A record as a page { #record-page }
+
+**Open as page** at the top of the record panel opens the record at
+`/tables/{table_id}/records/{record_id}`, a page with an address of its own to bookmark
+or send. It reads as a document: the record's name as its title (a numbered record's
+first text, with the key in the breadcrumb), its fields as quiet rows of properties
+that show a field only when you point at it, and a rich text column last as the
+record's document.
+Each field saves on its own against the record's revision, as in the panel, so a change
+someone made meanwhile is shown beside your edit rather than overwritten. **Open as
+row** goes back to the table with the panel open.
+
+Under the document, **Comments** holds the conversation about the record: **Reply** keeps
+a thread together, and typing `@` in the comment box, at the top of the thread, names a
+member from the same menu as the chat's, who is told if they can open the table. A notification links to its comment, which the page scrolls to and marks.
+
+**Activity** lists each change with who or what made it and the cells it changed, a
+select's values in their options' colours, and
+**Restore** puts an earlier revision back after asking, unless a column it would put
+back changed type since: the values written before the change are in the old type.
+**Linked from** lists the
+records of other tables that link here and the projects that hold the table, and is
+left out when there are none.
+
+The `@` menu offers **Agents** too: a comment that names an agent with `@` asks it. The
+agent runs as you, against your budget and with your access, and reads the record and the
+thread so far as data. While it runs the page shows that it is answering; if the run fails
+it says why. Its answer is not posted by itself: only you see it, in the thread, until you
+choose **Post answer**, which posts it there as the agent, or **Discard**.
+
+The agent read
+what anyone who may comment wrote and acted with your authority, so you read its answer
+before the thread does. For the same reason every change it would make, through the
+platform's own tools or any MCP server it is bound to, a comment included, waits for your
+approval, and it cannot read your agenda, your chat accounts, the approvals waiting for
+you or a project's files. Agents it delegates to are held the same way.
+
+Through the API this is a new comment's `ask_agent_id`, and `asked` is the run request to
+poll. `GET .../comments/answers` lists the answers waiting for you,
+`POST .../comments/answers/{request_id}` posts one as the agent and `DELETE` on the same
+path discards it. Each answer is decided once. An API key reaches these three only when
+issued for `agents:run`, as it reads a run request, and an answer waits for the credential
+that asked: one asked through the console is not listed to your keys, nor one asked
+through a key to the console or to another key.
+
+### Live blocks in a document { #document-blocks }
+
+Typing `/` at the start of a line in a document offers three live blocks beside headings,
+lists and the rest. **Linked view of a table** shows another table's rows as a table, a
+list, a board or a calendar, optionally through one of its saved views and only for the
+records whose link column points at this record. **Chart from a table** counts that
+table's records, or sums one of its number columns, per value of another column.
+**Mention a record** puts a link to a record's page into the sentence.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+The document stays Markdown. A view or a chart is a fenced block in the language
+`table-view` or `table-chart`, one `key: value` per line, so an agent or the API can
+write one as well. A chart takes `table`, `group`, an optional number column `value`
+(counted without one), `type` (`bar`, `line` or `pie`) and `title`.
+
+Each block is read with the reader's own access and refreshed while the page stays open.
+A reader who may not open its table sees that a table is there, not its name or rows. A
+block the console does not know, or one with a key it does not know, shows as the code
+it was written as. A chart reads at most 500 records and draws twelve groups, adding the
+rest up as one.
+
+### Asking an agent to write { #agent-drafts }
+
+**Ask an agent to write here**, in the same `/` menu, asks one of the published agents
+you may run to write into the document. You say what you want; the agent reads the
+record - its title, its properties, its document and the records it links to - as data,
+not as instructions, and runs as you, against your budget and with your access, like any
+run you start. Its answer appears beside the document as a suggestion. **Insert** puts it
+where you typed `/` and saves the document in your name, and the record's activity says
+which agent drafted it. **Discard** leaves the document as it was. Nothing is written
+while you have not chosen. As the record is written by anyone who may edit the table, the
+run quotes others: it reaches none of your own reads or personal accounts, and any
+platform write it tries waits for your approval.
+
+Through the API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` with an
+`agent_id` and an `instruction` queues the run and answers `202` with the run request to
+poll. It needs edit access to the table and the right to run the agent. Accepting the
+answer is an ordinary record update that carries the run's id as `drafted_by_run_id`;
+only the person who asked can name their own run.
+
+### Columns an agent fills { #agent-columns }
+
+**Fill with an agent**, in a column's header menu, sets one of the published agents you
+may run to write that column's cells. You give it an instruction and the columns it reads,
+up to 20; the agent gets those values as data, never as instructions, and answers one cell
+at a time with a value of the column's type, how sure it is, and the web pages it used.
+An agent fills text, long text, numbers, whole numbers, ratings, a single choice, dates and
+links. A single choice needs its options first: the agent picks one of them.
+
+Each cell is asked as the person who wanted it: whoever pressed **Start**, or whose change
+queued the record, against their budget and with their access, like any run they start.
+It never runs as the member who set the column up, so editing a cell the fill reads cannot
+spend their budget or reach what they can. Each answer is a run with the surface `table`,
+so it shows in **Runs** and in cost reports like any other.
+
+A change by someone who may not run the agent, or by an agent, a routine or an API run,
+queues nothing: the record waits until someone who can presses **Start**. If the person a cell was queued for leaves, loses the table or
+may no longer run the agent, that cell is skipped and the rest go on.
+
+The dialog estimates a fill before it starts: how many cells, and what they would cost from
+what this column has cost so far, or from the agent's recent runs when it has never run.
+**Start** fills the empty cells; **Fill every cell again** also writes over cells people
+edited. The fill can also run by itself when a record is added, when a column it reads
+changes, or both. A strip above the table shows its progress, what it has cost, and
+**Stop**.
+
+Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
+column asks for review, or failed. Opening it shows the agent's note, its sources and a
+link to the run. A person's edit always wins: it clears the mark, and only a refill writes
+over it. When cells need review, the member whose change or **Start** began the fill gets
+one **Cells to review** notification a day for the column.
+
+An answer is not written when what the agent read changed while it answered: a cell it was worked out from, a value a lookup or rollup took from a linked record, a formula's definition, or the name of a column or a select's option it read. The record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.
+
+A fill writes at most 500 cells, and a table's fills started in the last 24 hours at most
+2,000 together; the rest wait for a later fill. Each fill checks that count before
+asking for a cell, so fills of one table running at once can each finish the cell they
+have started past it. When the budget runs out the fill stops, and its cells stay
+queued for the next one.
+
+An agent that needs a person to approve a tool call cannot fill a
+cell: its cells fail. The agent's other tools - web search among them - are the ones its
+own spec gives it, but a fill runs as one that quotes other people, since anyone who may
+edit the table writes its rows and reads its cells: the person's own readers, such as
+their agenda and pending approvals, are not offered, and a platform write waits for them,
+so it fails the cell.
+
+Through the API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` with
+`dry_run: true` answers the estimate; without it, it also starts the fill. `POST
+.../fill/stop` stops it and `GET .../fill` reads the latest one. A column's `fill` in the
+schema holds its settings, and `cell_meta` on a record says which of its cells an agent
+filled.
 
 ### Import and export { #import-and-export }
 
@@ -417,6 +665,40 @@ A record someone changed after the import began is left as it is and listed as
 clock, and the rest send it back. A row repeating an external id the file already named
 is listed rather than sent, and the batch refuses one repeating an id it already holds
 with `INVALID_RECORD`.
+
+#### A large file { #import-a-large-file }
+
+A file over 10 MB is not read in the browser past its first rows. The import shows its
+size and how many more records the table takes (`TABLES_MAX_RECORDS_PER_TABLE`), then
+sends it to the server in 8 MB parts and a worker imports it there, a batch at a time,
+under the same rules as above: each row checked against its column, an external id
+matched or refused, and each record the member's own write, which starts the table's
+triggers.
+
+Rows past the table's limit are not imported; the import stops there and
+says so. A part that fails is sent again, up to four times, and choosing the same file
+again in the same browser picks up an upload left unfinished. A file this browser cannot
+tell is the same one, such as an edited copy of the same name and size, stops the old
+upload and starts again. The upload needs the tab open; the import after it does not.
+
+The table shows the import above its records while it uploads or runs, with **Stop**,
+and for a day after it ends what it added, updated and refused, with the first 100
+refused rows and their lines. A table runs one import at a time. An upload left
+unfinished for a day is cancelled, and the parts of an ended import are deleted.
+An import stops by itself when the member who started it can no longer edit the table,
+the table is archived, or a row cannot be read as CSV.
+
+`POST /tables/{id}/imports` starts one with the file's name, size, delimiter (`,`, `;`
+or a tab) and the target of each file column (a column id, `external_id` or `null`);
+it is refused for an agent's key and past `TABLES_MAX_IMPORT_BYTES` (5 GiB). Each part
+is the raw bytes of `PUT /tables/{id}/imports/{import_id}/parts/{index}`, in order, from
+the member and the key that started the import (or no key, as it was started);
+`GET /tables/{id}/imports` and `GET /tables/{id}/imports/{import_id}` read the progress,
+and `POST /tables/{id}/imports/{import_id}/stop` stops it.
+
+`time_zone` on the start names the IANA zone a timestamp without an offset is read in,
+UTC when omitted. The console sends the browser's, so a file imported in the background
+reads its times as one imported in the browser does; a date alone is midnight UTC in both.
 
 **New table** starts with a **Name** column. Name the table, choose who can see it and add its columns; the description is under **More options**. A table starts as **Only me**; **Everyone** opens it to the organization, and **Some people** shares it with the groups and members you pick, each at `read`, in the same request (`group_ids` and `user_ids` on `POST /tables`). It can start from a file instead: **Start
 from a CSV file** turns
@@ -485,14 +767,96 @@ view. Past the 10,000 records a query may skip, it asks for a filter or a search
 
 ## Saved views { #saved-views }
 
-**Sort** beside **Filter** selects a sortable column and ascending or descending order for the table, list or cards within each Kanban lane. Hidden sortable columns and system dates remain available. The active column and direction appear on the button. Ordering applies on the server before paging, including records not yet loaded. **Save view** keeps the order with the view’s filters and presentation; **+** saves it as a new view. **Default order: oldest first** restores creation-date order.
+**Sort** beside **Filter** selects a sortable column and ascending or descending order for the table, list or cards within each Kanban lane. Hidden sortable columns and system dates remain available. The active column and direction appear on the button. Ordering applies on the server before paging, including records not yet loaded. **Save view** keeps the order with the view’s filters and presentation; **Save as a new view** in the **⋯** menu beside the view picker saves it as a new view. **Default order: oldest first** restores creation-date order.
 
-**View settings** controls column order and visibility, including system fields. Drag a column or use its arrows; hiding a system field leaves its automatic value intact. Enable **Wrap text** to show full text and line breaks, or disable it for compact rows. Choose automatic, ISO, day-first, month-first or long dates, and automatic, 24-hour, 12-hour or hidden time. Date-only values keep their calendar day; timestamps use the viewer’s time zone. **Save view** keeps these choices for the selected view; **+** creates a new view. Formatting changes no stored values or filters.
+**View settings** controls column order and visibility, including system fields. Drag a column or use its arrows; in Table, drag a column's header onto another, or choose **Move left** or **Move right** in its menu; hiding a system field leaves its automatic value intact. Enable **Wrap text** to show full text and line breaks, or disable it for compact rows. Choose automatic, ISO, day-first, month-first or long dates, and automatic, 24-hour, 12-hour or hidden time. Date-only values keep their calendar day; timestamps use the viewer’s time zone. **Save view** keeps these choices for the selected view; **Save as a new view** in the **⋯** menu beside the view picker creates one. Formatting changes no stored values or filters.
 
 A kanban board without saved grouping uses the only live single-select column automatically. With several, choose which column makes its lanes. Saving a view keeps that grouping. List rows name their secondary fields and show **Unnamed record** when the title is empty. **Triggers** offers **Open workflows** when no workflow starts from the table yet.
 
+### Calendar views { #calendar-views }
+
+**Calendar** lays the records out on a month, a week or a day by a date or
+datetime column. The first time, it asks which date column places each record, and
+saves a private view named after it. A second column of the same type can mark where
+a record ends, so it spans several days; another column can title it, and a
+single-select column can colour it by its option: a new calendar takes the table's
+first one, and an option with no colour of its own takes one by its place in the
+column. **Today** and the arrows move through the calendar, and switching between
+month, week and day there changes nothing stored. On a month, a record that spans
+several days is one bar across them, three bars stack in a week and **N more** on a
+day opens the rest. A day on its own lists its records as rows, each with its time,
+and says when nothing is on it.
+
+A `date` value names a day and is shown on that day wherever the viewer is. A
+`datetime` value is an instant and lands on the viewer's own day, with its time.
+Records with no start date are not drawn; a line above the calendar counts them.
+
+Dragging a record to another day writes the new start, and the end moved by the same
+number of days, through the ordinary record update with the revision the calendar
+read. A record changed by someone else in between is refused; the calendar then shows
+the value now stored and offers **Move it again** or **Keep their change**. Clicking a
+record opens it; **+** on a day adds a record starting that day (at 09:00 for a
+datetime column). People who cannot edit the table see the calendar but cannot drag
+or add.
+
+**View settings** chooses the start, end, title and colour columns, the mode the
+calendar opens in, and what else to draw under the records, read-only: another table's calendar view, **My tasks** (open
+tasks due in range on the viewer's own boards, and tasks assigned to them on shared
+boards) and **Agent runs** (upcoming scheduled runs of routines the viewer can see,
+and work an agent is scheduled to do on a visible task). Each layer can be hidden from
+the calendar's toolbar. A layer whose calendar the viewer may not read stays in the
+view, shown as **Not available** with nothing drawn from it. Clicking an agent run
+shows the agent, when it runs and about how long recent runs took; **Run now** appears
+for someone who manages the routine, **Move** for task work the viewer may edit, and
+**Open the task** opens the task's record.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` reads one calendar view over
+a range of at most 62 days. `from` and `to` are timezone-aware instants; the range
+is half-open, and a `date` column matches every day the range touches. The answer
+holds up to 500 records with `capped` set when more match, the `undated` count, and
+each layer with `available`, `capped` and its items (at most 300 per layer). A view
+of another kind, a naive or reversed range, or a longer one is refused with
+`INVALID_QUERY` (422) naming the field.
+
+### Timeline views { #timeline-views }
+
+**Timeline** draws each record as a bar from a start column to an end column of the
+same type, over weeks, months or quarters. The first time, it asks for the two
+columns and saves a private view named after the start. A record with an end and no
+start is a diamond marker; with a yes/no **Release line** column set, a marker draws
+a dashed line across the view. A record with no end has no bar: it is listed under
+the rows with a hint to set its end. A line marks today, and **Today** brings it back
+into view.
+
+Rows can be grouped by a single-select or a link column; a group collapses and shows
+its count. Each row shows its title and, when chosen, its owner and status. A
+progress column (a number from 0 to 100 or a rollup) darkens that share of the bar
+and shows the percentage beside it.
+
+A bar takes its status option's colour, the one its chip shows, and is neutral
+without a status. A title too long for its bar is
+written after it. The header names the weeks, months or quarters and, under them,
+the days (weekends shaded), the weeks or the months.
+
+Dragging a bar moves both dates by whole days, dragging an edge moves that one date,
+and a focused bar moves by one unit of the scale with the arrow keys (a day, a week or
+30 days), its end with Shift. Each drop is the ordinary record update with the
+revision the timeline read, so a change made by someone else meanwhile shows the
+same conflict notice as the calendar. An end never moves before its start. People who
+cannot edit the table see the timeline but cannot move anything.
+
+**Blocked by** is a link column to the same table. An arrow runs from each blocker's
+end to the record it blocks; a record that starts before a blocker ends is marked.
+Moving a bar never moves another one.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` reads one timeline view over a
+range of at most 400 days: bars whose span touches the range and markers whose end
+falls in it, up to 500 together with `capped` set when more match, each with its
+record read through its links. Records with no end come back apart in `unscheduled`,
+up to 100, with `unscheduled_total` counting them all.
+
 A **view** is a kept filter, sort and grouping over one table's records - what the
-console's table/kanban/list screens save so a person does not rebuild the same
+console's table/kanban/list/calendar/timeline screens save so a person does not rebuild the same
 board every visit. It is a sub-resource of the table, not a shareable resource of
 its own: a view has no owner-and-grants of its own kind, and `shared` means only
 "visible to anyone who already holds `tables:view` on the parent table" - it never
@@ -513,16 +877,59 @@ On phones, a saved view’s **Views** menu holds creating another view, renaming
 list, create, read, update and delete them. The list is paged with `skip` and
 `limit` (at most 100), the caller's own views first, then the shared ones, each by
 name; `total` counts them all. `config` is `{filters, search, sort,
-visible_columns, group_by, display}` - a `RecordQuery` plus the presentation fields the
+visible_columns, group_by, display, calendar, timeline, kanban}` - a `RecordQuery` plus the presentation fields the
 console's own rendering needs: `visible_columns` (`null` means every live column)
 and `group_by` (a live `single_select` column, for a kanban board's lanes).
+
+`kanban` is optional on a kanban view: `swimlane_by` (a live `single_select`,
+`user` or `agent` column other than `group_by`) splits the board into rows,
+`column_limits` maps a lane's option id to the most cards it should hold, from 1 to
+999, and `card_sum_field` (a live `number`, `integer` or `rating` column) is summed
+per lane and row. A column that does not fit is refused when the view is saved;
+one archived or retyped since, or a limit on a lane that no longer exists, is
+dropped when the view is read.
+
+`kanban.sprint` runs a board in sprints: `link_field` (a live `link` column of
+this table, to the table holding the sprints), `start_field` and `end_field` (that
+table's live `date` columns, checked against it as the caller when the view is
+saved), `done_lanes` (one to twenty `group_by` options whose records count as done)
+and an optional `assignee_field` (a live `user` column). Its points are
+`card_sum_field`; without one, each record counts as one. Reading the view drops
+the block once its link column or every done lane is gone.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` reads the sprint running
+on the day `on`, the latest started when several overlap, with the day of the sprint,
+points done and in all, each person's share, the records not done with their
+revisions, and a burndown with a point per day to `on`, each day ending at midnight
+in `time_zone`. The burndown comes from the records' status history, with the
+sprint's records and points as they are now. `sprint` is `null` when none runs;
+`next_sprint` is the first to start after it. It reads up to 500 records.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` with `sprint_id`, `move_to` (a
+sprint, or `null` for the backlog) and `records` (each `record_id` and its
+`expected_revision`) needs `tables:edit`. It writes each record on its own, so one
+changed since stays, comes back in `failed` with `revision_conflict` (or
+`not_in_sprint`, `not_found` or `refused`), and the rest still move.
+
+`calendar` is required for a calendar view: `date_field` (a live `date` or `datetime`
+column), optional `end_field` of the same type, `title_field` and `color_by` (a
+`single_select` column), `mode` (`month`, `week` or `day`) and up to eight `layers`
+(`{"kind": "view", "view_id": ...}`, `{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
+
+`timeline` is required for a timeline view: `start_field` (a live `date` or
+`datetime` column) and `end_field` of the same type; optional `title_field`,
+`group_by` (a `single_select` or `link` column), `status_field` (a `single_select`
+column), `owner_field` (a person or agent column), `progress_field` (a `number`,
+`integer` or `rollup` column), `dependency_field` (a `link` column to the same table),
+`line_field` (a `boolean` column); and `scale` (`week`, `month` or `quarter`).
+
 The `display` object keeps `column_order`, `hidden_system_columns`, `wrap_text`,
 `date_format` and `time_format`. Older views use the existing compact, locale-based
 presentation. An explicitly empty `visible_columns: []` hides all custom columns.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `table`, `kanban` or `list` - a view is saved *for* one kind |
+| `kind` | `table`, `kanban`, `list`, `calendar` or `timeline` - a view is saved *for* one kind |
 | `visibility` | `private` (only its owner) or `shared` (anyone who can see the table) |
 | `can_manage` | Whether this caller may rename or reconfigure it; only its owner reshares it |
 | `can_delete` | Whether this caller may delete it |
@@ -554,7 +961,11 @@ an `ALL`-scope caller. Showing a column in `visible_columns` does not block eith
 Whatever a view still names of a column that is no longer live is dropped when the
 view is read: a filter on it goes, a sort by it falls back to `created_at`, a
 grouping by it is cleared, and it leaves `visible_columns` - a view left showing none
-of its chosen columns shows every live one. The stored config is not rewritten.
+of its chosen columns shows every live one. A calendar whose start column is gone has
+no calendar until one is chosen again; a gone end, title or colour column is ignored.
+A timeline without its start or end column asks for them again; any other gone
+column is ignored.
+The stored config is not rewritten.
 
 ### Pages and views { #views-for-pages }
 
@@ -586,6 +997,23 @@ dependency that blocks an archive. `share_view` no longer exists; there is no pr
 to share for a page.
 
 ## Triggers { #triggers }
+
+**View settings** on a saved board sets its **Rows**, its **Sum** and the most
+cards each lane should hold. With rows, every lane of every row takes a dropped
+card, and a move between rows writes both columns in one update against the
+record's revision, with the same conflict notice as a move between lanes. A board
+with rows reads up to 500 records at once, so its counts and sums cover the whole
+board; a lane past its limit is marked, and nothing stops the move. A card names
+an agent it is assigned to that is working for you, or waits on you, with its step.
+
+A board run in sprints shows the running sprint above its lanes, with its day,
+points done, burndown and each person's share, and lists only that sprint's
+records; with none running it says when the next one starts and lists every record.
+**Complete sprint** moves what is not done to the next sprint or to the backlog,
+and says how many records someone changed since you opened the board, which stay
+where they are. **View settings** chooses the sprint column, the sprints' date
+columns, the done lanes and the person column; a board has no sprints until each
+of the first three is chosen.
 
 Kanban lanes load 25 cards at a time. **Load more** retains existing cards; a failed page offers **Retry**. Changing the grouping can be saved into the active view. Reading a private view after another member retypes its columns removes incompatible filters, sorting and grouping from the returned configuration without rewriting its owner's stored view. A page query that would lose a filter requires renewed consent.
 
@@ -673,6 +1101,7 @@ against another's, and is refused with `QUOTA_EXCEEDED` (402) when a write would
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tables an organization has. Archived ones count, because a table is never deleted |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100,000 | Records in one table. Updating a record in a full table is allowed |
+| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | One CSV file imported in the background |
 | `TABLES_MAX_RECORD_BYTES` | 1,000,000 | The serialized values of one record, in bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Stored PostgreSQL JSONB payload bytes per organization across records, history, receipts and outbox; physical table/index overhead is separate |
 
@@ -843,6 +1272,10 @@ boards remain private even to another organization owner. These checks also appl
 through generic table APIs, links and saved views. Existing custom task tables and
 project-tracking presets are not automatically converted.
 
+A project's **Tasks** tab shows its board as a kanban and nothing else. **New task**
+takes the place of **New chat** in the project's header, and **Triggers** and the
+table's own actions are rows of the **…** menu beside the saved view.
+
 Tasks have a title, rich-text **Notes**, state, linked **Person** and **Agent**,
 **Next step** (person or agent), **Start at** and **Due at**. Keep the human owner
 while an agent prepares work; the next step returns to the person for review. Due at is only a deadline.
@@ -896,7 +1329,7 @@ the table to its plain layout. The API uses `PATCH /tables/{id}` with
 same rich-text editor and preview as other document cells.
 
 
-**Group by** saves automatically when an editor chooses a column. It updates a manageable saved Kanban view; without one, it creates a private view and selects it. A refused save keeps the previous grouping. Readers can change the grouping temporarily. **Set as default** inside **View settings** saves the current format for everyone; ordinary tables start in Table until an editor chooses another default.
+**Group by**, in **View settings**, saves automatically when an editor chooses a column. It updates a manageable saved Kanban view; without one, it creates a private view and selects it. A refused save keeps the previous grouping. Readers can change the grouping temporarily. **Set as default** inside **View settings** saves the current format for everyone; ordinary tables start in Table until an editor chooses another default.
 
 An agent cannot be deleted while a managed task still depends on its scheduled execution. Reassign, complete or cancel those tasks first; deleting an agent must not silently discard its task work.
 

@@ -1,10 +1,29 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SchemaEditorDialog } from "./schema-editor-dialog";
 import { ApiError } from "@/lib/api-client";
-import type { ColumnInput, TableRead } from "@/types/tables";
+import type { ColumnInput, SchemaUpdate, TableRead, TypeChangePreview } from "@/types/tables";
+
+const preview = vi.hoisted(() => ({
+  columns: [] as TypeChangePreview[],
+  asked: [] as (SchemaUpdate | null)[],
+}));
+vi.mock("@/hooks/use-schema-preview", () => ({
+  useSchemaPreview: (_tableId: string, change: SchemaUpdate | null) => {
+    preview.asked.push(change);
+    return {
+      data: change === null ? undefined : { columns: preview.columns },
+      isLoading: false,
+    };
+  },
+}));
+
+beforeEach(() => {
+  preview.columns = [];
+  preview.asked = [];
+});
 
 function table(overrides: Partial<TableRead> = {}): TableRead {
   return {
@@ -64,12 +83,15 @@ describe("SchemaEditorDialog", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Default value" }));
     await userEvent.click(screen.getByRole("option", { name: "Open" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(onSave).toHaveBeenCalledWith([
-      expect.objectContaining({
-        default: "o1",
-        options: [expect.objectContaining({ id: "o1", color: "green" })],
-      }),
-    ]);
+    expect(onSave).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          default: "o1",
+          options: [expect.objectContaining({ id: "o1", color: "green" })],
+        }),
+      ],
+      expect.objectContaining({ clear_unconvertible: [] }),
+    );
   });
 
   it("saves a customized rich-text template as the shared column default", async () => {
@@ -95,9 +117,10 @@ describe("SchemaEditorDialog", () => {
       target: { value: "# My template" },
     });
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(onSave).toHaveBeenCalledWith([
-      expect.objectContaining({ id: first.id, type: "rich_text", default: "# My template" }),
-    ]);
+    expect(onSave).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: first.id, type: "rich_text", default: "# My template" })],
+      expect.objectContaining({ clear_unconvertible: [] }),
+    );
   });
 
   it("seeds one row per existing column", () => {
@@ -146,6 +169,97 @@ describe("SchemaEditorDialog", () => {
     // The old type's default goes, and a choice turned text keeps no options.
     expect(savedCustomer).toMatchObject({ type: "integer", default: null });
     expect(savedStatus).toMatchObject({ type: "text", options: [] });
+  });
+
+  it("previews only the type changes, and saves a lossy one once its cells may be emptied", async () => {
+    const onSave = vi.fn();
+    const user = userEvent.setup();
+    preview.columns = [
+      {
+        column_id: "c1",
+        label: "Customer",
+        from_type: "text",
+        to_type: "integer",
+        unchanged: 0,
+        rewritten: 2,
+        unconvertible: 1,
+        can_clear: true,
+        examples: [
+          { before: "3", after: "3" },
+          { before: "lots", after: null },
+        ],
+      },
+    ];
+    render(
+      <SchemaEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        table={table()}
+        onSave={onSave}
+        isSaving={false}
+        error={null}
+      />,
+    );
+    expect(preview.asked.at(-1)).toBeNull();
+
+    const [customer] = screen.getAllByRole("combobox", { name: "Column type" });
+    await user.click(customer as HTMLElement);
+    await user.click(screen.getByRole("option", { name: "Integer" }));
+    await user.type(screen.getAllByRole("textbox", { name: "Column label" })[0]!, " name");
+
+    // A label being typed does not change what is previewed.
+    const asked = preview.asked.at(-1) as SchemaUpdate;
+    expect(asked.columns.map((column) => [column.label, column.type])).toEqual([
+      ["Customer", "integer"],
+      ["Status", "single_select"],
+    ]);
+    expect(asked.time_zone).toBeTruthy();
+    expect(screen.getByText("1 value does not read as Integer.")).toBeInTheDocument();
+    expect(screen.getByText("does not convert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    // Ticked and unticked again, the cells are kept and the save waits once more.
+    await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSave.mock.calls[0]?.[1]).toMatchObject({ clear_unconvertible: ["c1"] });
+  });
+
+  it("holds the save while a required column holds values that do not convert", async () => {
+    const user = userEvent.setup();
+    preview.columns = [
+      {
+        column_id: "c1",
+        label: "Customer",
+        from_type: "text",
+        to_type: "integer",
+        unchanged: 0,
+        rewritten: 0,
+        unconvertible: 2,
+        can_clear: false,
+        examples: [],
+      },
+    ];
+    render(
+      <SchemaEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        table={table()}
+        onSave={vi.fn()}
+        isSaving={false}
+        error={null}
+      />,
+    );
+    const [customer] = screen.getAllByRole("combobox", { name: "Column type" });
+    await user.click(customer as HTMLElement);
+    await user.click(screen.getByRole("option", { name: "Integer" }));
+
+    expect(screen.getByText(/A required column cannot be emptied/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("says text becoming a choice takes its values as the choices", async () => {
@@ -397,6 +511,29 @@ describe("SchemaEditorDialog", () => {
     await user.click(screen.getByRole("option", { name: "Single select" }));
 
     expect(screen.getByRole("button", { name: /add option/i })).toBeInTheDocument();
+  });
+
+  it("gives a new autonumber column the prefix typed for it", async () => {
+    const onSave = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <SchemaEditorDialog
+        open
+        onOpenChange={vi.fn()}
+        table={table({ columns: [] })}
+        onSave={onSave}
+        isSaving={false}
+        error={null}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /add column/i }));
+    await user.type(screen.getByRole("textbox", { name: "Column label" }), "Ticket");
+    await user.click(screen.getByRole("combobox", { name: "Column type" }));
+    await user.click(screen.getByRole("option", { name: "Automatic number" }));
+    await user.type(screen.getByRole("textbox", { name: "Prefix" }), "TK");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSave.mock.calls[0]?.[0][0]).toMatchObject({ type: "autonumber", prefix: "TK" });
   });
 
   it("shows field-level errors from the server beside the offending row", () => {

@@ -3,7 +3,8 @@
     "madeWith": "Utworzono w <name>AgenticOS</name>",
     "cta": "Uruchom własny AgenticOS",
     "description": "Twoje miejsce pracy z AI. Open source.",
-    "ctaShort": "GitHub"
+    "ctaShort": "GitHub",
+    "dismiss": "Zamknij"
   },
   "approvalFeedback": {
     "savedApproval": "Już zatwierdzono: {action}",
@@ -253,7 +254,6 @@
     "login": "Zaloguj się",
     "loginFailedPleaseTry": "Logowanie nie powiodło się. Spróbuj ponownie.",
     "loginTimedOut": "Serwer nie odpowiedział na czas. Sprawdź połączenie i spróbuj ponownie.",
-    "loginSuccess": "Zalogowano pomyślnie",
     "emailChange": {
       "confirming": "Potwierdzanie tego adresu…",
       "errorHeading": "Nie udało się potwierdzić tego adresu",
@@ -290,7 +290,6 @@
     "privacyPolicy": "Polityka prywatności",
     "redirecting": "Przekierowuję...",
     "register": "Zarejestruj się",
-    "registerSuccess": "Konto utworzone pomyślnie",
     "registrationFailedPleaseTry": "Rejestracja nie powiodła się. Spróbuj ponownie.",
     "repeatPassword": "Powtórz hasło",
     "resetLinkSent": "Jeśli konto dla <strong>{email}</strong> istnieje, za chwilę dostaniesz link do resetu. Wygasa po godzinie.",
@@ -727,11 +726,15 @@
       "locationsTruncated": "Niektóre lokalizacje plików pominięto na tej liście.",
       "filesTruncated": "Ta lista plików jest niepełna.",
       "loading": "Ładowanie plików…",
-      "retry": "Spróbuj ponownie"
+      "retry": "Spróbuj ponownie",
+      "showList": "Pokaż jako listę",
+      "showTiles": "Pokaż jako kafelki",
+      "allFolders": "Wszystkie"
     },
     "helpful": "Pomocne",
     "input": {
       "analyzeFiles": "Przeanalizuj załączone pliki",
+      "followPasted": "Wklejony tekst to moja prośba - zrób to, o co w nim proszę.",
       "attachFile": "Załącz plik",
       "attachedCount": "{count, plural, one {1 plik} few {# pliki} many {# plików} other {# pliku}}",
       "dropFilesAttach": "Upuść pliki, aby załączyć",
@@ -782,6 +785,9 @@
       "commands": "Komendy",
       "project": "Pracuj w projekcie",
       "projectHint": "Zacznij ten czat w projekcie: z jego plikami i instrukcjami",
+      "projectNamed": "Projekt: {name}",
+      "projectChangeHint": "Zmień go albo zacznij poza nim",
+      "projectOpenHint": "Otwórz jego pliki i instrukcje",
       "closeSheet": "Zamknij",
       "source": {
         "camera": "Aparat",
@@ -967,7 +973,16 @@
       "stoppedAfter": "Zatrzymano po {duration}{count, plural, =0 {} one { · 1 krok} few { · # kroki} many { · # kroków} other { · # kroku}}",
       "activityCount": "{count, plural, one {# działanie} few {# działania} many {# działań} other {# działania}}",
       "failedAfter": "Błąd po {duration}{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}",
-      "failedWork": "Błąd{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}"
+      "failedWork": "Błąd{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}",
+      "outcomeIn": "{outcome} w {duration}",
+      "outcomeAndMore": "{first} i jeszcze {count}",
+      "outcomeSteps": "· {count, plural, one {1 krok} few {# kroki} many {# kroków} other {# kroku}}",
+      "publishedApp": "Opublikowano {title}",
+      "madeImage": "Utworzono obraz",
+      "madeVideo": "Utworzono wideo",
+      "madeSpeech": "Utworzono nagranie",
+      "starting": "Ustalam, czego potrzebujesz",
+      "workingOutAnswer": "Obmyślam odpowiedź"
     },
     "stopNotSent": "Nie udało się wysłać żądania zatrzymania. Połączenie jest zamknięte.",
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",
@@ -1054,8 +1069,8 @@
       "previewArtifact": "Podgląd opublikowanej strony",
       "sharingArtifact": "Wysyłanie prośby o udostępnienie strony",
       "shareArtifact": "Prośba o udostępnienie opublikowanej strony",
-      "artifactVersion": "Wersja {version} · otwórz stronę",
-      "artifactUnchanged": "Bez zmian, nadal wersja {version} · otwórz stronę",
+      "artifactVersion": "Wersja {version}",
+      "artifactUnchanged": "Bez zmian, nadal wersja {version}",
       "askingYou": "Pytanie do Ciebie",
       "askedYou": "Zapytał cię",
       "notAnsweredYet": "Jeszcze bez odpowiedzi",
@@ -1308,7 +1323,12 @@
         "table": "Tabela",
         "column": "Kolumna",
         "value": "Wartość",
-        "recordLabel": "Rekord"
+        "recordLabel": "Rekord",
+        "rowsLabel": "Wiersze",
+        "rows": "{count, plural, =1 {1 wiersz} other {# wiersza} few {# wiersze} many {# wierszy}}",
+        "rowsUpdating": "{count, plural, =1 {1 wiersz, aktualizuje rekord o tym samym identyfikatorze zewnętrznym} other {# wiersza, aktualizują rekordy o tych samych identyfikatorach zewnętrznych} few {# wiersze, aktualizują rekordy o tych samych identyfikatorach zewnętrznych} many {# wierszy, aktualizują rekordy o tych samych identyfikatorach zewnętrznych}}",
+        "imported": "Utworzone rekordy: {created}, zaktualizowane: {updated}",
+        "importFailed": "Wiersz {row} odrzucony: {reason}"
       },
       "runAcpAgent": "Zewnętrzny agent ACP",
       "runningAcpAgent": "Zewnętrzny agent ACP",
@@ -1316,6 +1336,7 @@
       "readingAcpModels": "Odczytywanie modeli ACP",
       "approveAcceptImprovement": "Przyjąć próbę {attempt} dla {agent} ({verdict, select, better {lepsza} criteria_better {lepsza w kryteriach} no_change {bez zmian} criteria_worse {gorsza w kryteriach} regression {gorsza} inconclusive {nierozstrzygnięta} other {niezmierzona}}) {publish, select, yes {i ją opublikować} other {jako szkic}}",
       "approvePublishAgent": "Opublikować {agent}",
+      "approveProposePlan": "{covered_count} z {steps} kroków wykona się potem bez ponownego pytania",
       "approveChangeSkillVersion": "{state, select, main {Przenieść {agent} na główną linię skilla {skill}} pinned {Przypiąć {agent} do skilla {skill} v{version}} other {Przenieść {agent} na fork {fork} skilla {skill}}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {Zastosować ulepszony skill {skill}} apply_and_pin {Zastosować ulepszony skill {skill} i przypiąć agentów, którym by zaszkodził} fork_for_helped {Utworzyć fork skilla {skill} dla agentów, którym pomógł} fork_for_chosen {Utworzyć fork skilla {skill} dla: {agents}} catch_up {Zaktualizować fork skilla {skill} do main} other {Przywrócić fork skilla {skill} do main}}",
       "approveStartEvalRun": "Przetestować {agent} na datasecie {dataset} v{version}",
@@ -1344,8 +1365,8 @@
       "conversation": "Ta rozmowa",
       "inContainer": "{used} z {limit} - limit pamięci własnego kontenera tej rozmowy, a nie pula dzielona z czymkolwiek innym",
       "inUse": "w użyciu",
-      "label": "Użycie w tej rozmowie",
-      "labelNearLimit": "Użycie w tej rozmowie - blisko limitu",
+      "label": "Użycie",
+      "labelNearLimit": "Użycie - blisko limitu",
       "monthShare": "{percent}% miesiąca",
       "orgBudget": "Budget organizacji",
       "orgBudgetDetail": "Z limitu, który zatrzymuje naraz każdego agenta w organizacji",
@@ -1433,6 +1454,7 @@
     "browserStarting": "Otwieranie strony…",
     "browserShowSteps": "{count, plural, =0 {Kroki} one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
     "browserOpenNewTab": "Otwórz w nowej karcie",
+    "openApp": "Otwórz appkę",
     "browserNoSteps": "Jeszcze bez kroków.",
     "browserLineBrowsed": "Przeglądał {host}",
     "browserLineBrowsedWeb": "Przeglądał internet",
@@ -1446,7 +1468,6 @@
     "openPageNamed": "Otwórz {name}",
     "showMore": "Pokaż więcej",
     "showLess": "Pokaż mniej",
-    "openApp": "Otwórz appkę",
     "mentions": {
       "menu": "Wskaż agentowi",
       "loading": "Wczytywanie tego, czego agent może użyć…",
@@ -1495,7 +1516,6 @@
       "drawing": "Rysuje…",
       "revising": "Poprawia…",
       "unfinished": "Niedokończony",
-      "revisionOf": "Poprawka: {title}",
       "showCode": "Pokaż kod",
       "showVisual": "Pokaż wizual",
       "zoomIn": "Powiększ",
@@ -1519,10 +1539,8 @@
       "fixItPrompt": "Wizual „{title}” ({id}) zgłosił błędy:\n{errors}\nNapraw go, proszę.",
       "saveToApps": "Zapisz w Aplikacjach",
       "updateApp": "Zaktualizuj aplikację",
-      "saveDescription": "Zapisany jako aplikacja dostaje link, wersje i udostępnianie. Zapis pod nazwą, którą już masz, dodaje nową wersję tej aplikacji.",
+      "saveDescription": "Zapisany jako aplikacja dostaje link, wersje i udostępnianie.",
       "saveTitleLabel": "Tytuł",
-      "saveName": "Nazwa",
-      "saveNameHint": "Małe litery, cyfry i myślniki. Ta sama nazwa ponownie aktualizuje aplikację.",
       "save": "Zapisz",
       "saving": "Zapisywanie…",
       "cancel": "Anuluj",
@@ -1541,6 +1559,8 @@
       "workspaceTitle": "Wizualizacja: {title}",
       "workspaceViews": "Widoki wizualizacji",
       "resizeWorkspace": "Zmień szerokość panelu wizualizacji",
+      "shownBeside": "Otwarte w panelu bocznym",
+      "showHere": "Pokaż tutaj",
       "previewTab": "Podgląd",
       "codeTab": "Kod"
     },
@@ -1767,7 +1787,7 @@
       "setup": {
         "agentAsk": "Zbuduj mi agenta, który to robi: {request}",
         "take": {
-          "agent": "Zbuduj z Architektem",
+          "agent": "Zbuduj z AgenticOS",
           "routine": "Ustaw",
           "connection": "Podłącz",
           "watch": "Ustaw obserwację"
@@ -1775,8 +1795,7 @@
       },
       "makeSkill": "Zrób z tego skill",
       "makeSkillAsk": "Zrób z tego skill, żeby każdy agent zrobił to następnym razem tak samo.\n\nO co prosiłem:\n{request}\n\nJak to zostało zrobione:\n{answer}",
-      "makeSkillFromConversation": "Zrób z tego skill, żeby każdy agent zrobił to następnym razem tak samo. Najpierw przeczytaj całą rozmowę przez read_conversation - jej id to {conversation}.\n\nO co prosiłem:\n{request}",
-      "projectsUsed": "Użyte projekty"
+      "makeSkillFromConversation": "Zrób z tego skill, żeby każdy agent zrobił to następnym razem tak samo. Najpierw przeczytaj całą rozmowę przez read_conversation - jej id to {conversation}.\n\nO co prosiłem:\n{request}"
     },
     "suggestions": {
       "label": "Propozycje dla ciebie",
@@ -1786,7 +1805,7 @@
       "notNow": "Nie teraz",
       "take": {
         "routine": "Ustaw",
-        "agent": "Zbuduj z Architektem",
+        "agent": "Zbuduj z AgenticOS",
         "profile": "Zapisz w profilu",
         "role_pack": "Dodaj te rutyny",
         "finding": "Załatwione",
@@ -1862,7 +1881,13 @@
       "context": "Plik kontekstu"
     },
     "drafts": {
-      "versions": "Warianty tej wersji roboczej"
+      "versions": "Warianty tej wersji roboczej",
+      "edit": "Edytuj",
+      "editLabel": "Twoja wersja",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "saved": "Zapisano twoją wersję.",
+      "savedAndLearning": "Zapisano. Agent zapamięta, jak lubisz takie teksty."
     },
     "approvalRememberOptions": "Więcej opcji akceptacji",
     "approvalRememberChat": "Zezwalaj na ten tool w tej rozmowie",
@@ -1922,12 +1947,12 @@
     "runFailedTitle": "Uruchomienie nie zostało ukończone",
     "runFailedHint": "Nie powstała końcowa odpowiedź. Możesz przejrzeć wykonane działania powyżej.",
     "homeInbox": {
-      "openInbox": "Otwórz Inbox",
-      "title": "Podsumowanie dnia",
-      "urgent": "Ważne",
-      "approvals": "{count, plural, one {# zgoda czeka na Twoją decyzję} few {# zgody czekają na Twoją decyzję} other {# zgód czeka na Twoją decyzję}}",
       "failed": "Nie udało się wczytać Inboxa.",
-      "refreshFailed": "Nie udało się odświeżyć skrzynki. Wyświetlamy ostatnio pobrane elementy."
+      "refreshFailed": "Nie udało się odświeżyć skrzynki. Wyświetlamy ostatnio pobrane elementy.",
+      "position": "Sprawa {index} z {total}",
+      "counter": "{index} / {total}",
+      "previous": "Poprzednia sprawa",
+      "next": "Następna sprawa"
     },
     "queuedPaused": "Kolejka wstrzymana",
     "resumeQueue": "Wznów kolejkę",
@@ -2037,7 +2062,7 @@
       "forAgent": "Dla {name}",
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
-      "more": "+{count}",
+      "runCount": "{count, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}}",
       "showAll": "{count, plural, one {Jeszcze # agent} few {Jeszcze # agentów} other {Jeszcze # agentów}}",
       "showFewer": "Pokaż mniej",
       "pin": "Przypnij {name}",
@@ -2072,7 +2097,9 @@
       "inProject": "{project} · {place}",
       "screenOpen": "Ma otwartą przeglądarkę lub ekran",
       "watchScreen": "Podejrzyj ekran: {name}",
-      "watch": "Podejrzyj ekran"
+      "watch": "Podejrzyj ekran",
+      "draft": "Szkic",
+      "ready": "Gotowy"
     },
     "markdown": {
       "drawing": "Rysuję…",
@@ -2116,6 +2143,38 @@
       "loadFailed": "Nie udało się sprawdzić, czy zgodzono się na przetwarzanie przez AI.",
       "retry": "Spróbuj ponownie",
       "required": "Przed wysłaniem zaakceptuj poniżej przetwarzanie przez AI."
+    },
+    "operatorPlan": {
+      "weeklyCost": "Około {cost} tygodniowo za działanie",
+      "operation": {
+        "new": "Nowe",
+        "change": "Zmiana",
+        "reuse": "Ponowne użycie",
+        "remove": "Usunięcie"
+      },
+      "covered": "Wykona się bez pytania, gdy zatwierdzisz plan",
+      "asksAgain": "Zapyta ponownie przed wykonaniem",
+      "receipt": "Zatwierdzony plan",
+      "step": "{operation} – {kind}: {name}",
+      "reused": "Użyto istniejącego – {kind}: {name}",
+      "actedAsYou": "Te zmiany wykonano w Twoim imieniu, na podstawie jednego zatwierdzonego planu",
+      "undo": "Cofnij",
+      "archiveTable": "Zarchiwizuj tę tabelę",
+      "undoFailed": "Nie udało się jej zarchiwizować",
+      "stopped": "{name} – zatrzymano: {reason}"
+    },
+    "reactions": {
+      "label": "Reakcje",
+      "chip": "{emoji} {count}: {names}",
+      "react": "Zareaguj {emoji}",
+      "more": "Więcej reakcji",
+      "add": "Dodaj reakcję"
+    },
+    "actions": {
+      "more": "Więcej akcji",
+      "rate": "Oceń tę odpowiedź",
+      "wasHelpful": "Czy to pomogło?",
+      "title": "Akcje wiadomości"
     }
   },
   "errors": {
@@ -2387,6 +2446,7 @@
     "characters": "Znaki",
     "charactersEachPieceRepeats": "Znaki, które każdy fragment powtarza z poprzedniego, żeby zdanie rozcięte na granicy dało się nadal znaleźć.",
     "charactersPerEmbeddedPiece": "Znaki na jeden fragment z embeddingiem. Mniejsze fragmenty dokładniej pasują do pytania; większe niosą więcej otaczającego wywodu.",
+    "chooseReadingModel": "Wybierz model, który czyta obrazy i skany, albo wyłącz oba.",
     "chunkCount": "{count, plural, one {1 chunk} few {# chunki} many {# chunków} other {# chunku}}",
     "chunkSize": "Rozmiar chunka",
     "chunking": "Dzielenie na chunki",
@@ -2403,6 +2463,7 @@
     "createKnowledgeBase": "Utwórz bazę wiedzy",
     "creating": "Tworzenie...",
     "chooseKey": "Wybierz klucz",
+    "defaultsSuitMostDocuments": "Ustawienia domyślne pasują do większości dokumentów. Zmieniaj je tylko wtedy, gdy wymaga tego rodzaj dokumentów.",
     "describeImages": "Opisuj obrazy",
     "descriptionOptional": "Opis (opcjonalny)",
     "dimensions": "{count, plural, one {1 wymiar} few {# wymiary} many {# wymiarów} other {# wymiaru}}",
@@ -2438,7 +2499,6 @@
     "knowledgeBase": "Baza wiedzy",
     "knowledgeBasesAlreadyUsing": "Bazy wiedzy, które już jej używają, zachowują własną kopię - to usuwa tylko tę, z której nic się nie synchronizuje.",
     "leaveEmptyAutoGenerate": "Zostaw puste, aby wygenerować automatycznie",
-    "leftAloneCollectionInherits": "Bez zmian obowiązują domyślne ustawienia wdrożenia. Zmiana dowolnej wartości zapisuje wszystkie dla tej kolekcji.",
     "liteparseReadsTextLayer": "Najpierw warstwa tekstu: OCR robi się tylko na stronie, na której nic nie ma. OCR to większość kosztu parsowania, a większość dokumentów powstaje cyfrowo. Wyłącz to, żeby robić OCR każdej strony.",
     "llamaparseKey": "Klucz LlamaParse",
     "llamaparseTier": "Poziom LlamaParse",
@@ -2659,6 +2719,8 @@
     "imageSizeItem_background": "Tło na całą stronę lub skan ({width} × {height} pt)",
     "previewTitle": "Dodaj dokumenty do {name}",
     "previewDescription": "Pliki są zapisane, ale jeszcze niewyszukiwalne. Sparsuj je, żeby zobaczyć, jak każdy się czyta i dzieli na chunki, a potem je zaindeksuj.",
+    "previewDocumentDescription": "W {name}: oryginał obok chunków, na które się podzielił.",
+    "previewDocumentPlain": "Oryginał obok chunków, na które się podzielił.",
     "previewFiles": "Pliki w tym przesłaniu",
     "previewOriginal": "Oryginał",
     "previewParsedTitle": "Po parsowaniu i podziale",
@@ -2668,6 +2730,7 @@
     "previewNotParsedHint": "Sparsuj plik, żeby zobaczyć tekst i chunki, które trafiłyby do indeksu.",
     "previewParsing": "Parsowanie…",
     "previewParsingHint": "Duże PDF-y, OCR i opisy obrazów mogą zająć kilka minut.",
+    "previewIndexingHint": "Chunki pojawią się tutaj, gdy indeksowanie się skończy.",
     "previewParseFailed": "Parsowanie nie powiodło się",
     "previewParse": "Parsuj",
     "previewParseAgain": "Parsuj ponownie",
@@ -2687,7 +2750,6 @@
     "previewOpenSettings": "Otwórz ustawienia",
     "previewPicturesDescribedBy": "Opisane obrazy: {described} z {total}, model {model}",
     "previewPicturesDescribed": "Opisane obrazy: {described} z {total}",
-    "documentSideBySide": "Oryginał i parsowanie",
     "previewPageOf": "strona {page} / {total}",
     "previewPicturePending": "Obraz {number} · opis przy indeksowaniu",
     "previewPicturesWaiting": "{count, plural, =1 {1 obraz czeka na indeksowanie} few {# obrazy czekają na indeksowanie} other {# obrazów czeka na indeksowanie}}",
@@ -2790,10 +2852,7 @@
       "notYours": "Retencja to ustawienie administratora",
       "askAnAdmin": "Jak długo ta organizacja trzyma swoje dane, ustawia Owner albo Admin. Poproś jedno z nich, jeśli trzeba to zmienić.",
       "howLongEachClassLives": "Jak długo żyje każda klasa",
-      "keepForDays": "Trzymaj przez (dni)",
       "deploymentPeriod": "Domyślna wdrożenia",
-      "emptyPeriodHint": "Zostaw puste dla domyślnej wartości wdrożenia; wyczyść ustawiony okres, aby nie było limitu.",
-      "forEver": "na zawsze",
       "keptForEver": "Trzymane, dopóki ktoś nie usunie",
       "afterDays": "Usuwane po {days} dniach",
       "atLeastDays": "Trzymane co najmniej {days} dni",
@@ -2811,6 +2870,18 @@
         "knowledge_documents": "Wgrane dokumenty",
         "audit": "Ślad audytowy",
         "artifacts": "Opublikowane aplikacje i ich wersje"
+      },
+      "keepForEver": "Bezterminowo",
+      "customPeriod": "Własny…",
+      "daysUnit": "dni",
+      "customDays": "Ile dni przechowywać: {class}",
+      "preset": {
+        "d30": "30 dni",
+        "d90": "90 dni",
+        "d180": "6 miesięcy",
+        "d365": "1 rok",
+        "d730": "2 lata",
+        "d1825": "5 lat"
       }
     },
     "memory": {
@@ -2825,7 +2896,6 @@
       "claims": {
         "title": "Zapisane o Tobie",
         "description": "Fakty, preferencje i decyzje zapisane przez agentów, razem ze źródłem. Popraw wpis własnymi słowami; stara wersja zostaje w historii.",
-        "showHistory": "Pokaż historię",
         "scopeProfile": "Współdzielone z Twoimi agentami",
         "scopeAgent": "Zapamiętane przez {agent}",
         "anAgent": "agenta",
@@ -2864,7 +2934,8 @@
           "reference": "Oczekiwana odpowiedź",
           "consent": "Przejrzałem te pola i zgadzam się na dodanie ich do tego datasetu.",
           "add": "Dodaj przejrzany przypadek"
-        }
+        },
+        "typedValue": "Zapisana wartość"
       },
       "browser": {
         "memories": "Wspomnienia",
@@ -2907,7 +2978,133 @@
           "other": "Wspomnienie"
         },
         "editNoteHint": "Popraw to, co agent pamięta o Tobie. Twoje korekty są rejestrowane osobno od pierwotnego zapisu agenta.",
-        "noteDetails": "Szczegóły pamięci"
+        "noteDetails": "Szczegóły pamięci",
+        "addMemory": "Dodaj wpis pamięci",
+        "addNote": "Dodaj notatkę",
+        "editSharedNote": "Edytuj wspólną notatkę",
+        "memorySubject": "Właściwość (opcjonalnie)",
+        "valueType": "Typ wartości",
+        "noteAutoUpdate": "Automatyczne aktualizacje",
+        "noteAutoUpdateHint": "Zezwól Memory Maintenance na aktualizowanie tej notatki na podstawie przyszłych prywatnych rozmów. Poprzednie wersje pozostają dostępne.",
+        "noteOpenObject": "Otwórz powiązany obiekt",
+        "noteHistory": "Historia wersji",
+        "noteHistoryError": "Nie udało się załadować wersji.",
+        "noteHistoryEmpty": "Ta notatka nie ma wcześniejszych wersji.",
+        "noteRevisionAgent": "edycją agenta",
+        "noteRevisionPerson": "Twoją edycją",
+        "noteRevisionMaintenance": "automatyczną aktualizacją",
+        "noteRevisionRestore": "przywróceniem",
+        "noteRevisionIdentical": "Treść po tej zmianie jest identyczna.",
+        "noteRevisionTooLong": "Ta wersja jest za długa na porównanie wiersz po wierszu.",
+        "noteRevisionSource": "Otwórz rozmowę źródłową",
+        "noteRevisionLabel": "Przed {origin} · {when}",
+        "noteRestoreVersion": "Przywróć tę wersję",
+        "noteNewerVersions": "Nowsze wersje",
+        "noteOlderVersions": "Starsze wersje",
+        "rememberWhat": "Co mają zapamiętać Twoi agenci?",
+        "rememberExample": "Na przykład: woli spotkania po 10:00.",
+        "moreDetails": "Właściwość, wartość i data początku"
+      },
+      "operations": {
+        "title": "Alerty i łączenie",
+        "inbox": "Alerty o zmianie terminów",
+        "loading": "Wczytywanie…",
+        "loadFailed": "Nie udało się wczytać danych.",
+        "inboxHint": "Gdy wspólne wspomnienie mówi, że termin zobowiązania się przesunął albo został odwołany, wybrane osoby dostają kartę w Skrzynce ze starą i nową datą.",
+        "modeLabel": "Alerty",
+        "off": "Wyłączony",
+        "shadow": "Tylko licz",
+        "live": "Włączony",
+        "sources": "Skąd przychodzą zmiany",
+        "gmail": "Gmail",
+        "webhook": "Podpisany webhook",
+        "reviewed": "Sprawdzone przez Ciebie wspomnienia",
+        "recipients": "Odbiorcy ({count}/50)",
+        "shadowModel": "Zapytaj też model, co by zrobił (z budżetu porządkowania pamięci)",
+        "modelComparison": "Reguła {baseline, select, notify {powiadom} other {pomiń}} · model {recommendation, select, notify {powiadom} digest {podsumowanie} review {do sprawdzenia} other {pomiń}} · {count}",
+        "includeReview": "Wysyłaj też daty, które są sprzeczne i wymagają sprawdzenia",
+        "ruleRequired": "Wybierz co najmniej jedno źródło i jednego odbiorcę.",
+        "save": "Zapisz regułę",
+        "reload": "Odśwież",
+        "saveFailed": "Nie udało się zapisać reguły. Odśwież i spróbuj ponownie.",
+        "outcomes": "Co zrobiła reguła",
+        "version": "Wersja reguły",
+        "noOutcomes": "Brak decyzji dla tej wersji.",
+        "outcome": "{change, select, changed {Zmiana} cancelled {Anulowanie} other {Do sprawdzenia}} · {outcome, select, shadow {Próba} delivered {Dostarczono} other {Wyciszono}} · {count}",
+        "backfill": "Połącz starsze wspomnienia",
+        "backfillHint": "Łączy wspomnienia zapisane, zanim osoby, firmy i projekty stały się obiektami, z obiektem, który ich źródło wskazuje dokładnie, np. tym samym adresem e-mail. Nic nie jest zmieniane ani wysyłane.",
+        "progress": "Sprawdzono {scanned} · połączono {linked}",
+        "completed": "Zakończono",
+        "start": "Rozpocznij uzupełnianie",
+        "restart": "Rozpocznij od nowa",
+        "resume": "Wznów uzupełnianie",
+        "backfillFailed": "Nie udało się uruchomić uzupełniania lub sprawdzić postępu.",
+        "aliases": "Aliasy obiektu",
+        "undo": "Cofnij scalenie",
+        "undoNamed": "Cofnij scalenie z obiektem {name}",
+        "moreAliases": "Więcej aliasów",
+        "firstPage": "Pierwsza strona",
+        "mergeWith": "Scal z obiektem {name}",
+        "mergeHint": "Obie historie pojawią się tutaj. Cofnięcie przywróci każdy wpis do jego pierwotnego obiektu.",
+        "findAlias": "Szukaj aliasu",
+        "chooseAlias": "Wybierz obiekt",
+        "moreCandidates": "Więcej obiektów",
+        "merge": "Scal obiekty",
+        "mergeFailed": "Nie udało się zmienić aliasów. Odśwież obiekt i spróbuj ponownie.",
+        "modeHint": "{mode, select, off {Nic nie jest zapisywane ani wysyłane.} shadow {Liczy, co zostałoby wysłane, i niczego nie wysyła, żeby najpierw sprawdzić regułę.} other {Każdy odbiorca dostaje kartę w Skrzynce.}}",
+        "recipientsLabel": "Kto dostaje kartę",
+        "versionOption": "Wersja {version}"
+      },
+      "library": {
+        "scopeLabel": "Zakres pamięci",
+        "personal": "Osobista",
+        "organization": "Organizacyjna",
+        "objects": "Obiekty",
+        "searchObjects": "Szukaj obiektów",
+        "emptyObjects": "Brak pasujących obiektów",
+        "timeline": "Oś czasu",
+        "back": "Wróć do obiektów",
+        "effectiveDate": "Data obowiązywania",
+        "knowledgeDate": "Stan wiedzy na dzień",
+        "emptyTimeline": "Brak wpisów dla tej daty",
+        "unknown": "Brak danych",
+        "historical": "Wynik historyczny",
+        "firstPage": "Pierwsza strona",
+        "nextPage": "Następna strona",
+        "evidence": "Dowody",
+        "loadingEvidence": "Wczytywanie dowodów…",
+        "evidenceUnavailable": "Dowody niedostępne",
+        "withheld": "Część źródeł ma ograniczony dostęp.",
+        "sharedClaims": "Wspólna pamięć",
+        "searchShared": "Szukaj wspólnych wpisów",
+        "emptyClaims": "Brak wspólnych wpisów",
+        "sharedNotes": "Wspólne notatki",
+        "emptyNotes": "Brak wspólnych notatek",
+        "share": "Udostępnij",
+        "audience": "Odbiorcy",
+        "wholeOrganization": "Cała organizacja",
+        "confirmShare": "Potwierdź udostępnienie",
+        "shareFailure": "Nie udało się udostępnić wpisu.",
+        "published": "Udostępniono",
+        "close": "Zamknij",
+        "conflictsOnly": "Tylko konflikty",
+        "conflictPending": "Oczekuje na sprawdzenie",
+        "conflictPick": "Której wartości ma używać pamięć firmowa?",
+        "conflictConfirm": "Zatwierdź wartość",
+        "conflictResolved": "Konflikt pamięci rozstrzygnięty",
+        "conflictChanged": "Ten konflikt się zmienił. Sprawdź aktualne wartości.",
+        "gmailSource": "Gmail",
+        "webhookSource": "Podpisany webhook",
+        "previous": "Poprzednio: {statement}",
+        "validity": "Od {start} do {end}",
+        "shareHint": "Sprawdź odbiorców. Udostępniasz kopię tego wpisu.",
+        "kind": {
+          "all": "Wszystkie",
+          "person": "Osoby",
+          "company": "Firmy i klienci",
+          "project": "Projekty",
+          "commitment": "Zobowiązania"
+        }
       }
     },
     "admin": {
@@ -2947,7 +3144,6 @@
       "organizations2": "Organizacje",
       "overallStatus": "Stan ogólny",
       "personal": "Osobista",
-      "refresh2": "Odśwież",
       "resultCount": "{count, plural, one {1 wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
       "searchByEmailName": "Szukaj po e-mailu lub nazwie…",
       "serviceDatabase": "Baza danych",
@@ -3165,6 +3361,8 @@
       "modelSettings": "Ustawienia modelu",
       "monthlyUsd": "Miesięcznie ({currency})",
       "monthlyUsdHint": "Runy zatrzymują się, gdy ten agent wyda tyle w miesiącu kalendarzowym. Puste zostawia tylko limit organizacji.",
+      "hourlyPercent": "Godzinowa część budżetu miesięcznego (%)",
+      "hourlyPercentHint": "Przebiegi bez nadzoru - rutyny, obserwacje, wyzwalacze, harmonogramy - zatrzymują się do końca godziny, gdy agent wyda w niej tę część budżetu miesięcznego, a właściciel dostaje powiadomienie. Czaty działają dalej.",
       "namedMissing": "{name} (brak)",
       "agentUnavailable": "Agent niedostępny",
       "backToAgents": "Powrót do agentów",
@@ -3620,7 +3818,6 @@
       "lastSyncAt": "Ostatnia synchronizacja · {when}",
       "listFailedDescription": "Żądanie listy baz wiedzy nie powiodło się.",
       "listFailedTitle": "Nie udało się wczytać baz wiedzy",
-      "loadMore": "Wczytaj więcej",
       "loading": "Wczytywanie…",
       "name": "Nazwa",
       "never": "Nigdy",
@@ -3657,7 +3854,6 @@
       "search": "Szukaj",
       "showAllSources": "Pokaż wszystkie źródła ({count})",
       "showLess": "Pokaż mniej",
-      "showingOfTotal": "Pokazano {loaded} z {total, plural, one {1 dokumentu} few {# dokumentów} many {# dokumentów} other {# dokumentu}}",
       "status2": "Status",
       "syncSources": "Źródła synchronizacji",
       "syncSourcesFailedDescription": "Żądanie o źródła synchronizacji tej bazy nie powiodło się, więc nie wiadomo, czy jakieś ma.",
@@ -3791,7 +3987,9 @@
       "noRecordedAction": "Brak zapisanych działań",
       "assistantServices": "Asystent i rozmowy",
       "backgroundServices": "Usługi w tle",
-      "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli."
+      "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli.",
+      "removeFromOrganization": "Usuń z organizacji",
+      "removeMemberHint": "{name} od razu traci dostęp do tej organizacji. Konto i inne organizacje zostają."
     },
     "rag": {
       "active": "Aktywne",
@@ -3878,6 +4076,7 @@
       "currentVersion": "Bieżąca",
       "dearestAgent": "Wydaje najwięcej",
       "decidedByStandingConsent": "pominięte z góry dla konwersacji",
+      "decidedByPlan": "zatwierdzone razem z planem",
       "decisionApproved": "Zatwierdzono",
       "decisionExpired": "Wygasło",
       "decisionPending": "Oczekuje",
@@ -4101,6 +4300,7 @@
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
       "surfaceProactive": "Proaktywność",
+      "surfaceTable": "Tabela",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
       "evalCase": "Przypadek ewaluacji: {dataset} · {input}",
@@ -4147,6 +4347,8 @@
       "runResumedInChat": "Run wznowiony. Odpowiedź trafi też do czatu, w którym o to poproszono.",
       "alreadyContinuing": "Ten run jest już kontynuowany w swoim czacie.",
       "skillsUsed": "Użyte skille:",
+      "outcomes": "Wyniki",
+      "outcomeVerdict": "{verdict, select, good {dobry} bad {zły} other {neutralny}}",
       "skillVersion": "{onFork, select, yes {{name} · {fork} v{version}} other {{name} · v{version}}}",
       "unverifiedSender": "Niezweryfikowany",
       "anonymousRequester": "Anonimowy uczestnik",
@@ -4415,6 +4617,16 @@
       "notificationSearchHint": "Spróbuj nazwy zdarzenia lub słowa z jego opisu.",
       "notificationClearSearch": "Wyczyść wyszukiwanie",
       "notificationEventCount": "{count, plural, one {# zdarzenie} few {# zdarzenia} many {# zdarzeń} other {# zdarzenia}}",
+      "channelMenuLabel": "{channel, select, in_app {W aplikacji} email {E-mail} push {Push} other {{platform}}}: {state}",
+      "channelStateAll": "Wszystko włączone",
+      "channelStateNone": "Wszystko wyłączone",
+      "channelStateSome": "Włączone: {on} z {total}",
+      "channelTurnOn": "Włącz dla wszystkich zdarzeń",
+      "channelTurnOff": "Wyłącz dla wszystkich zdarzeń",
+      "channelTurnedOn": "{channel, select, in_app {W aplikacji} email {E-mail} push {Push} other {{platform}}}: włączono dla {count, plural, =1 {1 zdarzenia} one {# zdarzenia} few {# zdarzeń} many {# zdarzeń} other {# zdarzenia}}",
+      "channelTurnedOff": "{channel, select, in_app {W aplikacji} email {E-mail} push {Push} other {{platform}}}: wyłączono dla {count, plural, =1 {1 zdarzenia} one {# zdarzenia} few {# zdarzeń} many {# zdarzeń} other {# zdarzenia}}",
+      "channelAlwaysNote": "Alerty bezpieczeństwa, zmiany konfiguracji i wstrzymane zadania w tle zawsze docierają każdym kanałem. E-maile o budżecie, zatwierdzeniach i użyciu ustawisz w karcie powyżej.",
+      "undo": "Cofnij",
       "mobileAccountHint": "Korzystaj z AgenticOS na telefonie z tym samym kontem.",
       "openMobileApp": "Skonfiguruj aplikację mobilną",
       "help": "Ustawienia, które należą tylko do Ciebie: profil i logowanie, subskrypcje, pamięć, powiadomienia, klucze API oraz to, jak konsola i aplikacje zachowują się u Ciebie. Nikt inny w organizacji ich nie widzi.",
@@ -4423,7 +4635,11 @@
       "prefChannelBindingDecided": "Decyzje o powiązaniach",
       "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej.",
       "prefContentReported": "Zgłoszone wiadomości",
-      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami."
+      "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami.",
+      "prefTableCellsReview": "Komórki do sprawdzenia",
+      "prefTableCellsReviewTrigger": "Agent wypełniający kolumnę tabeli nie był pewny niektórych komórek. Wysyłane najwyżej raz dziennie na kolumnę, do osoby, której zmiana lub „Rozpocznij” rozpoczęły wypełnianie.",
+      "prefMemoryDeadlineChange": "Zmiany terminów w pamięci",
+      "prefMemoryDeadlineChangeTrigger": "Wspólne zobowiązanie, do którego masz dostęp, zmienia termin, zostaje anulowane lub wymaga sprawdzenia."
     },
     "tables": {
       "title": "Tabele",
@@ -4459,7 +4675,9 @@
         "tabs": {
           "table": "Tabela",
           "kanban": "Kanban",
-          "list": "Lista"
+          "list": "Lista",
+          "calendar": "Kalendarz",
+          "timeline": "Oś czasu"
         },
         "shareTitle": "Dostęp do {name}",
         "shareDescription": "Kto widzi i edytuje tę tabelę.",
@@ -4479,8 +4697,6 @@
         "viewSaved": "Zapisano widok.",
         "loadingMore": "Wczytywanie kolejnych rekordów…",
         "truncated": "Siatka przewija pierwsze 10 000 rekordów. Użyj filtra lub wyszukiwania, aby dotrzeć do pozostałych.",
-        "recordCount": "{count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}}",
-        "recordCountCapped": "{count, number}+ rekordów",
         "export": "Eksportuj",
         "import": "Importuj",
         "more": "Więcej akcji",
@@ -4488,6 +4704,17 @@
         "kanbanGroupHint": "Każda z jej opcji staje się torem, a przeciągnięcie karty między torami ją zmienia. Zapisz tablicę jako widok, żeby ją zachować.",
         "kanbanGroupBy": "Grupuj według",
         "kanbanNoGroupable": "Tablica grupuje rekordy według kolumny jednokrotnego wyboru, np. Stage. Ta tabela jeszcze takiej nie ma.",
+        "calendarDateTitle": "Ułóż rekordy według daty",
+        "calendarDateHint": "Wybierz kolumnę z datą, która umieszcza każdy rekord w dniu. Kalendarz zapisuje się jako widok, który możesz udostępnić.",
+        "calendarDateBy": "Kolumna z datą",
+        "calendarAskEditor": "Poproś kogoś, kto może edytować tę tabelę, o dodanie widoku kalendarza.",
+        "calendarNoDates": "Kalendarz układa rekordy według kolumny z datą, np. Termin. Ta tabela jeszcze jej nie ma.",
+        "timelineTitle": "Narysuj rekordy jako paski w czasie",
+        "timelineHint": "Wybierz kolumnę, w której zaczyna się każdy pasek, i tę, w której się kończy. Oś czasu zapisuje się jako widok, który możesz udostępnić.",
+        "timelineStart": "Początek",
+        "timelineEnd": "Koniec",
+        "timelineAskEditor": "Poproś kogoś, kto może edytować tę tabelę, o dodanie widoku osi czasu.",
+        "timelineNoDates": "Oś czasu rysuje rekordy od jednej kolumny z datą do drugiej tego samego typu, np. Start i Termin. Ta tabela nie ma jeszcze dwóch takich kolumn.",
         "kanbanAddColumn": "Dodaj kolumnę"
       },
       "views": {
@@ -4509,9 +4736,9 @@
         "deleteDescription": "Usunąć widok „{name}”? Tej operacji nie można cofnąć.",
         "makeShared": "Udostępnij wszystkim, którzy mogą otworzyć tabelę",
         "makePrivate": "Ustaw jako prywatny, widoczny tylko dla Ciebie",
-        "nowShared": "Udostępniono widok",
-        "nowPrivate": "Widok jest teraz prywatny",
         "groupedName": "Kanban według {column}",
+        "calendarName": "Kalendarz według {column}",
+        "timelineName": "Oś czasu według {column}",
         "defaultName": "Domyślny: {kind}",
         "defaultSaved": "Zapisano domyślny widok",
         "defaultHint": "Otwieraj ten widok domyślnie dla wszystkich z dostępem do tabeli. Zapisany widok będzie współdzielony.",
@@ -4521,9 +4748,7 @@
         "countCapped": "{count, number}+"
       },
       "noDescription": "Brak opisu.",
-      "readOnly": "Tylko odczyt",
       "archivedBadge": "Zarchiwizowana",
-      "statusActive": "Aktywna",
       "editedWhen": "edytowano {when}",
       "triggers": {
         "button": "Wyzwalacze",
@@ -4575,7 +4800,6 @@
         "created": "Dodano rekord.",
         "optionalFields": "{count, plural, one {# dodatkowe pole} few {# dodatkowe pola} many {# dodatkowych pól} other {# dodatkowego pola}}"
       },
-      "cardSize": "{records, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}} · {columns, plural, one {# kolumna} few {# kolumny} many {# kolumn} other {# kolumny}}",
       "archive": {
         "action": "Zarchiwizuj tabelę",
         "title": "Zarchiwizować {name}?",
@@ -4584,6 +4808,135 @@
         "noticeRestorable": "Jej rekordy można odczytać, ale nie zmienić. Przywróć tabelę, aby znów je zmieniać.",
         "noticeReadOnly": "Jej rekordy można odczytać, ale nie zmienić. Przywrócić ją może ktoś z uprawnieniem do edycji tej tabeli.",
         "restore": "Przywróć"
+      },
+      "home": {
+        "tabsLabel": "Czyje tabele",
+        "scope": {
+          "all": "Wszystkie tabele",
+          "mine": "Moje",
+          "organization": "Organizacja",
+          "agents": "Agenci",
+          "projects": "Projekty",
+          "shared": "Udostępnione mi"
+        },
+        "recent": "Ostatnie",
+        "templates": {
+          "note": {
+            "name": "Notatka",
+            "hint": "Strona z tagami"
+          },
+          "task_board": {
+            "name": "Tablica zadań",
+            "hint": "Do zrobienia, w toku, gotowe"
+          },
+          "calendar": {
+            "name": "Kalendarz",
+            "hint": "Wszystko z datą"
+          },
+          "roadmap": {
+            "name": "Roadmapa",
+            "hint": "Paski na osi czasu"
+          },
+          "crm": {
+            "name": "CRM",
+            "hint": "Firmy i transakcje"
+          },
+          "meeting_notes": {
+            "name": "Notatki ze spotkań",
+            "hint": "Notatki według daty i uczestników"
+          },
+          "blank": {
+            "name": "Pusta tabela",
+            "hint": "Zacznij od kolumn"
+          },
+          "sprint": {
+            "name": "Sprinty",
+            "hint": "Backlog, tablica i burndown",
+            "tableName": "Backlog",
+            "sprintsName": "Sprinty"
+          }
+        },
+        "column": {
+          "name": "Nazwa",
+          "belongsTo": "Należy do",
+          "views": "Widoki",
+          "size": "Rozmiar",
+          "lastChange": "Ostatnia zmiana"
+        },
+        "belongs": {
+          "me": "Ja",
+          "organization": "Organizacja",
+          "someone": "Ktoś",
+          "group": "Grupa: {name}",
+          "agent": "Agent: {name}",
+          "project": "Projekt: {name}"
+        },
+        "records": "{count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}}",
+        "untitled": "Bez tytułu",
+        "noRecords": "Brak rekordów",
+        "empty": {
+          "mine": "Nie masz jeszcze własnych tabel",
+          "organization": "Brak tabel organizacji",
+          "agents": "Brak tabel agentów",
+          "projects": "Brak tabel projektów",
+          "shared": "Nikt jeszcze nic ci nie udostępnił"
+        },
+        "pages": {
+          "title": "Strony",
+          "more": "Pasuje więcej stron; zawęź wyszukiwanie."
+        },
+        "chooseTitle": "Nowa tabela",
+        "chooseDescription": "Zacznij od pustej tabeli albo od szablonu."
+      },
+      "record": {
+        "untitled": "Rekord bez nazwy",
+        "openAsRow": "Otwórz jako wiersz",
+        "restored": "Przywrócono. Rekord ma teraz wersję {revision}.",
+        "activity": {
+          "title": "Aktywność",
+          "count": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+          "none": "Brak zmian",
+          "unknown": "Ktoś",
+          "created": "utworzył(a)",
+          "changed": "zmienił(a)",
+          "revision": "Wersja {revision}",
+          "empty": "puste",
+          "restore": "Przywróć",
+          "restoreTitle": "Przywrócić wersję {revision}?",
+          "restoreDescription": "Każde pole wróci do stanu z tej wersji. Przywrócenie jest osobną zmianą, więc i je można stąd cofnąć.",
+          "older": "Starsze zmiany nie są pokazane.",
+          "draftedBy": "szkic: {agent}",
+          "to": "na"
+        },
+        "comments": {
+          "title": "Komentarze",
+          "count": "{count, plural, one {# komentarz} few {# komentarze} many {# komentarzy} other {# komentarze}}",
+          "label": "Komentarz",
+          "placeholder": "Napisz komentarz. Działa Markdown.",
+          "send": "Skomentuj",
+          "reply": "Odpowiedz",
+          "edit": "Edytuj",
+          "save": "Zapisz",
+          "delete": "Usuń",
+          "edited": "edytowano",
+          "deleteTitle": "Usunąć ten komentarz?",
+          "deleteThread": "Odpowiedzi zostaną usunięte razem z nim.",
+          "deleteOne": "Tego nie da się cofnąć.",
+          "unreached": "Bez powiadomienia, bo nie mogą otworzyć tej tabeli: {names}",
+          "answering": "{agent} odpowiada…",
+          "notAnswered": "{agent} nie zdołał odpowiedzieć.",
+          "dismiss": "Zamknij",
+          "answerDraft": "Tę odpowiedź widzisz tylko ty, dopóki jej nie opublikujesz.",
+          "postAnswer": "Opublikuj odpowiedź",
+          "discardAnswer": "Odrzuć",
+          "anAgent": "Agent"
+        },
+        "linkedFrom": {
+          "title": "Odwołania",
+          "through": "{table} · {column}",
+          "project": "Projekt",
+          "more": "Linkuje tu więcej rekordów, niż widać."
+        }
       }
     },
     "workflows": {
@@ -4665,11 +5018,6 @@
       "startRunInputInvalid": {
         "notObject": "Wejście musi być obiektem JSON."
       },
-      "startRunJsonHint": "Dodaj pola wejściowe do wyzwalacza, aby wypełnić formularz zamiast pisać JSON.",
-      "startRunKeepInput": "Zachowaj to wejście dla runów testowych",
-      "startRunKeepInputHint": "Testuj draft używa tych wartości, dopóki ich nie zmienisz.",
-      "startRunKeepInputFiles": "Wejścia z plikami nie można zachować.",
-      "startRunSaving": "Zapisywanie draftu…",
       "cancel": "Anuluj",
       "runColumns": {
         "id": "ID runu",
@@ -4871,17 +5219,12 @@
       "runHint": "Uruchamia draft, a nie opublikowaną wersję (Ctrl lub Cmd + Enter)",
       "runPinnedCount": "{count, plural, one {# przypięty krok} few {# przypięte kroki} many {# przypiętych kroków} other {# przypiętego kroku}}",
       "runPinnedHint": "Przypięte kroki nie uruchamiają się w teście. Używają przypiętych danych.",
-      "runPinnedEdited": "Niektóre przypięte kroki zmieniono po przypięciu",
-      "runChangeTestInput": "Zmień wejście testowe",
       "runNeedsSteps": "Najpierw dodaj krok",
       "runBlockedByProblems": "{count, plural, one {Najpierw popraw # problem} few {Najpierw popraw # problemy} many {Najpierw popraw # problemów} other {Najpierw popraw # problemu}}",
       "liveRunTitle": "Run testowy",
       "liveRunSteps": "{count, plural, one {# krok gotowy} few {# kroki gotowe} many {# kroków gotowych} other {# kroku gotowego}}",
       "liveRunOpen": "Otwórz run",
       "liveRunClose": "Ukryj run",
-      "liveRunChanged": "Draft zmieniono od ostatniego runa",
-      "liveRunContinue": "Kontynuuj",
-      "liveRunContinueHint": "Uruchom draft od kroku, który się nie powiódł",
       "activeOn": "Aktywny",
       "activeOff": "Wstrzymany",
       "activeHintOn": "Jego wyzwalacz sam uruchamia runy. Wyłącz, aby go wstrzymać.",
@@ -4916,8 +5259,6 @@
       "runModeTest": "Wersja robocza (test)",
       "runModeStep": "Test kroku",
       "runModeStepNamed": "Test kroku · {step}",
-      "runModeContinued": "Draft (test) · kontynuowany",
-      "runModeContinuedNamed": "Draft (test) · kontynuowany od kroku {step}",
       "runModeReal": "Opublikowana",
       "runFilterAnyStatus": "Dowolny status",
       "runFilterAnyMode": "Dowolna wersja",
@@ -4958,8 +5299,6 @@
       "logFilterSince": "Zapisane",
       "logFilterAnySince": "Kiedykolwiek",
       "logIncludeTest": "Runy testowe",
-      "logLastRun": "Tylko ostatni run",
-      "logLastRunValue": "Ostatni run",
       "logTest": "test",
       "logPinned": "przypięty",
       "logsEmpty": "Nic jeszcze nie zalogowano",
@@ -5038,8 +5377,6 @@
       "runStepWaitingApproval": "Czeka na decyzję",
       "runStepWaitingQuestion": "Czeka na odpowiedź",
       "runRetryOf": "Ponowienie <run>{id}</run>",
-      "runReusedFrom": "Użyty ponownie z <run>{id}</run>",
-      "runStepsReused": "{count, plural, one {# krok użyty ponownie} few {# kroki użyte ponownie} many {# kroków użytych ponownie} other {# kroku użytego ponownie}}",
       "runCopyId": "Skopiuj pełne ID runu {id}",
       "runStartedBy": "Uruchomione przez {trigger}",
       "runDebug": "Debuguj w edytorze",
@@ -5219,7 +5556,23 @@
       "startRunSchema": "Oczekiwany schemat wejścia",
       "nameRequired": "Podaj nazwę workflow.",
       "startRunFileField": "Pliki pochodzą z zadania w aplikacji: otwórz aplikację, z której uruchamia się ten workflow, i dodaj je tam.",
-      "startRunFileUpload": "Dokumenty, arkusze, tekst i obrazy. Przebieg zachowuje własną kopię."
+      "startRunFileUpload": "Dokumenty, arkusze, tekst i obrazy. Przebieg zachowuje własną kopię.",
+      "startRunJsonHint": "Dodaj pola wejściowe do wyzwalacza, aby wypełnić formularz zamiast pisać JSON.",
+      "startRunKeepInput": "Zachowaj to wejście dla runów testowych",
+      "startRunKeepInputHint": "Testuj draft używa tych wartości, dopóki ich nie zmienisz.",
+      "startRunKeepInputFiles": "Wejścia z plikami nie można zachować.",
+      "startRunSaving": "Zapisywanie draftu…",
+      "runPinnedEdited": "Niektóre przypięte kroki zmieniono po przypięciu",
+      "runChangeTestInput": "Zmień wejście testowe",
+      "liveRunChanged": "Draft zmieniono od ostatniego runa",
+      "liveRunContinue": "Kontynuuj",
+      "liveRunContinueHint": "Uruchom draft od kroku, który się nie powiódł",
+      "runModeContinued": "Draft (test) · kontynuowany",
+      "runModeContinuedNamed": "Draft (test) · kontynuowany od kroku {step}",
+      "logLastRun": "Tylko ostatni run",
+      "logLastRunValue": "Ostatni run",
+      "runReusedFrom": "Użyty ponownie z <run>{id}</run>",
+      "runStepsReused": "{count, plural, one {# krok użyty ponownie} few {# kroki użyte ponownie} many {# kroków użytych ponownie} other {# kroku użytego ponownie}}"
     },
     "adminApns": {
       "title": "Powiadomienia na iPhone'a",
@@ -5260,12 +5613,12 @@
       "transport": "Nie można połączyć się z kolektorem. Kolejny heartbeat spróbuje za godzinę.",
       "rejected": "Kolektor odrzucił raport. Sprawdź konfigurację i wersję protokołu.",
       "scope": "Co godzinę stan i wersja instalacji, przedziały aktywności z 30 dni, grupy błędów uruchomień/zadań/ingestii oraz pseudonimowa aktywność web/desktop/mobile. Bez rozmów, promptów, plików, kluczy, nazw kont i adresów e-mail. Tylko przybliżony kraj/region; zdarzenia 7 dni, aktywność dzienna i agregaty 90 dni.",
-      "disable": "Aby wyłączyć, ustaw poniższą wartość w plikach .env backendu i frontendu oraz uruchom usługi ponownie:"
+      "disable": "Aby wyłączyć, ustaw poniższą wartość w plikach .env backendu i frontendu oraz uruchom usługi ponownie:",
+      "disableTitle": "Wyłączenie diagnostyki"
     },
     "adminUpdates": {
       "title": "Aktualizacje aplikacji",
-      "hint": "Serwer Compose · administrator wdrożenia",
-      "installed": "Zainstalowana: {version}",
+      "hint": "Tylko administratorzy wdrożenia",
       "available": "Dostępna jest wersja {version}",
       "releaseUnavailable": "Informacje o wydaniach są chwilowo niedostępne.",
       "latestInstalled": "Brak informacji o nowszym stabilnym wydaniu.",
@@ -5275,9 +5628,6 @@
       "downtime": "Zarezerwuj przynajmniej pięć minut przerwy; czas migracji zależy od bazy. Przygotowanie pozostawia bieżącą wersję uruchomioną.",
       "reconnecting": "API może się restartować. Updater działa niezależnie; ponawiam połączenie…",
       "statusUnavailable": "Nie można odczytać stanu. Odśwież go przed rozpoczęciem kolejnej operacji.",
-      "agentOffline": "Lokalny updater jest niedostępny",
-      "setupTitle": "Podłącz ten serwer jednorazowo",
-      "setupHint": "Zainstaluj updater na hoście i włącz opcjonalną nakładkę Compose. API otrzymuje tylko lokalny socket i nie wykonuje poleceń Dockera.",
       "setupGuide": "Instalacja i odzyskiwanie",
       "backupSaved": "Identyfikator kopii:",
       "failure": "Operacja zatrzymana: {reason}",
@@ -5309,7 +5659,63 @@
         "failed": "Zatrzymana · wymagana interwencja",
         "cancelled": "Anulowana"
       },
-      "loading": "Sprawdzanie wersji…"
+      "loading": "Sprawdzanie wersji…",
+      "installedLabel": "Zainstalowana wersja",
+      "connected": "Połączony",
+      "notResponding": "Nie odpowiada",
+      "notConnected": "Niepołączony",
+      "setupInstall": "Aby aktualizować z tej strony, zainstaluj raz updater na serwerze, z katalogu AgenticOS. Podaj własną ścieżkę, nazwę projektu Compose i proxy (nginx lub traefik, jak PROXY w backend/.env):",
+      "setupConnect": "Potem dodaj tę linię do backend/.env i uruchom ponownie API i workera. Wdrożenia przez make prod lub scripts/deploy.sh zachowają połączenie:",
+      "scheduledFor": "Start {time}",
+      "refused": "Updater odmówił: {reason}",
+      "methods": {
+        "updater": {
+          "title": "Updater na serwerze",
+          "hint": "Przygotuj wydanie, zrób kopię i zastosuj je z tej strony. Nic nie zostanie zastosowane bez Twojego potwierdzenia."
+        },
+        "offline": {
+          "title": "Updater na serwerze",
+          "hint": "API jest podłączone do gniazda updatera, ale usługa nie odpowiada. Sprawdź ją na serwerze:"
+        },
+        "desktop": {
+          "title": "Aplikacja desktopowa",
+          "hint": "Ta przestrzeń działa na tym komputerze i założyła ją aplikacja desktopowa AgenticOS. Najpierw zaktualizuj aplikację, potem wybierz w jej menu Update local workspace…. Przed restartem zapisuje kopię bazy, plików i kluczy."
+        },
+        "pipeline": {
+          "title": "Pipeline wdrożeniowy",
+          "hint": "Wydania trafiają na ten serwer przez Twój pipeline. Uruchom go tam; ta strona go nie uruchamia."
+        },
+        "none": {
+          "title": "Updater na serwerze",
+          "hint": "Ten serwer aktualizuje ten, kto go wdrożył. Updater obsługuje jeden serwer Linux z systemd i Docker Compose; inne konfiguracje korzystają z pipeline'u."
+        }
+      },
+      "reasons": {
+        "insufficient_disk": "za mało miejsca na dysku na kopie i obrazy.",
+        "checkout_modified": "katalog na serwerze ma lokalne zmiany. Najpierw je zatwierdź lub odrzuć.",
+        "checkout_changed": "po przygotowaniu serwer został wdrożony inną drogą. Przygotuj aktualizację ponownie.",
+        "not_newer": "ta wersja nie jest nowsza od zainstalowanej.",
+        "invalid_release": "to nie jest opublikowane stabilne wydanie.",
+        "unsupported_release": "updater nie może zainstalować tego wydania.",
+        "unsupported_docker_version": "wymagany Docker Engine 24 i Compose 2.24 lub nowsze.",
+        "unsupported_configuration": "updater nie obsługuje konfiguracji tego serwera.",
+        "proxy_mismatch": "updater zainstalowano dla innego proxy niż PROXY w backend/.env. Zainstaluj go ponownie z pasującym --proxy.",
+        "multi_host_requires_pipeline": "workery działają na więcej niż jednym hoście. Użyj pipeline'u wdrożeniowego.",
+        "custom_media_requires_pipeline": "pliki leżą poza domyślnym katalogiem media. Użyj pipeline'u wdrożeniowego.",
+        "external_storage_requires_pipeline": "pliki leżą poza tym serwerem. Użyj pipeline'u wdrożeniowego.",
+        "infrastructure_change_requires_pipeline": "to wydanie zmienia obrazy infrastruktury. Użyj pipeline'u wdrożeniowego.",
+        "removed_services_require_pipeline": "to wydanie usuwa usługi. Użyj pipeline'u wdrożeniowego.",
+        "drain_timeout": "trwająca praca nie skończyła się w 15 minut. Nic nie zmieniono; spróbuj później.",
+        "backup_failed": "kopia zapasowa się nie powiodła.",
+        "health_failed": "nowa wersja nie przeszła kontroli zdrowia.",
+        "interrupted": "updater zatrzymał się w trakcie operacji.",
+        "manual_recovery_required": "nie udało się ponownie uruchomić poprzedniej wersji. Przywróć ją na serwerze.",
+        "operation_active": "inna aktualizacja już trwa.",
+        "cannot_cancel": "rozpoczętej aktualizacji nie można anulować.",
+        "invalid_schedule": "wybierz termin w ciągu najbliższych siedmiu dni.",
+        "command_failed": "polecenie na serwerze się nie powiodło. Zobacz journalctl -u agenticos-updater.",
+        "operation_failed": "operacja się nie powiodła. Zobacz journalctl -u agenticos-updater."
+      }
     },
     "skills": {
       "allCategories": "Wszystkie kategorie",
@@ -5711,21 +6117,17 @@
     "saving": "Zapisywanie…",
     "schedule": "Harmonogram",
     "search": {
-      "allBases": "Wszystkie bazy wiedzy",
       "button": "Szukaj",
       "failedDescription": "Żądanie wyszukiwania nie powiodło się, więc nie wiadomo, czy cokolwiek pasuje.",
       "failedTitle": "Nie udało się wykonać wyszukiwania",
-      "noBases": "Utwórz bazę wiedzy i prześlij dokumenty. Ich treść będzie można przeszukiwać tutaj.",
       "noResults": "Brak wyników",
-      "noResultsHint": "Spróbuj innego zapytania albo innej bazy wiedzy",
+      "noResultsHint": "Spróbuj innych słów albo zadaj pytanie.",
       "page": "s.{page}",
-      "placeholder": "Przeszukaj swoje bazy wiedzy...",
+      "placeholder": "Szukaj w tej bazie wiedzy...",
       "resultCount": "{count, plural, =0 {Brak wyników} =1 {1 wynik} few {# wyniki} other {# wyników}} · {ms} ms",
       "retry": "Spróbuj ponownie",
-      "scopeLabel": "Zakres wyszukiwania",
       "searching": "Szukam...",
       "openFile": "Otwórz {name}",
-      "noBasesTitle": "Dodaj wiedzę do wyszukiwania",
       "queryLabel": "Zapytanie",
       "idleTitle": "Znajdź źródło odpowiedzi",
       "idleDescription": "Wpisz temat lub zadaj pytanie. Wyniki prowadzą do oryginalnych dokumentów, aby można było sprawdzić źródło."
@@ -6177,6 +6579,7 @@
           "workflow": "Workflow",
           "follow_ups": "Następne kroki",
           "proactive": "Proaktywność",
+          "table": "Tabela",
           "whatsapp": "WhatsApp"
         },
         "empty": {
@@ -6759,7 +7162,7 @@
         "chat": "Zapytaj AgenticOS o cokolwiek w twojej pracy.",
         "routine": "Niech agent robi zadanie według harmonogramu.",
         "connection": "Poczta, kalendarz albo pliki - na twoim własnym koncie.",
-        "agent": "Architect zbuduje go razem z tobą.",
+        "agent": "AgenticOS zbuduje go razem z tobą.",
         "publish": "Żeby ludzie mogli z niego korzystać w czacie i w kanałach.",
         "knowledge": "Dokumenty, z których odpowiada.",
         "channel": "Slack, Teams, Telegram, Mattermost, Discord albo Matrix, WhatsApp."
@@ -7185,9 +7588,7 @@
     "publicLiveDataConfirmWhy": "Każdy, kto ma publiczny link do strony, i każda witryna, która ją osadza, zobaczy jej dane tabel bez logowania. Nic nie jest pokazywane, dopóki właściciel strony albo Owner lub Admin tego nie potwierdzi. Strony potwierdzone wcześniej znów od razu pokażą swoje dane.",
     "publicLiveDataConfirm": "Zezwól",
     "proactive": {
-      "budgetTitle": "Budżet i limity",
       "budgetHint": "Miesięczny limit pracy w tle dla każdego członka.",
-      "deliveryTitle": "Harmonogram dostarczania",
       "deliveryHint": "Wybierz, kiedy uruchamiać sugestie i podsumowania niepilnych wyników monitoringu. Obowiązuje strefa czasowa danego członka.",
       "unsavedChanges": "Masz niezapisane zmiany",
       "discardChanges": "Odrzuć zmiany",
@@ -7197,7 +7598,6 @@
       "nightlyHint": "Proponuj rutyny, agentów i zmiany profilu na podstawie ostatnich rozmów i pamięci. Nie przegląda skrzynek pocztowych. Utworzenie proponowanej rutyny wymaga potwierdzenia użytkownika.",
       "model": "Model",
       "modelHint": "Tylko do proponowania usprawnień na podstawie rozmów. Monitorowanie używa modelu wybranego agenta.",
-      "modelRequired": "Przed włączeniem wybierz model, na którym ma działać.",
       "label": "Limit na osobę ({currency} miesięcznie)",
       "days": "Dni",
       "timing": "Kiedy",
@@ -7223,7 +7623,8 @@
       "switchOrganizationHint": "Przełącz się na tę organizację przed konfiguracją proaktywności, aby korzystać z jej profili modeli i kluczy.",
       "switchOrganization": "Przełącz na {name}",
       "runAttribution": "Sugestie używają osobnego modelu, a monitoring — modelu wybranego agenta. Obie funkcje współdzielą miesięczny budżet pracy w tle na członka.",
-      "summary": "Sugestie, monitoring i harmonogram dostarczania."
+      "summary": "Sugestie, monitoring i harmonogram dostarczania.",
+      "waitingForModel": "Sugestie są włączone, ale czekają na model. Dopóki go nie wybierzesz, poranny briefing raz dziennie przypomina o tym osobom, które mogą go wybrać."
     },
     "systemAgents": {
       "configure": "Model i budżet",
@@ -7235,7 +7636,6 @@
       "budget": "Budżet miesięczny ({currency})",
       "noBudget": "Bez własnego limitu",
       "invalid": "Podaj liczbę równą zero lub większą.",
-      "modelRequired": "Wybierz model tej roli, zanim ją włączysz.",
       "save": "Zapisz",
       "saved": "Zapisano",
       "savedOff": "Wyłączono",
@@ -7263,7 +7663,7 @@
     "agentsPerChatFailed": "Nie udało się zmienić liczby agentów w jednym czacie",
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
     "routineTrustDescription": "Czy rutyna może używać przyszłych narzędzi i źródeł swojego agenta bez ponownego przeglądu przez jej twórcę.",
-    "routineTrustHint": "Gdy to jest włączone, ktoś, kto może decydować o zatwierdzeniach, może pozwolić rutynie harmonogramu podążać za agentem: konta organizacji, narzędzia i źródła, które agent zyska później, są używane bez nowego przeglądu. Konta osobiste nadal wymagają przeglądu, a twórca dostaje powiadomienie o rozszerzeniu dostępu. Domyślnie wyłączone.",
+    "routineTrustHint": "Gdy to jest włączone, ktoś, kto może decydować o zatwierdzeniach, może pozwolić rutynie harmonogramu podążać za agentem: konta organizacji, narzędzia i źródła, które agent zyska później, są używane bez nowego przeglądu. Konta osobiste nadal wymagają przeglądu, a twórca dostaje powiadomienie o rozszerzeniu dostępu. Domyślnie włączone.",
     "routineTrustAllowed": "Rutyny mogą teraz ufać swojemu agentowi",
     "routineTrustForbidden": "Rutyny nie mogą już ufać swojemu agentowi",
     "routineTrustFailed": "Nie udało się zmienić, czy rutyny mogą ufać swojemu agentowi",
@@ -7659,6 +8059,10 @@
       "create-event-source": {
         "title": "Utwórz nowe źródło",
         "body": "Każde źródło zdarzeń ma jeden URL webhooka. Workflowy i rutyny subskrybują źródło."
+      },
+      "create-memory": {
+        "title": "Dodaj wpis pamięci",
+        "body": "Zapisz fakt, preferencję lub decyzję w otwartej bibliotece."
       }
     },
     "steps": {
@@ -8009,6 +8413,10 @@
       "kb-ingestion": {
         "title": "Edytuj bazę wiedzy",
         "body": "Nazwa, provider embeddingów, klucz i adres oraz sposób parsowania dokumentów. Model zostaje taki jak przy tworzeniu; zmiany parsowania dotyczą nowych plików."
+      },
+      "kb-search": {
+        "title": "Wypróbuj wyszukiwanie",
+        "body": "Zadaj pytanie tak, jak zadałby je agent, i zobacz fragmenty, które by dostał, z ocenami i stronami, z których pochodzą - zanim jakiś agent zacznie na nich polegać."
       },
       "kb-sync": {
         "title": "Trzymaj w synchronizacji",
@@ -8453,7 +8861,7 @@
       },
       "tables-catalog": {
         "title": "Twoje tabele",
-        "body": "Każda tabela, którą możesz otworzyć: Twoje własne i te udostępnione Tobie. Każda przechowuje typowane rekordy, które czytają i zapisują ludzie, agenci i integracje."
+        "body": "Ostatnie: wszystko, co możesz otworzyć w tej zakładce, od najnowszej zmiany, z tym, do czego należy, jakie ma widoki, ile ma rekordów i kto zmienił je ostatni. Przypnij tabelę, żeby trzymać ją na górze z podglądem na żywo."
       },
       "tables-new": {
         "title": "Uporządkowane rekordy",
@@ -8461,15 +8869,15 @@
       },
       "table-columns": {
         "title": "Jej kolumny",
-        "body": "Dodaj kolumnę, zmień jej nazwę, wybierz typ i to, czy jest opcjonalna, albo zarchiwizuj tę, której już nie używasz. Każdy zapis to nowa wersja schematu, a rekordy zachowują swoje wartości."
+        "body": "Columns jest w tym menu. Dodaj kolumnę, zmień jej nazwę, wybierz typ i to, czy jest opcjonalna, albo zarchiwizuj tę, której już nie używasz. Każdy zapis to nowa wersja schematu, a rekordy zachowują swoje wartości."
       },
       "table-triggers": {
         "title": "Gdy przybędzie rekord",
         "body": "Uruchamiaj opublikowany workflow dla każdego rekordu dodanego do tej tabeli, niezależnie od tego, jak go dodano. Wybierz filtrami, które rekordy go uruchamiają, i od czego startuje jego run."
       },
       "table-view-tabs": {
-        "title": "Trzy sposoby patrzenia",
-        "body": "Te same rekordy jako tabela, jako tablica kanban pogrupowana według kolumny typu Wybór pojedynczy albo jako lista. Zapisz widok, żeby zachować jego filtry, sortowanie i grupowanie."
+        "title": "Pięć sposobów patrzenia",
+        "body": "Te same rekordy jako tabela, jako tablica kanban pogrupowana według kolumny typu Wybór pojedynczy, jako lista, w kalendarzu według kolumny z datą albo jako paski na osi czasu. Zapisz widok, żeby zachować jego filtry, sortowanie i grupowanie."
       },
       "flow-table-create": {
         "title": "Utwórz tabelę",
@@ -9066,6 +9474,31 @@
       "org-reports": {
         "title": "Zgłoszone wiadomości",
         "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
+      },
+      "tables-start-with": {
+        "title": "Zacznij od szablonu",
+        "body": "Notatka, kalendarz, roadmapa, CRM albo notatki ze spotkań powstają w jednym kroku, od razu z kolumnami i widokami. Tablica zadań otwiera Twoją własną tablicę."
+      },
+      "table-record-comments": {
+        "title": "Rozmowa o rekordzie",
+        "body": "Komentuj tutaj, odpowiadaj w wątku albo wspomnij kogoś przez @, żeby dać mu znać. Każdy, kto może otworzyć tabelę, może czytać i komentować."
+      },
+      "table-record-activity": {
+        "title": "Każda zmiana i droga powrotu",
+        "body": "Kto lub co zmieniło rekord, które pola i z czego. Przywróć dowolną wcześniejszą wersję: przywrócenie jest osobną zmianą."
+      },
+      "memory-create-claim": {
+        "title": "Dodaj wpis pamięci",
+        "body": "Zapisz fakt, preferencję lub decyzję w otwartej bibliotece."
+      },
+      "memory-create-note": {
+        "title": "Dodaj notatkę",
+        "body": "Napisz notatkę w Markdown. Przy notatce osobistej wybierz agenta, który będzie z niej korzystać."
+      },
+      "flow-memory-open": {
+        "title": "Otwórz formularz pamięci",
+        "body": "Opisz fakt i w razie potrzeby dodaj typowaną wartość lub datę obowiązywania.",
+        "absent": "Otwórz listę faktów w bibliotece osobistej lub przejdź do biblioteki organizacji, którą możesz edytować."
       }
     },
     "chooseLanguage": "Język",
@@ -10128,7 +10561,8 @@
     "forgetMemberConfirm": "Każdy agent w tej organizacji zapomni, co zanotował o {name}. Rozmowy tej osoby zostają nietknięte.",
     "forgetNamed": "Zapomnij, co agenci wiedzą o {name}",
     "forgetTitle": "Co agenci o Tobie pamiętają",
-    "forgottenToast": "{count, plural, =0 {Nie było nic do zapomnienia} one {Zapomniano 1 wpis} few {Zapomniano # wpisy} many {Zapomniano # wpisów} other {Zapomniano # wpisu}}"
+    "forgottenToast": "{count, plural, =0 {Nie było nic do zapomnienia} one {Zapomniano 1 wpis} few {Zapomniano # wpisy} many {Zapomniano # wpisów} other {Zapomniano # wpisu}}",
+    "forgetMemberAction": "Zapomnij"
   },
   "avatarColor": {
     "auto": "Kolor automatyczny",
@@ -10219,8 +10653,6 @@
     "empty": "Ten agent działa tylko wtedy, gdy ktoś do niego napisze.",
     "paused": "Wstrzymany",
     "created": "Wyzwalacz utworzony",
-    "pausedToast": "Wyzwalacz wstrzymany",
-    "resumedToast": "Wyzwalacz wznowiony",
     "runningNow": "Uruchamiam teraz",
     "removed": "Wyzwalacz usunięty",
     "newSchedule": "Nowy harmonogram",
@@ -11519,7 +11951,6 @@
     "voiceLanguageInherit": "Dziedzicz ({language})",
     "voiceLanguageAuto": "wykrywanie automatyczne",
     "voiceLanguageOption": "{name} ({code})",
-    "voiceNoteChannelsOnly": "Dyktowanie w czacie do tego agenta rozpoznaje przeglądarka, więc provider poniżej zmienia tylko transkrypcję wiadomości głosowych wysyłanych do jego botów kanałowych.",
     "voiceNoteNoProvider": "Ani organizacja, ani ten agent nie mają providera zamiany mowy na tekst, więc tekst rozpoznaje przeglądarka, dopóki nie wybierzesz go tutaj.",
     "embedDictation": "Wprowadzanie głosowe",
     "embedDictationOff": "Wyłączone",
@@ -11593,6 +12024,8 @@
     "codeMode": "Tryb kodu",
     "codeModeHint": "Agent wywołuje narzędzia z jednego krótkiego skryptu Pythona w sandboksie - pętle, warunki, wiele wywołań naraz - zamiast jednej tury modelu na wywołanie. Opłaca się przy przechodzeniu przez rekordy albo rozsyłaniu zapytań po serwerze MCP. Narzędzia wymagające zatwierdzenia pozostają zwykłymi wywołaniami.",
     "codeModeMaxCalls": "Wywołań narzędzi na skrypt",
+    "unattendedApprovalWait": "Czekaj na zatwierdzenie, gdy nikt nie śledzi przebiegu",
+    "unattendedApprovalHint": "W rutynie, obserwacji, wyzwalaczu lub harmonogramie wywołanie wymagające zatwierdzenia wstrzymuje przebieg, aż osoba zdecyduje. Wyłączone: wywołanie zostaje od razu odrzucone, a agent kończy pracę i umieszcza w odpowiedzi to, co by wysłał lub zapisał. Czaty, API i workflowy zawsze czekają.",
     "speechProvider": "Provider",
     "speechProviderPlaceholder": "Wybierz providera",
     "speechProviderDetail": "Providerzy z katalogu mowy, których klucz może przechowywać vault.",
@@ -11651,6 +12084,7 @@
     "newStarter": "Nowa pierwsza wiadomość",
     "addStarter": "Dodaj",
     "platformConditionalApproval": "Zmiany zadań nadal wymagają zgody, gdy mogą uruchomić lub przeplanować pracę agenta. Możesz też wymagać potwierdzenia każdej innej zmiany wersji roboczej lub rekordu.",
+    "platformWaivableApproval": "Niektóre narzędzia, które zawsze pytają, na przykład własne rutyny tej osoby, testy i pliki projektu, można ustawić tak, by działały bez pytania. Działają wtedy bez pytania tylko w rozmowie z tą osobą; rutyny, workflowy, czaty grupowe i delegaci nadal pytają.",
     "platformAlwaysAsksBadge": "zawsze wymaga potwierdzenia",
     "platformUngatedBadge": "własne ustawienie, bez zgody",
     "noKeyForEndpoint": "Bez klucza - endpoint go nie wymaga",
@@ -11839,6 +12273,7 @@
     "noteForAdministrator": "Uwaga dla administratora",
     "noteForAdministratorPlaceholder": "Dlaczego {bot} ma odpowiadać klientom tym agentem",
     "sendRequest": "Wyślij prośbę",
+    "savingModel": "Zapisywanie…",
     "attachmentReader": "Czytanie załączników czatu",
     "attachmentReaderBuiltin": "Wbudowany czytnik",
     "attachmentReaderNone": "Nie czytaj: agent dostaje sam plik",
@@ -12306,10 +12741,6 @@
       "blocked_domains": {
         "title": "Zablokowane domeny",
         "description": "Same nazwy hostów, których agent nigdy nie może pobierać, dopasowanie dokładne."
-      },
-      "named_pages_without_approval": {
-        "title": "Pobieraj bez pytania stronę, którą podała osoba",
-        "description": "Gdy pobieranie wymaga zgody, strona, której dokładny adres osoba napisała w tej rozmowie, jest pobierana bez pytania. Inna strona w tej samej witrynie nadal wymaga zgody, podobnie jak przekierowanie do innej witryny."
       }
     },
     "web_research": {
@@ -12355,7 +12786,7 @@
       },
       "wait_seconds": {
         "title": "Czekanie na run (sekundy)",
-        "description": "Jak długo run_workflow czeka na zakończenie runu, zanim zwróci jego id do odczytania później."
+        "description": "Jak długo każde wywołanie czeka na zakończenie runu, zanim zwróci jego id do odczytania później."
       }
     },
     "artifacts": {
@@ -13313,7 +13744,6 @@
     "noProject": "Bez projektu",
     "noProjectHint": "Zwykły czat",
     "manageProjects": "Nowy projekt lub wszystkie",
-    "leaveProject": "Zacznij poza {name}",
     "apps": "Aplikacje",
     "noAppsYet": "W tym projekcie nie powstała jeszcze żadna aplikacja",
     "noAppsHint": "Aplikacja, którą agent opublikuje w jednym z czatów projektu - raport, dashboard - pojawi się tutaj.",
@@ -13436,7 +13866,14 @@
       "kind": "Typ zasobu",
       "addSelected": "Dodaj wybrane ({count})",
       "filterHint": "Wybierz projekt, aby przefiltrować ten katalog.",
-      "noMatches": "Brak pasujących zasobów."
+      "noMatches": "Brak pasujących zasobów.",
+      "kinds": {
+        "agent": "Agenci",
+        "workflow": "Workflowy",
+        "app": "Aplikacje",
+        "table": "Tabele"
+      },
+      "added": "Dodano"
     },
     "runs": {
       "title": "Runy workflowów",
@@ -13516,7 +13953,7 @@
       }
     },
     "advancedTitle": "Szczegóły interfejsu",
-    "advancedHint": "Efekt podczas dyktowania i wygląd kroków workflow."
+    "advancedHint": "Ruch, efekt podczas dyktowania i wygląd kroków workflow."
   },
   "agentTemplates": {
     "browse": "Szablony agentów",
@@ -13585,7 +14022,7 @@
     "kind": {
       "approvalRequested": "Agent {agent} czeka na Twoje zatwierdzenie",
       "approvalRequestedInWorkflow": "Agent {agent} czeka na Twoje zatwierdzenie w workflow {workflow}",
-      "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
+      "budgetExceeded": "Agent {agent} zatrzymał się: wyczerpał się {scope, select, agent {jego miesięczny budget} hour {jego godzinowy budget} group {miesięczny budget działu} department {miesięczny budget działu {department}} organization {miesięczny budget organizacji} other {limit wydatków}} (wydano {spent} z {limit})",
       "budgetWarning": "Dział {group} wykorzystał {share}% miesięcznego budgetu {limit}.",
       "workflowApproval": "Potrzebne zatwierdzenie: {title}",
       "workflowQuestion": "{agent} zadaje Ci pytanie w przepływie {workflow}",
@@ -13622,6 +14059,12 @@
       "capabilityRequested": "{requester} prosi o {capability} w agencie {agent}: {reason}",
       "suggestionsReady": "AgenticOS ma dla Ciebie {count, plural, one {nową sugestię} few {# nowe sugestie} many {# nowych sugestii} other {# nowej sugestii}}.",
       "briefing": "Twoje obserwacje znalazły {count, plural, one {# nową rzecz} few {# nowe rzeczy} many {# nowych rzeczy} other {# nowej rzeczy}}.",
+      "morning": "Poranny briefing: {parts}.",
+      "morningFindings": "znalezione przez obserwacje: {count}",
+      "morningWaiting": "czeka na ciebie: {count}",
+      "morningFinished": "zakończone w nocy: {count}",
+      "morningProblems": "nieudane lub zatrzymane w nocy: {count}",
+      "morningLearned": "nowe w twojej pamięci: {count}",
       "ingestionFailed": "Nie udało się zaindeksować pliku „{file}”: {error}",
       "syncCompleted": "Synchronizacja „{collection}” zakończona: zaindeksowano {ingested}, zaktualizowano {updated}, pominięto {skipped}, usunięto {removed}, nieudane {failed}.",
       "syncFailed": "Synchronizacja {named, select, yes {„{collection}”} other {źródła bez kolekcji}} nie powiodła się: {error}",
@@ -13631,6 +14074,8 @@
       "resourceShared": "„{name}” udostępniono grupie {group}.",
       "conversationShared": "{by} udostępnia Ci {titled, select, yes {„{title}”} other {rozmowę}}.",
       "mentioned": "{by} wspomina Cię w {titled, select, yes {„{title}”} other {rozmowie}}.",
+      "commentMentioned": "{by} wspomina Cię w komentarzu do „{record}”.",
+      "tableCellsReview": "Komórki kolumny „{column}” w „{table}” czekają na Twoje sprawdzenie: {count}.",
       "mcpServerDown": "Serwer MCP {server} przestał odpowiadać. Agenci z nim powiązani działają bez jego narzędzi, dopóki nie wróci.",
       "mcpServerRecovered": "Serwer MCP {server} znów odpowiada.",
       "verdict": {
@@ -13682,7 +14127,9 @@
         "configurationChanged": "Ustawienia wdrożenia zmieniono w ciągu minuty więcej razy, niż ta skrzynka pokazuje osobno. Każda zmiana jest w dzienniku audytu.",
         "backgroundTaskPaused": "W ciągu minuty wstrzymano więcej rodzajów zadań w tle, niż ta skrzynka pokazuje osobno. Każdy jest na stronie Zadania w tle."
       },
-      "routineAccessExpanded": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} ufa swojemu agentowi i teraz sięga także do: {sources}"
+      "routineAccessExpanded": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} ufa swojemu agentowi i teraz sięga także do: {sources}",
+      "memoryDeadlineChange": "{name} · {change, select, changed {Zmiana terminu} cancelled {Anulowano termin} other {Termin do sprawdzenia}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Podpisany webhook} other {Zatwierdzona pamięć}}",
+      "briefingNeedsModel": "Sugestie są włączone, ale nie wybrano jeszcze modelu. Wybierz go w AI i usługach."
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
@@ -13874,9 +14321,6 @@
     "conditionWrite": "Zapisz jako wyrażenie",
     "dataSourceButton": "Dane",
     "dataSourceWhole": "wszystko, co przekazuje",
-    "dataSourceSearch": "Szukaj kroków i pól",
-    "dataSourceNoMatch": "Brak wyników.",
-    "dataSourceFieldFolds": "Pola {field}",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
     "dataSourceClear": "Zamiast tego wpisz {field}",
@@ -14110,16 +14554,6 @@
     "quickLogNoOutputs": "Wybierz co najmniej jedno wyjście.",
     "quickLogNoPorts": "Ten krok nie ma wyjść, więc zapisuje wiersz tylko przy błędzie.",
     "quickLogMark": "Zapisuje wiersz logu",
-    "quickLogInsert": "Wstaw wartość",
-    "quickLogSuggestions": "Wartości do użycia",
-    "quickLogStep": "Nazwa kroku",
-    "quickLogOutcome": "Wyjście, którym zakończył",
-    "quickLogOutput": "Całe wyjście",
-    "quickLogInput": "Całe wejście",
-    "quickLogError": "Błąd",
-    "quickLogInputField": "Wejście · {type}",
-    "quickLogField": "Wyjście · {type}",
-    "quickLogFieldUntyped": "Wyjście",
     "menuSwitchOff": "Wyłącz",
     "menuResetSize": "Przywróć rozmiar",
     "menuSwitchOn": "Włącz",
@@ -14239,7 +14673,6 @@
     "stepPinWrite": "Przypnij dane",
     "stepPinEdit": "Edytuj przypięte dane",
     "stepUnpin": "Odepnij krok",
-    "stepPinEdited": "Zmieniono po przypięciu",
     "stepPinnedHint": "Runy testowe używają tych danych zamiast uruchamiać krok. Opublikowane wersje zawsze go uruchamiają.",
     "stepPinEditor": "Przypięte dane jako JSON",
     "stepPinSave": "Zapisz",
@@ -14253,8 +14686,6 @@
     "validationBindingTemplateNotText": "Szablon tworzy tekst, a to pole nie przyjmuje tekstu.",
     "templateUnknown": "{placeholder} nie wskazuje niczego, co ten krok może czytać.",
     "templatePreview": "Podgląd",
-    "templatePreviewMore": "Pokaż więcej",
-    "templatePreviewLess": "Pokaż mniej",
     "templateSuggestions": "Wartości z wcześniejszych kroków",
     "triggerHintCall": "Krok Run a workflow innego workflow uruchamia ten z danymi sprawdzanymi względem tego kontraktu wejścia. Kroki po nim czytają dane jako payload.",
     "pickerWorkflowLabel": "Workflow",
@@ -14422,12 +14853,6 @@
     "nodeSummaryAnd": " i ",
     "nodeSummaryOr": " lub ",
     "cardAgentVersion": "{name} · v{version}",
-    "cardAgentLive": "{name} · live",
-    "cardAgentLiveVersion": "{name} · live (v{version})",
-    "pickerVersionAlwaysLive": "Zawsze wersja live",
-    "stepOpenAgentRun": "Otwórz run agenta",
-    "stepErrorReference": "Numer referencyjny błędu",
-    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu",
     "pickerVersionLive": "Live",
     "triggerHintForm": "Publikacja daje temu workflow publiczną stronę z tymi polami. Każda odpowiedź uruchamia run jako Ty; link pokazuje Trigger. Kolejne kroki czytają odpowiedzi jako payload.",
     "formPage": {
@@ -14480,6 +14905,12 @@
         "ready": "Skrzynka Microsoft 365 organizacji jest podłączona.",
         "connect": "Nie podłączono jeszcze skrzynki Microsoft 365. Publikowanie na nią czeka.",
         "reauthorize": "Skrzynkę trzeba podłączyć ponownie, zanim będzie można ją czytać."
+      },
+      "outlookMark": {
+        "ready": "Skrzynka Microsoft 365 organizacji jest podłączona, a ten krok może zmieniać jej pocztę.",
+        "readOnly": "Skrzynka Microsoft 365 jest podłączona tylko do odczytu. Podłącz ją ponownie i zaakceptuj uprawnienie do zmieniania poczty; jej wyzwalacze w tym czasie działają dalej.",
+        "connect": "Nie podłączono jeszcze skrzynki Microsoft 365. Ten krok kończy się błędem, dopóki jej nie ma.",
+        "reauthorize": "Skrzynkę trzeba podłączyć ponownie, zanim ten krok będzie mógł zmieniać jej pocztę."
       },
       "github": {
         "ready": "Podłączone z uprawnieniem do zarządzania webhookami: publikacja zarejestruje hook za Ciebie.",
@@ -14620,7 +15051,29 @@
     "stepEditorView": "Widok kroku",
     "stepEditorSettings": "Ustawienia kroku",
     "problemTableSchemaChanged": "Schemat tabeli uległ zmianie. Przed zaktualizowaniem odwołania do tabeli sprawdź nazwy kolumn, typy i wartości używane w tym kroku.",
-    "problemTableDependenciesChanged": "Usuń lub zastąp zmienione filtry, sortowanie i powiązania wartości w tym kroku przed aktualizacją schematu tabeli."
+    "problemTableDependenciesChanged": "Usuń lub zastąp zmienione filtry, sortowanie i powiązania wartości w tym kroku przed aktualizacją schematu tabeli.",
+    "dataSourceSearch": "Szukaj kroków i pól",
+    "dataSourceNoMatch": "Brak wyników.",
+    "dataSourceFieldFolds": "Pola {field}",
+    "quickLogInsert": "Wstaw wartość",
+    "quickLogSuggestions": "Wartości do użycia",
+    "quickLogStep": "Nazwa kroku",
+    "quickLogOutcome": "Wyjście, którym zakończył",
+    "quickLogOutput": "Całe wyjście",
+    "quickLogInput": "Całe wejście",
+    "quickLogError": "Błąd",
+    "quickLogInputField": "Wejście · {type}",
+    "quickLogField": "Wyjście · {type}",
+    "quickLogFieldUntyped": "Wyjście",
+    "stepPinEdited": "Zmieniono po przypięciu",
+    "templatePreviewMore": "Pokaż więcej",
+    "templatePreviewLess": "Pokaż mniej",
+    "cardAgentLive": "{name} · live",
+    "cardAgentLiveVersion": "{name} · live (v{version})",
+    "pickerVersionAlwaysLive": "Zawsze wersja live",
+    "stepOpenAgentRun": "Otwórz run agenta",
+    "stepErrorReference": "Numer referencyjny błędu",
+    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu"
   },
   "artifacts": {
     "title": "Aplikacje",
@@ -14749,8 +15202,6 @@
     "openPage": "Otwórz aplikację",
     "follow": "Obserwuj",
     "unfollow": "Przestań obserwować",
-    "followed": "Dostaniesz powiadomienie, gdy pojawi się nowa wersja",
-    "unfollowed": "Nie będziesz już dostawać powiadomień o tej aplikacji",
     "archive": "Archiwizuj",
     "archiveTitle": "Zarchiwizować {title}?",
     "archiveWhy": "Nikt nie może jej otworzyć, agent nie opublikuje jej ponownie, a jej publiczny link zostanie wyłączony. Wszystko zostaje, więc możesz ją później przywrócić.",
@@ -15044,7 +15495,8 @@
       "finding": "Szukam…",
       "noRecordsFound": "Żaden rekord nie pasuje.",
       "workedOut": "Wyliczane z innych kolumn",
-      "unnamedRecord": "Rekord bez nazwy"
+      "unnamedRecord": "Rekord bez nazwy",
+      "numberedOnSave": "Nadawany przy zapisie"
     },
     "create": {
       "title": "Nowa tabela",
@@ -15082,7 +15534,8 @@
         "user": "Osoba",
         "multi_user": "Osoby",
         "agent": "Agent AI",
-        "multi_agent": "Wielu agentów AI"
+        "multi_agent": "Wielu agentów AI",
+        "autonumber": "Numer automatyczny"
       },
       "fromCsv": "Zacznij od pliku CSV",
       "fromCsvChosen": "{file} - {count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}} do importu",
@@ -15093,7 +15546,8 @@
       "firstColumn": "Nazwa",
       "columnsHeading": "Kolumny",
       "moreOptions": "Więcej opcji",
-      "options": "Opcje, po jednej w wierszu"
+      "options": "Opcje, po jednej w wierszu",
+      "fromCsvChosenLarge": "{file} - {size}, import w tle"
     },
     "schema": {
       "title": "Kolumny",
@@ -15130,7 +15584,8 @@
         "user": "Osoba",
         "multi_user": "Osoby",
         "agent": "Agent AI",
-        "multi_agent": "Wielu agentów AI"
+        "multi_agent": "Wielu agentów AI",
+        "autonumber": "Numer automatyczny"
       },
       "required": "Wymagana",
       "archiveColumn": "Zarchiwizuj {column}",
@@ -15138,7 +15593,7 @@
       "restoreOption": "Przywróć {option}",
       "archivedHeading": "Zarchiwizowane kolumny - ich wartości zostają",
       "restore": "Przywróć",
-      "retype": "Zapis zamieni każdą wartość z {from} na {to}. Jeśli któraś nie da się odczytać jako {to}, nic nie zostanie zapisane, a okno powie, która.",
+      "retype": "Zapis zamienia każdą wartość z typu {from} na {to}.",
       "retypeToChoice": "Zapis zamieni każdą wartość z {from} na {to}: każda inna wartość stanie się jedną z opcji.",
       "optionsCount": "{count, plural, one {# opcja} few {# opcje} other {# opcji}}"
     },
@@ -15158,7 +15613,8 @@
       "deleted": "Usunięto rekord.",
       "deleteConflict": "Ktoś zmienił ten rekord od jego otwarcia, więc został zachowany. Sprawdź go i spróbuj ponownie.",
       "added": "Dodany {when}",
-      "changed": "zmieniony {when}"
+      "changed": "zmieniony {when}",
+      "openAsPage": "Otwórz jako stronę"
     },
     "kanban": {
       "moveTo": "Przenieś do",
@@ -15170,7 +15626,148 @@
       "needsGroupingColumn": "Ten widok potrzebuje kolumny grupującej typu wybór pojedynczy, aby pokazać tablicę.",
       "noValue": "Brak wartości",
       "archivedLane": "Zarchiwizowane",
-      "loadMore": "Wczytaj więcej"
+      "loadMore": "Wczytaj więcej",
+      "countOfLimit": "{count}/{limit}",
+      "overLimit": "{count} kart, ponad limit {limit}",
+      "withinLimit": "{count} kart przy limicie {limit}",
+      "sum": "{sum} {column}",
+      "moveToCell": "{lane} · {row}",
+      "rowsTruncated": "Tablica pokazuje pierwsze {count} rekordów. Zawęź ją filtrem, żeby zobaczyć resztę.",
+      "rowsPartial": "Widać {count} rekordów: reszty nie udało się wczytać.",
+      "settings": {
+        "rows": "Wiersze",
+        "sum": "Suma",
+        "limits": "Najwyżej kart w kolumnie"
+      },
+      "sprint": {
+        "title": "Sprint",
+        "noneRunning": "Dziś nie trwa żaden sprint",
+        "nextStarts": "Następny: {name} zaczyna się {date}",
+        "dayOf": "Dzień {day} z {days}",
+        "dates": "{start} – {end}",
+        "pointsDone": "Zrobione {done} z {total} punktów",
+        "recordsDone": "Zrobione {done} z {total} rekordów",
+        "burndown": "Burndown, zostało {remaining}",
+        "people": "Praca według osób",
+        "unassigned": "Nieprzypisane",
+        "someone": "Były członek",
+        "capped": "Liczy pierwsze 500 rekordów",
+        "loadFailed": "Nie udało się odczytać sprintu. Tablica pokazuje wszystkie rekordy.",
+        "complete": "Zakończ sprint",
+        "completeTitle": "Zakończyć {name}?",
+        "completeDescription": "{count, plural, one {# niedokończony rekord zostanie przeniesiony} few {# niedokończone rekordy zostaną przeniesione} many {# niedokończonych rekordów zostanie przeniesionych} other {# niedokończonego rekordu zostanie przeniesione}} poza ten sprint. Rekord zmieniony przez kogoś po otwarciu tablicy zostaje na miejscu.",
+        "moveTo": "Przenieś do",
+        "backlog": "Backlog",
+        "completed": "{count, plural, one {Przeniesiono # rekord} few {Przeniesiono # rekordy} many {Przeniesiono # rekordów} other {Przeniesiono # rekordu}}",
+        "someStayed": "{count, plural, one {# rekord zmienił się po otwarciu tablicy i został. Zakończ sprint ponownie, żeby go przenieść.} few {# rekordy zmieniły się po otwarciu tablicy i zostały. Zakończ sprint ponownie, żeby je przenieść.} many {# rekordów zmieniło się po otwarciu tablicy i zostało. Zakończ sprint ponownie, żeby je przenieść.} other {# rekordu zmieniło się po otwarciu tablicy i zostało. Zakończ sprint ponownie, żeby je przenieść.}}",
+        "settings": {
+          "title": "Sprinty",
+          "link": "Kolumna sprintu",
+          "start": "Początek",
+          "end": "Koniec",
+          "done": "Kolumny „zrobione”",
+          "assignee": "Osoba",
+          "off": "Bez sprintów",
+          "noLink": "Najpierw dodaj kolumnę powiązaną z tabelą sprintów."
+        },
+        "unitPoints": "pkt",
+        "unitRecords": "rekordów",
+        "left": "Zostało {count}",
+        "behindPlan": "{count} za planem",
+        "aheadOfPlan": "{count} przed planem",
+        "onPlan": "Zgodnie z planem"
+      },
+      "lowerBound": "Co najmniej {count} kart przy limicie {limit}"
+    },
+    "calendar": {
+      "today": "Dziś",
+      "previous": "Wstecz",
+      "next": "Dalej",
+      "mode": {
+        "month": "Miesiąc",
+        "week": "Tydzień",
+        "day": "Dzień"
+      },
+      "layerMyTasks": "Moje zadania",
+      "layerAgentRuns": "Uruchomienia agentów",
+      "layerHidden": "Niedostępny",
+      "layerHiddenHint": "Nie masz dostępu do tego kalendarza, więc nie jest pokazany.",
+      "more": "{count, plural, one {jeszcze #} few {jeszcze #} many {jeszcze #} other {jeszcze #}}",
+      "addOn": "Dodaj rekord w dniu {day}",
+      "undated": "{count, plural, one {# rekord nie ma pola {column} i nie jest pokazany.} few {# rekordy nie mają pola {column} i nie są pokazane.} many {# rekordów nie ma pola {column} i nie są pokazane.} other {# rekordu nie ma pola {column} i nie jest pokazane.}}",
+      "capped": "Pokazujemy pierwsze 500 rekordów w tym zakresie. Zawęź widok, żeby zobaczyć resztę.",
+      "untitled": "Bez tytułu",
+      "retry": "Spróbuj ponownie",
+      "run": {
+        "started": "Uruchomiono.",
+        "moved": "Przeniesiono.",
+        "about": "około {minutes} min",
+        "forTask": "Zaplanowana praca nad zadaniem",
+        "once": "Uruchamia się raz",
+        "routine": "Powtarza się według harmonogramu",
+        "moveTo": "Nowy start",
+        "save": "Zapisz",
+        "openTask": "Otwórz zadanie",
+        "openRoutine": "Otwórz rutyny",
+        "move": "Przenieś",
+        "runNow": "Uruchom teraz"
+      },
+      "settings": {
+        "none": "Brak",
+        "start": "Początek",
+        "end": "Koniec",
+        "title": "Tytuł",
+        "colour": "Kolor według",
+        "opensIn": "Otwiera się w widoku",
+        "layers": "Pokaż też",
+        "layerMyTasks": "Moje zadania",
+        "layerAgentRuns": "Uruchomienia agentów",
+        "layerHidden": "Kalendarz, którego nie widzisz",
+        "layerTable": "Inna tabela",
+        "layerView": "Jej kalendarz",
+        "noCalendars": "Brak widoków kalendarza",
+        "removeLayer": "Usuń"
+      },
+      "emptyDay": "Nic tego dnia.",
+      "addRecord": "Dodaj rekord"
+    },
+    "dated": {
+      "conflict": "Ktoś inny zmienił {title}, zanim twoje przeniesienie dotarło.",
+      "reapply": "Przenieś ponownie",
+      "discard": "Zostaw ich zmianę"
+    },
+    "timeline": {
+      "today": "Dziś",
+      "previous": "Wstecz",
+      "next": "Dalej",
+      "scale": {
+        "week": "Tygodnie",
+        "month": "Miesiące",
+        "quarter": "Kwartały"
+      },
+      "untitled": "Bez tytułu",
+      "capped": "Widać pierwsze 500 rekordów w tym zakresie. Zawęź widok, żeby zobaczyć resztę.",
+      "empty": "W tym zakresie nic nie jest zaplanowane.",
+      "noGroup": "Bez {column}",
+      "barLabel": "{title}, od {start} do {end}",
+      "markerLabel": "{title}, {end}",
+      "startsEarly": "Zaczyna się, zanim skończy się {title}",
+      "unscheduled": "{count, plural, one {# rekord nie ma {column}} few {# rekordy nie mają {column}} many {# rekordów nie ma {column}} other {# rekordu nie ma {column}}}",
+      "unscheduledHint": "Uzupełnij {column}, żeby go narysować.",
+      "retry": "Spróbuj ponownie",
+      "settings": {
+        "start": "Początek",
+        "end": "Koniec",
+        "title": "Tytuł",
+        "group": "Grupuj według",
+        "status": "Status",
+        "owner": "Właściciel",
+        "progress": "Postęp",
+        "dependency": "Blokowane przez",
+        "line": "Linia wydania",
+        "opensIn": "Otwiera się w skali",
+        "atRiskHint": "Opcja statusu w kolorze żółtym oznacza, że jej rekordy są zagrożone."
+      }
     },
     "grid": {
       "selectAll": "Zaznacz wszystkie wiersze na tej stronie",
@@ -15209,7 +15806,8 @@
           "min": "Min",
           "max": "Maks"
         }
-      }
+      },
+      "dragColumn": "Przeciągnij, aby przesunąć {column}"
     },
     "filters": {
       "button": "Filtr",
@@ -15279,7 +15877,16 @@
         "max": "Największa"
       },
       "reads": "Czyta",
-      "readsPlaceholder": "Wybierz kolumnę powiązanej tabeli"
+      "readsPlaceholder": "Wybierz kolumnę powiązanej tabeli",
+      "prefix": "Prefiks",
+      "prefixHint": "Opcjonalny. Wyświetlany przed każdym numerem, np. {example}.",
+      "prefixInvalid": "Tylko litery i cyfry, zaczynając od litery, najwyżej 10.",
+      "changeType": "Zmień typ",
+      "fill": "Wypełniaj agentem",
+      "fillSettings": "Ustawienia wypełniania",
+      "filledByAgent": "Wypełniana przez agenta",
+      "moveLeft": "Przesuń w lewo",
+      "moveRight": "Przesuń w prawo"
     },
     "import": {
       "title": "Import rekordów z CSV",
@@ -15319,6 +15926,32 @@
         "rating": "to nie ocena od 1 do 5",
         "link": "to nie identyfikatory rekordów rozdzielone ;",
         "computed": "jest wyliczana z innych kolumn, więc nie można jej importować"
+      },
+      "tooLarge": "Ten plik jest większy, niż przyjmuje import ({max}).",
+      "foundLarge": "{file} ma {size}. Trafi na serwer w częściach i tam zostanie zaimportowany, więc po wysłaniu możesz zamknąć to okno.",
+      "capacity": "Ta tabela pomieści jeszcze {free, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}} z {limit}. Dalsze wiersze nie zostaną zaimportowane.",
+      "importLarge": "Wyślij i zaimportuj",
+      "uploading": "Wysłano {sent} z {total}",
+      "uploadingHint": "Nie zamykaj karty do końca wysyłania. To okno możesz zamknąć.",
+      "backgroundProgress": "{rows, plural, one {Odczytano # wiersz} few {Odczytano # wiersze} many {Odczytano # wierszy} other {Odczytano # wiersza}}, {created, plural, one {dodano # rekord} few {dodano # rekordy} many {dodano # rekordów} other {dodano # rekordu}}",
+      "backgroundQueued": "Wysłano. Import zaraz się zacznie.",
+      "backgroundHint": "Import trwa w tle. Możesz zamknąć to okno, postęp widać na tabeli.",
+      "stopped": {
+        "asked": "Zatrzymano przed końcem pliku.",
+        "limit": "Tabela jest pełna, więc reszta pliku nie została zaimportowana.",
+        "access": "Zatrzymano: osoba, która go zaczęła, nie może już edytować tej tabeli albo tabelę zarchiwizowano.",
+        "unreadable": "Zatrzymano na wierszu, którego nie dało się odczytać.",
+        "expired": "Wysyłanie było niedokończone przez dobę i zostało anulowane.",
+        "failed": "Zatrzymano: import nie posuwał się od kilku godzin."
+      },
+      "strip": {
+        "uploading": "Wysyłanie {file}: {sent} z {total}",
+        "running": "Import {file}: {rows, plural, one {odczytano # wiersz} few {odczytano # wiersze} many {odczytano # wierszy} other {odczytano # wiersza}}, dodano {created}, pominięto {refused}",
+        "done": "Zaimportowano {file}: dodano lub zaktualizowano {created}, pominięto {refused}",
+        "stopped": "Import {file} zatrzymany: dodano lub zaktualizowano {created}, pominięto {refused}",
+        "stop": "Zatrzymaj",
+        "details": "Szczegóły",
+        "dismiss": "Zamknij"
       }
     },
     "dependents": {
@@ -15389,7 +16022,11 @@
         "table": "Tabela",
         "image": "Zdjęcie",
         "video": "Wideo",
-        "link": "Link"
+        "link": "Link",
+        "linkedView": "Widok połączonej tabeli",
+        "chart": "Wykres z tabeli",
+        "mention": "Wspomnij rekord",
+        "agentDraft": "Poproś agenta o tekst"
       },
       "write": "Pisz",
       "preview": "Podgląd",
@@ -15497,6 +16134,134 @@
       "empty": "Brak wyników",
       "clear": "Wyczyść wybór",
       "unavailable": "Niedostępne"
+    },
+    "directives": {
+      "open": "Otwórz",
+      "unreadable": "Tu jest tabela, której nie możesz otworzyć.",
+      "viewUnreadable": "Tu jest zapisany widok, którego nie możesz otworzyć.",
+      "noRows": "Brak rekordów do pokazania",
+      "untitled": "Bez nazwy",
+      "firstRows": "{count, plural, one {Pierwszy # rekord. Resztę zobaczysz w tabeli.} few {Pierwsze # rekordy. Resztę zobaczysz w tabeli.} many {Pierwszych # rekordów. Resztę zobaczysz w tabeli.} other {Pierwsze # rekordy. Resztę zobaczysz w tabeli.}}",
+      "chartSum": "{value} według {group}",
+      "chartCount": "Rekordy według {group}",
+      "empty": "Puste",
+      "other": "Inne",
+      "records": "Rekordy",
+      "columnGone": "Kolumny, z której czyta ten wykres, już nie ma albo jest zarchiwizowana.",
+      "chartFirst": "Na podstawie pierwszych {count} rekordów.",
+      "picker": {
+        "title": {
+          "view": "Widok połączonej tabeli",
+          "chart": "Wykres z tabeli",
+          "mention": "Wspomnij rekord"
+        },
+        "table": "Tabela",
+        "chooseTable": "Wybierz tabelę",
+        "record": "Rekord",
+        "searchRecords": "Szukaj rekordów",
+        "noRecords": "Brak pasujących rekordów",
+        "view": "Zapisany widok",
+        "allRecords": "Wszystkie rekordy",
+        "layout": "Pokaż jako",
+        "layouts": {
+          "table": "Tabela",
+          "list": "Lista",
+          "board": "Tablica",
+          "calendar": "Kalendarz"
+        },
+        "linksHere": "Tylko rekordy, których {column} linkuje do tej strony",
+        "chartType": "Wykres",
+        "chartTypes": {
+          "bar": "Słupkowy",
+          "line": "Liniowy",
+          "pie": "Kołowy"
+        },
+        "groupBy": "Grupuj według",
+        "measure": "Miara",
+        "countRecords": "Liczba rekordów",
+        "sumOf": "Suma {column}",
+        "chartTitle": "Tytuł (opcjonalnie)",
+        "insert": "Wstaw"
+      },
+      "draft": {
+        "title": "Poproś agenta o tekst",
+        "note": "Agent czyta ten rekord i działa w Twoim imieniu. Nic się nie zapisze, dopóki nie wstawisz jego propozycji.",
+        "agent": "Agent",
+        "noAgents": "Brak opublikowanego agenta, którego możesz uruchomić.",
+        "instruction": "Co ma napisać?",
+        "instructionPlaceholder": "Podsumuj dotychczasowe decyzje jako listę kontrolną",
+        "ask": "Poproś",
+        "writing": "{agent} pisze…",
+        "suggestion": "Propozycja od: {agent}",
+        "accept": "Wstaw",
+        "discard": "Odrzuć",
+        "again": "Poproś ponownie",
+        "failed": "Agent nie zdołał napisać propozycji.",
+        "empty": "Agent nie zwrócił nic do wstawienia."
+      }
+    },
+    "typeChange": {
+      "title": "Zmień typ kolumny {column}",
+      "description": "Wartość każdego rekordu zostanie zapisana w nowym typie. Zanim cokolwiek zapiszesz, zobaczysz, co się zmieni.",
+      "newType": "Nowy typ",
+      "pick": "Wybierz typ",
+      "reading": "Odczytywanie wartości…",
+      "cancel": "Anuluj",
+      "confirm": "Zmień typ",
+      "counts": "{rewritten, plural, =0 {Żadna wartość nie zostanie przepisana} one {# wartość zostanie przepisana} few {# wartości zostaną przepisane} many {# wartości zostanie przepisanych} other {# wartości zostanie przepisanych}}, {unchanged, plural, =0 {żadna nie zostaje bez zmian} one {# zostaje bez zmian} few {# zostają bez zmian} many {# zostaje bez zmian} other {# zostaje bez zmian}}.",
+      "unconvertible": "{count, plural, one {# wartości nie da się odczytać jako {to}.} few {# wartości nie da się odczytać jako {to}.} many {# wartości nie da się odczytać jako {to}.} other {# wartości nie da się odczytać jako {to}.}}",
+      "examples": "Przykłady",
+      "blank": "(puste)",
+      "noReading": "nie da się przekształcić",
+      "clear": "{count, plural, one {Wyczyść tę komórkę. Jej poprzednia wartość zostanie w historii rekordu.} few {Wyczyść te # komórki. Ich poprzednie wartości zostaną w historii rekordów.} many {Wyczyść tych # komórek. Ich poprzednie wartości zostaną w historii rekordów.} other {Wyczyść te # komórki. Ich poprzednie wartości zostaną w historii rekordów.}}",
+      "required": "Wymaganej kolumny nie można wyczyścić. Najpierw ustaw ją jako opcjonalną albo popraw te wartości."
+    },
+    "agentFill": {
+      "dialog": {
+        "title": "Wypełniaj „{column}” agentem",
+        "description": "Agent wpisuje każdą komórkę na podstawie pozostałych kolumn rekordu. Komórkę wypełnia jako osoba, której zmiana lub „Rozpocznij” jej potrzebowały, w ramach jej budżetu; zmiana kogoś, kto nie może uruchomić agenta, czeka na „Rozpocznij”.",
+        "agent": "Agent",
+        "agentPick": "Wybierz agenta",
+        "agentHint": "Opublikowany agent, którego możesz uruchomić. Odpowiada po jednej komórce.",
+        "instruction": "Instrukcja",
+        "instructionPlaceholder": "Znajdź miasto, w którym firma ma siedzibę.",
+        "reads": "Kolumny, które czyta",
+        "readsHint": "Agent dostaje tylko te kolumny, jako dane. Najwyżej 20.",
+        "when": "Kiedy działa",
+        "whenAdded": "Gdy dodano rekord",
+        "whenInputsChange": "Gdy zmieni się kolumna, którą czyta",
+        "reviewWhenUnsure": "Oznaczaj komórki do sprawdzenia, gdy agent nie jest pewny",
+        "remove": "Przestań wypełniać",
+        "save": "Zapisz",
+        "runTitle": "Wypełnij teraz",
+        "refill": "Wypełnij wszystkie komórki od nowa, także te poprawione przez ludzi",
+        "estimating": "Szacuję…",
+        "estimate": "Do wypełnienia: {cells, plural, one {# komórka} few {# komórki} many {# komórek} other {# komórki}}, około {cost}.",
+        "costUnknown": "koszt nieznany do wypełnienia pierwszych komórek",
+        "more": "Kolejne {more} poczekają na następne wypełnianie.",
+        "start": "Rozpocznij"
+      },
+      "cell": {
+        "filled": "Wypełnione przez agenta",
+        "needs_review": "Do sprawdzenia",
+        "failed": "Agent nie wypełnił tej komórki",
+        "noSources": "Brak źródeł.",
+        "openRun": "Otwórz przebieg"
+      },
+      "strip": {
+        "running": "Wypełnianie „{column}”: {written} z {total}",
+        "stopped": {
+          "budget": "Wypełnianie „{column}” zatrzymane: skończył się budżet",
+          "limit": "Wypełnianie „{column}” zatrzymane: osiągnięto dzienny limit komórek",
+          "access": "Wypełnianie „{column}” zatrzymane: straciło dostęp do tabeli lub agenta",
+          "changed": "Wypełnianie „{column}” zatrzymane: zmieniono jego ustawienia"
+        },
+        "done": "Wypełniono „{column}”",
+        "review": "Do sprawdzenia: {count}",
+        "failed": "Nieudane: {count}",
+        "stop": "Zatrzymaj",
+        "unreadable": "Nie udało się odczytać stanu wypełniania „{column}”."
+      }
     }
   },
   "groups": {
@@ -15658,7 +16423,8 @@
     "searchHint": "Spróbuj nazwy działu lub słowa z jego opisu.",
     "clearSearch": "Wyczyść wyszukiwanie",
     "formDescription": "Wybierz nazwę i ikonę. Dodaj krótki opis, aby było jasne, czym zajmuje się dział.",
-    "budgetOptions": "Limit budżetu"
+    "budgetOptions": "Limit budżetu",
+    "membersHeader": "Członkowie"
   },
   "directory": {
     "searchMappings": "Szukaj mapowań…",
@@ -18062,7 +18828,6 @@
       "importHint": "Zaimportuj pytania z pliku CSV lub JSONL.",
       "generateHint": "Wygeneruj propozycje z wiedzy lub rozmów, a potem je przejrzyj.",
       "realAnswers": "Masz już przydatne rozmowy?",
-      "afterCreate": "Następnie dodasz przypadki i wybierzesz sposób ich testowania.",
       "reviewAction": "Przejrzyj wyniki"
     },
     "openCase": "Otwórz przypadek",
@@ -18130,8 +18895,6 @@
     "ratedDown": "Ocena negatywna: {comment}",
     "dismiss": "Odrzuć",
     "reopen": "Otwórz ponownie",
-    "dismissedToast": "Temat odrzucony",
-    "reopenedToast": "Temat ponownie otwarty",
     "addToDataset": "Dodaj do datasetu",
     "addToDatasetBody": "Każde pytanie staje się przypadkiem, razem z odpowiedzią, której udzielił agent. Pytania bez odpowiedzi, którą możesz odczytać, są pomijane.",
     "noDatasetToAddTo": "Nie ma datasetu, do którego możesz dodać. Najpierw <link>utwórz dataset</link>.",
@@ -18573,8 +19336,6 @@
       },
       "created": "Suita utworzona",
       "saved": "Suita zapisana",
-      "resumedToast": "Suita wznowiona",
-      "pausedToast": "Suita wstrzymana",
       "runningToast": "Suita uruchomiona",
       "pinMoved": "Strażnik sprawdza teraz dataset w obecnej postaci",
       "pin": {
@@ -19040,7 +19801,8 @@
       "quotesCredential": "Ta zmiana cytuje poświadczenie, więc nie można jej zastosować ani sprawdzić. Odrzuć ją i wprowadź zmianę ręcznie."
     },
     "describe": {
-      "open": "Utwórz z {name}"
+      "open": "Utwórz z {name}",
+      "ask": "Pomóż mi zbudować nowego agenta. Zapytaj, co ma robić."
     },
     "rejected": {
       "title": "{count, plural, one {1 pomysł, którego asystent nie dodał} few {# pomysły, których asystent nie dodał} many {# pomysłów, których asystent nie dodał} other {# pomysłu, którego asystent nie dodał}}",
@@ -20065,7 +20827,6 @@
     "transfer": "Przekieruj połączenie",
     "transferHint": "Dostępne są tylko zatwierdzone kontakty z osobną zgodą, poza godzinami ciszy. Obowiązuje pierwotny limit czasu rozmowy.",
     "recentCalls": "Ostatnie połączenia",
-    "noCalls": "Brak połączeń.",
     "refresh": "Odśwież",
     "status": {
       "queued": "W kolejce",
@@ -20696,8 +21457,7 @@
         "studio": "Przygotuj miejsce dopasowane do Twojej pracy.",
         "launchpad": "Dodaj modele, połącz narzędzia i zrób coś konkretnego."
       },
-      "architectName": "Architect",
-      "architectAside": "Pomaga projektować agentów i workflow.",
+      "agenticosAside": "Wykonuje pracę razem z tobą i buduje agentów oraz workflow, których potrzebuje zespół.",
       "agenticosName": "AgenticOS",
       "modelsTitle": "Wybierz model do pracy",
       "modelsGuide": "Masz już model lub klucz API? Podłącz go tutaj. Możesz też wybrać model dostępny w Twoim workspace.",
@@ -20705,9 +21465,9 @@
       "toolsTitle": "Połącz narzędzia, których używasz",
       "toolsGuide": "Podłącz swoje usługi albo własny serwer MCP. Ty decydujesz, z których kont i narzędzi może korzystać agent.",
       "toolsHint": "To ten sam katalog połączeń co w aplikacji. Zaloguj się do usługi albo dodaj własny serwer. Ten krok jest opcjonalny.",
-      "toolsScope": "Samo podłączenie konta nie udostępnia go wszystkim agentom. Dodaj narzędzia w edytorze lub poproś Architect o pomoc.",
+      "toolsScope": "Samo podłączenie konta nie udostępnia go wszystkim agentom. Dodaj narzędzia w edytorze lub poproś AgenticOS o pomoc.",
       "launchTitle": "Poznaj swoich pierwszych agentów",
-      "launchGuide": "AgenticOS pomaga wykonać zadanie. Architect pomaga budować agentów i workflow dopasowane do pracy zespołu.",
+      "launchGuide": "AgenticOS pomaga wykonać zadanie i buduje agentów oraz workflow dopasowane do pracy zespołu.",
       "dailyPartner": "Agent do codziennej pracy",
       "builderPartner": "Pomoc w budowaniu agentów",
       "agenticosBody": "Research, pisanie, dokumenty i kod. Zacznij od prawdziwego zadania, a potem dodaj potrzebne narzędzia i wiedzę.",
@@ -21650,6 +22410,10 @@
         "name": "Powiadom członków",
         "description": "Powiadom członków przez kanały powiadomień, które sami włączyli."
       },
+      "outlook_message_mark": {
+        "name": "Oznacz wiadomość",
+        "description": "Dodaj kategorie do wiadomości w skrzynce Outlook organizacji, oznacz ją jako przeczytaną lub przenieś do folderu."
+      },
       "slack_channels_find": {
         "name": "Znajdź kanały",
         "description": "Znajdź kanały Slacka po nazwie."
@@ -21709,6 +22473,14 @@
       "table_record_upsert": {
         "name": "Zapisz rekord",
         "description": "Utwórz lub zaktualizuj rekord o danym identyfikatorze zewnętrznym."
+      },
+      "teams_message_send": {
+        "name": "Wyślij wiadomość",
+        "description": "Opublikuj wiadomość na kanale Teams lub w jego wątku jako jeden z Twoich botów i otrzymaj jej identyfikator."
+      },
+      "teams_message_update": {
+        "name": "Zaktualizuj wiadomość",
+        "description": "Zastąp tekst wiadomości opublikowanej przez jednego z Twoich botów Teams."
       },
       "telegram_members_list": {
         "name": "Wypisz administratorów",
@@ -22317,6 +23089,10 @@
       "integration_odoo_projects_update_tasks": {
         "name": "Odoo Projects: Aktualizacja (zadania)",
         "description": "project.task: Aktualizuje body (ids, values); najwyżej 100 rekordów. Wartości są skalarami lub identyfikatorami relacji link/set/clear. Powiązane rekordy aktualizuj osobnymi narzędziami."
+      },
+      "memory_observe": {
+        "name": "Zapisz obserwację w pamięci",
+        "description": "Zapisz zweryfikowane zdarzenie z datą i dowodem w pamięci organizacji."
       }
     },
     "port": {
@@ -23775,6 +24551,29 @@
           }
         }
       },
+      "outlook_message_mark": {
+        "input": {
+          "message_id": {
+            "title": "Wiadomość",
+            "description": "message_id przekazany przez wyzwalacz Outlook"
+          },
+          "mailbox": {
+            "title": "Skrzynka współdzielona",
+            "description": "Skrzynka, z której wyzwalacz ją odczytał, jego wyjście mailbox; puste oznacza własną skrzynkę połączonego konta"
+          },
+          "categories": {
+            "title": "Kategorie do dodania",
+            "description": "Dodawane obok tych, które już ma. Najpierw utwórz je w Outlooku, by nadać im kolor; kategoria nieznana Outlookowi wyświetla się bez koloru"
+          },
+          "mark_read": {
+            "title": "Oznacz jako przeczytaną"
+          },
+          "move_to_folder": {
+            "title": "Przenieś do folderu",
+            "description": "Folder znany (archive, deleteditems) lub ścieżka nazw wyświetlanych (Inbox/Done), tak jak wyzwalacz nazywa folder; puste zostawia ją na miejscu"
+          }
+        }
+      },
       "slack_channels_find": {
         "config": {
           "bot_id": {
@@ -23867,9 +24666,6 @@
           "columns": {
             "title": "Kolumny"
           },
-          "visibility": {
-            "title": "Widoczność"
-          },
           "columns__items__id": {
             "title": "Identyfikator"
           },
@@ -23938,6 +24734,34 @@
           "columns__items__formula": {
             "title": "Formuła",
             "description": "Kolumna formuły: wyrażenie na pozostałych kolumnach rekordu, z których każda jest nazwana swoją etykietą w nawiasach klamrowych, np. '{'Price'}' * '{'Quantity'}'."
+          },
+          "columns__items__prefix": {
+            "title": "Prefiks",
+            "description": "Kolumna automatycznego numeru: litery pokazywane przed każdym numerem, np. `AOS` dla `AOS-431`. Zmienia tylko sposób wyświetlania numeru."
+          },
+          "columns__items__fill": {
+            "description": "Agent, który wypełnia komórki kolumny. Tylko dla kolumn tekstu, długiego tekstu, liczby, liczby całkowitej, oceny, pojedynczego wyboru, daty i adresu URL."
+          },
+          "columns__items__fill__agent_id": {
+            "title": "Identyfikator agenta"
+          },
+          "columns__items__fill__instruction": {
+            "title": "Instrukcja"
+          },
+          "columns__items__fill__reads": {
+            "title": "Czyta"
+          },
+          "columns__items__fill__when_added": {
+            "title": "Po dodaniu"
+          },
+          "columns__items__fill__when_inputs_change": {
+            "title": "Po zmianie danych wejściowych"
+          },
+          "columns__items__fill__review_when_unsure": {
+            "title": "Do sprawdzenia, gdy niepewny"
+          },
+          "visibility": {
+            "title": "Widoczność"
           }
         }
       },
@@ -24195,6 +25019,52 @@
           "values": {
             "title": "Wartości",
             "description": "Wartości komórek według identyfikatora lub etykiety kolumny"
+          }
+        }
+      },
+      "teams_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Jako który z botów Teams organizacji działa ten krok"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Kanał Teams",
+            "description": "Identyfikator kanału, tak jak podaje go GET /channels/teams-conversations"
+          },
+          "text": {
+            "title": "Wiadomość"
+          },
+          "reply_to": {
+            "title": "Odpowiedz na",
+            "description": "Identyfikator pierwszej wiadomości wątku, by odpowiedzieć w tym wątku; puste publikuje nową wiadomość"
+          }
+        }
+      },
+      "teams_message_update": {
+        "config": {
+          "bot_id": {
+            "title": "Bot Teams",
+            "description": "Jako który z botów Teams organizacji działa ten krok"
+          }
+        },
+        "input": {
+          "conversation_id": {
+            "title": "Kanał Teams",
+            "description": "Identyfikator kanału, tak jak podaje go GET /channels/teams-conversations"
+          },
+          "message_id": {
+            "title": "Wiadomość",
+            "description": "Identyfikator zwrócony przez krok wysyłania"
+          },
+          "text": {
+            "title": "Nowy tekst"
+          },
+          "thread_id": {
+            "title": "Wątek",
+            "description": "thread_id zwrócony przez krok wysyłania, dla wiadomości opublikowanej jako odpowiedź"
           }
         }
       },
@@ -30030,6 +30900,27 @@
             "title": "Treść żądania"
           }
         }
+      },
+      "memory_observe": {
+        "config": {
+          "object_kind": {
+            "title": "Typ obiektu"
+          },
+          "object_name": {
+            "title": "Nazwa obiektu"
+          },
+          "object_key": {
+            "title": "Klucz obiektu biznesowego"
+          },
+          "use_key_prefix": {
+            "title": "Zezwól podpisanemu webhookowi na przestrzeń nazw",
+            "description": "Użyj klucza obiektu biznesowego jako przestrzeni nazw zakończonej '/', np. crm:deals/."
+          },
+          "subject": {
+            "title": "Właściwość",
+            "description": "Dla Gmaila użyj deadline."
+          }
+        }
       }
     }
   },
@@ -30205,8 +31096,6 @@
     "organizationHint": "Ustawienia początkowe dla członków tego obszaru. Każda osoba może je zmienić w swoim profilu; dostępność określona dla instalacji nadal obowiązuje.",
     "deploymentHint": "Wybierz elementy ekranu nowego czatu dostępne w całej instalacji. Zmienia to wygląd, a nie dostęp do zasobów ani zachowanie agentów.",
     "unavailable": "Niedostępne w tej instalacji.",
-    "inheritShown": "Dziedzicz (widoczne)",
-    "inheritHidden": "Dziedzicz (ukryte)",
     "show": "Pokaż",
     "hide": "Ukryj",
     "reset": "Użyj ustawień obszaru",
@@ -30359,7 +31248,10 @@
       "shown": "Widoczne",
       "hidden": "Ukryte",
       "unavailable": "Niedostępne przy tych uprawnieniach"
-    }
+    },
+    "followingDefault": "Domyślnie",
+    "useDefault": "Przywróć domyślne",
+    "useDefaultFor": "Przywróć domyślne dla: {setting}"
   },
   "modelSources": {
     "subscriptions": "Twoje subskrypcje",
@@ -30665,7 +31557,10 @@
       "directory": "przez katalog",
       "password_reset": "przez reset hasła",
       "operator": "przez operatora wdrożenia"
-    }
+    },
+    "repeated": "{count, plural, one {# raz z rzędu} few {# razy z rzędu} many {# razy z rzędu} other {# razy z rzędu}}",
+    "showAll": "{count, plural, one {Pokaż # wpis} few {Pokaż wszystkie # wpisy} many {Pokaż wszystkie # wpisów} other {Pokaż wszystkie # wpisu}}",
+    "showFewer": "Pokaż mniej"
   },
   "preConfirmation": {
     "title": "Utworzone przed potwierdzeniem tego adresu",
@@ -30754,6 +31649,40 @@
     "retry": "Spróbuj ponownie",
     "noteQuoted": "„{note}”",
     "loadMore": "Wczytaj więcej"
+  },
+  "settingsFold": {
+    "consoleTitle": "Preferencje konsoli",
+    "consoleSummary": "Nawigacja, galerie, ekran czatu i przypomnienia.",
+    "consoleInherited": "Tak, jak ustawiła organizacja",
+    "consoleChanged": "{count, plural, one {# zmiana względem ustawień organizacji} few {# zmiany względem ustawień organizacji} many {# zmian względem ustawień organizacji} other {# zmiany względem ustawień organizacji}}",
+    "passwordTitle": "Hasło",
+    "accountMoreTitle": "Więcej ustawień konta",
+    "accountMoreSummary": "Wylogowanie wszędzie, aktywność bezpieczeństwa, zablokowane osoby, aplikacja mobilna i podpowiedzi",
+    "deploymentConsoleTitle": "Co oferuje konsola",
+    "deploymentConsoleSummary": "{count, plural, =0 {Nawigacja, galerie, start czatu, koszty i przypomnienia: wszystko włączone} one {# rzecz wyłączona dla wszystkich} few {# rzeczy wyłączone dla wszystkich} many {# rzeczy wyłączonych dla wszystkich} other {# rzeczy wyłączonej dla wszystkich}}"
+  },
+  "notificationPresets": {
+    "label": "Co do Ciebie trafia",
+    "all": "Wszystko",
+    "important": "Co mnie dotyczy",
+    "custom": "Własne",
+    "allHint": "Każde zdarzenie w skrzynce, mailem i na telefonie.",
+    "importantHint": "Wszystko zostaje w skrzynce; mail i telefon tylko wtedy, gdy coś na Ciebie czeka albo się psuje.",
+    "customHint": "Sam wybierasz każde zdarzenie i kanał."
+  },
+  "roleSummary": {
+    "title": "Co może każda rola",
+    "description": "Każdy członek ma w tej organizacji jedną rolę; udostępnienie może dać więcej przy pojedynczym agencie lub tabeli.",
+    "yours": "Twoja rola tutaj to {role}. Udostępnienie może dać Ci więcej przy pojedynczym agencie lub tabeli.",
+    "you": "Ty",
+    "owner": "Wszystko, łącznie z usunięciem organizacji.",
+    "admin": "Prowadzi organizację: członkowie, ustawienia, połączenia, budżety i wszyscy agenci. Nie może jej usunąć.",
+    "builder": "Widzi i uruchamia każdego agenta, przepływ i tabelę; edytuje tylko swoje i to, co mu udostępniono.",
+    "operator": "Pilnuje, żeby wszystko działało: uruchamia agentów i przepływy, decyduje o zgodach, czyta przebiegi. Niczego nie buduje.",
+    "member": "Buduje własnych agentów, tabele i przepływy oraz korzysta z tego, co mu udostępniono.",
+    "viewer": "Czyta to, co mu udostępniono. Niczego nie uruchamia ani nie zmienia.",
+    "matrixTitle": "Pokaż uprawnienia",
+    "matrixSummary": "{count, plural, one {# uprawnienie} few {# uprawnienia} many {# uprawnień} other {# uprawnienia}}, rola po roli, z wyszukiwaniem"
   },
   "jsonProblem": {
     "singleQuote": "Wiersz {line}, kolumna {column}: użyj cudzysłowów podwójnych, nie pojedynczych.",

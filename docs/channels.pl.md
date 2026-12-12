@@ -1,5 +1,5 @@
 ---
-source_sha: "05752e158371"
+source_sha: "a4e4381f50f5"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1203,7 +1203,7 @@ agenta raz.
 
 Przychodzące załączniki współdzielą limit pamięci podręcznej: 64 MiB zakodowanych danych i 1024 pliki na bota. Cała dostawa jest zapisywana atomowo; wyczerpanie limitu zwraca 429 z Retry-After przed zapisaniem plików lub wątku. Odczyt lub odrzucenie plików natychmiast zwalnia ich limit. Nieodczytane pliki wygasają po 15 minutach, a kolejna operacja odzyskuje ich limit. Błędy przetwarzania również usuwają niewykorzystane załączniki. Odpowiedzi i pytania zachowują wątek własnej wiadomości wejściowej także wtedy, gdy w międzyczasie nadejdzie kolejna.
 
-Webhook zapisuje zadanie `process-email-delivery` przed zwróceniem 200. Zadanie zachowuje zweryfikowaną treść wiadomości wraz z załącznikami, więc restart API lub wygaśnięcie cache nie usuwa przyjętej pracy. Deduplikacja Message-ID zatwierdza się razem z zadaniem; żądanie wycofane w transakcji można ponowić. Worker ponownie sprawdza bota i organizację, szereguje dostawy do tego samego rozmówcy i zapisuje nieudane próby w Admin → Background jobs. Dane zakończonych zadań podlegają `BACKGROUND_JOB_RETENTION_DAYS`; administratorzy wdrożenia mogą je przeglądać.
+Webhook zapisuje zadanie `process-email-delivery` przed zwróceniem 200. Zadanie zachowuje zweryfikowaną treść wiadomości wraz z załącznikami, więc restart API lub wygaśnięcie cache nie usuwa przyjętej pracy. Deduplikacja Message-ID zatwierdza się razem z zadaniem; żądanie wycofane w transakcji można ponowić. Worker ponownie sprawdza bota i organizację, szereguje dostawy do tego samego rozmówcy i zapisuje nieudane próby w Admin → System → Background jobs. Dane zakończonych zadań podlegają `BACKGROUND_JOB_RETENTION_DAYS`; administratorzy wdrożenia mogą je przeglądać.
 
 Webhooki SMS i iMessage zapisują `process-channel-delivery` przed potwierdzeniem poprawnej wiadomości. Payload i potwierdzenie Message-ID należą do jednej transakcji, więc rollback pozwala ponowić żądanie, a restart API zachowuje przyjętą pracę. Worker ponownie sprawdza organizację, platformę i aktywność bota, a następnie dopasowuje odpowiedzi liczbowe do aktualnych pytań; wygasłe tożsamości SMS nie zatwierdzają starych próśb. Payloady podlegają retencji zadań w tle i są widoczne dla administratorów wdrożenia.
 
@@ -2559,7 +2559,7 @@ awaria wysyłki ponawia samą dostawę do trzech razy, bez powtarzania agenta an
 zatwierdzonych narzędzi. Przed wysyłką ponownie sprawdzane są bot, sesja i dostęp
 do czatu. Cofnięty dostęp blokuje wysyłkę. Platforma bez idempotentnej wysyłki
 może pokazać duplikat, jeśli przyjęła wiadomość, ale zgubiła potwierdzenie.
-Wyczerpane próby widać w **Admin → Background jobs** (`deliver-channel-handback`).
+Wyczerpane próby widać w **Admin → System → Background jobs** (`deliver-channel-handback`).
 
 ### Odpowiedzi rutyn w czacie prywatnym { #routine-answers-in-a-private-chat }
 
@@ -3140,11 +3140,18 @@ w `lib/tool-catalog.ts`, ten sam wiersz, który krok czyta, decydując, czy się
 otworzyć, więc szyna i krok nie mogą się nie zgadzać. Nic nie oznacza kroku,
 który po prostu zadziałał, więc oznaczenie znaczy to, co mówi.
 
-Gdy tura już odpowiedziała, **praca nad odpowiedzią zwija się w jedną linijkę** —
-*Worked for 12s · 3 steps* — a myślenie, wywołania i krótka narracja między nimi
-są za nią, jedno kliknięcie dalej. Długość to długość runu, od jego startu do
-końca, więc obejmuje też czekanie na zgodę. Dopóki tura pracuje, w tym samym
-miejscu jest *Working for 5s…*, po którym przesuwa się światło.
+Gdy tura już odpowiedziała, **praca nad odpowiedzią zwija się w jedną linijkę**,
+a myślenie, wywołania i krótka narracja między nimi są za nią, jedno kliknięcie
+dalej. Linijka mówi, co praca po sobie zostawiła: *Published Bill splitter in 35s ·
+4 steps* dla aplikacji, *Wrote notes.md* dla pliku, *Made an image* dla obrazu.
+Praca, która nic nie zostawiła, mówi, ile trwała: *Worked for 12s · 3 steps*.
+Długość to długość runu, od jego startu do końca, więc obejmuje też czekanie na
+zgodę.
+
+Dopóki tura pracuje, w tym samym miejscu jest jedna żywa linijka: krok, który
+właśnie trwa, opisany zwykłymi słowami, na przykład *Reading notes.md*, z
+przesuwającym się światłem i sekundami obok. Zmienia się przy każdym kroku,
+zamiast rosnąć w listę.
 
 To, czego nigdy się nie zwija, zostaje na stronie: trzy rodzaje przebiegów opisane wyżej, pytanie
 zadane przez agenta, to, co osoba dopisała w trakcie, i fragment na tyle długi,

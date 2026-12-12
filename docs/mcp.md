@@ -248,8 +248,8 @@ upsert asks unless its values explicitly select Person or a terminal/waiting sta
 because it can recreate a concurrently deleted record. Ordinary table writes do
 not ask again merely because an already approved automation listens to them.
 
-Every schema update, deletion, publication, active-version change, promotion, public
-App link, Inbox settlement, execution or paid operation requires a fresh answer.
+Every schema update, deletion, publication, restore of an archived agent, App or
+workflow, active-version change, promotion, public App link, Inbox settlement, execution or paid operation requires a fresh answer.
 This includes tests, evaluations and improvement steps, ingestion/sync, connection
 tests, automation definitions and immediate routine runs, agent environments,
 profile/model/embedding changes, invitations and administrative/proactivity settings.
@@ -1441,6 +1441,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `create_routine`, `run_routine_now` | `agents:run` on the agent; in an agent's own run, `create_routine` may leave `agent_id` out to mean that agent |
 | `update_routine`, `delete_routine` | the routine's creator, or `agents:edit` on its agent |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
+| `report_run_outcome` | `runs:view`, `agents:run` |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
@@ -1463,6 +1464,31 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` and `roles:manage` |
+| `list_pending_approvals` | — (the caller's own platform calls); the organization's queue with `approvals:decide`. Not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `propose_plan` | — (shows a plan and changes nothing; it always asks, and its approval covers the plan's listed calls, see [governance](governance.md#plan-approval)) |
+| `decide_approval` | `approvals:decide`, on a connection signed in as a person; never in an agent's own run |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` on the table; another member's view, also `tables:edit` for every table |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` on the table |
+| `list_record_comments`, `comment_on_record` | `tables:view` on the table; a comment's mentions notify only people who can open it. `list_record_comments` is not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `delete_task` | edit access to the task's board |
+| `repeat_task` | access to the task and `agents:run` on the agent whose routine makes each copy; always asks. The routine names the task by its id alone and calls `copy_task`, so the task's text never becomes its prompt. Each occurrence makes one copy, an hourly one included, and a retried occurrence finds the copy it made |
+| `copy_task` | edit access to the task's board; the server copies the task and returns only the copy's id; asks when the copy hands work to an agent |
+| `list_project_files`, `read_project_file` | access to the project. Not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `list_project_resources` | access to the project. Not offered in a group chat, a project chat, a shared chat or a record thread, since readers may not all see the same linked resources. |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | edit access to the project |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | the right to share that resource; never a secret, an MCP connection or an event source. `get_sharing` names who holds access, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `list_apps`, `get_app`, `list_app_versions` | access to the app. `list_apps` and `get_app` answer with an app's public link and `list_app_versions` with its runs and consents, so none of them is offered in a group chat, a project chat, a shared chat or a record thread. |
+| `archive_app`, `restore_app` | edit access to the app. The answer leaves out the public link. |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` on the agent |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` on the workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | edit access to the knowledge base |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage`, or leading that group |
+| `change_member_role` | `roles:manage`; never to owner |
+| `start_mcp_connection` | `agents:view`; the sign-in happens in the person's own console session |
+| `list_chat_apps` | `channels:manage`. Not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `list_my_chat_accounts`, `get_my_agenda` | — (the caller's own; not offered in a group chat, a project chat or a shared chat) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (the caller's own; a key needs `agents:run` for `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view`, and read access to the agent |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | edit access to the agent and `runs:view`; starting also `datasets:run`, publishing `agents:publish` |
@@ -1500,9 +1526,11 @@ language for the caller (`en`, `pl` or `de`) on every device they sign in on, an
 told from then on. `create_skill` saves a procedure that worked as a
 [skill](skills.md), for "make a skill of this".
 
-Deliberately absent: touching a credential, and deleting anything but an agent
-draft its caller created and never published - the undo for a draft made by
-mistake - or a routine.
+Deliberately absent: touching a credential, and deleting an agent, a table or a
+project. What can be deleted is an agent draft its caller created and never
+published - the undo for a draft made by mistake - a routine, a saved view, a
+task, and a knowledge base's document or source; agents, workflows, tables and
+apps are archived and restored instead.
 Connected applications are listed under **Settings → MCP clients**, where
 disconnecting one ends its access and every token it holds. Calls that change
 something wait for approval, as [below](#which-calls-wait-for-a-person) explains.
@@ -1558,8 +1586,18 @@ named after this deployment; switching it on binds it as
   cannot be switched off, and publishing refuses `never` on either. Each call
   waits for its own answer: neither **Approve all** nor a remembered decision
   lets one run.
+- **Some of those may run freely in a conversation.** A tool the person can see
+  and undo - their own routines and watches, tests, project files, imports,
+  syncs, an edit to a skill or a Context file, running an agent or a workflow -
+  can be set to run freely, and publishing accepts `never` on it. It then runs
+  unasked only in a conversation with the person the agent runs for: their own
+  chat or a direct message. A routine, a trigger, a workflow step, a group chat,
+  a project chat, a chat shared for editing, an API key and a delegate still ask
+  every time. Deleting a routine runs unasked
+  only for the person's own; anyone else's asks. Publishing, sharing, visibility,
+  roles, the organization, evaluations and improvement are never among them.
 
-The **AgenticOS** template binds it this way, and so does every agent created from
+The **AgenticOS** template binds it this way, with those tools set to run freely,, and so does every agent created from
 scratch, so an agent can look the platform up - and set up a routine, or switch the
 console's language when asked - out of the box.
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MoreHorizontal, X } from "lucide-react";
+import { ChevronRight, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -43,6 +43,12 @@ const PHONE_MENU_ROWS = [
   "max-md:[&_:is(button,a):not([data-menu-content]_*)]:shadow-none",
 ].join(" ");
 
+/** Who may open the thing on the page: drawn as a mark on its icon, named on hover. */
+export interface PageAccess {
+  icon: LucideIcon;
+  label: string;
+}
+
 export interface Crumb {
   label: string;
   href?: string;
@@ -57,6 +63,12 @@ interface PageHeaderProps {
   compactTitle?: string;
   /** A resource mark or picker beside the heading, outside its accessible name. */
   icon?: ReactNode;
+  /**
+   * Who the thing is for (private, a department, the organization), as a small
+   * mark on the corner of `icon`: a fact about it, not a status, so it takes no
+   * room in the title's line.
+   */
+  access?: PageAccess;
   description?: ReactNode;
   /** Live summaries remain visible; explanatory introductions live in contextual help. */
   descriptionMode?: "help" | "summary";
@@ -100,6 +112,7 @@ export function PageHeader({
   title,
   compactTitle,
   icon,
+  access,
   description,
   descriptionMode = "help",
   help,
@@ -113,6 +126,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const menuEntries = presentEntries(menu);
+  const helpAfterSummary = Boolean(description) && descriptionMode === "summary";
   const folded = Boolean(secondaryActions) || menuEntries.length > 0;
   const t = useTranslations("dashboard");
   const [secondaryOpen, setSecondaryOpen] = useState(false);
@@ -169,7 +183,7 @@ export function PageHeader({
       }}
     >
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label={t("breadcrumb")} className="mb-1 sm:mb-3">
+        <nav aria-label={t("breadcrumb")} className="mb-1 sm:mb-2">
           <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
             {breadcrumbs.map((c, i) => {
               const last = i === breadcrumbs.length - 1;
@@ -201,44 +215,62 @@ export function PageHeader({
       {/* Keep the primary actions beside the title; wrap naturally on a narrow screen. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-3">
         <div className="min-w-0 flex-1 basis-auto">
-          <div className="flex min-h-9 items-center gap-2 sm:gap-3">
-            {icon}
-            <h1
-              data-compact-title={compactTitle}
-              className="console-page-title text-foreground min-w-0"
-            >
-              {title}
-            </h1>
-            <PageHelp description={descriptionMode === "help" ? (description ?? help) : help} />
-          </div>
-          {/* Status belongs to the thing named, so it sits under the name - it
-              used to float above the action buttons, reading as a caption for
-              them rather than as a fact about the page. */}
-          {badges && (
-            <div
-              role="group"
-              aria-label={t("pageStatus")}
-              className="mt-1 flex flex-wrap items-center gap-2 whitespace-nowrap sm:mt-2"
-            >
-              {badges}
+          {/* The name, its help and the facts about it (a status, a record
+              count) share one line, wrapping only when the width runs out:
+              stacked, they and a summary took three rows above the content. */}
+          <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              {icon && access ? (
+                <span className="relative inline-flex shrink-0">
+                  {icon}
+                  <AccessMark access={access} className="absolute -right-1.5 -bottom-1.5" />
+                </span>
+              ) : (
+                icon
+              )}
+              <h1
+                data-compact-title={compactTitle}
+                className="console-page-title text-foreground min-w-0"
+              >
+                {title}
+              </h1>
+              {access && !icon && <AccessMark access={access} />}
+              {!helpAfterSummary && (
+                <PageHelp description={descriptionMode === "help" ? (description ?? help) : help} />
+              )}
             </div>
-          )}
+            {badges && (
+              <div
+                role="group"
+                aria-label={t("pageStatus")}
+                className="flex flex-wrap items-center gap-2 whitespace-nowrap"
+              >
+                {badges}
+              </div>
+            )}
+          </div>
         </div>
         {/* Under the title and its actions on every width: on a phone a lone
-            action after the summary took a row of its own. Two lines on a
-            phone, where a six-line summary pushed the first record below the
-            fold; a tap shows the rest. The clamp is visual only, so a
+            action after the summary took a row of its own. One line, its
+            whole text on hover: a long summary pushed the first record below
+            the fold; a tap shows the rest. The clamp is visual only, so a
             screen reader still reads the whole summary. */}
-        {description && descriptionMode === "summary" && (
-          <p
-            className={cn(
-              "text-muted-foreground order-2 basis-full text-sm leading-relaxed",
-              !summaryOpen && "max-md:line-clamp-2 max-md:cursor-pointer",
-            )}
-            onClick={() => setSummaryOpen(true)}
-          >
-            {description}
-          </p>
+        {helpAfterSummary && (
+          // The page's help closes the summary it explains, leaving the title's
+          // line to the name alone.
+          <div className="order-2 -mt-1 flex basis-full items-center gap-1.5 sm:-mt-2">
+            <p
+              className={cn(
+                "text-muted-foreground min-w-0 text-[13px] leading-5",
+                !summaryOpen && "line-clamp-1 cursor-pointer",
+              )}
+              title={summaryOpen || typeof description !== "string" ? undefined : description}
+              onClick={() => setSummaryOpen(true)}
+            >
+              {description}
+            </p>
+            <PageHelp description={help} />
+          </div>
         )}
         {/* Wrapped on a phone: scrolled sideways, the Builder's last actions
             sat past the screen's edge with nothing saying they were there. */}
@@ -306,5 +338,23 @@ export function PageHeader({
         </div>
       </div>
     </div>
+  );
+}
+
+/** The access mark: an icon in a ring, its label read out and shown on hover. */
+function AccessMark({ access, className }: { access: PageAccess; className?: string }) {
+  const Icon = access.icon;
+  return (
+    <span
+      role="img"
+      aria-label={access.label}
+      title={access.label}
+      className={cn(
+        "bg-background text-muted-foreground border-border inline-flex size-5 shrink-0 items-center justify-center rounded-full border",
+        className,
+      )}
+    >
+      <Icon className="size-3" aria-hidden />
+    </span>
   );
 }

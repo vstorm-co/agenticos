@@ -113,6 +113,7 @@ vi.mock("@/hooks", async () => {
       isLoading: false,
       deleteProfile: mutation(),
       createProfile: mutation(),
+      updateProfile: mutation(),
       catalog: [],
     }),
     useMcpConnections: () => ({ connections: [] }),

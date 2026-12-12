@@ -114,6 +114,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
+from app.schemas.message_reaction import ReactionGroup
 from app.services.access import agent_context
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import (
@@ -141,6 +142,7 @@ from app.services.agent_runner import (
     _with_personal_service_gaps,
     _with_test_secrets,
     budget_window,
+    hour_start,
     month_start,
     run_failure_summary,
 )
@@ -872,6 +874,13 @@ class TestPrepare:
             # Whose binding each server is, for an MCP Apps page's later calls (#3450).
             "agent_id": agent.id,
             "allow_mcp_apps": surface == RunSurface.WEB and resumed != "voice",
+            # A waivable tool's `never` stands only with a person who wrote to it
+            # and alone reads the answer: not an API key, not a publisher stand-in.
+            "with_the_person": surface is not RunSurface.API and linked,
+            # No room and a chat nobody else reads: the person's own reads stay offered.
+            "read_alone": True,
+            # Nobody else's words are quoted into the input.
+            "quotes_others": False,
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an
@@ -1053,11 +1062,12 @@ class TestPrepare:
     @pytest.mark.security
     @pytest.mark.parametrize(
         ("chat", "personal"),
-        [("private", True), ("view", True), ("project", False), ("edit", False)],
+        [("private", True), ("view", False), ("project", False), ("edit", False)],
     )
     async def test_personal_memory_stays_out_of_a_chat_others_read(self, chat: str, personal: bool):
-        """A project's members, and anybody it is shared with to edit, read the
-        transcript, so the person's profile and facts must not be put into it."""
+        """A project's members, and anybody it is shared with - to edit or to view -
+        read the transcript, so the person's profile and facts must not be put into
+        it (a view share, Codex on #3959)."""
         ctx = _ctx()
         service = AgentRunnerService(_db())
         agent = MagicMock(
@@ -1517,7 +1527,7 @@ class TestPrepare:
         assert build.call_args.args[0].capabilities == []
 
     @staticmethod
-    async def _period_lookups(ctx) -> dict[str, object]:
+    async def _period_lookups(ctx, surface: RunSurface = RunSurface.API) -> dict[str, object]:
         """The two spend lookups the runner hands the factory, by argument name."""
         service = AgentRunnerService(_db())
         agent = MagicMock(
@@ -1543,9 +1553,26 @@ class TestPrepare:
             ),
             patch("app.services.agent_runner.build_agent") as build,
         ):
-            await service.prepare(ctx, agent.id)
+            await service.prepare(ctx, agent.id, surface=surface)
 
         return {"agent_id": agent.id, "run_id": run.id, **build.call_args.kwargs}
+
+    @pytest.mark.anyio
+    async def test_the_hourly_breaker_meters_only_a_run_nobody_follows(self):
+        """Chats keep working past the hour's share; a schedule stops at it (#3959)."""
+        attended = await self._period_lookups(_ctx())
+        unattended = await self._period_lookups(_ctx(), RunSurface.SCHEDULE)
+
+        assert attended["agent_hour_spend"] is None
+        with patch(
+            "app.services.agent_runner.agent_run_repo.sum_cost_since",
+            new=AsyncMock(return_value=Decimal("1.25")),
+        ) as total:
+            assert await unattended["agent_hour_spend"]() == Decimal("1.25")
+
+        assert total.call_args.kwargs["agent_id"] == unattended["agent_id"]
+        assert total.call_args.kwargs["since"] == hour_start()
+        assert total.call_args.kwargs["exclude_run_id"] == unattended["run_id"]
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -3159,6 +3186,20 @@ class TestSkillChangesARunProposed:
             await service.finish(prepared, status=RunStatus.COMPLETED)
 
         assert finish_run.await_args.kwargs["tool_args_repaired"] == 5
+
+    @pytest.mark.anyio
+    async def test_the_run_records_the_calls_it_left_for_a_person(self):
+        """The morning briefing's "left for you to finish" (#3959)."""
+        service = AgentRunnerService(_db())
+        prepared = _prepared()
+        prepared.approvals.held_back = 2
+
+        with patch(
+            "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
+        ) as finish_run:
+            await service.finish(prepared, status=RunStatus.COMPLETED)
+
+        assert finish_run.await_args.kwargs["held_back_calls"] == 2
 
     @pytest.mark.anyio
     async def test_the_run_row_keeps_the_cache_split_its_cost_came_from(self):
@@ -5606,6 +5647,28 @@ class TestResume:
     @pytest.mark.security
     @pytest.mark.anyio
     @pytest.mark.parametrize("stored", [True, False])
+    async def test_a_resumed_run_quotes_others_as_it_was_admitted(self, stored: bool):
+        """An agent asked in a record thread (#3959) that parked a write still holds
+        every platform write when the asker approves that one: the terms decide."""
+        from app.services import agent_runner
+
+        admitted: dict[str, Any] = {"approval_mode": "follow_agent"}
+        if stored:
+            admitted["quotes_others"] = True
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            await self._resumed(
+                paused_state={"messages": [], "tool_call_ids": {}, "admitted_as": admitted}
+            )
+
+        assert toolsets.await_args.kwargs["quotes_others"] is stored
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("stored", [True, False])
     async def test_a_resumed_run_is_impersonated_as_it_was_admitted(self, stored: bool):
         """No impersonating request is left when an approver resumes the run: the terms it
         parked with decide, never the resumer's own session."""
@@ -7578,8 +7641,12 @@ class TestTranscriptRatings:
     """
 
     @staticmethod
-    def _patches(user_ratings, counts, comments):
+    def _patches(user_ratings, counts, comments, reactions=None):
         return (
+            patch(
+                "app.services.agent_runner.reactions_by_message",
+                reactions or AsyncMock(return_value={}),
+            ),
             patch(
                 "app.services.agent_runner.message_rating_repo.get_user_ratings_for_messages",
                 user_ratings,
@@ -7601,28 +7668,34 @@ class TestTranscriptRatings:
         user_ratings = AsyncMock(return_value={rated: -1})
         counts = AsyncMock(return_value={rated: {"likes": 0, "dislikes": 2}})
         comments = AsyncMock(return_value={rated: "it invented a policy"})
-        p1, p2, p3 = self._patches(user_ratings, counts, comments)
-        with p1, p2, p3:
+        group = ReactionGroup(emoji="🎉", count=1, mine=True, people=["Ada"])
+        reactions = AsyncMock(return_value={rated: [group]})
+        p0, p1, p2, p3 = self._patches(user_ratings, counts, comments, reactions)
+        with p0, p1, p2, p3:
             result = await AgentRunnerService(_db()).transcript_ratings(ctx, [rated, unrated])
 
         assert result[rated] == {
             "user_rating": -1,
             "rating_count": {"likes": 0, "dislikes": 2},
             "rating_comment": "it invented a policy",
+            "reactions": [group],
         }
         assert result[unrated] == {
             "user_rating": None,
             "rating_count": None,
             "rating_comment": None,
+            "reactions": [],
         }
         assert user_ratings.await_args.kwargs["user_id"] == ctx.user_id
+        # Reactions are marked as the reader's own the way the chat marks them.
+        assert reactions.await_args.args[2] == ctx.user_id
 
     @pytest.mark.anyio
     async def test_an_empty_page_asks_the_database_nothing(self):
         # A page with no turns must not fan out to three empty-`IN` queries.
         user_ratings, counts, comments = AsyncMock(), AsyncMock(), AsyncMock()
-        p1, p2, p3 = self._patches(user_ratings, counts, comments)
-        with p1, p2, p3:
+        p0, p1, p2, p3 = self._patches(user_ratings, counts, comments)
+        with p0, p1, p2, p3:
             result = await AgentRunnerService(_db()).transcript_ratings(_ctx(), [])
 
         assert result == {}
@@ -7639,8 +7712,8 @@ class TestTranscriptRatings:
         user_ratings = AsyncMock()
         counts = AsyncMock(return_value={message_id: {"likes": 1, "dislikes": 0}})
         comments = AsyncMock(return_value={})
-        p1, p2, p3 = self._patches(user_ratings, counts, comments)
-        with p1, p2, p3:
+        p0, p1, p2, p3 = self._patches(user_ratings, counts, comments)
+        with p0, p1, p2, p3:
             result = await AgentRunnerService(_db()).transcript_ratings(ctx, [message_id])
 
         assert result[message_id]["user_rating"] is None
@@ -8823,6 +8896,28 @@ class TestThePersonBehindTheRun:
 
     @pytest.mark.security
     @pytest.mark.anyio
+    async def test_a_run_quoting_others_holds_its_writes_and_keeps_that_on_its_terms(self):
+        from app.services import agent_runner
+
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            prepared, built_with = await self._prepare(
+                _ctx(), surface=RunSurface.API, quotes_others=True
+            )
+
+        assert toolsets.await_args.kwargs["quotes_others"] is True
+        assert toolsets.await_args.kwargs["read_alone"] is False
+        # Codex Security on #3959: nothing personal in a run answering where others read.
+        assert built_with["audience"].shared_transcript is True
+        assert built_with["audience"].browses_signed_in is False
+        assert prepared.admitted_as.quotes_others is True
+        assert "quotes_others" not in AdmittedAs().model_dump(mode="json")
+
+    @pytest.mark.security
+    @pytest.mark.anyio
     async def test_a_run_started_while_impersonating_carries_it_on_its_deps_and_terms(self):
         """The request that knew is gone by the time a spawned task or a resume acts, so
         the run holds the fact: on its deps, and in the terms a parked run is resumed from."""
@@ -8869,9 +8964,12 @@ class TestThePersonBehindTheRun:
             patch.object(service, "prepare", new=AsyncMock(return_value=prepared)) as prepare,
             patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
         ):
-            await service.execute(_ctx(), uuid.uuid4(), "triage it", public_origin=True)
+            await service.execute(
+                _ctx(), uuid.uuid4(), "triage it", public_origin=True, quotes_others=True
+            )
 
         assert prepare.await_args.kwargs["public_origin"] is True
+        assert prepare.await_args.kwargs["quotes_others"] is True
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -12868,6 +12966,27 @@ async def test_web_container_preparation_exposes_only_the_initiators_personal_ex
         )
     remembered.assert_awaited_once()
 
+    from app.services.operator_plan import PlanGrant
+
+    planned = ApprovalRequest(
+        capability_id=None,
+        tool_name="agenticos_create_routine",
+        tool_call_id="planned",
+        tool_args={"prompt": "Digest"},
+        platform_call=True,
+        always_asks=True,
+    )
+    grant = PlanGrant(ctx.user_id, uuid.uuid4())
+    with (
+        patch("app.services.agent_runner.get_db_context", consent_session),
+        patch.object(ApprovalService, "plan_consent", new=AsyncMock(return_value=grant)) as plan,
+    ):
+        assert isinstance(
+            await build.call_args.kwargs["request_approval"](planned), ApprovalGranted
+        )
+    assert plan.await_args.kwargs["tool"] == "create_routine"
+    assert plan.await_args.kwargs["tool_id"] == "agenticos_create_routine"
+
 
 @pytest.mark.anyio
 class TestLiveQuestionContinuation:
@@ -14083,3 +14202,133 @@ class TestARunRefusedWhilePreparing:
         _run, finish = await self._prepare(RuntimeError("db gone"), broken_session=True)
 
         finish.assert_not_awaited()
+
+
+class TestAConversationWithThePerson:
+    """Where a waivable platform tool's `never` stands (#3959)."""
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("case", "conversation", "shared", "expected"),
+        [
+            ("no conversation", None, False, False),
+            ("the person's own chat", {"project_id": None}, False, False),
+            ("a project chat", {"project_id": uuid.uuid4()}, False, True),
+            (
+                "another organization's project",
+                {"project_id": uuid.uuid4(), "other": True},
+                False,
+                False,
+            ),
+            # Any share counts: a public link or a view share shows the next turns too.
+            ("a chat shared at all", {"project_id": None}, True, True),
+        ],
+    )
+    async def test_who_else_reads_the_conversation(
+        self,
+        case: str,
+        conversation: dict[str, object] | None,
+        shared: bool,
+        expected: bool,
+    ) -> None:
+        ctx = self._ctx()
+        row = (
+            None
+            if conversation is None
+            else SimpleNamespace(
+                project_id=conversation["project_id"],
+                organization_id=uuid.uuid4() if conversation.get("other") else ctx.organization_id,
+            )
+        )
+        service = AgentRunnerService(_db())
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_share_repo.has_reader_share",
+                new=AsyncMock(return_value=shared),
+            ),
+        ):
+            read = await service._read_by_others(
+                ctx, None if conversation is None else uuid.uuid4()
+            )
+
+        assert read is expected, case
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("shared_with", "permission"),
+        [(None, "view"), (uuid.uuid4(), "view"), (uuid.uuid4(), "edit")],
+        ids=["a public link", "a member to view", "a member to edit"],
+    )
+    async def test_any_share_is_somebody_else_reading(
+        self, shared_with: uuid.UUID | None, permission: str
+    ) -> None:
+        """A public link or a view share shows the owner's next turns to others, so
+        the person's own day and a waived confirmation stay out of them too."""
+        ctx = self._ctx()
+        service = AgentRunnerService(_db())
+        own_chat = SimpleNamespace(project_id=None, organization_id=ctx.organization_id)
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=own_chat),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_share_repo.get_shares_for_conversation",
+                new=AsyncMock(
+                    return_value=[SimpleNamespace(shared_with=shared_with, permission=permission)]
+                ),
+            ),
+        ):
+            assert await service._read_by_others(ctx, uuid.uuid4()) is True
+
+    @staticmethod
+    def _ctx(**fields: object) -> AuthContext:
+        return AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member", **fields
+        )
+
+    def test_the_person_s_own_chat_and_direct_messages_are(self) -> None:
+        from app.agents.audience import RunAudience
+        from app.services.agent_runner import _with_the_person
+
+        audience = RunAudience(user_id=uuid.uuid4())
+
+        assert _with_the_person(self._ctx(), audience, surface=RunSurface.WEB, routine=False)
+        assert _with_the_person(self._ctx(), audience, surface=RunSurface.SLACK, routine=False)
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("case", "audience", "fields", "surface", "routine"),
+        [
+            ("a room", {"room_key": "room:slack:C1"}, {}, RunSurface.SLACK, False),
+            ("a shared chat", {"shared_transcript": True}, {}, RunSurface.WEB, False),
+            ("a visitor", {"user_id": None}, {}, RunSurface.EMBED, False),
+            ("a routine", {}, {}, RunSurface.SCHEDULE, True),
+            ("an event trigger", {}, {"fired_as_creator": "event"}, RunSurface.WEB, False),
+            ("a schedule as its creator", {}, {"routine_id": uuid.uuid4()}, RunSurface.WEB, False),
+            ("a workflow step", {}, {}, RunSurface.WORKFLOW, False),
+            ("the API", {}, {}, RunSurface.API, False),
+        ],
+    )
+    def test_nobody_watching_or_somebody_else_reading_is_not(
+        self,
+        case: str,
+        audience: dict[str, object],
+        fields: dict[str, object],
+        surface: RunSurface,
+        routine: bool,
+    ) -> None:
+        from app.agents.audience import RunAudience
+        from app.services.agent_runner import _with_the_person
+
+        heard = RunAudience(**{"user_id": uuid.uuid4(), **audience})
+
+        assert not _with_the_person(self._ctx(**fields), heard, surface=surface, routine=routine), (
+            case
+        )

@@ -1,23 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Bot, CalendarClock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
-import { useAssistant } from "@/hooks/use-assistant";
+import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import { usePermissions } from "@/hooks/use-permissions";
-import { cn } from "@/lib/utils";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { TriggerTemplate } from "@/types/trigger-templates";
 import { Perm } from "@/types/permissions";
 
-import { TURN_ACTION } from "./turn-action";
+import type { MessageAction } from "./message-action";
 
 /** Weekly on Monday at 8:00 UTC - a cadence to change, not to keep. */
 const WEEKLY = { schedule_kind: "cron", cron_expression: "0 8 * * 1" } as const;
 
-interface TurnShortcutsProps {
+interface TurnShortcutsInput {
   /** What the person asked, which the routine or the agent is made from. */
   request: string;
   /** The agent that answered it, which a routine runs by default. */
@@ -26,15 +24,20 @@ interface TurnShortcutsProps {
 
 /**
  * Two ways to keep a request that worked (#2301): run it on a schedule, or hand
- * it to the Architect to make an agent of. Under the person's own message,
- * because that is the request - the answer is what it produced.
+ * it to AgenticOS to make an agent of. On the person's own message, because that
+ * is the request - the answer is what it produced. The schedule's dialog comes
+ * back beside the actions, for the caller to keep mounted outside its menu.
  */
-export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
+export function useTurnShortcuts(input: TurnShortcutsInput | null): {
+  actions: MessageAction[];
+  dialog: ReactNode;
+} {
   const t = useTranslations("chat.extras");
   const { can } = usePermissions();
-  const { assistant } = useAssistant();
-  const ask = useArchitectAskStore((state) => state.ask);
+  const ask = useAskAgenticOS();
   const [scheduling, setScheduling] = useState(false);
+  if (input === null) return { actions: [], dialog: null };
+  const { request, agentId } = input;
   const template: TriggerTemplate = {
     key: "from-chat",
     label: t("routineFromChat"),
@@ -43,42 +46,35 @@ export function TurnShortcuts({ request, agentId }: TurnShortcutsProps) {
     trigger_type: "schedule",
     suggested_cadence: WEEKLY,
   };
-  const architect = assistant?.status === "ready" && assistant.can_use;
-  // An agent the reader could never publish is not one to hand them.
-  const builds = can(Perm.agentsEdit) && can(Perm.agentsPublish);
-
-  return (
-    <>
-      {can(Perm.agentsRun) && (
-        <button
-          type="button"
-          onClick={() => setScheduling(true)}
-          title={t("runOnSchedule")}
-          aria-label={t("runOnSchedule")}
-          className={cn(TURN_ACTION, "sm:opacity-0 sm:group-hover:opacity-100")}
-        >
-          <CalendarClock />
-        </button>
-      )}
-      {architect && builds && (
-        <button
-          type="button"
-          onClick={() => ask(t("makeAgentAsk", { request }))}
-          title={t("makeAgent")}
-          aria-label={t("makeAgent")}
-          className={cn(TURN_ACTION, "sm:opacity-0 sm:group-hover:opacity-100")}
-        >
-          <Bot />
-        </button>
-      )}
-      {scheduling && (
-        <TriggerFormDialog
-          agentId={agentId}
-          open={scheduling}
-          onOpenChange={setScheduling}
-          initialTemplate={template}
-        />
-      )}
-    </>
-  );
+  // An agent the reader could never publish is not one to hand them, and asking
+  // AgenticOS for one is a chat they have to be allowed to start.
+  const builds = can(Perm.agentsRun) && can(Perm.agentsEdit) && can(Perm.agentsPublish);
+  const actions: MessageAction[] = [];
+  if (can(Perm.agentsRun)) {
+    actions.push({
+      id: "schedule",
+      label: t("runOnSchedule"),
+      icon: CalendarClock,
+      onSelect: () => setScheduling(true),
+    });
+  }
+  if (builds) {
+    actions.push({
+      id: "agent",
+      label: t("makeAgent"),
+      icon: Bot,
+      onSelect: () => ask(t("makeAgentAsk", { request })),
+    });
+  }
+  return {
+    actions,
+    dialog: scheduling ? (
+      <TriggerFormDialog
+        agentId={agentId}
+        open={scheduling}
+        onOpenChange={setScheduling}
+        initialTemplate={template}
+      />
+    ) : null,
+  };
 }

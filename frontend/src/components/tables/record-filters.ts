@@ -45,6 +45,7 @@ const CHOICES: Record<ColumnTypeName, FilterChoice[]> = {
   lookup: [],
   rollup: [],
   formula: [],
+  autonumber: ["eq", "ne", "lt", "lte", "gt", "gte"],
 };
 
 /** Whether a column can be filtered on at all: a worked-out one cannot. */

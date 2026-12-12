@@ -113,7 +113,7 @@ from app.services.notification_center import (
     absolute_context_url,
 )
 from app.services.outcome import OutcomeService, routine_failure_cause
-from app.services.spend import month_start, organization_spend_since
+from app.services.spend import hour_start, month_start, organization_spend_since
 
 logger = logging.getLogger(__name__)
 
@@ -716,7 +716,13 @@ class NotificationService:
         written = await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.BUDGET_EXCEEDED,
-            occurrence_id=str(run.id),
+            # The hourly breaker refuses every unattended run until the hour ends,
+            # and the owner hears once an hour, not once a refused fire.
+            occurrence_id=(
+                f"{agent.id}:hour:{hour_start(clock):%Y-%m-%dT%H}"
+                if scope is BudgetScope.HOUR
+                else str(run.id)
+            ),
             summary=budget_summary,
             context_url=run_path,
             render_context=render_context,
@@ -1617,9 +1623,23 @@ class NotificationService:
         )
 
     async def briefing(
-        self, *, organization_id: UUID, user_id: UUID, count: int, now: datetime
+        self,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        count: int,
+        now: datetime,
+        finished: int = 0,
+        waiting: int = 0,
+        problems: int = 0,
+        learned: int = 0,
     ) -> None:
-        """A person's morning briefing of what their watches found (#2301).
+        """A person's morning briefing (#2301, #3959).
+
+        `count` is what their watches found; the rest is the day's part, when
+        Daily briefing & suggestions is on: how many of their unattended runs
+        finished overnight, what waits for them, how many failed or hit a budget,
+        and how many things their agents newly remembered. Without the day's part it reads as before.
 
         The same event as an urgent finding - one switch for everything watches
         say - and one row a day: the occurrence is the person and the date.
@@ -1629,17 +1649,66 @@ class NotificationService:
         )
         if not recipients:
             return
+        if finished or waiting or problems or learned:
+            parts = (
+                ("found by watches", count),
+                ("finished overnight", finished),
+                ("waiting for you", waiting),
+                ("failed or stopped overnight", problems),
+                ("new in your memory", learned),
+            )
+            summary = "Morning briefing - " + ", ".join(
+                f"{label}: {value}" for label, value in parts if value
+            )
+            render_context: dict[str, object] = {
+                "wording": "morning",
+                "findings": count,
+                "finished": finished,
+                "waiting": waiting,
+                "problems": problems,
+                "learned": learned,
+            }
+        else:
+            summary = (
+                "Your watches found 1 new thing."
+                if count == 1
+                else f"Your watches found {count} new things."
+            )
+            render_context = {"wording": "briefing", "count": count}
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.FINDING,
             occurrence_id=f"briefing:{user_id}:{now.date().isoformat()}",
-            summary=(
-                "Your watches found 1 new thing."
-                if count == 1
-                else f"Your watches found {count} new things."
-            ),
+            summary=summary,
             context_url=self._link("/inbox", organization_id),
-            render_context={"wording": "briefing", "count": count},
+            render_context=render_context,
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def briefing_needs_model(
+        self, *, organization_id: UUID, user_id: UUID, now: datetime
+    ) -> None:
+        """Daily briefing & suggestions is on with no model chosen (#3959).
+
+        Said with the morning briefing to a person who may choose the model, once
+        a day, and linked to where it is chosen: a new organization starts with
+        the setting on, and suggestions wait for a model until somebody picks one.
+        """
+        recipients = await member_repo.list_member_ids_for(
+            self.db, organization_id=organization_id, user_ids=[user_id]
+        )
+        if not recipients:
+            return
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.FINDING,
+            occurrence_id=f"briefing-model:{user_id}:{now.date().isoformat()}",
+            summary="Suggestions are on but no model is chosen yet. Choose one in AI & services.",
+            context_url=self._link(
+                f"/orgs/{organization_id}/members?tab=assistant", organization_id
+            ),
+            render_context={"wording": "briefing_needs_model"},
             organization_id=organization_id,
             use_savepoint=True,
         )
@@ -2033,6 +2102,84 @@ class NotificationService:
             },
             organization_id=organization_id,
             actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
+    async def mentioned_in_comment(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        table_id: UUID,
+        record_id: UUID,
+        comment_id: UUID,
+        record_title: str,
+        author: str,
+        excerpt: str,
+        actor_user_id: UUID | None,
+    ) -> None:
+        """Somebody named the recipient with `@` in a comment on a record they can open (#3900).
+
+        One occurrence per comment and recipient, so an edit that names them again
+        tells them once. The link opens the record's page at the comment, and the row
+        is read only while the recipient can still open the table.
+        """
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"comment:{comment_id}:{recipient}",
+            summary=f"{author} mentioned you in a comment on '{record_title}'.",
+            context_url=self._link(
+                f"/tables/{table_id}/records/{record_id}?comment={comment_id}", organization_id
+            ),
+            render_context={
+                "wording": "comment_mentioned",
+                "record_title": record_title,
+                **({"excerpt": excerpt} if excerpt else {}),
+                "resource_kind": "table_record",
+                "resource_id": str(record_id),
+                "table_id": str(table_id),
+                "mentioned_by": author,
+            },
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
+    async def table_cells_review(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        table_id: UUID,
+        table_name: str,
+        column_id: UUID,
+        column_label: str,
+        count: int,
+    ) -> None:
+        """An agent filling a column left cells it was unsure of (#3900).
+
+        Told to the member the fill ran as, once per column a day: the occurrence is
+        the column and the day, so a column filled several times in a day is one item
+        to review, not one per fill or per cell. Read only while they can still open
+        the table.
+        """
+        day = datetime.now(UTC).date().isoformat()
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.TABLE_CELLS_REVIEW,
+            occurrence_id=f"cells-review:{column_id}:{day}",
+            summary=f"{count} cells of '{column_label}' in '{table_name}' need your review.",
+            context_url=self._link(f"/tables/{table_id}?review={column_id}", organization_id),
+            render_context={
+                "wording": "table_cells_review",
+                "table_name": table_name,
+                "column_label": column_label,
+                "count": str(count),
+                "resource_kind": "table",
+                "table_id": str(table_id),
+            },
+            organization_id=organization_id,
             use_savepoint=True,
         )
 

@@ -155,7 +155,7 @@ it("groups tool calls between progress messages in the live turn", () => {
     }),
   );
   expect(screen.queryByText("read_file")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /Working/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Searching/ }));
   expect(screen.getByText("read_file")).toBeVisible();
   expect(screen.getByText("search_tools")).toBeVisible();
 });
@@ -178,7 +178,7 @@ it("keeps consecutive live tool and reasoning steps in one activity group", () =
     ),
   );
   expect(screen.queryByRole("region")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /Working/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Searching/ }));
   const activity = within(screen.getByRole("region"));
   expect(activity.getByText("read_file")).toBeInTheDocument();
   expect(activity.getByText("search_tools")).toBeInTheDocument();
@@ -204,7 +204,7 @@ it("preserves the expanded timeline DOM while parking, resuming and completing a
       mcpServers: [],
     });
   const { rerender } = render(draw("running", true));
-  fireEvent.click(screen.getByRole("button", { name: /Working/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Creating/ }));
   const step = screen.getByText("create_routine");
   const region = screen.getByRole("region");
   rerender(draw("awaiting_approval", false));

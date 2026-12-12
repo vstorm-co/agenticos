@@ -8,8 +8,11 @@
 import { apiClient } from "./api-client";
 
 export interface VisualPublish {
-  /** The app's handle; an existing one of the caller's gets a new version. */
-  name: string;
+  /**
+   * The app's handle; an existing one of the caller's gets a new version.
+   * Omitted, a new app is made with a name from the title the agent has no app under.
+   */
+  name?: string;
   title?: string;
 }
 

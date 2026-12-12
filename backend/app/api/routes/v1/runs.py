@@ -19,6 +19,7 @@ from app.api.deps import (
     EvalRunSvc,
     ParkedRunSvc,
     RunExportSvc,
+    RunOutcomeSvc,
     SkillSvc,
     require,
 )
@@ -55,6 +56,7 @@ from app.schemas.agent_run import (
 )
 from app.schemas.conversation import MessageList, MessageRead
 from app.schemas.run_manifest import RunManifestRead
+from app.schemas.run_outcome import RunOutcomeCreate, RunOutcomeList, RunOutcomeRead
 from app.services.approvals import withhold
 from app.services.channels.handback import continues_in_chat
 
@@ -303,7 +305,12 @@ async def export_runs(
     "/runs/{run_id}", response_model=AgentRunRead, dependencies=[Depends(require(Perm.RUNS_VIEW))]
 )
 async def get_run(
-    run_id: UUID, service: AgentRunnerSvc, evals: EvalRunSvc, skills: SkillSvc, ctx: Auth
+    run_id: UUID,
+    service: AgentRunnerSvc,
+    evals: EvalRunSvc,
+    skills: SkillSvc,
+    outcomes: RunOutcomeSvc,
+    ctx: Auth,
 ) -> Any:
     """One run, its trace link, and its neighbours in its conversation.
 
@@ -314,7 +321,8 @@ async def get_run(
     walks to its neighbours, a list already is the neighbours. `eval_case` names
     the eval run and the case an eval run's answer belongs to, which is where its
     answer and grade are read - such a run keeps no conversation. `skills_used`
-    names the skills it opened or read, at the version each was served.
+    names the skills it opened or read, at the version each was served, and
+    `outcomes` what was reported of it after it ended.
     """
     run = await service.get_run(ctx, run_id)
     evaluated = run.surface == RunSurface.EVAL.value
@@ -337,8 +345,46 @@ async def get_run(
             "eval_case": eval_case,
             "origin": origin,
             "skills_used": await skills.used_in_run(ctx, run.id),
+            "outcomes": [
+                RunOutcomeRead.model_validate(outcome)
+                for outcome in await outcomes.list_for_run(ctx, run.id)
+            ],
             "continues_in_chat": continues_in_chat(run, ctx),
         }
+    )
+
+
+@router.post(
+    "/runs/{run_id}/outcomes",
+    response_model=RunOutcomeRead,
+    dependencies=[Depends(require(Perm.RUNS_VIEW, Perm.AGENTS_RUN))],
+)
+async def report_run_outcome(
+    run_id: UUID, data: RunOutcomeCreate, service: RunOutcomeSvc, ctx: Auth
+) -> Any:
+    """Report what came of a run after it ended: a reply, a sale, a complaint.
+
+    One outcome per run and `label`: reporting the label again replaces it, so a
+    system that retries does not count twice. `bad` counts against the run as a
+    down-rating does - Improve reads it as evidence, with the label and the note
+    as its comment, and a case kept from the answer takes that as its note -
+    and `good` counts for it. Needs `agents:run` beside `runs:view`, so a
+    read-only key cannot write evidence. 400 for a run that has not ended, or
+    for a new label on a run that already holds `MAX_OUTCOMES_PER_RUN` (20).
+    """
+    return await service.report(ctx, run_id, data)
+
+
+@router.get(
+    "/runs/{run_id}/outcomes",
+    response_model=RunOutcomeList,
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+)
+async def list_run_outcomes(run_id: UUID, service: RunOutcomeSvc, ctx: Auth) -> Any:
+    """The outcomes reported for a run, the latest observed first."""
+    items = await service.list_for_run(ctx, run_id)
+    return RunOutcomeList(
+        items=[RunOutcomeRead.model_validate(item) for item in items], total=len(items)
     )
 
 

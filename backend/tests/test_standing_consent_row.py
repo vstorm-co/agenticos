@@ -148,3 +148,74 @@ async def test_a_pending_row_still_says_click(mock_db_session) -> None:
     assert row.decided_by_user_id is None
     assert row.decided_at is None
     assert row.decided_via == ApprovalDecidedVia.CLICK.value
+
+
+async def test_a_call_run_under_a_plan_names_the_plan_and_its_person(mock_db_session) -> None:
+    """The click was on the plan (#3904): the row says so and points at it."""
+    from app.repositories import agent_run as agent_run_repo
+
+    person, plan = uuid.uuid4(), uuid.uuid4()
+
+    row = await agent_run_repo.create_approval(
+        mock_db_session,
+        approval_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        agent_id=uuid.uuid4(),
+        tool_id="agenticos_create_routine",
+        tool_args={"prompt": "Digest"},
+        standing_consent_by=person,
+        plan_approval_id=plan,
+    )
+
+    assert row.status == ApprovalStatus.APPROVED.value
+    assert row.decided_by_user_id == person
+    assert row.decided_via == ApprovalDecidedVia.PLAN.value
+    assert row.plan_approval_id == plan
+
+
+async def test_a_plan_without_its_person_is_refused(mock_db_session) -> None:
+    from app.repositories import agent_run as agent_run_repo
+
+    with pytest.raises(ValueError, match="names the person"):
+        await agent_run_repo.create_approval(
+            mock_db_session,
+            approval_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            tool_id="agenticos_create_routine",
+            tool_args={},
+            plan_approval_id=uuid.uuid4(),
+        )
+
+
+async def test_the_runner_writes_the_plan_a_call_ran_under() -> None:
+    person, plan = uuid.uuid4(), uuid.uuid4()
+    channel = ApprovalChannel(
+        organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
+    )
+    channel.requested.append(
+        ParkedApproval(
+            approval_id=uuid.uuid4(),
+            tool_call_id="call-1",
+            tool_name="agenticos_create_routine",
+            tool_args={},
+            standing=True,
+            tool_consented_by=person,
+            plan_approval_id=plan,
+        )
+    )
+    service = AgentRunnerService(MagicMock())
+
+    with (
+        patch(
+            "app.services.agent_runner.agent_repo.existing_ids_locked",
+            new=AsyncMock(return_value=set()),
+        ),
+        patch.object(service.approvals, "request", new=AsyncMock()) as written,
+    ):
+        await service._write_approvals(_prepared(channel), include_pending=True)
+
+    assert written.await_args.kwargs["standing_consent_by"] == person
+    assert written.await_args.kwargs["plan_approval_id"] == plan

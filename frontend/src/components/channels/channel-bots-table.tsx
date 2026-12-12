@@ -1,7 +1,16 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { Pause, Pencil, Play, Trash2, Users, Stethoscope } from "lucide-react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import {
+  MoreHorizontal,
+  Pause,
+  Pencil,
+  Play,
+  Trash2,
+  Users,
+  Stethoscope,
+  type LucideIcon,
+} from "lucide-react";
 
 import { BotAgentCell } from "./bot-agent-cell";
 import type { PublishAnswer } from "./unbind-slot";
@@ -12,6 +21,11 @@ import {
   Badge,
   Button,
   DataTable,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   TooltipProvider,
   type Column,
 } from "@/components/ui";
@@ -109,6 +123,28 @@ function paused(bot: ChannelBot): string | false {
  * on it, which is about to shout a cost footer into a busy channel - and cards
  * put those answers in a different place on every row.
  */
+/** A row's action: an icon button beside the row on a wide screen, a menu row on a phone. */
+interface BotAction {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  onSelect: () => void;
+  tour?: string;
+  destructive?: boolean;
+}
+
+/**
+ * On a phone a bot is one compact block - its name with "…" at the end, its
+ * delivery and the agent answering under it - instead of four labelled rows
+ * ending in a line of five icons.
+ */
+const NARROW = {
+  bot: "@max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:basis-[calc(100%-3rem)] @max-md/table:pb-1",
+  rest: "@max-md/table:order-1 @max-md/table:pt-0",
+  actions: "@max-md/table:w-10 @max-md/table:px-1",
+  label: "@max-md/table:[&>[data-slot=stacked-column-label]]:hidden",
+};
+
 export function ChannelBotsTable({
   bots,
   busy,
@@ -124,6 +160,7 @@ export function ChannelBotsTable({
   mayPublish,
 }: ChannelBotsTableProps) {
   const t = useTranslations("pages.channels");
+  const tCommon = useTranslations("common");
 
   const [diagnosticBot, setDiagnosticBot] = useState<ChannelBot | null>(null);
   const rows = useMemo(() => [...bots], [bots]);
@@ -133,7 +170,7 @@ export function ChannelBotsTable({
       {
         key: "bot",
         header: t("columnBot"),
-        className: "pl-5",
+        className: cn("pl-5", NARROW.bot, NARROW.label),
         cell: (bot) => (
           <div className={cn("flex items-center gap-3", paused(bot))}>
             <ChannelPlatformIcon platform={bot.platform} />
@@ -154,10 +191,16 @@ export function ChannelBotsTable({
       {
         key: "delivery",
         header: t("columnDelivery"),
+        className: cn(NARROW.rest, NARROW.label),
         cell: (bot) => {
           const missing = missingCredential(bot);
           return (
-            <div className={cn("flex flex-col items-start gap-1", paused(bot))}>
+            <div
+              className={cn(
+                "flex flex-col items-start gap-1 @max-md/table:flex-row @max-md/table:flex-wrap",
+                paused(bot),
+              )}
+            >
               <Badge variant="outline">{bot.webhook_mode ? t("webhook") : t("polling")}</Badge>
               {missing && <Badge variant="secondary">{t(missing)}</Badge>}
               {/* A live WhatsApp bot with no template holds any answer that
@@ -188,6 +231,7 @@ export function ChannelBotsTable({
       {
         key: "answering",
         header: t("columnAnswering"),
+        className: cn(NARROW.rest, "@max-md/table:min-w-0 @max-md/table:basis-full", NARROW.label),
         cell: (bot) => (
           <BotAgentCell
             bot={bot}
@@ -203,94 +247,109 @@ export function ChannelBotsTable({
         key: "actions",
         header: t("columnActions"),
         align: "right",
-        className: "w-40 pr-5 @max-md/table:text-left",
-        cell: (bot) => (
-          <TooltipProvider>
-            <div className={cn("flex justify-end gap-1 @max-md/table:justify-start", paused(bot))}>
-              {bot.platform === "whatsapp" && onCustomers && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  data-tour="channels-customers"
-                  aria-label={t("customersOf", { bot: bot.name })}
-                  onClick={() => onCustomers(bot)}
-                >
-                  <Users className="h-4 w-4" />
-                </Button>
-              )}
-              <ActionTooltip label={t("diagnostics.open", { bot: bot.name })} disabled={busy}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  data-tour="channels-diagnostics"
-                  aria-label={t("diagnostics.open", { bot: bot.name })}
-                  onClick={() => setDiagnosticBot(bot)}
-                >
-                  <Stethoscope className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("editBot", { bot: bot.name })} disabled={busy}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={t("editBot", { bot: bot.name })}
-                  onClick={() => onEdit(bot)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              {onMapRoles && bot.platform === "discord" && (
-                <ActionTooltip label={t("mapDiscordRoles", { bot: bot.name })} disabled={busy}>
+        className: cn("w-40 pr-5", NARROW.actions, NARROW.label),
+        cell: (bot) => {
+          const actions: BotAction[] = [
+            ...(bot.platform === "whatsapp" && onCustomers
+              ? [
+                  {
+                    key: "customers",
+                    label: t("customersOf", { bot: bot.name }),
+                    icon: Users,
+                    tour: "channels-customers",
+                    onSelect: () => onCustomers(bot),
+                  },
+                ]
+              : []),
+            {
+              key: "diagnostics",
+              label: t("diagnostics.open", { bot: bot.name }),
+              icon: Stethoscope,
+              tour: "channels-diagnostics",
+              onSelect: () => setDiagnosticBot(bot),
+            },
+            {
+              key: "edit",
+              label: t("editBot", { bot: bot.name }),
+              icon: Pencil,
+              onSelect: () => onEdit(bot),
+            },
+            ...(onMapRoles && bot.platform === "discord"
+              ? [
+                  {
+                    key: "roles",
+                    label: t("mapDiscordRoles", { bot: bot.name }),
+                    icon: Users,
+                    tour: "channels-discord-roles",
+                    onSelect: () => onMapRoles(bot),
+                  },
+                ]
+              : []),
+            {
+              key: "toggle",
+              label: bot.is_active
+                ? t("pauseBot", { bot: bot.name })
+                : t("resumeBot", { bot: bot.name }),
+              icon: bot.is_active ? Pause : Play,
+              onSelect: () => onToggleActive(bot),
+            },
+            {
+              key: "remove",
+              label: t("removeBot", { bot: bot.name }),
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => onDelete(bot),
+            },
+          ];
+          return (
+            <>
+              <TooltipProvider>
+                <div className={cn("flex justify-end gap-1 @max-md/table:hidden", paused(bot))}>
+                  {actions.map(({ key, label, icon: Icon, onSelect, tour, destructive }) => (
+                    <ActionTooltip key={key} label={label} disabled={busy}>
+                      <Button
+                        variant={destructive ? "destructive-ghost" : "ghost"}
+                        size="icon"
+                        disabled={busy}
+                        data-tour={tour}
+                        aria-label={label}
+                        onClick={onSelect}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </Button>
+                    </ActionTooltip>
+                  ))}
+                </div>
+              </TooltipProvider>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
                     size="icon"
                     disabled={busy}
-                    data-tour="channels-discord-roles"
-                    aria-label={t("mapDiscordRoles", { bot: bot.name })}
-                    onClick={() => onMapRoles(bot)}
+                    className="hidden @max-md/table:inline-flex"
+                    aria-label={tCommon("resourceActions", { name: bot.name })}
                   >
-                    <Users className="h-4 w-4" />
+                    <MoreHorizontal className="h-4 w-4" />
                   </Button>
-                </ActionTooltip>
-              )}
-              <ActionTooltip
-                label={
-                  bot.is_active
-                    ? t("pauseBot", { bot: bot.name })
-                    : t("resumeBot", { bot: bot.name })
-                }
-                disabled={busy}
-              >
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={
-                    bot.is_active
-                      ? t("pauseBot", { bot: bot.name })
-                      : t("resumeBot", { bot: bot.name })
-                  }
-                  onClick={() => onToggleActive(bot)}
-                >
-                  {bot.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("removeBot", { bot: bot.name })} disabled={busy}>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label={t("removeBot", { bot: bot.name })}
-                  onClick={() => onDelete(bot)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-            </div>
-          </TooltipProvider>
-        ),
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {actions.map(({ key, label, icon: Icon, onSelect, destructive }) => (
+                    <Fragment key={key}>
+                      {destructive && <DropdownMenuSeparator />}
+                      <DropdownMenuItem
+                        onSelect={onSelect}
+                        className={destructive ? "text-destructive" : undefined}
+                      >
+                        <Icon className="h-4 w-4" /> {label}
+                      </DropdownMenuItem>
+                    </Fragment>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          );
+        },
       },
     ],
     [
@@ -304,6 +363,7 @@ export function ChannelBotsTable({
       onUnbind,
       mayPublish,
       t,
+      tCommon,
     ],
   );
 

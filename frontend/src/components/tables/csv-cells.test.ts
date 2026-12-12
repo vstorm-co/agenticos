@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inferType, readCell, readCsvFile } from "./csv-cells";
+import { BACKGROUND_FROM_BYTES, inferType, readCell, readCsvFile } from "./csv-cells";
 import type { ColumnDef, ColumnTypeName } from "@/types/tables";
 
 const col = (type: ColumnTypeName): ColumnDef => ({
@@ -126,8 +126,34 @@ describe("readCsvFile", () => {
     expect(await readCsvFile(new File(["A,B\n1,2\n,\n"], "f.csv"))).toEqual({
       headers: ["A", "B"],
       rows: [["1", "2"]],
+      delimiter: ",",
+      whole: true,
     });
     expect(await readCsvFile(new File(["A,B\n"], "f.csv"))).toBeNull();
     expect(await readCsvFile(new File([""], "f.csv"))).toBeNull();
+  });
+
+  it("reads only the first rows of a large file, dropping the one cut short", async () => {
+    const file = new File(["\uFEFFA;B\n1;2\n3;4\n5;"], "big.csv");
+    Object.defineProperty(file, "size", { value: BACKGROUND_FROM_BYTES + 1 });
+    expect(await readCsvFile(file)).toEqual({
+      headers: ["A", "B"],
+      rows: [
+        ["1", "2"],
+        ["3", "4"],
+      ],
+      delimiter: ";",
+      whole: false,
+    });
+  });
+
+  it("reads further into a large file whose first row outruns the first read", async () => {
+    // Codex on #3959: a first row of long cells left only the header, and a
+    // valid file was refused as empty.
+    const long = "x".repeat(300 * 1024);
+    const file = new File([`A,B\n${long},1\n2,3\n4,`], "big.csv");
+    Object.defineProperty(file, "size", { value: BACKGROUND_FROM_BYTES + 1 });
+    const read = await readCsvFile(file);
+    expect(read?.rows[0]).toEqual([long, "1"]);
   });
 });

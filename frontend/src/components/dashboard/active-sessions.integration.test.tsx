@@ -200,7 +200,8 @@ describe("ActiveSessions", () => {
     // Not an empty card on a page that no longer exists.
     await screen.findByText("Device 1");
     expect(lastRequest().skip).toBe("0");
-    expect(screen.getByLabelText("Next page")).toBeDisabled();
+    // Five left fit one page, which needs no pager.
+    expect(screen.queryByLabelText("Next page")).not.toBeInTheDocument();
   });
 
   it("shows no revoked device after revoking every other one from a later page", async () => {

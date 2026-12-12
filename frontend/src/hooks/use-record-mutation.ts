@@ -75,10 +75,20 @@ export function useRecordMutation(tableId: string) {
     await queryClient.cancelQueries({ queryKey });
     await queryClient.invalidateQueries({ queryKey });
   }, [queryClient, tableId]);
+  // A new record, or a changed cell an agent column reads, can start that column's
+  // fill on the server; its status stopped polling when the last fill ended.
+  const written = useCallback(
+    () =>
+      Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: qk.tables.fills(tableId) }),
+      ]),
+    [invalidate, queryClient, tableId],
+  );
 
   const create = useMutation({
     mutationFn: (data: RecordCreate) => createRecord(tableId, data),
-    onSuccess: () => invalidate(),
+    onSuccess: () => written(),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
@@ -87,7 +97,12 @@ export function useRecordMutation(tableId: string) {
   const update = useMutation({
     mutationFn: ({ recordId, data }: { recordId: string; data: RecordUpdate }) =>
       updateRecord(tableId, recordId, data),
-    onSuccess: () => invalidate(),
+    // The record page's activity reads the record's history, which this write added to.
+    onSuccess: (_written, { recordId }) =>
+      Promise.all([
+        written(),
+        queryClient.invalidateQueries({ queryKey: qk.tables.revisions(tableId, recordId) }),
+      ]),
   });
 
   const remove = useMutation({
@@ -116,13 +131,14 @@ export function useRecordMutation(tableId: string) {
    *
    * Every refusal but a conflict is toasted, unless `inline` says the caller
    * shows a problem the server named with one of the written values beside its
-   * field - see `cellProblem`.
+   * field - see `cellProblem`. `draftedByRunId` names the caller's agent run
+   * whose suggestion the values accept, so the record's history says so.
    */
   const commit = useCallback(
     (
       record: Pick<RecordRead, "id" | "revision">,
       values: RecordUpdate["values"],
-      options: { inline?: boolean } = {},
+      options: { inline?: boolean; draftedByRunId?: string } = {},
     ) => {
       const { tails, revisions } = chainsFor(queryClient);
       const previous = tails.get(record.id) ?? Promise.resolve();
@@ -132,7 +148,11 @@ export function useRecordMutation(tableId: string) {
         const known = revisions.get(record.id) ?? record.revision;
         const updated = await mutateAsync({
           recordId: record.id,
-          data: { expected_revision: Math.max(known, record.revision), values },
+          data: {
+            expected_revision: Math.max(known, record.revision),
+            values,
+            ...(options.draftedByRunId ? { drafted_by_run_id: options.draftedByRunId } : {}),
+          },
         });
         revisions.set(record.id, updated.revision);
         return updated;

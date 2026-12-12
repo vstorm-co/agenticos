@@ -14,7 +14,6 @@ vi.mock("next-intl", () => ({
 }));
 const correct = vi.fn();
 const retract = vi.fn();
-const setHistory = vi.fn();
 const showPage = vi.fn();
 function claim(overrides: Partial<MemoryClaim> = {}): MemoryClaim {
   return {
@@ -52,8 +51,6 @@ function mount(
         : { items, total: options.total ?? items.length },
     error: options.error,
     isLoading: options.isLoading ?? false,
-    history: false,
-    setHistory,
     skip: options.skip ?? 0,
     showPage,
     correct,
@@ -97,17 +94,12 @@ describe("memory browser", () => {
     expect(within(panel).getByText("Wait; Escalate")).toBeVisible();
     expect(within(panel).getByText("origin.person")).toBeVisible();
   });
-  it("passes search and type filters to the paginated read", async () => {
+  it("searches with nothing else to set", async () => {
     mount();
     await userEvent.type(screen.getByRole("textbox", { name: "searchMemories" }), "invoice");
-    await userEvent.click(screen.getByRole("button", { name: "kind.decision" }));
-    expect(useMyClaims).toHaveBeenLastCalledWith({ q: "invoice", kind: "decision" });
-  });
-  it("includes history only after it is requested", async () => {
-    mount();
-    await userEvent.click(screen.getByRole("button", { name: "filters" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "showHistory" }));
-    expect(setHistory).toHaveBeenCalledWith(true);
+    expect(useMyClaims).toHaveBeenLastCalledWith({ q: "invoice" });
+    expect(screen.queryByRole("button", { name: "filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "kind.decision" })).toBeNull();
   });
   it("opens an editor and closes only after the correction succeeds", async () => {
     mount();
@@ -115,7 +107,13 @@ describe("memory browser", () => {
     await userEvent.click(screen.getByRole("button", { name: "correct" }));
     await userEvent.type(screen.getByLabelText("statement"), "!");
     await userEvent.click(screen.getByRole("button", { name: "save" }));
-    expect(correct).toHaveBeenCalledWith("c-1", "Prefers short answers!", null, undefined);
+    expect(correct).toHaveBeenCalledWith(
+      "c-1",
+      "Prefers short answers!",
+      null,
+      undefined,
+      undefined,
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("retains entered text after a refused correction", async () => {
@@ -192,6 +190,7 @@ it("corrects a decision with an effective date and observed outcome", async () =
       actual_outcome: "Confirmed Friday",
       correction: "Prefers short answers",
     }),
+    undefined,
   );
 });
 it("can cancel an edit and dismiss detail without changing memory", async () => {
@@ -214,15 +213,10 @@ it("retains a refused retraction for another review", async () => {
   );
   expect(screen.getAllByRole("dialog", { hidden: true })).toHaveLength(2);
 });
-it("supports compact type and scope selection and clears a search with no matches", async () => {
+it("clears a search with no matches", async () => {
   mount({ items: [] });
-  await userEvent.click(screen.getByRole("combobox", { name: "typeLabel" }));
-  await userEvent.click(screen.getByRole("option", { name: "kind.fact" }));
-  await userEvent.click(screen.getByRole("button", { name: "filters" }));
-  await userEvent.click(screen.getByRole("combobox", { name: "scopeLabel" }));
-  await userEvent.click(screen.getByRole("option", { name: "scope.agent" }));
-  expect(useMyClaims).toHaveBeenLastCalledWith({ q: "", kind: "fact", scope: "agent" });
-  await userEvent.click(screen.getByRole("button", { name: "clearFilters" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "searchMemories" }), "nothing");
+  await userEvent.click(screen.getAllByRole("button", { name: "clearFilters" })[0]!);
   expect(useMyClaims).toHaveBeenLastCalledWith({ q: "" });
 });
 
@@ -259,10 +253,43 @@ it("keeps a refused memory retraction open for another decision", async () => {
   expect(confirm).toBeInTheDocument();
 });
 
-it("keeps memories scrollable above a persistent one-page footer", () => {
+it("keeps memories scrollable, with no pager over one page", () => {
   mount();
   expect(screen.getByRole("list")).toHaveClass("min-h-0", "flex-1", "overflow-auto");
-  expect(screen.getByText("1 / 1")).toBeVisible();
-  expect(screen.getByRole("button", { name: "previousPage" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "nextPage" })).toBeDisabled();
+  expect(screen.queryByText("1 / 1")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "nextPage" })).not.toBeInTheDocument();
+});
+
+it.each([
+  [20, 0],
+  [true, false],
+  ["2026-12-01", "2026-12-02"],
+] as const)("allows a typed correction from %s to %s", async (value, replacement) => {
+  mount({ items: [claim({ value })] });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Prefers short answers/ }));
+  await user.click(screen.getByRole("button", { name: "correct" }));
+  const input = screen.getByLabelText("typedValue");
+  const save = screen.getByRole("button", { name: "save" });
+  expect(save).toBeDisabled();
+  if (typeof value === "boolean") {
+    await user.click(input);
+  } else {
+    if (typeof value === "number") {
+      fireEvent.change(input, { target: { value: "" } });
+      expect(save).toBeDisabled();
+      fireEvent.change(input, { target: { value: "2.5" } });
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(save).toBeDisabled();
+    }
+    fireEvent.change(input, { target: { value: String(replacement) } });
+  }
+  await user.click(save);
+  expect(correct).toHaveBeenCalledWith(
+    "c-1",
+    "Prefers short answers",
+    null,
+    undefined,
+    replacement,
+  );
 });

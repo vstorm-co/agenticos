@@ -178,7 +178,10 @@ export function ProfileIdentitySettings({
   return (
     <div
       className={cn(
-        unifiedSave ? "flex min-w-0 flex-col gap-4" : "flex flex-1 flex-col space-y-4",
+        // Side by side once the page is wide: who you are beside what agents know.
+        unifiedSave
+          ? "grid min-w-0 gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+          : "flex flex-1 flex-col space-y-4",
         onContinue && section === "identity" && styles.guided,
       )}
     >
@@ -281,7 +284,7 @@ export function ProfileIdentitySettings({
               <div
                 className={cn(
                   "grid items-start gap-4",
-                  unifiedSave ? "max-w-2xl sm:grid-cols-2" : "md:grid-cols-2",
+                  unifiedSave ? "@xl:grid-cols-2 @4xl:grid-cols-1" : "md:grid-cols-2",
                 )}
               >
                 <FormField label={t("displayName")} htmlFor="profile-name">

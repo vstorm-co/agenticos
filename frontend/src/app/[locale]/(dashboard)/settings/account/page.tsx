@@ -25,12 +25,13 @@ import {
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
+import { ForgetMyself } from "@/components/memory/forget-me";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { BlockedMembersSection } from "@/components/settings/blocked-members";
 import { SecurityActivitySection } from "@/components/settings/account-activity";
 import { PreConfirmationReview } from "@/components/settings/pre-confirmation-review";
 import { TotpSettings } from "@/components/settings/totp-settings";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsFold } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTranslations } from "next-intl";
@@ -40,6 +41,9 @@ export default function AccountSettingsPage() {
 
   const t = useTranslations("pages.settings");
   const nav = useTranslations("nav");
+  const tf = useTranslations("settingsFold");
+  // Changing a password is rare: one row with a button until somebody means to.
+  const [changingPassword, setChangingPassword] = useState(false);
   const { user, logout } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -64,6 +68,7 @@ export default function AccountSettingsPage() {
       });
       toast.success(t("passwordUpdated"));
       setCurrentPassword("");
+      setChangingPassword(false);
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
@@ -93,114 +98,133 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <SectionCard framed title={t("changePassword")} description={t("useStrongUniquePassword")}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleChangePassword();
-          }}
-        >
-          <div className="grid max-w-2xl items-start gap-4 sm:grid-cols-2">
-            <FormField label={t("currentPassword")} htmlFor="current-pw">
-              <Input
-                id="current-pw"
-                disabled={saving}
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                autoComplete="current-password"
-              />
-            </FormField>
-            <FormField label={t("newPassword")} htmlFor="new-pw" className="sm:col-start-1">
-              <Input
-                id="new-pw"
-                disabled={saving}
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                autoComplete="new-password"
-              />
-            </FormField>
-            <FormField label={t("confirmNewPassword")} htmlFor="confirm-pw">
-              <Input
-                id="confirm-pw"
-                disabled={saving}
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-              />
-            </FormField>
-          </div>
-          <Button
-            type="submit"
-            className="mt-5"
-            loading={saving}
-            disabled={saving || !currentPassword || !newPassword || !confirmPassword}
-          >
-            {t("updatePassword")}
-          </Button>
-        </form>
-      </SectionCard>
       {user && !user.impersonation && <TotpSettings key={user.id} userId={user.id} />}
-      <ActiveSessions framed />
       <SectionCard
         framed
-        title={t("signOutEverywhere")}
-        description={t("revokeEveryActiveSession")}
+        title={tf("passwordTitle")}
+        description={t("useStrongUniquePassword")}
         action={
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Lock className="mr-2 h-3.5 w-3.5" />
-                {t("signOutEverywhere")}
+          !changingPassword && (
+            <Button variant="outline" onClick={() => setChangingPassword(true)}>
+              {t("changePassword")}
+            </Button>
+          )
+        }
+      >
+        {changingPassword && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleChangePassword();
+            }}
+          >
+            <div className="grid max-w-2xl items-start gap-4 sm:grid-cols-2">
+              <FormField label={t("currentPassword")} htmlFor="current-pw">
+                <Input
+                  id="current-pw"
+                  disabled={saving}
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </FormField>
+              <FormField label={t("newPassword")} htmlFor="new-pw" className="sm:col-start-1">
+                <Input
+                  id="new-pw"
+                  disabled={saving}
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </FormField>
+              <FormField label={t("confirmNewPassword")} htmlFor="confirm-pw">
+                <Input
+                  id="confirm-pw"
+                  disabled={saving}
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </FormField>
+            </div>
+            <div className="mt-5 flex gap-2">
+              <Button
+                type="submit"
+                loading={saving}
+                disabled={saving || !currentPassword || !newPassword || !confirmPassword}
+              >
+                {t("updatePassword")}
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("signOutFromAll")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("revokesEveryActiveSession")}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={async () => {
-                    try {
-                      await apiClient.delete("/sessions");
-                      toast.success(t("signedOutFromAll"));
-                      logout();
-                    } catch {
-                      toast.error(t("failedSignOutEverywhere"));
-                    }
-                  }}
-                >
-                  {t("signOutEverywhere2")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        }
-      />
+              <Button type="button" variant="ghost" onClick={() => setChangingPassword(false)}>
+                {t("cancel")}
+              </Button>
+            </div>
+          </form>
+        )}
+      </SectionCard>
+      <ActiveSessions framed />
+      <SettingsFold title={tf("accountMoreTitle")} summary={tf("accountMoreSummary")}>
+        <SectionCard
+          framed
+          title={t("signOutEverywhere")}
+          description={t("revokeEveryActiveSession")}
+          action={
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Lock className="mr-2 h-3.5 w-3.5" />
+                  {t("signOutEverywhere")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("signOutFromAll")}</AlertDialogTitle>
+                  <AlertDialogDescription>{t("revokesEveryActiveSession")}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={async () => {
+                      try {
+                        await apiClient.delete("/sessions");
+                        toast.success(t("signedOutFromAll"));
+                        logout();
+                      } catch {
+                        toast.error(t("failedSignOutEverywhere"));
+                      }
+                    }}
+                  >
+                    {t("signOutEverywhere2")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          }
+        />
 
-      <ActingCredentialsSection />
-      <PreConfirmationReview />
-      <SecurityActivitySection />
-      <BlockedMembersSection />
-      <SectionCard
-        framed
-        title={nav("mobileApp")}
-        description={t("mobileAccountHint")}
-        action={
-          <Button asChild variant="outline">
-            <Link href={ROUTES.SETTINGS_MOBILE}>
-              {t("openMobileApp")}
-              <ArrowUpRight aria-hidden className="size-4" />
-            </Link>
-          </Button>
-        }
-      />
+        <ActingCredentialsSection />
+        <PreConfirmationReview />
+        <SecurityActivitySection />
+        <BlockedMembersSection />
+        <SectionCard
+          framed
+          title={nav("mobileApp")}
+          description={t("mobileAccountHint")}
+          action={
+            <Button asChild variant="outline">
+              <Link href={ROUTES.SETTINGS_MOBILE}>
+                {t("openMobileApp")}
+                <ArrowUpRight aria-hidden className="size-4" />
+              </Link>
+            </Button>
+          }
+        />
 
-      <AssistantSettings />
+        <AssistantSettings />
+      </SettingsFold>
       <SectionCard
         danger
         title={t("deleteAccount")}
@@ -233,6 +257,9 @@ export default function AccountSettingsPage() {
           </AlertDialog>
         }
       />
+      {/* Erasing what agents noted about you, beside erasing the account itself:
+          both are "remove me" decisions, and the memory list has no room for it. */}
+      <ForgetMyself />
     </div>
   );
 }

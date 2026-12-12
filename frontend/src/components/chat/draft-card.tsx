@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { FilePenLine } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { correctDraft } from "@/lib/draft-corrections-api";
 import { draftsOf, type DraftCard } from "@/lib/drafts";
 import type { ToolCall } from "@/types";
 import { DraftSegment } from "./draft-segment";
@@ -14,9 +15,18 @@ import { DraftSegment } from "./draft-segment";
  * typed, a markdown part as it will read (its source a click away), and raw
  * HTML is never interpreted.
  */
-export function DraftCardView({ card }: { card: DraftCard }) {
+export function DraftCardView({
+  card,
+  conversationId,
+}: {
+  card: DraftCard;
+  /** The person's own conversation, where they may rewrite a part; absent where they may not. */
+  conversationId?: string;
+}) {
   const t = useTranslations("chat.drafts");
   const [open, setOpen] = useState(0);
+  // The person's own versions, by version and part, shown and copied in place of the agent's.
+  const [edited, setEdited] = useState<Record<string, string>>({});
   const id = useId();
   const selected = Math.min(open, card.versions.length - 1);
   const version = card.versions[selected]!;
@@ -87,26 +97,49 @@ export function DraftCardView({ card }: { card: DraftCard }) {
         role={tabbed ? "tabpanel" : undefined}
         aria-labelledby={tabbed ? `${id}-tab-${selected}` : undefined}
       >
-        {version.fields.map((field, index) => (
-          <DraftSegment
-            key={`${selected}:${index}`}
-            field={field}
-            named={version.fields.length > 1}
-          />
-        ))}
+        {version.fields.map((field, index) => {
+          const key = `${selected}:${index}`;
+          const mine = edited[key];
+          return (
+            <DraftSegment
+              key={key}
+              field={mine === undefined ? field : { ...field, text: mine }}
+              named={version.fields.length > 1}
+              onCorrect={
+                conversationId === undefined
+                  ? undefined
+                  : async (text) => {
+                      const { lesson_queued } = await correctDraft(conversationId, card.id, {
+                        version: selected,
+                        field: index,
+                        text,
+                      });
+                      setEdited((before) => ({ ...before, [key]: text }));
+                      return lesson_queued;
+                    }
+              }
+            />
+          );
+        })}
       </div>
     </div>
   );
 }
 
 /** The drafts the turn's calls wrote, one card each. */
-export function TurnDrafts({ calls }: { calls: ToolCall[] }) {
+export function TurnDrafts({
+  calls,
+  conversationId,
+}: {
+  calls: ToolCall[];
+  conversationId?: string;
+}) {
   const cards = draftsOf(calls);
   if (cards.length === 0) return null;
   return (
     <>
       {cards.map((card) => (
-        <DraftCardView key={card.id} card={card} />
+        <DraftCardView key={card.id} card={card} conversationId={conversationId} />
       ))}
     </>
   );

@@ -654,7 +654,8 @@ describe("signing out", () => {
       signal: expect.any(AbortSignal),
     });
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
-    expect(toast.success).toHaveBeenCalledWith("Logged out");
+    // The sign-in page is the confirmation; a toast over it said it twice.
+    expect(toast.success).not.toHaveBeenCalled();
     expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
   });
 

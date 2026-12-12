@@ -1,5 +1,5 @@
 ---
-source_sha: "77718165767e"
+source_sha: "15628304971e"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -917,7 +917,7 @@ módulo desaparece.
 
 ## Jobs en segundo plano { #background-jobs }
 
-**Admin → Background jobs** (`/admin/background-jobs`) es la cola tal como la ve
+**Admin → System → Background jobs** (`/admin/system#jobs`) es la cola tal como la ve
 el propietario del despliegue, y solo un app admin puede abrirla: la cola es del
 despliegue, así que al propietario de una organización se le rechaza. La
 cabecera cuenta los jobs en cada estado, nombra cada tipo pausado y el motivo,

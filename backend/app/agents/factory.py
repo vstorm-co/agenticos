@@ -51,7 +51,6 @@ from app.agents.capabilities.approval import (
     approval_required_tools,
     approval_tool_ids,
     refuse_ungateable_approvals,
-    released_checks,
 )
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
@@ -253,7 +252,6 @@ def build_agent(
     user_name: str | None = None,
     audience: RunAudience | None = None,
     run_person: UUID | None = None,
-    person_pages: frozenset[str] | None = None,
     impersonated: bool = False,
     acts_as_agent: bool = False,
     granted_scopes: frozenset[str] | None = None,
@@ -263,6 +261,7 @@ def build_agent(
     extra_toolsets: list[AbstractToolset[Any]] | None = None,
     extra_capabilities: Sequence[AbstractCapability[AgentDeps]] = (),
     agent_period_spend: PeriodSpendLookup | None = None,
+    agent_hour_spend: PeriodSpendLookup | None = None,
     org_period_spend: PeriodSpendLookup | None = None,
     org_monthly_budget_usd: Decimal | None = None,
     run_limit_usd: Decimal | None = None,
@@ -293,9 +292,6 @@ def build_agent(
             does - derived by the runner, which alone knows the request. Handed
             to `AgentDeps` unchanged and never dropped, unlike `audience`: a
             tool that needs a person refuses on `None`.
-        person_pages: The page addresses that person wrote in this conversation,
-            or `None` where nobody typed what the run reads. Handed to
-            `AgentDeps` unchanged.
         impersonated: The run was started while an administrator impersonated its
             person. Handed to `AgentDeps` unchanged.
         acts_as_agent: The run acts as its agent and as no member. Handed to
@@ -330,6 +326,10 @@ def build_agent(
         agent_period_spend: How to read what *this agent* has booked this month,
             for the cap in its own spec. Omitted where there is no database to
             ask - a preview - in which case that cap meters only this run.
+        agent_hour_spend: What this agent has booked this clock hour, for the hourly
+            breaker on its monthly cap. Given only for a run nobody follows; without
+            it there is no hourly breaker at all, since metering one run alone
+            against an hour's share would stop a long chat.
         org_period_spend: The same for the organization as a whole. The two are
             separate arguments because they are separate quantities; one lookup
             serving both is precisely how an agent's cap came to be exhausted by
@@ -504,7 +504,6 @@ def build_agent(
         acts_as_agent=acts_as_agent,
         audience=bound_audience,
         run_person=run_person,
-        person_pages=person_pages,
         impersonated=impersonated,
         # Read from `resources` rather than a parameter of its own: two sources
         # for one list is how they drift apart.
@@ -527,6 +526,7 @@ def build_agent(
             limits=_spend_limits(
                 spec,
                 agent_period_spend=agent_period_spend,
+                agent_hour_spend=agent_hour_spend,
                 org_period_spend=org_period_spend,
                 org_monthly_budget_usd=org_monthly_budget_usd,
                 run_limit_usd=run_limit_usd,
@@ -574,7 +574,6 @@ def build_agent(
         required_tool_names=approval_required,
         always_asking_tool_names=always_asking_tools(spec),
         always_asking_checks=always_asking_checks(spec),
-        released_checks=released_checks(spec),
         gate_every_tool=gate_every_tool,
         describers=approval_describers(spec),
         tool_ids=approval_tool_ids(spec),
@@ -888,6 +887,7 @@ def _spend_limits(
     org_monthly_budget_usd: Decimal | None,
     run_limit_usd: Decimal | None = None,
     group_limits: Sequence[SpendLimit] = (),
+    agent_hour_spend: PeriodSpendLookup | None = None,
 ) -> list[SpendLimit]:
     """Every ceiling this run is under, narrowest first.
 
@@ -921,6 +921,18 @@ def _spend_limits(
     if run_limit_usd is not None:
         limits.append(SpendLimit(scope=BudgetScope.RUN, limit_usd=run_limit_usd))
     if spec.budget is not None and spec.budget.monthly_usd is not None:
+        # Narrower than the month it is a share of: a routine looping on a costly
+        # tool stops after an hour's share rather than the whole month (#3959).
+        if agent_hour_spend is not None:
+            limits.append(
+                SpendLimit(
+                    scope=BudgetScope.HOUR,
+                    limit_usd=_as_decimal(spec.budget.monthly_usd)
+                    * _as_decimal(spec.budget.hourly_percent)
+                    / 100,
+                    period_spend=agent_hour_spend,
+                )
+            )
         limits.append(
             SpendLimit(
                 scope=BudgetScope.AGENT,

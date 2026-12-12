@@ -46,6 +46,7 @@ describe("parseTableCall", () => {
       recordId: null,
       externalId: null,
       values: null,
+      rows: null,
       query: {
         columns: null,
         filters: [{ op: "eq", value: QUEUED, column_id: STATUS }],
@@ -116,6 +117,26 @@ describe("parseTableCall", () => {
     ).toBeNull();
   });
 
+  it("counts an import's rows, and whether a match by external ID updates", () => {
+    const records = [{ values: { [STATUS]: QUEUED } }, { values: {}, external_id: "hn-2" }];
+    expect(
+      parseTableCall("agenticos_import_virtual_table_records", { table_id: TABLE, records }),
+    ).toMatchObject({ tool: "import", rows: { count: 2, updateExisting: false }, values: null });
+    expect(
+      parseTableCall("agenticos_import_virtual_table_records", {
+        table_id: TABLE,
+        records,
+        update_existing: true,
+      })?.rows,
+    ).toEqual({ count: 2, updateExisting: true });
+    expect(
+      parseTableCall("agenticos_import_virtual_table_records", { table_id: TABLE })?.rows,
+    ).toBeNull();
+    expect(
+      parseTableCall("agenticos_add_virtual_table_record", { table_id: TABLE })?.rows,
+    ).toBeNull();
+  });
+
   it("refuses another tool, a call without its table, and unreadable arguments", () => {
     expect(parseTableCall("agenticos_get_virtual_table", { table_id: TABLE })).toBeNull();
     expect(parseTableCall("agenticos_query_virtual_table", { table_id: "" })).toBeNull();
@@ -156,6 +177,25 @@ describe("readTableAnswer", () => {
     expect(readTableAnswer("exists", {})).toBeNull();
     expect(readTableAnswer("delete", { deleted: true })).toEqual({ kind: "deleted" });
     expect(readTableAnswer("delete", {})).toBeNull();
+  });
+
+  it("reads what an import created, updated and refused", () => {
+    expect(
+      readTableAnswer("import", {
+        created: 2,
+        updated: 1,
+        failed: [{ index: 3, code: "VALIDATION", message: "Bad date" }, { index: "x" }],
+        as_of: "2026-12-11T00:00:00Z",
+      }),
+    ).toEqual({
+      kind: "imported",
+      created: 2,
+      updated: 1,
+      failed: [{ index: 3, message: "Bad date" }],
+    });
+    expect(readTableAnswer("import", { created: 1, failed: [] })).toMatchObject({ updated: 0 });
+    expect(readTableAnswer("import", { created: 1 })).toBeNull();
+    expect(readTableAnswer("import", { failed: [] })).toBeNull();
   });
 
   it("refuses an error envelope and a sentence", () => {

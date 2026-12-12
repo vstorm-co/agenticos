@@ -69,6 +69,9 @@ export function ProjectChats({ project }: { project: Project }) {
   );
 }
 
+/** A column as wide as its widest cell, on one line. */
+const FIT = "w-px whitespace-nowrap";
+
 function useChatColumns(): Column<ProjectChat>[] {
   const t = useTranslations("projects");
   const tChat = useTranslations("chat");
@@ -79,7 +82,9 @@ function useChatColumns(): Column<ProjectChat>[] {
       {
         key: "title",
         header: t("columnChat"),
-        className: "w-full max-w-0 sm:w-[40%]",
+        // The title takes whatever the other columns leave: they fit their
+        // contents, so a wide page shows more of the title, not a gap on the right.
+        className: "w-full max-w-0",
         sortable: true,
         sortValue: (chat) => (chat.title || "").toLowerCase(),
         cell: (chat) => (
@@ -114,12 +119,12 @@ function useChatColumns(): Column<ProjectChat>[] {
         key: "owner",
         header: t("columnStartedBy"),
         hideBelow: "md",
-        className: "whitespace-nowrap",
+        className: FIT,
         sortable: true,
         sortValue: (chat) => chat.owner?.name.toLowerCase() ?? null,
         cell: (chat) =>
           chat.owner ? (
-            <span className="flex items-center gap-2">
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <PersonFace person={chat.owner} className="h-5 w-5 shrink-0 text-[8px]" />
               <span className="truncate">{chat.owner.name}</span>
             </span>
@@ -129,7 +134,7 @@ function useChatColumns(): Column<ProjectChat>[] {
         key: "agents",
         header: t("columnAgents"),
         hideBelow: "lg",
-        className: "whitespace-nowrap",
+        className: FIT,
         cell: (chat) =>
           (chat.agents ?? []).length > 0 || chat.coding_agents?.length ? (
             <ConversationAgents agents={chat.agents ?? []} codingAgents={chat.coding_agents} />
@@ -138,14 +143,14 @@ function useChatColumns(): Column<ProjectChat>[] {
       {
         key: "activity",
         header: t("columnActivity"),
-        className: "whitespace-nowrap",
+        className: FIT,
         sortable: true,
         sortValue: (chat) => new Date(chat.updated_at ?? chat.created_at).getTime(),
         cell: (chat) =>
           chat.working ? (
             // Who is at work in it, before how long: in a shared project the
             // question is whether somebody is already on it.
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 text-xs">
               <PersonFace person={chat.working} className="h-4 w-4 shrink-0 text-[7px]" />
               <span className="text-foreground">{t("isWorking", { name: chat.working.name })}</span>
               {chat.running_since && (
@@ -155,7 +160,7 @@ function useChatColumns(): Column<ProjectChat>[] {
               )}
             </span>
           ) : (
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground text-xs">
               {timeAgo(chat.updated_at ?? chat.created_at, tTime, locale)}
             </span>
           ),
@@ -164,7 +169,7 @@ function useChatColumns(): Column<ProjectChat>[] {
         key: "people",
         header: t("columnPeople"),
         hideBelow: "sm",
-        align: "right",
+        className: FIT,
         cell: (chat) => <SeenBy readers={chat.seen_by} here={chat.here} />,
       },
     ],
@@ -195,7 +200,7 @@ function SeenBy({ readers, here }: { readers: ProjectChat["seen_by"]; here: Proj
   const shown = people.slice(0, FACES);
   const more = people.length - shown.length;
   return (
-    <span className="flex shrink-0 items-center" title={label} aria-label={label} role="img">
+    <span className="inline-flex shrink-0 items-center" title={label} aria-label={label} role="img">
       {shown.map((person, index) => (
         // The first face on top, so the live dot at its corner is not under the next.
         <span

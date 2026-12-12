@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileUp, Plus, Trash2 } from "lucide-react";
@@ -13,7 +14,7 @@ import {
   audiencePayload,
   type Audience,
 } from "@/components/sharing/audience-picker";
-import { inferType, readCsvFile } from "./csv-cells";
+import { type CsvRead, inferType, readCsvFile } from "./csv-cells";
 import {
   Button,
   Dialog,
@@ -32,7 +33,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
-import { cn } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
 import { COLUMN_TYPES, MAX_TABLE_LABEL, REFERENCE_TYPES } from "@/types/tables";
 import type { AudiencePayload } from "@/types/sharing";
@@ -71,10 +72,10 @@ function draftOptions(
 }
 
 /** A file a new table was started from: its rows are imported once the table exists. */
-export interface CsvStart {
+export interface CsvStart extends CsvRead {
   fileName: string;
-  headers: string[];
-  rows: string[][];
+  /** The file itself, for one too large to import from the tab: the server reads it. */
+  file: File;
   /** For each of the file's columns, the label of the column it became; null once removed. */
   labels: (string | null)[];
 }
@@ -100,7 +101,7 @@ function columnsFrom(
     }
     taken.add(label);
     return {
-      key: crypto.randomUUID(),
+      key: clientUuid(),
       label,
       type: inferType(rows.map((row) => row[at] ?? "")),
       source: at,
@@ -137,14 +138,10 @@ export function CreateTableDialog({
   const [audience, setAudience] = useState<Audience>(ONLY_ME);
   // A table starts with the column every record is named by; a CSV replaces it.
   const firstColumn = (): DraftColumn[] => [
-    { key: crypto.randomUUID(), label: t("firstColumn"), type: "text" },
+    { key: clientUuid(), label: t("firstColumn"), type: "text" },
   ];
   const [columns, setColumns] = useState<DraftColumn[]>(firstColumn);
-  const [csv, setCsv] = useState<{
-    fileName: string;
-    headers: string[];
-    rows: string[][];
-  } | null>(null);
+  const [csv, setCsv] = useState<Omit<CsvStart, "labels"> | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
 
   // `submitFailure`, not `fieldProblems`: a taken name is a 409 `AlreadyExistsError`
@@ -190,7 +187,7 @@ export function CreateTableDialog({
       return;
     }
     setCsvError(null);
-    setCsv({ fileName: file.name, ...read });
+    setCsv({ fileName: file.name, file, ...read });
     if (!name.trim()) setName(file.name.replace(/\.csv$/i, "").slice(0, MAX_TABLE_LABEL));
     setColumns(columnsFrom(read.headers, read.rows, (n) => t("csvColumn", { n })));
   }
@@ -266,7 +263,12 @@ export function CreateTableDialog({
               <span className="min-w-0 flex-1 truncate">
                 {csv === null
                   ? t("fromCsv")
-                  : t("fromCsvChosen", { file: csv.fileName, count: csv.rows.length })}
+                  : csv.whole
+                    ? t("fromCsvChosen", { file: csv.fileName, count: csv.rows.length })
+                    : t("fromCsvChosenLarge", {
+                        file: csv.fileName,
+                        size: formatBytes(csv.file.size),
+                      })}
               </span>
               <input
                 type="file"
@@ -409,7 +411,7 @@ export function CreateTableDialog({
               onClick={() =>
                 setColumns((current) => [
                   ...current,
-                  { key: crypto.randomUUID(), label: "", type: "text" },
+                  { key: clientUuid(), label: "", type: "text" },
                 ])
               }
             >

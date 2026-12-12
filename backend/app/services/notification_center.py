@@ -10,6 +10,7 @@ mark-all-read would otherwise return gate-blind.
 import contextlib
 import logging
 import uuid
+from collections import Counter
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -40,12 +41,15 @@ from app.repositories import member as member_repo
 from app.repositories import notification as notification_repo
 from app.repositories import notification_route as route_repo
 from app.repositories import project as project_repo
+from app.repositories import virtual_table as virtual_table_repo
 from app.repositories import workflow as workflow_repo
+from app.schemas.memory import MemoryInboxContext
 from app.schemas.notification import CriterionSources
 from app.services import rate_limit
-from app.services.access import ARTIFACT, PROJECT, WORKFLOW, resolve_access
+from app.services.access import ARTIFACT, PROJECT, TABLE, WORKFLOW, resolve_access
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
+from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
 from app.services.outcome import OutcomeService
 from app.services.push import PushService
@@ -148,6 +152,8 @@ def _build_togglable_pairs() -> frozenset[tuple[NotificationEventType, Notificat
         if is_mandatory(event_type):
             continue
         pairs.add((event_type, NotificationChannel.IN_APP))
+        if event_type is NotificationEventType.MEMORY_DEADLINE_CHANGE:
+            continue
         pairs.add((event_type, NotificationChannel.PUSH))
         pairs.update((event_type, channel) for channel in CHAT_NOTIFICATION_CHANNELS)
         if event_type not in LEGACY_EMAIL_COLUMN:
@@ -417,6 +423,7 @@ class _Gate:
     visible: bool
     strip_context_url: bool = False
     summary_override: str | None = None
+    wording_override: dict[str, str] | None = None
 
 
 @dataclass
@@ -435,7 +442,9 @@ class _GateCache:
     workflow_visible_by_id: dict[uuid.UUID, bool]
     project_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     conversation_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
+    table_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     criterion_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
+    memory_wording_by_id: dict[uuid.UUID, InboxWording] = field(default_factory=dict)
 
 
 class NotificationCenterService:
@@ -1269,6 +1278,48 @@ class NotificationCenterService:
         )
         return PreferenceItem(event_type=event_type, channel=channel, enabled=row.enabled)
 
+    async def update_preferences(
+        self, ctx: AuthContext, items: list[PreferenceItem]
+    ) -> list[PreferenceItem]:
+        """Upsert several pairs in one transaction - the whole of `PUT`.
+
+        Everything is validated before anything is written, so a refusal
+        leaves the stored preferences untouched. Returns every switchable
+        pair, read back in this session so it includes the new values.
+
+        Raises:
+            BadRequestError: a pair is mandatory, one of the four
+                legacy-column pairs, or appears more than once.
+        """
+        user_id = self._require_caller(ctx)
+        unswitchable = [
+            {"event_type": item.event_type.value, "channel": item.channel.value}
+            for item in items
+            if (item.event_type, item.channel) not in _TOGGLABLE_PAIRS
+        ]
+        if unswitchable:
+            raise BadRequestError(
+                message="Some event types are not preference-controlled here",
+                details={"pairs": unswitchable},
+            )
+        counts = Counter((item.event_type.value, item.channel.value) for item in items)
+        repeated = [
+            {"event_type": event_type, "channel": channel}
+            for (event_type, channel), count in sorted(counts.items())
+            if count > 1
+        ]
+        if repeated:
+            raise BadRequestError(
+                message="Each event type and channel may appear only once",
+                details={"pairs": repeated},
+            )
+        await notification_repo.upsert_channel_preferences(
+            self.db,
+            user_id=user_id,
+            pairs=[(item.event_type.value, item.channel.value, item.enabled) for item in items],
+        )
+        return await self.list_preferences(ctx)
+
     @staticmethod
     def _require_caller(ctx: AuthContext) -> uuid.UUID:
         if ctx.user_id is None:
@@ -1292,7 +1343,9 @@ class NotificationCenterService:
         workflow_ids: set[uuid.UUID] = set()
         project_ids: set[uuid.UUID] = set()
         conversation_ids: set[uuid.UUID] = set()
+        table_ids: set[uuid.UUID] = set()
         criterion_sources: dict[uuid.UUID, CriterionSources] = {}
+        memory_contexts: dict[uuid.UUID, MemoryInboxContext] = {}
         for notification in notifications:
             context = notification.render_context or {}
             if "project_id" in context:
@@ -1311,6 +1364,19 @@ class NotificationCenterService:
             ):
                 with contextlib.suppress(ValueError):
                     conversation_ids.add(uuid.UUID(str(context.get("resource_id"))))
+            if gate is ContentGate.TABLES_VIEW or (
+                gate is ContentGate.SHARED_CONVERSATION
+                and context.get("resource_kind") == "table_record"
+            ):
+                with contextlib.suppress(ValueError):
+                    table_ids.add(uuid.UUID(str(context.get("table_id"))))
+            if (
+                gate is ContentGate.SHARED_MEMORY
+                and notification.organization_id == ctx.organization_id
+                and ctx.has(Perm.CONTEXT_VIEW)
+            ):
+                with contextlib.suppress(ValidationError):
+                    memory_contexts[notification.id] = MemoryInboxContext.model_validate(context)
             if gate is ContentGate.WORKFLOWS_VIEW:
                 with contextlib.suppress(ValueError):
                     workflow_ids.add(
@@ -1369,6 +1435,14 @@ class NotificationCenterService:
                 self.db, sorted(project_ids), organization_id=ctx.organization_id
             )
         }
+        table_visible_by_id = {
+            table.id: await resolve_access(
+                self.db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
+            )
+            for table in await virtual_table_repo.get_tables_by_ids(
+                self.db, sorted(table_ids), organization_id=ctx.organization_id
+            )
+        }
         datasets, _ = await criterion_source_access(
             self.db,
             ctx,
@@ -1386,6 +1460,16 @@ class NotificationCenterService:
             if datasets
             else set()
         )
+        memory_wording = (
+            await inbox_wording(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=ctx.user_id,
+                contexts=memory_contexts,
+            )
+            if ctx.user_id is not None and memory_contexts
+            else {}
+        )
         return _GateCache(
             kb_by_id=kb_by_id,
             kb_access_by_id=kb_access_by_id,
@@ -1394,10 +1478,12 @@ class NotificationCenterService:
             workflow_visible_by_id=workflow_visible_by_id,
             project_visible_by_id=project_visible_by_id,
             conversation_visible_by_id=await self._conversation_visibility(ctx, conversation_ids),
+            table_visible_by_id=table_visible_by_id,
             criterion_visible_by_id={
                 notification_id: source.dataset_id in datasets and set(source.skill_ids) <= skills
                 for notification_id, source in criterion_sources.items()
             },
+            memory_wording_by_id=memory_wording,
         )
 
     async def _conversation_visibility(
@@ -1479,7 +1565,14 @@ class NotificationCenterService:
         gate = content_gate_for(NotificationEventType(notification.event_type))
         if gate is ContentGate.SHARED_CONVERSATION:
             # Existing group-share notices retain their catalog policy. A direct
-            # conversation share names a private thread and must still reach it.
+            # conversation share names a private thread and must still reach it, and
+            # a comment's mention quotes a record of a table that must still open.
+            if context.get("resource_kind") == "table_record":
+                try:
+                    table_id = uuid.UUID(str(context.get("table_id")))
+                except ValueError:
+                    return _Gate(visible=False)
+                return _Gate(visible=cache.table_visible_by_id.get(table_id, False))
             if context.get("resource_kind") != "conversation":
                 return _Gate(visible=True)
             try:
@@ -1518,12 +1611,25 @@ class NotificationCenterService:
             return _Gate(visible=self._announcement_visible(notification, cache))
         if gate is ContentGate.ARTIFACTS_VIEW:
             return _Gate(visible=self._artifact_visible(ctx, notification, cache))
+        if gate is ContentGate.SHARED_MEMORY:
+            words = cache.memory_wording_by_id.get(notification.id)
+            return (
+                _Gate(visible=True, summary_override=words.summary, wording_override=words.params)
+                if words is not None
+                else _Gate(visible=False)
+            )
         if gate is ContentGate.WORKFLOWS_VIEW:
             return _Gate(visible=self._workflow_visible(ctx, notification, cache))
         if gate is ContentGate.CHANNELS_MANAGE:
             return _Gate(visible=ctx.has(Perm.CHANNELS_MANAGE))
         if gate is ContentGate.MEMBERS_MANAGE:
             return _Gate(visible=ctx.has(Perm.MEMBERS_MANAGE))
+        if gate is ContentGate.TABLES_VIEW:
+            try:
+                table_id = uuid.UUID(str(context.get("table_id")))
+            except ValueError:
+                return _Gate(visible=False)
+            return _Gate(visible=cache.table_visible_by_id.get(table_id, False))
         raise AssertionError(f"unhandled content gate: {gate}")  # pragma: no cover
 
     def _collections_visible(

@@ -771,6 +771,21 @@ is posted into the thread, never as a quoted reply. An empty `thread_id` posts t
 channel itself. A channel or thread id with a `:` in it, or a Telegram thread that is
 not a number, fails with `CHANNEL_TARGET_INVALID` before anything is sent.
 
+A Teams bot has two steps of its own and nothing to listen with: a workflow can post
+as a Teams bot but not be started by one. **Send a message** (`teams.message.send`) posts
+`text` as Markdown to a team channel and hands on the `message_id` Teams gave it,
+with the channel's `conversation_id` and the `thread_id` it answered in, if any.
+**Update a message** (`teams.message.update`) takes those three ids and replaces the
+message's text; setting the same text twice leaves the same message, so it is
+retried.
+
+The channel is the id `GET /channels/teams-conversations` lists, a team
+channel the step's bot is in: another bot's channel, a group chat, or a channel Teams
+says the bot left fails with `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` answers in the
+thread of a channel post, given that post's `message_id`; a message id Teams does not
+know fails with `CHANNEL_MESSAGE_NOT_FOUND`. Bots cannot add emoji reactions in Teams,
+so there is no reaction step.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -782,6 +797,34 @@ not a number, fails with `CHANNEL_TARGET_INVALID` before anything is sent.
 ::: app.workflows.nodes.channel_members._handler.ChannelMembersOutput
 
 ::: app.workflows.nodes.channel_find._handler.ChannelFindOutput
+
+## memory.observe { #memory-observe }
+
+Record a verified Gmail or signed webhook delivery in organization memory.
+This write step needs a published workflow and organization-wide `context:edit`
+at publish and run time. Its configuration sets the object type, display name,
+external business key and property. Draft runs return `preview`.
+
+For [Gmail](#trigger-gmail), use the full sender address in the trigger and
+configure `deadline`. The handler reads one exact `Deadline: YYYY-MM-DD` or
+`Deadline: cancelled` line from the admitted message. It checks the original
+mailbox authorization before writing.
+
+For [Webhook](#trigger-webhook), the signed JSON body has `record_key`,
+`object_key`, `subject`, `value`, `quote` and `effective_at`. The object
+key and subject must match the step configuration. Use a string, integer,
+boolean or null for the value and an ISO timestamp with an offset.
+
+The output provides `claim_id`, `status` and `changed`. Branch on
+`changed` and use [Notify members](#notification-send) when you want to
+announce a revision. Duplicate, disputed and late observations report
+their own status. The existing workflow delivery and node retry rules apply.
+
+For multiple objects of the same type and property, enable **Allow a signed
+webhook namespace** and configure a prefix such as `crm:deals/`. The signed
+body then needs `object_name` and an `object_key` such as `crm:deals/42`.
+Without the option, the key and the display name stay fixed in the workflow.
+Gmail uses a fixed key.
 
 ## agent.run { #agent-run }
 
@@ -1008,6 +1051,45 @@ key, so a retried step sends again.
 ::: app.workflows.nodes.email_send._handler.EmailSendInput
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
+
+## outlook.message.mark { #outlook-message-mark }
+
+**Mark a message** gives a message in the organization's Outlook mailbox a status
+people can see and filter on in Outlook. It adds `categories`, optionally marks the
+message read, and optionally moves it into `move_to_folder`. Bind `message_id` and
+`mailbox` to the output of [trigger.outlook](#trigger-outlook). The folder is written
+as the trigger's folder: a well-known name or a path of display names.
+
+The step reads the message's categories first and adds only the missing ones, case
+ignored. A category that somebody set by hand stays, and a retry adds nothing twice.
+The categories and the read state change first, and the move comes last. The step
+hands on the id that Graph returns for the moved message, so later steps bind to
+this step's `message_id`. A move into a folder that another Outlook trigger watches
+can start that trigger, if the move comes within a few minutes of the message's
+arrival.
+
+The step does not create Outlook's master categories or set their colours: that
+needs `MailboxSettings.ReadWrite`, which the connection does not ask for. Create each
+category once in Outlook, with its colour. A category that Outlook does not know is
+still added, without a colour.
+
+Changing mail needs the delegated `Mail.ReadWrite` and `Mail.ReadWrite.Shared`
+permissions, which the Outlook connection asks for beside its read permissions. A
+connection made before it asked for them keeps polling, and its triggers keep
+working. Only this step fails, with `OUTLOOK_WRITE_NOT_GRANTED`, until somebody with
+`mcp:manage` reconnects the mailbox from the step's panel and accepts the new
+permission.
+
+The run's principal must also hold `mcp:manage`, or the step fails with
+`OUTLOOK_MARK_NOT_ALLOWED`. A deleted or moved message fails with
+`OUTLOOK_MESSAGE_NOT_FOUND`, and a folder the mailbox does not have fails with
+`OUTLOOK_FOLDER_NOT_FOUND`. If Graph cannot be reached, throttles the step or fails
+with a 5xx status, the step fails with `OUTLOOK_UNREACHABLE` and is retried. A
+failure carries Graph's status and error codes, never its error text.
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
 
 ## human.approval { #human-approval }
 

@@ -1,9 +1,10 @@
 """Tables and their schemas: create, list, describe, rename, archive, restore, change columns."""
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Literal
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, tzinfo
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
@@ -20,6 +21,7 @@ from app.db.locks import LockScope, hold_subject
 from app.db.models.resource_grant import GrantLevel
 from app.db.models.virtual_table import VirtualTable
 from app.db.updates import writable
+from app.repositories import table_home as table_home_repo
 from app.repositories import table_view_repo, virtual_table_repo
 from app.schemas.virtual_table import (
     MAX_LABEL,
@@ -27,8 +29,12 @@ from app.schemas.virtual_table import (
     CellValue,
     ColumnDef,
     ColumnTypeName,
+    ConversionExample,
     OperationKey,
     OptionDef,
+    PageHit,
+    PageSearch,
+    SchemaPreview,
     SchemaUpdate,
     SchemaVersionList,
     SchemaVersionRead,
@@ -36,14 +42,18 @@ from app.schemas.virtual_table import (
     TableList,
     TableListItem,
     TableRead,
+    TableScope,
+    TableScopeCounts,
+    TableSort,
     TableSummary,
     TableUpdate,
+    TypeChangePreview,
 )
 from app.services.access import TABLE, accessible_ids, visible_resource_ids
 from app.services.sharing import SharingService
 from app.services.task_access import table_audience
 from app.services.virtual_tables._base import Operations
-from app.services.virtual_tables.conversions import convert, option_labels
+from app.services.virtual_tables.conversions import as_text, classify, option_labels
 from app.services.virtual_tables.deadline import ReadDeadline
 from app.services.virtual_tables.dependencies import find_dependents
 from app.services.virtual_tables.exceptions import (
@@ -51,6 +61,8 @@ from app.services.virtual_tables.exceptions import (
     SchemaDependencyError,
     SchemaVersionConflictError,
 )
+from app.services.virtual_tables.fills import stop_changed
+from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.quotas import enforce_storage, enforce_table_count, lock_storage
 from app.services.virtual_tables.receipts import run_once
@@ -88,6 +100,18 @@ def _dump(columns: list[ColumnDef]) -> list[dict[str, object]]:
     return [column.model_dump(mode="json") for column in columns]
 
 
+PAGE_SEARCH_TABLES = 200
+"""How many of the caller's most recently changed tables a page search reads."""
+
+
+def _page_title(columns: Sequence[Mapping[str, object]]) -> str | None:
+    """The column a table's pages are titled by, or `None` for a table without pages."""
+    live = [column for column in columns if not column.get("archived")]
+    if not any(column.get("type") == "rich_text" for column in live):
+        return None
+    return next((str(column["id"]) for column in live if column.get("type") == "text"), None)
+
+
 class TableOperations(Operations):
     """Everything about a table that is not one of its records."""
 
@@ -115,7 +139,7 @@ class TableOperations(Operations):
             )
 
         async def action() -> TableRead:
-            columns = build_columns(data.columns, [], initial=True)
+            columns = await self._stamp_fills(ctx, build_columns(data.columns, [], initial=True))
             await self._check_references(ctx, columns, [])
             await self._claim_name(ctx, data.name)
             await enforce_table_count(self.db, ctx)
@@ -155,19 +179,25 @@ class TableOperations(Operations):
                 )
             return self._read(table, columns, can_edit=await self._can_edit(ctx, table))
 
-        # Empty audience fields must keep the hash of receipts written before
-        # table creation accepted recipients, including retries across upgrades.
+        # Fields a creation leaves unset keep the hash of receipts written before
+        # the fields existed - recipients, a template, a sprint board's companion -
+        # so a retry across the upgrade replays rather than being refused.
+        unset = {
+            name
+            for name, empty in (
+                ("group_ids", not data.group_ids and not data.user_ids),
+                ("user_ids", not data.group_ids and not data.user_ids),
+                ("template", data.template is None),
+                ("companion_name", data.companion_name is None),
+            )
+            if empty
+        }
         created, _replayed = await run_once(
             self.db,
             ctx,
             operation="table.create",
             operation_key=_checked_key(operation_key),
-            payload=data.model_dump(
-                mode="json",
-                exclude={"group_ids", "user_ids"}
-                if not data.group_ids and not data.user_ids
-                else None,
-            ),
+            payload=data.model_dump(mode="json", exclude=unset or None),
             outcome_type=TableRead,
             action=action,
         )
@@ -179,17 +209,21 @@ class TableOperations(Operations):
         *,
         include_archived: bool = False,
         search: str | None = None,
-        sort: Literal["name", "updated_at"] = "name",
+        sort: TableSort = "name",
+        scope: TableScope | None = None,
         skip: int = 0,
         limit: int = 50,
     ) -> TableList:
-        """The tables this caller may see: their own, the org-visible ones and those shared."""
+        """The tables this caller may see: their own, the org-visible ones and those shared.
+
+        `scope` narrows them to one tab of the Tables home; the counts per tab are
+        over the same search and archive filter either way.
+        """
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
         )
         managed, excluded = await table_audience(self.db, ctx)
-        items, total = await virtual_table_repo.list_tables_visible(
-            self.db,
+        where = virtual_table_repo.visible_tables_where(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
             see_all=shared is None,
@@ -198,10 +232,79 @@ class TableOperations(Operations):
             excluded_ids=excluded,
             include_archived=include_archived,
             search=search,
-            sort=sort,
-            skip=skip,
-            limit=limit,
         )
+        # Grants alone, without the task boards a member reaches by audience:
+        # those are the boards' own tabs, not something somebody shared.
+        granted = shared or []
+        counts = await table_home_repo.scope_counts(
+            self.db, where=where, user_id=ctx.subject_id, shared_ids=granted
+        )
+        if scope is not None:
+            where = [
+                *where,
+                table_home_repo.scope_clause(scope, user_id=ctx.subject_id, shared_ids=granted),
+            ]
+        items, total = await virtual_table_repo.list_tables_visible(
+            self.db, where=where, sort=sort, skip=skip, limit=limit
+        )
+        summaries = await self._list_items(ctx, items)
+        return TableList(
+            items=summaries,
+            total=total,
+            scopes=TableScopeCounts(**{scope.value: count for scope, count in counts.items()}),
+        )
+
+    async def search_pages(self, ctx: AuthContext, search: str, *, limit: int) -> PageSearch:
+        """Records of the caller's tables whose title contains `search`, newest change first.
+
+        Only a table with a live document column holds pages, and a record's title is
+        its first live text column, as the record page names it. The tables searched
+        are the caller's visible ones that changed most recently, up to
+        `PAGE_SEARCH_TABLES`.
+        """
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
+        )
+        managed, excluded = await table_audience(self.db, ctx)
+        tables, _total = await virtual_table_repo.list_tables_visible(
+            self.db,
+            where=virtual_table_repo.visible_tables_where(
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                see_all=shared is None,
+                shared_ids=shared or [],
+                managed_ids=managed,
+                excluded_ids=excluded,
+            ),
+            sort="last_change",
+            limit=PAGE_SEARCH_TABLES,
+        )
+        columns = await virtual_table_repo.current_columns(self.db, tables=tables)
+        titles = {
+            table.id: title
+            for table in tables
+            if (title := _page_title(columns.get(table.id, []))) is not None
+        }
+        found = await virtual_table_repo.search_titles(
+            self.db,
+            organization_id=ctx.organization_id,
+            titles=titles,
+            search=search,
+            limit=limit + 1,
+        )
+        names = {table.id: table.name for table in tables}
+        return PageSearch(
+            items=[
+                PageHit(
+                    table_id=table_id, table_name=names[table_id], record_id=record_id, title=title
+                )
+                for table_id, record_id, title in found[:limit]
+            ],
+            has_more=len(found) > limit,
+        )
+
+    async def _list_items(self, ctx: AuthContext, items: list[VirtualTable]) -> list[TableListItem]:
+        """A page of tables as the catalog lists them, each fact read for the whole page."""
         # One grant query for the whole page rather than one per row: `_can_edit`
         # is right for a single table, but a page of fifty would cost fifty
         # queries for a caller whose role alone does not already reach
@@ -212,7 +315,8 @@ class TableOperations(Operations):
             self.db, organization_id=ctx.organization_id, table_ids=[item.id for item in items]
         )
         columns = await virtual_table_repo.current_columns(self.db, tables=items)
-        summaries = [
+        facts = await home_facts(self.db, ctx, items)
+        return [
             TableListItem.model_validate(
                 {
                     **TableSummary.model_validate(item).model_dump(),
@@ -224,11 +328,11 @@ class TableOperations(Operations):
                     "column_count": sum(
                         1 for column in columns.get(item.id, []) if not column.get("archived")
                     ),
+                    **facts[item.id]._asdict(),
                 }
             )
             for item in items
         ]
-        return TableList(items=summaries, total=total)
 
     async def describe_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
         """One table with the columns of its current schema."""
@@ -408,7 +512,8 @@ class TableOperations(Operations):
                 expected_version=data.expected_version, current_version=table.schema_version
             )
         previous = await self._columns(table)
-        columns = build_columns(data.columns, previous)
+        built = build_columns(data.columns, previous)
+        columns = await self._stamp_fills(ctx, built)
         from app.services.tasks import TaskLifecycle
 
         await TaskLifecycle(self.db).protect_schema(ctx, table_id, columns)
@@ -420,14 +525,32 @@ class TableOperations(Operations):
         await self._check_references(ctx, columns, previous)
         change = diff(previous, columns)
         await self._refuse_dependents(ctx, table, column_ids=change.archived | change.retyped)
-        if change.retyped:
+        numbered = _newly_numbered(previous, columns)
+        if change.retyped or numbered:
             # Rewritten values and their history count toward the organization's storage,
             # taken in the order a record write takes it; over the limit, nothing is written.
             await lock_storage(self.db, ctx)
             async with self.db.begin_nested():
-                columns = await self._retype(ctx, table, previous, columns, change.retyped)
+                if change.retyped:
+                    columns = await self._retype(
+                        ctx,
+                        table,
+                        previous,
+                        columns,
+                        change.retyped,
+                        clear=frozenset(data.clear_unconvertible),
+                        zone=ZoneInfo(data.time_zone),
+                    )
+                for column_id in numbered:
+                    await self._number_records(ctx, table, column_id)
                 await enforce_storage(self.db, ctx, table)
         await self._refuse_empty_required(table, columns, change.required)
+        await stop_changed(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            column_ids=_refilled(previous, built),
+        )
         version = table.schema_version + 1
         await virtual_table_repo.add_schema_version(
             self.db,
@@ -450,28 +573,23 @@ class TableOperations(Operations):
         )
         return self._read(table, columns, can_edit=True)
 
-    async def _retype(
+    async def _plan_retypes(
         self,
-        ctx: AuthContext,
         table: VirtualTable,
         previous: list[ColumnDef],
         columns: list[ColumnDef],
         retyped: frozenset[UUID],
-    ) -> list[ColumnDef]:
-        """Rewrite every record's value of each column whose type changed, or refuse.
+        zone: tzinfo,
+    ) -> list[_Retype]:
+        """What each type change does to every value its column holds, before anything is written.
 
-        All of a change's values are converted before any is written, so a change
-        some value does not survive writes nothing. Text that becomes a choice
-        gains an option for each distinct value it holds. A value the conversion
-        leaves as it was is not written, so its record keeps its revision.
+        Text that becomes a choice gains an option for each distinct value it holds.
 
         Raises:
-            InvalidSchemaError: A value does not read as its column's new type, or
-                text holds more distinct values than a choice column can have.
+            InvalidSchemaError: Text holds more distinct values than a choice column can have.
         """
         before = {column.id: column for column in previous}
-        result = list(columns)
-        rewrites: list[tuple[UUID, list[tuple[UUID, CellValue]], dict[UUID, CellValue]]] = []
+        plans: list[_Retype] = []
         for index, column in enumerate(columns):
             if column.id not in retyped:
                 continue
@@ -481,59 +599,203 @@ class TableOperations(Operations):
             )
             if column.type == "single_select" and old.type in ("text", "long_text"):
                 column = _with_choices(index, column, [value for _record, value in held])
-                result[index] = column
-            converted: list[tuple[UUID, CellValue]] = []
-            earlier: dict[UUID, CellValue] = {}
-            refused: list[CellValue] = []
+            plan = _Retype(index=index, old=old, column=column)
             for record_id, value in held:
-                try:
-                    new = convert(value, old, column)
-                except CellProblem:
-                    refused.append(value)
-                    continue
-                if new is None and not column.nullable:
-                    refused.append(value)
-                    continue
-                # `1 == True`, so a number becoming a checkbox must still be written.
-                if type(new) is type(value) and new == value:
-                    continue
-                converted.append((record_id, new))
-                earlier[record_id] = value
-            if refused:
+                outcome = classify(value, old, column, zone=zone)
+                if outcome.fate == "unchanged":
+                    plan.unchanged += 1
+                elif outcome.fate == "rewritten":
+                    plan.changed.append((record_id, value, outcome.value))
+                else:
+                    plan.refused.append((record_id, value))
+            plans.append(plan)
+        return plans
+
+    async def _retype(
+        self,
+        ctx: AuthContext,
+        table: VirtualTable,
+        previous: list[ColumnDef],
+        columns: list[ColumnDef],
+        retyped: frozenset[UUID],
+        *,
+        clear: frozenset[UUID],
+        zone: tzinfo,
+    ) -> list[ColumnDef]:
+        """Rewrite every record's value of each column whose type changed, or refuse.
+
+        All of a change's values are converted before any is written, so a change
+        some value does not survive writes nothing - unless its column is in `clear`,
+        when those cells are emptied, their old values kept in history. A value the
+        conversion leaves as it was is not written, so its record keeps its revision.
+
+        Raises:
+            InvalidSchemaError: A value does not read as its column's new type and the
+                column is not to be cleared, or is required; or text holds more distinct
+                values than a choice column can have.
+        """
+        plans = await self._plan_retypes(table, previous, columns, retyped, zone)
+        result = list(columns)
+        for plan in plans:
+            result[plan.index] = plan.column
+            if not plan.refused:
+                continue
+            if plan.column.id not in clear:
                 raise InvalidSchemaError(
-                    f"columns.{index}.type",
-                    f"{len(refused)} records hold a value that does not read as {column.type}, "
-                    f"such as {str(refused[0])[:40]!r}. Change them first, or add a new column.",
+                    f"columns.{plan.index}.type",
+                    f"{len(plan.refused)} records hold a value that does not read as "
+                    f"{plan.column.type}, such as {str(plan.refused[0][1])[:40]!r}. Change them "
+                    "first, confirm emptying them, or add a new column.",
                 )
-            rewrites.append((column.id, converted, earlier))
+            if not plan.column.nullable:
+                raise InvalidSchemaError(
+                    f"columns.{plan.index}.type",
+                    f"{len(plan.refused)} records hold a value that does not read as "
+                    f"{plan.column.type}, and a required column cannot be emptied. Make it "
+                    "optional first.",
+                )
         source = (await source_for(self.db, ctx)).stored()
-        for column_id, converted, earlier in rewrites:
+        for plan in plans:
+            written = [
+                *plan.changed,
+                *(
+                    (record_id, value, None)
+                    for record_id, value in (plan.refused if plan.column.id in clear else [])
+                ),
+            ]
             revisions = await virtual_table_repo.rewrite_column(
                 self.db,
                 table_id=table.id,
-                column_id=column_id,
-                values=converted,
+                column_id=plan.column.id,
+                values=[(record_id, new) for record_id, _old, new in written],
                 updated_by=ctx.subject_id,
                 source=source,
             )
-            key = str(column_id)
+            key = str(plan.column.id)
             await virtual_table_repo.add_history_rows(
                 self.db,
                 organization_id=table.organization_id,
                 table_id=table.id,
-                operation="update",
+                operation="retype",
                 actor_user_id=ctx.subject_id,
+                source=source,
                 rows=[
                     (
                         record_id,
                         revisions[record_id],
-                        {key: earlier[record_id]},
-                        {} if value is None else {key: value},
+                        {key: old},
+                        {} if new is None else {key: new},
                     )
-                    for record_id, value in converted
+                    for record_id, old, new in written
                 ],
             )
         return result
+
+    async def preview_schema(
+        self, ctx: AuthContext, table_id: UUID, data: SchemaUpdate
+    ) -> SchemaPreview:
+        """What `update_schema` with `data` would do to the values of each column changing type.
+
+        Read without writing anything, under the same checks the change itself runs
+        first, so a change refused for its columns or its dependents is refused here.
+
+        Raises:
+            SchemaVersionConflictError: `expected_version` is not the current one.
+            InvalidSchemaError: The columns are inconsistent.
+            SchemaDependencyError: Something depends on a column this archives or retypes.
+            AuthorizationError: A task board this caller may work on but not reshape.
+        """
+        table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
+        self._ensure_live(table)
+        await self._ensure_manages_board(ctx, table)
+        if data.expected_version != table.schema_version:
+            raise SchemaVersionConflictError(
+                expected_version=data.expected_version, current_version=table.schema_version
+            )
+        previous = await self._columns(table)
+        columns = build_columns(data.columns, previous)
+        await self._check_references(ctx, columns, previous)
+        change = diff(previous, columns)
+        await self._refuse_dependents(ctx, table, column_ids=change.archived | change.retyped)
+        plans = await self._plan_retypes(
+            table, previous, columns, change.retyped, ZoneInfo(data.time_zone)
+        )
+        return SchemaPreview(columns=[_preview(plan) for plan in plans])
+
+    async def _number_records(self, ctx: AuthContext, table: VirtualTable, column_id: UUID) -> None:
+        """Give each record without a number in this column the next one, oldest first.
+
+        Each numbered record takes a new revision and a history entry, as a type
+        change's rewrite does, and no trigger hears of it.
+        """
+        waiting = await virtual_table_repo.records_without(
+            self.db, table_id=table.id, column_id=column_id
+        )
+        if not waiting:
+            return
+        first = await virtual_table_repo.take_numbers(
+            self.db, table_id=table.id, column_id=column_id, count=len(waiting)
+        )
+        numbers = [(record_id, first + index) for index, record_id in enumerate(waiting)]
+        source = (await source_for(self.db, ctx)).stored()
+        revisions = await virtual_table_repo.rewrite_column(
+            self.db,
+            table_id=table.id,
+            column_id=column_id,
+            values=numbers,
+            updated_by=ctx.subject_id,
+            source=source,
+        )
+        key = str(column_id)
+        await virtual_table_repo.add_history_rows(
+            self.db,
+            organization_id=table.organization_id,
+            table_id=table.id,
+            operation="update",
+            actor_user_id=ctx.subject_id,
+            source=source,
+            rows=[
+                (record_id, revisions[record_id], {}, {key: number})
+                for record_id, number in numbers
+            ],
+        )
+
+    async def _stamp_fills(self, ctx: AuthContext, columns: list[ColumnDef]) -> list[ColumnDef]:
+        """Name the caller as the member each new or changed fill runs as.
+
+        A fill runs with the access of whoever set it, so setting one is refused to a
+        caller who may not run its agent: otherwise a member could hand an agent they
+        cannot use to a table and have it run in their name.
+
+        Raises:
+            InvalidSchemaError: The caller is no member, or may not run the agent.
+        """
+        from app.services.agent_registry import AgentRegistryService
+
+        stamped: list[ColumnDef] = []
+        for index, column in enumerate(columns):
+            fill = column.fill
+            if fill is None or fill.configured_by is not None or column.archived:
+                stamped.append(column)
+                continue
+            if ctx.user_id is None:
+                raise InvalidSchemaError(
+                    f"columns.{index}.fill",
+                    "Only a member can set an agent to fill a column, because it runs as them",
+                )
+            try:
+                await AgentRegistryService(self.db).get_runnable_spec(ctx, fill.agent_id)
+            except NotFoundError, AuthorizationError, BadRequestError:
+                raise InvalidSchemaError(
+                    f"columns.{index}.fill.agent_id",
+                    "Choose a published agent you may run",
+                ) from None
+            stamped.append(
+                column.model_copy(
+                    update={"fill": fill.model_copy(update={"configured_by": ctx.user_id})}
+                )
+            )
+        return stamped
 
     async def _check_references(
         self, ctx: AuthContext, columns: list[ColumnDef], previous: list[ColumnDef]
@@ -634,6 +896,47 @@ class TableOperations(Operations):
             )
 
 
+def _refilled(previous: list[ColumnDef], built: list[ColumnDef]) -> list[UUID]:
+    """Columns that had a fill and now have another, none, a new type, or are archived.
+
+    `build_columns` keeps an unchanged fill as it was, stamped, and leaves a changed
+    one unstamped, so an unstamped fill on a column that had one is a changed fill. A
+    new type changes what an answer asked for under the old one is written as - a
+    choice's option id would land as text (Codex on #3959) - with the fill unchanged.
+    """
+    now = {column.id: column for column in built}
+    changed = []
+    for old in previous:
+        if old.fill is None:
+            continue
+        new = now.get(old.id)
+        if (
+            new is None
+            or new.archived
+            or new.type != old.type
+            or new.fill is None
+            or new.fill.configured_by is None
+        ):
+            changed.append(old.id)
+    return changed
+
+
+def _newly_numbered(previous: Sequence[ColumnDef], columns: Sequence[ColumnDef]) -> list[UUID]:
+    """The live automatic number columns a schema change adds or brings back from the archive.
+
+    Records written while such a column was not live hold no number for it, so the
+    change numbers them; a column that stays live has numbered every record already.
+    """
+    before = {column.id: column for column in previous}
+    return [
+        column.id
+        for column in columns
+        if column.type == "autonumber"
+        and not column.archived
+        and (column.id not in before or before[column.id].archived)
+    ]
+
+
 _SUMMED: frozenset[ColumnTypeName] = frozenset({"number", "integer", "rating"})
 _ORDERED: frozenset[ColumnTypeName] = frozenset({"number", "integer", "rating", "date", "datetime"})
 
@@ -654,6 +957,56 @@ def _check_reading(index: int, column: ColumnDef, target_columns: list[ColumnDef
         raise InvalidSchemaError(where, f"A {column.aggregate} reads a column of numbers")
     if column.aggregate in ("min", "max") and target.type not in _ORDERED:
         raise InvalidSchemaError(where, f"A {column.aggregate} reads a column of numbers or dates")
+
+
+_EXAMPLES = 3
+_EXAMPLE_LENGTH = 80
+
+
+@dataclass
+class _Retype:
+    """One column's type change, worked out value by value before anything is written."""
+
+    index: int
+    old: ColumnDef
+    column: ColumnDef
+    unchanged: int = 0
+    #: Each rewritten record, with the value it held and the one it takes.
+    changed: list[tuple[UUID, CellValue, CellValue]] = field(default_factory=list)
+    #: Each record whose value does not read as the new type, with that value.
+    refused: list[tuple[UUID, CellValue]] = field(default_factory=list)
+
+
+def _shown(value: CellValue, column: ColumnDef) -> str:
+    if value is None:
+        return ""
+    try:
+        text = as_text(value, column)
+    except CellProblem:
+        text = str(value)
+    return text[:_EXAMPLE_LENGTH]
+
+
+def _preview(plan: _Retype) -> TypeChangePreview:
+    rewritten = [
+        ConversionExample(before=_shown(old, plan.old), after=_shown(new, plan.column))
+        for _record, old, new in plan.changed[:_EXAMPLES]
+    ]
+    unconvertible = [
+        ConversionExample(before=_shown(value, plan.old), after=None)
+        for _record, value in plan.refused[:_EXAMPLES]
+    ]
+    return TypeChangePreview(
+        column_id=plan.column.id,
+        label=plan.column.label,
+        from_type=plan.old.type,
+        to_type=plan.column.type,
+        unchanged=plan.unchanged,
+        rewritten=len(plan.changed),
+        unconvertible=len(plan.refused),
+        can_clear=plan.column.nullable,
+        examples=[*rewritten, *unconvertible],
+    )
 
 
 def _with_choices(index: int, column: ColumnDef, values: list[CellValue]) -> ColumnDef:

@@ -59,6 +59,7 @@ class PlatformApi:
         json: Any = None,
         params: dict[str, Any] | None = None,
         files: dict[str, tuple[str, bytes, str]] | None = None,
+        data: dict[str, str] | None = None,
     ) -> Any:
         """One public API call as the caller; a refusal goes to `on_refusal`.
 
@@ -74,7 +75,9 @@ class PlatformApi:
             headers={"Authorization": f"Bearer {token}"},
             timeout=_TIMEOUT,
         ) as client:
-            response = await client.request(method, path, json=json, params=params, files=files)
+            response = await client.request(
+                method, path, json=json, params=params, files=files, data=data
+            )
         if response.status_code == 204:
             return None
         body = response.json()

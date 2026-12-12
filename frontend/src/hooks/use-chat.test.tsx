@@ -1085,6 +1085,20 @@ describe("useChat - failures and interruptions", () => {
     },
   );
 
+  it("offers a new conversation to the list once its run is stored, not when it is created", () => {
+    const listable = vi.fn();
+    const { result } = renderHook(() => useChat({ onConversationListable: listable }), {
+      wrapper,
+    });
+    act(() => result.current.sendMessage("first"));
+    receive("conversation_created", { conversation_id: "c-new" });
+    expect(listable).not.toHaveBeenCalled();
+    receive("model_request_start", {});
+    expect(listable).toHaveBeenCalledExactlyOnceWith("c-new");
+    receive("complete", { conversation_id: "c-new" });
+    expect(listable).toHaveBeenCalledOnce();
+  });
+
   it("uses the newly created conversation when the first turn stops", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("first"));
@@ -3648,6 +3662,23 @@ describe("useChat - what goes out with a turn", () => {
     act(() => result.current.sendMessage("second"));
 
     expect(frame(1)).not.toHaveProperty("approval_mode");
+  });
+
+  it("carries the console page a chat is drawn over, as it is when sent (#3904)", () => {
+    const { result, rerender } = renderHook(({ page }) => useChat({ page }), {
+      wrapper,
+      initialProps: { page: null as string | null },
+    });
+
+    act(() => result.current.sendMessage("first"));
+    expect(frame(0)).not.toHaveProperty("page");
+
+    rerender({ page: "/tables/t-1" });
+    receive("complete", {});
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("this one"));
+
+    expect(frame(1)).toMatchObject({ page: { path: "/tables/t-1" } });
   });
 });
 

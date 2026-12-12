@@ -69,66 +69,71 @@ export function SyncSourcesSection({
         )}
       </div>
 
-      {/* Its own line rather than a branch of the states below, because a failed
+      {/* The card scrolls below its heading: the page around it is held to the
+          window, as the documents tab's is, so a long list or an open run log
+          would otherwise be cut off at the card's foot. */}
+      <div className="flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto">
+        {/* Its own line rather than a branch of the states below, because a failed
           connector list is orthogonal to whether any sources loaded: it is what
           hides the Connect button above, and hiding a capability without saying
           why reads as the product not having it. */}
-      {connectorsFailed && (
-        <div className="mb-3">
+        {connectorsFailed && (
+          <div className="mb-3">
+            <ErrorState
+              title={t("connectorsFailedTitle")}
+              description={t("connectorsFailedDescription")}
+              cta={{ label: t("retry"), onClick: onRetry }}
+            />
+          </div>
+        )}
+
+        {syncSourcesFailed ? (
           <ErrorState
-            title={t("connectorsFailedTitle")}
-            description={t("connectorsFailedDescription")}
+            title={t("syncSourcesFailedTitle")}
+            description={t("syncSourcesFailedDescription")}
             cta={{ label: t("retry"), onClick: onRetry }}
           />
-        </div>
-      )}
-
-      {syncSourcesFailed ? (
-        <ErrorState
-          title={t("syncSourcesFailedTitle")}
-          description={t("syncSourcesFailedDescription")}
-          cta={{ label: t("retry"), onClick: onRetry }}
-        />
-      ) : syncSources.length > 0 ? (
-        <>
-          <ul className="divide-border flex-1 divide-y">
-            {visible.map((source) => (
-              <SyncSourceRow
-                key={source.id}
-                source={source}
-                kbId={kbId}
-                onEdit={mayEdit ? () => onEdit(source) : undefined}
-                onTrigger={mayEdit ? () => onTrigger(source.id) : undefined}
-                onDelete={mayEdit ? () => onDisconnect(source) : undefined}
-              />
-            ))}
-          </ul>
-          {syncSources.length > SYNC_SOURCES_VISIBLE && (
-            <div className="mt-3 flex justify-center">
-              <Button variant="outline" size="sm" onClick={() => setExpanded((v) => !v)}>
-                {expanded ? t("showLess") : t("showAllSources", { count: syncSources.length })}
-              </Button>
-            </div>
-          )}
-        </>
-      ) : connectorsFailed ? null : (
-        // No sources, and the connector list did load: "none connected" and
-        // "none configured" are both facts here, and the notice above has
-        // already spoken for the case where neither is established.
-        <EmptyState
-          className="flex-1 rounded-none border-0"
-          icon={Plug}
-          title={connectors.length > 0 ? t("noSourcesConnected") : t("noConnectorsConfigured")}
-          description={
-            connectors.length > 0 ? t("addOneKeepKnowledge") : t("configureConnectorsAtWorkspace")
-          }
-          cta={
-            mayEdit && connectors.length > 0
-              ? { label: t("connectSource"), onClick: onConnect }
-              : undefined
-          }
-        />
-      )}
+        ) : syncSources.length > 0 ? (
+          <>
+            <ul className="divide-border flex-1 divide-y">
+              {visible.map((source) => (
+                <SyncSourceRow
+                  key={source.id}
+                  source={source}
+                  kbId={kbId}
+                  onEdit={mayEdit ? () => onEdit(source) : undefined}
+                  onTrigger={mayEdit ? () => onTrigger(source.id) : undefined}
+                  onDelete={mayEdit ? () => onDisconnect(source) : undefined}
+                />
+              ))}
+            </ul>
+            {syncSources.length > SYNC_SOURCES_VISIBLE && (
+              <div className="mt-3 flex justify-center">
+                <Button variant="outline" size="sm" onClick={() => setExpanded((v) => !v)}>
+                  {expanded ? t("showLess") : t("showAllSources", { count: syncSources.length })}
+                </Button>
+              </div>
+            )}
+          </>
+        ) : connectorsFailed ? null : (
+          // No sources, and the connector list did load: "none connected" and
+          // "none configured" are both facts here, and the notice above has
+          // already spoken for the case where neither is established.
+          <EmptyState
+            className="flex-1 rounded-none border-0"
+            icon={Plug}
+            title={connectors.length > 0 ? t("noSourcesConnected") : t("noConnectorsConfigured")}
+            description={
+              connectors.length > 0 ? t("addOneKeepKnowledge") : t("configureConnectorsAtWorkspace")
+            }
+            cta={
+              mayEdit && connectors.length > 0
+                ? { label: t("connectSource"), onClick: onConnect }
+                : undefined
+            }
+          />
+        )}
+      </div>
     </section>
   );
 }

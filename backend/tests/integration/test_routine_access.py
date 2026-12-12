@@ -91,7 +91,8 @@ async def world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
     """An owner's schedule over a sandbox agent, reviewed as the console creates it.
 
     `read_file` and `ls` read, `execute` changes something and runs freely, and
-    the agent asks before `write_file`.
+    the agent asks before `write_file`. The organization keeps trusting the agent
+    off, as one made before it defaulted on does, so each test switches it on.
     """
     load_builtins()
     user = User(email=f"{uuid4()}@example.com", hashed_password="x")
@@ -102,6 +103,7 @@ async def world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
         slug=f"acme-{uuid4()}",
         created_by_user_id=user.id,
         chat_may_waive_approvals=True,
+        routines_may_trust_agent=False,
     )
     db.add(org)
     await db.flush()

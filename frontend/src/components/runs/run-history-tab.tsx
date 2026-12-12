@@ -365,7 +365,6 @@ export function RunHistoryTab({
                   />
                   <ListCardFootRow className="shrink-0">
                     <PaginationBar
-                      showSinglePage
                       page={page}
                       pageSize={PAGE_SIZE}
                       total={total}

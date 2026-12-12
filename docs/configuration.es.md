@@ -1,5 +1,5 @@
 ---
-source_sha: "474d1da6db37"
+source_sha: "c6a2def314bb"
 ---
 
 # Configuración { #configuration }
@@ -1458,7 +1458,7 @@ API debería llevar un techo es una decisión aparte, no esta.
 | `RATE_LIMIT_EMBED_VOICE_PER_LINK_PER_MINUTE` | `6` | Lo mismo, por página o widget, de todos los visitantes a la vez, gastado solo una vez admitido el visitante. Junto con `VOICE_MAX_CALLS_PER_EMBED` más arriba, el techo de lo que cuesta un enlace filtrado |
 | `RATE_LIMIT_ARTIFACT_PUBLIC_DATA_PER_MINUTE` | `60` | Veces que se pueden leer de sus tablas los datos de una página para los visitantes de su enlace público o de sus embeds, **por página entre todos los visitantes**. Una carga que tiene que leer de las tablas cuenta una vez, y una servida desde la [caché](artifacts.md#the-cache-and-the-cap) de 30 segundos no; pasado el límite, la página se carga con esos datos no disponibles |
 | `RATE_LIMIT_ARTIFACT_ACTIONS_PER_MINUTE` | `10` | Runs que un miembro puede iniciar por minuto desde las [acciones](artifacts.md#actions) de una página, **por miembro, organización y página**. El miembro confirma antes cada run; esto acota a una página que pide en bucle. Pasado el límite, la llamada de la página se rechaza como `rate_limited` |
-| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Escrituras en [Virtual Tables](virtual-tables.md), **por miembro y organización**: un create, update, upsert o delete de registro, un create, renombrado, archivado o cambio de esquema de tabla, y guardar, cambiar o borrar una vista guardada. Se aplica a la consola igual que a un script. Las lecturas no se cuentan |
+| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Escrituras en [Virtual Tables](virtual-tables.md), **por miembro y organización**: un create, update, upsert o delete de registro, un create, renombrado, archivado o cambio de esquema de tabla, guardar, cambiar o borrar una vista guardada, e iniciar o detener el relleno de una columna. Se aplica a la consola igual que a un script. Las lecturas no se cuentan |
 | `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | Si `X-Forwarded-For` nombra a quien llama |
 
 **Lo que recibe un llamante rechazado** es el sobre de error propio de esta API con
@@ -1587,6 +1587,7 @@ límite, nunca el contenido.
 | --- | --- | --- |
 | `TABLES_MAX_PER_ORGANIZATION` | `200` | Tablas por organización. Las archivadas cuentan, porque nada borra una tabla |
 | `TABLES_MAX_RECORDS_PER_TABLE` | `100000` | Registros en una tabla |
+| `TABLES_MAX_IMPORT_BYTES` | `5368709120` | Tamaño de un archivo CSV importado a una tabla en segundo plano, en bytes |
 | `TABLES_MAX_RECORD_BYTES` | `1000000` | Tamaño serializado de los valores de un registro, en bytes. Mínimo `1`. También acota lo que guardan la fila de history de un create y de un delete y un receipt; un registro ya por encima del límite igualmente se borra, conservando solo una marca con el tamaño en vez de los valores |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes JSONB almacenados en PostgreSQL por organización entre registros, historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte |
 | `TABLES_RECEIPT_TTL_HOURS` | `24` | Cuánto tiempo responde un receipt de idempotencia a un reintento. Después, la misma clave es una escritura nueva |
@@ -1755,6 +1756,14 @@ La página de despliegue muestra el changelog y el estado de preparación,
 programación y recuperación. Las actualizaciones son opcionales: instala el
 asistente en un único host Linux/systemd con Compose y conecta API y worker con
 la superposición del actualizador. Consulta la [guía de instalación y recuperación](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Tras instalar el asistente, define `UPDATE_STATE_DIR=/run/agenticos-updater` en
+`backend/.env`: `make prod` y `scripts/deploy.sh` mantienen entonces la
+superposición en cada despliegue, así que un despliegue desde el pipeline no
+desconecta el panel. Un espacio que la [aplicación de escritorio](desktop.md)
+ejecuta en un ordenador se actualiza desde el menú de la aplicación (**Update
+local workspace…**), y el panel lo indica en lugar de ofrecer el asistente del
+servidor.
 
 La preparación comprueba configuración y espacio, descarga las imágenes publicadas,
 fija sus digests y crea una copia preliminar sin reiniciar. Actualiza ahora o

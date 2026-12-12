@@ -70,6 +70,7 @@ export function ConsoleCatalogControls({
     });
   return (
     <fieldset
+      data-slot="settings-row"
       className="border-border min-w-0 space-y-3 not-first:border-t not-first:pt-4 not-last:pb-4"
       disabled={disabled}
     >

@@ -30,10 +30,11 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(runner_with_mocks, monkeypatch):
-    monkeypatch.setattr(
-        "app.services.agent_runner.conversation_share_repo.has_edit_share",
-        AsyncMock(return_value=False),
-    )
+    for shares in ("has_edit_share", "has_reader_share"):
+        monkeypatch.setattr(
+            f"app.services.agent_runner.conversation_share_repo.{shares}",
+            AsyncMock(return_value=False),
+        )
     return runner_with_mocks
 
 

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
+import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
 
 interface FrameProps {
   panel?: "browser" | "desktop" | "files";
@@ -64,6 +64,7 @@ function Frame({
       style={style}
       className={cn(
         "bg-background inset-0 z-50 flex min-h-0 min-w-0 flex-col",
+        workspace.shared && visible && WORKSPACE_RAIL,
         workspace.shared && workspace.arriving && visible && "workspace-arrive",
         contained ? "absolute" : "fixed",
         !contained && workspace.shared && "md:absolute",

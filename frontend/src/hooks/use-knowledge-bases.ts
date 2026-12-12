@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  type InfiniteData,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -29,7 +24,6 @@ import { usePermissions } from "./use-permissions";
 import type {
   CreateKnowledgeBaseInput,
   IngestionOverride,
-  KBDocument,
   KBDocumentList,
   KBIngestion,
   KnowledgeBase,
@@ -140,6 +134,15 @@ export function useKnowledgeBases() {
 /** Documents fetched per page. Backend `/kb/{id}/documents` caps `limit` at 100. */
 const DOCS_PAGE_SIZE = 20;
 
+/** Whether a cached query is one of knowledge base `id`'s numbered documents pages. */
+function isDocumentsPage(id: string): (query: { queryKey: readonly unknown[] }) => boolean {
+  const prefix = qk.kb.documents(id);
+  return ({ queryKey }) =>
+    queryKey.length === prefix.length + 1 &&
+    prefix.every((part, index) => queryKey[index] === part) &&
+    typeof queryKey[prefix.length] === "number";
+}
+
 /** The tracked document an upload answered with (`RAGIngestResponse.id`), if it said. */
 function uploadedDocumentId(body: string): string | undefined {
   try {
@@ -226,19 +229,26 @@ export function useKBDetail(id: string | null) {
     retry: false,
   });
 
-  const documentsQuery = useInfiniteQuery({
-    queryKey: qk.kb.documents(id ?? "none"),
-    queryFn: ({ pageParam }) =>
-      apiClient.get<KBDocumentList>(
-        `/kb/${id}/documents?skip=${pageParam}&limit=${DOCS_PAGE_SIZE}`,
-      ),
+  // One page of the documents at a time, numbered like every other server-paged
+  // list. Each page is its own query under the documents prefix, so one
+  // invalidation of that prefix re-reads the page on screen.
+  const [documentsPage, setDocumentsPage] = useState(0);
+  const documentsPageQuery = useCallback(
+    (page: number) => ({
+      queryKey: qk.kb.documentsPage(id ?? "none", page),
+      queryFn: () =>
+        apiClient.get<KBDocumentList>(
+          `/kb/${id}/documents?skip=${page * DOCS_PAGE_SIZE}&limit=${DOCS_PAGE_SIZE}`,
+        ),
+      retry: false,
+    }),
+    [id],
+  );
+  const documentsQuery = useQuery({
+    ...documentsPageQuery(documentsPage),
     enabled,
-    retry: false,
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((sum, page) => sum + page.items.length, 0);
-      return loaded < lastPage.total ? loaded : undefined;
-    },
+    // A poll or a refresh re-reads the page in place rather than blanking it.
+    placeholderData: keepPreviousData,
   });
 
   const sourcesQuery = useQuery({
@@ -300,20 +310,19 @@ export function useKBDetail(id: string | null) {
   // twice. `useMemo` over the query's `data` keeps the array's identity stable
   // when a poll finds nothing changed, which is what lets `usePollWhileIngesting`
   // stop scheduling - it keys the next poll on a change in the list.
-  const documents = useMemo(() => {
-    const seen = new Set<string>();
-    const flattened: KBDocument[] = [];
-    for (const page of documentsQuery.data?.pages ?? []) {
-      for (const document of page.items) {
-        if (!seen.has(document.id)) {
-          seen.add(document.id);
-          flattened.push(document);
-        }
-      }
-    }
-    return flattened;
-  }, [documentsQuery.data]);
-  const documentsTotal = documentsQuery.data?.pages.at(-1)?.total ?? 0;
+  const documents = useMemo(() => documentsQuery.data?.items ?? [], [documentsQuery.data]);
+  const documentsTotal = documentsQuery.data?.total ?? 0;
+  // A page emptied from elsewhere - another session deleted its documents - would
+  // show "No documents yet" with no pager to leave it by: the reader goes to the
+  // last page that still has some. Adjusted during render, from the page's own
+  // answer rather than a placeholder carried over from the page before.
+  const emptiedPage =
+    documentsPage > 0 &&
+    documentsQuery.data !== undefined &&
+    !documentsQuery.isPlaceholderData &&
+    documentsQuery.data.items.length === 0 &&
+    documentsQuery.data.total > 0;
+  if (emptiedPage) setDocumentsPage(Math.ceil(documentsTotal / DOCS_PAGE_SIZE) - 1);
 
   const syncSources = sourcesQuery.data?.items ?? [];
   // When the last run under way ends, the documents it brought in are read: the
@@ -357,9 +366,7 @@ export function useKBDetail(id: string | null) {
   // them must not read as "no documents".
   const loadFailed = kbQuery.isLoadingError || documentsQuery.isLoadingError;
 
-  const isLoading =
-    kbQuery.isFetching || (documentsQuery.isFetching && !documentsQuery.isFetchingNextPage);
-  const isLoadingMoreDocs = documentsQuery.isFetchingNextPage;
+  const isLoading = kbQuery.isFetching || documentsQuery.isFetching;
 
   /**
    * Reload the collection, its documents and the three sources feeding it.
@@ -369,7 +376,6 @@ export function useKBDetail(id: string | null) {
    * identity (it closes over nothing that changes per render), which the page's
    * `useEffect([refresh])` depends on.
    */
-  const { fetchNextPage } = documentsQuery;
   const refresh = useCallback(async () => {
     if (!id) return;
     await queryClient.invalidateQueries({ queryKey: qk.kb.detail(id) });
@@ -391,15 +397,30 @@ export function useKBDetail(id: string | null) {
     ]);
   }, [id, queryClient]);
 
-  /** Append the next page of documents (server-side skip/limit pagination). */
-  const loadMoreDocuments = useCallback(async () => {
-    if (!id) return;
-    try {
-      await fetchNextPage({ throwOnError: true });
-    } catch (e) {
-      toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
-    }
-  }, [id, fetchNextPage, failedLoadMoreMessage, tErrors]);
+  // The latest page asked for: Next then Previous before the first page loads
+  // must end on the page clicked last, whichever request answers last.
+  const pageAsked = useRef(0);
+
+  /**
+   * Show another page of documents, once it has loaded: a page that cannot be read
+   * is reported and the one on screen stays, rather than the table going blank.
+   * A page asked for before another one is dropped when it answers.
+   */
+  const goToDocumentsPage = useCallback(
+    async (page: number) => {
+      if (!id) return;
+      const asked = ++pageAsked.current;
+      try {
+        await queryClient.fetchQuery(documentsPageQuery(page));
+        if (asked === pageAsked.current) setDocumentsPage(page);
+      } catch (e) {
+        if (asked === pageAsked.current) {
+          toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
+        }
+      }
+    },
+    [id, queryClient, documentsPageQuery, failedLoadMoreMessage, tErrors],
+  );
 
   /**
    * Replace how this collection's documents are parsed, from now on.
@@ -586,28 +607,34 @@ export function useKBDetail(id: string | null) {
       try {
         await apiClient.delete(`/kb/${id}/documents/${docId}`);
         if (!stillSameTenant(startedIn)) return;
-        // Drop the row from every loaded page, and the count with it, rather
-        // than refetching: an optimistic removal is what keeps the table from
-        // flashing the document back for a beat. The indexing state is re-read,
-        // since a settled page has no poll to correct its counts.
-        queryClient.setQueryData<InfiniteData<KBDocumentList>>(qk.kb.documents(id), (prev) =>
+        // A deletion that empties a later page leaves its reader on the one before.
+        const onScreen = queryClient.getQueryData<KBDocumentList>(
+          qk.kb.documentsPage(id, documentsPage),
+        );
+        if (documentsPage > 0 && onScreen?.items.every((d) => d.id === docId))
+          setDocumentsPage(documentsPage - 1);
+        // Drop the row from every cached page, and the count with it, before the
+        // re-read: an optimistic removal is what keeps the table from flashing
+        // the document back for a beat. The indexing state is re-read too, since
+        // a settled page has no poll to correct its counts.
+        // Pages only: a document's file, parse and pictures share the prefix.
+        queryClient.setQueriesData<KBDocumentList>({ predicate: isDocumentsPage(id) }, (prev) =>
           prev
             ? {
-                ...prev,
-                pages: prev.pages.map((page) => ({
-                  items: page.items.filter((d) => d.id !== docId),
-                  total: Math.max(0, page.total - 1),
-                })),
+                items: prev.items.filter((d) => d.id !== docId),
+                total: Math.max(0, prev.total - 1),
               }
             : prev,
         );
+        // The page fills up again from the one after it.
+        void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
         void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
         toast.success(t("documentRemoved"));
       } catch (e) {
         toast.error(getErrorMessage(e, tErrors, t("failedDeleteDocument")));
       }
     },
-    [id, activeOrgId, stillSameTenant, queryClient, t, tErrors],
+    [id, activeOrgId, stillSameTenant, queryClient, documentsPage, t, tErrors],
   );
 
   /**
@@ -791,7 +818,11 @@ export function useKBDetail(id: string | null) {
     kb,
     documents,
     documentsTotal,
-    hasMoreDocuments: documentsQuery.hasNextPage,
+    documentsPage,
+    documentsPageSize: DOCS_PAGE_SIZE,
+    goToDocumentsPage,
+    /** Whether some documents are on other pages than the one on screen. */
+    hasMoreDocuments: documentsTotal > documents.length,
     ingestion,
     ingestionPending,
     loadFailed,
@@ -800,13 +831,11 @@ export function useKBDetail(id: string | null) {
     connectors,
     sectionFailures,
     isLoading,
-    isLoadingMoreDocs,
     isUploading,
     uploadProgress,
     error,
     refresh,
     refreshIngestion,
-    loadMoreDocuments,
     updateKnowledgeBase,
     updateGapHelpers,
     uploadDocument,

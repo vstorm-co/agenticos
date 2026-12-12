@@ -71,7 +71,11 @@ async def notify_web_chat_completion(job: NotifyWebChatCompletion) -> None:
 
 
 async def run_agent(job: RunAgent) -> AgentRunResult:
-    """An asynchronous API run: the synchronous call, made by the worker (`app.services.api_runs`)."""
+    """An asynchronous API run: the synchronous call, made by the worker (`app.services.api_runs`).
+
+    A run asked from a record comment posts nothing: its answer waits for the
+    person who asked (`DraftOperations.post_answer`).
+    """
     async with get_worker_db_context() as db:
         return await ApiRunService(db).run(job)
 

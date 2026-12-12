@@ -4,8 +4,8 @@ import { ContextHelp } from "@/components/ui/context-help";
 
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
-import { ArrowRight, FlaskConical, ListChecks, Play, Scale } from "lucide-react";
-import { DatasetChip, DatasetIcon } from "./dataset-chip";
+import { FlaskConical } from "lucide-react";
+import { DatasetIcon } from "./dataset-chip";
 import { useId, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
@@ -156,22 +156,6 @@ export function CreateDatasetDialog({ open, onOpenChange }: CreateDatasetDialogP
               </FormField>
             </MoreOptions>
           </fieldset>
-        </div>
-        <div className="bg-muted/30 space-y-2 rounded-xl border p-3">
-          <p className="text-muted-foreground text-xs">{t("journey.afterCreate")}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <DatasetChip tone="blue" icon={ListChecks}>
-              {t("cases")}
-            </DatasetChip>
-            <ArrowRight className="text-muted-foreground size-3" aria-hidden />
-            <DatasetChip tone="purple" icon={Scale}>
-              {t("scoring.title")}
-            </DatasetChip>
-            <ArrowRight className="text-muted-foreground size-3" aria-hidden />
-            <DatasetChip tone="green" icon={Play}>
-              {t("evals")}
-            </DatasetChip>
-          </div>
         </div>
         <DialogFooter className="border-t">
           <Button variant="outline" onClick={close} disabled={create.isPending}>

@@ -90,6 +90,7 @@ from app.services.agent_chat import (
     requested_local,
     requested_mentions,
     requested_model_profile_id,
+    requested_page_note,
     requested_project_execution_target,
     requested_testing,
     requested_time_zone,
@@ -1233,6 +1234,7 @@ class AgentSession:
         # participant is who answers: the first one now, the rest after it.
         try:
             mention_refs = requested_mentions(data)
+            page_note = requested_page_note(data)
             people_refs = [ref for ref in mention_refs if ref.kind == "member"]
             named_ids = list(
                 dict.fromkeys(
@@ -1372,6 +1374,8 @@ class AgentSession:
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"
+        if page_note is not None:
+            model_input = f"{model_input}\n\n{page_note}"
         answered = await self._answer(
             data,
             agent_id=agent_id,
@@ -1581,7 +1585,6 @@ class AgentSession:
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
                     prompt_message_id=prompt.message_id if handover is None else None,
-                    said=user_message if handover is None else None,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,
@@ -2281,6 +2284,7 @@ class AgentSession:
             limit=HISTORY_MESSAGES,
             exclude_message_id=prompt_message_id,
             answering_agent_id=agent_id,
+            include_transcript_tools=True,
         )
 
     async def _attached_files(

@@ -1,5 +1,5 @@
 ---
-source_sha: "6e3af70703fc"
+source_sha: "26c640e4f96c"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -590,14 +590,14 @@ Agent falsch machen könnte.
   [API-Schlüssel](../api.md#organization-api-keys) gestarteter Run hat auch
   keinen: Der Schlüssel handelt für die ausstellende Person, aber wer ihn hält,
   ist nicht diese Person.
-- In einem Chat, den andere lesen - dem eines Projekts oder einem, der zum
-  Bearbeiten geteilt ist -, gibt es keinen persönlichen Speicher. Der Agent
+- In einem Chat, den andere lesen - dem eines Projekts oder einem, der
+  überhaupt geteilt ist, zum Bearbeiten, zum Lesen oder per öffentlichem Link -,
+  gibt es keinen persönlichen Speicher und keine Claims von Gruppen. Der Agent
   zeigt dort nicht, ruft nicht ab und speichert nicht, was er über die Person
   weiß; die Claims des Projekts und der Organisation liest er weiterhin. Wer
-  einen Chat zum Bearbeiten teilt oder in ein Projekt verschiebt, zeigt seinen
-  Verlauf, auch Antworten aus der Zeit, als er privat war; ab diesem Moment
-  nutzen weitere Antworten kein persönliches Gedächtnis. Ein nur zum Lesen
-  geteilter Chat zeigt jede Antwort, auch spätere mit persönlichem Gedächtnis.
+  einen Chat teilt oder in ein Projekt verschiebt, zeigt seinen Verlauf, auch
+  Antworten aus der Zeit, als er privat war; ab diesem Moment nutzen weitere
+  Antworten kein persönliches Gedächtnis.
 - Bei einem Zeitplan oder einem Ereignis-Trigger gibt es ebenfalls keinen
   Speicher, obwohl der Run als Ersteller des Triggers ausgeführt wird. Der
   Ersteller leiht dem Run seine Befugnisse, nicht seine Identität, also hört
@@ -607,16 +607,150 @@ Agent falsch machen könnte.
   laufen](../concepts.md#unless-its-creator-lets-it-run-as-them): Ein Zeitplan liest
   und schreibt dann den Speicher des Erstellers, ein Ereignis liest ihn nur.
 
-Es gibt keinen organisationsweiten Speicher. Es gab einen, und er wurde entfernt:
-Er war ein zweiter Mechanismus für das, was [Kontextdateien](../context.md) bereits
-leisten — ständiges Wissen, das eine Person verfasst und an Agents bindet —, und
-eine Aufgabe mit zwei Mechanismen ist der Weg, auf dem die beiden sich
-widersprechen. Gedächtnis ist das, was der _Agent_ gelernt hat; alles, was ein
-Mensch schreibt, gehört in den Kontext.
+[Kontextdateien](../context.md) enthalten verfasste Anweisungen. Agents speichern
+Arbeitsnotizen im persönlichen Speicher oder im Chatraum. Mit organisationsweitem
+`context:edit` lassen sich geprüfte Kopien von persönlichen Notizen oder Claims
+in den Einstellungen mit der Organisation oder einer Gruppe teilen.
+
+### Geschäftsobjekte und Verlauf { #memory-business-objects }
+
+Öffne **Einstellungen → Gedächtnis** und wähle **Persönlich** oder
+**Organisation**, um einen Eintrag von Hand anzulegen. Wähle unter
+**Erinnerungen** die Aktion **Gedächtniseintrag hinzufügen**, um einen Fakt,
+eine Präferenz oder eine Entscheidung zu speichern. Einträge lassen sich
+auch im Verlauf eines Objekts hinzufügen. Bei Korrekturen bleibt der
+frühere Eintrag im Verlauf erhalten.
+
+Wähle unter **Notizen** die Aktion **Notiz hinzufügen** und gib Name und Inhalt
+ein. Wähle bei einer persönlichen Notiz den Agenten, dessen Speicher sie
+aufnimmt. Mitglieder mit organisationsweitem `context:edit` können in der
+gemeinsamen Bibliothek Notizen und Einträge anlegen und freigegebene Inhalte
+für Zielgruppen bearbeiten, auf die sie Zugriff haben. Die Bearbeitung einer
+geteilten Kopie lässt das persönliche Original bestehen. Geteilte Notizen
+sind für Mitglieder bestimmt. Verwende [Kontextdateien](../context.md), um
+Agenten dauerhaftes Referenzmaterial zu geben.
+
+**Settings → Memory** bietet eine persönliche und eine Organisationsansicht,
+jeweils mit Memories und Notes. In Memories lassen sich Personen, Firmen und
+Kunden, Geschäftsprojekte und Zusagen filtern. Ein Geschäftsprojekt hat eine
+eigene Identität und kann ohne Workspace in Projects bestehen. Gruppenfreigaben
+richten sich nach der aktuellen Mitgliedschaft. Eine Freigabe speichert die
+geprüfte Notizversion. Beim Löschen der persönlichen Quelle entfallen auch
+die veröffentlichten Notizkopien.
+
+`remember` speichert dauerhafte Fakten, Präferenzen und Entscheidungen.
+`write_memory` hält Arbeitsnotizen wie Übergaben und Checklisten fest, auch
+wenn sie nur eine Zeile lang sind.
+
+`object_ref` benennt optional ein Geschäftsobjekt und
+`value` einen typisierten Wert. `recall(as_of=…)` liest den Stand zu einem
+Datum. `known_at` beschränkt ihn auf den Wissensstand vor einer späteren
+Korrektur. Zeitintervalle schließen ihr Ende aus. Einträge ohne Startdatum
+bleiben in der aktuellen Suche sichtbar. Der historische Abruf benötigt eine
+datierte Beobachtung. Eine Korrektur auf der persönlichen Zeitachse ändert das abgeschlossene Intervall und erhält den früheren Wissensstand. Zustandsänderungen werden ab dem neuen Schema erfasst.
+Bestehende Einträge behalten ihre IDs.
+
+Mit `recall(include_notes=True)` suchst du aktive Notizen im Speicher
+der Unterhaltung nach Name, Beschreibung oder Inhalt. Öffne Treffer mit
+`read_memory`. `object_id` und `subject` ermöglichen eine genaue Faktensuche.
+Aktuelle Ergebnisse können typisierte Werte, Gültigkeit und zugängliche
+Belege enthalten. Historische Abfragen sortieren nach dem zum Stichtag
+bekannten Status. Bei Einwilligung ersetzt der Wartungsjob einen exakt und
+eindeutig passenden Textblock. Er prüft die Version und speichert die Quelle.
+
+Erfasse eine typisierte Beziehung mit `remember(object_ref=…, relation=…)`.
+Die Prädikate sind `client` (Projekt zu Firma), `responsible` (Projekt
+zu Person) und `part_of` (Verpflichtung zu Projekt). Beide Objekte behalten
+denselben Zugriffsbereich. Die Beziehung behält Zeitangaben und Belege und ist
+in beiden Zeitachsen sichtbar. `recall(related_to=…)` findet Beziehungen zur
+Zielobjekt-ID. Eine geprüfte Freigabe kopiert beide Objekte.
+
+### Beobachtungen aus Workflows { #memory-gmail }
+
+Ein veröffentlichter Workflow kann verifizierte Zustellungen im
+Organisationsgedächtnis speichern. Verwende den vorhandenen Trigger
+**Gmail** oder **Webhook** und [Beobachtung speichern](workflow-nodes.md#memory-observe).
+Konfiguriere Geschäftsschlüssel und Eigenschaft im Editor. Für Gmail gib
+die vollständige verifizierte Absenderadresse an und wähle `deadline`.
+Die Nachricht enthält `Deadline: YYYY-MM-DD` oder `Deadline: cancelled`.
+Ein Testlauf des Entwurfs speichert nichts.
+
+Ein signierter Webhook kann typisierte Beobachtungen aus einer CRM-Anbindung
+annehmen. Die ausführende Person braucht bei Veröffentlichung und Ausführung
+organisationsweites `context:edit`. Verwende die bestehenden Genehmigungs-
+und Benachrichtigungsschritte. Der Schritt liefert `changed`, wenn eine
+berechtigte Quelle einen bestehenden Wert aktualisiert. Wiederholungen,
+Konflikte und verspätete Beobachtungen haben eigene Ergebnisse.
+
+Verwende zum Zusammenführen derselben Beobachtung aus Workflow und Chat
+denselben Geschäftsschlüssel, dieselbe Eigenschaft und denselben typisierten
+Wert. Gib die geprüfte Chat-Aussage für die Organisation frei. Überlappende
+Gültigkeit mit übereinstimmendem Wert ergibt einen Eintrag mit unabhängigen
+Belegen. Der Widerruf des Gmail-Zugangs stoppt neue Beobachtungen, auch
+ausstehende Schreibvorgänge. Für bereits gespeicherte Fakten und Auszüge
+gelten weiterhin die Berechtigungen sowie die Aufbewahrungs- und Löschregeln
+des Organisationsgedächtnisses.
+
+Unter **Organisation → Memories → Nur Konflikte** bestätigt ein Mitglied mit
+organisationsweitem `context:edit` einen Wert. Die Alternativen bleiben
+auf der Zeitachse und die Entscheidung wird protokolliert. Ändert sich
+die Auswahl, wird sie erneut geprüft. Bei der Konsolidierung von Text bleiben
+typisierte Beobachtungen und die dazugehörigen Konflikte erhalten.
 
 Ein Schalter, **Allow personal memory**, streicht den personenbezogenen Speicher
 vollständig, aus Compliance- oder Datenschutzgründen; die in Gruppenchats
 geführten Notizen bleiben.
+
+Eine reine Textkorrektur behält den typisierten Wert. Ändere **Gespeicherter Wert** im Editor oder übergib `value` an `correct_memory`, um ihn zu ersetzen. Eine neue Bezeichnung für denselben externen Schlüssel erhält den Objektverlauf unter derselben ID.
+
+Der Organisationseigentümer kann je Objekttyp und Eigenschaft einen Workflow
+mit `GET /memory/source-authorities` und `PUT /memory/source-authorities`
+festlegen. Null in `workflow_id` hebt die Zuweisung auf. Eine zugelassene
+Beobachtung des Workflows kann die Eigenschaft ab einem späteren Zeitpunkt
+aktualisieren. Weitere Workflows können Belege oder Widersprüche liefern.
+Die Regel gilt für neue Eingänge. Änderungen werden protokolliert.
+
+### Objektaliase und Nachpflege { #memory-object-operations }
+
+Öffne **Objektaliase** im Verlauf und prüfe das zweite Objekt desselben
+Typs und derselben Zielgruppe vor dem Zusammenführen. In der persönlichen
+Bibliothek entscheidet der Eigentümer. In der gemeinsamen Bibliothek sind
+organisationsweites `context:edit` und Zugriff auf beide Objekte erforderlich.
+Der primäre Verlauf zeigt beide Historien. Auch Links zum Alias führen dorthin.
+Jeder Eintrag behält sein Objekt und seine Quelle. **Zusammenführung rückgängig
+machen** trennt auch die seitdem hinzugekommenen Einträge. Beide Aktionen
+werden protokolliert. Löse bestehende Aliase, bevor du ihr Ziel verschiebst.
+
+Der Organisationseigentümer startet oder setzt **Ältere Erinnerungen verknüpfen** unter
+**Gedächtnis → Organisation → Hinweise & Verknüpfung** fort. Der Worker speichert den
+Fortschritt mit jeder begrenzten Gruppe und reiht die nächste ein. Ältere
+Einträge werden nur verknüpft, wenn alle gespeicherten Vorgänger dasselbe
+externe Objekt, dieselbe Zielgruppe, denselben Agenten und dieselbe Eigenschaft
+bezeichnen. Ungeklärte Einträge bleiben in Erinnerungen. Die Nachpflege
+erhält Inhalte, Quellen und Zeitstempel und erzeugt keine Posteingangskarten.
+
+### Änderungen von Verpflichtungen im Posteingang { #memory-inbox }
+
+Der Organisationseigentümer konfiguriert **Hinweise bei Terminänderungen** unter
+**Gedächtnis → Organisation → Hinweise & Verknüpfung**. Die Regel gilt für geänderte
+und abgesagte Fristen gemeinsamer Verpflichtungen. Auf Wunsch meldet sie
+umstrittene Termine zur Prüfung. Sie ist zunächst **Aus**; Quellen und Empfänger
+erscheinen, sobald sie läuft. **Nur zählen** zählt Ergebnisse nach Regelversion
+und sendet nichts.
+
+Bei **An** zeigt die Karte die
+bisherige und neue Frist, die Quelle und einen Link zum Objektverlauf. Der
+Worker prüft die aktuelle Revision, die gespeicherten Belege sowie
+Organisations- und Gruppenmitgliedschaft. Der Posteingang prüft die Rechte erneut beim
+Anzeigen. Wiederholungen für dieselbe Revision, Regel und Person werden
+einmal verarbeitet. Ein Workflow kann für eine separate Aktion weiterhin
+seinen eigenen Benachrichtigungsschritt verwenden.
+
+Unter **Nur zählen** startet **Auch ein Modell fragen, was es tun würde** für geeignete
+Änderungen einen Job mit dem Profil und Budget der Gedächtniswartung. Das
+Modell empfiehlt Meldung, Übersicht, Prüfung oder Überspringen. Zähler
+vergleichen Modell und Regel je Version. Der Job prüft vor dem Speichern
+Quelle, aktuelle Revision und Empfängerzugriff erneut.
 
 ### Fakten, Vorlieben und Entscheidungen { #memory-claims }
 
@@ -658,13 +792,29 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
   dem widerspricht, was eine Person gesagt hat, wird als _strittig_ beiseitegelegt
   und nie als gesichert angeboten. Auch zwei Agents, die sich widersprechen, sind
   ein Streit, bis jemand ihn entscheidet.
-- **Die Konsolidierung faltet nur Übereinstimmung.** Alle fünfzehn Minuten werden
-  die Claims jedes Scopes, der sich _geändert_ hat, zusammengeführt: gleiche Sätze
-  werden zu einem abgeleiteten Claim, der seine Quellen nennt, Widerspruch wird
-  als strittig markiert. Sie ist deterministisch - ohne Modellaufruf -, ein
-  unveränderter Scope kostet also nichts, und ein zweiter Durchlauf ändert nichts.
-  Wird ein abgeleiteter Claim zurückgezogen, kommen seine Quellen zurück und er
-  wird nicht erneut gezogen.
+- **Die Konsolidierung faltet Übereinstimmung und entscheidet eine belegte
+  Änderung.** Alle fünfzehn Minuten werden die Claims jedes Scopes, der sich
+  _geändert_ hat, zusammengeführt: gleiche Sätze werden zu einem abgeleiteten
+  Claim, der seine Quellen nennt. Widersprechen sich Claims von Agenten zu einem
+  Thema, gewinnt der neueste, wenn er den Run, das Gespräch oder die Nachricht
+  nennt, aus der er stammt, und strikt neuer ist als die übrigen; die älteren
+  bleiben als _ersetzt_ in der Historie, zu seinem Zeitpunkt geschlossen. Sonst
+  werden sie als strittig markiert. Das Wort einer Person wird nie überstimmt. Sie
+  ist deterministisch - ohne Modellaufruf -, ein unveränderter Scope kostet also
+  nichts, und ein zweiter Durchlauf ändert nichts. Wird ein abgeleiteter Claim
+  zurückgezogen, kommen seine Quellen zurück und er wird nicht erneut gezogen.
+- **Ein Fakt mit letztem Tag läuft ab.** Das automatische Gedächtnis hält den
+  letzten Tag fest, den ein Zitat nennt - eine Frist, ein datiertes Ereignis,
+  „geschlossen bis 2026-12-24“ - und liest den Fakt danach nicht mehr. Ein Fakt,
+  dessen letzter Tag schon vorbei ist, wird nicht festgehalten.
+- **Eine Änderung am Entwurf lehrt einen Stil.** Schreibt eine Person einen Teil
+  eines [Entwurfs](#drafts) in ihrem eigenen Chat um, vergleicht die
+  Gedächtnispflege beide einmal. Zeigt die Änderung eine dauerhafte Vorliebe -
+  Ton, Länge, Anrede, Grußformel -, wird sie zu einem `preference`-Claim über
+  ihren Schreibstil in der Beziehung Person-Agent; eine Änderung, die nur Fakten
+  dieses Entwurfs korrigiert, lehrt nichts, ebenso wenig eine, die ein
+  Administrator macht, der als die Person angemeldet ist. Der geänderte Text
+  selbst wird nicht behalten, wie auch immer der Job endet, der ihn liest.
 - **Die Herkunft wird nach Zugriff gefiltert.** Ein ins Projekt geteilter Claim
   verrät niemandem, der ihn nicht lesen darf, den privaten Claim, aus dem er
   kopiert wurde.
@@ -750,6 +900,13 @@ Ausdrückliche Arbeit in einem neuen Thema über die ursprüngliche Antwort hina
 ## Frühere Gespräche { #conversation-search }
 
 `search_conversations`, `read_conversation`
+
+Der Standardagent von AgenticOS nutzt `recall` für gespeicherte Fakten und die
+Gesprächssuche für den ursprünglichen Wortlaut, Begründungen, fehlende Details
+oder strittige Aussagen. In einem privaten interaktiven Chat kann `recall`
+zur konkreten Quellnachricht verlinken, sofern die Person sie weiterhin lesen
+darf. In Gruppenkanälen und geteilten Verläufen, auch in Projektchats, stehen
+die Suche und Quelllinks nicht zur Verfügung.
 
 Findet eine frühere Unterhaltung danach, was darin **gesagt** wurde, und öffnet sie
 vollständig. Das Gedächtnis kann sich nur an das erinnern, was ein früherer Zug für
@@ -866,7 +1023,6 @@ Für lange Seiten akzeptiert der lokale Abruf die Zeichenposition `offset` und d
 | `max_content_chars` | 50000 | 1000–200000, von `native` ignoriert |
 | `allowed_domains` | — | reine Hostnamen, die der Agent abrufen darf; null bedeutet beliebige |
 | `blocked_domains` | — | reine Hostnamen, die er nie abrufen darf |
-| `named_pages_without_approval` | `false` | wenn jeder Abruf nachfragt, eine Seite ohne Nachfrage abrufen, deren genaue Adresse die Person geschrieben hat — siehe [unten](#a-page-the-person-wrote) |
 
 - **`local`** — dieses Deployment ruft die Seite ab. Der Standard, weil es die
   einzige Methode ist, die sich bei jedem Modell identisch verhält.
@@ -975,39 +1131,6 @@ Eine Seite kommt als Markdown an, bei `max_content_chars` abgeschnitten; ein PDF
 oder ein Bild kommt als Binärinhalt an, den das Modell nativ liest. Nichts fasst
 es zusammen — was mit einer Seite zu tun ist, gehört in die Instruktionen des
 Agents.
-
-### Eine Seite, deren Adresse die Person geschrieben hat { #a-page-the-person-wrote }
-
-Wenn die Bindung vor jedem Abruf nachfragt, lässt
-`named_pages_without_approval` einen Abruf ohne Nachfrage laufen, wenn die
-Person seine genaue Adresse in dieser Unterhaltung geschrieben hat. „Fasse
-https://example.com/pricing zusammen“ braucht dann keine Freigabe für die Seite,
-die die Person gerade genannt hat. Der Start-Agent und der Architect haben es
-eingeschaltet.
-
-- **Nur die eigenen Worte der Person zählen:** ihre Nachrichten in dieser
-  Unterhaltung und die Korrekturen, die sie während des Runs schickt. Eine Seite,
-  eine Datei, ein Tool-Ergebnis, ein Wissensausschnitt, der eigene Text des Agents
-  und die Nachricht einer anderen Person in einem gemeinsamen Chat geben nie einen
-  Abruf frei.
-- **Verglichen wird die ganze Adresse.** Schema, Host, Port, Pfad und Query müssen
-  gleich sein; ein Schrägstrich am Ende und das Fragment zählen nicht, und ein
-  Standardport ist dasselbe wie keiner. Eine Domain ohne Schema, etwa
-  `example.com`, nennt ihre Startseite `https://example.com/` und nichts darunter.
-  Jede andere Adresse auf demselben Host fragt weiterhin nach, weil ein Abgleich
-  nach Host abgerufenen Inhalten erlauben würde, weitere Anfragen an diesen Host
-  zu lenken.
-- **Ein Host wird so verglichen, wie die Anfrage ihn schreibt**, in ASCII. Ein
-  Name, den die beiden IDNA-Standards unterschiedlich schreiben, passt zu nichts,
-  und ein ähnlich aussehender Host ist ein anderer Host.
-- **Ein freigegebener Abruf bleibt auf seinem Host.** Einer Weiterleitung auf eine
-  andere Website wird nicht gefolgt: Das Modell erfährt, wohin sie führt, und der
-  Abruf dieser Adresse fragt nach.
-- **Aufgehoben wird nur die Freigabe der Bindung selbst.** Ein Tool, das immer
-  fragt, eine Chat-Sitzung, die nach allem fragt, die Freigabeuntergrenze einer
-  Routine und ein pausierter Aufruf im Code-Modus fragen weiterhin.
-- **Routinen, die API, Workflows, E-Mail und eingebettete Widgets geben nichts
-  frei**: Was diese Runs lesen, hat keine Person geschrieben.
 
 ## Webbrowser { #browser-automation }
 
@@ -1482,9 +1605,7 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
 mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
-neu geschrieben. Die Datei muss in den eigenen Ordnern des Workspace liegen, denen, die
-der Dateibrowser auflistet; eine Datei unter `/tmp` oder in einem Werkzeugordner wie
-`node_modules` wird abgelehnt, mit der Bitte, sie zuerst in den Workspace zu kopieren._
+neu geschrieben._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und
 vergisst; dieser merkt sich, und auf einem containergestützten Backend hat er eine
@@ -3101,7 +3222,15 @@ sofern nicht anders gesetzt, zwischen 5 und 300.
 
 `list_workflows` nennt die, die der Agent starten darf, mit den Eingabefeldern, die
 jeder deklariert. `run_workflow` startet einen mit diesen Feldern und wartet auf seine
-Antwort, und `get_workflow_run` liest einen Lauf, der noch lief, als das Warten endete.
+Antwort, und `get_workflow_run` wartet erneut auf einen Lauf, der noch lief, als das
+Warten endete.
+
+Solange ein Lauf arbeitet, sagt jede Antwort, wie lange er schon läuft,
+sodass der Schleifenschutz Warten nicht für eine Schleife hält. Ein Lauf, der auf eine
+Freigabe, eine Antwort oder jemandes Aufmerksamkeit wartet, kommt sofort zurück, und
+der Agent sagt es der Person, statt abzufragen; immer wieder danach zu fragen, bleibt
+eine Schleife.
+
 Jeder Start ist dieselbe Anfrage wie in der API, ausgeführt als das Mitglied, für das
 der Lauf handelt, bei jedem Aufruf aus seiner Mitgliedschaft neu aufgebaut: Sein
 Zugriff, die deklarierte Eingabe, Budgets und Aufnahmekontingente gelten, und der Lauf
@@ -3890,6 +4019,15 @@ Antwort.
 Sie ist in jedem neuen Agent, jeder Vorlage und den vom Architect erstellten Agents
 standardmäßig an, und ein Autor kann sie abschalten. Bestehende Agents bleiben
 unverändert, bis ihr Autor sie einschaltet und eine neue Version veröffentlicht.
+
+Im eigenen Gespräch der Person hat jeder Text- oder Markdown-Teil eine
+Schaltfläche **Bearbeiten**. Ihre Version ersetzt die des Agenten in der Karte
+und in dem, was Kopieren liefert, solange die Seite offen ist; der gespeicherte
+Entwurf ändert sich nicht. Hat der Agent ein [persönliches Gedächtnis](#memory-claims)
+und ist die Gedächtnispflege an, wird die Änderung außerdem einmal darauf
+gelesen, wie die Person solche Entwürfe mag, und der Agent
+[merkt es sich](#memory-claims). Geteilte Transkripte und Code-Teile haben kein
+Bearbeiten.
 
 !!! note "Grenze: ein umbenanntes Tool"
 Die Konsole findet die Karte am Namen des Tools, wie bei `draw` und

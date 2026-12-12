@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import Page from "./page";
 import { avatarPalette } from "@/lib/avatar-color";
 const avatars = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/components/ui/avatar", () => ({
   Avatar: ({ children, ...props }: React.HTMLAttributes<HTMLSpanElement>) => (
     <span {...props}>{children}</span>
@@ -29,6 +31,9 @@ vi.mock("@/hooks", async () => ({
         avatar_color: 4,
         member_count: 8,
         agent_count: 14,
+        owner_user_id: "user-1",
+        owner_email: "ada@northwind.test",
+        owner_name: "Ada Lovelace",
         created_at: "2026-10-01T00:00:00Z",
       },
       {
@@ -55,4 +60,16 @@ it("shows uploaded organization portraits and colored initials without fetching 
   expect(avatars).toHaveBeenCalledWith("/api/admin/organizations/org-a/avatar");
   expect(avatars).toHaveBeenCalledTimes(1);
   expect(screen.getByText("P")).toHaveClass(avatarPalette("org-b", 2).bg);
+});
+
+it("names each tenant's owner, marks one with none, and opens the tenant's page", () => {
+  render(<Page />);
+  const northwind = screen.getByText("Northwind Labs").closest("tr")!;
+  expect(northwind).toHaveTextContent("Ada Lovelace");
+  expect(northwind).toHaveTextContent("ada@northwind.test");
+  expect(screen.getByText("Personal").closest("tr")).toHaveTextContent("No owner");
+
+  fireEvent.click(northwind);
+
+  expect(push).toHaveBeenCalledWith("/admin/organizations/org-a");
 });

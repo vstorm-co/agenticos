@@ -24,7 +24,7 @@ import { LinkCell } from "./link-cell";
 import { MultiSelectCell } from "./multi-select-cell";
 import { OptionChip } from "./option-chip";
 import { cn } from "@/lib/utils";
-import { formatCellValue } from "@/lib/format-cell-value";
+import { formatCellValue, numberKey } from "@/lib/format-cell-value";
 import {
   COMPUTED_TYPES,
   PRINCIPAL_COLUMN_TYPES,
@@ -491,6 +491,13 @@ export function RecordCellEditor({
           onChange={onChange}
           disabled={disabled}
         />
+      )}
+
+      {column.type === "autonumber" && (
+        // Given by the table when the record is saved, and never changed after.
+        <p id={id} className="text-muted-foreground min-h-9 py-2 text-sm tabular-nums">
+          {numberKey(column, value) || t("numberedOnSave")}
+        </p>
       )}
 
       {COMPUTED_TYPES.has(column.type) && (

@@ -1,10 +1,10 @@
 ---
-source_sha: "0b3627376c78"
+source_sha: "0c1ede613d27"
 ---
 
 # Virtual Tables { #virtual-tables }
 
-Elige el icono de una tabla junto a su nombre en la vista de detalle. La tarjeta del catálogo y la fila del dashboard usan el mismo símbolo. **Usar icono predeterminado** lo restablece; no cambian columnas, registros ni versiones del esquema. El control respeta el acceso de administración, incluidas las restricciones de los tableros de tareas.
+Elige el icono de una tabla junto a su nombre en la vista de detalle. Su fila en la [página de inicio de Tablas](#tables-home) y la fila del dashboard usan el mismo símbolo. **Usar icono predeterminado** lo restablece; no cambian columnas, registros ni versiones del esquema. El control respeta el acceso de administración, incluidas las restricciones de los tableros de tareas.
 
 Una **virtual table** es una tabla tipada de registros que una organización mantiene
 para sus agents, [workflows](workflows.md) e integraciones: pedidos por conciliar, archivos por
@@ -68,6 +68,46 @@ metadatos. Las columnas calculadas se evalúan antes de la proyección, sin tene
 seleccionar sus dependencias. Los mismos registros aparecen inmediatamente en la
 consola; el trigger de la tabla se ejecuta de forma asíncrona sin retrasar el CRUD.
 
+## La página de inicio de Tablas { #tables-home }
+
+**Tablas** muestra todas las tablas que puedes abrir en una sola lista, con el cambio
+más reciente primero; **Pertenece a** indica de quién es cada una. **Filtros** la
+reduce a **Mías** (las tablas que posees y tu propio tablero de tareas),
+**Organización** (las que puede abrir cualquiera en ella), **Agentes** (tableros de
+tareas de agentes y tablas en las que ha escrito un agente), **Proyectos** (tableros
+de tareas de proyectos y tablas vinculadas a un proyecto) o **Compartidas conmigo**,
+cada una con su recuento. Una tabla puede contar en más de una. El filtro se guarda
+en la dirección (`?scope=`), así que un enlace lo abre.
+
+**Nueva tabla** pregunta primero por dónde empezar: **Tabla en blanco**, **Tablero de
+tareas** o una plantilla. Una plantilla crea una tabla en un paso y la abre. **Nota**, **Calendario**,
+**Hoja de ruta**, **CRM** y **Notas de reunión** traen sus columnas y vistas
+compartidas, la primera como predeterminada; un nombre ya usado recibe el siguiente
+número. El estado **At risk** de una hoja de ruta es amarillo, y la línea de tiempo
+lo marca. **Tablero de tareas** abre tu propio tablero en lugar de crear otro, y
+**Tabla en blanco** abre el diálogo de columnas.
+
+**Sprints** crea dos tablas: un backlog, cuyos registros reciben una **Key**
+numerada y llevan puntos, un épico, una persona, un agente, fechas y un orden, y una
+tabla de sprints con su inicio y su fin, a la que enlaza la columna **Sprint** del
+backlog. La segunda recibe el nombre que la consola le da en tu idioma, numerado si
+ya existe. El backlog se abre en su **Sprint board**, que funciona por sprints,
+junto a **Backlog** (registros sin sprint), **By person**, **Timeline** y
+**All work**.
+
+**Recientes** lista todas las tablas que puedes abrir, el cambio más reciente primero,
+incluida la escritura de un registro, con a qué pertenece cada una, sus vistas, su
+tamaño y quién la cambió por última vez, con un agente nombrado como tal; **Filters**
+la limita según de quién son las tablas. La búsqueda filtra la lista y, sobre las
+tablas que encuentra, muestra **Pages**: registros cuyo título coincide, de tus tablas
+con una columna de documento, el cambio más reciente primero, cada uno abierto como su
+[página](#record-page).
+
+Las rutas detrás: `GET /tables?scope=` con `sort=last_change` y los recuentos
+`scopes`, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
+título de una página es la primera columna de texto de su tabla; la búsqueda lee las 200
+tablas cambiadas más recientemente.
+
 ## Cómo se construye una tabla { #how-a-table-is-built }
 
 | Parte | Qué es | Identidad |
@@ -107,6 +147,7 @@ columna rellena solo las celdas que omites; una celda que envías como `null` qu
 | `link` | Una lista de hasta 100 ids de registros de la tabla que enlaza | `contains` (un id de registro) `is_null` |
 | `lookup`, `rollup` | Nada: se calcula al leer un registro | ninguno |
 | `formula` | Nada: se calcula al leer el registro a partir de sus otras columnas | ninguno |
+| `autonumber` | Un número entero que la tabla da a cada registro al crearlo | los mismos que `number`, sin `in` ni `is_null` |
 
 El texto se guarda exactamente como se envía. Los espacios al principio y al final, los
 saltos de línea y los valores formados solo por espacios son datos del usuario, así que
@@ -127,6 +168,22 @@ elección por la etiqueta de su opción, sin distinguir mayúsculas: escriben y 
 etiqueta, y leen las elecciones de un registro como etiquetas, también la de una opción
 archivada. Un valor que no nombra ninguna opción activa se rechaza con las opciones de
 la columna.
+
+### Números automáticos { #automatic-numbers }
+
+Una columna **Automatic number** (`autonumber`) da a cada registro nuevo el
+siguiente número de su tabla, empezando por 1, de modo que un elemento puede
+llamarse `AOS-431`. Su `prefix` opcional, una letra seguida de hasta nueve letras o
+dígitos, solo cambia cómo se muestra: la consola y una exportación muestran
+`AOS-431`, mientras que la celda, un filtro y una ordenación usan `431`. Nadie
+escribe el número, ni en la consola, ni por la API, ni un agente, y una
+restauración lo deja igual. Un número nunca se da dos veces, ni siquiera después de
+borrar su registro.
+
+Añadir la columna, o sacarla del archivo, numera los registros
+que no tienen número, del más antiguo al más nuevo, cada uno como una revisión
+nueva. Puede convertirse en texto, número o número entero; ningún tipo se convierte
+en ella.
 
 ### Texto enriquecido y Markdown { #rich-text }
 
@@ -205,14 +262,22 @@ las columnas actuales:
   cambio reescribe el valor de cada registro. Cualquier valor pasa a texto; el texto
   pasa a número, sí/no, fecha o selección única cuando lo dice - una selección recibe
   una opción por cada valor distinto; un entero pasa a número y vuelve cuando es
-  entero; una fecha pasa a fecha y hora; una elección pasa a varias y vuelve cuando es
-  una. Cualquier otro cambio se rechaza, igual que uno que algún valor no supera - con
-  cuántos y un ejemplo, y no se escribe nada. Lo que usa la columna lo rechaza como a un
-  archivado. Un registro cuyo valor se lee de otra forma en el nuevo tipo pasa a una
-  nueva revisión, así que una edición contra su valor antiguo es un conflicto, y su
-  historial registra el cambio a nombre de quien lo hizo; un valor que el cambio deja
-  igual mantiene la revisión de su registro. Un cambio de tipo no dispara ningún
-  [trigger](#triggers): una edición del esquema no inicia un workflow por registro.
+  entero; una fecha pasa a fecha y hora, y una fecha y hora pasa al día en que cae en
+  `time_zone`, una zona IANA que por defecto es `UTC`; una elección pasa a varias y
+  vuelve cuando es una. Cualquier otro cambio se rechaza.
+- Un cambio que algún valor no supera se rechaza con cuántos y un ejemplo, y no se
+  escribe nada - salvo que el `id` de la columna esté en `clear_unconvertible`. Entonces
+  esas celdas se vacían, y el historial de cada registro conserva el valor que tenía.
+  Una columna obligatoria nunca se vacía: primero hay que hacerla opcional.
+  `POST /tables/{id}/schema/preview` recibe el mismo cuerpo y no escribe nada. Para cada
+  columna que cambia de tipo responde cuántos valores se quedan, se reescriben y no se
+  convierten, con hasta tres ejemplos de cada uno y `can_clear`.
+- Lo que usa la columna rechaza un cambio de tipo como rechaza un archivado. Un
+  registro cuyo valor se lee de otra forma en el nuevo tipo pasa a una nueva revisión,
+  así que una edición contra su valor antiguo es un conflicto, y su historial registra
+  el cambio a nombre de quien lo hizo; un valor que el cambio deja igual mantiene la
+  revisión de su registro. Un cambio de tipo no dispara ningún [trigger](#triggers):
+  una edición del esquema no inicia un workflow por registro.
 - El texto pasa a una columna `email`, `url`, `phone` o `rating` cuando cada valor se
   lee como tal, y un número pasa a valoración cuando es un entero de 1 a 5. Cada una
   vuelve a texto, y una valoración también a número.
@@ -286,11 +351,9 @@ enlace. Las vistas guardadas y los triggers solo bloquean el archivado de una co
 
 La página de una tabla archivada indica cuándo se archivó. Para un miembro que puede
 editar la tabla, el aviso incluye **Restore**, que la devuelve con su nombre; cualquier
-otro lee sus registros y se le dice quién puede restaurarla. El catálogo muestra las
-tablas activas hasta que se elige **Archived included** encima de él. La tarjeta de una
-tabla archivada tiene un anillo discontinuo alrededor de su icono, y la de una tabla
-activa, uno verde; una tabla que solo puedes leer muestra una pequeña marca de lápiz
-con **Read only** como texto de ayuda.
+otro lee sus registros y se le dice quién puede restaurarla. **Recientes** en la página de
+inicio de Tablas muestra las tablas activas hasta que se elige **Archived included**
+encima, y marca una archivada como **Archived**.
 
 | Acción | Ruta | Se rechaza con |
 |---|---|---|
@@ -336,6 +399,45 @@ no se escribe fila de historial ni receipt, y se devuelve el registro actual. Un
 upsert que encuentra el registro sigue la misma regla.
 
 Un borrado es un borrado definitivo. El historial del registro se conserva hasta que su retención lo elimina.
+
+### Historial y restauración de una revisión { #record-history }
+
+`GET .../records/{record_id}/revisions` lista los cambios de un registro, del más
+reciente al más antiguo. Cada uno indica su revisión, si creó o actualizó el registro,
+cuándo, y quién o qué lo hizo: una persona, un agente, una clave o un workflow. Una
+actualización lista solo las celdas que cambió, antes y después. Las filas más
+antiguas, de antes de que el historial guardara su origen, solo nombran al miembro en
+cuyo nombre se hizo la escritura.
+
+`POST .../revisions/{revision}/restore` con `expected_revision` devuelve las celdas a
+como estaban en esa revisión. Es una actualización corriente en nombre de quien llama,
+así que requiere permiso de edición y escribe una revisión nueva. Las columnas
+calculadas y archivadas conservan sus valores actuales. Si la retención ya eliminó esa
+revisión o algún cambio posterior, o si una columna que se volvería a escribir cambió de
+tipo desde entonces, aunque la celda estuviera vacía, la restauración se rechaza con
+`BAD_REQUEST`.
+
+### Comentarios { #comments }
+
+Quien puede ver una tabla puede leer y escribir comentarios sobre sus registros en
+`.../records/{record_id}/comments`. Un comentario es Markdown de hasta 10.000
+caracteres. Una respuesta indica el primer comentario de su hilo en `parent_id`; los
+hilos tienen un solo nivel. Solo la persona que escribió un comentario puede cambiarlo.
+Un comentario escrito por un agente o una clave conserva su texto. Puede borrarlo su
+miembro o cualquiera que pueda editar la tabla. Borrar el primer comentario de un hilo
+borra sus respuestas, y borrar el registro borra sus comentarios.
+
+`mentions` nombra a miembros. Cada uno que puede abrir la tabla recibe una notificación
+con un enlace al comentario. La respuesta lista a los demás en `unreached`. Un
+comentario nunca concede acceso. Una notificación desaparece de la bandeja en cuanto su
+destinatario pierde el acceso a la tabla.
+
+### Qué enlaza a un registro { #linked-from }
+
+`GET .../records/{record_id}/linked-from` lista hasta 50 registros de otras tablas cuya
+columna de enlace nombra este registro, cada uno con su tabla, columna y título, y los
+proyectos que contienen la tabla del registro. Solo lista tablas que quien llama puede
+ver y proyectos que puede abrir. `has_more` indica que la lista se detuvo en su límite.
 
 ## Editar registros en la consola { #editing-in-the-console }
 
@@ -390,12 +492,173 @@ todos, cada una como la misma nueva versión del esquema que escribiría el diá
 Columns, y un archivado de algo que aún se usa se rechaza, con los workflows, vistas y
 disparadores enumerados en el diálogo. El **+** tras la última columna añade una, opcional al principio.
 
-El tipo de una columna cambia en **Columns**, a los tipos a los que se convierten sus valores.
+**Change type** ofrece solo los tipos a los que se convierten los valores de la
+columna, y muestra lo que hace el cambio antes de guardar nada: cuántos valores se
+reescriben y se quedan igual, algunos ejemplos y cuántos no se convierten. Esos se
+vacían solo cuando se marca la casilla que hay debajo, y una columna obligatoria que
+los contiene mantiene su tipo hasta que se hace opcional. **Columns** muestra la misma
+vista previa bajo cada columna cuyo tipo cambia.
 
 En **Columns**, **Required** hace que una columna necesite un valor, y una columna
 archivada pasa a **Archived columns**, donde **Restore** la devuelve con sus valores.
 
 Leer la comparación conserva las ediciones sin guardar de otros campos y su revisión original. Un conflicto posterior obtiene otra comparación; la respuesta de un registro cerrado no cierra otro. Los valores largos muestran una vista previa abreviada.
+
+### Un registro como página { #record-page }
+
+**Open as page**, arriba en el panel del registro, abre el registro en
+`/tables/{table_id}/records/{record_id}`, una página con dirección propia para guardar
+en marcadores o enviar. Se lee como un documento: el nombre del registro es su título
+(en un registro numerado, su primer texto, con la clave en la ruta de navegación), sus
+campos son filas tranquilas de propiedades que muestran un campo solo al señalarlo, y
+una columna de texto enriquecido va al final como documento del registro. Cada campo se guarda por separado contra la revisión
+del registro, como en el panel, así que un cambio que otra persona hizo entretanto se
+muestra junto a tu edición en lugar de sobrescribirse. **Open as row** vuelve a la
+tabla con el panel abierto.
+
+Bajo el documento, **Comments** reúne la conversación sobre el registro:
+**Reply** mantiene unido un hilo, y escribir `@` en el cuadro de comentario, arriba del
+hilo, nombra a un miembro desde el mismo menú que el del chat, que recibe aviso si puede
+abrir la tabla. Una notificación enlaza a su comentario, al que la página
+se desplaza y que marca.
+
+**Activity** lista cada cambio con quién o qué lo hizo y las
+celdas que cambió, los valores de una selección en los colores de sus opciones, y **Restore** devuelve una revisión anterior tras preguntar, salvo
+que una columna que devolvería haya cambiado de tipo desde entonces: los valores de antes
+del cambio están en el tipo antiguo.
+**Linked from** lista los registros de otras tablas que enlazan aquí y los proyectos
+que contienen la tabla, y no aparece cuando no hay ninguno.
+
+El menú de `@` también ofrece **Agents**: un comentario que nombra a un agente con `@` le
+pregunta. El agente se ejecuta en tu nombre, con tu presupuesto y tu acceso, y lee el
+registro y el hilo hasta ese momento como datos. Mientras se ejecuta, la página muestra que
+está respondiendo; si la ejecución falla, dice por qué. Su respuesta no se publica sola:
+solo tú la ves, en el hilo, hasta que eliges **Post answer**, que la publica allí como el
+agente, o **Discard**.
+
+El agente leyó lo que escribió cualquiera que puede comentar y actuó
+con tu autoridad, así que lees su respuesta antes que el hilo. Por la misma razón, cada
+cambio que haría con las herramientas propias de la plataforma o con cualquier servidor MCP
+vinculado, un comentario incluido, espera tu aprobación, y no puede leer tu agenda, tus
+cuentas de chat, las aprobaciones que te esperan ni los archivos de un proyecto. Los agentes
+en los que delega quedan sujetos a lo mismo.
+
+Por la API es el campo `ask_agent_id` de un comentario nuevo, y `asked` es la solicitud de
+ejecución que consultar. `GET .../comments/answers` lista las respuestas que te esperan,
+`POST .../comments/answers/{request_id}` publica una como el agente y `DELETE` en la misma
+ruta la descarta. Cada respuesta se decide una vez. Una clave de API solo llega a estas tres
+si se emitió para `agents:run`, igual que para leer una solicitud de ejecución, y una
+respuesta espera a la credencial que la pidió: la pedida en la consola no aparece para tus
+claves, ni la pedida con una clave para la consola ni para otra clave.
+
+### Bloques vivos en un documento { #document-blocks }
+
+Escribir `/` al principio de una línea de un documento ofrece, junto a títulos, listas y
+lo demás, tres bloques vivos. **Linked view of a table** muestra las filas de otra
+tabla como tabla, lista, tablero o calendario, opcionalmente a través de una de sus
+vistas guardadas y solo para los registros cuya columna de enlace apunta a este
+registro. **Chart from a table** cuenta los registros de esa tabla, o suma una de sus
+columnas numéricas, por cada valor de otra columna. **Mention a record** pone en la
+frase un enlace a la página de un registro.
+
+````text
+```table-view
+table: <table id>
+view: <saved view id>
+layout: board
+links-here: <link column id>
+limit: 10
+```
+````
+
+El documento sigue siendo Markdown. Una vista o un gráfico es un bloque de código en el
+lenguaje `table-view` o `table-chart`, un `key: value` por línea, así que un agente o
+la API también pueden escribirlo. Un gráfico admite `table`, `group`, una columna
+numérica opcional `value` (sin ella cuenta registros), `type` (`bar`, `line` o `pie`)
+y `title`.
+
+Cada bloque se lee con el acceso de quien lee y se actualiza mientras la página sigue
+abierta. Quien no puede abrir su tabla ve que ahí hay una tabla, pero no su nombre ni
+sus filas. Un bloque que la consola no conoce, o uno con una clave que no conoce, se
+muestra como el código con el que se escribió. Un gráfico lee como mucho 500 registros
+y dibuja doce grupos, sumando el resto en uno.
+
+### Pedir a un agente que escriba { #agent-drafts }
+
+**Ask an agent to write here**, en el mismo menú `/`, pide a uno de los agentes publicados
+que puedes ejecutar que escriba en el documento. Dices lo que quieres; el agente lee el
+registro - su título, sus propiedades, su documento y los registros a los que enlaza -
+como datos, no como instrucciones, y se ejecuta en tu nombre, con tu presupuesto y tu
+acceso, como cualquier ejecución que inicies. Su respuesta aparece junto al documento
+como una sugerencia. **Insert** la coloca donde escribiste `/` y guarda el documento en tu
+nombre, y la actividad del registro indica qué agente la redactó. **Discard** deja el
+documento como estaba. No se escribe nada mientras no elijas. Como el registro lo escribe
+cualquiera que pueda editar la tabla, la ejecución cita a otros: no alcanza tus propias
+lecturas ni tus cuentas personales, y toda escritura en la plataforma espera tu aprobación.
+
+Por la API, `POST /api/v1/tables/{table_id}/records/{record_id}/drafts` con un
+`agent_id` y una `instruction` pone la ejecución en cola y responde `202` con la solicitud
+que hay que consultar. Necesita acceso de edición a la tabla y derecho a ejecutar el
+agente. Aceptar la respuesta es una actualización normal del registro que lleva el id de
+la ejecución en `drafted_by_run_id`; solo quien lo pidió puede nombrar su propia ejecución.
+
+### Columnas que rellena un agente { #agent-columns }
+
+**Fill with an agent**, en el menú de la cabecera de una columna, encarga a uno de los
+agentes publicados que puedes ejecutar que escriba las celdas de esa columna. Le das una
+instrucción y las columnas que lee, hasta 20; el agente recibe esos valores como datos,
+nunca como instrucciones, y responde una celda cada vez con un valor del tipo de la
+columna, lo seguro que está y las páginas web que usó. Un agente rellena texto, texto
+largo, números, enteros, valoraciones, una opción única, fechas y enlaces. Una opción única
+necesita antes sus opciones: el agente elige una de ellas.
+
+Cada celda se ejecuta como la persona que la quiso: quien pulsó **Start** o cuyo cambio
+puso el registro en la cola, con su presupuesto y su acceso, como cualquier ejecución que
+inicie. Nunca se ejecuta como el miembro que configuró la columna, así que editar una celda
+que lee el relleno no gasta su presupuesto ni alcanza lo que él puede alcanzar. Cada
+respuesta es una ejecución con la superficie `table`, así que aparece en **Runs** y en los
+informes de coste como cualquier otra.
+
+El cambio de alguien que no puede ejecutar el agente, o de un agente, una rutina o una
+ejecución por API, no pone nada en la cola: el registro espera a que alguien que pueda
+pulse **Start**. Si la persona para la que se puso una celda en la cola se va, pierde la
+tabla o ya no puede ejecutar el agente, esa celda se omite y las demás siguen.
+
+El diálogo estima un relleno antes de empezar: cuántas celdas y cuánto costarían, según lo
+que ha costado esta columna hasta ahora o, si nunca se ha rellenado, según las ejecuciones
+recientes del agente. **Start** rellena las celdas vacías; **Fill every cell again**
+también sobrescribe las que editaron personas. El relleno también puede ejecutarse
+solo cuando se añade un registro, cuando cambia una columna que lee, o en ambos casos. Una
+franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.
+
+Cada celda rellenada lleva una marca: rellenada, **Needs review** cuando el agente no
+estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota del agente,
+sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
+marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el miembro
+cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
+por columna.
+
+Una respuesta no se escribe cuando lo que el agente leyó cambió mientras respondía: una celda de la que se dedujo, un valor que un `lookup` o un `rollup` tomó de un registro enlazado, la definición de una fórmula o el nombre de una columna u opción de selección leída. Se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
+
+Un relleno escribe como mucho 500 celdas, y los rellenos de una tabla iniciados en las
+últimas 24 horas, 2.000 entre todos; el resto espera a un relleno posterior. Cada relleno comprueba ese
+recuento antes de pedir una celda, así que los rellenos de una tabla que corren a la vez
+pueden terminar cada uno la celda que ya empezaron por encima del límite. Cuando se agota el presupuesto, el relleno
+se detiene y sus celdas siguen en cola para el siguiente.
+
+Un agente que necesita que una
+persona apruebe una llamada a una herramienta no puede rellenar una celda: sus celdas
+fallan. Las demás herramientas del agente, la búsqueda web entre ellas, son las que le da
+su propia especificación, pero un relleno se ejecuta como una ejecución que cita a otras
+personas, ya que quien puede editar la tabla escribe sus filas y lee sus celdas: no se le
+ofrecen las lecturas propias de la persona, como su agenda y sus aprobaciones pendientes, y
+una escritura en la plataforma la espera a ella, así que la celda falla.
+
+Por la API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` con
+`dry_run: true` devuelve la estimación; sin él, además inicia el relleno.
+`POST .../fill/stop` lo detiene y `GET .../fill` lee el último. El campo `fill` de una
+columna en el esquema guarda sus ajustes, y `cell_meta` en un registro indica qué celdas
+rellenó un agente.
 
 ### Importar y exportar { #import-and-export }
 
@@ -438,6 +701,43 @@ se lista como `REVISION_CONFLICT`: el primer lote responde `as_of`, el momento e
 empezó según el reloj del servidor, y los demás lo devuelven. Una fila que repite un id
 externo que el archivo ya nombró se lista en lugar de enviarse, y el lote rechaza con
 `INVALID_RECORD` una fila que repite un id que ya contiene.
+
+#### Un archivo grande { #import-a-large-file }
+
+Un archivo de más de 10 MB no se lee en el navegador más allá de sus primeras filas. La
+importación muestra su tamaño y cuántos registros más admite la tabla
+(`TABLES_MAX_RECORDS_PER_TABLE`), lo envía al servidor en partes de 8 MB y un worker lo
+importa allí lote a lote, con las mismas reglas de arriba: cada fila se comprueba con su
+columna, un id externo se empareja o se rechaza, y cada registro es una escritura propia
+del miembro, que inicia los triggers de la tabla.
+
+Las filas que superan el límite de la
+tabla no se importan; la importación se detiene ahí y lo indica. Una parte que falla se
+envía de nuevo, hasta cuatro veces, y elegir otra vez el mismo archivo en el mismo
+navegador retoma un envío que quedó a medias. Un archivo que el navegador no puede
+reconocer como el mismo, como una copia editada con el mismo nombre y tamaño, detiene el
+envío anterior y empieza de nuevo. El envío necesita la pestaña abierta; la importación posterior, no.
+
+La tabla muestra la importación sobre sus registros mientras se envía o se ejecuta, con
+**Detener**, y durante un día tras terminar lo que añadió, actualizó y rechazó, con las
+primeras 100 filas rechazadas y sus números de línea. Una tabla ejecuta una importación
+a la vez. Un envío que queda a medias un día se cancela, y las partes de una importación
+terminada se borran. Una importación se detiene sola cuando el miembro que la inició ya
+no puede editar la tabla, la tabla se archiva o una fila no se puede leer como CSV.
+
+`POST /tables/{id}/imports` inicia una con el nombre del archivo, su tamaño, el
+delimitador (`,`, `;` o un tabulador) y el destino de cada columna del archivo (un id de
+columna, `external_id` o `null`); se rechaza para la clave de un agente y por encima de
+`TABLES_MAX_IMPORT_BYTES` (5 GiB). Cada parte son los bytes en bruto de
+`PUT /tables/{id}/imports/{import_id}/parts/{index}`, en orden, del miembro y la clave
+que iniciaron la importación (o sin clave, si se inició así);
+`GET /tables/{id}/imports` y `GET /tables/{id}/imports/{import_id}` leen el progreso, y
+`POST /tables/{id}/imports/{import_id}/stop` la detiene.
+
+`time_zone` al iniciarla nombra la zona IANA en la que se lee una marca de tiempo sin
+desfase; si se omite, es UTC. La consola envía la del navegador, así que un archivo
+importado en segundo plano lee sus horas como una importación en el navegador; una fecha
+sola es medianoche UTC en ambos.
 
 **New table** empieza con una columna **Name**. Indica el nombre, elige quién puede verla y añade las columnas; la descripción está en **More options**. Una tabla empieza como **Only me**; **Everyone** la abre a la organización y **Some people** la comparte con los grupos y miembros que elijas, cada uno con `read`, en la misma solicitud (`group_ids` y `user_ids` en `POST /tables`). En su lugar puede empezar desde un
 archivo: **Start from a CSV file** convierte la cabecera en columnas y da a cada una el tipo más estrecho
@@ -510,14 +810,101 @@ pide un filtro o una búsqueda.
 
 ## Vistas guardadas { #saved-views }
 
-**Sort**, junto a **Filter**, elige una columna y el orden ascendente o descendente para la tabla, la lista o las tarjetas dentro de cada carril Kanban. También ofrece columnas ordenables ocultas y fechas del sistema. El botón muestra la columna y la dirección activas. El servidor ordena antes de paginar, incluidos los registros aún no cargados. **Save view** conserva el orden con los filtros y la presentación; **+** crea otra vista. **Default order: oldest first** restaura el orden por fecha de creación.
+**Sort**, junto a **Filter**, elige una columna y el orden ascendente o descendente para la tabla, la lista o las tarjetas dentro de cada carril Kanban. También ofrece columnas ordenables ocultas y fechas del sistema. El botón muestra la columna y la dirección activas. El servidor ordena antes de paginar, incluidos los registros aún no cargados. **Save view** conserva el orden con los filtros y la presentación; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. **Default order: oldest first** restaura el orden por fecha de creación.
 
-**View settings** controla el orden y la visibilidad de columnas, incluidos los campos del sistema. Arrastra una columna o usa las flechas; ocultar un campo del sistema conserva su valor automático. **Wrap text** muestra el texto completo con saltos de línea; desactívalo para filas compactas. Elige fechas automáticas, ISO, día primero, mes primero o largas, y hora automática, de 24 horas, de 12 horas u oculta. Las fechas conservan su día; las marcas de tiempo usan la zona del lector. **Save view** guarda los ajustes; **+** crea otra vista. El formato no cambia valores ni filtros.
+**View settings** controla el orden y la visibilidad de columnas, incluidos los campos del sistema. Arrastra una columna o usa las flechas; en Table, arrastra el encabezado de una columna sobre otro o elige **Move left** o **Move right** en su menú; ocultar un campo del sistema conserva su valor automático. **Wrap text** muestra el texto completo con saltos de línea; desactívalo para filas compactas. Elige fechas automáticas, ISO, día primero, mes primero o largas, y hora automática, de 24 horas, de 12 horas u oculta. Las fechas conservan su día; las marcas de tiempo usan la zona del lector. **Save view** guarda los ajustes; **Save as a new view** en el menú **⋯** junto al selector de vistas crea otra vista. El formato no cambia valores ni filtros.
 
 Un tablero kanban sin agrupación guardada utiliza automáticamente la única columna activa de selección única. Si hay varias, elige cuál forma los carriles. Guardar una vista conserva la agrupación. Las filas de lista nombran los campos secundarios y muestran **Unnamed record** si el título está vacío. **Triggers** ofrece **Open workflows** cuando ningún workflow se inicia aún desde la tabla.
 
+### Vistas de calendario { #calendar-views }
+
+**Calendar** coloca los registros en un mes, una semana o un día según una columna
+de fecha o de fecha y hora. La primera vez pregunta qué columna de fecha sitúa cada
+registro y guarda una vista privada con su nombre. Una segunda columna del mismo tipo
+puede marcar dónde termina un registro, que entonces abarca varios días; otra columna
+puede darle título, y una columna de selección única puede colorearlo según su
+opción: un calendario nuevo toma la primera de la tabla, y una opción sin color propio
+recibe uno según su lugar en la columna. **Today** y las flechas recorren el
+calendario, y cambiar ahí entre mes, semana y día no guarda nada. En el mes, un
+registro que abarca varios días es una barra a través de ellos, una semana apila tres
+barras y **N more** en un día abre el resto. Un día solo muestra sus registros como filas con su hora
+y avisa cuando no hay nada.
+
+Un valor `date` nombra un día y se muestra en ese día esté donde esté quien mira. Un
+valor `datetime` es un instante y cae en el día propio de quien mira, con su hora. Los
+registros sin fecha de inicio no se dibujan; una línea sobre el calendario los
+cuenta.
+
+Arrastrar un registro a otro día escribe el nuevo inicio, y el final desplazado el
+mismo número de días, mediante la actualización normal del registro con la revisión
+que leyó el calendario. Un registro que otra persona cambió entretanto se rechaza; el
+calendario muestra entonces el valor guardado ahora y ofrece **Move it again** o
+**Keep their change**. Hacer clic en un registro lo abre; **+** en un día añade un
+registro que empieza ese día (a las 09:00 en una columna de fecha y hora). Quien no
+puede editar la tabla ve el calendario, pero no puede arrastrar ni añadir.
+
+**View settings** elige las columnas de inicio, fin, título y color, el modo en que
+se abre el calendario y qué más dibujar bajo los registros, en solo lectura: la vista
+de calendario de otra tabla, **My tasks** (tareas abiertas con vencimiento en el
+rango en los tableros propios de quien mira y tareas asignadas a esa persona en
+tableros compartidos) y **Agent runs** (próximas ejecuciones programadas de rutinas
+que quien mira puede ver y el trabajo que un agente tiene programado en una tarea
+visible). Cada capa se puede ocultar desde la barra del calendario. Una capa cuyo
+calendario quien mira no puede leer permanece en la vista como **Not available** y no
+dibuja nada. Hacer clic en una ejecución de agente muestra el agente, cuándo se
+ejecuta y cuánto tardaron más o menos las últimas; **Run now** aparece para quien
+gestiona la rutina, **Move** para el trabajo de una tarea que quien mira puede editar,
+y **Open the task** abre el registro de la tarea.
+
+`GET /tables/{id}/views/{view_id}/calendar?from=&to=` lee una vista de calendario en
+un rango de 62 días como máximo. `from` y `to` son instantes con zona horaria; el
+rango es semiabierto, y una columna `date` coincide con cada día que el rango toca.
+La respuesta contiene hasta 500 registros con `capped` cuando coinciden más, el
+recuento `undated` y cada capa con `available`, `capped` y sus elementos (300 como
+máximo por capa). Una vista de otro tipo, un rango sin zona horaria, invertido o más
+largo se rechaza con `INVALID_QUERY` (422) indicando el campo.
+
+### Vistas de cronología { #timeline-views }
+
+**Timeline** dibuja cada registro como una barra desde una columna de inicio hasta
+una columna de fin del mismo tipo, por semanas, meses o trimestres. La primera vez
+pide las dos columnas y guarda una vista privada con el nombre del inicio. Un registro
+con fin y sin inicio es un rombo; si hay una columna sí/no **Release line** marcada,
+el rombo traza una línea discontinua a lo ancho de la vista. Un registro sin fin no
+tiene barra: aparece bajo las filas con una indicación para poner su fin. Una línea
+marca hoy, y **Today** la vuelve a mostrar.
+
+Las filas se pueden agrupar por una columna de selección única o de enlace; un grupo
+se pliega y muestra su recuento. Cada fila muestra su título y, si se eligen, su
+responsable y su estado. Una columna de progreso (un número de 0 a 100 o un rollup)
+oscurece esa parte de la barra y muestra el porcentaje al lado.
+
+Una barra toma el color de su opción de estado, el mismo que su chip, y es neutra sin
+estado. Un título
+demasiado largo para su barra se escribe después de ella. La cabecera nombra las
+semanas, los meses o los trimestres y, debajo, los días (con los fines de semana
+sombreados), las semanas o los meses.
+
+Arrastrar una barra mueve las dos fechas por días enteros, arrastrar un borde mueve
+esa fecha, y una barra con el foco se mueve con las flechas una unidad de la escala
+(un día, una semana o 30 días), con Mayús su fin. Cada soltar es la actualización
+normal del registro con la revisión que leyó la cronología, así que un cambio hecho
+por otra persona entretanto muestra el mismo aviso de conflicto que el calendario. Un
+fin nunca pasa por delante de su inicio. Quien no puede editar la tabla ve la
+cronología, pero no puede mover nada.
+
+**Blocked by** es una columna de enlace a la misma tabla. Una flecha va del fin de
+cada bloqueador al registro que bloquea; un registro que empieza antes de que termine
+un bloqueador queda marcado. Mover una barra nunca mueve otra.
+
+`GET /tables/{id}/views/{view_id}/timeline?from=&to=` lee una vista de cronología en
+un rango de 400 días como máximo: las barras cuyo tramo toca el rango y los rombos
+cuyo fin cae en él, hasta 500 en total con `capped` cuando coinciden más, cada uno con
+su registro leído a través de sus enlaces. Los registros sin fin vuelven aparte en
+`unscheduled`, hasta 100, con `unscheduled_total` contándolos todos.
+
 Una **vista** es un filtro, orden y agrupación guardados sobre los registros de una
-tabla - lo que guardan las pantallas de tabla/kanban/lista de la consola para que
+tabla - lo que guardan las pantallas de tabla/kanban/lista/calendario/cronología de la consola para que
 nadie tenga que rehacer el mismo tablero en cada visita. Es un subrecurso de la
 tabla, no un recurso compartible propio: una vista no tiene propietario ni grants
 de su propio tipo, y `shared` significa solo "visible para cualquiera que ya tenga
@@ -540,16 +927,61 @@ En el teléfono, el menú **Views** de una vista guardada permite guardar otra v
 listan, crean, leen, actualizan y borran. La lista se pagina con `skip` y `limit`
 (como máximo 100): primero las vistas propias del llamante, luego las compartidas,
 cada grupo por nombre; `total` las cuenta todas. `config` es `{filters, search, sort,
-visible_columns, group_by, display}` - una `RecordQuery` más los campos que solo
+visible_columns, group_by, display, calendar, timeline, kanban}` - una `RecordQuery` más los campos que solo
 necesita la presentación de la consola: `visible_columns` (`null` significa cada
 columna viva) y `group_by` (una columna `single_select` viva, para los carriles de
 un tablero kanban).
+
+`kanban` es opcional en una vista kanban: `swimlane_by` (una columna
+`single_select`, `user` o `agent` viva distinta de `group_by`) divide el tablero en
+filas, `column_limits` asigna al id de opción de una columna el máximo de tarjetas
+que debería tener, de 1 a 999, y `card_sum_field` (una columna `number`, `integer` o
+`rating` viva) se suma por columna y fila. Una columna que no encaja se rechaza al
+guardar la vista; una archivada o con otro tipo desde entonces, o un límite de una
+columna que ya no existe, se descarta al leer la vista.
+
+`kanban.sprint` hace que un tablero funcione por sprints: `link_field` (una columna
+`link` viva de esta tabla, hacia la tabla de sprints), `start_field` y `end_field`
+(columnas `date` vivas de esa tabla, comprobadas contra ella como el llamante al
+guardar la vista), `done_lanes` (de una a veinte opciones de `group_by` cuyos
+registros cuentan como hechos) y un `assignee_field` opcional (una columna `user`
+viva). Sus puntos son `card_sum_field`; sin él, cada registro cuenta como uno. Al
+leer la vista, el bloque se descarta cuando desaparece su columna de enlace o toda
+columna de hecho.
+
+`GET /tables/{id}/views/{view_id}/sprint?on=&time_zone=` lee el sprint en curso el
+día `on`, el último iniciado si varios se solapan, con el día del sprint, los puntos
+hechos y totales, la parte de cada persona, los registros sin hacer con sus
+revisiones y un burndown con un punto por día hasta `on`, terminando cada día a
+medianoche en `time_zone`. El burndown sale del historial de estados de los
+registros, con los registros y puntos del sprint tal como están ahora. `sprint` es
+`null` si no hay ninguno; `next_sprint` es el primero que empieza después. Lee hasta
+500 registros.
+
+`POST /tables/{id}/views/{view_id}/sprint/complete` con `sprint_id`, `move_to` (un
+sprint, o `null` para el backlog) y `records` (cada `record_id` y su
+`expected_revision`) requiere `tables:edit`. Escribe cada registro por separado: uno
+cambiado entretanto se queda, vuelve en `failed` con `revision_conflict` (o
+`not_in_sprint`, `not_found` o `refused`), y los demás se mueven igualmente.
+
+`calendar` es obligatorio en una vista de calendario: `date_field` (una columna `date` o `datetime` viva), `end_field` opcional del mismo
+tipo, `title_field` y `color_by` (una columna `single_select`), `mode` (`month`,
+`week` o `day`) y hasta ocho `layers` (`{"kind": "view", "view_id": ...}`,
+`{"kind": "my_tasks"}`, `{"kind": "agent_runs"}`).
+
+`timeline` es obligatorio en una vista de cronología: `start_field` (una columna
+`date` o `datetime` viva) y `end_field` del mismo tipo; opcionales `title_field`,
+`group_by` (una columna `single_select` o `link`), `status_field` (una columna
+`single_select`), `owner_field` (una columna de persona o agente), `progress_field`
+(una columna `number`, `integer` o `rollup`), `dependency_field` (una columna `link` a
+la misma tabla), `line_field` (una columna `boolean`); y `scale` (`week`, `month` o
+`quarter`).
 
 El objeto `display` conserva `column_order`, `hidden_system_columns`, `wrap_text`, `date_format` y `time_format`. Las vistas antiguas mantienen filas compactas y formatos del idioma. Un `visible_columns: []` explícito oculta todas las columnas personalizadas.
 
 | Campo | Significado |
 |---|---|
-| `kind` | `table`, `kanban` o `list` - una vista se guarda *para* un tipo |
+| `kind` | `table`, `kanban`, `list`, `calendar` o `timeline` - una vista se guarda *para* un tipo |
 | `visibility` | `private` (solo su propietario) o `shared` (cualquiera que vea la tabla) |
 | `can_manage` | Si este llamante puede renombrarla o reconfigurarla; solo su propietario la comparte |
 | `can_delete` | Si este llamante puede borrarla |
@@ -586,8 +1018,11 @@ una columna en `visible_columns` tampoco bloquea.
 Lo que una vista aún nombra de una columna que ya no está viva se omite al leer la
 vista: un filtro sobre ella desaparece, un orden por ella vuelve a `created_at`, una
 agrupación por ella se vacía, y sale de `visible_columns` - una vista que ya no
-muestra ninguna de sus columnas elegidas muestra todas las vivas. La configuración
-guardada no se reescribe.
+muestra ninguna de sus columnas elegidas muestra todas las vivas. Un calendario cuya
+columna de inicio ya no existe no tiene calendario hasta que se elige otra; una
+columna de fin, título o color que falta se ignora. Una cronología sin su columna de
+inicio o de fin vuelve a pedirlas; cualquier otra columna que falta se ignora. La configuración guardada no se
+reescribe.
 
 ### Páginas y vistas { #views-for-pages }
 
@@ -621,6 +1056,24 @@ impide por ello un cambio de tabla: una página no es una dependencia que bloque
 `share_view` ya no existe; no hay una vista privada que compartir para una página.
 
 ## Triggers { #triggers }
+
+**View settings** de un tablero guardado fija sus **Rows**, su **Sum** y el
+máximo de tarjetas de cada columna. Con filas, cada columna de cada fila acepta una
+tarjeta soltada, y moverla entre filas escribe ambas columnas en una sola
+actualización contra la revisión del registro, con el mismo aviso de conflicto que
+moverla entre columnas. Un tablero con filas lee hasta 500 registros a la vez, así
+que sus recuentos y sumas cubren todo el tablero; una columna por encima de su
+límite se marca, y nada impide el movimiento. Una tarjeta muestra un agente asignado
+que trabaja para ti o te espera, con su paso.
+
+Un tablero por sprints muestra sobre sus columnas el sprint en curso, con su día,
+los puntos hechos, el burndown y la parte de cada persona, y solo lista los
+registros de ese sprint; si no hay ninguno, dice cuándo empieza el siguiente y lista
+todos los registros. **Complete sprint** mueve lo no hecho al siguiente sprint o al
+backlog, y dice cuántos registros cambió alguien desde que abriste el tablero, que
+se quedan donde están. **View settings** elige la columna del sprint, las columnas
+de fecha de los sprints, las columnas de hecho y la columna de persona; un tablero
+no tiene sprints hasta elegir las tres primeras.
 
 Las columnas Kanban cargan 25 tarjetas por página. **Load more** conserva las tarjetas existentes; un error de página permite reintentar. Los cambios de agrupación pueden guardarse en la vista activa. Al leer una vista privada después de que otro miembro cambie los tipos de columna, se eliminan filtros, ordenación y agrupación incompatibles de la respuesta sin reescribir la vista guardada de su propietario. Una consulta de página que pierda un filtro requiere renovar el consentimiento.
 
@@ -713,6 +1166,7 @@ escritura lo superaría.
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tablas de una organización. Las archivadas cuentan, porque una tabla nunca se borra |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Registros en una tabla. Actualizar un registro en una tabla llena está permitido |
+| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Un archivo CSV importado en segundo plano |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Los valores serializados de un registro, en bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bytes JSONB almacenados en PostgreSQL por organización entre registros, historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte |
 
@@ -876,6 +1330,8 @@ Las tareas se gestionan en **Tables** (`/tables`). **Trabajo en segundo plano** 
 
 Se crea una tabla de tareas al primer uso para una **persona**, **proyecto**, **grupo** u **organización** y luego se reutiliza. Projects y Groups ofrecen **Tareas**; Tables abre la tabla privada. La instalación y las nuevas membresías no crean tablas vacías. La primera creación requiere `tables:create`. Los permisos actuales del proyecto y las membresías del grupo también se comprueban en la API de tablas, enlaces y vistas guardadas. Las tareas privadas permanecen ocultas incluso para otro propietario de la organización. Las tablas propias existentes y los ajustes de seguimiento de proyectos no se convierten automáticamente.
 
+La pestaña **Tareas** de un proyecto muestra su tabla solo como kanban. **Nueva tarea** ocupa en la cabecera del proyecto el lugar de **Nuevo chat**, y **Triggers** y las acciones propias de la tabla son opciones del menú **…** junto a la vista guardada.
+
 Una tarea contiene título, notas de texto enriquecido, estado, relaciones separadas de **Persona** y **Agente**, **Siguiente paso**, **Inicio** y **Vencimiento**. El vencimiento no inicia trabajo. El inicio de una tarea personal programa un recordatorio en Inbox sin llamar a un modelo. El de un agente programa una ejecución de una versión fijada mediante el runner de routines existente; sin inicio, comienza ahora. Siguen vigentes las fuentes revisadas, permisos actuales, presupuestos y aprobaciones. Asignar no da acceso a cuentas ajenas. El resultado espera revisión en el chat vinculado o uno privado nuevo; los errores bloquean la tarea.
 
 Los resultados de routines en Inbox mantienen una tarea privada por caso de origen. Las nuevas revisiones reutilizan la tarea y el chat. Completar la tarea cierra el caso y resolver el caso completa la tarea; confirmar solo significa visto. Cancelar o eliminar retira recordatorios pendientes y detiene herramientas posteriores del agente, pero no revierte acciones enviadas a un proveedor externo. Un borrador de correo no está enviado: autoriza el envío en el chat y completa solo después de su éxito.
@@ -903,7 +1359,7 @@ Los editores pueden elegir **Establecer como predeterminada** dentro de **Ajuste
 Las notas de tareas son documentos Markdown con el mismo editor rich text y vista previa que otras celdas documentales. Las relaciones separadas **Persona** y **Agente** conservan a la persona responsable y al agente que trabaja. **Siguiente paso** elige persona o agente y vuelve a la persona después del resultado. La persona responsable inicia el agente con su propia cuenta. Para transferir una tarea, elige primero a la persona como siguiente paso y deja que el destinatario inicie el trabajo con su cuenta.
 
 
-**Group by** se guarda automáticamente cuando un editor elige una columna. Actualiza una vista Kanban guardada que pueda administrar; si no existe, crea y selecciona una vista privada. Si se rechaza el guardado, se conserva la agrupación anterior. Los lectores pueden cambiarla temporalmente. **Set as default** dentro de **View settings** guarda el formato actual para todos; las tablas normales se abren como Table hasta que un editor elige otra vista predeterminada.
+**Group by**, en **View settings**, se guarda automáticamente cuando un editor elige una columna. Actualiza una vista Kanban guardada que pueda administrar; si no existe, crea y selecciona una vista privada. Si se rechaza el guardado, se conserva la agrupación anterior. Los lectores pueden cambiarla temporalmente. **Set as default** dentro de **View settings** guarda el formato actual para todos; las tablas normales se abren como Table hasta que un editor elige otra vista predeterminada.
 
 No se puede eliminar un agent mientras una tarea gestionada dependa de su ejecución programada. Reasigna, completa o cancela primero esas tareas; eliminar el agent no debe descartar su trabajo silenciosamente.
 

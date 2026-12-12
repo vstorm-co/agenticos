@@ -41,7 +41,10 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_run_state.py::TestWaitingForTheUser::test_approvals_inbox_and_due_tasks_are_listed_in_the_person_s_day": "lists what waits on a person in their day, not an approval refusal",
+    "tests/test_platform_describers.py::test_a_plan_names_the_steps_its_approval_will_stand_in_for": "describes a plan card, not a refusal",
     "tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_run_no_longer_parked_at_the_claim_is_left_to_the_approval_service": "routing a decision on a run that moved on, not a refusal - the keyword is coincidental",
+    "tests/test_bootstrap.py::TestMemoryMaintenance::test_configures_a_separate_model_and_preserves_the_role_budget": "preserves an existing configuration value, not a budget refusal",
     "tests/test_completion_check.py::TestWhatTheJudgeReads::test_an_answer_within_the_budget_is_read_whole": "a judge's input size limit, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_provider_error_books_nothing": "spend booking after a cut-off request, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_normal_request_books_as_before": "spend booking after a cut-off request, not spend enforcement",
@@ -277,6 +280,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_workflow_run_status.py::test_an_approval_wait_outranks_a_running_sibling": "Approval names the run status being prioritized; reporting, no refusal.",
     "tests/test_workflow_run_status.py::test_a_retry_wait_outranks_a_running_sibling_but_not_an_approval": "Approval names the run status being prioritized; reporting, no refusal.",
     "tests/test_tool_errors.py::test_invalid_uuid_names_the_field_and_lookup_before_approval": "'approval' names validation ordering; this tests an argument schema, not an authorization decision",
+    "tests/integration/test_workflows_capability.py::test_a_run_waiting_for_an_approval_ends_the_wait_at_once": "'approval' names the run status that ends a tool's wait; reporting, no refusal",
     "tests/test_tool_errors.py::test_repeated_unknown_names_are_unavailable_without_permission_claims": "'permission' names a diagnostic wording assertion; this tests tool registration, not permission enforcement",
 }
 

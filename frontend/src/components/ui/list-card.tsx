@@ -8,11 +8,18 @@ import { cn } from "@/lib/utils";
 
 /**
  * `fill` stretches a list to the page's height from a tablet up, where it scrolls
- * inside its card and keeps its header and pager in view. On a phone the list is
- * as tall as its rows and the page scrolls: one scroll per screen, as iOS and
- * Android draw it, instead of a short box scrolling inside a page.
+ * inside its card and keeps its header and pager in view. On a phone the list
+ * grows with its rows and the page scrolls: one scroll per screen, as iOS and
+ * Android draw it, instead of a short box scrolling inside a page - and a short
+ * list still reaches the bottom of the screen rather than ending halfway down.
  */
-const FILL = "flex flex-col md:min-h-0 md:flex-1";
+const FILL = "flex flex-col max-md:shrink-0 max-md:grow md:min-h-0 md:flex-1";
+
+/**
+ * A list with nothing in it yet says so in its empty state; a "0 skills" count
+ * over it said it twice. A list filtered to nothing keeps its count.
+ */
+const NO_COUNT_WHEN_EMPTY = "[&:has([data-empty=none])_[data-slot=list-count]]:hidden";
 
 export {
   ListCardEmpty,
@@ -27,6 +34,7 @@ export function ListCard({
   controls,
   action,
   namedByPage = false,
+  bare = false,
   layout = "panel",
   fill = false,
   className,
@@ -62,14 +70,20 @@ export function ListCard({
    * and the title is kept for a screen reader only.
    */
   namedByPage?: boolean;
+  /**
+   * A section of a larger surface, such as a record page's comments under its
+   * fields: the same header and content with no frame of its own, so the page
+   * stays one card instead of a stack of them.
+   */
+  bare?: boolean;
   /** Grid content has gallery padding; flush tables can set contentClassName. */
   layout?: "panel" | "grid";
   /** Fill the remaining page area, including an empty list. */
   fill?: boolean;
   /**
-   * Under `namedByPage`: there is nothing yet, so there is nothing to count or
-   * search, and a strip reading "0 skills" above "No skills yet" said it twice.
-   * The toolbar is dropped and the empty state stands alone.
+   * There is nothing yet, so there is nothing to count or search, and a strip
+   * reading "0 skills" above "No skills yet" said it twice. The toolbar is
+   * dropped and the empty state stands alone, under the title when the card has one.
    */
   empty?: boolean;
   contentClassName?: string;
@@ -85,7 +99,11 @@ export function ListCard({
     const gallery = layout === "grid";
     const Frame = gallery ? "div" : Card;
     return (
-      <Frame data-list-layout={layout} className={cn("min-w-0", fill && FILL, className)} {...rest}>
+      <Frame
+        data-list-layout={layout}
+        className={cn("min-w-0", fill && FILL, NO_COUNT_WHEN_EMPTY, className)}
+        {...rest}
+      >
         <CardHeader
           hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
@@ -101,7 +119,10 @@ export function ListCard({
             </div>
           )}
           {counted !== undefined && (
-            <div className="text-muted-foreground shrink-0 text-xs tabular-nums sm:ml-auto">
+            <div
+              data-slot="list-count"
+              className="text-muted-foreground shrink-0 text-xs tabular-nums sm:ml-auto"
+            >
               {counted === null ? <Skeleton className="h-4 w-24" /> : counted}
             </div>
           )}
@@ -130,8 +151,33 @@ export function ListCard({
       </Frame>
     );
   }
+  if (bare)
+    return (
+      <div className={cn("min-w-0", fill && FILL, className)} {...rest}>
+        <div
+          data-tour={headerTour}
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-2 px-4 pt-5 pb-1 sm:px-6"
+        >
+          <h2 className="console-section-title leading-6">{title}</h2>
+          {counted !== undefined && (
+            <span data-slot="list-count" className="text-muted-foreground text-xs tabular-nums">
+              {counted === null ? <Skeleton className="h-3 w-16" /> : counted}
+            </span>
+          )}
+          {(controls || action) && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {controls}
+              {action}
+            </div>
+          )}
+        </div>
+        <div data-list-layout={layout} className={cn("list-card-content", contentClassName)}>
+          {children}
+        </div>
+      </div>
+    );
   return (
-    <Card className={cn(fill && FILL, className)} {...rest}>
+    <Card className={cn(fill && FILL, NO_COUNT_WHEN_EMPTY, className)} {...rest}>
       {/* A column on a phone: beside a search box and three filters the title
           was squeezed to "Catalo", and it is the one thing in the header that
           says what the card is. */}
@@ -141,11 +187,13 @@ export function ListCard({
       >
         <div className="shrink-0 space-y-1">
           <CardTitle className="console-section-title leading-6">{title}</CardTitle>
-          <CardDescription className="text-xs">
-            {counted === null ? <Skeleton className="h-3 w-24" /> : counted}
-          </CardDescription>
+          {!empty && counted !== undefined && (
+            <CardDescription data-slot="list-count" className="text-xs">
+              {counted === null ? <Skeleton className="h-3 w-24" /> : counted}
+            </CardDescription>
+          )}
         </div>
-        {(controls || action) && (
+        {!empty && (controls || action) && (
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>div:only-child]:flex-1">
             {controls}
             {action && (
@@ -232,7 +280,8 @@ export function ListCardFootRow({
   return (
     <div
       className={cn(
-        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 sm:px-5",
+        // Empty when its pager has one page to show and draws nothing.
+        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 empty:hidden sm:px-5",
         className,
       )}
     >

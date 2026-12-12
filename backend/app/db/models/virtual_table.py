@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -151,6 +152,27 @@ class VirtualTableSchemaVersion(Base):
         return f"<VirtualTableSchemaVersion(table={self.table_id}, version={self.version})>"
 
 
+class VirtualTableCounter(Base):
+    """The last number an automatic number column of a table gave out.
+
+    One row per column, made by its first number. Taken with an upsert that
+    returns the new value, so two inserts never share a number, and never
+    lowered: a deleted record's number is not given again.
+    """
+
+    __tablename__ = "virtual_table_counters"
+
+    table_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("virtual_tables.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    column_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    last_value: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+    __table_args__ = (CheckConstraint("last_value >= 1", name="last_value"),)
+
+
 class VirtualTableRecord(Base, TimestampMixin):
     """One record: values keyed by column id, a revision, and an optional external id."""
 
@@ -190,6 +212,10 @@ class VirtualTableRecord(Base, TimestampMixin):
     updated_source: Mapped[dict[str, str | int | bool | None] | None] = mapped_column(
         JSONB, nullable=True
     )
+    # Where each agent-filled cell came from, by column id: the fill, the run, its
+    # sources and whether it needs a person's look (#3900). Apart from `values`, so
+    # filters, sorts and formulas never see it; a person's edit of a cell drops its entry.
+    cell_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -207,6 +233,12 @@ class VirtualTableRecord(Base, TimestampMixin):
         ),
         # The default order of a listing, so a page is an index range scan.
         Index("virtual_table_records_table_created_idx", "table_id", "created_at", "id"),
+        # A table's latest change, which the Tables home lists and orders tables by.
+        Index(
+            "virtual_table_records_table_changed_idx",
+            "table_id",
+            text("COALESCE(updated_at, created_at) DESC"),
+        ),
         CheckConstraint("revision >= 1", name="revision"),
         CheckConstraint("schema_version >= 1", name="schema_version"),
     )
@@ -249,6 +281,12 @@ class VirtualTableRecordHistory(Base):
     )
     before: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     after: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    source: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+        comment="Who or what made the change, as `RecordSource.stored()`; empty on rows "
+        "written before 0433_record_history_source, which name only their member",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )
@@ -264,7 +302,9 @@ class VirtualTableRecordHistory(Base):
         # What the retention sweep scans: one organization's rows older than a cutoff.
         Index("virtual_table_record_history_org_created_idx", "organization_id", "created_at"),
         CheckConstraint(
-            "operation IN ('create', 'update', 'delete')",
+            # `retype`: a column's type change rewrote the cell, so its `before` is
+            # in the old type and a restore must not replay it.
+            "operation IN ('create', 'update', 'delete', 'retype')",
             name="operation",
         ),
     )

@@ -19,6 +19,306 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- People react to chat messages with emoji - an agent's answer or a teammate's words - from six offered on every message or eighteen more, and see who reacted by face. Reactions are social and never count as a rating; the agent that wrote an answer reads the reactions on it at the start of its next turn. Every message is now a bubble, an agent's in a light tint of its avatar's colour and your own in soft grey, on a plain background; the time appears where the conversation resumes rather than under each message. On a desktop, pointing at a message offers the reactions, **Reply** and **⋯** (copy, regenerate, make a skill, fork, rate, add to a dataset, report, and the time and cost); on a phone a long press opens them and a sideways pull replies. Ratings are asked for under the latest answer as **Was this helpful?** or from **⋯**, and feed dashboards, evals and datasets as before. `PUT` and `DELETE /conversations/{id}/messages/{message_id}/reactions/{emoji}` add and remove one, each message read and run transcript carries `reactions`, Activity's run detail shows them beside the ratings, and a person's data export lists theirs.
+
+- Tables have a **Calendar** view. It lays the records out on a month, a week or a day by a date or date-and-time column, spans a record to its end column, titles it and colours it by a single-select. Dragging a record to another day moves its dates through the normal record update, so a change someone made meanwhile shows the conflict notice; **+** on a day adds a record there. Other tables' calendars, **My tasks** and **Agent runs** can be drawn under the records, each read with the viewer's own access, and an agent run opens a card with **Run now** for whoever manages the routine. A drag made while a newly chosen start or end column is still loading moves the dates in the columns they were read from. `GET /tables/{id}/views/{view_id}/calendar` reads a range of up to 62 days and names the columns its records' `date_field` and `end_field` came from, narrowed by the view's filters and search or by `filters` and `search` given in their place, as a filter changed on screen but not saved does. A record can be opened by link with `?record=` on its table's address.
+
+- Tables have a **Timeline** view. It draws each record as a bar from a start to an end column over weeks, months or quarters, with a line for today. Rows group by a single-select or a link column and collapse; a row shows its owner and status, a bar its progress. A bar whose status option is coloured yellow is amber, as at risk. A record with only an end is a marker, and a yes/no column can make a marker draw a release line. Dragging a bar or one of its edges, or the arrow keys, change its dates through the normal record update, with the same conflict notice as the calendar. A **Blocked by** link column to the same table draws arrows from each blocker's end and marks a record that starts too early; nothing moves on its own. Records with no end are listed under the rows. `GET /tables/{id}/views/{view_id}/timeline` reads a range of up to 400 days, and takes `filters` and `search` as the calendar does.
+
+- The platform's MCP server operates most of the console, for an AI client and for the AgenticOS agent: list and decide approvals; create, change and delete table views and choose a table's default; archive, restore and import into tables; delete tasks; change projects, their files and links; share agents, projects, apps, tables, workflows, skills, knowledge bases, context files and datasets with people and groups; list, archive and restore apps, agents and workflows; set an agent's budget in its draft; remove knowledge documents and sources; manage groups and roles; hand over a catalog service's sign-in link; list chat apps and linked chat accounts; and read a person's agenda. `docs/mcp.md` lists each tool with the permission it needs.
+
+- The assistant window sends the path of the console page behind it with every message, so "this table" means the open one. The model is told it is context from the console, read through the person's own access; a frame whose page is not a plain console path is refused.
+
+- The AgenticOS agent shows a plan before a request that needs several platform writes, with `propose_plan`: each object, new, changed, reused or removed, with the exact call it will make and the weekly cost. One approval from the chat's own person then stands in for each covered step's exact call in that run, once; deletions, publishes, removals and changes to roles, visibility, credentials or spend still ask, as does any changed argument. The chat shows the plan as a card, then as a receipt ticked off as the calls complete, and the queue marks such calls approved with the plan.
+
+- **Tables** opens on a home listing every table; **Filters** narrows it to Mine, Organization, Agents, Projects or Shared with me, each counted. **Start with** makes a note, calendar, roadmap, CRM or meeting-notes table with its columns and views in one step, or opens your own task board. **Recent** lists tables by their latest change, a record write included, with what each belongs to, its views, its size and who changed it last. New API: `scope` and `sort=last_change` on `GET /tables`, `GET /tables/templates`, `template` on `POST /tables`.
+
+- An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
+
+- A table record has an activity history and comments, over the API and MCP. `GET .../records/{id}/revisions` lists each change with who or what made it, a person, an agent, a key or a workflow, and `POST .../revisions/{n}/restore` puts an earlier revision back as a new one. `GET .../linked-from` lists the records of other tables that link to it and the projects holding its table, as far as the caller can see. Anyone who can view a table can comment on its records and answer a thread; `@`-mentioned members who can open the table are notified, and the notice leaves their inbox if they lose access. `list_record_comments` and `comment_on_record` do the same over MCP.
+- A table record opens as a page of its own, from **Open as page** in its panel: its fields with the rich text document last, each saved against the record's revision with the same conflict notice, then its comments with replies and `@` mentions, its activity with **Restore**, and what links to it. A mention's notification opens the page at its comment, and **Open as row** goes back to the table.
+- A record's document has live blocks in its `/` menu. **Linked view of a table** shows another table's rows as a table, list, board or calendar, through a saved view and narrowed to the records linking to this one if you like; **Chart from a table** counts records or sums a number column per value of another column; **Mention a record** links a record's page. Blocks are fenced `table-view` and `table-chart` Markdown, read with the reader's own access; a reader who may not open the table sees a placeholder, and a block the console does not know stays code.
+- **Ask an agent to write here** in a record document's `/` menu runs an agent you choose, as you, with the record as data, and shows its answer as a suggestion: **Insert** saves it in your name and the record's activity names the agent that drafted it, **Discard** writes nothing. The API is `POST /api/v1/tables/{table_id}/records/{record_id}/drafts`, and accepting is a record update with `drafted_by_run_id`.
+- **Import a CSV file of any size into a table.** A file over 10 MB is sent to the server in parts and imported there in the background, so a file of gigabytes no longer has to fit in the browser. The import says beforehand how many more records the table takes, retries a part that fails, picks up an upload left unfinished, and goes on after the window or the tab is closed; the table shows its progress with **Stop**, and afterwards what it added, updated and refused, row by row. New API: `/tables/{id}/imports`, with parts sent by `PUT .../parts/{index}`; `TABLES_MAX_IMPORT_BYTES` (5 GiB) caps one file.
+- A record comment can ask an agent: **Mention** lists agents beside members, and the agent named with `@` runs as the commenter and reads the record and the thread as data. Its answer is not posted by itself: only the commenter sees it, in the thread, until they choose **Post answer**, which posts it as the agent, or **Discard**. The page shows the agent answering, or why it could not. Through the API a new comment takes `ask_agent_id` and answers with the run request to poll in `asked`; `GET .../comments/answers` lists the answers waiting for the caller, and `POST` or `DELETE .../comments/answers/{request_id}` posts or discards one; an API key reaches them only when issued for `agents:run`, and an answer is listed only to the credential that asked for it. Since the thread may be written by members with less access, every write of an asked agent, through the platform's tools or any MCP server it is bound to, a comment included, waits for the commenter's approval, and the commenter's own reads (agenda, chat accounts, waiting approvals, project files) are not offered to it; agents it delegates to are held the same way. `list_pending_approvals`, `list_project_files`, `read_project_file`, `list_app_versions` and `list_chat_apps` are no longer offered in a group, project or shared chat either, nor to a delegate of such a chat.
+- The Tables home search also finds pages: records whose title matches, in tables with a document column, listed under **Pages** above the matching tables and opening as their page. The API is `GET /api/v1/tables/pages?search=`.
+
+- Deleting an account now also stops naming the person as the writer of table records, their changes and comments, which name a former member instead, and drops them from the people a comment mentioned.
+
+- `repeat_task` makes a task repeat over MCP: it creates a routine of the chosen agent that, on a cron or an interval, creates a fresh `planned` copy of the task with its title, description, board and assignees, optionally due some days later. The routine names the task by its id alone and calls the new `copy_task`, which copies the task on the server and returns only the copy's id, so nothing typed into the task becomes the routine's prompt; each occurrence's copy has its own external id, an hourly one's included, so a retried occurrence does not make a second one. A routine's prompt may name `{{occurrence_id}}`, which each fire replaces with the id of that occurrence. `POST /api/v1/tasks/{id}/copy` makes the same copy over HTTP.
+- Tables have an **Automatic number** column type (`autonumber`): each new record takes the table's next number, shown after an optional prefix such as `AOS-431`, never written by anyone and never given twice. Adding the column numbers the records already there, oldest first. See [automatic numbers](docs/virtual-tables.md#automatic-numbers).
+- Any kanban board can be split into rows by a second column (a choice, a person or an agent), mark a lane holding more cards than its limit, and total a number column per lane and row, all set in **View settings** and saved in the view's `kanban` block. A move between rows writes both columns in one update against the record's revision. A card shows what an agent assigned to it is doing for you, or that it waits on you.
+- A **Sprints** table template makes a backlog with numbered keys, points, epics, people and agents, and a linked table of sprints, with five views. A kanban board can run in sprints (`kanban.sprint`): it shows the running sprint's day, points done, burndown from the records' status history and each person's share, lists only that sprint's records, and **Complete sprint** moves unfinished work to the next sprint or the backlog record by record, reporting any record changed since it was read. New routes: `GET /tables/{id}/views/{view_id}/sprint` and `POST .../sprint/complete`.
+- A column's type can be changed from its header menu, **Change type**, which offers only the types its values convert to and shows, before anything is saved, how many values are rewritten, a few examples and how many do not convert; **Columns** shows the same preview. Values that do not convert are emptied only when confirmed, each kept in its record's history, and a required column is never emptied. A date and time column can now become a date, the day each value falls on in the person's time zone. Over the API, `POST /tables/{id}/schema/preview` reads the same body as `PUT /tables/{id}/schema`, which gains `clear_unconvertible` and `time_zone`.
+
+- A table column can be filled by an agent. **Fill with an agent** in the column's header menu sets a published agent, an instruction and the columns it reads; the agent reads them as data and answers one cell at a time with a value of the column's type, how sure it is and its sources. It runs by hand or by itself when a record is added or a column it reads changes, and each cell is asked as whoever wanted it - the member who pressed **Start** or whose change queued the record - within their budget and access, never as the member who set the column up; a change by someone who may not run the agent waits for a **Start**. The dialog estimates the cost first, a strip shows progress and **Stop**, each filled cell carries a mark with the agent's note and sources, and a person's edit always wins. Cells the agent was unsure of are marked for review, and the member whose change or **Start** began the fill gets one **Cells to review** notification a day per column. A fill writes at most 500 cells, a table's fills 2,000 a day. API: `POST /tables/{id}/columns/{column_id}/fill` (with `dry_run` for the estimate), `POST .../fill/stop` and `GET .../fill`; records carry `cell_meta`. See [columns an agent fills](docs/virtual-tables.md#agent-columns).
+- Four system variables give an agent the person's current state in its instructions: `{{automations}}` (this agent's routines and watches the person set up, with schedule, next run, state and a last error), `{{waiting_for_user}}` (approvals, unread Inbox cards, tasks due today or overdue), `{{user_connections}}` (personal and organization accounts and MCP servers, with their state) and `{{user_role}}` (role and permissions). A run reads only those its own agent's instructions name, as the person and under their permissions, and only where the person alone reads the answer; a group chat, a shared or project chat, a visitor, an API key and an event trigger get a line saying the state is not shown there. The operator prompt candidate ends with all four.
+- What came of a run can be reported after it ended: `POST /runs/{run_id}/outcomes` takes a label, a verdict (`good`, `bad` or `neutral`), an optional value, note and time, and agents get the platform tool `report_run_outcome`. Reporting needs `runs:view` and `agents:run`, so a read-only key cannot write one. A label reported again replaces the earlier report, and a run holds at most 20 labels. A `bad` outcome counts as a down-rating in Improve's evidence, its label and note read as the comment, and becomes the note of a case kept from that answer when nobody commented on it; a `good` one counts as an up-rating. The run's detail in Activity lists its outcomes, and a person's data export and erasure cover the notes they reported.
+- The morning briefing says more when **Daily briefing & suggestions** is on: once a day, even without watch findings, it counts how the person's routines, watches, triggers and schedules ended overnight (finished, failed, stopped by a budget), what waits for them (approvals, agent questions, runs that left a gated step in their answer for them to finish) and how many things their agents newly remembered about them, with a link to **Settings → Memory** to review or undo each. The chat-app message carries counts only; what was remembered stays in the console.
+- A person can rewrite a part of a draft in their own chat with **Edit**: their version replaces the agent's in the card and in Copy. Where the agent keeps personal memory and memory maintenance is on, the edit is read once for a lasting writing preference - tone, length, greeting, sign-off - which the agent then remembers as a `preference` in the person-agent relationship, one subject per aspect, so a learned sign-off does not dispute a learned length; an edit that only fixes this draft's facts teaches nothing, nor does one an administrator makes while impersonating the person, and the edited text is not kept, however the job that reads it ends.
+- Memory settles more of itself. The consolidation sweep lets the newest of an agent's conflicting claims supersede the older ones when it names the run, conversation or message it came from and is strictly newer; the older ones stay in history as superseded. A person's word is never overruled, and an unsourced change stays disputed. Automatic memory also records the last day a quote states for a fact - a deadline, a dated event - and stops reading it after that day; a fact already over is not recorded.
+- An hourly cost breaker. An agent with a monthly budget may spend `budget.hourly_percent` of it - 10% by default, so $10 an hour on a $100 month - in one clock hour of unattended work; past it its routines, watches, triggers, schedules and table cells stop with "Agent hourly budget exhausted" until the hour ends. The owner and the agent's budget-alert audience hear once that hour. Chats, channels, the API and workflow steps are not held. The Builder's **Hourly share of the monthly budget** sets the share; a budget that keeps the default stores as before.
+- An agent can carry on when nobody is there to approve a call. The spec's `unattended_approval: continue` - the Builder's **Wait for approval when nobody is following** switch, off - refuses a gated call at once in a routine, a watch, an event trigger, a schedule or a table cell, and the agent finishes the rest and puts what the call would have sent or saved in its answer. No card waits and nothing is replayed. Agents made from a template or with **New agent**, AgenticOS included, start that way; an agent whose spec does not say keeps waiting as before. Chats, channels, the API and workflow steps always wait.
+- A platform binding can let some tools that always ask run freely in a conversation with the person the agent runs for: their own routines and watches (create, change, run now, repeat, delete), draft and connection tests, their profile, settling an Inbox case, running an agent or a workflow, project files, record imports, knowledge documents and syncs, and edits to a skill or a Context file. Publishing accepts `never` on these; the Builder offers the switch. They still ask in routines, triggers, workflow steps, group chats, API calls and delegates, and deleting somebody else's routine still asks. Publishing, sharing, visibility, roles, organization settings, evaluations and improvement always ask. The AgenticOS template, and new agents made from it, set all of them to run freely and confirm skill, Context file, deletion and workflow changes in chat unless clearly asked.
+- Settings put what matters first. **Notifications** start with a choice of **Everything**, **What needs me** (the inbox keeps every event; email and the phone only for what waits on you or broke) or **Custom**, which shows the switches per event and channel; `PUT /notifications/preferences` writes a preset's pairs in one transaction, and a refused pair writes none. **Account & security** leads with two-step verification, the password as one row and the sessions, and folds the rest under **More account settings**; **Profile** folds the console preferences into one card that says how many differ from the organization's; **Forget me** moved to **Memory**.
+
+- Workflows can post to Microsoft Teams as a Teams bot. `teams.message.send` posts a message to a team channel the bot is in, optionally as a reply in a thread, and returns the message's id; `teams.message.update` replaces the text of a message the bot posted. A workflow still cannot be started by a Teams bot.
+
+- Workflows can mark a message in the organization's Outlook mailbox. The **Mark a message** step (`outlook.message.mark`) adds categories, optionally marks the message read and optionally moves it to a folder, so people can see and filter which mail a workflow handled. It keeps the categories a message already has, and a retry adds nothing twice. It does not create Outlook's master categories or their colours: create those once in Outlook. A category Outlook does not know shows without a colour.
+
+- **Turn a notification channel on or off for every event at once.** In
+  **Settings → Notifications**, each channel's column header (In app, Email,
+  Push and the selected chat platform) opens a menu showing how many events have
+  the channel on, with **Turn on for all events** and **Turn off for all events**.
+  The change covers every page in one step, and the toast offers **Undo**, which
+  restores each event's previous choice. Alerts that always arrive, and the
+  budget, approval and usage e-mails in the **Agent activity** card, are left as
+  they are. The API is `PUT /notifications/preferences`, which sets several
+  `(event_type, channel)` pairs in one transaction and refuses the whole request
+  if any pair cannot be switched.
+
+- PyMuPDF and LiteParse read headings from a tagged PDF's structure tree, as Word, LibreOffice and Chrome export one: a line the tree names `H1` to `H6` is a heading at that level, and in LiteParse the tree's headings replace the ones it judges by font size. A PDF whose tree names no heading keeps the outline (PyMuPDF) or LiteParse's own headings.
+
+- Text printed in red or orange reads as a warning, `**⚠ Contains peanuts**`, and a highlighter's colour filled behind a line reads as `==highlighted==`, in both parsers' Markdown output. Blue headings and shaded boxes are left alone.
+
+- PyMuPDF nests list items by their indent and reads Word's Courier `o` and its Wingdings and Symbol bullets as bullets.
+
+- PyMuPDF reads a list whose bullets the page draws, as Chrome prints discs, circles and squares, and one whose bullet shares the item's line, and writes numbered items as an ordered list (`1.`, `1)`), nested under their parent's text. Chrome's lists came out as plain paragraphs, and every numbered item as `1\.`.
+
+- A picture's description carries the link drawn over it, as `<image_description link="…">`, and a tagged PDF's alternative text for the picture goes to the describing model as a hint. A description is kept for the picture and that text together, so the same picture under other alternative text is described again.
+
+- A Word document's hyperlinks to web addresses are kept as Markdown links.
+
+- A parsing benchmark in `evals/parsing/`: 126 made-up PDFs, from prose and tables to scans, broken files and hostile drawings, read by PyMuPDF and LiteParse with and without OCR and scored on their words, order, headings, lists and tables, without a model. `make eval-parsing` writes the report; the `parsing-eval` CI job fails a change on a crash or a score below `baseline.json`. See the parsing benchmark page.
+
+### Changed
+
+- **Drawings come in smoothly and keep their corners free.** Before a line of a drawing arrives, its box stands at the size it will be drawn at with a light passing over it; the outline stays until something on the page shows - a 3D scene that is all script stays covered until it runs - and then fades over it. What streams in eases into place, and a canvas a script makes fades in. A drawing's actions and zoom sit in a row under it, shown on hover or keyboard focus, instead of floating over its corner where they covered the drawing's own buttons; opened beside the chat, the zoom is in the panel's header.
+
+- **The `visual-design` skill gives each drawing its own direction.** Instead of one neutral look for everything, the agent picks a register for the subject - quiet and exact for a diagram or a tool, editorial for an explainer, a lit world of its own for a scene or a game, colour and type for a poster, playful for children - and the templates are working wiring, not layouts to repeat.
+
+- **A long answer ends with its actions.** Under an agent's answer taller than about a screen, the row repeats Copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them, so nobody scrolls back up to act on it.
+
+- **The chat workspace's tabs are a rail of icons down its right edge.** Each panel heads itself with its title, where it is and its tools; who drives a browser or desktop, with **Take over** or **Hand it back** named in it, sits in a bar under the page; and Files opens on tiles that peek at each file, with a chip per top folder and **Show as a list** for the tree.
+
+- **An agent's state is a ring around its face.** In the chat list's Agents section and its folded rail, an arc in the agent's own colour turns while it works, an amber ring breathes while it waits for you, a red ring marks a stop and a green tick an unopened answer, in place of a coloured dot; the line under its name shimmers while it works, and an idle agent's face is left bare.
+
+- **Save to Apps asks only for a title.** A new app's name is made from it and steps past names the agent already has (`-2`, `-3`), so two drawings with the same title become two apps rather than versions of one; a drawing saved before updates its app. `name` on `POST /conversations/{id}/visuals/{visual_id}/publish` is now optional.
+
+- **A long paste sent on its own is the request.** Over 2,000 characters a paste is still attached as `pasted-<date>.txt`, but sent with nothing typed beside it the agent is asked to do what it says, not to "Analyze the attached file(s)" - an agent handed a long brief analysed it instead of doing it.
+
+- **The folded chat list keeps only New chat** above the faces; search, filters and the board return when it opens.
+
+- A project's page is tidier. The Chats table fits its owner, agents, activity and people columns to what they hold and gives the title the rest. The Tasks tab is a board and nothing else: **New task** replaces **New chat** in the header, and **Triggers** and the table's own actions are in the saved view's **…** menu. **Add existing resources** is a compact picker with the kinds as tabs beside the search and **Added** on what the project already holds. On **Files**, selecting **Project files** lists the top folder beside the tree, with a path to walk back up.
+- The work above an answer reads as one line. While the agent works it names the step happening now in plain words - *Reading notes.md*, *Publishing Bill splitter* - with the seconds beside it, and changes at each step instead of counting actions. Once the turn ends it says what the work left behind - *Published Bill splitter in 35s · 4 steps*, *Wrote notes.md*, *Made an image* - or, when it left nothing, how long it took. Either opens onto the steps.
+- The starter agent and the Architect read a web page with `web_fetch` without asking, and the starter agent's browser no longer asks before opening, clicking, typing or selecting. The agent judges each browser step itself and hands a sign-in, a captcha or a step that commits the person - paying, sending, deleting, accepting terms - to the person, who takes over the browser and hands it back. `named_pages_without_approval`, which released only a page whose address the person had typed, is removed with the check behind it; a stored binding that still sets it loads as before and the key is ignored. An untouched copy of either agent takes the change by itself; an edited one through **Review built-in update**.
+- The chat menu (⋯) folds what a conversation has used into one closed **Usage** row, like the rows above it, showing the context share and the cost; opening it shows every reading.
+- Model pickers save a choice by themselves: in the Builder, knowledge bases, onboarding, memory maintenance, the other settings that pick a model, and the chat, picking a model, key, API or region saves it at once, with no **Add model** to press after. An endpoint or a name of the model's own still waits for the button.
+- The chat sidebar's **Agents** also lists the agents you made and edited in the last two weeks, drafts included, and gives every agent a dot: pale green when it is ready, a hollow ring on a greyed face for a draft. Clicking an idle agent opens your last chat with it (a draft opens its builder), and the section updates the moment a chat turn starts or ends. `GET /agents/presence` returns `draft` and `last_conversation_id` for each agent.
+- The Tables list reads like the other lists such as **Activity**: filters and the count in one strip, rows edge to edge under a pinned header, what a table belongs to as an icon and a name, and its size aligned right.
+- A record's comment box is at the top of its thread, newest thread first, and typing `@` names a member or an agent from the chat's own menu; the **Mention** button is gone. **Activity** shows a select's values in their options' colours, and people and agents as their badges.
+- The AgenticOS starter agent runs commands in its own sandbox without asking; it still asks before fetching a page, browsing, driving the screen or starting a coding agent. The Architect still asks before `execute`. An existing starter agent gets it as other built-in updates arrive; an edited copy through **Review built-in update**.
+- Detail pages are shorter: who a table, agent, project, collection, workflow, dataset or skill is for (private, a department, the organization) is a small mark on the corner of its icon, named on hover, a table no longer counts its records in the header, the page's help sits at the end of its summary, and the summary is one line with the rest on hover or a tap. On a table, the saved-view actions (new view, share, rename, delete) are one **⋯** menu beside the view picker, **Group by** is in **View settings** only, and **Columns** moves into the table's **⋯** menu, so the toolbar keeps to one row. In Table, a column's header drags onto another to move it, or its menu's **Move left** and **Move right** do; a calendar's day lists its records as rows with their time.
+
+- A new organization starts with **Daily briefing & suggestions**, read-only monitoring and memory maintenance on. They no longer need a model before they can be switched on: nothing that calls a model runs until one is chosen, and until then the morning briefing tells whoever may choose it, once a day in the console and in chat apps, with a link to **AI & services**. Existing organizations keep their settings.
+
+- **Admin → System** now holds the job queue: Background jobs is a section below the service checks, which became a grid of tiles, instead of a tab of its own. `/admin/background-jobs` redirects there.
+- A new organization lets its schedule routines trust their agent: **Routines may trust their agent** under **Budget and approvals** is on by default, so a routine whose agent gains a tool keeps running instead of stopping for a new review. Choosing it for a routine still takes `approvals:decide`; existing organizations keep their setting.
+
+- The AI Architect is off by default. A new organization gets only **AgenticOS**, which has the same platform tools; no look at the console installs the Architect any more, and **Organization → AI & services → AI Architect** switches it on, which installs it. An organization that already has an Architect keeps it. **Create with AgenticOS** in the new-agent dialog, **Make an agent of this** and **Make a skill of this** under a chat turn, and the agent cards of suggestions and setup proposals now open a new AgenticOS chat with the request written into the message box, not sent. Slack's App Home button reads **Ask AgenticOS**. `POST /assistant/install` still installs the Architect explicitly; `GET /assistant` reads `disabled` with no agent until it is switched on, and `PATCH /assistant` with `enabled: true` installs it.
+- Fewer toasts. Signing in, creating an account and signing out no longer say so, nor do pausing or resuming a trigger or an eval suite, sharing a table view or making it private, following an app, dismissing or reopening a knowledge-gap topic, or deciding an approval or a workflow approval: each shows on screen already.
+- The model card on an agent's **Build** tab folds its pricing until custom prices are set, and its header no longer repeats the name of the model shown under it. **Limits** puts the budget and step figures in one row and its switches in a list beside their labels.
+- **Settings → Memory** has one row of tabs, **Memories**, **Objects** and **Notes**, with the personal or organization scope and the add button beside them. Scope, view and the memories' own sub-view were three stacked rows.
+- In the phone app, the sign-in page's server switch is a chip naming the server with a chevron, and a saved server on the start screen is a row with its initial, name, address and a chevron, so it reads as the way back in.
+- A sprint board's header reads at a glance: the sprint's days as ticks, the points done as a large figure with a bar, a burndown against the plan that says how far ahead or behind it is, and each person's share with a bar.
+- Kanban cards drop their column of field labels: options show as their coloured chips, a number beside its column's name ("5 Points"), a date behind a calendar and text as a muted line. A board keyed by a generated number leads each card with its first text, under the key in small type.
+- Dragging a kanban card is smooth: the lifted card follows the pointer without re-rendering the board, a card held at the board's edge keeps scrolling it, faster nearer the edge, and in the phone app a tick marks each lane it enters and the drop.
+- **Tables** no longer opens on a row of templates: **New table** asks first whether to start blank, from your task board or from a template. The list of tables uses the console's list table, with each row opening its table.
+- A table's views have one bar: the format, search, filter, sort and view settings, with the saved view at its end. Only the open format is named, the others are icons. A column fill's progress is a quiet line over the records instead of a framed banner.
+- A calendar's month draws a record that spans several days as one bar across them, three bars stacked in a week with **N more** on a day for the rest. A new calendar is coloured by the table's first single-select column, and an option with no colour of its own takes one by its place in the column, so a calendar coloured by it no longer reads grey. The saved view's sharing toggle beside the view picker is an icon.
+- A timeline's bars take their status option's colour, the one its chip shows, outlined so a short bar still reads as one, and a title too long for its bar is written after it instead of cut to a letter. The header has two rows: the weeks, months or quarters, and under them the days with weekends shaded, the weeks or the months, drawn as a grid down the bars. Today is a red line with its day marked in the header.
+- A record's own page reads as a document: one surface with the record's name as its title (a numbered record's first text, its key in the breadcrumb), its fields as quiet property rows that show a field's box only when pointed at, the document, then **Comments**, **Activity** and **Linked from** as sections of the same page instead of separate cards. **Linked from** and an empty comment list no longer draw an empty state.
+- The inbox reads at a glance: each suggestion shows one line of detail that unfolds when pressed, and an approval request unfolds its call's arguments from the request itself instead of a **Details** button. Actions sit level with the title at every width, so on a phone each entry is one compact row with its actions in the corner rather than a line of full-size buttons under it.
+- Lists say less when there is little to say. A list with nothing in it yet drops its "0 …" count, a list that fits on one page drops its "1–3 of 3" pager, and a short list on a phone reaches the bottom of the screen instead of ending halfway down. A project's page keeps one button beside its name, **New chat**, with **Automate task updates** and **Share** under "…" on a phone; a project named with an emoji shows it once, as its avatar; its tabs drop their icons on a phone; Workflow runs shows its filters only once there is a run to filter; and the task board puts Columns and Triggers under "…" on a phone, with search, filter, sort and view settings on one row.
+- On a phone each channel bot is one compact block: its name with its actions under "…", then how it receives messages and the agent answering, without the column labels and the row of five icons.
+- Deployment administration on a phone: Background jobs counts its five states in one row, a large count shortened (38.8K, exact on hover), and All organizations puts the kind filter behind a button beside search instead of a second "All organizations" select; a list's footer no longer leaves an empty strip when its pager has nothing to show.
+- A waiting approval in Activity and on a workflow run unfolds its arguments from the request itself, as in the inbox, instead of from a separate Details button.
+
+- LiteParse is updated from 2.21.5 to 2.23.3. On the parsing benchmark it reads a page mixing Chinese, Japanese, Arabic and Hebrew better (content F1 0.93 to 0.97) and regresses nowhere. OCR still runs on the bundled Tesseract or an OCR server: LiteParse's own OCRia-nano models are not downloaded or used.
+
+- A new knowledge base starts with **Describe images** and **Read scanned pages (OCR)** on, so a diagram's labels and a scan's words reach the index without anyone looking for the switches. The model that reads them is not chosen for you: Create waits, with the reason under the picker, until one is chosen or both are turned off. A base created through the API without an ingestion configuration still reads neither.
+
+- The built-in image description prompt asks for everything a picture shows, small details included: all its text word for word, every value of a chart or table with its label and unit, how a diagram's parts connect, and what a photo shows, most important first. It replaces a prompt that asked the model to be concise, and a knowledge base still holding that prompt word for word gets the new one; a prompt somebody wrote stays.
+
+- A picture's description reaches the index up to the knowledge base's chunk size (2,500 characters by default) instead of being cut at 1,500, so the details at the end of a long description stay searchable. The built-in prompt asks the model to keep within 4,000 characters, which is what the preview shows.
+
+- The assistant's bubble is a small card: its name and × on top, the whole sentence across its width rather than clipped to a line between the buttons, and **Not now** beside its action underneath.
+
+- Search moved from the Knowledge page into each knowledge base, as a **Search** tab beside Documents: it searches that base the way an agent bound to it would, and a result opens its document. The Knowledge page keeps its bases and Integrations; an old `/rag?tab=search` link opens the bases.
+
+- A knowledge base's document list is numbered in pages of 20, with the same pager as the console's other server-paged lists, in place of Load more. The table's card counts the whole collection, and a deletion that empties the last page steps back to the one before.
+
+- Opening a knowledge base document from its list opens the window files are added through, for that one file: the original beside the chunks its index holds, with a JSON view of the records and its state in the header. A stored file can still be parsed and indexed there; parsed text imported without its file keeps a text-only view.
+
+- The conversation list in Chats starts open instead of folded to its rail; folding it is still remembered for each account.
+
+- One rule decides which link addresses reach indexed text (`http`, `https`, `mailto`, at most 2048 characters), and every Markdown page is held to it before chunking, including Docling's, LlamaParse's and an uploaded `.md` file's: a link to any other address keeps its label.
+
+### Fixed
+
+- **Removing a member, deleting an account or deleting an organization now deletes the subscription sign-ins it leaves behind.** The job that deletes them from the subscription gateway was never registered with the worker, so each one failed as soon as a worker took it, and the sign-ins stayed in the gateway.
+- **The legacy time zone names a browser can still report are accepted**, such as `Asia/Saigon` and `Asia/Calcutta`. The container image's system time zone data no longer includes these aliases, so saving one in onboarding or the profile was refused with "Not an IANA time zone". The backend now ships the full IANA database as a fallback.
+- **Personal integration accounts stay out of chats others read.** A project chat, a chat shared at all (to edit, to view or by a public link), an agent answering a record comment, filling a table column or drafting into a record no longer reach the person's own Gmail, Outlook or other personal accounts, nor browse signed in as them; only a private conversation does. Organization accounts are unchanged.
+- **Personal and group memory stay out of a chat shared to view or by link**, as they already did for a project chat and a chat shared for editing: answers there no longer recall what the agent knows about the person or their groups.
+- A table block naming a saved view the reader cannot see shows that a view is there, instead of every record of its table.
+- An App an agent publishes in a chat shows the page itself under the answer, live and usable, with its version and a button to open it in a new tab. It showed a grey sketch on a deployment with no page renderer, which is most of them.
+- A page an agent writes and publishes as an App in one turn shows once, as the App. The turn also showed the page's file card above the answer and listed the same file under **Changed 1 file**; files the turn already shows as cards are no longer listed again under the answer.
+- A visual moved to the side panel leaves one line in the answer, with **Show here**, instead of an empty space as tall as the drawing.
+- A new chat appears in the chat list with its agent's face: it is listed once its first run is stored, instead of showing the AgenticOS mark for a moment.
+- Settings › Memory scrolls once: the list scrolls inside its card, and the page no longer gains a second, empty scroll as long as every memory.
+- An approval's Details shows a command or script as a code block with its lines kept, instead of wrapping it in a narrow value column.
+- Application updates on the Deployment page say how this deployment is updated: the connected host updater, an updater that does not respond, a deployment pipeline, the desktop app for a workspace it runs on a computer, or not connected, with the exact install commands. A refused update names its reason (for example not enough disk space) instead of a code. A pipeline deploy no longer disconnects the updater: `make prod` and `scripts/deploy.sh` keep its overlay when `backend/.env` sets `UPDATE_STATE_DIR`, and the helper refuses to recreate the services with a proxy other than `PROXY` in `backend/.env`. Diagnostics shows its opt-out setting on a line of its own.
+- Tables, and the other views that mint an id in the browser, load on a deployment served over plain HTTP from a host other than `localhost`, such as a LAN address. The browser offers `crypto.randomUUID` only on HTTPS and `localhost`, so the Tables page failed with **This section failed to load**; the console now falls back to `crypto.getRandomValues` everywhere, and a lint rule refuses a new direct call. That error page shows the console's own blob, which blinks and follows the pointer, instead of the desktop app's.
+- The phone and desktop apps open on the chat, as signing in on the web does, instead of the dashboard.
+
+- **Tool history in shared chats.** Follow-up turns in the console can use earlier
+  tool arguments and results from the transcript and reuse available tools that
+  succeeded earlier. New calls use the current participant's access and approvals.
+
+- **Agents see a slow workflow run through instead of giving up on it.**
+  `get_workflow_run` now waits for the run, as `run_workflow` does, and a run still
+  going says how long it has run, so waiting is no longer read as a loop. A run
+  waiting for an approval, an answer or someone's attention is reported at once, so
+  the agent tells the person instead of polling. (#3726)
+
+- Seven notifications that already arrive as push (test finished, test questions
+  ready, improvement session finished, suite result re-evaluated, an eval suite
+  failed, a promotion went past its evals, a change went live for your agent) now
+  have a push switch in
+  **Settings → Notifications**, so their push can be turned off.
+
+- Changing pages in the event preferences no longer scrolls the list out from
+  under the pager, or past the search box and the column headers.
+
+- LiteParse finds the punctuation after a linked word in one pass: a word ending in tens of thousands of closing parentheses was recounted once for each and held an ingest worker for seconds.
+
+- PyMuPDF stops leaving out fills painted over a same-coloured fill once that has taken a million comparisons on a page, and keeps the rest as drawn: a page of thousands of disjoint fills in one colour held an ingest worker for seconds before its tables were looked for.
+
+- An escaped link opener in an uploaded document - `\[label](page.html)` or `\![chart](chart.png)` - is kept as literal text instead of losing its address as if it were an unsafe link.
+
+- A table written inside a fenced code block in a page LiteParse read keeps every column; it is an example, not a table to tidy.
+
+- PyMuPDF bounds the work of holding a page's highlighter-coloured fills against its tables, and of holding its tables against the lines that may leave them: a page of thousands of each held an ingest worker for seconds. Past the bound a page has no highlights, and its tables are not checked for leaving lines.
+
+- The knowledge base walkthrough has a stop for the Search tab.
+
+- A link in a heading PyMuPDF takes from a tagged PDF's structure tree keeps its address, instead of the heading being written as plain words.
+
+- LiteParse stops gathering a tagged page's heading words past the page's million-item bound and keeps the headings LiteParse wrote: thousands of headings naming one long marked run held an ingest worker for seconds.
+
+- A link address longer than 2,048 characters is refused before it is read: a Word document whose thousands of hyperlinks share one oversized target held an ingest worker for seconds while the same target was scanned for each.
+
+- PyMuPDF stops matching a page's pictures to its tagged figures at the page's million-comparison bound: a file of a thousand pictures under tens of thousands of figure tags held an ingest worker for seconds, and past the bound its pictures are described without alt text.
+
+- LiteParse's table tidying joins two columns only when one is a header over nothing and the other values under no header. It joined any two columns no row filled both of, so a sparse table's blank-headed credit column moved under Debit.
+
+- A tagged PDF's heading read by LiteParse goes to the line LiteParse wrote as a heading when an earlier paragraph repeats its words, instead of to that paragraph. LiteParse's figure alternative text is cut to 500 characters where it is read, as PyMuPDF's is.
+
+- PyMuPDF stops matching box-like paths to the text lines around them at the page's million-comparison bound, and skips paths too tall to sit behind a line: a page of thousands of tall boxes over thousands of lines held an ingest worker for seconds.
+
+- A knowledge base document's preview shows a picture whose description tag carries a link, instead of the tag as text.
+
+- Clicking Next and then Previous in a knowledge base's documents before the first page loads ends on the page clicked last.
+
+- A knowledge base's Sync tab scrolls inside its card, so a long list of sources or an open run log is no longer cut off at the bottom.
+
+- LiteParse no longer marks words as highlighted, or as a warning, under a fill or in a colour whose alpha is zero: a fully transparent yellow box over a line painted nothing, yet its words were indexed between `==`.
+
+- A tagged PDF's alternative text is cut to its 500 characters where it is read, once. A figure's `/Alt` of megabytes was hashed whole into the cache key of every picture it applied to, holding an ingest worker for seconds per picture.
+
+- A picture's tag carries its link only when the link is at most 300 characters. The tag is embedded whole, and a longer address took a chunk past what the chunk bound allowed for, which a model with a small input limit refused.
+
+- LiteParse's search for drawn figures stops at a page's million-comparison bound: a PDF of thousands of curved shapes and lines no longer holds an ingest worker for minutes after the parse.
+
+- A knowledge base document opened by somebody who may only read the base, or from a chat citation, offers no Parse or Index the API would refuse.
+
+- Deleting a knowledge base document after opening one no longer reports a failure for a deletion that succeeded, and a page of the documents list emptied from another session moves to the last page that still has documents.
+
+- A knowledge base's documents scroll inside their card, as Activity's and the user list's do: the tabs above and the pager below stay in view, instead of the whole page scrolling away from them.
+
+- Matching a PDF page's pictures to the links drawn over them stops at the page's million-comparison bound, as its text marks already did: a file of a thousand pictures under two hundred thousand links no longer holds an ingest worker for minutes.
+
+- LiteParse's borderless tables lose the empty columns it guessed and get a header it set apart from its values back over them, so a members column no longer reads as a header over nothing beside a column of unnamed numbers. The parsing benchmark now scores each table cell in its column, an empty one holding its place.
+
+- LiteParse gives a tagged PDF's figure alt text to pictures only when they stand in one column or one row. Pictures in a grid got it in row order, though the tree may list them column by column, so two of them could be described with each other's hint.
+
+- PyMuPDF keeps a drawn figure's labels with it when the PDF groups several in one text block, such as a schematic's `RS` beside `0.1 V`, and places the figure where it sits on the page even when the file draws it after the text below it. A row of a title block stays text.
+
+- A table cell's line breaks, which the parsers write as `<br>`, show as line breaks in the parse preview, chat and wherever else the console renders Markdown, instead of as the tag itself. Any other HTML still shows as text.
+
+- PyMuPDF no longer cuts text out of a table or a callout box that a web page draws with rounded corners. Chrome draws such a frame as a filled ring and each corner in several curves, so the box was read as a drawing and the text inside it was dropped as its labels.
+
+- LiteParse keeps a table whose cells are shaded, or merged across rows, as a table. Chrome prints both, and such a table was described as a picture, its text gone from the index.
+
+- PyMuPDF refuses a file that is not a PDF it can read (empty, damaged, an HTML page or a picture saved as `.pdf`) or one locked by a password with a message naming the file. An HTML page saved as `.pdf` used to crash ingestion with a bare `AssertionError`, and the library's messages named the file by its path on the worker.
+
+- PyMuPDF reads text drawn twice over itself once. Tools that fake bold or a shadow that way had every word indexed twice.
+
+- PyMuPDF spends at most a million comparisons per page matching headings, links, notes, bullets and highlights to its lines, and LiteParse as many matching a page's words to its links and highlights. A PDF with thousands of tagged headings or links on one page took minutes to parse; past the bound those marks are not matched and the lines read as plain text.
+
+- PyMuPDF reads a page in reading order when its file draws it otherwise: bottom line first, or each word as an object of its own in the order a design tool placed them. Such a page came out with its lines reversed or one word per paragraph in random order.
+
+- PyMuPDF drops zero-width spaces, word joiners, byte order marks and soft hyphens inside words, joins a word hyphenated at a line's end (U+2010 or a soft hyphen), reads a heading set in spaced-out letters as words, and joins a word around a space that does not move the pen, as PyMuPDF's own HTML writer draws a zero-width space. Each used to split the word in the index, so a search for it missed.
+
+- LiteParse reads a page turned by its `/Rotate` as it is shown. It read the page as stored, its lines reversed (half a turn) or its words in columns (a quarter).
+
+- LiteParse no longer writes `<u>` around text over a table cell's border or a ruling under a line.
+
+- LiteParse's OCR reads the Tesseract language packs the image installs. It used to ignore them and download `tessdata_best` from GitHub on first use, so a deployment without internet access failed to OCR every scan, and one with access fetched a model other than the one installed.
+
+- A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
+
+### Security
+
+- The backend audit excepts four orjson advisories (PYSEC-2026-4403 to 4406) that have no fixed release: orjson arrives only through Mirage, which serializes what its mounts read with it. Track #4029 for the upstream fix and the removal of the named exception; any other advisory still fails the audit.
+
+### Upgrading
+
+- A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.
+- Migration `backend/alembic/versions/0429_calendar_timeline_views.py` lets a saved table view be a calendar or a timeline. Downgrading is refused while such a view exists: remove those views first.
+- Migration `backend/alembic/versions/0430_tool_approval_plan.py` records a tool call that ran under an approved plan (`tool_approvals.decided_via = 'plan'` and `plan_approval_id`). Downgrading is refused while such a row exists.
+- Migration `backend/alembic/versions/0432_record_last_change_index.py` indexes each table's records by their latest change, for the Tables home. It is built inside the upgrade's transaction, so writes to table records wait for it on a large deployment.
+- Migration `backend/alembic/versions/0433_record_history_source.py` adds `virtual_table_record_history.source`, what made each change. Earlier rows stay empty; downgrading drops the column.
+- Migration `backend/alembic/versions/0434_record_comments.py` adds `record_comments`, comments and replies on table records. Downgrading drops every comment.
+- Migration `backend/alembic/versions/0435_table_number_counters.py` adds `virtual_table_counters` for automatic number columns. Downgrading is refused while such a column exists.
+- Migration `backend/alembic/versions/0436_table_column_fills.py` adds `virtual_table_records.cell_meta`, `table_column_fills` and the `table_cells_review` notification type. Downgrading drops fills and filled-cell marks and deletes those notifications.
+- Migration `backend/alembic/versions/0437_memory_objects_and_history.py` adds audience-scoped memory identities, shared notes, claim revisions and evidence. Downgrading drops them.
+- Migration `backend/alembic/versions/0438_memory_source_agreement.py` tracks agreement on a memory claim apart from the Gmail event it first came from. Downgrading drops those columns.
+- Migration `backend/alembic/versions/0439_memory_workflow_sources.py` binds memory evidence to workflow deliveries. Downgrading deletes evidence that came from a workflow delivery.
+- Migration `backend/alembic/versions/0440_memory_note_revisions.py` adds `memory_note_revisions` and per-note opt-in to maintenance. Downgrading drops the revisions.
+- Migration `backend/alembic/versions/0441_memory_inbox_and_objects.py` adds memory aliases, backfill checkpoints and memory Inbox rules and decisions. Downgrading drops them.
+- Migration `backend/alembic/versions/0442_memory_consolidation_cursor.py` adds a consolidation checkpoint per memory scope. Downgrading drops it, and the next sweep starts from the beginning.
+- Migration `backend/alembic/versions/0443_memory_policy.py` stores dated relations, workflow authority and memory Inbox shadow outcomes. Downgrading drops them.
+- Migration `backend/alembic/versions/0444_memory_claim_supersedes_idx.py` indexes memory claim corrections so erasing a claim finds what references it.
+- Migration `backend/alembic/versions/0445_manual_shared_memory_notes.py` marks personal notes people wrote themselves and allows organization notes with no personal original. Downgrading drops the mark, and is refused while an organization note with no personal original exists.
+- Migration `backend/alembic/versions/0446_run_outcome_reports.py` adds `run_outcome_reports`, the outcomes reported for runs. Downgrading it drops the reports.
+- Migration `backend/alembic/versions/0447_morning_briefing.py` adds `organization_members.briefed_at` (nullable) and `agent_runs.held_back_calls` (default 0). Existing members read as never briefed, so the first morning after the upgrade covers the last 20 hours. Downgrading drops both columns.
+- Migration `backend/alembic/versions/0448_memory_claim_confirmed_at.py` adds `memory_claims.confirmed_at` (nullable): the latest time a source repeated a claim's value, so a delivery dated before it that arrives late becomes a dispute instead of replacing the value. Existing claims read as never repeated. Downgrading drops the column.
+- Migration `backend/alembic/versions/0449_record_comment_answers.py` adds `record_comment_answers`, whether the person who asked an agent in a record's comments posted or discarded its answer, and an index on the record a queued agent run was asked from. Nothing is backfilled. Downgrading drops both, so answers already decided appear again to their askers.
+- Migration `backend/alembic/versions/0450_fill_cells_run_as_writer.py` turns each queued cell of a running agent fill into `{"record", "user", "key"}`, naming who it is asked as; cells already queued keep the member their fill ran as. Downgrading keeps only the record ids, which then run as the fill's own member.
+- Migration `backend/alembic/versions/0451_record_history_retype.py` lets a record's history mark the rows a column's type change rewrote as `retype`, so a restore no longer replays a value in the column's old type; rows written before it stay `update`. Downgrading turns `retype` rows back into `update`.
+- Migration `backend/alembic/versions/0454_message_reactions.py` adds `message_reactions`, the emoji people put on chat messages. Downgrading drops every reaction.
+
+- The Outlook connection now also asks for the delegated Microsoft Graph permissions `Mail.ReadWrite` and `Mail.ReadWrite.Shared`. Add both to the Entra app registration behind the `microsoft_oauth_app` secret. An Outlook connection made before this release keeps polling, and its triggers keep working, but **Mark a message** fails with `OUTLOOK_WRITE_NOT_GRANTED` until somebody with `mcp:manage` reconnects the mailbox from the step's panel and accepts the new permission.
+
+- Migration `backend/alembic/versions/0455_image_prompt_exhaustive.py` replaces
+  the old built-in image description prompt with the new one in every knowledge base
+  that still holds the old text word for word. Other prompts, and the configuration
+  each document was read with, are unchanged.
+- Migration `backend/alembic/versions/0456_table_imports.py` adds `table_imports`, background CSV imports into tables. Their file parts are stored under each organization's media. Downgrading drops the table; stored parts of unfinished imports stay until the organization's media is purged.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

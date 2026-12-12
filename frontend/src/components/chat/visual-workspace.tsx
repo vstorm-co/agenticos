@@ -18,7 +18,7 @@ import { ConsoleToaster } from "@/components/ui/console-toaster";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { useVisualWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
+import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
 
 /** One live document across inline, code and docked views; over the chat where it cannot dock. */
@@ -75,7 +75,27 @@ export function VisualWorkspace({
     : undefined;
   return (
     <PortalContainerContext.Provider value={workspace.open ? (portal ?? undefined) : undefined}>
-      <div style={workspace.open ? { height: inlineHeight } : undefined}>
+      {/* Full screen covers the transcript, so the drawing's height is kept under
+          it and the scroll position survives coming back. Docked beside the chat,
+          that height was an empty hole in the answer; a line says where it went. */}
+      <div style={workspace.open && !docked ? { height: inlineHeight } : undefined}>
+        {docked && (
+          <div
+            data-visual-elsewhere
+            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-[13px]"
+          >
+            <Shapes className="size-4 shrink-0" aria-hidden />
+            <span className="text-foreground min-w-0 truncate font-medium">{title}</span>
+            <span className="shrink-0 text-xs">{t("shownBeside")}</span>
+            <button
+              type="button"
+              onClick={dismiss}
+              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+            >
+              {t("showHere")}
+            </button>
+          </div>
+        )}
         <div
           ref={ref}
           id={id}
@@ -94,6 +114,7 @@ export function VisualWorkspace({
             workspace.open
               ? "bg-background fixed z-30 flex min-h-0 min-w-0 flex-col border-l shadow-xl"
               : "bg-transparent",
+            workspace.open && workspace.shared && WORKSPACE_RAIL,
           )}
         >
           {workspace.open && <ChatWorkspaceTabs panel="visuals" />}
@@ -137,15 +158,20 @@ export function VisualWorkspace({
                 </TabsTrigger>
               </TabsList>
             )}
+            {/* Opened beside the chat, the drawing keeps a margin from the tabs
+                above it and the panel's edges, as the code view does. */}
             <TabsContent
               forceMount
               hidden={code}
               value="preview"
-              className="relative m-0 min-h-0 flex-1"
+              className={cn("relative m-0 min-h-0 flex-1", workspace.open && "p-3")}
             >
               {children}
             </TabsContent>
-            <TabsContent value="code" className="m-0 min-h-0 flex-1 overflow-auto">
+            <TabsContent
+              value="code"
+              className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
+            >
               <pre
                 className="bg-foreground/[0.04] h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap"
                 style={workspace.open ? { maxHeight: "none" } : undefined}

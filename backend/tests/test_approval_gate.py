@@ -754,6 +754,8 @@ class TestApprovalQueue:
             # Nobody waived it either: a parked call is one somebody still has to
             # read, and `None` here is what leaves the row `pending` (#925).
             "standing_consent_by": None,
+            # Nor a plan it was listed in (#3904).
+            "plan_approval_id": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.
@@ -1321,3 +1323,113 @@ class TestTheDecider:
 
         assert spy.seen["c1"] == DECIDER
         assert decider_for("c1") is None
+
+
+class TestNobodyWaits:
+    """`unattended_approval: continue` in a run nobody follows (#3959)."""
+
+    @staticmethod
+    def _channel() -> ApprovalChannel:
+        return ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            nobody_waits=True,
+        )
+
+    @staticmethod
+    def _request(**fields: Any) -> ApprovalRequest:
+        return ApprovalRequest(
+            capability_id="email",
+            tool_name="send_email",
+            tool_call_id="call-1",
+            tool_args={"to": "a@example.com"},
+            **fields,
+        )
+
+    @pytest.mark.anyio
+    async def test_a_gated_call_is_refused_at_once_and_nothing_waits(self) -> None:
+        from app.agents.approval import NOBODY_WAITS
+
+        channel = self._channel()
+
+        decision = await channel(self._request())
+
+        assert decision == ApprovalRejected(NOBODY_WAITS)
+        assert channel.parked == {}
+        assert channel.requested == []
+        # Counted for the run's row, which the morning briefing reads.
+        assert channel.held_back == 1
+
+    @pytest.mark.anyio
+    async def test_a_routine_s_standing_consent_still_grants_what_it_covers(self) -> None:
+        channel = self._channel()
+
+        decision = await channel(self._request(routine_consented_by=uuid.uuid4()))
+
+        assert isinstance(decision, ApprovalGranted)
+        [recorded] = channel.requested
+        assert recorded.standing is True
+        assert channel.held_back == 0
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_call_that_always_asks_is_refused_even_under_consent(self) -> None:
+        channel = self._channel()
+
+        decision = await channel(self._request(routine_consented_by=uuid.uuid4(), always_asks=True))
+
+        assert isinstance(decision, ApprovalRejected)
+        assert channel.requested == []
+
+    @pytest.mark.anyio
+    async def test_a_decision_already_made_is_used(self) -> None:
+        channel = self._channel()
+        channel.decided["call-1"] = ApprovalGranted({"to": "a@example.com"})
+
+        assert isinstance(await channel(self._request()), ApprovalGranted)
+
+    def test_the_refusal_tells_the_model_to_carry_on_with_the_content(self) -> None:
+        from app.agents.approval import NOBODY_WAITS, refusal
+
+        told = refusal("send_email", NOBODY_WAITS)
+
+        assert "do not call it again" in told
+        assert "word for word" in told
+
+
+class TestWhoIsUnattended:
+    @staticmethod
+    def _ctx(**fields: Any) -> AuthContext:
+        return AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member", **fields
+        )
+
+    @pytest.mark.parametrize(
+        "surface",
+        [RunSurface.SCHEDULE, RunSurface.PROACTIVE, RunSurface.FOLLOW_UPS, RunSurface.TABLE],
+    )
+    def test_the_platform_s_own_runs_are(self, surface: RunSurface) -> None:
+        from app.services.agent_runner import _unattended
+
+        assert _unattended(self._ctx(), surface=surface, routine=False)
+
+    def test_a_routine_or_a_trigger_is_wherever_it_lands(self) -> None:
+        from app.services.agent_runner import _unattended
+
+        assert _unattended(self._ctx(), surface=RunSurface.WEB, routine=True)
+        assert _unattended(
+            self._ctx(routine_id=uuid.uuid4()), surface=RunSurface.WEB, routine=False
+        )
+        assert _unattended(
+            self._ctx(fired_as_creator="event"), surface=RunSurface.SLACK, routine=False
+        )
+
+    @pytest.mark.parametrize(
+        "surface",
+        [RunSurface.WEB, RunSurface.SLACK, RunSurface.API, RunSurface.WORKFLOW, RunSurface.EMBED],
+    )
+    def test_a_chat_the_api_and_a_workflow_step_wait(self, surface: RunSurface) -> None:
+        from app.services.agent_runner import _unattended
+
+        assert not _unattended(self._ctx(), surface=surface, routine=False)

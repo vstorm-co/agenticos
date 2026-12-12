@@ -92,6 +92,11 @@ describe("the page transition wrapper", () => {
     expect(rootClasses("/en/runs")).not.toContain("pb-");
   });
 
+  it("constrains memory so the list scrolls under its tabs and search", () => {
+    expect(rootClasses("/en/settings/memory")).toContain("min-h-0");
+    expect(rootClasses("/en/settings/profile")).not.toContain("min-h-0");
+  });
+
   it("does not mistake a route that merely starts with a constrained one", () => {
     expect(rootClasses("/en/chatty")).not.toContain("min-h-0");
     expect(rootClasses("/en/runsomething")).not.toContain("min-h-0");
@@ -111,4 +116,10 @@ it("bounds the permission matrix while keeping other organization forms scrollab
   expect(rootClasses("/pl/orgs/org-id/roles")).toContain("min-h-0");
   expect(rootClasses("/orgs/org-id/retention")).not.toContain("min-h-0");
   expect(rootClasses("/orgs/org-id/directory")).not.toContain("min-h-0");
+});
+
+it("bounds a knowledge base's page so its documents scroll inside their card", () => {
+  expect(rootClasses("/en/rag/kb-1")).toContain("min-h-0");
+  expect(rootClasses("/pl/rag/kb-1/")).toContain("min-h-0");
+  expect(rootClasses("/en/rag")).not.toContain("min-h-0");
 });

@@ -150,7 +150,7 @@ describe("the model that describes the images", () => {
     show();
 
     expect(await screen.findByLabelText("Provider")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add model" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Model" })).toBeInTheDocument();
   });
 
   it("is not a dead end on a deployment with no models at all", async () => {

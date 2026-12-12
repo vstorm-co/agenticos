@@ -66,7 +66,16 @@ from app.core.platform_tool_policy import (
     DEFAULT_APPROVAL_FREE as PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
 )
 from app.core.platform_tool_policy import (
+    PERSONAL_READERS as PLATFORM_PERSONAL_READERS,
+)
+from app.core.platform_tool_policy import (
     UNGATED as PLATFORM_UNGATED_TOOLS,
+)
+from app.core.platform_tool_policy import (
+    WAIVABLE as PLATFORM_WAIVABLE_TOOLS,
+)
+from app.core.platform_tool_policy import (
+    WAIVED_FOR_OWN as PLATFORM_WAIVED_FOR_OWN_TOOLS,
 )
 from app.core.sanitize import NO_PRIVATE_ADDRESSES, mcp_allowlist, validate_webhook_url
 
@@ -266,9 +275,15 @@ class McpServerSpec:
     # to each call, past an "approve all" or a remembered decision. Only this
     # deployment's own server names any.
     always_asks: frozenset[str] = frozenset()
+    # Tools of an in-process server the run is not offered at all, by the name the
+    # server gives them: the person's own reads where somebody else reads the answer.
+    withheld: frozenset[str] = frozenset()
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
+    # Every call that does not declare it only reads asks afresh, whatever the
+    # binding says: a run whose input quotes what other people wrote.
+    writes_ask: bool = False
 
 
 MCP_ORIGIN = "agenticos_mcp_origin"
@@ -616,7 +631,8 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         )
     if spec.in_process:
         # Deployment authority belongs only to explicitly authorized external OAuth clients.
-        server = server.filtered(lambda _ctx, tool: tool.name != "change_deployment")
+        withheld = spec.withheld | {"change_deployment"}
+        server = server.filtered(lambda _ctx, tool: tool.name not in withheld)
     if spec.allowed_tools is not None:
         allowed = set(spec.allowed_tools)
         server = server.filtered(lambda _ctx, tool: tool.name in allowed)
@@ -639,6 +655,7 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         default_approval_free=frozenset(
             fitted_tool_name(f"{prefix}_{name}") for name in spec.default_approval_free
         ),
+        writes_ask=spec.writes_ask,
     )
 
 
@@ -797,6 +814,13 @@ class ApprovalMarked(WrapperToolset[Any]):
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
+    writes_ask: bool = False
+
+    def _always_asks(self, name: str, tool: ToolDefinition) -> bool:
+        if name in self.always_asks:
+            return True
+        annotations = (tool.metadata or {}).get("annotations") or {}
+        return self.writes_ask and annotations.get("readOnlyHint") is not True
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
         tools = await super().get_tools(ctx)
@@ -812,8 +836,8 @@ class ApprovalMarked(WrapperToolset[Any]):
                         CONDITIONAL_EXECUTION: self.conditional_execution.get(name)
                         if self.in_process
                         else None,
-                        ALWAYS_ASKS: name in self.always_asks,
-                        NEEDS_APPROVAL: name in self.always_asks
+                        ALWAYS_ASKS: self._always_asks(name, tool.tool_def),
+                        NEEDS_APPROVAL: self._always_asks(name, tool.tool_def)
                         or (
                             name not in self.ungated
                             and needs_approval(
@@ -1041,17 +1065,47 @@ def platform_spec(
     allowed_tools: list[str] | None,
     approval: McpApproval,
     tool_approval: Mapping[str, ApprovalMode] | None = None,
+    with_the_person: bool = False,
+    read_alone: bool = True,
+    quotes_others: bool = False,
 ) -> McpServerSpec:
     """This deployment's own MCP server, as the holder of `credential`.
 
     A `never` on a tool in `PLATFORM_ALWAYS_ASK_TOOLS` is dropped, so the tool
     falls back to the default, which holds every write: publishing refuses one,
     and this keeps a spec that reached the store another way from releasing it.
+
+    `with_the_person` is a run in a conversation with the person it is for, who
+    sees each call and can undo it. There a `never` on a `PLATFORM_WAIVABLE_TOOLS`
+    tool stands and the tool stops always asking - except a row only its own
+    creator's call releases (`PLATFORM_WAIVED_FOR_OWN_TOOLS`), which asks per call
+    when it is somebody else's.
+
+    `read_alone` is a run whose answer only its person reads. Elsewhere - a room,
+    a project chat, a chat shared to edit - the tools reading their own day and
+    accounts (`PLATFORM_PERSONAL_READERS`) are not offered.
+
+    `quotes_others` is a run whose input quotes what other people wrote - an
+    agent asked in a record's comment thread. Text planted there must not make
+    the run write or publish as the person who asked, so every call that does
+    not declare it only reads waits for that person, past any binding, waiver or
+    standing consent, and no personal reader is offered.
     """
+    with_the_person = with_the_person and not quotes_others
+    read_alone = read_alone and not quotes_others
+    waived = (
+        frozenset(
+            name
+            for name, mode in (tool_approval or {}).items()
+            if mode == "never" and name in PLATFORM_WAIVABLE_TOOLS
+        )
+        if with_the_person
+        else frozenset()
+    )
     own = {
         name: mode
         for name, mode in (tool_approval or {}).items()
-        if not (mode == "never" and name in PLATFORM_ALWAYS_ASK_TOOLS)
+        if not (mode == "never" and name in PLATFORM_ALWAYS_ASK_TOOLS - waived)
     }
     return McpServerSpec(
         name=PLATFORM_MCP_NAME,
@@ -1063,9 +1117,15 @@ def platform_spec(
         in_process=True,
         trust_read_only_hints=True,
         ungated=PLATFORM_UNGATED_TOOLS,
-        always_asks=PLATFORM_ALWAYS_ASK_TOOLS,
+        always_asks=PLATFORM_ALWAYS_ASK_TOOLS - waived,
+        withheld=frozenset() if read_alone else PLATFORM_PERSONAL_READERS,
         default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
-        conditional_execution={name: name for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS},
+        writes_ask=quotes_others,
+        conditional_execution={
+            name: name
+            for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS
+            | (waived & PLATFORM_WAIVED_FOR_OWN_TOOLS)
+        },
     )
 
 

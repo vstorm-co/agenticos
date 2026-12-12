@@ -3,6 +3,7 @@
 import { Building2, Lock, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import type { PageAccess } from "@/components/dashboard/page-header";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,4 +79,36 @@ export function groupsLabel(
   const shown = groups.slice(0, 2).join(", ");
   const more = groups.length - 2;
   return more > 0 ? t("chipGroupsMore", { names: shown, count: more }) : shown;
+}
+
+/** The same answer as `AudienceChip`, for a page header's access mark. */
+export function useAudienceAccess(
+  visibility: string | undefined,
+  groups: string[] = [],
+): PageAccess | undefined {
+  const t = useTranslations("audience");
+  if (visibility === undefined) return undefined;
+  const everyone = visibility === "org";
+  const departments = groups.length > 0 ? groupsLabel(groups, t) : null;
+  if (everyone) {
+    return {
+      icon: Building2,
+      label: departments ? `${t("everyone")} · ${departments}` : t("everyone"),
+    };
+  }
+  return departments
+    ? { icon: Users, label: departments }
+    : { icon: Lock, label: t("chipPrivate") };
+}
+
+/** The mark for a private/team/org visibility, for resources that name it themselves. */
+export const VISIBILITY_ACCESS_ICON = { org: Building2, team: Users, private: Lock } as const;
+
+export function visibilityAccess(
+  visibility: string,
+  label: (visibility: keyof typeof VISIBILITY_ACCESS_ICON) => string,
+): PageAccess {
+  const known = visibility in VISIBILITY_ACCESS_ICON ? visibility : "private";
+  const key = known as keyof typeof VISIBILITY_ACCESS_ICON;
+  return { icon: VISIBILITY_ACCESS_ICON[key], label: label(key) };
 }

@@ -1,5 +1,6 @@
 """Task bindings. Record contents and revisions remain owned by Virtual Tables."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -41,6 +42,20 @@ async def for_table(db: AsyncSession, table_id: UUID, organization_id: UUID) -> 
     return found.scalar_one_or_none()
 
 
+async def for_tables(
+    db: AsyncSession, table_ids: Sequence[UUID], organization_id: UUID
+) -> dict[UUID, TaskBoard]:
+    """The task boards among `table_ids`, by table, in one query."""
+    if not table_ids:
+        return {}
+    found = await db.scalars(
+        select(TaskBoard).where(
+            TaskBoard.table_id.in_(table_ids), TaskBoard.organization_id == organization_id
+        )
+    )
+    return {board.table_id: board for board in found}
+
+
 async def add_board(db: AsyncSession, board: TaskBoard) -> TaskBoard:
     db.add(board)
     await db.flush()
@@ -63,6 +78,15 @@ async def for_outcome(db: AsyncSession, outcome_id: UUID) -> TaskLink | None:
 
 async def for_trigger(db: AsyncSession, trigger_id: UUID) -> TaskLink | None:
     return await db.scalar(select(TaskLink).where(TaskLink.trigger_id == trigger_id))
+
+
+async def for_triggers(db: AsyncSession, trigger_ids: Sequence[UUID]) -> list[TaskLink]:
+    """The task links of whichever of `trigger_ids` schedule a task's agent work."""
+    if not trigger_ids:
+        return []
+    return list(
+        (await db.scalars(select(TaskLink).where(TaskLink.trigger_id.in_(trigger_ids)))).all()
+    )
 
 
 async def record(

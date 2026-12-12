@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
-import { SettingsSection } from "@/components/settings/settings-section";
+import { ServiceCard } from "@/components/settings/service-card";
 import { Switch } from "@/components/ui";
 import { useOrganizations, usePermissions } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
@@ -15,7 +15,8 @@ import { Perm } from "@/types/permissions";
  * Whether a routine here may trust its agent: use the agent's future sources and
  * tools without its creator reviewing them again.
  *
- * Off until somebody turns it on. Shown to whoever may save it: the PATCH that
+ * On for a new organization: a routine that stops for a review every time its
+ * agent gains a tool is a routine people stop using. Shown to whoever may save it: the PATCH that
  * does is gated on `org:settings`, and the service also asks `approvals:decide`,
  * since this is the same kind of decision as the approval waiver - letting work go
  * ahead that nobody reviewed. Who may then choose it per routine is
@@ -45,18 +46,19 @@ function TrustSwitch({ org }: { org: Organization }) {
   };
 
   return (
-    <SettingsSection title={t("routineTrust")} description={t("routineTrustDescription")}>
-      <label className="flex items-start gap-3">
+    <ServiceCard
+      action={
         <Switch
           checked={org.routines_may_trust_agent === true}
           disabled={saving}
           onCheckedChange={(next) => void handleChange(next)}
           aria-label={t("routineTrust")}
         />
-        <span className="text-muted-foreground text-xs leading-relaxed">
-          {t("routineTrustHint")}
-        </span>
-      </label>
-    </SettingsSection>
+      }
+      title={t("routineTrust")}
+      description={t("routineTrustDescription")}
+    >
+      <p className="text-muted-foreground text-[13px] leading-5">{t("routineTrustHint")}</p>
+    </ServiceCard>
   );
 }

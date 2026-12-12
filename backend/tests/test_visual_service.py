@@ -464,6 +464,44 @@ class TestPublish:
         assert publish.await_args.kwargs["title"] == "Our flow"
         assert b"<title>Our flow</title>" in publish.await_args.kwargs["data"]
 
+    async def test_a_new_app_takes_a_free_name_made_from_its_title(self) -> None:
+        """Saved with only a title, it becomes a new app: the name is made from the
+        title and steps past ones the agent already has, so a second drawing of the
+        same title never becomes a version of the first."""
+        agent = uuid.uuid4()
+        calls = {"d": ToolCallArgs("d", "draw", {"kind": "svg", "content": SVG}, agent)}
+        taken = {"flight-lab-how-a-plane-turns", "flight-lab-how-a-plane-turns-2"}
+
+        async def existing(_db: Any, *, name: str, **_: Any) -> object | None:
+            return object() if name in taken else None
+
+        conversation_read, repo = self._patches(calls)
+        with (
+            conversation_read,
+            repo,
+            patch(
+                "app.services.artifact.artifact_repo.get_by_identity",
+                new=AsyncMock(side_effect=existing),
+            ),
+            patch(
+                "app.services.visual.artifacts.publish_with",
+                new=AsyncMock(return_value=self._published()),
+            ) as publish,
+        ):
+            await VisualService(MagicMock()).publish(
+                _ctx(), uuid.uuid4(), "d", VisualPublish(title="Flight lab · How a płane turns")
+            )
+        assert publish.await_args.kwargs["name"] == "flight-lab-how-a-plane-turns-3"
+        assert publish.await_args.kwargs["title"] == "Flight lab · How a płane turns"
+
+    def test_a_name_from_a_title_is_a_valid_app_name(self) -> None:
+        from app.services.artifact import name_from_title, valid_name
+
+        assert name_from_title("Zażółć gęślą jaźń") == "zazolc-gesla-jazn"
+        assert name_from_title("· · ·") == "visual"
+        long = name_from_title("word " * 40)
+        assert len(long) <= 64 and valid_name(long)
+
     async def test_a_key_with_no_person_is_refused(self) -> None:
         with pytest.raises(AuthorizationError):
             await VisualService(MagicMock()).publish(
@@ -594,6 +632,27 @@ class TestDocuments:
         size = runtime[runtime.index("function size()") : runtime.index('"agenticos:visual-size"')]
         assert "body.scrollHeight" in size
         assert "watch.observe(document.body)" in runtime
+
+    def test_a_drawing_says_when_its_height_follows_the_persons_input(self) -> None:
+        # A list opened in the drawing grows it; the console keeps its scale and
+        # makes room rather than shrinking everything to the old height.
+        runtime = visuals.VISUAL_RUNTIME
+        assert 'addEventListener("pointerdown", input, true)' in runtime
+        assert 'addEventListener("keydown", input, true)' in runtime
+        assert "var byInput = Date.now() - lastInput < 2000;" in runtime
+        # Once: the frame growing in answer must not count as the person's again.
+        assert "if (byInput) lastInput = 0;" in runtime
+
+    def test_a_drawing_eases_in_rather_than_snapping_onto_the_page(self) -> None:
+        # A canvas a script makes fades in; what streams in eases in by the
+        # browser's own animation, leaving no class or style in the markup.
+        assert 'node.nodeName === "CANVAS"' in visuals.VISUAL_RUNTIME
+        frame = visuals._FRAME_PATH.read_text("utf-8")
+        assert "callbacks: { afterNodeAdded: arrive }" in frame
+        assert "node.animate(" in frame
+        assert 'matchMedia("(prefers-reduced-motion: reduce)")' in frame
+        # The console keeps its placeholder up until the streaming page shows something.
+        assert "drawn: painted()" in frame
 
     async def test_the_frame_carries_the_templates_and_is_read_once(self, monkeypatch) -> None:
         monkeypatch.setattr(visuals, "_frame", None)

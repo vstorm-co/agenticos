@@ -54,21 +54,35 @@ export function QuestionTurnCard({
         ? chat("askUserAskedBy", { name: askedBy })
         : chat("askUserAsked")
       : t(interaction ? "heading" : "answered");
+  const answerOf = (item: AskedQuestion) =>
+    item.answer === null
+      ? tools("notAnsweredYet")
+      : item.answer.length === 0
+        ? ui("skipped")
+        : item.answer.join(", ");
   const heading = (
     <span className="flex items-center gap-2 text-sm font-medium">
       <MessageCircleQuestion className="text-muted-foreground size-4 shrink-0" aria-hidden />
       <span>{title}</span>
     </span>
   );
+  // One element from the question asked to its answer, so focus and the
+  // transcript's anchor stay put when the card folds into its line.
   return (
     <div
       ref={root}
       data-chat-question
       data-chat-anchor={calls[0]?.id ?? interaction?.id ?? "question-receipt"}
       data-question-pending={!!interaction || undefined}
-      className="border-border bg-card my-3 w-full min-w-0 rounded-2xl border"
+      className={
+        interaction
+          ? "border-border bg-card my-3 w-full min-w-0 rounded-2xl border"
+          : "my-2 w-full min-w-0"
+      }
     >
-      {interaction ? (
+      {!interaction ? (
+        <AnsweredReceipt asked={asked} answerOf={answerOf} calls={calls} title={title} />
+      ) : (
         <>
           <div className="flex items-center gap-2 px-4 pt-3 pb-2">
             {heading}
@@ -90,50 +104,80 @@ export function QuestionTurnCard({
               }}
             />
           </div>
+          {calls.length > 0 && (
+            <NativeDisclosure className="border-border/60 border-t px-4 py-2">
+              <summary className="text-muted-foreground focus-visible:outline-ring cursor-pointer text-xs">
+                {t("details")}
+              </summary>
+              <div className="pt-2">
+                {calls.map((call) => (
+                  <ToolCallCard key={call.id} toolCall={call} mcpServers={[]} />
+                ))}
+              </div>
+            </NativeDisclosure>
+          )}
         </>
-      ) : (
-        <NativeDisclosure className="group/question">
-          <summary
-            data-plain
-            className="focus-visible:outline-ring cursor-pointer list-none rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden"
-          >
-            <span className="flex items-center justify-between gap-3">
-              {heading}
-              <ChevronDown
-                className="text-muted-foreground size-4 shrink-0 transition-transform group-open/question:rotate-180 motion-reduce:transition-none"
-                aria-hidden
-              />
-            </span>
-            <span className="mt-2 grid min-w-0 gap-1 pl-6 text-sm">
-              {asked.slice(0, 2).map((item, index) => (
-                <span key={index} className="line-clamp-1 break-words">
-                  <span className="text-muted-foreground">{item.header || item.question}: </span>
-                  {item.answer === null
-                    ? tools("notAnsweredYet")
-                    : item.answer.length === 0
-                      ? ui("skipped")
-                      : item.answer.join(", ")}
-                </span>
-              ))}
-            </span>
-          </summary>
-          <div className="border-border/60 border-t px-4 py-3">
-            <AskedResult asked={asked} />
-          </div>
-        </NativeDisclosure>
-      )}
-      {calls.length > 0 && (
-        <NativeDisclosure className="border-border/60 border-t px-4 py-2">
-          <summary className="text-muted-foreground focus-visible:outline-ring cursor-pointer text-xs">
-            {t("details")}
-          </summary>
-          <div className="pt-2">
-            {calls.map((call) => (
-              <ToolCallCard key={call.id} toolCall={call} mcpServers={[]} />
-            ))}
-          </div>
-        </NativeDisclosure>
       )}
     </div>
+  );
+}
+
+/**
+ * An answered round, as one quiet line: the answers are the person's own words,
+ * so they read as a line of the chat rather than a form left behind. It opens to
+ * the full questions and, under them, the tool's details.
+ */
+function AnsweredReceipt({
+  asked,
+  answerOf,
+  calls,
+  title,
+}: {
+  asked: AskedQuestion[];
+  answerOf: (item: AskedQuestion) => string;
+  calls: ToolCall[];
+  title: string;
+}) {
+  const t = useTranslations("chat.questions");
+  return (
+    <NativeDisclosure className="group/receipt">
+      <summary
+        data-plain
+        className="focus-visible:outline-ring cursor-pointer list-none rounded-lg [&::-webkit-details-marker]:hidden"
+      >
+        <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
+          <MessageCircleQuestion className="size-4 shrink-0" aria-hidden />
+          <span className="sr-only">{title}</span>
+          <span className="min-w-0 truncate">
+            {asked.map((item, index) => (
+              <span key={index}>
+                {index > 0 && " · "}
+                {item.header || item.question}{" "}
+                <span className="text-foreground">{answerOf(item)}</span>
+              </span>
+            ))}
+          </span>
+          <ChevronDown
+            className="size-3.5 shrink-0 opacity-0 transition group-open/receipt:rotate-180 group-open/receipt:opacity-100 group-hover/receipt:opacity-100 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </span>
+      </summary>
+      <div className="mt-2 space-y-2 pl-6">
+        <AskedResult asked={asked} />
+        {calls.length > 0 && (
+          <NativeDisclosure>
+            <summary className="text-muted-foreground focus-visible:outline-ring cursor-pointer text-xs">
+              {t("details")}
+            </summary>
+            <div className="pt-2">
+              {calls.map((call) => (
+                <ToolCallCard key={call.id} toolCall={call} mcpServers={[]} />
+              ))}
+            </div>
+          </NativeDisclosure>
+        )}
+      </div>
+    </NativeDisclosure>
   );
 }
