@@ -280,6 +280,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
 
+### Security
+
+- The backend audit excepts four orjson advisories (PYSEC-2026-4403 to 4406) that have no fixed release: orjson arrives only through Mirage, which serializes what its mounts read with it. Track #4029 for the upstream fix and the removal of the named exception; any other advisory still fails the audit.
+
 ### Upgrading
 
 - A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.

@@ -687,11 +687,22 @@ mobile-check:
 # the whole of it; the script's own 0/1/75 is for callers that invoke it directly.
 AUDIT_ATTEMPTS ?= 3
 AUDIT_TIMEOUT ?= 30
+# An advisory with no fixed release anywhere is named here with the path it
+# arrives by and the condition that removes it, and the audit ignores that
+# advisory only - the backend half of `AUDIT_IGNORE` below.
+#   PYSEC-2026-4403..4406 (GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p,
+#   GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679): out-of-bounds reads and writes in
+#   orjson <= 3.13.0, the latest release. It arrives only through mirage-ai
+#   0.1.0, which serializes what its mounts read with it; AgenticOS does not
+#   import it. Kept by the maintainer's decision over removing Mirage. Track
+#   #4029; remove when orjson publishes a fix or Mirage no longer needs it.
+AUDIT_PY_IGNORE ?= PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
 
 audit:
 	cd backend && uv export --frozen --no-emit-project --no-hashes -o requirements-audit.txt
 	uv run --directory backend python3 ../scripts/audit_dependencies.py requirements-audit.txt \
-		--attempts $(AUDIT_ATTEMPTS) --timeout $(AUDIT_TIMEOUT)
+		--attempts $(AUDIT_ATTEMPTS) --timeout $(AUDIT_TIMEOUT) \
+		-- $(addprefix --ignore-vuln ,$(AUDIT_PY_IGNORE))
 
 # The frontend half of the same job. `make audit` reads `backend/uv.lock`; this
 # reads `frontend/bun.lock`, which nothing checked until #1415 - `bun audit` was
