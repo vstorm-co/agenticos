@@ -196,7 +196,10 @@ class DraftCorrectionService:
                 text=data.text,
             ),
             organization_id=ctx.organization_id,
-            dedupe_key=f"learn-correction:{tool_call_id}:{data.version}:{data.field}:{digest}",
+            dedupe_key=(
+                f"learn-correction:{conversation_id}:{tool_call_id}:{data.version}:"
+                f"{data.field}:{digest}"
+            ),
             concurrency_key=f"memory-maintenance:{ctx.organization_id}",
         )
         return job is not None
@@ -239,6 +242,8 @@ async def learn(db: AsyncSession, payload: LearnFromCorrection) -> bool:
         started_at=datetime.now(UTC),
         erased_since=run.started_at,
         erased_snapshot=run.memory_snapshot,
+        # The edited text is not kept beyond this job, so neither is its trace.
+        keep_messages=False,
     )
     if lesson is None or lesson.preference is None or not lesson.preference.strip():
         return False

@@ -607,6 +607,27 @@ class TestThinking:
         assert responses[-1]["parts"][0]["tool_name"] == "final_result"
         assert payload["requests"][0]["input_tokens"] > 0
 
+    async def test_a_run_told_not_to_keep_its_messages_keeps_only_its_cost(self, recorded_manifest):
+        """Material that must not outlive its job - a person's edited draft - leaves no
+        copy in the run's manifest, which still says what the run cost."""
+        get_slug, limits, version, profiles, create, finish = self._patches(TestModel())
+        with get_slug, limits, version, profiles, create, finish as finish_run:
+            await ProactiveThinker(_session()).think(
+                _ctx(),
+                feature="nightly",
+                output_type=NightlyReading,
+                instructions="Read.",
+                prompt='{"edited": "Hi Anna"}',
+                keep_messages=False,
+            )
+
+        assert finish_run.await_args.kwargs["status"] == RunStatus.COMPLETED.value
+        kwargs = recorded_manifest.await_args.kwargs
+        assert kwargs["truncated"] is True
+        assert "Hi Anna" not in json.dumps(kwargs["payload"])
+        assert "transcript" not in kwargs["payload"]
+        assert "messages" not in kwargs["payload"]
+
     async def test_a_watch_reads_through_the_tools_it_is_given_before_answering(self):
         from pydantic_ai.toolsets import FunctionToolset
 

@@ -196,7 +196,9 @@ class TestAcceptingAnEdit:
             "call-1",
             "Hi Anna, thanks!",
         )
-        assert enqueue.await_args.kwargs["dedupe_key"].startswith("learn-correction:call-1:0:0:")
+        assert enqueue.await_args.kwargs["dedupe_key"].startswith(
+            f"learn-correction:{CONVERSATION}:call-1:0:0:"
+        )
 
     async def test_nothing_is_queued_where_memory_may_not_learn(self) -> None:
         queued, enqueue = await self._accept(_ctx(), "Hi Anna, thanks!", may=False)
@@ -282,6 +284,8 @@ class TestLearning:
             "agent",
         )
         assert '"edited": "Hi Anna, thanks!"' in think.await_args.kwargs["prompt"]
+        # The edit is not kept beyond the job, so the run's trace drops it too.
+        assert think.await_args.kwargs["keep_messages"] is False
 
     @pytest.mark.parametrize(
         "changes",
