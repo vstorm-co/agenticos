@@ -586,7 +586,7 @@ class TestWhatTheAssistantReads:
         assert "Reworded" in assistant.prompts[0]
         assert "- Send the brief (Ann)" in assistant.prompts[0]
 
-    @pytest.mark.parametrize("then", ["open", "done", "deleted"])
+    @pytest.mark.parametrize("then", ["open", "done", "deleted", "hidden"])
     async def test_the_next_meeting_follows_up_what_the_board_still_holds_open(
         self, db, world, monkeypatch, then
     ):
@@ -612,6 +612,12 @@ class TestWhatTheAssistantReads:
             await db.delete(await db.get(VirtualTableRecord, brief.task_id))
             await db.flush()
             await db.refresh(brief)
+        elif then == "hidden":
+            # Its board is one the reader can no longer see.
+            async def unseen(self, ctx, task_id):
+                raise NotFoundError(message="No such task")
+
+            monkeypatch.setattr(TaskService, "get", unseen)
         await db.commit()
         meeting = await held(db, world)
 

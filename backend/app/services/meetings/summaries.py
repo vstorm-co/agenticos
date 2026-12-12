@@ -578,18 +578,24 @@ async def _previous(db: AsyncSession, ctx: AuthContext, meeting: Meeting) -> lis
         db, previous.id, summary_number=read.based_on or read.number
     )
     committed, suggested = await _follow_ups(db, ctx, items)
-    text = await _summary_text(db, previous)
-    if committed:
-        text += (
-            "\n\nWhat it agreed and is still open on the task board:"
-            + "".join(f"\n- {item}" for item in committed)
-            + "\n\nSay which of them came up again."
-        )
-    if suggested:
-        text += "\n\nWhat it suggested that nobody took up:" + "".join(
-            f"\n- {item}" for item in suggested
-        )
+    text = _with_follow_ups(await _summary_text(db, previous), committed, suggested)
     return [f"## The previous meeting of this series ({previous.created_at:%Y-%m-%d})\n\n{text}"]
+
+
+def _with_follow_ups(text: str, committed: list[str], suggested: list[str]) -> str:
+    """The previous meeting's summary followed by what it left open."""
+    agreed = "".join(f"\n- {item}" for item in committed)
+    ignored = "".join(f"\n- {item}" for item in suggested)
+    return (
+        text
+        + (
+            f"\n\nWhat it agreed and is still open on the task board:{agreed}"
+            "\n\nSay which of them came up again."
+            if committed
+            else ""
+        )
+        + (f"\n\nWhat it suggested that nobody took up:{ignored}" if suggested else "")
+    )
 
 
 async def _follow_ups(

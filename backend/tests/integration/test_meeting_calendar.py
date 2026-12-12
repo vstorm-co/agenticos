@@ -1193,6 +1193,27 @@ class TestStartingOneJoin:
             "Its member is no longer in the organization",
         )
 
+    async def test_an_invitee_already_in_the_meeting_is_not_added_again(self, db, world):
+        join = await self.join_row(
+            db,
+            world,
+            ends_at=datetime.now(UTC) + timedelta(minutes=20),
+            attendees=[
+                {"email": "ann@example.com", "name": "Ann"},
+                {"email": "bob@example.com", "name": "Bob"},
+            ],
+        )
+        existing = await test_meetings.join(db, world.ctx)
+        await meeting_repo.add_invitees(db, existing.id, [("Ann", "ann@example.com", None)])
+
+        await start_join(db, join, now=datetime.now(UTC))
+
+        people = await meeting_repo.list_participants(db, existing.id)
+        assert sorted(person.email for person in people if person.email) == [
+            "ann@example.com",
+            "bob@example.com",
+        ]
+
     async def test_a_meeting_already_titled_keeps_its_title(self, db, world):
         join = await self.join_row(db, world, ends_at=datetime.now(UTC) + timedelta(minutes=20))
         existing = await test_meetings.join(db, world.ctx)
