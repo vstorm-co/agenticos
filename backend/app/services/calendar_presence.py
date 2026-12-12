@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, JsonValue
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, ExternalServiceError
@@ -214,8 +214,16 @@ class _GoogleCalendar(BaseModel):
     errors: list[JsonValue] = Field(default_factory=list, max_length=0)
 
 
+class _GoogleCalendars(BaseModel):
+    # A field rather than a mapping: a mapping only constrains the keys present, so
+    # an answer without `primary` validated and then failed on the lookup.
+    model_config = ConfigDict(extra="forbid")
+
+    primary: _GoogleCalendar
+
+
 class _GoogleAnswer(BaseModel):
-    calendars: dict[Literal["primary"], _GoogleCalendar]
+    calendars: _GoogleCalendars
 
 
 class _GraphMoment(BaseModel):
@@ -243,7 +251,7 @@ class _GraphAnswer(BaseModel):
 
 
 def _google_busy(answer: dict[str, JsonValue]) -> list[tuple[datetime, datetime]]:
-    calendar = _GoogleAnswer.model_validate(answer).calendars["primary"]
+    calendar = _GoogleAnswer.model_validate(answer).calendars.primary
     return [(block.start, block.end) for block in calendar.busy]
 
 

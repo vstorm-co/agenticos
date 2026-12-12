@@ -319,6 +319,23 @@ async def test_an_answer_that_is_not_a_calendar_is_unreadable(
 
 
 @pytest.mark.parametrize(
+    "answer",
+    [{"calendars": {}}, {"calendars": {"anna@example.com": {"busy": []}}}],
+)
+async def test_a_google_answer_without_the_primary_calendar_is_unreadable(
+    monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock, answer: dict
+) -> None:
+    """Codex on #3945: the calendar asked about missing from the answer raised a
+    `KeyError`, which ended the sweep for every other person still being read."""
+    kept[(ORG, ANNA)] = _at(25)
+    _answers(monkeypatch, answer)
+
+    assert await _read(GOOGLE) == "unreadable"
+
+    assert kept == {(ORG, ANNA): _at(25)}
+
+
+@pytest.mark.parametrize(
     "calendar,answer",
     [
         (
