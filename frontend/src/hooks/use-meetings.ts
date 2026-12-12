@@ -151,8 +151,9 @@ export async function followChat(
   if (!read) return getChat(id);
   const open = read.findIndex((message) => !settled(message));
   const kept = open === -1 ? read : read.slice(0, open);
-  if (!kept.length) return getChat(id);
-  return [...kept, ...(await getChat(id, kept[kept.length - 1].seq))];
+  const last = kept.at(-1);
+  if (!last) return getChat(id);
+  return [...kept, ...(await getChat(id, last.seq))];
 }
 
 /**

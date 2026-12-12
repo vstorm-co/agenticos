@@ -43,8 +43,8 @@ from app.services.meetings import (
     transcripts,
 )
 from app.services.meetings._audio import AudioClip
-from app.services.meetings.records import MeetingRecordService
 from app.services.meetings._bot import BotOutcome, CaptionLine
+from app.services.meetings.records import MeetingRecordService
 from app.services.speech_to_text_settings import ResolvedSpeechToText
 from app.services.transcription import TranscriptionResult, TranscriptionService
 from app.worker.jobs import RunMeetingBot, TranscribeMeeting, TranscribeMeetingAudio

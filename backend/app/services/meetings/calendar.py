@@ -517,7 +517,7 @@ class MeetingCalendarService:
         # an active bot wins over one skipped or called off.
         due: dict[tuple[str, datetime], CalendarEvent] = {}
         # The joins were read for these occurrences, so each has its event.
-        for key, join in sorted(joins.items(), key=lambda item: item[1].status in _ACTIVE):
+        for key in sorted(joins, key=lambda key: joins[key].status in _ACTIVE):
             event = read.occurrences[key]
             due[_call_of(event.url, event.starts_at)] = event
         shown = [due.get(_call_of(event.url, event.starts_at), event) for event in read.events]

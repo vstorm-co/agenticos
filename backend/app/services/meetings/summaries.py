@@ -772,14 +772,17 @@ async def _record(
             state=CandidateState.PROPOSED.value,
         )
         # The same action as a task already on the board is that task, once.
-        if task.on_board is not None and task.on_board <= len(material.on_board):
-            if task.on_board not in linked:
-                linked.add(task.on_board)
-                earlier = material.on_board[task.on_board - 1]
-                candidate.state = CandidateState.ADDED.value
-                candidate.task_id = earlier.task_id
-                candidate.task_table_id = earlier.task_table_id
-                candidate.decided_by_user_id = earlier.decided_by_user_id
+        if (
+            task.on_board is not None
+            and task.on_board <= len(material.on_board)
+            and task.on_board not in linked
+        ):
+            linked.add(task.on_board)
+            earlier = material.on_board[task.on_board - 1]
+            candidate.state = CandidateState.ADDED.value
+            candidate.task_id = earlier.task_id
+            candidate.task_table_id = earlier.task_table_id
+            candidate.decided_by_user_id = earlier.decided_by_user_id
         candidates.append(candidate)
     return await meeting_repo.add_candidates(db, candidates)
 

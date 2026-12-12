@@ -41,8 +41,8 @@ from app.db.models.organization import Organization
 from app.repositories import meeting_repo, personal_data_repo
 from app.schemas.meeting import MeetingErase
 from app.services.meetings import MeetingService
-from app.services.meetings.records import MeetingRecordService
 from app.services.meetings import transcripts as transcripts_module
+from app.services.meetings.records import MeetingRecordService
 from app.services.meetings.service import TRANSCRIPT_ERASED_ERROR
 from app.services.meetings.transcripts import audio_prefix
 from app.services.retention import RetentionService

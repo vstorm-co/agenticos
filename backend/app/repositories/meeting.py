@@ -1143,7 +1143,7 @@ async def members_by_email(
             User.is_active.is_(True),
         )
     )
-    return {email: user_id for email, user_id in result.tuples()}
+    return dict(result.tuples().all())
 
 
 async def is_member(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> bool:
