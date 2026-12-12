@@ -55,7 +55,7 @@ import hashlib
 import json
 import logging
 from collections import Counter
-from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
@@ -1293,6 +1293,12 @@ class PausedRunState(BaseModel):
         description="The decision that queued this park's server-owned channel continuation",
     )
     selected_project_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    stopped_plans: list[UUID] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description="Approved plans a step of which failed before the park; they cover "
+        "nothing after it",
+    )
     selected_project_generation: UUID | None = None
     selected_execution_target: ProjectExecutionTarget | None = None
     project_context_observed: bool = False
@@ -1559,6 +1565,10 @@ class ApprovalChannel:
     plan may stand in for, and the plan card told the person before they clicked.
     `PlanCoordinator` decides when each covered step may run."""
 
+    stopped_plans: set[UUID] = field(default_factory=set)
+    """Plans whose step failed earlier in this run, kept across a park, and the
+    set the coordinator adds this run's failures to, which the park stores."""
+
     _plans: PlanCoordinator | None = field(init=False, repr=False)
 
     requested: list[ParkedApproval] = field(default_factory=list)
@@ -1573,7 +1583,11 @@ class ApprovalChannel:
     """
 
     def __post_init__(self) -> None:
-        self._plans = None if self.plan_consent is None else PlanCoordinator(self.plan_consent)
+        self._plans = (
+            None
+            if self.plan_consent is None
+            else PlanCoordinator(self.plan_consent, stopped=self.stopped_plans)
+        )
 
     async def live(
         self,
@@ -5023,6 +5037,7 @@ class AgentRunnerService:
         already_spent: dict[str, DelegationSpend],
         already_started: dict[str, datetime | None],
         already_continuing: dict[str, str | None],
+        already_stopped_plans: Collection[UUID] = (),
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
         local: LocalTarget | None = None,
         project_execution_target: ProjectExecutionTarget | None = None,
@@ -6310,6 +6325,7 @@ class AgentRunnerService:
             decided=decided,
             # One entry per delegation the run parked inside, nested ones included.
             continuing=dict(already_continuing),
+            stopped_plans=set(already_stopped_plans),
             tool_consent=(
                 tool_consent
                 if approval_mode is ApprovalMode.FOLLOW_AGENT
@@ -8851,6 +8867,7 @@ class AgentRunnerService:
                     for specialist in prepared.stash.registered.get(None, [])
                 ],
                 "plan": plan,
+                "stopped_plans": sorted(prepared.approvals.stopped_plans, key=str),
                 "generated_files": sorted(prepared.built.deps.generated_files),
                 "code_checkpoints": dict(prepared.built.deps.code_continuations.checkpoints),
                 "selected_project_id": None
@@ -9714,6 +9731,7 @@ class AgentRunnerService:
             already_spent=plan.spent,
             already_started=plan.started,
             already_continuing=plan.continuing,
+            already_stopped_plans=state.stopped_plans,
             # The specialists each level kept before it parked, rebuilt into that
             # level's fresh registry before the replay so `task` reaches them again.
             # `None` is the run's own agent, off the flat state list; a nested

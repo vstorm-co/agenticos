@@ -312,6 +312,31 @@ class TestOneStepAtATime:
         assert isinstance(await channel(_request(call="second")), ApprovalPending)
         assert channel.requested[1].plan_approval_id is None
 
+    async def test_a_plan_stopped_before_a_park_stays_stopped_after_it(self) -> None:
+        """Approving the step that asked after a failure must not restore the plan for
+        the steps after it: the park stores the stopped plan and the resume seeds it."""
+        person, plan = uuid.uuid4(), uuid.uuid4()
+        before = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=AsyncMock(return_value=PlanGrant(person, plan)),
+        )
+        first = await before(_request(call="first"))
+        assert isinstance(first, ApprovalGranted) and first.on_result is not None
+        first.on_result(None)
+        assert before.stopped_plans == {plan}
+
+        resumed = ApprovalChannel(
+            organization_id=before.organization_id,
+            agent_id=before.agent_id,
+            run_id=before.run_id,
+            plan_consent=AsyncMock(return_value=PlanGrant(person, plan)),
+            stopped_plans=set(before.stopped_plans),
+        )
+        assert isinstance(await resumed(_request(call="third")), ApprovalPending)
+        assert resumed.requested[0].plan_approval_id is None
+
     async def test_a_step_that_worked_lets_the_next_run(self) -> None:
         channel = self._channel()
         first = await channel(_request(call="first"))

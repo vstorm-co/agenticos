@@ -13308,6 +13308,21 @@ def test_project_selection_is_saved_in_server_owned_paused_state(project_id):
     )
 
 
+def test_a_park_keeps_the_plans_a_failed_step_stopped() -> None:
+    prepared = _prepared()
+    stopped = uuid.uuid4()
+    prepared.approvals.stopped_plans = {stopped}
+
+    parked = AgentRunnerService._parked_tree(
+        prepared, PausedRunState(messages=[], tool_call_ids={}), []
+    )
+
+    stored = PausedRunState.model_validate_json(parked.model_dump_json())
+    assert stored.stopped_plans == [stopped]
+    # Nothing stopped is left out of the stored state, which older parks lack too.
+    assert "stopped_plans" not in PausedRunState(messages=[], tool_call_ids={}).model_dump()
+
+
 def test_both_run_surfaces_persist_code_checkpoints_in_the_common_park_hook() -> None:
     from app.agents.code_checkpoint import CodeCheckpoint, CodeContinuations, CodeHostCall
 

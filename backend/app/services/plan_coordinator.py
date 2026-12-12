@@ -29,6 +29,11 @@ class PlanCoordinator:
 
     consent: PlanConsent
 
+    stopped: set[UUID] = field(default_factory=set)
+    """Plans a step of which failed in this run. Their later steps ask the person
+    again, who sees what failed. A parked run keeps them across its park, so
+    approving one step after a failure never restores the plan for the others."""
+
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
     """Serialises plan grants: a plan step is counted used only once its entry is
     recorded, and `consent` awaits the database in between, so two gated calls in
@@ -37,10 +42,6 @@ class PlanCoordinator:
     _running: dict[UUID, asyncio.Event] = field(default_factory=dict, repr=False)
     """The plan whose step is running now, set once it has settled. A plan's steps
     run one at a time: the next waits for the one before (#3959 review)."""
-
-    _stopped: set[UUID] = field(default_factory=set, repr=False)
-    """Plans a step of which failed in this run. Their later steps ask the person
-    again, who sees what failed."""
 
     async def admit(
         self,
@@ -64,7 +65,7 @@ class PlanCoordinator:
                 granted = None
                 if eligible:
                     grant = await self.consent(request, uses)
-                    if grant is not None and grant.plan_approval_id not in self._stopped:
+                    if grant is not None and grant.plan_approval_id not in self.stopped:
                         running = self._running.get(grant.plan_approval_id)
                         if running is None:
                             granted = grant
@@ -78,7 +79,7 @@ class PlanCoordinator:
     def settled(self, plan_approval_id: UUID, result: object | None) -> None:
         """A plan step ran: stop the plan if it failed, and let its next step go."""
         if step_failed(result):
-            self._stopped.add(plan_approval_id)
+            self.stopped.add(plan_approval_id)
         running = self._running.pop(plan_approval_id, None)
         if running is not None:
             running.set()
