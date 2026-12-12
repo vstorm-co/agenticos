@@ -225,8 +225,22 @@ def _plan(mapping: list[str | None], columns: list[ColumnDef], zone: tzinfo) -> 
     return plan
 
 
-# A line and its end, as the browser's parser reads them: `\r\n`, `\n` or a lone `\r`.
-_LINE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)")
+# A line's end, as the browser's parser reads them: `\r\n`, `\n` or a lone `\r`.
+_LINE_END = re.compile(rb"\r\n|\r|\n")
+
+
+def _lines(window: bytes) -> tuple[list[bytes], bytes]:
+    """Each line in `window` with its end, and what follows the last end.
+
+    One pass over the ends: matching whole lines instead rescans a long line with
+    no end from every byte of it, which on a 512 KiB window stalls the worker.
+    """
+    lines: list[bytes] = []
+    start = 0
+    for end in _LINE_END.finditer(window):
+        lines.append(window[start : end.end()])
+        start = end.end()
+    return lines, window[start:]
 
 
 class _Incomplete(Exception):
@@ -243,8 +257,7 @@ def _rows(
     handed out when it yields a row are exactly that row's. A window that does not
     reach the end of the file holds a last line cut short, which is never handed out.
     """
-    lines: list[bytes] = _LINE.findall(window)
-    rest = window[sum(len(line) for line in lines) :]
+    lines, rest = _lines(window)
     if at_end:
         if rest:
             lines.append(rest)
@@ -382,7 +395,10 @@ class ImportOperations(Operations):
         ):
             raise ConflictError(message="The table is already importing a file")
         await self._clear_ended(table)
-        await quotas.enforce_record_count(self.db, ctx, table)
+        # A full table still takes updates; each row that would add a record meets
+        # the record quota when it is written.
+        if not data.update_existing:
+            await quotas.enforce_record_count(self.db, ctx, table)
         row = await table_import_repo.add(
             self.db,
             TableImport(

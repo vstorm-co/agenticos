@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.schemas.virtual_table import ColumnDef, OptionDef
-from app.services.virtual_tables.imports import _rows, csv_cell
+from app.services.virtual_tables.imports import _lines, _rows, csv_cell
 from app.services.virtual_tables.types import CellProblem
 
 OPEN = uuid.uuid4()
@@ -151,6 +151,24 @@ def test_a_cell_longer_than_csvs_default_limit_is_read():
 
     assert [row for row, _ in rows] == [["title", "payload"], ["Ada", payload]]
     assert problem is None
+
+
+def test_lines_keep_their_ends_and_hand_back_what_follows_the_last():
+    assert _lines(b"a\r\nb\rc\nd") == ([b"a\r\n", b"b\r", b"c\n"], b"d")
+    assert _lines(b"") == ([], b"")
+
+
+def test_a_long_row_cut_by_the_window_edge_is_split_in_one_pass():
+    # Codex on #3959: matching whole lines rescanned an unterminated one from every
+    # byte, which took seconds for tens of kilobytes.
+    window = b"title,payload\nAda," + b"x" * 4 * 1024 * 1024
+
+    lines, rest = _lines(window)
+
+    assert lines == [b"title,payload\n"]
+    assert len(rest) == 4 * 1024 * 1024 + 4
+    rows, problem = _rows(window, delimiter=",", at_end=False)
+    assert ([row for row, _ in rows], problem) == ([["title", "payload"]], None)
 
 
 @pytest.fixture

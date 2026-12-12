@@ -265,6 +265,16 @@ async def test_the_file_stops_where_the_table_is_full(db, storage, monkeypatch):
         await service.start_import(
             ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=4, mapping=_mapping(table))
         )
+    # Codex on #3959: updates need no room, and a row that would add a record
+    # still meets the quota when it is written.
+    update = await service.start_import(
+        ctx,
+        table.id,
+        ImportCreate(
+            file_name="o.csv", size_bytes=4, mapping=_mapping(table), update_existing=True
+        ),
+    )
+    assert update.state == "uploading"
 
 
 async def test_a_file_that_is_not_utf8_stops_at_the_line_that_is_not(db, storage):
