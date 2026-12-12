@@ -9377,7 +9377,7 @@
       "prefArtifactShareRequestedTrigger": "Có người yêu cầu mở hoặc chia sẻ một trang bạn sở hữu, hoặc thay đổi dữ liệu mà nó hiển thị.",
       "agentContext": {
         "title": "Những gì agent của bạn biết về bạn",
-        "description": "Mọi agent đọc thông tin này ở đầu mỗi hội thoại, nên bạn không cần lặp lại trong chat.",
+        "description": "Mọi agent đọc thông tin này ở đầu mỗi hội thoại, nên bạn không cần lặp lại trong chat. Thành viên trong tổ chức của bạn cũng thấy vai trò và giờ địa phương của bạn trên thẻ của bạn.",
         "role": "Vai trò của bạn",
         "rolePlaceholder": "Trưởng phòng kinh doanh",
         "about": "Bạn làm việc về gì",
@@ -31004,5 +31004,37 @@
     "away": "Vắng mặt đến {until}",
     "offline": "Ngoại tuyến",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Xem thẻ của {name}",
+    "failed": "Không tải được thẻ này.",
+    "localTime": "{time} giờ địa phương",
+    "sharedProjects": "Dự án chung",
+    "noSharedProjects": "Không có dự án nào cả hai cùng làm.",
+    "moreProjects": "{count, plural, other {và # dự án khác}}"
+  },
+  "myStatus": {
+    "title": "Trạng thái",
+    "focusHour": "Tập trung trong một giờ",
+    "awayTomorrow": "Vắng mặt đến {time} ngày mai",
+    "custom": "Tùy chỉnh…",
+    "clear": "Xóa trạng thái",
+    "failed": "Không đổi được trạng thái của bạn.",
+    "dialogTitle": "Đặt trạng thái",
+    "dialogDescription": "Đồng nghiệp thấy trạng thái này trên ảnh đại diện của bạn cho đến khi hết hạn, dù bạn có mở console hay không.",
+    "state": "Trạng thái",
+    "focus": "Tập trung",
+    "away": "Vắng mặt",
+    "until": "Đến",
+    "untilHint": "Theo múi giờ của bạn, {zone}. Tập trung kéo dài tối đa 24 giờ, vắng mặt tối đa 30 ngày.",
+    "text": "Bạn đang làm gì (không bắt buộc)",
+    "textPlaceholder": "Quay lại lúc 15 giờ",
+    "submit": "Đặt trạng thái",
+    "problems": {
+      "invalid": "Hãy chọn ngày và giờ.",
+      "past": "Hãy chọn thời điểm chưa qua.",
+      "focusTooLong": "Tập trung kéo dài tối đa 24 giờ.",
+      "awayTooLong": "Vắng mặt kéo dài tối đa 30 ngày."
+    }
   }
 }

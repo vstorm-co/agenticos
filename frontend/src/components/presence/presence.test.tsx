@@ -8,6 +8,7 @@ import { useOrgStore } from "@/stores";
 
 const http = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: http }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 
 /** Noon on the day of the tests, in the machine's own time zone. */
 const NOW = new Date(2026, 11, 9, 12, 0);
@@ -122,6 +123,34 @@ describe("Presence for a person", () => {
     );
 
     expect(dot(await settled("available"))).toHaveClass("ring-card");
+  });
+});
+
+describe("Presence with a card", () => {
+  it("makes the face open the person's card, and still says whether they can be reached", async () => {
+    answer({ state: "available" });
+    draw(
+      <Presence kind="person" userId="anna" card={{ name: "Anna Nowak" }}>
+        {face()}
+      </Presence>,
+    );
+
+    await settled("available");
+    const button = screen.getByRole("button", { name: "Show Anna Nowak's card" });
+    expect(button).toHaveAccessibleDescription("Available");
+    expect(button).toContainElement(screen.getByTestId("face"));
+  });
+
+  it("leaves the face alone where it is not asked for, such as in a menu row", async () => {
+    answer({ state: "available" });
+    draw(
+      <Presence kind="person" userId="anna">
+        {face()}
+      </Presence>,
+    );
+
+    await settled("available");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 

@@ -9,6 +9,7 @@ import type { ChatPerson } from "@/types";
 
 const http = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: http }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 
 function person(id: string, name: string): ChatPerson {
   return { user_id: id, name, has_avatar: false, avatar_color: null };
@@ -48,10 +49,12 @@ describe("ChatRoomBar", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("names the one other person here and asks nothing of them", () => {
+  it("names the one other person here, offering their card and nothing else", () => {
     render(<ChatRoomBar present={[ME, person("a", "Anna")]} meId="me" />);
     expect(screen.getByText("Anna is here too")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(
+      screen.getAllByRole("button").map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Show Anna's card"]);
   });
 
   it("counts a crowd past its faces", () => {

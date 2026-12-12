@@ -8587,7 +8587,7 @@
       "prefArtifactShareRequestedTrigger": "Jemand bittet darum, eine Ihrer Seiten zu öffnen oder zu teilen, oder ändert die Daten, die sie zeigt.",
       "agentContext": {
         "title": "Was Ihre Agents über Sie wissen",
-        "description": "Jeder Agent liest das zu Beginn eines Gesprächs, damit Sie es im Chat nie wiederholen müssen.",
+        "description": "Jeder Agent liest das zu Beginn eines Gesprächs, damit Sie es im Chat nie wiederholen müssen. Mitglieder Ihrer Organisation sehen Ihre Rolle und Ihre Ortszeit außerdem auf Ihrer Karte.",
         "role": "Ihre Rolle",
         "rolePlaceholder": "Vertriebsleitung",
         "about": "Woran Sie arbeiten",
@@ -30318,5 +30318,37 @@
     "away": "Abwesend bis {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Karte von {name} anzeigen",
+    "failed": "Diese Karte konnte nicht geladen werden.",
+    "localTime": "{time} Ortszeit",
+    "sharedProjects": "Gemeinsame Projekte",
+    "noSharedProjects": "Keine Projekte, an denen Sie beide arbeiten.",
+    "moreProjects": "{count, plural, one {und # weiteres} other {und # weitere}}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Fokus für eine Stunde",
+    "awayTomorrow": "Abwesend bis morgen, {time}",
+    "custom": "Eigener…",
+    "clear": "Status entfernen",
+    "failed": "Ihr Status konnte nicht geändert werden.",
+    "dialogTitle": "Status festlegen",
+    "dialogDescription": "Andere sehen ihn an Ihrem Profilbild, bis er endet, auch wenn Ihre Konsole geschlossen ist.",
+    "state": "Status",
+    "focus": "Fokus",
+    "away": "Abwesend",
+    "until": "Bis",
+    "untilHint": "In Ihrer Zeitzone, {zone}. Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage.",
+    "text": "Was Sie gerade tun (optional)",
+    "textPlaceholder": "Ab 15 Uhr zurück",
+    "submit": "Status festlegen",
+    "problems": {
+      "invalid": "Wählen Sie ein Datum und eine Uhrzeit.",
+      "past": "Wählen Sie einen Zeitpunkt, der noch nicht vorbei ist.",
+      "focusTooLong": "Fokus dauert höchstens 24 Stunden.",
+      "awayTooLong": "Abwesend dauert höchstens 30 Tage."
+    }
   }
 }

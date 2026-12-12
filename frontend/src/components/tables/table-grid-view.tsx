@@ -252,6 +252,7 @@ export function TableGridView({
     if (column.system === "created_by" || column.system === "updated_by") {
       return (
         <RecordSourceBadge
+          card
           principalId={record[column.system]}
           source={column.system === "created_by" ? record.created_source : record.updated_source}
         />

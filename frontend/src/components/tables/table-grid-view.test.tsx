@@ -20,6 +20,22 @@ vi.mock("@/lib/api-client", async () => {
 const deleteLater = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-deferred-delete", () => ({ useDeferredDelete: () => deleteLater }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// Marks where a face would open a card; the card itself is `people/person-card-trigger`'s.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children, card }: { children: ReactNode; card?: { name: string } }) => (
+    <span data-card={card?.name}>{children}</span>
+  ),
+}));
+vi.mock("@/hooks/use-table-principals", async () => ({
+  ...(await vi.importActual<typeof import("@/hooks/use-table-principals")>(
+    "@/hooks/use-table-principals",
+  )),
+  useTablePrincipals: () => ({
+    items: [{ kind: "user", id: "u2", name: "Anna Nowak" }],
+    isLoading: false,
+    error: null,
+  }),
+}));
 
 const columns: ColumnDef[] = [
   {
@@ -100,6 +116,36 @@ describe("TableGridView", () => {
     expect(screen.getByRole("columnheader", { name: /^Created$/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Edit created_at" })).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Last updated" })).toBeVisible();
+  });
+
+  it("opens a writer's card from Created by, but not from inside an editable person cell", () => {
+    const owner: ColumnDef = {
+      id: "c3",
+      label: "Owner",
+      type: "user",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    const written: RecordRead = {
+      id: "r1",
+      table_id: "t1",
+      external_id: null,
+      schema_version: 1,
+      values: { c1: "Ada", c3: "u2" },
+      revision: 1,
+      created_at: "2026-09-23T00:00:00Z",
+      created_by: "u1",
+      created_source: { kind: "user", id: "u1", name: "Jordan" },
+    };
+    renderEditable({ columns: [...columns, owner, ...TABLE_SYSTEM_COLUMNS], records: [written] });
+
+    const cards = [...document.querySelectorAll("[data-card]")];
+    expect(cards.map((face) => face.getAttribute("data-card"))).toEqual(["Jordan"]);
+    const cell = screen.getByRole("button", { name: "Edit Owner" });
+    expect(cell).toHaveTextContent("Anna Nowak");
+    expect(cell.querySelector("[data-card]")).toBeNull();
   });
 
   it("heads every column with its type's icon, system columns included", () => {

@@ -22,7 +22,9 @@ beforeEach(() => {
 // Presence reads the server through the query layer, which this test does not mount;
 // what each dot shows is covered in `components/presence/presence.test.tsx`.
 vi.mock("@/components/presence/presence", () => ({
-  Presence: ({ children }: { children: React.ReactNode }) => children,
+  Presence: ({ children, card }: { children: React.ReactNode; card?: { name: string } }) => (
+    <span data-card={card?.name}>{children}</span>
+  ),
 }));
 vi.mock("@/hooks/use-table-principals", () => ({
   useTableAssignees: () => ({
@@ -133,6 +135,27 @@ it("renders stored identities without an editor, including an unavailable refere
   render(<PrincipalBadges value={["a", "unknown"]} kind="user" />);
   expect(screen.getByText("Anna Nowak")).toBeVisible();
   expect(screen.getByText("Unavailable")).toBeVisible();
+});
+
+it("puts no card on a face inside the field or its choices, where the click is the field's", async () => {
+  // The field's trigger and each choice are buttons already, and the badges a
+  // grid cell or a board card draws sit inside theirs, so a face there opens nothing.
+  const { container } = render(
+    <>
+      <Cell multiple />
+      <PrincipalBadges value={["b"]} kind="user" />
+    </>,
+  );
+  await userEvent.click(screen.getByRole("combobox"));
+  await userEvent.click(
+    within(screen.getByRole("listbox")).getByRole("option", { name: "Anna Nowak" }),
+  );
+
+  // The choices stay open beside the field, so both are on the page here; the
+  // open list is modal, which hides the field from the accessibility tree.
+  expect(screen.getByRole("combobox", { hidden: true })).toHaveTextContent("Anna Nowak");
+  expect(screen.getByRole("option", { name: "Anna Nowak" })).toBeVisible();
+  expect(container.ownerDocument.querySelectorAll("[data-card]")).toHaveLength(0);
 });
 it("moves between directory choices with the keyboard and closes a selection", async () => {
   render(<Cell />);

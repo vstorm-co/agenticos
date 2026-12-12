@@ -4104,7 +4104,7 @@
       "prefArtifactShareRequestedTrigger": "Birisi sahibi olduğunuz sayfayı açmayı veya paylaşmayı ister ya da sayfanın gösterdiği verileri değiştirir.",
       "agentContext": {
         "title": "Agentlarınızın sizin hakkınızda bildikleri",
-        "description": "Her agent bunu konuşmanın başında okur; böylece sohbette tekrar tekrar anlatmanız gerekmez.",
+        "description": "Her agent bunu konuşmanın başında okur; böylece sohbette tekrar tekrar anlatmanız gerekmez. Kuruluşunuzun üyeleri de rolünüzü ve yerel saatinizi kartınızda görür.",
         "role": "Rolünüz",
         "rolePlaceholder": "Satış Direktörü",
         "about": "Üzerinde çalıştıklarınız",
@@ -27774,5 +27774,37 @@
     "away": "{until} tarihine kadar uzakta",
     "offline": "Çevrimdışı",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "{name} kartını göster",
+    "failed": "Bu kart yüklenemedi.",
+    "localTime": "Yerel saat {time}",
+    "sharedProjects": "Ortak projeler",
+    "noSharedProjects": "İkinizin birlikte çalıştığı proje yok.",
+    "moreProjects": "{count, plural, one {ve # tane daha} other {ve # tane daha}}"
+  },
+  "myStatus": {
+    "title": "Durum",
+    "focusHour": "Bir saat odak",
+    "awayTomorrow": "Yarın {time} saatine kadar uzakta",
+    "custom": "Özel…",
+    "clear": "Durumu temizle",
+    "failed": "Durumunuz değiştirilemedi.",
+    "dialogTitle": "Durum belirle",
+    "dialogDescription": "Sona erene kadar iş arkadaşlarınız bunu avatarınızda görür; konsol açık olsun ya da olmasın.",
+    "state": "Durum",
+    "focus": "Odak",
+    "away": "Uzakta",
+    "until": "Bitiş",
+    "untilHint": "Saat diliminizde, {zone}. Odak en fazla 24 saat, uzakta en fazla 30 gün sürer.",
+    "text": "Ne yapıyorsunuz (isteğe bağlı)",
+    "textPlaceholder": "15.00'te dönerim",
+    "submit": "Durumu ayarla",
+    "problems": {
+      "invalid": "Bir tarih ve saat seçin.",
+      "past": "Henüz geçmemiş bir saat seçin.",
+      "focusTooLong": "Odak en fazla 24 saat sürer.",
+      "awayTooLong": "Uzakta en fazla 30 gün sürer."
+    }
   }
 }

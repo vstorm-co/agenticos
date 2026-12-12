@@ -12,10 +12,15 @@ import type { SharingResourceType } from "@/types/sharing";
 export const qk = {
   presence: {
     /** One person's presence in one organization, whoever reads it: what their arrival marks stale. */
-    of: (organizationId: string, userId: string | null) =>
+    of: (organizationId: string | null, userId: string | null) =>
       ["presence", organizationId, userId] as const,
     person: (organizationId: string | null, userId: string, subjectId: string | null) =>
       ["presence", organizationId, userId, subjectId] as const,
+  },
+  people: {
+    /** A member's card, as one reader in one organization sees it. */
+    card: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["people", organizationId, userId, subjectId] as const,
   },
   currencies: {
     all: () => ["currencies"] as const,

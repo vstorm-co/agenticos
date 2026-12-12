@@ -21,6 +21,7 @@ import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { RoundedCost } from "./message-cost";
+import { PersonCardTrigger } from "@/components/people/person-card-trigger";
 import { PersonFace } from "./person-face";
 import { ReplyQuote, replyExcerpt } from "./reply-quote";
 import { YouFace } from "./you-face";
@@ -234,7 +235,9 @@ export const MessageItem = memo(function MessageItem({
       )}
     >
       {teammate ? (
-        <PersonFace person={teammate} className="h-full w-full text-[10px]" />
+        <PersonCardTrigger userId={teammate.user_id} name={teammate.name} className="h-full w-full">
+          <PersonFace person={teammate} className="h-full w-full text-[10px]" />
+        </PersonCardTrigger>
       ) : former ? (
         <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
           <UserRound className="h-3.5 w-3.5" aria-hidden />

@@ -34,3 +34,23 @@ export async function fetchPeoplePresence(userIds: string[]): Promise<PersonPres
   });
   return personPresenceListSchema.parse(answer).items;
 }
+
+/** A status a person sets by hand. Available and Offline are worked out, never set. */
+export type StatusState = "focus" | "away";
+
+export interface StatusUpdate {
+  state: StatusState;
+  /** An instant with an offset; Focus ends within 24 hours, Away within 30 days. */
+  until: string;
+  text: string | null;
+}
+
+/** Set the caller's own status in the active organization, and answer what colleagues now see. */
+export async function setMyStatus(update: StatusUpdate): Promise<PersonPresence> {
+  return personPresenceSchema.parse(await apiClient.put<unknown>("/me/status", update));
+}
+
+/** Clear the caller's own status in the active organization. */
+export async function clearMyStatus(): Promise<void> {
+  await apiClient.delete("/me/status");
+}

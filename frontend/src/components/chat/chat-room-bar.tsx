@@ -23,7 +23,7 @@ interface ChatRoomBarProps {
  *
  * Drawn only when somebody else is: a chat the reader has to themselves needs no
  * bar saying so. Each face carries the person's presence, so somebody here in
- * focus shows it the way they do everywhere else. Sharing with somebody new is the chat menu's: an Invite
+ * focus shows it the way they do everywhere else, and opens their card. Sharing with somebody new is the chat menu's: an Invite
  * beside the people already here read as inviting them again.
  */
 export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
@@ -42,19 +42,24 @@ export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
         className,
       )}
     >
-      <span className="flex shrink-0 items-center" aria-hidden>
+      <span className="flex shrink-0 items-center">
         {shown.map((person, index) => (
           <Presence
             key={person.user_id}
             kind="person"
             userId={person.user_id}
+            card={{ name: person.name }}
             className={cn(index > 0 && "-ml-1.5")}
           >
             <PersonFace person={person} className="ring-background h-6 w-6 text-[9px] ring-2" />
           </Presence>
         ))}
         {more > 0 && (
-          <span className="bg-muted text-muted-foreground ring-background -ml-1.5 grid h-6 min-w-6 place-items-center rounded-full px-1 text-[10px] font-medium ring-2">
+          // The sentence beside it already says how many are here.
+          <span
+            aria-hidden
+            className="bg-muted text-muted-foreground ring-background -ml-1.5 grid h-6 min-w-6 place-items-center rounded-full px-1 text-[10px] font-medium ring-2"
+          >
             {t("more", { count: more })}
           </span>
         )}

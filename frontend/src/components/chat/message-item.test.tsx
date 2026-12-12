@@ -979,6 +979,18 @@ describe("what a person attached", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
   });
 
+  it("opens a teammate's card from their face, and not the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    expect(screen.getByRole("button", { name: "Show Anna's card" })).toBeInTheDocument();
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(screen.queryByRole("button", { name: /card/ })).toBeNull();
+  });
+
   it("offers Reply on a stored message, and quotes what a reply answers", async () => {
     useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
     const { unmount } = item({

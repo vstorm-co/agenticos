@@ -1,5 +1,5 @@
 ---
-source_sha: "4a45d351d170"
+source_sha: "bd5797f443d3"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1250,7 +1250,11 @@ Solo el propietario puede compartir un chat. El chat de un proyecto se comparte 
 
 La cara de una persona lleva un punto que indica si se le puede contactar ahora. Verde significa **Disponible**: tiene la consola abierta. Un punto oscuro significa **Concentración** y un anillo gris hueco, **Ausente**; ambos los fija la propia persona con una hora de fin y duran hasta entonces, incluso sin conexión. Sin punto significa **Desconectado**: nadie ha visto su consola en cinco minutos. Un lector de pantalla lee el estado, su hora de fin y la línea de texto de la persona.
 
-El punto aparece en las caras de la parte superior de un chat compartido, en el menú `@`, en los chats de un proyecto y en un registro de tabla escrito por una persona. En el menú `@`, las personas disponibles aparecen primero. Una llegada o un cambio de estado se ve al instante; la desconexión, en menos de un minuto. Los agents conservan el punto descrito en [Tus agents en la barra lateral](#agents-sidebar).
+El punto aparece en las caras de la parte superior de un chat compartido, en el menú `@`, en los chats de un proyecto, en un registro de tabla escrito por una persona, en la cara de la ficha de una persona y en tu propia cara al pie de la barra lateral. En el menú `@`, las personas disponibles aparecen primero. Una llegada o un cambio de estado se ve al instante; la desconexión, en menos de un minuto. Los agents conservan el punto descrito en [Tus agents en la barra lateral](#agents-sidebar).
+
+Tu propio estado se fija en **Estado**, en el menú de la cuenta al pie de la barra lateral. **Concentración durante una hora** y **Ausente hasta** mañana a las nueve se fijan con un clic, según tu propio reloj. **Personalizado…** abre un diálogo para elegir Concentración o Ausente, una hora de fin en tu zona horaria y una línea de texto como «Vuelvo a las 15». La concentración dura como máximo 24 horas y la ausencia, 30 días. **Borrar estado** lo quita antes de que termine. Un estado pertenece a la organización que tienes abierta, y la opción del menú muestra el que ven ahora los demás.
+
+Haz clic en la cara de una persona para abrir su ficha: su nombre, si se le puede contactar, su rol en la organización, su puesto, la hora donde está y hasta cinco proyectos en los que trabajáis los dos, con cuántos más hay. Un proyecto aparece solo si tú mismo puedes abrirlo. La ficha se abre desde las caras de la parte superior de un chat compartido, desde la cara del autor de un mensaje, desde la cara de quien empezó un chat de un proyecto y desde un registro de tabla escrito por una persona, para los miembros que pueden ver a los miembros de la organización. El puesto y la zona horaria son los que cada persona guarda en *What your agents know about you*, en **Ajustes → Perfil**.
 
 ### Estado y el tablero de chats { #chat-board }
 

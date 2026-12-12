@@ -121,7 +121,12 @@ function useChatColumns(): Column<ProjectChat>[] {
         cell: (chat) =>
           chat.owner ? (
             <span className="flex items-center gap-2">
-              <Presence kind="person" userId={chat.owner.user_id} surface="card">
+              <Presence
+                kind="person"
+                userId={chat.owner.user_id}
+                surface="card"
+                card={{ name: chat.owner.name }}
+              >
                 <PersonFace person={chat.owner} className="h-5 w-5 text-[8px]" />
               </Presence>
               <span className="truncate">{chat.owner.name}</span>

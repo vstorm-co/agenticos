@@ -8954,7 +8954,7 @@
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
         "title": "Ce que vos agents savent de vous",
-        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat.",
+        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat. Les membres de votre organisation voient aussi votre rôle et votre heure locale sur votre fiche.",
         "role": "Votre rôle",
         "rolePlaceholder": "Responsable des ventes",
         "about": "Sur quoi vous travaillez",
@@ -29041,5 +29041,37 @@
     "away": "Absent jusqu’à {until}",
     "offline": "Hors ligne",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Afficher la fiche de {name}",
+    "failed": "Impossible de charger cette fiche.",
+    "localTime": "{time} heure locale",
+    "sharedProjects": "Projets en commun",
+    "noSharedProjects": "Aucun projet sur lequel vous travaillez tous les deux.",
+    "moreProjects": "{count, plural, one {et # autre} other {et # autres}}"
+  },
+  "myStatus": {
+    "title": "Statut",
+    "focusHour": "Concentration pendant une heure",
+    "awayTomorrow": "Absent jusqu’à demain {time}",
+    "custom": "Personnalisé…",
+    "clear": "Effacer le statut",
+    "failed": "Impossible de modifier votre statut.",
+    "dialogTitle": "Définir un statut",
+    "dialogDescription": "Vos collègues le voient sur votre avatar jusqu’à sa fin, que la console soit ouverte ou non.",
+    "state": "Statut",
+    "focus": "Concentration",
+    "away": "Absent",
+    "until": "Jusqu’à",
+    "untilHint": "Dans votre fuseau horaire, {zone}. La concentration dure 24 heures au plus, l’absence 30 jours au plus.",
+    "text": "Ce que vous faites (facultatif)",
+    "textPlaceholder": "De retour à 15 h",
+    "submit": "Définir le statut",
+    "problems": {
+      "invalid": "Choisissez une date et une heure.",
+      "past": "Choisissez une heure qui n’est pas encore passée.",
+      "focusTooLong": "La concentration dure 24 heures au plus.",
+      "awayTooLong": "L’absence dure 30 jours au plus."
+    }
   }
 }

@@ -4330,7 +4330,7 @@
       "prefMcpServerRecoveredTrigger": "Serwer, który przestał odpowiadać, wrócił, a agenci, którzy z niego korzystają, znów mają jego narzędzia.",
       "agentContext": {
         "title": "Co twoi agenci o tobie wiedzą",
-        "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie.",
+        "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie. Członkowie Twojej organizacji widzą też Twoją rolę i lokalną godzinę na Twojej karcie.",
         "role": "Twoja rola",
         "rolePlaceholder": "Szef sprzedaży",
         "about": "Nad czym pracujesz",
@@ -30771,5 +30771,37 @@
     "away": "Nieobecność do {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Pokaż kartę: {name}",
+    "failed": "Nie udało się wczytać tej karty.",
+    "localTime": "{time} czasu lokalnego",
+    "sharedProjects": "Wspólne projekty",
+    "noSharedProjects": "Nie pracujecie razem w żadnym projekcie.",
+    "moreProjects": "{count, plural, one {i jeszcze #} few {i jeszcze #} many {i jeszcze #} other {i jeszcze #}}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Skupienie na godzinę",
+    "awayTomorrow": "Nieobecność do jutra, {time}",
+    "custom": "Własny…",
+    "clear": "Wyczyść status",
+    "failed": "Nie udało się zmienić statusu.",
+    "dialogTitle": "Ustaw status",
+    "dialogDescription": "Inni widzą go przy Twoim awatarze, dopóki się nie skończy, także gdy konsola jest zamknięta.",
+    "state": "Status",
+    "focus": "Skupienie",
+    "away": "Nieobecność",
+    "until": "Do",
+    "untilHint": "W Twojej strefie czasowej, {zone}. Skupienie trwa najwyżej 24 godziny, nieobecność najwyżej 30 dni.",
+    "text": "Czym się zajmujesz (opcjonalnie)",
+    "textPlaceholder": "Wracam o 15",
+    "submit": "Ustaw status",
+    "problems": {
+      "invalid": "Wybierz datę i godzinę.",
+      "past": "Wybierz godzinę, która jeszcze nie minęła.",
+      "focusTooLong": "Skupienie trwa najwyżej 24 godziny.",
+      "awayTooLong": "Nieobecność trwa najwyżej 30 dni."
+    }
   }
 }

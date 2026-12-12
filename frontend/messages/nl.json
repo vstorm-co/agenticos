@@ -9300,7 +9300,7 @@
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
         "title": "Wat je agents over je weten",
-        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen.",
+        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen. Leden van je organisatie zien je rol en je lokale tijd ook op je kaart.",
         "role": "Je rol",
         "rolePlaceholder": "Hoofd verkoop",
         "about": "Waaraan je werkt",
@@ -30888,5 +30888,37 @@
     "away": "Afwezig tot {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Kaart van {name} tonen",
+    "failed": "Deze kaart kon niet worden geladen.",
+    "localTime": "{time} lokale tijd",
+    "sharedProjects": "Gedeelde projecten",
+    "noSharedProjects": "Geen projecten waar jullie allebei aan werken.",
+    "moreProjects": "{count, plural, one {en # meer} other {en # meer}}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus voor een uur",
+    "awayTomorrow": "Afwezig tot morgen {time}",
+    "custom": "Aangepast…",
+    "clear": "Status wissen",
+    "failed": "Je status kon niet worden gewijzigd.",
+    "dialogTitle": "Status instellen",
+    "dialogDescription": "Collega’s zien hem bij je avatar tot hij afloopt, of je de console nu open hebt of niet.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Afwezig",
+    "until": "Tot",
+    "untilHint": "In je tijdzone, {zone}. Focus duurt hoogstens 24 uur, Afwezig hoogstens 30 dagen.",
+    "text": "Waar je mee bezig bent (optioneel)",
+    "textPlaceholder": "Om 15.00 uur terug",
+    "submit": "Status instellen",
+    "problems": {
+      "invalid": "Kies een datum en een tijd.",
+      "past": "Kies een tijdstip dat nog niet voorbij is.",
+      "focusTooLong": "Focus duurt hoogstens 24 uur.",
+      "awayTooLong": "Afwezig duurt hoogstens 30 dagen."
+    }
   }
 }

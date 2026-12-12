@@ -9416,7 +9416,7 @@
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
         "title": "What your agents know about you",
-        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat.",
+        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat. Members of your organization also see your role and your local time on your card.",
         "role": "Your role",
         "rolePlaceholder": "Head of sales",
         "about": "What you work on",
@@ -31004,5 +31004,37 @@
     "away": "Away until {until}",
     "offline": "Offline",
     "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Show {name}'s card",
+    "failed": "Could not load this card.",
+    "localTime": "{time} local time",
+    "sharedProjects": "Projects you share",
+    "noSharedProjects": "No projects you both work in.",
+    "moreProjects": "{count, plural, other {and # more}}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus for an hour",
+    "awayTomorrow": "Away until {time} tomorrow",
+    "custom": "Custom…",
+    "clear": "Clear status",
+    "failed": "Could not change your status.",
+    "dialogTitle": "Set a status",
+    "dialogDescription": "Colleagues see it on your face until it ends, whether or not you have the console open.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Away",
+    "until": "Until",
+    "untilHint": "In your time zone, {zone}. Focus lasts up to 24 hours, Away up to 30 days.",
+    "text": "What you are doing (optional)",
+    "textPlaceholder": "Back at 3",
+    "submit": "Set status",
+    "problems": {
+      "invalid": "Choose a date and a time.",
+      "past": "Choose a time that has not passed yet.",
+      "focusTooLong": "Focus lasts at most 24 hours.",
+      "awayTooLong": "Away lasts at most 30 days."
+    }
   }
 }
