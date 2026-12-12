@@ -1131,11 +1131,23 @@ describe("what can be done with a message", () => {
     expect(row).toContainElement(document.activeElement as HTMLElement);
   });
 
-  it("puts the row on the message's corner, held in view down a long message", () => {
+  it("puts the row on the author's line, at the far end from the name", () => {
     item({ conversationId: "c-1" }, { continuesTurn: true });
     const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
-    expect(row).toHaveClass("absolute", "right-2");
-    expect(row.parentElement).toHaveClass("sticky");
+    expect(row).toHaveClass("absolute", "top-0", "right-0");
+  });
+
+  it("hangs the row from the left of the reader's own message, opening rightwards", async () => {
+    useAuthStore.setState({
+      user: { id: "u-1", email: "k@example.com", full_name: "Kacper" } as never,
+    });
+    item({ role: "user", conversationId: "c-1", userId: "u-1" } as never);
+    const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
+    expect(row).toHaveClass("left-0");
+    await userEvent.click(screen.getByRole("button", { name: "Add a reaction" }));
+    expect(
+      screen.getByRole("button", { name: "React with 👍" }).closest("[data-align]"),
+    ).toHaveAttribute("data-align", "start");
   });
 
   it("asks whether the latest answer helped until it is rated, and no other", () => {

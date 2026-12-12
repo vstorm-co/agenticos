@@ -39,7 +39,6 @@ import type { PinnedPrompts } from "./chat-container";
 import type { MessageAction } from "./message-action";
 import { RoundedCost } from "./message-cost";
 import { ReactionPicker, ReactionStrip } from "./reaction-strip";
-import { useCompareVariant } from "@/lib/compare-variant";
 import { useReportAction } from "./report-message";
 import { replyExcerpt } from "./reply-quote";
 import { useSkillShortcut } from "./skill-shortcut";
@@ -266,19 +265,14 @@ interface MessageToolbarProps {
   own?: boolean;
 }
 
-/** Where the row sits, picked by `?toolbar=` while it is compared. */
-export const TOOLBAR_VARIANTS = ["corner", "side", "middle", "name"] as const;
-
 /**
- * A desktop's row over a message while the pointer rests on it: the six
- * reactions, Reply, and "⋯" for the rest with the time and the cost under them.
+ * A desktop's row on a message while the pointer rests on it: a face that opens
+ * the six reactions, Reply, and "⋯" for the rest with the time and the cost
+ * under them.
  *
- * As Slack has it: on the message's top right corner, half over its edge, with
- * the message lit under the pointer so it is plain which one the row acts on.
- * The corner holds to the top of the view while the message runs on below it,
- * so pointing at the end of a long answer shows the row where it is seen rather
- * than a screen up, off the page. The first child of the message's row, at no
- * height: an unseen row costs the transcript no space.
+ * As Grok has it: three quiet icons on the author's line, at the far end from
+ * the name, so the emoji show only when asked for. The first child of the
+ * message's row, at no height: an unseen row costs the transcript no space.
  */
 export function MessageToolbar({
   actions,
@@ -292,37 +286,22 @@ export function MessageToolbar({
   const t = useTranslations("chat");
   const [menuOpen, setMenuOpen] = useState(false);
   const [picking, setPicking] = useState(false);
-  const variant = useCompareVariant("toolbar", TOOLBAR_VARIANTS, "corner");
   if (!react && !reply && actions.length === 0) return null;
-  const quiet = variant !== "corner";
+  // The reader's own message hangs its row from the transcript's left edge,
+  // where what it opens would run leftwards over the chat list.
+  const align = own ? "start" : "end";
   return (
     <div
-      data-toolbar-variant={variant}
       className={cn(
-        "touch:hidden pointer-events-none z-20",
-        variant === "middle"
-          ? // Beside the message's middle however long it is, so no sticking.
-            "absolute inset-y-0 left-full flex items-center"
-          : cn(
-              "h-0 self-stretch",
-              variant === "name" ? "relative" : "sticky top-14",
-              compact ? "-mb-1.5" : "-mb-2",
-            ),
+        "touch:hidden pointer-events-none relative z-20 h-0 self-stretch",
+        compact ? "-mb-1.5" : "-mb-2",
       )}
     >
       <div
         data-message-toolbar
         className={cn(
-          "absolute flex items-center gap-0.5",
-          // Corner: a pill half over the message's top edge, as Slack has it.
-          variant === "corner" &&
-            "bg-popover right-2 -translate-y-1/2 rounded-full border p-0.5 shadow-md",
-          // Side and middle: quiet icons stacked in the gutter beside the message, as Grok has them.
-          variant === "side" && "left-full ms-1.5 flex-col",
-          variant === "middle" && "ms-1.5 flex-col",
-          // Name: quiet icons on the author's line, at the far end from the name.
-          variant === "name" && cn("top-0", own ? "left-0" : "right-0"),
-          quiet && "text-muted-foreground",
+          "text-muted-foreground absolute top-0 flex items-center gap-0.5",
+          own ? "left-0" : "right-0",
           // Unseen rather than `hidden` until the pointer rests on the message, so Tab
           // still reaches its buttons and focusing one shows the row.
           menuOpen || picking
@@ -335,6 +314,7 @@ export function MessageToolbar({
             onPick={react}
             mine={mine}
             onOpenChange={setPicking}
+            align={align}
             className={cn(TURN_ACTION, "rounded-full")}
           />
         )}
@@ -361,7 +341,7 @@ export function MessageToolbar({
                 <MoreHorizontal />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-52">
+            <DropdownMenuContent align={align} className="min-w-52">
               {actions.map((action) => (
                 <DropdownMenuItem
                   key={action.id}

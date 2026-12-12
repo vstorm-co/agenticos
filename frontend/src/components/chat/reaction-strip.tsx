@@ -91,12 +91,15 @@ export function ReactionPicker({
   onPick,
   mine,
   onOpenChange,
+  align = "end",
   className,
 }: {
   onPick: (emoji: string) => void;
   mine: ReadonlySet<string>;
   /** Told when the picker opens or closes, so the row holding it stays up while it is open. */
   onOpenChange?: (open: boolean) => void;
+  /** The side the emoji open towards from the face: away from the transcript's edge it sits on. */
+  align?: "start" | "end";
   className?: string;
 }) {
   const t = useTranslations("chat.reactions");
@@ -114,7 +117,7 @@ export function ReactionPicker({
       </PopoverTrigger>
       <PopoverContent
         side="bottom"
-        align="end"
+        align={align}
         className="w-auto rounded-full p-1 shadow-lg"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
