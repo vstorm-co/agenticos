@@ -53,6 +53,7 @@ from app.db.models.event_source import EventSource
 from app.db.models.group import Group, GroupMember
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import Meeting
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.notification_route import NotificationRoute
 from app.db.models.organization import Organization, OrganizationMember
@@ -109,6 +110,7 @@ from app.schemas.mcp_connection import (
     OrgMcpConnectionUpdate,
     PortalPollIntervalUpdate,
 )
+from app.schemas.meeting import MeetingUpdate
 from app.schemas.memory import MemoryNoteUpdate
 from app.schemas.model_profile import ModelProfileUpdate
 from app.schemas.notification import NotificationPreferenceUpdate
@@ -170,6 +172,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     RoleConsoleUpdate: None,
     TaskUpdate: None,
     NotificationRouteUpdate: NotificationRoute,
+    # Applied field by field; a null version or summary is ignored (`MeetingRecordService.update`).
+    MeetingUpdate: Meeting,
     # Sets `auto_consent` from `enabled`; `confirmed` is checked and audited, never stored.
     ArtifactAutoConsentUpdate: Artifact,
     # Sets `owner_user_id` from `user_id` (`artifact_ownership.change_owner`).
